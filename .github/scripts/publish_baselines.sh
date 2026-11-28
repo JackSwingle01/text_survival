@@ -11,7 +11,7 @@ set -euo pipefail
 new=$(cd "$1" && pwd)
 out=$(mktemp -d)
 first="baselines-first-$$" # the local name of the branch's first commit, which has no parent
-trap 'git worktree remove --force "$out" 2>/dev/null; git branch -qD "$first" 2>/dev/null; true' EXIT
+trap 'git worktree remove --force "$out" 2>/dev/null || true; git branch -qD "$first" 2>/dev/null || true' EXIT
 if git fetch -q origin baselines 2>/dev/null; then
   git worktree add -q --detach "$out" FETCH_HEAD
 else
