@@ -40,9 +40,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nohup bash -c 'node --test --test-timeout=60000 rebuild/Web/tools/*.test.mjs > "$RUNNER_TEMP/pages.log" 2>&1
-                         echo $? > "$RUNNER_TEMP/pages.tmp" && mv "$RUNNER_TEMP/pages.tmp" "$RUNNER_TEMP/pages.exit"' \
-            > /dev/null 2>&1 &
+          {
+            code=0
+            node --test --test-timeout=60000 rebuild/Web/tools/*.test.mjs > "$RUNNER_TEMP/pages.log" 2>&1 || code=$?
+            echo "$code" > "$RUNNER_TEMP/pages.tmp" && mv "$RUNNER_TEMP/pages.tmp" "$RUNNER_TEMP/pages.exit"
+          } > /dev/null 2>&1 &
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json

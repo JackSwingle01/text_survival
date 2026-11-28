@@ -17,3 +17,4 @@ Revised (review): a check headed `run` or `states` in the issue says little → 
 Follow-up: the replay line names Chrome at /usr/bin/google-chrome, right on the hosted runner and the issue agent's, wrong on a Mac; render-build.sh installs a whole SDK each replay.
 Follow-up: (pre-existing) a nightly job that fails outside its tests (an upload) files no issue: nightly_report.py finds no failure, exits 3, and the report job just fails.
 Follow-up: terrain.test.mjs has tests over 5 s (up to 7 s here), past the quick-test bar that gates the C# tests; no gate holds the node suites to it.
+Revised: CI's actionlint runs shellcheck, which flagged the single-quoted `bash -c` script (SC2016) the start step handed nohup → a backgrounded `{ …; } &` group instead: no inner shell, no quoting; shellcheck installed here so actionlint checks what CI checks.
