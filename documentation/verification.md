@@ -28,9 +28,10 @@ tests that step a world for hours or days) and `old game`. The nightly `nightly.
 Slow tests outside Verification, `property-search` runs the property tests, `_Many` included,
 with fresh seeds and ten times the iterations, and `web` runs the web page in Chrome (`shots.mjs`,
 `rebuild/Web/README.md`). A run on main with failures opens one issue, labelled `nightly`, listing every failing test with its
-seed for a property (and every failing web check with its command); while it is open, the next failing run rewrites it. A fourth job, `npc-bench`, runs the
-NPC bench, and a run on main commits its lines and the cohesion gate's to the `baselines` branch, the
-numbers a change is compared with.
+seed for a property (and every failing web check with its command); while it is open, the next failing run rewrites it. Two more jobs, `npc-bench`
+and `food-bench` (kills and kcal by species over seeds), run the benches, and a run on
+main commits their numbers and the cohesion gate's lines to the `baselines` branch, the numbers a change is
+compared with.
 To replay any of them, run that one test with the seed:
 `CsCheck_Seed=asQ2YGi3KzQ1 dotnet test rebuild/Sim.Tests -c Release --filter <name>` (CsCheck runs
 that case first, then keeps shrinking). To search locally as the nightly job does, set
