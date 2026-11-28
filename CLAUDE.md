@@ -57,9 +57,15 @@ For the clean-room rebuild (`rebuild/`):
 
 ## Verify steps
 
-How to drive each surface for `mp:verification`'s agent-driven run and human review. Drive the surface
-the change reaches; a test run is not this check.
+How to run the changed thing for `mp:verification`'s agent-driven run. Use the one the change reaches;
+a test run is not this check.
 
+- **A Sim balance or behaviour change: the reports.** Each is a `ReportFact` that runs only when its
+  variable is set, and prints with `--logger "console;verbosity=detailed"`:
+  `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
+  (reference bodies, deprivation timelines, death by starvation). Also `NPC_BENCH` (`NpcBenchReport`,
+  compare with `npc-bench.txt` on `baselines`), `FOOD_BENCH` (`FoodBenchReport`), `HAUL_REPORT`,
+  `PLAN_BENCH`. Show before (main) and after. Where no report shows the change, use the CLI.
 - **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "wait 60" "status"`.
   Each argument is one command (stdin lines without arguments); a seed plus the command list replays a
   run. `rebuild/Cli/Program.cs` lists the commands.
