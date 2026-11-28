@@ -103,7 +103,7 @@ static class Gens
     // ---- the body the survival step reads ----
 
     /// What the survival step reads off a body, kept to states a living person passes through.
-    /// Calories, water and energy stay above zero so hunger and thirst never harm the organs, and
+    /// Calories, water and sleep debt stay above zero so hunger and thirst never harm the organs, and
     /// every output is a pure function of the input (the cold's harm below 95 °F is one too). An injury, when there is one, is a blunt blow
     /// to the left leg, so there is something for sleep and regeneration to heal.
     public sealed record BodyInput(double CoreTempF, double WetPct, double ClothingHeatBufferPct,
@@ -127,9 +127,9 @@ static class Gens
         Gen.Double[88, 103],       // °F: deep hypothermia (31 C) to a high fever; the thresholds all sit inside
         Gen.Double[0, 1],          // wetness
         Gen.Double[0, 1],          // clothing heat buffer
-        Gen.Double[300, 2000],     // kcal: above the regeneration gate (200) up to full
-        Gen.Double[500, 4000],     // ml: above the regeneration gate (400) up to full
-        Gen.Double[0, 470],        // sleep debt: rested enough to heal awake (up to 480)
+        Gen.Double[1, 2000],       // kcal: nearly empty, where hunger slows healing, up to full
+        Gen.Double[1, 4000],       // ml: above an empty store, where healing stops, up to full
+        Gen.Double[0, 960],        // sleep debt: rested to spent; healing reads none of it
         Gen.Frequency((1, Gen.Const(0.0)), (1, Gen.Double[1, 20])), // a bruise to a bad blow, never a break that kills
         (core, wet, buf, kcal, ml, energy, injury) => new BodyInput(core, wet, buf, kcal, ml, energy, injury));
 
