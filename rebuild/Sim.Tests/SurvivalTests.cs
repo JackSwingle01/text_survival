@@ -19,21 +19,21 @@ public class SurvivalTests
     // ---- needs ----
 
     [Fact]
-    public void AnHourAwake_SpendsEnergyWaterAndFood()
+    public void AnHourAwake_AddsSleepDebt_AndSpendsWaterAndFood()
     {
         var b = Baseline();
         var d = Body.Process(b, Room(), 60, TestRng());
-        Assert.True(d.EnergyDeltaMinutes < 0 && d.HydrationDeltaMl < 0 && d.CaloriesDeltaKcal < 0);
+        Assert.True(d.SleepDebtDeltaMinutes > 0 && d.HydrationDeltaMl < 0 && d.CaloriesDeltaKcal < 0);
 
         Body.Apply(b, d, TestRng());
-        Assert.True(b.EnergyMinutes < 900 && b.HydrationMl < 3000 && b.CaloriesKcal < 1500);
+        Assert.True(b.SleepDebtMinutes > 60 && b.HydrationMl < 3000 && b.CaloriesKcal < 1500);
     }
 
     [Fact]
-    public void Sleep_RestoresEnergy_BurnsLess_AndLosesSeventyPercentWater()
+    public void Sleep_RepaysSleepDebt_BurnsLess_AndLosesSeventyPercentWater()
     {
         var b = Baseline();
-        Assert.True(Body.Process(b, Asleep(), 60, TestRng()).EnergyDeltaMinutes > 0);
+        Assert.True(Body.Process(b, Asleep(), 60, TestRng()).SleepDebtDeltaMinutes < 0);
 
         var asleep = Body.Process(b, Asleep(), 480, TestRng());
         var awake = Body.Process(b, Room(), 480, TestRng());
@@ -58,7 +58,7 @@ public class SurvivalTests
         var b = Baseline();
         b.CaloriesKcal = 100;
         b.HydrationMl = 100;
-        b.EnergyMinutes = 10;
+        b.SleepDebtMinutes = 48 * 60;
         Live(b, Room(), 1);
         Assert.True(Deprivations.Has(b, Deprivation.Hungry));
         Assert.True(Deprivations.Has(b, Deprivation.Thirsty));
@@ -183,7 +183,7 @@ public class SurvivalTests
         var b = Baseline();
         LiveAtMaintenance(b, 1439);
         b.Regions.Single(r => r.Name == "Left Arm").Muscle.Condition = 0.5;
-        b.EnergyMinutes = Body.MaxEnergyMinutes; // a day awake: rested again, or nothing heals
+        b.SleepDebtMinutes = 0; // a day awake: rested again, or nothing heals
         Assert.False(Effects.Has(b, EffectKind.WellFed));
         Assert.Equal((1.0, 1.0), (Effects.MetabolicHeatFactor(b), Effects.HealingFactor(b)));
 
@@ -203,22 +203,22 @@ public class SurvivalTests
 
     // ---- exhaustion ----
 
-    /// At zero energy a body does not drop at once: each minute awake there is about a 1% chance it falls
+    /// At the full hour of sleep debt a body does not drop at once: each minute awake there is about a 1% chance it falls
     /// asleep where it is, for 15 to 90 minutes, rolled on its own stream. Over 400 bodies the wait
     /// averages about a hundred minutes, few drop in the first minute, and every sleep lasts 15-90.
     [Fact]
-    public void AtZeroEnergy_FallsAsleepAboutOnceInAHundredMinutes_ForAQuarterHourToAnHourAndAHalf()
+    public void AtTheFullHour_FallsAsleepAboutOnceInAHundredMinutes_ForAQuarterHourToAnHourAndAHalf()
     {
         var waits = new List<int>();
         var sleeps = new List<int>();
         for (int seed = 1; seed <= 400; seed++)
         {
             var b = Baseline();
-            b.EnergyMinutes = 0;
+            b.SleepDebtMinutes = 48 * 60;
             var rng = Rng.ForSystem(seed, "body");
             int minute = 0;
             while (!Effects.Has(b, EffectKind.Asleep) && minute < 2000) { Body.Update(b, Room(), rng); minute++; }
-            Assert.True(Effects.Has(b, EffectKind.Asleep), $"seed {seed}: awake for 2000 minutes at zero energy");
+            Assert.True(Effects.Has(b, EffectKind.Asleep), $"seed {seed}: awake for 2000 minutes at the full hour");
             waits.Add(minute);
             int slept = 0;
             while (Effects.Has(b, EffectKind.Asleep)) { Body.Update(b, Room(), rng); slept++; }
@@ -230,12 +230,12 @@ public class SurvivalTests
         Assert.True(sleeps.Min() <= 20 && sleeps.Max() >= 85, $"sleeps {sleeps.Min()}-{sleeps.Max()}");
     }
 
-    /// Asleep, a body is not rolled again, and awake with energy left it is never rolled.
+    /// Asleep, a body is not rolled again, and awake short of the collapse onset (36 h) it is never rolled.
     [Fact]
-    public void WithEnergyLeft_NoBodyFallsAsleep()
+    public void ShortOfTheCollapseOnset_NoBodyFallsAsleep()
     {
         var b = Baseline();
-        b.EnergyMinutes = 5000 / 6.0; // most of a day
+        b.SleepDebtMinutes = 25 * 60; // ten hours later, still short of 36
         Live(b, Room(), 600);
         Assert.False(Effects.Has(b, EffectKind.Asleep));
     }
@@ -253,15 +253,15 @@ public class SurvivalTests
     // ---- starvation, dehydration, regeneration ----
 
     [Fact]
-    public void Starvation_BurnsFatAtSevenThousandSevenHundredKcalPerKg()
+    public void Starvation_BurnsFatAtSevenThousandSevenHundredKcalPerKg_AndMuscleAtThirteenHundredTwenty()
     {
         var b = Baseline();
         b.CaloriesKcal = 0;
         double fatBefore = b.FatKg;
         var d = Body.Process(b, Room(), 60, TestRng());
         double burnedKcal = Body.MetabolismKcalPerDay(b, 1.0) / 24;
-        Assert.Equal(burnedKcal / Body.KcalPerKgFat, d.FatBurnedKg, 9);
-        Assert.Equal(0, d.MuscleBurnedKg);
+        Assert.Equal(burnedKcal, d.FatBurnedKg * Body.KcalPerKgFat + d.MuscleBurnedKg * Body.KcalPerKgMuscle, 9);
+        Assert.Equal(Body.ForbesConstantKg / (Body.ForbesConstantKg + fatBefore), d.MuscleBurnedKg / (d.FatBurnedKg + d.MuscleBurnedKg), 9);
         Body.Apply(b, d, TestRng());
         Assert.Equal(0, b.CaloriesKcal);
         Assert.True(b.FatKg < fatBefore);
@@ -340,27 +340,25 @@ public class SurvivalTests
         Assert.InRange(MinutesToDeath(dry, Room(), 10 * 1440) / 60.0, 24, 48); // from dry: a day and a half
     }
 
-    /// Body review B4: starving takes weeks, through the fat, then the muscle, then the heart. Old:
+    /// Body review B4: starving takes weeks, through fat and muscle together, then the heart. Old:
     /// once both were spent an organ drawn at random failed within a couple of hours.
     [Fact]
-    public void Starvation_TakesWeeks_FatThenMuscleThenTheHeart()
+    public void Starvation_TakesWeeks_ThenTheHeart_OnceHalfTheMuscleIsGone()
     {
         var b = Baseline();
         b.CaloriesKcal = 0;
-        double? fatSpentDay = null, muscleSpentDay = null;
+        double halfOfFresh = b.MuscleKg / 2;
+        double? halfGoneDay = null;
         int minute = 0;
         int minutes = MinutesToDeath(b, Room(), 100 * 1440, body =>
         {
             if (minute++ % 60 == 0) Body.Drink(body, 200);
-            if (fatSpentDay == null && body.FatKg <= 0.03 * body.WeightKg + 1e-6) fatSpentDay = minute / 1440.0;
-            if (muscleSpentDay == null && body.MuscleKg <= 0.15 * body.WeightKg + 1e-6) muscleSpentDay = minute / 1440.0;
+            if (halfGoneDay == null && body.MuscleKg < halfOfFresh) halfGoneDay = minute / 1440.0;
         });
         Assert.InRange(minutes / 1440.0, 40, 75);
         Assert.Equal("starvation", Body.CauseOfDeath(b).What);
-        Assert.NotNull(fatSpentDay);
-        Assert.NotNull(muscleSpentDay);
-        Assert.True(fatSpentDay < muscleSpentDay && muscleSpentDay < minutes / 1440.0, $"fat spent day {fatSpentDay:0.0}, muscle day {muscleSpentDay:0.0}, dead day {minutes / 1440.0:0.0}");
-        Assert.InRange(minutes / 1440.0 - muscleSpentDay!.Value, 0.5, 2); // the heart lasts about a day
+        Assert.NotNull(halfGoneDay);
+        Assert.InRange(minutes / 1440.0 - halfGoneDay!.Value, 0.5, 2); // the heart lasts about a day
     }
 
     /// Body review B4: the cold harms from 95 °F core and kills around 82 °F, within hours. Old: mild
@@ -406,7 +404,7 @@ public class SurvivalTests
         for (double core = 99; core > 70; core -= 0.01)
         {
             b.CoreTempF = core;
-            double rate = Body.LethalRates(b).ColdPerHour;
+            double rate = Body.LethalRates(b, Species.Human).ColdPerHour;
             if (core >= 95) Assert.Equal(0, rate);
             Assert.True(rate >= previous, $"harm fell from {previous} to {rate} at {core:0.00} °F");
             Assert.True(rate - previous < 0.02, $"harm jumped from {previous} to {rate} at {core:0.00} °F");
@@ -432,7 +430,7 @@ public class SurvivalTests
             var b = Baseline();
             (b.CoreTempF, b.HydrationMl, b.CaloriesKcal, b.FatKg) = (core, ml, kcal, fatKg);
             if (fatKg == 0) b.MuscleKg = 0;
-            var (cold, thirst, hunger) = Body.LethalRates(b);
+            var (cold, thirst, hunger) = Body.LethalRates(b, Species.Human);
             var d = Body.Process(b, Room(), 1, TestRng());
             double Charged(string what) => d.Damage.Where(x => x.By?.What == what).Sum(x => x.Amount) * 60;
             Assert.Equal(cold, Charged("the cold"), 12);
@@ -463,12 +461,12 @@ public class SurvivalTests
         return Body.Process(b, ctx ?? Room(), 1, TestRng());
     }
 
-    /// #336. Old: an awake body below half its energy healed nothing.
+    /// #336. Old: an awake body past half its waking day without sleep healed nothing.
     [Fact]
     public void AnAwakeBody_WithLowEnergy_HealsAsARestedOne()
     {
-        var rested = HealingWith(b => b.EnergyMinutes = Body.MaxEnergyMinutes);
-        var spent = HealingWith(b => b.EnergyMinutes = 100);
+        var rested = HealingWith(b => b.SleepDebtMinutes = 0);
+        var spent = HealingWith(b => b.SleepDebtMinutes = 20 * 60);
         Assert.True(rested.HealAmount > 0);
         Assert.Equal(rested.HealAmount, spent.HealAmount, 12);
         Assert.Equal(rested.BloodHealedPct, spent.BloodHealedPct, 12);
@@ -519,7 +517,7 @@ public class SurvivalTests
         {
             ("dry", b => b.HydrationMl = 0),
             ("cold", b => b.CoreTempF = 94.9),
-            ("starving", Deprive.Starved),
+            ("starving", b => { Deprive.Starved(b); b.MuscleKg *= 0.99; }),
         })
         {
             foreach (var ctx in new[] { Room(), Asleep() })
@@ -534,11 +532,11 @@ public class SurvivalTests
     [Fact]
     public void Sleep_HealsFasterThanWaking_ByTheSleepFactor()
     {
-        foreach (var energy in new[] { 0.0, 500 })
+        foreach (var debt in new[] { 0.0, 48 * 60.0 })
         {
-            var awake = HealingWith(b => b.EnergyMinutes = energy, Asleep() with { IsSleeping = false });
-            var asleep = HealingWith(b => b.EnergyMinutes = energy, Asleep());
-            double quality = (energy <= 0 ? 1.0 : 0.7) * SurvivalContext.NoBeddingQualityPct;
+            var awake = HealingWith(b => b.SleepDebtMinutes = debt, Asleep() with { IsSleeping = false });
+            var asleep = HealingWith(b => b.SleepDebtMinutes = debt, Asleep());
+            double quality = (0.7 + 0.3 * SleepDebt.TiredSeverity(SpeciesTable.Of(Species.Human), debt)) * SurvivalContext.NoBeddingQualityPct;
             Assert.Equal(60 * quality * awake.HealAmount, asleep.HealAmount, 12);
             Assert.Equal(awake.BloodHealedPct, asleep.BloodHealedPct, 12);
         }

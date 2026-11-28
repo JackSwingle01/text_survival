@@ -5,6 +5,7 @@ name: Nightly
 #   search below, which runs the same tests at ten times the iterations.
 # - property-search: the rebuild's property tests (Gens.Check) on fresh CsCheck seeds at ten times
 #   the iterations, where CI walks one fixed seed so a push fails only when the code changes.
+# - quick-durations: no quick test over 5 s (a PR only warns). A breach goes into the run's issue like a failing test.
 # A run on main with failures opens one issue for all of them (the report job,
 # .github/scripts/nightly_report.py), each test with its message (and seed, for a property) and the
 # command that replays it locally (documentation/verification.md). One issue a run, not one a test:
@@ -16,12 +17,14 @@ name: Nightly
 # build queue: the Slow tests gate no PR.
 # - npc-bench: the NPC bench (NpcBenchReport) on fixed seeds. It reports and never gates: its result is
 #   not in the run's issue.
+# - food-bench: the food chain bench (FoodBenchReport): who kills and eats what, per day and week, over
+#   fixed seeds. It reports and never gates either.
 # Baselines. A run on main commits what it measured to the `baselines` branch (the baseline job,
-# .github/scripts/publish_baselines.sh): npc-bench.txt, and cohesion-gate.txt, the lines the cohesion
-# gate printed in the slow job. A change is compared with those instead of measuring main again
+# .github/scripts/publish_baselines.sh): npc-bench.txt, food-bench.txt, and cohesion-gate.txt, the lines
+# the cohesion gate printed in the slow job. A change is compared with those instead of measuring main again
 # (`git fetch origin baselines`, then `git show FETCH_HEAD:npc-bench.txt`). A branch is fetched with
 # git alone; an artifact needs a token that may read Actions, and expires. A run on a branch uploads
-# the same two files as artifacts (`npc-bench`, `cohesion-gate`) and its summary shows them: that
+# the same files as artifacts (`npc-bench`, `food-bench`, `cohesion-gate`) and its summary shows them: that
 # branch's "after".
 # Run it on a branch before merging something risky: gh workflow run nightly.yml --ref <branch>
 # (a branch's failures are in its log; they open no issue).
@@ -116,6 +119,34 @@ jobs:
           echo "::error::Nightly ${{ matrix.name }} found failures; the report job files them as one issue."
           exit 1
 
+  # The 5 s limit on a quick test. A PR only warns about a breach; here it fails the run. The fix is to
+  # make the test quicker or tag it LongRun (rebuild/Sim.Tests/TestCategories.cs).
+  quick-durations:
+    name: quick tests stay quick
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      DOTNET_TC_CallCountingDelayMs: 0
+      DOTNET_TieredPGO: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build rebuild/tests.slnf -c Release
+      - run: dotnet test rebuild/tests.slnf -c Release --no-build --no-restore --filter "Category!=Slow&Category!=LongRun" --logger trx --results-directory TestResults
+      - run: bash .github/scripts/quick_durations.sh
+        env:
+          NIGHTLY_FAILED_TRX: ${{ runner.temp }}/results/breaches.trx
+      # The report job reads this like a test job's results: a breach is filed as a failing test.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nightly-results-quick-durations
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Too long for an issue build (30 minutes a command there), so it runs here and builds read main's.
   npc-bench:
     name: NPC bench
@@ -152,11 +183,45 @@ jobs:
           path: ${{ runner.temp }}/npc-bench/npc-bench.txt
           retention-days: 30
 
+  # The valley's food chain over many seeds: a seed's 60 days cost minutes, so the seeds run side by side
+  # and the report is one text, written when they have all finished.
+  food-bench:
+    name: Food chain bench
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      FOOD_BENCH: "1"
+      FOOD_BENCH_SEEDS: "1,3,5,7,11,17,42,777,2024,101,202,303,404,505,606,707,808,909,1111,1212"
+      FOOD_BENCH_DAYS: "60"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build rebuild/Sim.Tests -c Release
+      # A run cut off at the hour writes no report; the header alone is not published.
+      - name: Bench
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/food-bench"
+          export FOOD_BENCH_OUT="$RUNNER_TEMP/food-bench/report.txt"
+          timeout 60m dotnet test rebuild/Sim.Tests -c Release --no-build --filter "FullyQualifiedName~FoodBenchReport" || true
+          {
+            echo "Food bench: $GITHUB_REF_NAME at $GITHUB_SHA, $(date -u +%Y-%m-%d), $FOOD_BENCH_DAYS days, Release"
+            if [ -f "$FOOD_BENCH_OUT" ]; then cat "$FOOD_BENCH_OUT"; fi
+          } > "$RUNNER_TEMP/food-bench/food-bench.txt"
+          { echo '```'; cat "$RUNNER_TEMP/food-bench/food-bench.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: food-bench
+          path: ${{ runner.temp }}/food-bench/food-bench.txt
+          retention-days: 30
+
   # However the tests went: a failing night still measured something, and a file with no measurements
   # leaves the branch's last one in place. `contents: write` is for the push to `baselines` alone.
   baseline:
     name: publish main's baselines
-    needs: [test, npc-bench]
+    needs: [test, npc-bench, food-bench]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -172,14 +237,14 @@ jobs:
           set -euo pipefail
           new="$RUNNER_TEMP/new"
           mkdir -p "$new"
-          for name in npc-bench cohesion-gate; do
+          for name in npc-bench food-bench cohesion-gate; do
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$new" || true
           done
           bash .github/scripts/publish_baselines.sh "$new" | tee -a "$GITHUB_STEP_SUMMARY"
 
   report:
     name: one issue for the run's failures
-    needs: test
+    needs: [test, quick-durations]
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -201,7 +266,7 @@ jobs:
           results="$RUNNER_TEMP/results"
           mkdir -p "$results"
           # A job that failed before its tests ran uploaded nothing: it still gets a folder, and so a line.
-          for job in slow property-search; do mkdir -p "$results/nightly-results-$job"; done
+          for job in slow property-search quick-durations; do mkdir -p "$results/nightly-results-$job"; done
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'nightly-results-*' --dir "$results" || true
           for dir in "$results"/nightly-results-*; do mv "$dir" "$results/${dir##*/nightly-results-}"; done
           python3 .github/scripts/nightly_report.py "$results" > "$RUNNER_TEMP/body.md"

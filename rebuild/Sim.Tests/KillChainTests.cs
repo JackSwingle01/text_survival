@@ -159,8 +159,7 @@ public class KillChainTests
         LiveUntilDead(cold, b => b.CoreTempF = 80);
         Assert.Equal("the cold", Body.CauseOfDeath(cold).What);
         var starved = BodyState.BaselineHuman();
-        double spentKg = starved.StructuralKg / 0.82; // fat and muscle burned down to their floors (3% and 15%)
-        (starved.FatKg, starved.MuscleKg) = (0.03 * spentKg, 0.15 * spentKg);
+        (starved.FatKg, starved.MuscleKg) = (2, (Body.LethalMuscleOfFreshPct - 0.01) * SpeciesTable.FreshMuscleKg(Species.Human, starved));
         LiveUntilDead(starved, b => b.CaloriesKcal = 0);
         Assert.Equal("starvation", Body.CauseOfDeath(starved).What);
     }
@@ -186,7 +185,7 @@ public class KillChainTests
         BodyState Seed99()
         {
             var b = BodyState.BaselineHuman();
-            (b.CoreTempF, b.FatKg, b.MuscleKg, b.HydrationMl, b.CaloriesKcal, b.EnergyMinutes) = (92.5, 6.38, 22.5, 1923, 0, 20);
+            (b.CoreTempF, b.FatKg, b.MuscleKg, b.HydrationMl, b.CaloriesKcal, b.SleepDebtMinutes) = (92.5, 6.38, 22.5, 1923, 0, 46 * 60);
             Effects.Add(b, EffectKind.Hypothermia, 0.24);
             // Hungry and tired are read from these stores: a pang, and tiredness at 0.93.
             return b;
@@ -197,11 +196,11 @@ public class KillChainTests
 
         var spent = Seed99();
         spent.CoreTempF = Body.BaseCoreTempF;
-        spent.EnergyMinutes = 0;
+        spent.SleepDebtMinutes = 48 * 60;
         var rng = Rng.ForSystem(1, "body");
         for (int m = 0; m < 6 * 60; m++)
         {
-            spent.EnergyMinutes = 0;
+            spent.SleepDebtMinutes = 48 * 60;
             Body.Update(spent, new SurvivalContext { AirTempF = 70 }, rng);
         }
         Assert.True(Body.IsAlive(spent)); // worn out on its feet, not dead of it
@@ -299,7 +298,7 @@ public class KillChainTests
         string? stopped = null;
         for (int i = 0; i < 60 && Carcasses.Find(w, camp, c.Id) != null && stopped != Work.PackFull; i++)
         {
-            (player.Body.HydrationMl, player.Body.CaloriesKcal, player.Body.EnergyMinutes) = (3000, 2000, 900);
+            (player.Body.HydrationMl, player.Body.CaloriesKcal, player.Body.SleepDebtMinutes) = (3000, 2000, 60);
             stopped = Sim.Step(w, new Butcher(P, c.Id, ButcherMode.Careful), 15).InterruptedReason;
         }
         Assert.True(Carcasses.AllCut(c), $"stopped: {stopped}");
@@ -521,7 +520,7 @@ public class KillChainTests
         for (int i = 0; i < 10; i++)
         {
             foreach (var wolf in wolves.In(w)) TestKit.SetHunger(wolf, 0);
-            foreach (var b in w.Agent(fox).Members) (b.CaloriesKcal, b.FatKg) = (0, Priorities.StarvingFatPct * b.WeightKg);
+            foreach (var b in w.Agent(fox).Members) (b.CaloriesKcal, b.MuscleKg) = (0, (Priorities.StarvingMuscleOfFreshPct - 0.01) * SpeciesTable.FreshMuscleKg(Species.Fox, b));
             Sim.Advance(w, 1);
         }
         Assert.Equal(carcass, Fauna.MeatHere(w, tile), 9);

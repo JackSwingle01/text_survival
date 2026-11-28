@@ -33,6 +33,8 @@ public sealed record SpeciesStats(
     double StrikeBackResolve,
     double ChaseLimitSeconds,
     double SleepHoursPerDay,
+    double TiredOnsetHours,
+    double TiredFullHours,
     ActivityPattern Activity,
     FatRange? AutumnFatPct,
     PersonBuild? Female,
@@ -98,7 +100,7 @@ public static class SpeciesTable
     static void Refreshed(BodyState body)
     {
         body.HydrationMl = Body.MaxHydrationMlOf(body);
-        body.EnergyMinutes = Body.MaxEnergyMinutes;
+        body.SleepDebtMinutes = 0;
     }
 
     public static BodyState Average(Species species, Sex sex = Sex.Male)
@@ -149,6 +151,15 @@ public static class SpeciesTable
                 FreshStrengths[(species, sex)] = strength = Body.Strength(Average(species, sex));
             return Body.Strength(body) / strength;
         }
+    }
+
+    /// By its structure, which starving never spends: a member is born at its species' build at any size (NewBody).
+    public static double FreshMuscleKg(Species species, BodyState body)
+    {
+        var row = Of(species);
+        var (fatPct, musclePct) = species == Species.Human && body.Sex == Sex.Female && row.Female is PersonBuild f
+            ? (f.FatPct, f.MusclePct) : (row.FatPct, row.MusclePct);
+        return body.StructuralKg * musclePct / (1 - fatPct - musclePct);
     }
 
     public static double SpeedPct(Species species, BodyState body) => Math.Min(1, Body.Speed(body) / FreshSpeed(species, body.Sex));

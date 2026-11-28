@@ -28,7 +28,7 @@ public sealed record SurvivalContext
 
 public sealed class SurvivalDelta
 {
-    public double CoreTempDeltaF, CaloriesDeltaKcal, HydrationDeltaMl, EnergyDeltaMinutes, ClothingHeatBufferDeltaPct;
+    public double CoreTempDeltaF, CaloriesDeltaKcal, HydrationDeltaMl, SleepDebtDeltaMinutes, ClothingHeatBufferDeltaPct;
     public double FatBurnedKg, MuscleBurnedKg, BloodHealedPct, HealAmount;
     public List<(EffectKind Kind, double Severity)> Effects { get; } = [];
     public List<DamageInfo> Damage { get; } = [];
@@ -44,7 +44,6 @@ public readonly record struct HeatBalance(
 
 public static partial class Body
 {
-    public const double MaxEnergyMinutes = 960;
     public const double MaxHydrationMl = 4000;
     public const double MaxCaloriesKcal = 2000;
 
@@ -54,7 +53,7 @@ public static partial class Body
     /// Everything but sweat, which is modelled on its own (a real adult's 4000 total includes it).
     public const double BaseWaterLossMlPerDay = 2500;
     const double SleepWaterLossFactor = 0.7;
-    public const double PersonSleepHoursPerDay = 8;
+    static SpeciesStats Person => SpeciesTable.Of(Species.Human);
 
     public static double MaxHydrationMlOf(BodyState body) =>
         body.Kind == BodyKind.Human ? MaxHydrationMl : MaxHydrationMl * body.StructuralKg / BaselineStructuralKg;
@@ -64,17 +63,12 @@ public static partial class Body
     public static double WaterLossMlPerMinute(BodyState body, bool sleeping) =>
         BaseWaterLossMlPerDay / 1440 * MaxHydrationMlOf(body) / MaxHydrationMl * (sleeping ? SleepWaterLossFactor : 1.0);
 
-    /// The store empties over the waking hours and fills over the sleeping ones: at 8 h an hour asleep buys two awake.
-    public static double EnergyDeltaPerMinute(bool sleeping, double sleepHoursPerDay) => sleeping
-        ? MaxEnergyMinutes / (sleepHoursPerDay * 60)
-        : -MaxEnergyMinutes / ((24 - sleepHoursPerDay) * 60);
-
     /// An animal's ProcessLethal, without warmth; sleepFactor is how deep the sleep is where it lies.
-    public static void LiveNeeds(BodyState body, bool sleeping, double sleepHoursPerDay, double sleepFactor, Rng rng)
+    public static void LiveNeeds(BodyState body, Species species, bool sleeping, double sleepFactor, Rng rng)
     {
-        var (_, thirst, hunger) = LethalRates(body);
+        var (_, thirst, hunger) = LethalRates(body, species);
         body.HydrationMl = Math.Max(0, body.HydrationMl - WaterLossMlPerMinute(body, sleeping));
-        body.EnergyMinutes = Math.Clamp(body.EnergyMinutes + EnergyDeltaPerMinute(sleeping, sleepHoursPerDay) * (sleeping ? sleepFactor : 1), 0, MaxEnergyMinutes);
+        body.SleepDebtMinutes = Math.Max(0, body.SleepDebtMinutes + SleepDebt.DeltaPerMinute(SpeciesTable.Of(species), body.SleepDebtMinutes, sleeping, sleepFactor));
         if (thirst > 0) Damage(body, new DamageInfo(thirst / 60.0, DamageType.Internal, BodyTarget.Brain, By: Thirst), rng);
         if (hunger > 0) Damage(body, new DamageInfo(hunger / 60.0, DamageType.Internal, BodyTarget.Heart, By: Starvation), rng);
     }
@@ -86,9 +80,11 @@ public static partial class Body
     public const double HyperthermiaThresholdF = 100.0;
     public const double SweatingThresholdF = 99.0;
 
-    const double MinFatPct = 0.03, MinMusclePct = 0.15;
     public const double KcalPerKgFat = 7700;
-    const double KcalPerKgMuscle = 1320;
+    public const double KcalPerKgMuscle = 1320;
+    /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ / (F₀ + fat kg).
+    public const double ForbesConstantKg = 10.4;
+    public const double LethalMuscleOfFreshPct = 0.5;
 
     const double BaseHealingPerHour = 0.1;
 
@@ -194,14 +190,14 @@ public static partial class Body
     public static double TemperatureChangeFPerHour(BodyState body, SurvivalContext ctx) =>
         CalculateHeatBalance(body, ctx).DegreesFPerHour;
 
-    /// Pure: Apply makes it so. The rng is not drawn here, kept for callers that pass one.
+    /// A person's minute. Pure: Apply makes it so. The rng is not drawn here, kept for callers that pass one.
     public static SurvivalDelta Process(BodyState body, SurvivalContext ctx, int minutes, Rng rng)
     {
         var d = new SurvivalDelta();
 
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
-        d.EnergyDeltaMinutes = EnergyDeltaPerMinute(ctx.IsSleeping, PersonSleepHoursPerDay) * minutes;
+        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping) * minutes;
         d.HydrationDeltaMl = -WaterLossMlPerMinute(body, ctx.IsSleeping) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
@@ -385,30 +381,36 @@ public static partial class Body
         (d.FatBurnedKg, d.MuscleBurnedKg, _) = ReserveBurn(body, -calories);
     }
 
-    /// Fat down to 3% of body weight, then muscle down to 15%. UnpaidKcal is what both floors leave short; the heart answers for it (ProcessLethal).
+    /// While muscle lasts fat nears zero and never reaches it; what one tissue cannot give the other pays, so UnpaidKcal means both are gone.
     internal static (double FatKg, double MuscleKg, double UnpaidKcal) ReserveBurn(BodyState body, double deficitKcal)
     {
-        double fatKg = Math.Min(Math.Max(0, body.FatKg - MinFatPct * body.WeightKg), deficitKcal / KcalPerKgFat);
-        double left = deficitKcal - fatKg * KcalPerKgFat;
-        double muscleKg = Math.Min(Math.Max(0, body.MuscleKg - MinMusclePct * body.WeightKg), left / KcalPerKgMuscle);
-        return (fatKg, muscleKg, Math.Max(0, left - muscleKg * KcalPerKgMuscle));
+        double musclePct = ForbesConstantKg / (ForbesConstantKg + Math.Max(0, body.FatKg));
+        double lostKg = deficitKcal / (musclePct * KcalPerKgMuscle + (1 - musclePct) * KcalPerKgFat);
+        double fatKg = Math.Min(Math.Max(0, body.FatKg), (1 - musclePct) * lostKg);
+        double muscleKg = Math.Min(Math.Max(0, body.MuscleKg), (deficitKcal - fatKg * KcalPerKgFat) / KcalPerKgMuscle);
+        double left = deficitKcal - fatKg * KcalPerKgFat - muscleKg * KcalPerKgMuscle;
+        double moreFatKg = Math.Min(Math.Max(0, body.FatKg) - fatKg, Math.Max(0, left) / KcalPerKgFat);
+        fatKg += moreFatKg;
+        return (fatKg, muscleKg, Math.Max(0, left - moreFatKg * KcalPerKgFat));
     }
 
-    /// At rest a person lives about three days without water, and a day once fat and muscle are spent.
+    /// At rest a person lives about three days without water, and a day once half its muscle is spent.
     const double DehydratedDamagePerHour = 0.03, StarvingDamagePerHour = 1 / 24.0;
     const double ColdHeartFailurePerHour = 0.8, ColdHeartFailureF = 82.0;
 
     static readonly Cause TheCold = new(null, "the cold"), Thirst = new(null, "thirst"), Starvation = new(null, "starvation"),
         BloodLoss = new(null, "blood loss");
 
-    internal static double ReservesKcal(BodyState body) =>
-        Math.Max(0, body.FatKg - MinFatPct * body.WeightKg) * KcalPerKgFat + Math.Max(0, body.MuscleKg - MinMusclePct * body.WeightKg) * KcalPerKgMuscle;
-
     /// Read as the minute begins, so a forecast is exactly what the survival step charges.
-    public static (double ColdPerHour, double ThirstPerHour, double HungerPerHour) LethalRates(BodyState body) => (
+    public static (double ColdPerHour, double ThirstPerHour, double HungerPerHour) LethalRates(BodyState body, Species species) => (
         HypothermiaDamagePerHour(body.CoreTempF),
         body.HydrationMl > 0 ? 0 : DehydratedDamagePerHour,
-        body.CaloriesKcal > 0 || ReservesKcal(body) >= 10 ? 0 : StarvingDamagePerHour);
+        StarvingToDeath(body, species) ? StarvingDamagePerHour : 0);
+
+    public static bool StarvingToDeath(BodyState body, Species species) => StarvedBelow(body, species, LethalMuscleOfFreshPct);
+
+    public static bool StarvedBelow(BodyState body, Species species, double freshPct) =>
+        body.CaloriesKcal <= 0 && body.MuscleKg < freshPct * SpeciesTable.FreshMuscleKg(species, body);
 
     /// Fourth power of how far the core has fallen toward 82 °F: days at 90 °F, hours at 85 °F, under an hour past 82 °F. One continuous curve.
     static double HypothermiaDamagePerHour(double coreF)
@@ -420,7 +422,7 @@ public static partial class Body
 
     static void ProcessLethal(BodyState body, int minutes, SurvivalDelta d)
     {
-        var (cold, thirst, hunger) = LethalRates(body);
+        var (cold, thirst, hunger) = LethalRates(body, Species.Human);
         if (cold > 0) d.Damage.Add(new DamageInfo(cold / 60.0 * minutes, DamageType.Internal, BodyTarget.Heart, By: TheCold));
         if (thirst > 0) d.Damage.Add(new DamageInfo(thirst / 60.0 * minutes, DamageType.Internal, BodyTarget.Brain, By: Thirst));
         if (hunger > 0) d.Damage.Add(new DamageInfo(hunger / 60.0 * minutes, DamageType.Internal, BodyTarget.Heart, By: Starvation));
@@ -442,7 +444,7 @@ public static partial class Body
 
     static double HealingAmount(BodyState body, int minutes)
     {
-        if (LethalRates(body) != (0, 0, 0)) return 0;
+        if (LethalRates(body, Species.Human) != (0, 0, 0)) return 0;
         return BaseHealingPerHour / 60.0 * minutes
             * Deprivations.HealingPct(body)
             * TissueReads.Digestion(body) * Effects.HealingFactor(body);
@@ -464,19 +466,20 @@ public static partial class Body
     /// How fast bodies should heal is not decided.
     static double SleepHealingFactor(BodyState body, SurvivalContext ctx)
     {
-        double quality = (body.EnergyMinutes <= 0 ? 1.0 : 0.7) * ctx.BeddingQualityPct;
+        double quality = (ShallowSleepQualityPct + (1 - ShallowSleepQualityPct) * SleepDebt.TiredSeverity(Person, body.SleepDebtMinutes)) * ctx.BeddingQualityPct;
         double wetness = Effects.Severity(body, EffectKind.Wet);
         if (wetness > 0.2) quality *= 1 - wetness * 0.5;
         return SleepHealingPerHour / BaseHealingPerHour * quality;
     }
 
     const double SleepHealingPerHour = 6.0;
+    const double ShallowSleepQualityPct = 0.7;
 
     public static void Apply(BodyState body, SurvivalDelta d, Rng rng)
     {
         body.CaloriesKcal = Math.Max(0, body.CaloriesKcal + d.CaloriesDeltaKcal);
         body.HydrationMl = Math.Max(0, body.HydrationMl + d.HydrationDeltaMl);
-        body.EnergyMinutes = Math.Clamp(body.EnergyMinutes + d.EnergyDeltaMinutes, 0, MaxEnergyMinutes);
+        body.SleepDebtMinutes = Math.Max(0, body.SleepDebtMinutes + d.SleepDebtDeltaMinutes);
         body.CoreTempF += d.CoreTempDeltaF;
         body.ClothingHeatBufferPct = Math.Clamp(body.ClothingHeatBufferPct + d.ClothingHeatBufferDeltaPct, 0, 1);
         body.FatKg = Math.Max(0, body.FatKg - d.FatBurnedKg);
@@ -525,11 +528,10 @@ public static partial class Body
     {
         int asleepLeft = AsleepMinutesLeft(body);
         if (asleepLeft > 0) SetAsleepMinutes(body, asleepLeft - 1);
-        else if (!ctx.IsSleeping && body.EnergyMinutes <= 0 && rng.NextDouble() < CollapsePctPerMinute)
+        else if (!ctx.IsSleeping && SleepDebt.CollapsePctPerMinute(Person, body.SleepDebtMinutes) is var odds && odds > 0 && rng.NextDouble() < odds)
             SetAsleepMinutes(body, MinCollapseMinutes + rng.NextInt(MaxCollapseMinutes - MinCollapseMinutes + 1));
     }
 
-    const double CollapsePctPerMinute = 0.01;
     /// The unit of a saved Asleep severity: changing MaxCollapseMinutes is a change of meaning (Save.MeaningChange).
     const int MinCollapseMinutes = 15, MaxCollapseMinutes = 90;
 
@@ -561,7 +563,7 @@ public static partial class Body
         var body = agent.Body;
         if (!IsAlive(body)) throw new InvalidOperationException($"{agent.Id} is dead and cannot act");
         var kindsBefore = body.Effects.Select(e => e.Kind).ToList();
-        double energyBefore = body.EnergyMinutes;
+        double debtBefore = body.SleepDebtMinutes;
 
         Update(body, ctx, world.Rng("body", agent.Id), woundsLived: world.Minute <= body.WoundsLivedThroughMinute);
 
@@ -576,14 +578,14 @@ public static partial class Body
             events.Add(new Died(world.Minute, agent.Id, agent.Tile));
             return "died";
         }
-        if (!ctx.IsSleeping && energyBefore > 0 && body.EnergyMinutes == 0)
+        if (!ctx.IsSleeping && debtBefore < SleepDebt.FullMinutes(Person) && body.SleepDebtMinutes >= SleepDebt.FullMinutes(Person))
         {
             events.Add(new Exhausted(world.Minute, agent.Id, agent.Tile));
             return "exhausted";
         }
         if (IsAsleep(body) && !kindsBefore.Contains(EffectKind.Asleep)) return FellAsleep;
 
-        if (ctx.IsSleeping && energyBefore < MaxEnergyMinutes && body.EnergyMinutes == MaxEnergyMinutes)
+        if (ctx.IsSleeping && debtBefore > 0 && body.SleepDebtMinutes == 0)
         {
             events.Add(new FullyRested(world.Minute, agent.Id, agent.Tile));
             return "fully rested";

@@ -28,10 +28,11 @@ For the clean-room rebuild (`rebuild/`):
   and Stryker at most daily (`.github/workflows/mutation.yml`).
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
   files a batch at a time for the issue agent. When you add one, add its section to `dev/ratchets.md`.
-- `NpcBenchReport` reports and never gates; it runs only with `NPC_BENCH=1`.
+- `NpcBenchReport` and `FoodBenchReport` (who kills and eats what, over seeds) report and never gate; they
+  run only with `NPC_BENCH=1` and `FOOD_BENCH=1`.
 - Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench (20 seeds, 60
-  days) and the cohesion gate's lines. `git fetch origin baselines`, then `git show
-  FETCH_HEAD:npc-bench.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
+  days), the food chain bench (20 seeds, 60 days) and the cohesion gate's lines. `git fetch origin
+  baselines`, then `git show FETCH_HEAD:npc-bench.txt`, `FETCH_HEAD:food-bench.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
 - Agents choosing which checks to run or add use the `mp:verification` skill.
 - A quick test takes under 5 s on CI's runner, and CI fails one that doesn't. Make it quicker, or, if it
   has to step a world for hours or days to see what it checks, tag it
@@ -53,6 +54,34 @@ For the clean-room rebuild (`rebuild/`):
 - When something needs the user to review, verify or validate it (a page, a UI change, a run they
   should watch), don't stop at instructions: build it, start it for them (e.g. publish and serve the
   web app in the background), and hand over a working link plus short numbered steps to test.
+
+## Verify steps
+
+How to run the changed thing for `mp:verification`'s agent-driven run. Use the one the change reaches;
+a test run is not this check.
+
+- **A Sim balance or behaviour change: the reports.** Each is a `ReportFact` that runs only when its
+  variable is set, and prints with `--logger "console;verbosity=detailed"`:
+  `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
+  (reference bodies, deprivation timelines, death by starvation). Also `NPC_BENCH` (`NpcBenchReport`,
+  compare with `npc-bench.txt` on `baselines`), `FOOD_BENCH` (`FoodBenchReport`), `HAUL_REPORT`,
+  `PLAN_BENCH`. Show before (main) and after. Where no report shows the change, use the CLI.
+- **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "wait 60" "status"`.
+  Each argument is one command (stdin lines without arguments); a seed plus the command list replays a
+  run. `rebuild/Cli/Program.cs` lists the commands.
+- **The rebuild, in the browser:** `rebuild/Web/README.md`, "Checking it". Once per container, a private
+  SDK with the `wasm-tools` workload (`DOTNET_ROOT=~/.dotnet-wasm`). Then, from `rebuild/Web`,
+  `tools/publish.sh <out> -p:Aot=false` (interpreter, quick) and
+  `node tools/shots.mjs <out>/wwwroot --shot <state> --chrome /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --out <dir>`
+  for screenshots (`--run` for the scripted run, `--phone` for phone layouts), or
+  `node tools/serve.mjs <out>/wwwroot 8183` to hand the user a link. `?scenario=` starts in a prepared state.
+- **A CI script or workflow:** run the script on the input CI gives it, with a stub for what it calls
+  (a fake `dotnet` on `PATH` that writes the `.trx` the script reads). A workflow that runs only from
+  `main` is driven after the merge (see "Tickets, branches and PRs").
+- **Evidence in a PR:** paste text output in a code block. Screenshots: push them to the `pr-evidence`
+  branch under `<your branch>/` and link them as
+  `https://github.com/JackSwingle01/text_survival/blob/pr-evidence/<your branch>/<name>.png?raw=true`.
+  `rebuild/Web/shots/` is not committed.
 
 ## Domain Language and Decisions
 
