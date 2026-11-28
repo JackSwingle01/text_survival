@@ -18,3 +18,4 @@ Follow-up: the replay line names Chrome at /usr/bin/google-chrome, right on the 
 Follow-up: (pre-existing) a nightly job that fails outside its tests (an upload) files no issue: nightly_report.py finds no failure, exits 3, and the report job just fails.
 Follow-up: terrain.test.mjs has tests over 5 s (up to 7 s here), past the quick-test bar that gates the C# tests; no gate holds the node suites to it.
 Revised: CI's actionlint runs shellcheck, which flagged the single-quoted `bash -c` script (SC2016) the start step handed nohup → a backgrounded `{ …; } &` group instead: no inner shell, no quoting; shellcheck installed here so actionlint checks what CI checks.
+Follow-up: the report job runs only on main, so a failing web check's issue is proven only by the first failing nightly there; a watch on the first nightly after the merge reads it.
