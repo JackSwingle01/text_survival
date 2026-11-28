@@ -7,7 +7,6 @@ name: Nightly
 #   the iterations, where CI walks one fixed seed so a push fails only when the code changes.
 # - web: the web page in headless Chrome (shots.mjs) against its AOT build: the scripted run with its
 #   log replayed, and every state on desktop and phones. Its checks join the run's issue as tests do.
-
 # - quick-durations: no quick test over 5 s (a PR only warns). A breach goes into the run's issue like a failing test.
 # A run on main with failures opens one issue for all of them (the report job,
 # .github/scripts/nightly_report.py), each test with its message (and seed, for a property) and the
