@@ -4,7 +4,9 @@
   nightly_report.py RESULTS_DIR    prints the issue body; exits 3 when no test failed
 
 RESULTS_DIR holds one folder per nightly job (its name is the job's), each with the trx files that
-job's `dotnet test` wrote. A job folder with no trx means the job failed before any test ran.
+job's `dotnet test` wrote, or the .check files of a job whose checks are not dotnet tests (the web job's
+shots.mjs runs): one per check, its first line `passed` or `failed`, its second the command that
+replays it, the rest what it printed. A job folder with neither means the job failed before any check ran.
 
 One issue for the whole run, not one per test: the issue agent builds each issue on its own branch,
 so an issue per test had several agents fixing one cause in the same code.
@@ -24,7 +26,7 @@ BODY_BUDGET, MESSAGE_CHARS, STACK_CHARS = 55_000, 3_000, 2_000
 # and this is its rule. ci.yml's `main-red` issue carries the same one (.github/scripts/main_red.sh).
 AGENT_RULE = """## For the issue agent
 
-Make the failing tests below pass on main again.
+Make the failing tests and checks below pass on main again.
 
 - **Ready** only when every failure's message shows its cause and the fix is small and obvious: a few \
 lines that restore what the test expects. For example, a test that reads something a merged PR renamed.
@@ -42,28 +44,40 @@ def cut(text, limit):
     return text if len(text) <= limit else text[:limit] + f"\n... (cut at {limit} characters; the run's log has the rest)"
 
 
+def dotnet_replay(name, message):
+    replay = f'dotnet test text_survival.sln -c Release --filter "FullyQualifiedName~{name.split("(")[0]}"'
+    seeds = re.findall(r"CsCheck_Seed=([\w-]+)", message)
+    return f"CsCheck_Seed={seeds[0]} {replay}" if seeds else replay
+
+
 def failures(job_dir):
-    """(test name, message, stack) for each failed result, or None when the job wrote no results."""
+    """(name, replay command, message, stack) for each failed result, or None when the job wrote no results."""
     trxs = glob.glob(f"{job_dir}/**/*.trx", recursive=True)
-    if not trxs:
+    checks = glob.glob(f"{job_dir}/**/*.check", recursive=True)
+    if not trxs and not checks:
         return None
     failed = [r for trx in sorted(trxs) for r in ET.parse(trx).getroot().iterfind(".//t:UnitTestResult", NS)
               if r.get("outcome") == "Failed"]
-    return sorted((r.get("testName"), r.findtext(".//t:ErrorInfo/t:Message", "", NS),
-                   r.findtext(".//t:ErrorInfo/t:StackTrace", "", NS)) for r in failed)
+    found = []
+    for r in failed:
+        name, message = r.get("testName"), r.findtext(".//t:ErrorInfo/t:Message", "", NS)
+        found.append((name, dotnet_replay(name, message), message, r.findtext(".//t:ErrorInfo/t:StackTrace", "", NS)))
+    for check in checks:
+        outcome, replay, *printed = open(check, encoding="utf-8").read().split("\n", 2) + ["", ""]
+        if outcome.strip() == "failed":
+            found.append((os.path.splitext(os.path.basename(check))[0], replay.strip(), printed[0].rstrip(), ""))
+    return sorted(found)
 
 
-def section(name, message, stack, full):
-    method = name.split("(")[0]
-    replay = f'dotnet test text_survival.sln -c Release --filter "FullyQualifiedName~{method}"'
-    seeds = re.findall(r"CsCheck_Seed=([\w-]+)", message)
-    if seeds:
-        replay = f"CsCheck_Seed={seeds[0]} {replay}"
+def section(name, replay, message, stack, full):
     out = f"### `{name}`\n\n```bash\n{replay}\n```\n\n"
     if not full:
         return out + "(Message left out for length; the run's log has it.)\n\n"
-    return (out + f"```\n{cut(message, MESSAGE_CHARS)}\n```\n\n"
-            f"<details><summary>Stack trace</summary>\n\n```\n{cut(stack, STACK_CHARS)}\n```\n</details>\n\n")
+    if message:
+        out += f"```\n{cut(message, MESSAGE_CHARS)}\n```\n\n"
+    if stack:
+        out += f"<details><summary>Stack trace</summary>\n\n```\n{cut(stack, STACK_CHARS)}\n```\n</details>\n\n"
+    return out
 
 
 def main(results):
@@ -74,14 +88,14 @@ def main(results):
         failed = failures(os.path.join(results, job))
         if failed is None:
             broken.append(job)
-            parts.append(f"## {job}\n\nNo test results were written: the job failed before any test ran. See its log.\n\n")
+            parts.append(f"## {job}\n\nNo results were written: the job failed before any check ran. See its log.\n\n")
         elif failed:
             total += len(failed)
             parts.append(f"## {job}: {len(failed)} failing\n\n")
-            parts += [(name, message, stack) for name, message, stack in failed]
+            parts += failed
     if not total and not broken:
         return 3
-    body = (f"The nightly run failed {total} test(s) at {sha}.\n\nRun: {run}\n\n"
+    body = (f"The nightly run failed {total} test(s) or check(s) at {sha}.\n\nRun: {run}\n\n"
             "Each test below has the command that replays it. Several may share one cause: find the causes "
             "first, then fix them together. The next failing nightly run rewrites this issue with its own failures.\n\n"
             + AGENT_RULE)

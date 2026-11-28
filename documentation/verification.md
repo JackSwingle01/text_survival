@@ -23,12 +23,13 @@ Each Stryker run takes under a minute for `Effects.cs` and several minutes for
 suite and CI fail only when the code changes; a failure names the fixed case's seed and the
 shrunk one, as `CsCheck_Seed=...`. PR CI runs only the fast suite (`Category!=Slow`), which holds a
 quick sibling of every `_Many` property. CI runs it as three checks:
-`rebuild quick` (everything untagged, with the tools' suites), `rebuild long-run` (`Category=LongRun`, the
-tests that step a world for hours or days) and `old game`. The nightly `nightly.yml` run has two jobs: `slow` runs the
-Slow tests outside Verification, and `property-search` runs the property tests, `_Many` included,
-with fresh seeds and ten times the iterations. A run on main with failures opens one issue, labelled `nightly`, listing every failing test with its
-seed for a property; while it is open, the next failing run rewrites it. A third job, `npc-bench`, runs the
-NPC bench, a fourth, `food-bench`, the food chain bench (kills and kcal by species over seeds), and a run on
+`rebuild quick` (everything untagged, with the tools' suites and the web page's node suites), `rebuild long-run` (`Category=LongRun`, the
+tests that step a world for hours or days) and `old game`. The nightly `nightly.yml` run has three test jobs: `slow` runs the
+Slow tests outside Verification, `property-search` runs the property tests, `_Many` included,
+with fresh seeds and ten times the iterations, and `web` runs the web page in Chrome (`shots.mjs`,
+`rebuild/Web/README.md`). A run on main with failures opens one issue, labelled `nightly`, listing every failing test with its
+seed for a property (and every failing web check with its command); while it is open, the next failing run rewrites it. Two more jobs, `npc-bench`
+and `food-bench` (kills and kcal by species over seeds), run the benches, and a run on
 main commits their numbers and the cohesion gate's lines to the `baselines` branch, the numbers a change is
 compared with.
 To replay any of them, run that one test with the seed:

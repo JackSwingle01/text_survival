@@ -15,7 +15,8 @@ jobs:
   # hyperthreaded, and they are one model of machine where x64 hands out anything from an EPYC 7763 up.
   # Measured for the same tests: quick 102 s -> 72 s, long-run 144 s -> 122 s.
 
-  # The rebuild's quick tests: Sim.Tests without its LongRun tier, and the tools' suites.
+  # The rebuild's quick tests: Sim.Tests without its LongRun tier, the tools' suites, and the web page's
+  # node suites (rebuild/Web/tools/*.test.mjs).
   quick:
     name: rebuild quick
     runs-on: ubuntu-24.04-arm
@@ -27,12 +28,39 @@ jobs:
       DOTNET_TieredPGO: 0
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # The page's suites need no build, and take about 40 s on one core (nearly all terrain.test.mjs,
+      # whose tests run one after another): run after the dotnet tests they would push this check past
+      # two minutes, so they run in the background from here, beside the SDK install, build and tests,
+      # and a later step reads their result. A background process outlives its step until the job ends.
+      - name: Start the page's suites
+        id: pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            code=0
+            node --test --test-timeout=60000 rebuild/Web/tools/*.test.mjs > "$RUNNER_TEMP/pages.log" 2>&1 || code=$?
+            echo "$code" > "$RUNNER_TEMP/pages.tmp" && mv "$RUNNER_TEMP/pages.tmp" "$RUNNER_TEMP/pages.exit"
+          } > /dev/null 2>&1 &
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       # The build is its own step, so a compile error shows as the failing step.
       - run: dotnet build rebuild/tests.slnf -c Release
       - run: dotnet test rebuild/tests.slnf -c Release --no-build --no-restore --filter "Category!=Slow&Category!=LongRun" --logger trx --results-directory TestResults
+      # Before the timing screen below, so its serial re-run does not share the cores with node.
+      - name: The page's suites
+        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for _ in $(seq 90); do [ -f "$RUNNER_TEMP/pages.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/pages.log"
+          [ -f "$RUNNER_TEMP/pages.exit" ] || { echo "The page's suites did not finish within 90 s of the dotnet tests."; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/pages.exit")"
       # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/TestCategories.cs).
       # On a PR this only warns: a test a hair over the limit blocks nobody. The nightly run gates
       # (nightly.yml, quick-durations).
@@ -101,6 +129,8 @@ jobs:
         run: bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
       - shell: bash
         run: ${{ steps.get_actionlint.outputs.executable }} -color
+      # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes.
+      - run: python3 .github/scripts/nightly_report_test.py
 
   # Fix locally with: dotnet format whitespace . --folder
   format:
