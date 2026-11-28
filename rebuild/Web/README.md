@@ -186,9 +186,12 @@ tools/publish.sh /tmp/text-survival-web -p:SimProject=/private/tmp/head/rebuild/
 
 (Use the `/private/tmp` spelling on macOS: MSBuild loses the reference across the `/tmp` symlink.)
 
-**CI** builds the solution, which does not include these projects, and is left alone: GitHub's
-`setup-dotnet` could install `wasm-tools`, but publishing AOT adds minutes to every run. Adding
-`Host` and `Host.Tests` to the solution would put the host tests in CI with no workload.
+**CI.** Every PR's `rebuild quick` check runs `Host.Tests` (in `rebuild/tests.slnf`, no workload
+needed) and the page's node suites (`node --test tools/*.test.mjs`). It publishes nothing: an AOT
+publish takes minutes. The nightly run's `web` job (`.github/workflows/nightly.yml`) does: it builds
+with `tools/render-build.sh`, as Render does, then runs `tools/shots.mjs --run --replay` and
+`--all --phone` in Chrome. On main a failure joins the night's one issue with the command that
+replays it, and the screenshots are the run's `web-shots` artifact.
 
 ## Deployed
 

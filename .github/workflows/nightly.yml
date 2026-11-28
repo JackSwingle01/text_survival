@@ -5,6 +5,8 @@ name: Nightly
 #   search below, which runs the same tests at ten times the iterations.
 # - property-search: the rebuild's property tests (Gens.Check) on fresh CsCheck seeds at ten times
 #   the iterations, where CI walks one fixed seed so a push fails only when the code changes.
+# - web: the web page in headless Chrome (shots.mjs) against its AOT build: the scripted run with its
+#   log replayed, and every state on desktop and phones. Its checks join the run's issue as tests do.
 # A run on main with failures opens one issue for all of them (the report job,
 # .github/scripts/nightly_report.py), each test with its message (and seed, for a property) and the
 # command that replays it locally (documentation/verification.md). One issue a run, not one a test:
@@ -152,6 +154,68 @@ jobs:
           path: ${{ runner.temp }}/npc-bench/npc-bench.txt
           retention-days: 30
 
+  # The web page in headless Chrome (rebuild/Web/tools/shots.mjs, rebuild/Web/README.md "Checking it"),
+  # against the AOT build Render serves: the scripted run and its log replayed, then every state on
+  # desktop and phones. Too slow for a PR (a publish of minutes); its node suites run there instead.
+  web:
+    name: web page
+    runs-on: ubuntu-latest  # x64: Google Chrome is on the image, and the arm64 one has none
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Installs the SDK and wasm-tools into its own folder, as Render does: setup-dotnet's is root's.
+      - name: Publish
+        run: bash rebuild/Web/tools/render-build.sh
+      # Each check writes a .check file the report job reads (.github/scripts/nightly_report.py):
+      # passed or failed, the command that replays it from a clean checkout, and what it printed.
+      - name: Checks
+        id: checks
+        shell: bash
+        run: |
+          set -uo pipefail
+          results="$RUNNER_TEMP/results" chrome=/usr/bin/google-chrome failed=0
+          mkdir -p "$results"
+          check() {
+            local name=$1; shift
+            local cmd="node rebuild/Web/tools/shots.mjs web-out/wwwroot $* --chrome $chrome"
+            echo "::group::$name: $cmd"
+            node rebuild/Web/tools/shots.mjs web-out/wwwroot "$@" --chrome "$chrome" --out "$RUNNER_TEMP/shots" \
+              > "$RUNNER_TEMP/$name.log" 2>&1
+            local code=$?
+            cat "$RUNNER_TEMP/$name.log"
+            echo "::endgroup::"
+            { [ $code = 0 ] && echo passed || echo failed
+              echo "bash rebuild/Web/tools/render-build.sh && $cmd"
+              grep -v '\.png$' "$RUNNER_TEMP/$name.log" | tail -n 80; } > "$results/$name.check"
+            [ $code = 0 ] || { echo "::error::$name failed"; failed=1; }
+          }
+          check run --run --replay
+          check states --all --phone
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nightly-results-web
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+          retention-days: 7
+      # The screenshots, to look at: an exit code does not say whether a screen reads well.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Fail the run when a check failed
+        if: steps.checks.outputs.failed != '0'
+        run: |
+          echo "::error::The nightly web checks found failures; the report job files them as one issue."
+          exit 1
+
   # However the tests went: a failing night still measured something, and a file with no measurements
   # leaves the branch's last one in place. `contents: write` is for the push to `baselines` alone.
   baseline:
@@ -179,7 +243,7 @@ jobs:
 
   report:
     name: one issue for the run's failures
-    needs: test
+    needs: [test, web]
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -201,7 +265,7 @@ jobs:
           results="$RUNNER_TEMP/results"
           mkdir -p "$results"
           # A job that failed before its tests ran uploaded nothing: it still gets a folder, and so a line.
-          for job in slow property-search; do mkdir -p "$results/nightly-results-$job"; done
+          for job in slow property-search web; do mkdir -p "$results/nightly-results-$job"; done
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'nightly-results-*' --dir "$results" || true
           for dir in "$results"/nightly-results-*; do mv "$dir" "$results/${dir##*/nightly-results-}"; done
           python3 .github/scripts/nightly_report.py "$results" > "$RUNNER_TEMP/body.md"

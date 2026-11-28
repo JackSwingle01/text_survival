@@ -23,7 +23,8 @@ For the clean-room rebuild (`rebuild/`):
   handback or PR: the fast suite, `--filter "Category!=Slow"` (about 3 min on 4 cores, 2026-11-23;
   add `&Category!=LongRun` for the quick tests alone).
 - Never run the whole Slow suite. Run a Slow test by name only when it checks what you changed. PR CI
-  runs only the fast suite; the Slow tests and the random property search run nightly
+  runs only the fast suite and the web page's node suites (`node --test rebuild/Web/tools/*.test.mjs`);
+  the Slow tests, the random property search and the web page in Chrome (`shots.mjs`) run nightly
   (`.github/workflows/nightly.yml`; `gh workflow run nightly.yml --ref <branch>` runs them on a branch),
   and Stryker at most daily (`.github/workflows/mutation.yml`).
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
