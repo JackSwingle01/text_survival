@@ -34,7 +34,7 @@ jobs:
       # The page's suites need no build, and take about 40 s on one core (nearly all terrain.test.mjs,
       # whose tests run one after another): run after the dotnet tests they would push this check past
       # two minutes, so they run in the background from here, beside the SDK install, build and tests,
-      # and the last step reads their result. A background process outlives its step until the job ends.
+      # and a later step reads their result. A background process outlives its step until the job ends.
       - name: Start the page's suites
         id: pages
         shell: bash
@@ -49,6 +49,16 @@ jobs:
       # The build is its own step, so a compile error shows as the failing step.
       - run: dotnet build rebuild/tests.slnf -c Release
       - run: dotnet test rebuild/tests.slnf -c Release --no-build --no-restore --filter "Category!=Slow&Category!=LongRun" --logger trx --results-directory TestResults
+      # Before the timing screen below, so its serial re-run does not share the cores with node.
+      - name: The page's suites
+        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for _ in $(seq 90); do [ -f "$RUNNER_TEMP/pages.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/pages.log"
+          [ -f "$RUNNER_TEMP/pages.exit" ] || { echo "The page's suites did not finish within 90 s of the dotnet tests."; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/pages.exit")"
       # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/TestCategories.cs).
       # A time in the parallel run includes waiting on other tests, so it only screens: what it flags
       # runs again alone and serially, and that run gates. Tiered compilation is off for that run: a
@@ -68,15 +78,6 @@ jobs:
           DOTNET_TieredCompilation=0 dotnet test rebuild/Sim.Tests -c Release --no-build --no-restore --filter "${filter%|}" \
             --logger "trx;LogFileName=$PWD/TestResults/isolated/alone.trx" -- xUnit.ParallelizeTestCollections=false
           "${check[@]}" TestResults/isolated/alone.trx
-      - name: The page's suites
-        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for _ in $(seq 120); do [ -f "$RUNNER_TEMP/pages.exit" ] && break; sleep 1; done
-          cat "$RUNNER_TEMP/pages.log"
-          [ -f "$RUNNER_TEMP/pages.exit" ] || { echo "The page's suites did not finish in two minutes more."; exit 1; }
-          exit "$(cat "$RUNNER_TEMP/pages.exit")"
 
   # Sim.Tests' LongRun tier: the tests that step a world for hours or days.
   long-run:
@@ -138,6 +139,8 @@ jobs:
         run: bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
       - shell: bash
         run: ${{ steps.get_actionlint.outputs.executable }} -color
+      # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes.
+      - run: python3 .github/scripts/nightly_report_test.py
 
   # Fix locally with: dotnet format whitespace . --folder
   format:

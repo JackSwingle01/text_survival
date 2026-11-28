@@ -26,7 +26,7 @@ BODY_BUDGET, MESSAGE_CHARS, STACK_CHARS = 55_000, 3_000, 2_000
 # and this is its rule. ci.yml's `main-red` issue carries the same one (.github/scripts/main_red.sh).
 AGENT_RULE = """## For the issue agent
 
-Make the failing tests below pass on main again.
+Make the failing tests and checks below pass on main again.
 
 - **Ready** only when every failure's message shows its cause and the fix is small and obvious: a few \
 lines that restore what the test expects. For example, a test that reads something a merged PR renamed.
@@ -73,7 +73,8 @@ def section(name, replay, message, stack, full):
     out = f"### `{name}`\n\n```bash\n{replay}\n```\n\n"
     if not full:
         return out + "(Message left out for length; the run's log has it.)\n\n"
-    out += f"```\n{cut(message, MESSAGE_CHARS)}\n```\n\n"
+    if message:
+        out += f"```\n{cut(message, MESSAGE_CHARS)}\n```\n\n"
     if stack:
         out += f"<details><summary>Stack trace</summary>\n\n```\n{cut(stack, STACK_CHARS)}\n```\n</details>\n\n"
     return out

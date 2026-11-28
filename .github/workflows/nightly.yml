@@ -160,7 +160,7 @@ jobs:
   web:
     name: web page
     runs-on: ubuntu-latest  # x64: Google Chrome is on the image, and the arm64 one has none
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -182,9 +182,11 @@ jobs:
             local name=$1; shift
             local cmd="node rebuild/Web/tools/shots.mjs web-out/wwwroot $* --chrome $chrome"
             echo "::group::$name: $cmd"
-            node rebuild/Web/tools/shots.mjs web-out/wwwroot "$@" --chrome "$chrome" --out "$RUNNER_TEMP/shots" \
+            # A page that never gets ready would wait forever (shots.mjs has no timeout of its own).
+            timeout 25m node rebuild/Web/tools/shots.mjs web-out/wwwroot "$@" --chrome "$chrome" --out "$RUNNER_TEMP/shots" \
               > "$RUNNER_TEMP/$name.log" 2>&1
             local code=$?
+            [ $code = 124 ] && echo "Timed out after 25 minutes." >> "$RUNNER_TEMP/$name.log"
             cat "$RUNNER_TEMP/$name.log"
             echo "::endgroup::"
             { [ $code = 0 ] && echo passed || echo failed
@@ -192,8 +194,8 @@ jobs:
               grep -v '\.png$' "$RUNNER_TEMP/$name.log" | tail -n 80; } > "$results/$name.check"
             [ $code = 0 ] || { echo "::error::$name failed"; failed=1; }
           }
-          check run --run --replay
-          check states --all --phone
+          check shots-run-replay --run --replay
+          check shots-all-phone --all --phone
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: always()
