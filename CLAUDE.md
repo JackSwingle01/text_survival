@@ -65,7 +65,7 @@ a test run is not this check.
   variable is set, and prints with `--logger "console;verbosity=detailed"`:
   `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
   (reference bodies, deprivation timelines, death by starvation). Also `NPC_BENCH` (`NpcBenchReport`,
-  compare with `npc-bench.txt` on `baselines`), `FOOD_BENCH` (`FoodBenchReport`), `HAUL_REPORT`,
+  compare with `npc-bench.txt` on `baselines`), `FOOD_BENCH` (`FoodBenchReport`), `HAUL_REPORT`, `GRAZE_MOVES` (`GrazeMovesReport`, prey tiles a day),
   `PLAN_BENCH`. Show before (main) and after. Where no report shows the change, use the CLI.
 - **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "wait 60" "status"`.
   Each argument is one command (stdin lines without arguments); a seed plus the command list replays a

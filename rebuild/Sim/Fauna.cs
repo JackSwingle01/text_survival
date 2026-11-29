@@ -632,8 +632,23 @@ public static partial class Fauna
         double hunger = Hunger(animal);
         if (!IsPrey(animal.Species) && hunger > SatedHunger && CanFeed(world, animal) && !HeldKill(world, animal)) return (new Feed(animal.Id), 1);
         if (hunger > SatedHunger && StoreRefusal(world, animal, events) == null) return (new Feed(animal.Id), 1);
-        if (hunger > (mind.Choice is Graze ? StopsEatingHunger : StartsEatingHunger) && GrazeRefusal(world, animal) == null) return (new Graze(animal.Id), 1);
+        // A grazer's step onto better ground (GrazeOn) goes on with its grazing, as kin following it do.
+        bool grazing = mind.Choice is Graze || mind.Choice is Travel && IsPrey(animal.Species);
+        if (hunger > (grazing ? StopsEatingHunger : StartsEatingHunger) && GrazeRefusal(world, animal) == null)
+            return GrazeOn(world, animal, mind, events) ?? (new Graze(animal.Id), 1);
         return ActiveNow(world, animal.Species) ? Wait(animal) : Rest(animal);
+    }
+
+    /// Prey grazing with food no Need weigh their ground on the sensing tick as a food plan does (PlanFor at Want, its stay bias):
+    /// a step where it pays, none kept as a plan. The first of its kin grazing its tile weighs (they decide in id order); the rest follow it (Cohere).
+    static (Activity, int)? GrazeOn(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
+    {
+        if (world.Minute % SenseEveryMinutes != 0 || !IsPrey(animal.Species) || !CanMove(animal)) return null;
+        var here = Nearby.At(world, animal.Tile);
+        for (int i = 0; i < here.Count; i++)
+            if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Choice is Graze) return null;
+        var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want, events);
+        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
     }
 
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;

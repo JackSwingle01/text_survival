@@ -173,7 +173,7 @@ public static partial class Fauna
     static Store? StoreAt(World world, Agent animal, HerdMind mind, TileId tile, List<WorldEvent>? events)
     {
         bool here = tile == animal.Tile;
-        if (here && StoreRefusal(world, animal, events) != null) return null;
+        if (here ? StoreRefusal(world, animal, events) != null : !StoreSensed(mind, tile)) return null;
         Store? best = null;
         foreach (var (feature, cache) in StoresOn(world, animal, tile))
         {
@@ -185,6 +185,15 @@ public static partial class Fauna
                 best = new Store(cache, kcal, breakIn);
         }
         return best != null && !here && !WouldFeedAmong(world, animal, tile, events) ? null : best;
+    }
+
+    /// Any pile or cache sensed on the tile: read before listing its stores, on every tile a food plan weighs.
+    static bool StoreSensed(HerdMind mind, TileId tile)
+    {
+        if (mind.Sightings is not { } seen) return false;
+        for (int i = 0; i < seen.Count; i++)
+            if (seen[i].Tile == tile && (seen[i].Pile || seen[i].Cache != null)) return true;
+        return false;
     }
 
     static bool StoreSensed(HerdMind mind, TileId tile, CacheId? cache)

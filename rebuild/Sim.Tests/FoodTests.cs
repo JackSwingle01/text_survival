@@ -71,6 +71,29 @@ public class FoodTests
         Assert.All(herd, a => Assert.True(a.Body.CaloriesKcal > 0, "it never ate"));
     }
 
+    /// A pair of caribou grazing while food is only a Want, never planning for it: grazed down, the planner's weighing
+    /// takes them onto fresh ground beside it; fresh, it keeps them where they are (#397).
+    [Theory]
+    [InlineData(0.9, true)]
+    [InlineData(0.0, false)]
+    public void AHerdGrazing_WhileFoodIsNoNeed_LeavesATile_OnceItIsGrazedDown(double grazed, bool leaves)
+    {
+        var w = Pasture();
+        Pools.SetGrazed(w, new PoolId(T(20), 0), Resource.Usnea, grazed);
+        var herd = new[] { PlannerTests.Animal(w, Species.Caribou, T(20)), PlannerTests.Animal(w, Species.Caribou, T(20)) };
+        foreach (var a in herd) a.Body.CaloriesKcal = 0.4 * Body.CaloriesCapacityKcal(a.Body);
+        bool left = false;
+        for (int i = 0; i < 60; i++)
+        {
+            Sim.Advance(w, 1);
+            Assert.All(herd, a => Assert.True(Priorities.AnimalFoodPriority(a.Body, a.Species, seeingTo: false) < Priority.Need, "food became a Need"));
+            Assert.All(herd, a => Assert.Null(Fauna.MindOf(a).Plan));
+            left |= herd.All(a => a.Tile != T(20));
+        }
+        Assert.Equal(leaves, left);
+        Assert.True(herd[0].Tile == herd[1].Tile, $"the herd split: {herd[0].Tile} and {herd[1].Tile}");
+    }
+
     /// Two caribou beside a lake on bare ground, one leaner: nothing to eat, so both starve from their bodies, the leaner first.
     [Fact]
     public void StarvingAnimals_DieFromTheirBodies_TheLeanestFirst()
