@@ -932,11 +932,9 @@ public static partial class Combat
             OddsTerm.Add("Hands", -manipulationPenalty)), MinPct: 0.05, MaxPct: 0.95);
     }
 
-    /// The target's cross-section against a person's: mass to the power two-thirds. 1 at a person's mass;
-    /// a hare's about 0.13, a mammoth's about 17 (the throw's own 95% holds it there).
-    public static double TargetSizeFactor(double targetKg) => Math.Pow(targetKg / PersonKg, 2.0 / 3);
-
-    static readonly double PersonKg = SpeciesTable.Of(Species.Human).WeightKg;
+    /// The target's cross-section against a person's: mass to the power two-thirds (Body.SizeFactor is its length,
+    /// the cube root). 1 at a person's mass; a hare's about 0.13, a mammoth's about 17 (the throw's 95% holds it there).
+    public static double TargetSizeFactor(double targetKg) => Math.Pow(targetKg / Body.BaselineWeightKg, 2.0 / 3);
 
     public static double DetectionRisk(World world, Encounter enc, CombatUnit mover, CombatUnit detector, int huntingSkill = 0) =>
         ExposedDetectionChance(world, enc, mover, detector, huntingSkill, StalkStepMeters);

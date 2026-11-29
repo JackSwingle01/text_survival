@@ -121,7 +121,7 @@ public class OddsTests
     [Fact]
     public void ThrowOdds_AreTheOldNumbers_AtAPersonsMass_AndAddUp()
     {
-        double Person = SpeciesTable.Of(Species.Human).WeightKg;
+        const double Person = Body.BaselineWeightKg;
         foreach (double range in new[] { 15.0, 20, 25 })
             foreach (double acc in new[] { 0.7, 0.75, 0.9 })
                 foreach (double kg in new[] { 3.0, 45, Person, 5000 })

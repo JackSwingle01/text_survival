@@ -10,7 +10,7 @@ namespace Survival.Tests;
 public class CombatGoldenTests
 {
     const int Digits = 9;
-    static readonly double PersonKg = SpeciesTable.Of(Species.Human).WeightKg;
+    const double PersonKg = Body.BaselineWeightKg;
 
     // ---- formulas (old CombatFormulas, exact) ----
 

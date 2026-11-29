@@ -4,7 +4,7 @@ namespace Survival.Tests;
 /// against a person's. Small game is small by its mass, not a flag.
 public class ThrownSizeTests
 {
-    static readonly double PersonKg = SpeciesTable.Of(Species.Human).WeightKg;
+    const double PersonKg = Body.BaselineWeightKg;
 
     [Fact]
     public void AtAPersonsMass_TheThrowIsUnchanged()
