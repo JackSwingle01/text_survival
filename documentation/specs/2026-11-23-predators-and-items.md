@@ -248,7 +248,8 @@ toward the bear's country, no fire.
     low, nuts and roots near zero;
   - a carcass, from the carcass scent the Sim already computes;
   - bleeding and Bloody, among the strongest;
-  - each species' base scent, low for people;
+  - each species' base scent, low for people (**Superseded:** a body's scent is read from its mass and its
+    species' base scent, and people smell strongly; decision `2026-11-29-scent-from-body-mass`);
   - Dirty.
 
   A pile's or cache's strength is the strength of what it holds, times the cache's scent multiplier.

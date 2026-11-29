@@ -107,6 +107,11 @@ What a species' body lets it do to get at food: flies, climbs, digs, strong, han
 and every cache lets hands in.
 _Avoid_: capability (that is what tools give a person), access
 
+**Base scent**:
+How strongly a species' body smells for its mass (1 an average mammal); a body's scent is read from it
+and its weight.
+_Avoid_: scent level (that is a source's strength)
+
 **Dirty**:
 An effect on a body that builds with time, sweat and carcass work and only adds to its scent. It does
 not fade on its own; washing removes it, with Bloody.
@@ -120,8 +125,10 @@ _Avoid_: unprotected, unguarded
 
 **Scent**:
 What a source gives off to an animal's nose: a strength (per food, for blood, bleeding and Dirty, for a
-carcass) scaled by a cache's scent multiplier, carried further downwind than upwind and read through
-the species' sense of smell. Piles and caches are found only by scent or by standing on their tile.
+carcass, and for a body, read from its weight and its species' base scent) scaled by a cache's scent
+multiplier, carried further downwind than upwind and read through the species' sense of smell. An
+agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
+with no cap. Piles and caches are found only by scent or by standing on their tile.
 _Avoid_: smell radius, signal (signal is the wider set: noise, scent, fire light)
 
 **Diet**:

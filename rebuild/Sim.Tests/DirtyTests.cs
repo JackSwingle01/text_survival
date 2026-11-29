@@ -68,8 +68,8 @@ public class DirtyTests
         Assert.Equal(TestKit.FacultiesOf(clean), TestKit.FacultiesOf(b));
     }
 
-    /// A wolf's nose (2.5) three tiles off, in calm air, out of sight: a clean person's base scent reaches
-    /// 1.5 tiles, a filthy one's three times as far.
+    /// A wolf's nose (2.5) six tiles off, in calm air, out of sight: a clean person's body reaches
+    /// 5.4 tiles (6 x 0.36 x 2.5), a filthy one's √(0.36² + 0.2²) = 0.41 reaches 6.2.
     [Fact]
     public void ADirtyPerson_IsSmelledFromFurtherThanACleanOne()
     {
@@ -78,11 +78,11 @@ public class DirtyTests
         var pack = Items.Pack(w, P);
         foreach (var r in pack.Amounts.Keys.ToList()) Items.Take(pack, r, double.MaxValue);
         foreach (var r in pack.Pieces.Keys.ToList()) Items.TakePieces(pack, r, int.MaxValue);
-        var nose = new Senses(new TileId(me.Tile.X + 3, me.Tile.Y), SightBudgetTiles: 0, SpeciesTable.Of(Species.Wolf).SmellFactor, WindDirection.Calm);
+        var nose = new Senses(new TileId(me.Tile.X + 6, me.Tile.Y), SightBudgetTiles: 0, SpeciesTable.Of(Species.Wolf).SmellFactor, WindDirection.Calm);
         Effects.Set(me.Body, EffectKind.Dirty, 0);
-        Assert.False(nose.Finds(w, me.Tile, Scent.Of(w, me)), "a clean person smelled three tiles off");
+        Assert.False(nose.Finds(w, me.Tile, Scent.Of(w, me)), "a clean person smelled six tiles off");
         Effects.Set(me.Body, EffectKind.Dirty, 1);
-        Assert.True(nose.Finds(w, me.Tile, Scent.Of(w, me)), "a filthy person not smelled three tiles off");
+        Assert.True(nose.Finds(w, me.Tile, Scent.Of(w, me)), "a filthy person not smelled six tiles off");
     }
 
     // ---- washing, through Verbs and Sim.Step ----

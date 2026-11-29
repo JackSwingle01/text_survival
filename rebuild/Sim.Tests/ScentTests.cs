@@ -71,42 +71,79 @@ public class ScentTests
         Assert.False(new Senses(at, 0, 1, WindDirection.Calm).Finds(w, near, scentLevel: 0));
     }
 
-    /// A person's scent: their species' base, then blood and the food they carry (spec "Scent").
+    /// A person's scent: their body's, then blood and the food they carry, as root-sum-square (spec "Scent").
     [Fact]
     public void APerson_SmellsOfTheirBase_TheirBlood_AndTheFoodTheyCarry()
     {
         var w = TestWorlds.Bare(17);
         var me = w.Agent(AgentId.Player);
         foreach (var r in Items.KgByResource(Items.Pack(w, me.Id)).Keys.ToList()) Items.Move(Items.Pack(w, me.Id), new Inventory(), r, double.MaxValue);
+        Effects.Set(me.Body, EffectKind.Dirty, 0);
         double clean = Scent.Of(w, me);
-        Assert.Equal(SpeciesTable.Of(Species.Human).ScentLevel, clean, 6);
-        Assert.InRange(clean, 0.01, 0.2); // low for people
+        Assert.Equal(Scent.OfBody(me.Body.WeightKg, Species.Human), clean, 6);
+        Assert.InRange(clean, 0.3, 0.45); // people smell strongly (decision "Scent from body mass")
 
         Items.AddPiece(Items.Pack(w, me.Id), Resource.CookedMeat, 1);
-        double meat = Scent.Of(w, me);
-        Assert.True(meat > clean + 0.3, $"{meat} carrying cooked meat, {clean} with nothing");
+        Assert.Equal(Math.Sqrt(clean * clean + Math.Pow(Scent.OfFood(Resource.CookedMeat), 2)), Scent.Of(w, me), 6);
 
         Items.Move(Items.Pack(w, me.Id), new Inventory(), Resource.CookedMeat, 1);
+        Effects.Set(me.Body, EffectKind.Dirty, 1);
+        Assert.Equal(Math.Sqrt(clean * clean + Scent.DirtyLevel * Scent.DirtyLevel), Scent.Of(w, me), 6);
         Survival.Bleeding.Add(me.Body, 0.5);
         Assert.True(Scent.Of(w, me) >= 0.9, "bleeding is among the strongest");
     }
 
     /// An animal's scent reads its body as a person's does (decision "One noticing model for every agent"):
-    /// bleeding, blood on it and Dirty add the same amounts on top of its species' base, up to 1.
+    /// bleeding, blood on it and Dirty combine with its body's as root-sum-square, with no cap.
     [Fact]
     public void AnAnimal_SmellsOfItsBlood_AndDirt_AsAPersonDoes()
     {
         var w = Strip(Sky(WindDirection.Calm));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
-        double unhurt = SpeciesTable.Of(Species.Caribou).ScentLevel;
+        double unhurt = Scent.OfBody(caribou.Body.WeightKg, Species.Caribou);
         Assert.Equal(unhurt, Scent.Of(w, caribou), 6);
 
+        double dirt = Scent.DirtyLevel * 0.5, blood = Scent.BloodyLevel * 0.25;
         Effects.Add(caribou.Body, EffectKind.Dirty, 0.5);
-        Assert.Equal(unhurt + Scent.DirtyLevel * 0.5, Scent.Of(w, caribou), 6);
+        Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt), Scent.Of(w, caribou), 6);
         Effects.Add(caribou.Body, EffectKind.Bloody, 0.25);
-        Assert.Equal(unhurt + Scent.DirtyLevel * 0.5 + Scent.BloodyLevel * 0.25, Scent.Of(w, caribou), 6);
-        Survival.Bleeding.Add(caribou.Body, 0.5);
-        Assert.Equal(1, Scent.Of(w, caribou), 6);
+        Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt + blood * blood), Scent.Of(w, caribou), 6);
+        Survival.Bleeding.Add(caribou.Body, 1);
+        Effects.Add(caribou.Body, EffectKind.Bloody, 1);
+        double soaked = Math.Sqrt(unhurt * unhurt + dirt * dirt + Scent.BleedingLevel * Scent.BleedingLevel + Scent.BloodyLevel * Scent.BloodyLevel);
+        Assert.Equal(soaked, Scent.Of(w, caribou), 6);
+        Assert.True(soaked > Scent.FullLevel, "nothing caps a scent");
+    }
+
+    /// Each species' unhurt body at its weightKg: 0.46 x (kg / 400)^0.375 x baseScent (a 400 kg moose's 0.46,
+    /// Mech 1966, R), uncapped.
+    [Theory]
+    [InlineData(Species.Raven, 0.016)]
+    [InlineData(Species.Hare, 0.05)]
+    [InlineData(Species.Fox, 0.19)]
+    [InlineData(Species.SaberTooth, 0.21)]
+    [InlineData(Species.Wolf, 0.24)]
+    [InlineData(Species.Caribou, 0.28)]
+    [InlineData(Species.Human, 0.36)]
+    [InlineData(Species.Bear, 0.46)]
+    [InlineData(Species.Hyena, 0.51)]
+    [InlineData(Species.Megaloceros, 0.52)]
+    [InlineData(Species.CaveBear, 0.55)]
+    [InlineData(Species.Bison, 0.70)]
+    [InlineData(Species.Mammoth, 1.19)]
+    public void EachSpecies_UnhurtBody_SmellsAsItsMassAndBaseScent(Species species, double expected)
+    {
+        Assert.InRange(Scent.OfBody(SpeciesTable.Of(species).WeightKg, species), expected - 0.01, expected + 0.01);
+    }
+
+    [Fact]
+    public void AHeavierBody_SmellsFarther_AndPeopleFarOutSmellAHare()
+    {
+        Assert.True(Scent.OfBody(80, Species.Wolf) > Scent.OfBody(45, Species.Wolf));
+        Assert.True(Scent.OfBody(40, Species.Wolf) < Scent.OfBody(45, Species.Wolf), "a starving wolf a little less");
+        double Unhurt(Species s) => Scent.OfBody(SpeciesTable.Of(s).WeightKg, s);
+        Assert.True(Unhurt(Species.Mammoth) > Unhurt(Species.Bison) && Unhurt(Species.Bison) > Unhurt(Species.SaberTooth));
+        Assert.True(Unhurt(Species.Human) >= 5 * Unhurt(Species.Hare));
     }
 
     /// The spec's order: meat and fish strong, dried meat less, berries low, nuts and roots near nothing.
@@ -166,7 +203,7 @@ public class ScentTests
         return person;
     }
 
-    /// Fourteen tiles off, past a wolf's eleven of sight: downwind of a bleeding person it smells them (6 x 1 x 2.5 x 2 = 30
+    /// Fourteen tiles off, past a wolf's eleven of sight: downwind of a bleeding person it smells them (6 x 0.97 x 2.5 x 2 = 29
     /// tiles) and heads for them; upwind it smells them only 7.5 tiles off, and does not.
     [Theory]
     [InlineData(true)]
@@ -215,6 +252,27 @@ public class ScentTests
         Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
     }
 
+    /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding and soaked
+    /// in blood (√(0.28² + 0.9² + 0.8²) = 1.24) reaches a wolf 37 tiles, so the pack's scan goes as far as the strongest
+    /// scent in the world and the pack has it. Unhurt, it is not sensed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStarvingPack_SmellsASoakedCaribou_PastAFullScentsReach(bool soaked)
+    {
+        var w = Strip(Sky(WindDirection.East));
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(35));
+        if (soaked)
+        {
+            Survival.Bleeding.Add(caribou.Body, 1);
+            Effects.Add(caribou.Body, EffectKind.Bloody, 1);
+        }
+        var pack = StarvingPack(w, T(2));
+        Assert.True(Scent.ReachTiles(Scent.FullLevel, SpeciesTable.Of(Species.Wolf).SmellFactor, 2) < 33);
+        Fauna.Decide(w, pack, []);
+        Assert.Equal(soaked, ((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == T(35)) == true);
+    }
+
     /// Sensed again, the bleeding caribou past its unhurt reach is still one sighting, not one more each time.
     [Fact]
     public void ABleedingCaribou_SensedAgain_IsOneSighting()
@@ -244,26 +302,25 @@ public class ScentTests
     }
 
     /// In a whiteout among trees a caribou cannot see the next tile (11 x 0.1 = 1.1 tiles of budget, the half of its own
-    /// forest tile a ray crosses to leave it costs 2), so it has only its nose: a person a tile upwind it smells (6 x 0.1 x 1.5 x 2 = 1.8 tiles) and
-    /// runs from; one a tile downwind (0.45 tiles) it does not know of until they are on its tile. With nothing to eat
-    /// anywhere it has no plan holding it, so it gives way from a threat it senses beside it (Fauna.GiveWay).
+    /// forest tile a ray crosses to leave it costs 2), so it has only its nose: a person upwind it smells 6.4 tiles off
+    /// (6 x 0.36 x 1.5 x 2), one downwind only 1.6 (x 0.5). With nothing to eat anywhere it has no plan holding it, so it
+    /// gives way from a threat it senses beside it (Fauna.GiveWay), from either side.
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
-    public void Caribou_FleeAPersonApproachingFromUpwind_SoonerThanFromDownwind(bool fromUpwind, int fleesAtTiles)
+    [InlineData(true, 3, true)]
+    [InlineData(false, 2, false)]
+    [InlineData(false, 1, true)]
+    [InlineData(true, 1, true)]
+    public void Caribou_SmellAPersonApproachingFromUpwind_FartherThanFromDownwind(bool fromUpwind, int tiles, bool senses)
     {
-        int? fledAt = null;
-        for (int d = 3; d >= 0 && fledAt == null; d--)
-        {
-            var w = Strip(Sky(WindDirection.West, WeatherCondition.Whiteout, -15), Terrain.Forest);
-            w.Minute = Night + 5 * 60; // 03:00, on its sensing clock
-            var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
-            TestKit.SetHunger(caribou, 0.85); // hungry enough to weigh food it cannot find
-            w.Agent(Npc.Spawn(w, T(fromUpwind ? 20 - d : 20 + d)));
-            Assert.False(Senses.Now(w, caribou).Sees(w, T(21)));
-            if (Fauna.Decide(w, caribou, []).Activity is Travel) fledAt = d;
-        }
-        Assert.Equal(fleesAtTiles, fledAt);
+        var w = Strip(Sky(WindDirection.West, WeatherCondition.Whiteout, -15), Terrain.Forest);
+        w.Minute = Night + 5 * 60; // 03:00, on its sensing clock
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
+        TestKit.SetHunger(caribou, 0.85); // hungry enough to weigh food it cannot find
+        var person = w.Agent(Npc.Spawn(w, T(fromUpwind ? 20 - tiles : 20 + tiles)));
+        Assert.False(Senses.Now(w, caribou).Sees(w, T(21)));
+        var (activity, _) = Fauna.Decide(w, caribou, []);
+        Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == person.Id) == true);
+        if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");
     }
 }
 

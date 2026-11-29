@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// What a source gives off to an animal's nose (GLOSSARY "Scent"), 0-1, and how far the wind carries it.
+/// What a source gives off to an animal's nose (GLOSSARY "Scent"), uncapped, and how far the wind carries it.
 public static class Scent
 {
     /// A full scent to a nose of 1 in calm air, in tiles: a wolf (2.5) smells a fresh carcass 24 tiles (2.4 km)
@@ -20,20 +20,38 @@ public static class Scent
 
     public static double ReachTiles(double scentLevel, double smellFactor, double windFactor) => FullReachTiles * scentLevel * smellFactor * windFactor;
 
-    public static double FarthestAnimalReachTiles(double smellFactor) => ReachTiles(FullLevel, smellFactor, 2);
+    public static double FarthestAnimalReachTiles(World world, double smellFactor) => ReachTiles(StrongestAgent(world), smellFactor, 2);
+
+    /// The strongest scent any agent gives off, read once a minute: how far an animal's scan for others must reach.
+    public static double StrongestAgent(World world)
+    {
+        if (world.StrongestScentCache is { } c && c.Minute == world.Minute) return c.Level;
+        double strongest = 0;
+        foreach (var a in world.Agents.Values) strongest = Math.Max(strongest, Of(world, a));
+        world.StrongestScentCache = (world.Minute, strongest);
+        return strongest;
+    }
 
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
 
-    /// Its species' base, blood and Dirty; a person's also the strongest food carried (x its kilos up to one).
+    /// A 400 kg moose, scented 2.4 km downwind (Mech 1966, R); reach goes as √(given off), and that as mass^0.75.
+    public const double ReferenceBodyKg = 400, ReferenceBodyLevel = 0.46, BodyScentExponent = 0.375;
+
+    public static double OfBody(double weightKg, Species species) =>
+        ReferenceBodyLevel * Math.Pow(weightKg / ReferenceBodyKg, BodyScentExponent) * SpeciesTable.Of(species).BaseScent;
+
+    /// Body, blood, Dirty and a person's strongest food carried (x its kilos up to one) add as amounts given off: root-sum-square.
     public static double Of(World world, Agent agent)
     {
-        double level = SpeciesTable.Of(agent.Species).ScentLevel;
-        if (Bleeding.IsBleeding(agent.Body)) level += BleedingLevel;
-        level += BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody);
-        level += DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty);
-        if (agent.Mind is PersonMind person) level += OfFoodIn(person.Pack);
-        return Math.Min(FullLevel, level);
+        double sum = Square(OfBody(agent.Body.WeightKg, agent.Species));
+        if (Bleeding.IsBleeding(agent.Body)) sum += Square(BleedingLevel);
+        sum += Square(BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody));
+        sum += Square(DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty));
+        if (agent.Mind is PersonMind person) sum += Square(OfFoodIn(person.Pack));
+        return Math.Sqrt(sum);
     }
+
+    static double Square(double x) => x * x;
 
     public static double OfCache(CacheState c) => OfFoodIn(c.Contents) * Caches.Row(c.Kind).ScentPct;
 
@@ -77,5 +95,5 @@ public readonly record struct Senses(TileId From, double SightBudgetTiles, doubl
 
     public bool Finds(World world, TileId tile, double scentLevel) => Smells(tile, scentLevel) || Sees(world, tile);
 
-    public int AnimalScanTiles => (int)Math.Ceiling(Math.Max(SightBudgetTiles, Scent.FarthestAnimalReachTiles(SmellFactor)));
+    public int AnimalScanTiles(World world) => (int)Math.Ceiling(Math.Max(SightBudgetTiles, Scent.FarthestAnimalReachTiles(world, SmellFactor)));
 }
