@@ -194,7 +194,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       # Installs the SDK and wasm-tools into its own folder, as Render does: setup-dotnet's is root's.
