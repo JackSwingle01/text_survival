@@ -20,21 +20,19 @@ public static class Scent
 
     public static double ReachTiles(double scentLevel, double smellFactor, double windFactor) => FullReachTiles * scentLevel * smellFactor * windFactor;
 
-    public static double FarthestAnimalReachTiles(double smellFactor) => ReachTiles(MaxSpeciesLevel, smellFactor, 2);
-
-    static readonly double MaxSpeciesLevel = Enum.GetValues<Species>().Max(s => SpeciesTable.Of(s).ScentLevel);
+    public static double FarthestAnimalReachTiles(double smellFactor) => ReachTiles(1, smellFactor, 2);
 
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
 
-    /// An animal: its species' base. A person: that, blood, grime (Dirty), and the strongest food carried (x its kilos up to one).
+    /// Its species' base, blood and grime (Dirty); a person's also the strongest food carried (x its kilos up to one).
     public static double Of(World world, Agent agent)
     {
         double level = SpeciesTable.Of(agent.Species).ScentLevel;
-        if (agent.Mind is not PersonMind person) return level;
         if (Effects.Has(agent.Body, EffectKind.Bleeding)) level += BleedingLevel;
         level += BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody);
         level += DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty);
-        return Math.Min(1, level + OfFoodIn(person.Pack));
+        if (agent.Mind is PersonMind person) level += OfFoodIn(person.Pack);
+        return Math.Min(1, level);
     }
 
     public static double OfCache(CacheState c) => OfFoodIn(c.Contents) * Caches.Row(c.Kind).ScentPct;
