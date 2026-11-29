@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// What the body itself produces (bleeding is its injuries', Bleeding); event-only effects (fear, fever, sprains) arrive with events, as new rows.
+/// What the body itself produces; event-only effects (fear, fever, sprains) arrive with events, as new rows.
 public enum EffectKind
 {
     Shivering, Hypothermia, Frostbite, Hyperthermia, Sweating,
@@ -19,7 +19,6 @@ public sealed class BodyEffect
     public bool RequiresTreatment { get; set; }
 }
 
-/// One row of Content/effects.json; TreatmentAboveSeverity null means never needs treatment.
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null);
@@ -79,15 +78,15 @@ public static class Effects
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         foreach (var e in body.Effects)
         {
-            // The floor stops decay; it never raises a faint effect up to it.
-            double floor = e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0;
-            e.Severity = Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour / 60 * minutes, floor, 1);
+            e.Severity = Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour / 60 * minutes, TreatmentFloor(e), 1);
         }
         body.Effects.RemoveAll(e => e.Severity <= 0);
     }
 
     /// Content checks the row carries it, so the ! cannot throw.
     internal static double WellFedAfterHours => DefOf(EffectKind.WellFed).HungerFreeHours!.Value;
+
+    static double TreatmentFloor(BodyEffect e) => e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0;
 
     public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity);
 
