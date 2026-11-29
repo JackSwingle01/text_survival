@@ -6,15 +6,15 @@ public readonly record struct AbilityContext(double EncumbrancePct = 0, double D
 
 internal static class TissueReads
 {
-    internal const int CapacityCount = 8;
+    internal const int FunctionCount = 8;
 
     /// On the stack: every animal's life and legs are read every minute (Sim.IsAlive, Fauna's minds).
     internal static void Fill(BodyState body, ReadOnlySpan<double> effectDeltas, Span<double> c)
     {
-        if (IsWhole(body)) WholeTissueCapacities[(int)body.Kind].CopyTo(c);
-        else TissueCapacities(body, c);
+        if (IsWhole(body)) WholeTissue[(int)body.Kind].CopyTo(c);
+        else TissueFunctions(body, c);
 
-        for (int i = 0; i < CapacityCount; i++)
+        for (int i = 0; i < FunctionCount; i++)
             c[i] = Clamp01(Clamp01(c[i]) + Math.Clamp(effectDeltas[i], -1, 1));
     }
 
@@ -28,44 +28,44 @@ internal static class TissueReads
         return true;
     }
 
-    static readonly double[][] WholeTissueCapacities = [.. Enum.GetValues<BodyKind>().Select(WholeCapacitiesOf)];
+    static readonly double[][] WholeTissue = [.. Enum.GetValues<BodyKind>().Select(WholeTissueOf)];
 
-    static double[] WholeCapacitiesOf(BodyKind kind)
+    static double[] WholeTissueOf(BodyKind kind)
     {
-        var c = new double[CapacityCount];
-        TissueCapacities(BodyState.Create(kind, Body.BaselineWeightKg, Body.BaselineFatPct, Body.BaselineMusclePct), c);
+        var c = new double[FunctionCount];
+        TissueFunctions(BodyState.Create(kind, Body.BaselineWeightKg, Body.BaselineFatPct, Body.BaselineMusclePct), c);
         return c;
     }
 
-    /// Fills c (zeroed, one per Capacity). Nothing here allocates: a wounded animal is read as often as a whole one.
-    static void TissueCapacities(BodyState body, Span<double> c)
+    /// Fills c (zeroed, one per BodyFunction). Nothing here allocates: a wounded animal is read as often as a whole one.
+    static void TissueFunctions(BodyState body, Span<double> c)
     {
         var regions = body.Regions;
-        Span<double> caps = stackalloc double[regions.Count * CapacityCount];
-        for (int r = 0; r < regions.Count; r++) RegionCapacities(regions[r], caps.Slice(r * CapacityCount, CapacityCount));
+        Span<double> caps = stackalloc double[regions.Count * FunctionCount];
+        for (int r = 0; r < regions.Count; r++) RegionFunctions(regions[r], caps.Slice(r * FunctionCount, FunctionCount));
 
         // Moving from the legs (found by name, so four-legged bodies count too), manipulation from a human's arms.
-        const int moving = (int)Capacity.Moving, manipulation = (int)Capacity.Manipulation;
+        const int moving = (int)BodyFunction.Moving, manipulation = (int)BodyFunction.Manipulation;
         c[moving] = LimbsScaledByTheRest(regions, caps, moving, IsLeg, _ => true);
         c[manipulation] = body.Kind != BodyKind.Human ? 0
             : LimbsScaledByTheRest(regions, caps, manipulation, IsArm, r => r.Name is "Head" or "Chest" or "Abdomen" || IsLeg(r));
 
-        for (int cap = 0; cap < CapacityCount; cap++)
+        for (int f = 0; f < FunctionCount; f++)
         {
-            if (cap is moving or manipulation) continue;
+            if (f is moving or manipulation) continue;
             for (int r = 0; r < regions.Count; r++)
-                c[cap] = Clamp01(c[cap] + caps[r * CapacityCount + cap]);
+                c[f] = Clamp01(c[f] + caps[r * FunctionCount + f]);
         }
     }
 
     /// The limbs' mean times (0.9 + 0.1 × the rest's mean): the rest scales them and adds nothing, so no working limb is zero.
-    static double LimbsScaledByTheRest(List<Region> regions, ReadOnlySpan<double> caps, int cap, Func<Region, bool> isLimb, Func<Region, bool> isRest)
+    static double LimbsScaledByTheRest(List<Region> regions, ReadOnlySpan<double> caps, int function, Func<Region, bool> isLimb, Func<Region, bool> isRest)
     {
         double limbSum = 0, restSum = 0;
         int limbs = 0, rest = 0;
         for (int r = 0; r < regions.Count; r++)
         {
-            double v = caps[r * CapacityCount + cap];
+            double v = caps[r * FunctionCount + function];
             if (isLimb(regions[r])) { limbSum += v; limbs++; }
             else if (isRest(regions[r])) { restSum += v; rest++; }
         }
@@ -76,41 +76,34 @@ internal static class TissueReads
     static bool IsLeg(Region region) => region.Name.Contains("Leg");
     static bool IsArm(Region region) => region.Name.Contains("Arm");
 
-    /// The gut's tissue alone, for eating and healing: no effect slows absorbing food. Not a capacity.
+    /// The gut's tissue alone, for eating and healing: no effect slows absorbing food. A body function, not a capacity.
     internal static double Digestion(BodyState body)
     {
-        Span<double> c = stackalloc double[CapacityCount];
+        Span<double> c = stackalloc double[FunctionCount];
         Fill(body, NoEffects, c);
-        return c[(int)Capacity.Digestion];
+        return c[(int)BodyFunction.Digestion];
     }
 
-    static readonly double[] NoEffectDeltas = new double[CapacityCount];
+    static readonly double[] NoEffectDeltas = new double[FunctionCount];
     internal static ReadOnlySpan<double> NoEffects => NoEffectDeltas;
 
     /// Organs supply in proportion to their condition, plus the muscle's work, limited by the region's
     /// weakest layer. Not an average over tissues: that leaves two-thirds of breathing with both lungs destroyed.
-    internal static double[] RegionCapacities(Region region)
-    {
-        var result = new double[CapacityCount];
-        RegionCapacities(region, result);
-        return result;
-    }
-
-    static void RegionCapacities(Region region, Span<double> result)
+    static void RegionFunctions(Region region, Span<double> result)
     {
         if (region.IsDestroyed) return;
 
         foreach (var organ in region.Organs)
-            if (organ.Provides is Capacity p)
+            if (organ.Provides is BodyFunction p)
                 result[(int)p] += organ.ProvidesAmount * organ.Condition;
-        result[(int)Capacity.Moving] += 1;       // muscle
-        result[(int)Capacity.Manipulation] += 1;
+        result[(int)BodyFunction.Moving] += 1;       // muscle
+        result[(int)BodyFunction.Manipulation] += 1;
 
-        for (int i = 0; i < CapacityCount; i++)
+        for (int i = 0; i < FunctionCount; i++)
         {
-            var cap = (Capacity)i;
+            var function = (BodyFunction)i;
             result[i] = Clamp01(result[i])
-                * WeakestOf(LayerMultiplier(region.Skin, cap), LayerMultiplier(region.Muscle, cap), LayerMultiplier(region.Bone, cap));
+                * WeakestOf(LayerMultiplier(region.Skin, function), LayerMultiplier(region.Muscle, function), LayerMultiplier(region.Bone, function));
         }
     }
 
@@ -125,25 +118,25 @@ internal static class TissueReads
     }
 
     /// 1 where the layer plays no part: skin carries a limb's work, not the organs' (a scalp wound does not dim the eyes).
-    static double LayerMultiplier(Tissue t, Capacity cap)
+    static double LayerMultiplier(Tissue t, BodyFunction function)
     {
         double c = t.Condition;
         return t.Kind switch
         {
-            TissueKind.Skin => cap is Capacity.Moving or Capacity.Manipulation ? c : 1.0,
-            TissueKind.Muscle => cap switch
+            TissueKind.Skin => function is BodyFunction.Moving or BodyFunction.Manipulation ? c : 1.0,
+            TissueKind.Muscle => function switch
             {
-                Capacity.Moving or Capacity.Manipulation => c,
-                Capacity.Breath => 0.8 + 0.2 * c,
-                Capacity.Blood => 0.9 + 0.1 * c,
+                BodyFunction.Moving or BodyFunction.Manipulation => c,
+                BodyFunction.Breath => 0.8 + 0.2 * c,
+                BodyFunction.Blood => 0.9 + 0.1 * c,
                 _ => 1.0,
             },
             // Squared: a cracked leg bone barely slows you, a shattered one stops you.
-            TissueKind.Bone => cap switch
+            TissueKind.Bone => function switch
             {
-                Capacity.Moving => c * c,
-                Capacity.Manipulation => c,
-                Capacity.Blood => 0.8 + 0.2 * c,
+                BodyFunction.Moving => c * c,
+                BodyFunction.Manipulation => c,
+                BodyFunction.Blood => 0.8 + 0.2 * c,
                 _ => 1.0,
             },
             _ => throw new ArgumentOutOfRangeException(nameof(t), t.Kind, "Not a layer"),
@@ -162,7 +155,7 @@ internal readonly record struct BloodAndBreath(double Blood, double Breath, doub
     /// Only real blood loss collapses circulation, not cold-slowed pumping; thirst's read scales as if it were the only loss.
     internal static BloodAndBreath Of(BodyState body, ReadOnlySpan<double> tissue, double thirstBloodReadPct)
     {
-        double pumping = tissue[(int)Capacity.Blood], breath = tissue[(int)Capacity.Breath];
+        double pumping = tissue[(int)BodyFunction.Blood], breath = tissue[(int)BodyFunction.Breath];
         return new(
             pumping * body.BloodPct * thirstBloodReadPct,
             breath,
@@ -170,44 +163,10 @@ internal readonly record struct BloodAndBreath(double Blood, double Breath, doub
             breath < BreathShortBelow ? breath / BreathShortBelow : 1);
     }
 
+    internal double Conscious(double unscaledConsciousness) => unscaledConsciousness * LostBloodScale * ShortBreathScale;
+
     static double CirculationScale(double bloodPct) =>
         bloodPct < 1.0 ? Math.Max(0, (bloodPct - CirculationFailsBloodPct) / (1 - CirculationFailsBloodPct)) : 1;
-}
-
-/// The body's own business: outside it, only CapacityReadTests' listed reads may look.
-public readonly record struct Capacities(double Moving, double Manipulation, double Consciousness, double Sight, double Hearing)
-{
-    internal static Capacities Of(BodyState body) => Of(body, out _);
-
-    internal static Capacities Of(BodyState body, out BloodAndBreath feed) => Scaled(Unscaled(body, out feed), feed);
-
-    /// Tissue and stored blood alone, as life uses: no effect or deprivation stops a heart.
-    internal static Capacities WithoutEffects(BodyState body, out BloodAndBreath feed) =>
-        Scaled(Unscaled(body, TissueReads.NoEffects, 1, 1, out feed), feed);
-
-    internal static Capacities Unscaled(BodyState body, out BloodAndBreath feed)
-    {
-        Span<double> effectDeltas = stackalloc double[TissueReads.CapacityCount];
-        Effects.CapacityDeltas(body, effectDeltas);
-        return Unscaled(body, effectDeltas, Deprivations.ConsciousnessPct(body), Deprivations.BloodReadPct(body), out feed);
-    }
-
-    static Capacities Unscaled(BodyState body, ReadOnlySpan<double> effectDeltas, double consciousnessPct, double thirstBloodReadPct,
-        out BloodAndBreath feed)
-    {
-        Span<double> c = stackalloc double[TissueReads.CapacityCount];
-        TissueReads.Fill(body, effectDeltas, c);
-        feed = BloodAndBreath.Of(body, c, thirstBloodReadPct);
-        return new Capacities(c[(int)Capacity.Moving], c[(int)Capacity.Manipulation], c[(int)Capacity.Consciousness] * consciousnessPct,
-            c[(int)Capacity.Sight], c[(int)Capacity.Hearing]);
-    }
-
-    internal static Capacities Scaled(in Capacities unscaled, in BloodAndBreath feed)
-    {
-        double consciousness = unscaled.Consciousness * feed.LostBloodScale * feed.ShortBreathScale;
-        double limbs = consciousness > 0 ? feed.LostBloodScale : 0;
-        return new Capacities(unscaled.Moving * limbs, unscaled.Manipulation * limbs, consciousness, unscaled.Sight, unscaled.Hearing);
-    }
 }
 
 public enum Faculty { Strength, Speed, Dexterity, Perception, Vision }
@@ -216,13 +175,58 @@ public enum Faculty { Strength, Speed, Dexterity, Perception, Vision }
 /// BlindAndDeaf: no hearing, and sight gives nothing, for want of eyes or of light. NoWorkingEye: the eyes give nothing.
 public enum CrippledBy { NoWorkingLimb, LostBlood, Unconscious, Load, Build, BlindAndDeaf, NoWorkingEye }
 
-/// Each reads the capacities and the body's build: none reads vitality, the tier above.
+/// Each reads the capacities and the body's build: none reads vitality, the tier above. The capacities are private to it.
 internal static class Faculties
 {
+    readonly record struct Capacities(double Moving, double Manipulation, double Consciousness, double Sight, double Hearing)
+    {
+        internal static Capacities Of(BodyState body) => Of(body, out _);
+
+        internal static Capacities Of(BodyState body, out BloodAndBreath feed) => Scaled(Unscaled(body, out feed), feed);
+
+        internal static Capacities Unscaled(BodyState body, out BloodAndBreath feed)
+        {
+            Span<double> effectDeltas = stackalloc double[TissueReads.FunctionCount];
+            EffectDeltas(body, effectDeltas);
+            return Unscaled(body, effectDeltas, Deprivations.ConsciousnessPct(body), Deprivations.BloodReadPct(body), out feed);
+        }
+
+        /// Fills deltas (zeroed, one per BodyFunction) with each effect's losses times its severity: every body, every minute, on the stack.
+        static void EffectDeltas(BodyState body, Span<double> deltas)
+        {
+            foreach (var e in body.Effects)
+            {
+                var losses = Content.Tables.Effects[e.Kind].BodyFunctions;
+                for (int i = 0; i < losses.Count; i++)
+                {
+                    var (function, delta) = losses[i];
+                    deltas[(int)function] += delta * e.Severity;
+                }
+            }
+        }
+
+        static Capacities Unscaled(BodyState body, ReadOnlySpan<double> effectDeltas, double consciousnessPct, double thirstBloodReadPct,
+            out BloodAndBreath feed)
+        {
+            Span<double> c = stackalloc double[TissueReads.FunctionCount];
+            TissueReads.Fill(body, effectDeltas, c);
+            feed = BloodAndBreath.Of(body, c, thirstBloodReadPct);
+            return new Capacities(c[(int)BodyFunction.Moving], c[(int)BodyFunction.Manipulation], c[(int)BodyFunction.Consciousness] * consciousnessPct,
+                c[(int)BodyFunction.Sight], c[(int)BodyFunction.Hearing]);
+        }
+
+        internal static Capacities Scaled(in Capacities unscaled, in BloodAndBreath feed)
+        {
+            double consciousness = feed.Conscious(unscaled.Consciousness);
+            double limbs = consciousness > 0 ? feed.LostBloodScale : 0;
+            return new Capacities(unscaled.Moving * limbs, unscaled.Manipulation * limbs, consciousness, unscaled.Sight, unscaled.Hearing);
+        }
+    }
+
     internal static double Strength(BodyState body) => Strength(body, Capacities.Of(body));
 
     /// Power output from composition, through working legs and hands.
-    internal static double Strength(BodyState body, in Capacities c)
+    static double Strength(BodyState body, in Capacities c)
     {
         double musclePct = body.MusclePct, fatPct = body.FatPct;
 
@@ -241,7 +245,7 @@ internal static class Faculties
 
     internal static double Speed(BodyState body, AbilityContext context = default) => Speed(body, Capacities.Of(body), context);
 
-    internal static double Speed(BodyState body, in Capacities c, AbilityContext context)
+    static double Speed(BodyState body, in Capacities c, AbilityContext context)
     {
         var (shape, size) = Build(body);
         return c.Moving * shape * size * LoadScale(body, c, context);
@@ -319,7 +323,7 @@ internal static class Faculties
     internal static double Perception(BodyState body, AbilityContext context = default) => Perception(Capacities.Of(body), context);
 
     /// Sight and hearing are half each, so the healthy perceive half as much in pitch dark; a foggy head takes from both.
-    internal static double Perception(in Capacities c, AbilityContext context)
+    static double Perception(in Capacities c, AbilityContext context)
     {
         double darkness = context.HasLightSource ? 0 : context.DarknessLevel;
         double perceived = c.Sight * 0.5 * (1 - darkness) + c.Hearing * 0.5;
@@ -329,7 +333,7 @@ internal static class Faculties
     /// How far a body sees, read only by the view's budget (Sight.BudgetTiles), which adds the sky; no verb needs it.
     internal static double Vision(BodyState body) => Vision(Capacities.Of(body));
 
-    internal static double Vision(in Capacities c) => c.Sight * c.Consciousness;
+    static double Vision(in Capacities c) => c.Sight * c.Consciousness;
 
     internal static IReadOnlyList<CrippledBy> VisionCrippledBy(BodyState body)
     {
@@ -344,7 +348,7 @@ internal static class Faculties
         Dexterity(Capacities.Of(body), context, Effects.Severity(body, EffectKind.Wet));
 
     /// Fine motor control: a foggy head fumbles, you can't see your hands in the dark, wet hands slip.
-    internal static double Dexterity(in Capacities c, AbilityContext context, double wetSeverity)
+    static double Dexterity(in Capacities c, AbilityContext context, double wetSeverity)
     {
         double darknessPenalty = context.HasLightSource ? 0 : context.DarknessLevel * 0.5;
         double wetnessPenalty = Math.Max(0, (wetSeverity - 0.3) * 0.3);
@@ -361,13 +365,8 @@ internal static class Faculties
         if (Effects.Severity(body, EffectKind.Wet) > 0.3) costs.Add("wet");
         return costs;
     }
-}
 
-/// The mean of the faculties but vision, each as its share of a fresh body of the species and sex, read with no
-/// surroundings (no dark, wet or load). One a fresh body lacks (a wolf's dexterity) is left out.
-internal static class Vitality
-{
-    readonly record struct FacultyRead(double Strength, double Speed, double Dexterity, double Perception, double Vision)
+    internal readonly record struct FacultyRead(double Strength, double Speed, double Dexterity, double Perception, double Vision)
     {
         public double Of(Faculty f) => f switch
         {
@@ -380,19 +379,33 @@ internal static class Vitality
         };
     }
 
-    static FacultyRead Read(BodyState body, in Capacities c) =>
-        new(Faculties.Strength(body, c), Faculties.Speed(body, c, default), Faculties.Dexterity(c, default, wetSeverity: 0), Faculties.Perception(c, default), Faculties.Vision(c));
+    /// Every faculty from one read of the capacities, with no surroundings (no dark, wet or load): Vitality's read.
+    internal static FacultyRead Unhindered(BodyState body)
+    {
+        var c = Capacities.Of(body);
+        return new(Strength(body, c), Speed(body, c, default), Dexterity(c, default, wetSeverity: 0), Perception(c, default), Vision(c));
+    }
 
+    internal static IReadOnlyList<(BodyFunction Function, double Pct)> ReadOut(BodyState body)
+    {
+        var c = Capacities.Of(body, out var feed);
+        return [(BodyFunction.Moving, c.Moving), (BodyFunction.Manipulation, c.Manipulation), (BodyFunction.Breath, feed.Breath),
+            (BodyFunction.Blood, feed.Blood), (BodyFunction.Consciousness, c.Consciousness), (BodyFunction.Sight, c.Sight),
+            (BodyFunction.Hearing, c.Hearing)];
+    }
+}
+
+/// The mean of the faculties but vision, each as its share of a fresh body of the species and sex, read with no
+/// surroundings (no dark, wet or load). One a fresh body lacks (a wolf's dexterity) is left out.
+internal static class Vitality
+{
     static readonly int SexCount = Enum.GetValues<Sex>().Length;
 
     /// Built once on first use, by the type initializer: thread-safe.
-    static readonly FacultyRead[] Fresh = [.. Enum.GetValues<Species>().SelectMany(s => Enum.GetValues<Sex>().Select(sex =>
-    {
-        var body = SpeciesTable.Average(s, sex);
-        return Read(body, Capacities.Of(body));
-    }))];
+    static readonly Faculties.FacultyRead[] Fresh = [.. Enum.GetValues<Species>().SelectMany(s => Enum.GetValues<Sex>().Select(sex =>
+        Faculties.Unhindered(SpeciesTable.Average(s, sex))))];
 
-    static FacultyRead FreshOf(Species species, Sex sex) =>
+    static Faculties.FacultyRead FreshOf(Species species, Sex sex) =>
         Fresh[(int)species * SexCount + (int)(species == Species.Human ? sex : Sex.Male)];
 
     /// A faculty as its share of a fresh body of the species and sex, read with no surroundings and held at
@@ -400,12 +413,12 @@ internal static class Vitality
     internal static double Share(BodyState body, Species species, Faculty faculty)
     {
         double whole = FreshOf(species, body.Sex).Of(faculty);
-        return whole > 0 ? TissueReads.Clamp01(Read(body, Capacities.Of(body)).Of(faculty) / whole) : 0;
+        return whole > 0 ? TissueReads.Clamp01(Faculties.Unhindered(body).Of(faculty) / whole) : 0;
     }
 
     internal static double Of(BodyState body, Species species)
     {
-        var now = Read(body, Capacities.Of(body));
+        var now = Faculties.Unhindered(body);
         var fresh = FreshOf(species, body.Sex);
         double sum = 0;
         int counted = 0;
@@ -430,19 +443,15 @@ internal static class Alive
 
     internal static double TissueVitality(BodyState body)
     {
-        var c = Capacities.WithoutEffects(body, out var feed);
-        return Math.Min(feed.Breath, Math.Min(feed.Blood, c.Consciousness));
+        Span<double> c = stackalloc double[TissueReads.FunctionCount];
+        TissueReads.Fill(body, TissueReads.NoEffects, c);
+        var feed = BloodAndBreath.Of(body, c, thirstBloodReadPct: 1);
+        return Math.Min(feed.Breath, Math.Min(feed.Blood, feed.Conscious(c[(int)BodyFunction.Consciousness])));
     }
 }
 
 /// The screen's one read of a body's capacities, blood and breath, in the health panel's order (BodyTierTests).
 public static class BodyReadOut
 {
-    public static IReadOnlyList<(Capacity Capacity, double Pct)> Of(BodyState body)
-    {
-        var c = Capacities.Of(body, out var feed);
-        return [(Capacity.Moving, c.Moving), (Capacity.Manipulation, c.Manipulation), (Capacity.Breath, feed.Breath),
-            (Capacity.Blood, feed.Blood), (Capacity.Consciousness, c.Consciousness), (Capacity.Sight, c.Sight),
-            (Capacity.Hearing, c.Hearing)];
-    }
+    public static IReadOnlyList<(BodyFunction Function, double Pct)> Of(BodyState body) => Faculties.ReadOut(body);
 }

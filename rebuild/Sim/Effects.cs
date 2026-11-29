@@ -21,7 +21,7 @@ public sealed class BodyEffect
 
 /// One row of Content/effects.json; TreatmentAboveSeverity null means never needs treatment.
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour, double BleedMlPerHour,
-    IReadOnlyList<(Capacity Capacity, double Delta)> Capacities, double MetabolicHeatDelta = 0, double HealingDelta = 0,
+    IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null);
 
 public static class Effects
@@ -45,8 +45,7 @@ public static class Effects
         ? throw new ArgumentOutOfRangeException(nameof(severity), "Effect severity is NaN")
         : Math.Clamp(severity, 0, 1);
 
-    /// Starts an effect or worsens it: the worse of old and new wins, except bleeding, where
-    /// two wounds bleed more than one. Either way the order two injuries land in changes nothing.
+    /// Starts or worsens an effect: the worse wins, but two wounds bleed more than one. The order injuries land in changes nothing.
     public static void Add(BodyState body, EffectKind kind, double severity)
     {
         severity = ClampSeverity(severity);
@@ -88,32 +87,6 @@ public static class Effects
         }
         body.Effects.RemoveAll(e => e.Severity <= 0);
     }
-
-    /// Summed capacity deltas, each scaled by severity.
-    public static IReadOnlyList<double> CapacityDeltas(BodyState body)
-    {
-        if (body.Effects.Count == 0) return NoDeltas;
-        var deltas = new double[CapacityCount];
-        CapacityDeltas(body, deltas);
-        return deltas;
-    }
-
-    /// Fills deltas (zeroed, one per Capacity): what Body.GetCapacities reads for every body every minute, so on the caller's stack.
-    internal static void CapacityDeltas(BodyState body, Span<double> deltas)
-    {
-        foreach (var e in body.Effects)
-        {
-            var def = DefOf(e.Kind);
-            for (int i = 0; i < def.Capacities.Count; i++)
-            {
-                var (cap, delta) = def.Capacities[i];
-                deltas[(int)cap] += delta * e.Severity;
-            }
-        }
-    }
-
-    static readonly int CapacityCount = Enum.GetValues<Capacity>().Length;
-    static readonly double[] NoDeltas = new double[CapacityCount];
 
     /// Content checks the row carries it, so the ! cannot throw.
     internal static double WellFedAfterHours => DefOf(EffectKind.WellFed).HungerFreeHours!.Value;

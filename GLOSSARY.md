@@ -367,6 +367,14 @@ it one blow meets depends on the kind of blow: a point meets little of the soft 
 club little of the flesh and all of the bone. What a blow does not meet, it passes on.
 _Avoid_: armor, hardness
 
+**Body function**:
+What a part of the body supplies, from none to whole: moving, manipulation, breath, blood,
+consciousness, sight, hearing, digestion. Organs supply them in proportion to their condition, the
+muscle supplies moving and manipulation, and an effect takes from them. Five of them are the
+capacities; blood and breath feed those, and digestion is the gut's, read by eating and healing
+alone. In code, `BodyFunction`.
+_Avoid_: capacity (that is one of the five)
+
 **Capacity**:
 How much of one thing a body can still do, from none to whole: moving, manipulation, consciousness,
 sight, hearing. Read from its tissue, its blood and breath, and its effects. Blood and breath are
