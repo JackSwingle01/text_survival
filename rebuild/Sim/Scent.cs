@@ -6,7 +6,7 @@ public static class Scent
     /// A full scent to a nose of 1 in calm air, in tiles: a wolf (2.5) smells a fresh carcass 24 tiles (2.4 km)
     /// straight downwind, as Isle Royale wolves scented moose (Mech 1966, R).
     public const double FullReachTiles = 6;
-    public const double BleedingLevel = 0.9, BloodyLevel = 0.8, ScentSourceLevel = 0.5, DirtyLevel = 0.2;
+    public const double FullLevel = 1, BleedingLevel = 0.9, BloodyLevel = 0.8, ScentSourceLevel = 0.5, DirtyLevel = 0.2;
 
     /// x2 straight downwind, x0.5 upwind, x1 across and in calm air; a wind is named for where it comes from.
     public static double WindFactor(WindDirection wind, TileId source, TileId nose)
@@ -20,11 +20,11 @@ public static class Scent
 
     public static double ReachTiles(double scentLevel, double smellFactor, double windFactor) => FullReachTiles * scentLevel * smellFactor * windFactor;
 
-    public static double FarthestAnimalReachTiles(double smellFactor) => ReachTiles(1, smellFactor, 2);
+    public static double FarthestAnimalReachTiles(double smellFactor) => ReachTiles(FullLevel, smellFactor, 2);
 
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
 
-    /// Its species' base, blood and grime (Dirty); a person's also the strongest food carried (x its kilos up to one).
+    /// Its species' base, blood and Dirty; a person's also the strongest food carried (x its kilos up to one).
     public static double Of(World world, Agent agent)
     {
         double level = SpeciesTable.Of(agent.Species).ScentLevel;
@@ -32,7 +32,7 @@ public static class Scent
         level += BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody);
         level += DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty);
         if (agent.Mind is PersonMind person) level += OfFoodIn(person.Pack);
-        return Math.Min(1, level);
+        return Math.Min(FullLevel, level);
     }
 
     public static double OfCache(CacheState c) => OfFoodIn(c.Contents) * Caches.Row(c.Kind).ScentPct;

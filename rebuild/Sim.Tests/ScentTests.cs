@@ -92,9 +92,9 @@ public class ScentTests
     }
 
     /// An animal's scent reads its body as a person's does (decision "One noticing model for every agent"):
-    /// bleeding, blood on it and grime add the same amounts on top of its species' base, up to 1.
+    /// bleeding, blood on it and Dirty add the same amounts on top of its species' base, up to 1.
     [Fact]
-    public void AnAnimal_SmellsOfItsBlood_AndGrime_AsAPersonDoes()
+    public void AnAnimal_SmellsOfItsBlood_AndDirt_AsAPersonDoes()
     {
         var w = Strip(Sky(WindDirection.Calm));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
@@ -213,6 +213,19 @@ public class ScentTests
         Assert.Equal(bleeding, Senses.Now(w, pack).Finds(w, caribou.Tile, Scent.Of(w, caribou)));
         var (activity, _) = Fauna.Decide(w, pack, []);
         Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
+    }
+
+    /// Sensed again, the bleeding caribou past its unhurt reach is still one sighting, not one more each time.
+    [Fact]
+    public void ABleedingCaribou_SensedAgain_IsOneSighting()
+    {
+        var w = Strip(Sky(WindDirection.East));
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
+        Effects.Add(caribou.Body, EffectKind.Bleeding, 0.5);
+        var pack = StarvingPack(w, T(6));
+        for (int i = 0; i < 3; i++, w.Minute += 5) Fauna.Decide(w, pack, []);
+        var mind = (HerdMind)pack.Mind;
+        Assert.Equal(1, mind.Sightings!.Count(s => s.Quarry == Species.Caribou && s.Tile == T(20)));
     }
 
     /// Fourteen tiles downwind: a person with a kilo of cooked meat reaches a wolf (6 x 0.6 x 2.5 x 2 = 18 tiles), one
