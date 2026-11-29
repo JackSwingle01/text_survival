@@ -71,6 +71,53 @@ public class FoodTests
         Assert.All(herd, a => Assert.True(a.Body.CaloriesKcal > 0, "it never ate"));
     }
 
+    /// A pair of caribou grazing while food is only a Want, never planning for it: grazed down, the planner's weighing
+    /// takes them onto fresh ground beside it; fresh, or thinned by less than the stay bias (Planner.StayFactor), it keeps them where they are (#397).
+    [Theory]
+    [InlineData(0.9, true)]
+    [InlineData(0.1, false)]
+    [InlineData(0.0, false)]
+    public void AHerdGrazing_WhileFoodIsNoNeed_LeavesATile_OnceItIsGrazedDown(double grazed, bool leaves)
+    {
+        var w = Pasture();
+        Pools.SetGrazed(w, new PoolId(T(20), 0), Resource.Usnea, grazed);
+        var herd = new[] { PlannerTests.Animal(w, Species.Caribou, T(20)), PlannerTests.Animal(w, Species.Caribou, T(20)) };
+        foreach (var a in herd) a.Body.CaloriesKcal = 0.4 * Body.CaloriesCapacityKcal(a.Body);
+        bool left = false;
+        for (int i = 0; i < 60; i++)
+        {
+            Sim.Advance(w, 1);
+            Assert.All(herd, a => Assert.True(Priorities.AnimalFoodPriority(a.Body, a.Species, seeingTo: false) < Priority.Need, "food became a Need"));
+            Assert.All(herd, a => Assert.Null(Fauna.MindOf(a).Plan));
+            left |= herd.All(a => a.Tile != T(20));
+        }
+        Assert.Equal(leaves, left);
+        Assert.True(herd[0].Tile == herd[1].Tile, $"the herd split: {herd[0].Tile} and {herd[1].Tile}");
+    }
+
+    /// An omnivore grazing while food is only a Want weighs its ground as a herbivore does: off berries grazed down, it moves on.
+    [Theory]
+    [InlineData(Species.Bear, 0.9, true)]
+    [InlineData(Species.Fox, 0.9, true)]
+    [InlineData(Species.Raven, 0.9, true)]
+    [InlineData(Species.Fox, 0.0, false)]
+    public void AnOmnivoreGrazing_WhileFoodIsNoNeed_LeavesATile_OnceItIsGrazedDown(Species species, double grazed, bool leaves)
+    {
+        var w = Pasture();
+        Pools.SetGrazed(w, new PoolId(T(20), 0), Resource.Berries, grazed);
+        var animal = PlannerTests.Animal(w, species, T(20));
+        animal.Body.CaloriesKcal = 0.4 * Body.CaloriesCapacityKcal(animal.Body);
+        bool left = false;
+        for (int i = 0; i < 60; i++)
+        {
+            Sim.Advance(w, 1);
+            Assert.True(Priorities.AnimalFoodPriority(animal.Body, species, seeingTo: false) < Priority.Need, "food became a Need");
+            Assert.Null(Fauna.MindOf(animal).Plan);
+            left |= animal.Tile != T(20);
+        }
+        Assert.Equal(leaves, left);
+    }
+
     /// Two caribou beside a lake on bare ground, one leaner: nothing to eat, so both starve from their bodies, the leaner first.
     [Fact]
     public void StarvingAnimals_DieFromTheirBodies_TheLeanestFirst()
@@ -168,6 +215,22 @@ public class FoodTests
         double Grazed(Agent a) => Fauna.Grazes(a.Species).Max(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
         Assert.Equal(Grazed(mammoth) / mKcal, Grazed(caribou) / cKcal, 9);
         Assert.True(Grazed(mammoth) / Grazed(caribou) < 10, "the mammoth grazed its tile down by its mass");
+    }
+
+    /// A bear and a caribou, each alone on fresh pasture: an omnivore grazes its tile down by what it eats, as a herbivore
+    /// does, with no faster stripping of its own (the old game's 5x diet multiplier, dropped).
+    [Fact]
+    public void AnOmnivore_GrazesATileDown_ByWhatItEats_AsAHerbivoreDoes()
+    {
+        var w = Pasture();
+        var bear = Hungry(w, Species.Bear, T(30));
+        var caribou = Hungry(w, Species.Caribou, T(5));
+        double bKcal = Fauna.GrazeHere(w, bear)!.Value.PerMinute, cKcal = Fauna.GrazeHere(w, caribou)!.Value.PerMinute;
+        Sim.Advance(w, 1);
+        Assert.Equal((T(30), T(5)), (bear.Tile, caribou.Tile));
+        double Grazed(Agent a) => Fauna.Grazes(a.Species).Max(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
+        Assert.True(Grazed(bear) > 0, "the bear grazed nothing");
+        Assert.Equal(Grazed(bear) / bKcal, Grazed(caribou) / cKcal, 9);
     }
 
     /// A hungry caribou on bare ground between a near pasture with no kin and a farther one with kin on the tile beside it:

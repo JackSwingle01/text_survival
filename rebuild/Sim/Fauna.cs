@@ -15,6 +15,9 @@ public sealed record HerdMind : Mind
     /// What its mind chose last (Decide), as watchers read it: lying up, grazing, feeding; a copy of its Doing's record.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Activity? Choice { get; set; }
+    /// Grazing, and the steps taken while it grazes (Idle, Cohere): a bout ends on anything else (Decide).
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Grazing { get; set; }
     public long FledMinute { get; set; } = Never;
     /// Learned fear 0-1: scales boldness down, and a frightened pack will not hunt.
     public double Fear { get; set; }
@@ -248,12 +251,11 @@ public static partial class Fauna
         world.Intake?.Took(animal, IntakeKind.Grazed, kcal, null);
         MindOf(animal).LastFedMinute = world.Minute;
         if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return;
-        double dietFactor = DietOf(animal.Species) == Diet.Omnivore ? 5.0 : 1.0;
         foreach (var r in Grazes(animal.Species).Where(r => pool.Items.Any(i => i.Resource == r)))
         {
             double level = Pools.GrazedLevel(world, id, r);
             if (level >= 0.95) continue;
-            Pools.SetGrazed(world, id, r, Math.Min(1.0, level + kcal * GrazedLevelPerKcal * dietFactor * (1 - level)));
+            Pools.SetGrazed(world, id, r, Math.Min(1.0, level + kcal * GrazedLevelPerKcal * (1 - level)));
         }
     }
 
@@ -610,6 +612,7 @@ public static partial class Fauna
         if (choice.Item1 is Travel t && !fleeing && HeldOff(world, herd, Map.Step(herd.Tile, t.Dir), events)) choice = Wait(herd);
         if (choice.Item1 is Graze or Feed or Watering && MouthRefusal(world, herd) != null) choice = Rest(herd);
         mind.Choice = choice.Item1 with { };
+        mind.Grazing = choice.Item1 is Graze || choice.Item1 is Travel && mind.Grazing;
         return choice;
     }
 
@@ -632,8 +635,21 @@ public static partial class Fauna
         double hunger = Hunger(animal);
         if (!IsPrey(animal.Species) && hunger > SatedHunger && CanFeed(world, animal) && !HeldKill(world, animal)) return (new Feed(animal.Id), 1);
         if (hunger > SatedHunger && StoreRefusal(world, animal, events) == null) return (new Feed(animal.Id), 1);
-        if (hunger > (mind.Choice is Graze ? StopsEatingHunger : StartsEatingHunger) && GrazeRefusal(world, animal) == null) return (new Graze(animal.Id), 1);
+        if (hunger > (mind.Grazing ? StopsEatingHunger : StartsEatingHunger) && GrazeRefusal(world, animal) == null)
+            return GrazeOn(world, animal, mind, events) ?? (new Graze(animal.Id), 1);
         return ActiveNow(world, animal.Species) ? Wait(animal) : Rest(animal);
+    }
+
+    /// What grazes, grazing while food is only a Want, weighs its ground on the sensing tick as a food plan does (PlanFor at Want): a step
+    /// where it pays, no plan kept. A herd's first grazer on its tile weighs (id order), the rest follow (Cohere); a loner weighs alone.
+    static (Activity, int)? GrazeOn(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
+    {
+        if (world.Minute % SenseEveryMinutes != 0 || Grazes(animal.Species).Count == 0 || !CanMove(animal)) return null;
+        var here = Nearby.At(world, animal.Tile);
+        for (int i = 0; i < here.Count && SpeciesTable.Of(animal.Species).Cohesion > 0; i++)
+            if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Grazing) return null;
+        var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want, events);
+        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
     }
 
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
