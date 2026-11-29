@@ -16,3 +16,9 @@ Revised: Scent.cs went over CommentHygieneTests' 10% → the constant has no com
 Revised: `baselines` are from b16f9d93, before #407 → main (ea86a7d8) rerun beside the branch in a separate worktree, both benches 20 seeds × 60 days.
 Revised: NPC bench, main vs branch: 4 deaths each, the same seeds and causes; only seeds 11 and 505 differ (alive both ways, small shifts in fat and fires).
 Revised: food bench, main vs branch: hyena encounters 0.15 → 0.12 a day, hyena → caribou 0.26 → 0.25, wolf → bison 0.12 → 0.11, wolf → caribou 0.06 → 0.05; mean counts within 1% (caribou 21.15 → 21.28). Reported, not retuned.
+Revised (review): GLOSSARY's Scent sentence read ambiguously ("blood" beside "bleeding") → semicolons, and names Bloody and Bleeding.
+Revised (review): the bison test's reach assertion passed on body scent alone (0.70 vs 0.05), so proved nothing about blood → dropped; the OfBleeding comparison is the check.
+Revised (review): a test comment's "√(110/68)^0.75" → "√((110/68)^0.75)".
+Revised (review): Scent reads Bleeding's internal FullBleedMlPerHour (Feature Envy) → kept: one rate defined once; a Bleeding method to normalise against a reference would be a wrapper for one caller.
+Revised (review): `OfBleeding` returns above 1 against principles-code's 0-1 Level suffix → kept: scent has been uncapped since #407 (decision "Scent from body mass"); the name is the ticket's and the existing `scentLevel` parameters'.
+Revised: fast suite (Release) 2,365 passed, 2 skipped, after the review fixes.

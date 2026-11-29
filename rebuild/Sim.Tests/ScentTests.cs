@@ -172,7 +172,6 @@ public class ScentTests
         Survival.Bleeding.Add(bison.Body, 0.5);
         Assert.True(Scent.OfBleeding(bison.Body) > Scent.OfBleeding(hare.Body));
         Assert.True(Scent.OfBleeding(hare.Body) < Scent.BleedingLevel, "a hare's nick is less than a person's");
-        Assert.True(Scent.ReachTiles(Scent.Of(w, bison), 1, 1) > Scent.ReachTiles(Scent.Of(w, hare), 1, 1));
     }
 
     /// A bleed that has clotted shut gives off no blood: the animal smells of its body alone.
@@ -279,7 +278,7 @@ public class ScentTests
 
     /// Fourteen tiles downwind (an east wind carries scent west), past a wolf's sight: an unhurt caribou (0.28) reaches it
     /// 8.4 tiles (6 x 0.28 x 2.5 x 2), so the pack does not know of it; the same caribou bleeding at 0.5 (its 110 kg bleed
-    /// faster than a person: 0.9 x √(110/68)^0.75 = 1.08 of blood, √(0.28² + 1.08²) = 1.11) reaches it 33 tiles, and the
+    /// faster than a person: 0.9 x √((110/68)^0.75) = 1.08 of blood, √(0.28² + 1.08²) = 1.11) reaches it 33 tiles, and the
     /// pack comes for it.
     [Theory]
     [InlineData(true)]
