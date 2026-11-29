@@ -128,7 +128,8 @@ What a source gives off to an animal's nose: a strength (per food, for blood, bl
 carcass, and for a body, read from its weight and its species' base scent) scaled by a cache's scent
 multiplier, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
-with no cap. Piles and caches are found only by scent or by standing on their tile.
+with no cap. So do a herd's members: a nose reads a tile's scent per species, and where it smells a herd
+it has every member. Piles and caches are found only by scent or by standing on their tile.
 _Avoid_: smell radius, signal (signal is the wider set: noise, scent, fire light)
 
 **Diet**:
@@ -342,7 +343,7 @@ _Avoid_: carrion (that is the food, not the animal), flock
 
 **Herd**:
 The animals of one species on one tile, from a lone bear to a hundred caribou: what they make
-together, not a thing of its own. A pack is a herd of a closed-group species, familiar with each other.
+together, not a thing of its own. A herd smells of all its members (Scent). A pack is a herd of a closed-group species, familiar with each other.
 _Avoid_: group, flock
 
 **Cohesion**:

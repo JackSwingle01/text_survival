@@ -146,6 +146,44 @@ public class ScentTests
         Assert.True(Unhurt(Species.Human) >= 5 * Unhurt(Species.Hare));
     }
 
+    /// A herd's scent is its members' amounts added (GLOSSARY "Herd"): N identical caribou on a tile read √N x one.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(10)]
+    public void NCaribouOnATile_Read_RootN_TimesOne(int n)
+    {
+        var w = Strip(Sky(WindDirection.Calm));
+        var herd = Enumerable.Range(0, n).Select(_ => PlannerTests.Animal(w, Species.Caribou, T(20))).ToList();
+        foreach (var c in herd)
+            (c.Body.StructuralKg, c.Body.FatKg, c.Body.MuscleKg) = (herd[0].Body.StructuralKg, herd[0].Body.FatKg, herd[0].Body.MuscleKg);
+        Assert.All(herd, c => Assert.Equal(Scent.Of(w, herd[0]), Scent.Of(w, c), 9));
+        Assert.Equal(Math.Sqrt(n) * Scent.Of(w, herd[0]), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+    }
+
+    /// Species on one tile are herds of their own: nine megaloceros add nothing to the caribou with them.
+    [Fact]
+    public void MixedSpeciesOnATile_DoNotAddIntoEachOther()
+    {
+        var w = Strip(Sky(WindDirection.Calm));
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
+        var deer = Enumerable.Range(0, 9).Select(_ => PlannerTests.Animal(w, Species.Megaloceros, T(20))).ToList();
+        Assert.Equal(Scent.Of(w, caribou), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+        Assert.Equal(Math.Sqrt(deer.Sum(d => Math.Pow(Scent.Of(w, d), 2))), Scent.OfHerd(w, T(20), Species.Megaloceros), 9);
+    }
+
+    /// The dead are not of the herd: a carcass smells by its own scent.
+    [Fact]
+    public void ADeadMember_AddsNothingToItsHerd()
+    {
+        var w = Strip(Sky(WindDirection.Calm));
+        var live = PlannerTests.Animal(w, Species.Caribou, T(20));
+        var dead = PlannerTests.Animal(w, Species.Caribou, T(20));
+        dead.Body.BloodPct = 0;
+        Assert.False(Sim.IsAlive(dead));
+        Assert.Equal(Scent.Of(w, live), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+    }
+
     /// The spec's order: meat and fish strong, dried meat less, berries low, nuts and roots near nothing.
     [Fact]
     public void Foods_SmellInTheSpecsOrder()
@@ -322,5 +360,39 @@ public class ScentTests
         Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == person.Id) == true);
         if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");
     }
-}
 
+    /// Fourteen tiles downwind (an east wind carries scent west), past a wolf's sight: one unhurt caribou (0.28) reaches it
+    /// 8.4 tiles (6 x 0.28 x 2.5 x 2), so the pack does not know of it; a herd of ten (√10 x 0.28 = 0.89) reaches it 27
+    /// tiles, and the pack has every one of them and comes for it.
+    [Theory]
+    [InlineData(10)]
+    [InlineData(1)]
+    public void AStarvingPack_DownwindOfAHerdOfTen_BeyondOnesReach_ComesForIt_AndNotForOne(int n)
+    {
+        var w = Strip(Sky(WindDirection.East));
+        for (int i = 0; i < n; i++) PlannerTests.Animal(w, Species.Caribou, T(20));
+        var pack = StarvingPack(w, T(6));
+        Assert.False(Senses.Now(w, pack).Sees(w, T(20)));
+        var (activity, _) = Fauna.Decide(w, pack, []);
+        bool herd = n > 1;
+        var sighting = ((HerdMind)pack.Mind).Sightings?.Find(s => s.Quarry == Species.Caribou && s.Tile == T(20));
+        Assert.Equal(herd ? n : null, sighting?.Count);
+        Assert.Equal(herd, activity is Travel t && t.Dir == Direction.East);
+    }
+
+    /// In the whiteout below, a caribou smells one person upwind 6.5 tiles off (6 x 0.36 x 1.5 x 2); two on one tile
+    /// (√2 x 0.36 = 0.51) 9.2 tiles. Eight tiles upwind, it has two and not one.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    public void TwoPeopleOnATile_AreSmelledFarther_ThanOne(int people, bool senses)
+    {
+        var w = Strip(Sky(WindDirection.West, WeatherCondition.Whiteout, -15), Terrain.Forest);
+        w.Minute = Night + 5 * 60;
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
+        TestKit.SetHunger(caribou, 0.85);
+        var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(w, T(12))).ToList();
+        Fauna.Decide(w, caribou, []);
+        Assert.All(ids, id => Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == id) == true));
+    }
+}

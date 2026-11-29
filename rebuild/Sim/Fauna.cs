@@ -739,14 +739,18 @@ public static partial class Fauna
         return resolve >= Combat.PressingEnterResolve ? resolve : null;
     }
 
-    /// The tiles of the people it senses (Senses: seen or smelled) and would come for now.
+    /// The tiles of the people it senses (Senses: seen, or smelled as the herd of people there) and would come for now.
     static HashSet<TileId> PeopleSensed(World world, Agent predator, List<WorldEvent> events)
     {
         var found = new HashSet<TileId>();
         var senses = Senses.Now(world, predator);
+        var smelt = new Dictionary<TileId, bool>();
         foreach (var h in Nearby.People(world))
-            if (Combat.EncounterOf(world, h.Id) == null && senses.Finds(world, h.Tile, Scent.Of(world, h)) && WouldComeFor(world, predator, h, events) != null)
-                found.Add(h.Tile);
+        {
+            if (found.Contains(h.Tile) || Combat.EncounterOf(world, h.Id) != null) continue;
+            if (!smelt.TryGetValue(h.Tile, out bool f)) smelt[h.Tile] = f = senses.Finds(world, h.Tile, Scent.OfHerd(world, h.Tile, h.Species));
+            if (f && WouldComeFor(world, predator, h, events) != null) found.Add(h.Tile);
+        }
         return found;
     }
 

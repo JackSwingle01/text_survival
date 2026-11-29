@@ -20,16 +20,27 @@ public static class Scent
 
     public static double ReachTiles(double scentLevel, double smellFactor, double windFactor) => FullReachTiles * scentLevel * smellFactor * windFactor;
 
-    public static double FarthestAnimalReachTiles(World world, double smellFactor) => ReachTiles(StrongestAgent(world), smellFactor, 2);
+    public static double FarthestAnimalReachTiles(World world, double smellFactor) => ReachTiles(StrongestHerd(world), smellFactor, 2);
 
-    /// The strongest scent any agent gives off, read once a minute: how far an animal's scan for others must reach.
-    public static double StrongestAgent(World world)
+    /// The strongest herd's scent in the world, read once a minute: how far an animal's scan for others must reach.
+    public static double StrongestHerd(World world)
     {
         if (world.StrongestScentCache is { } c && c.Minute == world.Minute) return c.Level;
-        double strongest = 0;
-        foreach (var a in world.Agents.Values) strongest = Math.Max(strongest, Of(world, a));
+        var squares = new Dictionary<(TileId, Species), double>();
+        foreach (var a in world.Agents.Values)
+            if (Sim.InTheWorld(world, a)) squares[(a.Tile, a.Species)] = squares.GetValueOrDefault((a.Tile, a.Species)) + Square(Of(world, a));
+        double strongest = squares.Count == 0 ? 0 : Math.Sqrt(squares.Values.Max());
         world.StrongestScentCache = (world.Minute, strongest);
         return strongest;
+    }
+
+    /// A herd (GLOSSARY): the members of one species on a tile in the world give off their amounts together, root-sum-square.
+    public static double OfHerd(World world, TileId tile, Species species)
+    {
+        double sum = 0;
+        foreach (var a in Nearby.At(world, tile))
+            if (a.Species == species && Sim.InTheWorld(world, a)) sum += Square(Of(world, a));
+        return Math.Sqrt(sum);
     }
 
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
