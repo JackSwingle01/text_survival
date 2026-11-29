@@ -168,7 +168,7 @@ public class CoreTests
     public void BleedingOut_EmitsDiedAndInterrupts_ThenTheDeadCannotAct()
     {
         var world = TestWorlds.New(1);
-        Effects.Add(world.Agent(AgentId.Player).Body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(world.Agent(AgentId.Player).Body, 1.0);
         var result = Sim.Step(world, new Wait(AgentId.Player), 600);
 
         Assert.Equal("died", result.InterruptedReason);

@@ -49,7 +49,8 @@ A replay of two valleys, the probes behind these numbers and a dependency board 
 - **Births follow food.** A surplus of food leads to births; a lack of it, to none. Lower priority while edge
   arrivals keep the valley regulated.
 - **Diet as the gut.** What an animal can eat, and how much it gets from it, may come from its digestion,
-  replacing the diet list, the grazing rate and the omnivore's hidden five-times faster grazing. Later.
+  replacing the diet list and the grazing rate. Later. (The omnivore's five-times faster grazing, an old-game
+  leftover, is already gone: an omnivore grazes a tile down by what it eats, as a herbivore does.)
 - **Hearing.** Planned as the third channel of noticing.
 
 ## Open questions

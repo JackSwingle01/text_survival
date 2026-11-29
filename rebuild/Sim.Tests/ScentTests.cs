@@ -89,7 +89,7 @@ public class ScentTests
         Items.Move(Items.Pack(w, me.Id), new Inventory(), Resource.CookedMeat, 1);
         Effects.Set(me.Body, EffectKind.Dirty, 1);
         Assert.Equal(Math.Sqrt(clean * clean + Scent.DirtyLevel * Scent.DirtyLevel), Scent.Of(w, me), 6);
-        Effects.Add(me.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(me.Body, 0.5);
         Assert.True(Scent.Of(w, me) >= 0.9, "bleeding is among the strongest");
     }
 
@@ -108,7 +108,7 @@ public class ScentTests
         Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt), Scent.Of(w, caribou), 6);
         Effects.Add(caribou.Body, EffectKind.Bloody, 0.25);
         Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt + blood * blood), Scent.Of(w, caribou), 6);
-        Effects.Add(caribou.Body, EffectKind.Bleeding, 1);
+        Survival.Bleeding.Add(caribou.Body, 1);
         Effects.Add(caribou.Body, EffectKind.Bloody, 1);
         double soaked = Math.Sqrt(unhurt * unhurt + dirt * dirt + Scent.BleedingLevel * Scent.BleedingLevel + Scent.BloodyLevel * Scent.BloodyLevel);
         Assert.Equal(soaked, Scent.Of(w, caribou), 6);
@@ -199,7 +199,7 @@ public class ScentTests
     static Agent Bleeding(World w, TileId at)
     {
         var person = w.Agent(Npc.Spawn(w, at));
-        Effects.Add(person.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(person.Body, 0.5);
         return person;
     }
 
@@ -244,7 +244,7 @@ public class ScentTests
     {
         var w = Strip(Sky(WindDirection.East));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
-        if (bleeding) Effects.Add(caribou.Body, EffectKind.Bleeding, 0.5);
+        if (bleeding) Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
         Assert.False(Senses.Now(w, pack).Sees(w, caribou.Tile));
         Assert.Equal(bleeding, Senses.Now(w, pack).Finds(w, caribou.Tile, Scent.Of(w, caribou)));
@@ -264,7 +264,7 @@ public class ScentTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(35));
         if (soaked)
         {
-            Effects.Add(caribou.Body, EffectKind.Bleeding, 1);
+            Survival.Bleeding.Add(caribou.Body, 1);
             Effects.Add(caribou.Body, EffectKind.Bloody, 1);
         }
         var pack = StarvingPack(w, T(2));
@@ -279,7 +279,7 @@ public class ScentTests
     {
         var w = Strip(Sky(WindDirection.East));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
-        Effects.Add(caribou.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
         for (int i = 0; i < 3; i++, w.Minute += 5) Fauna.Decide(w, pack, []);
         var mind = (HerdMind)pack.Mind;

@@ -724,8 +724,10 @@ public static class Making
     {
         var body = agent.Body;
         var before = body.Effects.Select(e => e.Kind).ToList();
+        bool bledBefore = Bleeding.IsBleeding(body);
         var hit = Body.Damage(body, new DamageInfo(j.Amount, DamageType.Sharp, j.Target, By: Slip), world.Rng("body", agent.Id));
         events.Add(new Injured(world.Minute, agent.Id, agent.Tile, hit.HitRegion, DamageType.Sharp, j.Amount));
+        if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
         foreach (var k in body.Effects.Select(e => e.Kind).Except(before)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
         if (Body.IsAlive(body)) return null;
         Body.MarkDead(body, world.Minute, Slip);

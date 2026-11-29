@@ -49,7 +49,7 @@ _Avoid_: environment, weather effects
 
 **Effect**:
 A state that builds up and fades under exposure and time, on a body, an item or a location feature:
-wet, frozen, spoiling, and for bodies only bleeding, pain, shivering. The same kind of state for all
+wet, frozen, spoiling, and for bodies only pain, shivering. The same kind of state for all
 three.
 _Avoid_: status, debuff
 
@@ -445,6 +445,12 @@ One hurt on a body, where it landed (a region, and a site within it such as a ha
 puncture, bruise, burn, frostbite, fracture), how deep it reaches, and whether it is open, bleeding,
 dressed or infected. A tissue's condition is read from the injuries on it; healing closes injuries.
 _Avoid_: wound (in code and rules; fine in narration), damage (that is how hard a blow is), hurt
+
+**Bleeding**:
+Of an injury: how fast it bleeds, as a share of a full bleed (a severed limb), set by the blow and
+clotting on its own. A body bleeds the sum of its injuries', at most a full bleed. A cut bleeds
+outside; a bruise or fracture whose bone or organ bleeds bleeds inside. Not an effect.
+_Avoid_: blood loss (that is the blood gone)
 
 **Open**:
 Of an injury: skin broken, by a cut, a puncture, a burn or frostbite, until it heals closed. Only an

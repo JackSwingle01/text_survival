@@ -168,7 +168,6 @@ public class ContentStrictTests
     [InlineData("terrain.json", "\"Cliff\": { \"traversalMinutes\": 0", "\"Cliff\": { \"traversalMinutes\": 5", "a blocking edge adds no minutes")]
     [InlineData("locations.json", "\"traversal\": 0.6,", "\"traversal\": -0.6,", "traversal -0.6")]
     [InlineData("locations.json", "\"hazard\": 0.2,", "\"hazard\": 1.2,", "hazard 1.2 is not in 0-1")]
-    [InlineData("effects.json", "\"bleedMlPerHour\": 3000", "\"bleedMlPerHour\": -3000", "bleedMlPerHour -3000")]
     [InlineData("effects.json", "\"Pain\": { \"severityPerHour\": -0.15", "\"Pain\": { \"severityPerHour\": 0.15", "severityPerHour 0.15 grows by itself")]
     [InlineData("effects.json", "\"Sight\": -0.4", "\"Sight\": 0.4", "Sight 0.4 is not a loss")]
     // An effect names a capacity, blood or breath, and nothing else: not the gut, not the old names.

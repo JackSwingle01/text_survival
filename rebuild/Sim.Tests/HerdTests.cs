@@ -105,7 +105,7 @@ public class HerdTests(ITestOutputHelper output)
         var unit = e.Units.Single(u => u.Team == 1);
         var wounded = Combat.BodyOf(w, unit);
         Body.SetCondition(wounded, wounded.Regions[2].Muscle, 0.6);
-        Effects.Add(wounded, EffectKind.Bleeding, 0.3);
+        Bleeding.Add(wounded, 0.3);
         Assert.Null(Combat.Apply(w, e, unit, CombatAction.Flee, []).Refused); // nobody presses it: it gets away
         var r = Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
         var got = r.Events.OfType<WoundedEscaped>().Single();
@@ -135,7 +135,7 @@ public class HerdTests(ITestOutputHelper output)
         var tile = Quiet(w);
         var lone = Agents.Spawn(w, Species.Caribou, tile);
         w.Agent(lone).Members[0].BloodPct = 0.52;
-        Effects.Add(w.Agent(lone).Members[0], EffectKind.Bleeding, 1.0);
+        Bleeding.Add(w.Agent(lone).Members[0], 1.0);
         var events = Sim.Advance(w, 240);
         var death = events.OfType<Killed>().Single(k => k.Agent == lone);
         Assert.Null(death.By);
@@ -157,7 +157,7 @@ public class HerdTests(ITestOutputHelper output)
         var tile = Quiet(w);
         var lone = Agents.Spawn(w, Species.Caribou, tile);
         w.Agent(lone).Members[0].BloodPct = 0.52;
-        Effects.Add(w.Agent(lone).Members[0], EffectKind.Bleeding, 1.0);
+        Bleeding.Add(w.Agent(lone).Members[0], 1.0);
         Sim.Advance(w, 1);
         Assert.True(w.Agents.ContainsKey(lone));
         Assert.NotEmpty(StreamsOf(w, lone)); // its wounds roll on its own body stream
@@ -271,7 +271,7 @@ public class HerdTests(ITestOutputHelper output)
         var caribou = Animals.Spawn(w, Species.Caribou, tile, 2);
         var fight = Combat.Create(w, [new Fighter(wolves[0]), new Fighter(wolves[1])], [new Fighter(caribou[0])], tile, 5, Awareness.Engaged, Awareness.Unaware);
         var survivor = w.Agent(caribou[0]).Body;
-        Effects.Add(survivor, EffectKind.Bleeding, 0.5);
+        Bleeding.Add(survivor, 0.5);
         Combat.ResolveHeadless(w, fight, []);
         if (!Body.IsAlive(survivor) || fight.Rounds == 0) return;
         Assert.Equal(w.Minute + fight.Rounds, survivor.WoundsLivedThroughMinute);
@@ -290,7 +290,7 @@ public class HerdTests(ITestOutputHelper output)
         var tile = Quiet(w);
         w.Agent(P).Tile = tile;
         var me = w.Agent(P).Body;
-        Effects.Add(me, EffectKind.Bleeding, 0.5);
+        Bleeding.Add(me, 0.5);
         var wolf = Agents.Spawn(w, Species.Wolf, tile);
         var fight = Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], tile, 20, Awareness.Engaged, Awareness.Engaged);
         fight.Units[0].InField = false; // as if the player had just fled: the rest is fought headless

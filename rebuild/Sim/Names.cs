@@ -24,7 +24,7 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
-    /// As the body screen lists it: "a deep cut on the left forearm", "a fracture of the right shin", "harm to the liver".
+    /// As the body screen lists it: "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury)
     {
         string where = injury.Site is InjurySite site and not InjurySite.Whole
@@ -32,13 +32,14 @@ public static class Names
             : region.Name.ToLowerInvariant();
         bool deep = injury.Damage.Keys.Any(t => t != region.Skin.Name);
         string kind = Of(injury.Kind);
+        string bleeding = injury.BleedingLevel <= 0 ? "" : injury.Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn ? ", bleeding" : ", bleeding inside";
         return injury.Kind switch
         {
             InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn => $"a {(deep ? "deep" : "shallow")} {kind} on the {where}",
             InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
             InjuryKind.Fracture => $"a {kind} of the {where}",
             _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
-        };
+        } + bleeding;
     }
 
     /// Every injury on the body, as the body screen lists them.

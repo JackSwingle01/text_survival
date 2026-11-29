@@ -44,7 +44,7 @@ public static class Scent
     public static double Of(World world, Agent agent)
     {
         double sum = Square(OfBody(agent.Body.WeightKg, agent.Species));
-        if (Effects.Has(agent.Body, EffectKind.Bleeding)) sum += Square(BleedingLevel);
+        if (Bleeding.IsBleeding(agent.Body)) sum += Square(BleedingLevel);
         sum += Square(BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody));
         sum += Square(DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty));
         if (agent.Mind is PersonMind person) sum += Square(OfFoodIn(person.Pack));

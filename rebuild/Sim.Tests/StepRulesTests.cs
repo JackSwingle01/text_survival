@@ -191,7 +191,7 @@ public class StepRulesTests
     public void BriefBleeding_LeavesATinyBloody_NotTheTreatmentFloor()
     {
         var b = BodyState.BaselineHuman();
-        Effects.Add(b, EffectKind.Bleeding, 0.1);
+        Bleeding.Add(b, 0.1);
         Body.Update(b, new SurvivalContext { AirTempF = 70 }, Rng.ForSystem(1, "body"));
         double bloody = Effects.Severity(b, EffectKind.Bloody);
         Assert.InRange(bloody, 1e-6, 0.01);

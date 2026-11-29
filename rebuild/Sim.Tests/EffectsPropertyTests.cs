@@ -167,9 +167,8 @@ public class EffectsPropertyTests
 
     // ---- add: the merge law ----
 
-    /// The worse of old and new wins, except bleeding, where two wounds bleed more than one: max is
-    /// commutative and lands on one of its inputs; bleeding's sum is commutative, at least the worse
-    /// wound and at most full. Whether it needs treatment is part of the result, so it commutes too.
+    /// The worse of old and new wins: max is commutative and lands on one of its inputs. Whether it
+    /// needs treatment is part of the result, so it commutes too. (Bleeding is the injuries', BleedingTests.)
     [Fact]
     public void Add_Merges_Commutatively_WithinItsBounds()
     {
@@ -184,11 +183,7 @@ public class EffectsPropertyTests
             AssertSameEffects(ab, ba, 1e-12);
 
             var (cx, cy) = (Math.Clamp(x, 0, 1), Math.Clamp(y, 0, 1));
-            double merged = Effects.Severity(ab, kind);
-            if (kind == EffectKind.Bleeding)
-                Assert.Equal(Math.Min(old + cx + cy, 1.0), merged, 12);
-            else
-                Assert.Equal(Math.Max(old, Math.Max(cx, cy)), merged);
+            Assert.Equal(Math.Max(old, Math.Max(cx, cy)), Effects.Severity(ab, kind));
         });
     }
 
@@ -230,7 +225,7 @@ public class EffectsPropertyTests
             foreach (var x in adds) Effects.Add(b, kind, x);
             var e = b.Effects.SingleOrDefault();
             if (e == null) return;
-            double peak = kind == EffectKind.Bleeding ? e.Severity : adds.Max(x => Math.Clamp(x, 0, 1));
+            double peak = adds.Max(x => Math.Clamp(x, 0, 1));
             Assert.Equal(NeedsTreatment(kind, peak), e.RequiresTreatment);
         });
     }
@@ -319,13 +314,12 @@ public class EffectsPropertyTests
         {
             var b = Gens.BodyAfter(ops);
             var losses = new double[Enum.GetValues<BodyFunction>().Length];
-            double core = 0, bleed = 0;
+            double core = 0;
             foreach (var e in b.Effects)
             {
                 foreach (var (function, delta) in Def(e.Kind).BodyFunctions)
                     losses[(int)function] += delta * e.Severity;
                 core += Def(e.Kind).CoreTempFPerHour * e.Severity;
-                bleed += Def(e.Kind).BleedMlPerHour * e.Severity;
             }
             double Remaining(BodyFunction function)
             {
@@ -340,7 +334,6 @@ public class EffectsPropertyTests
             Assert.Equal(sight * conscious, Body.Vision(b), 12);
             Assert.Equal((sight + hearing) * 0.5 * conscious, Body.Perception(b), 12);
             Assert.Equal(core, Effects.CoreTempFPerHour(b), 12);
-            Assert.Equal(bleed, Effects.BleedMlPerHour(b), 12);
         });
     }
 

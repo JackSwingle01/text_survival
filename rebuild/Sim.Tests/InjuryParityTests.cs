@@ -105,7 +105,9 @@ public class InjuryParityTests
         return body;
     }
 
-    static string Effects(DamageResult r) => string.Join(",", r.TriggeredEffects.Select(e => $"{e.Kind}:{R(e.Severity)}")) is { Length: > 0 } s ? s : "-";
+    /// The blow's bleeding first, where the Bleeding effect it replaced was triggered.
+    static string Effects(DamageResult r) => string.Join(",", (r.BleedingLevel > 0 ? [$"Bleeding:{R(r.BleedingLevel)}"] : Array.Empty<string>())
+        .Concat(r.TriggeredEffects.Select(e => $"{e.Kind}:{R(e.Severity)}"))) is { Length: > 0 } s ? s : "-";
 
     static string Conditions(BodyState body) => string.Join(" ", body.Regions.SelectMany(r => r.Layers.Concat(r.Organs).Select(t => R(t.Condition))))
         + $" blood {R(body.BloodPct)} mended {Body.IsMended(body)} alive {Body.IsAlive(body)}";

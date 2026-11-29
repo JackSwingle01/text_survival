@@ -146,7 +146,7 @@ public class KillChainTests
         var body = w.Agent(npc).Body;
         body.WoundedBy = new Cause(new AgentId(999), "a wolf pack");
         body.BloodPct = 0.52;
-        Effects.Add(body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(body, 1.0);
         for (int i = 0; i < 24 * 60 && Body.IsAlive(body); i++) Sim.Advance(w, 1);
         Assert.False(Body.IsAlive(body));
         Assert.Equal(new Cause(new AgentId(999), "a wolf pack"), body.DeathCause);
@@ -212,7 +212,7 @@ public class KillChainTests
         var bled = Seed99();
         bled.CoreTempF = Body.BaseCoreTempF;
         bled.BloodPct = 0.55;
-        Effects.Add(bled, EffectKind.Bleeding, 0.5);
+        Bleeding.Add(bled, 0.5);
         LiveUntilDead(bled, _ => { });
         Assert.Equal("blood loss", Body.CauseOfDeath(bled).What);
     }
