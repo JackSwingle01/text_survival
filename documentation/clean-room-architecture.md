@@ -27,18 +27,19 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
   system publishes them, and the player and NPCs read the same ones.
 - **Refusals are data:** a reason, plus what is missing and how much (`Refusal` and `Missing`, `Sim/Verbs.cs`).
 - **The NPC AI uses only the Sim's public interface:** verbs, refusals, forecasts and memory.
-- **Everything outside a body reads its faculties,** never its capacities (`GLOSSARY.md`): only
-  the capacities are private to `Faculties`, so the compiler holds the sim, the screen (`Web/Host`)
-  and the tests to it. The tiers below them (`TissueReads`, `BloodAndBreath`) are internal, and
+- **Everything outside a body reads its faculties,** never its capacities (`GLOSSARY.md`): the
+  capacities are private to `Faculties`, so the compiler holds the sim, the screen (`Web/Host`) and
+  the tests to it. The tiers below them (`TissueReads`, `BloodAndBreath`) are internal, and
   `Architecture/CapacityReadTests.cs` reads the compiled code for any read of those from outside the
   body.
 - **A body is read in tiers,** each its own type in `Sim/BodyTiers.cs`, each reading only the ones
-  below it: state and effects (`TissueReads`), `BloodAndBreath`, `Capacities` (nested in
-  `Faculties`), `Faculties`, `Vitality`, with `Alive` read beside the faculties. `Body`'s faculties, vitality and life are the
-  interface over them; no tier reads `Body`. The screen's health panel reads a body's capacities,
-  blood and breath through `BodyReadOut` (`Faculties.ReadOut` behind it), and nothing else calls either. Held by
-  `Architecture/BodyTierTests.cs`, whose list of breaches is empty and stays so. Vitality takes the
-  body's species, since a fresh body of it is what each faculty is a share of.
+  below it: state and effects (`TissueReads`), `BloodAndBreath`, `Capacities`, `Faculties` (which
+  holds the capacities, private to it), `Vitality`, with `Alive` read beside the faculties. `Body`'s
+  faculties, vitality and life are the interface over them; no tier reads `Body`. The screen's health
+  panel reads a body's capacities, blood and breath through `BodyReadOut` (`Faculties.ReadOut` behind
+  it), and nothing else calls either. Held by `Architecture/BodyTierTests.cs`, whose list of breaches
+  is empty and stays so. Vitality takes the body's species, since a fresh body of it is what each
+  faculty is a share of.
 - **An activity is declared once,** by its owning system, with every facet together: offer and
   refusal, minute, end, body profile and UI kind. `Sim.Step`, `Verbs`, the UI and the test
   generator read that one declaration, and a test enforces completeness. *Target state, not built.*

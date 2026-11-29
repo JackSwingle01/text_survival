@@ -19,3 +19,4 @@ Revised: Effects.CapacityDeltas moved into the capacities as EffectDeltas, readi
 Revised: the regenerated save fixture is byte-identical: the enum is saved by number, so only Save.Format's hash moves → nothing to commit for the fixture.
 Revised: CommentHygieneTests failed on BodyTiers.cs (11%) and Effects.cs (13%), the code that left having carried few comments → shortened comments until both are back under.
 Revised: CapacityReadTests' sample read of BloodAndBreath's const was inlined by the compiler and left no dependency → the sample calls BloodAndBreath.Conscious instead.
+Revised (review): the code review called BodyReadOut a Middle Man over Faculties.ReadOut and Alive's fill-then-feed a duplicate → kept: the screen needs a public type and a private Capacities cannot leave Faculties, and the shared arithmetic is BloodAndBreath.Conscious; the architecture doc's tier sentence reworded and rewrapped.
