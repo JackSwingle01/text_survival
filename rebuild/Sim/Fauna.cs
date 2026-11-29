@@ -641,9 +641,8 @@ public static partial class Fauna
         return ActiveNow(world, animal.Species) ? Wait(animal) : Rest(animal);
     }
 
-    /// Herbivores and omnivores grazing while food is only a Want weigh their ground on the sensing tick as a food plan does (PlanFor at
-    /// Want, its stay bias): a step where it pays, none kept as a plan. In a species that keeps together the first of its kin grazing its
-    /// tile weighs (they decide in id order) and the rest follow it (Cohere); one that keeps no company weighs for itself.
+    /// What grazes, grazing while food is only a Want, weighs its ground on the sensing tick as a food plan does (PlanFor at Want): a step
+    /// where it pays, no plan kept. A herd's first grazer on its tile weighs (id order), the rest follow (Cohere); a loner weighs alone.
     static (Activity, int)? GrazeOn(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
     {
         if (world.Minute % SenseEveryMinutes != 0 || Grazes(animal.Species).Count == 0 || !CanMove(animal)) return null;
