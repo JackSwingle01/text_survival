@@ -39,6 +39,10 @@ Features don't need to know their parent Location. If processing logic needs con
 
 If state can be calculated from other state, calculate it. Don't track a separate property you have to keep in sync. Expedition phase should derive from path index, not be a separate enum.
 
+**Model causes, not outcomes**
+
+Store what things are and derive what they do through general rules that every system reads. The body is the model: injuries and stores are kept; faculties are read from them; nothing outside a body knows why it is slow, so a broken leg, starving and a heavy pack all reach the world the same way. When an outcome is wrong, fix its cause (a stat, a rule, a missing pressure), never add a flag or category that names the outcome (`IsQuarry`, `IsSkittish`, `IsMegafauna`). A new flag or category on an agent or a species says why it can't be derived. A flag is the smallest change for one failing case and the most expensive one overall: every system has to respect it, and it never generalizes.
+
 **Different layer, different abstraction**
 
  Pass-through methods are a red flag. If ExpeditionRunner just forwards calls to WorkRunner without transformation, one of them shouldn't exist. Each architectural layer should add semantic value.
@@ -58,7 +62,11 @@ Don't preserve code out of inertia. If it was built for a different game directi
 
 **Think through scenarios before building**
 
-Create concrete scenarios. Verify the architecture supports them. "Let's really make sure we've thought this through before we start."
+Create concrete scenarios. Verify the architecture supports them. "Let's really make sure we've thought this through before we start." For a system with many parts, map the dependencies visually first, as the body's tiers were: what is stored, what is read from it, and what decides on it.
+
+**Systems before balance**
+
+Until the rebuild has been playtested, build systems and leave balance alone. A number that seems off is fixed in its cause or left for tuning; nobody adds a gate, a floor or a protected case to make a bench or a run come out right.
 
 **State machines should be obvious**
 
@@ -83,6 +91,10 @@ Function signatures and names signal behavior. No surprises, no magic side effec
 **Self-documenting**
 
 Type hints + clear naming + explicit contracts > comments explaining confusing code. If it needs extensive comments, consider refactoring. Only document the WHY behind the architecture, not the how.
+
+**Write down only what was decided**
+
+A comment, content note or doc explains a decision someone made; it never states a rule nobody made. "It never comes at anyone for food" in a species' notes reads as a design rule to the next agent, so if it isn't a decision, it doesn't get written. A decision that holds only for now, or only under a condition, is written with its condition, never as an absolute.
 
 ## Style Guidelines:
 

@@ -79,8 +79,7 @@
    "attackDamage": 3.22, "attackType": "Sharp", "threat": 2.5, "boldness": 1.6, "aggression": 0.4, "cohesion": 0, "group": "Open", "moveAllowanceM": 5, "reachM": 1.0,
    "temperament": "bear", "behavior": "Solitary", "diet": "Omnivore", "abilities": [ "Digs", "Strong" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 13, "enduranceSpeedMps": 4, "sprintSeconds": 20, "runCostJPerKgM": 1.8, "burstPct": 0.08, "grazeKcalPerMinute": 18, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 3, "scentLevel": 0.4, "stealthFactor": 0.7 },
-  // A den defender, not a predator: mostly herbivorous (R, Bocherens), dangerous in or near its den (its
-  // temperament: no base boldness, no hunger, all of it from defending). Mass V (Christiansen 1999, the sexes
+  // Mostly herbivorous (R, Bocherens). Mass V (Christiansen 1999, the sexes
   // between), fat R, muscle D.
   // Running: Running all D; intake the brown bear's, scaled by Kleiber (D).
   "CaveBear": { "body": "Quadruped", "weightKg": 400, "fatPct": 0.25, "musclePct": 0.40, "role": "Predator", "isSmall": false,
@@ -131,7 +130,7 @@
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
    "topSpeedMps": 17, "enduranceSpeedMps": 4, "sprintSeconds": 10, "runCostJPerKgM": 7.5, "burstPct": 0.15, "grazeKcalPerMinute": 0.4, "strikeBackResolve": -0.2, "chaseLimitSeconds": 10, "sleepHoursPerDay": 8, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 1, "scentLevel": 0.1 },
   // The red fox: walks, alone or a pair, and lives on what it finds: carrion, berries and roots (Omnivore), and the
-  // small game it catches between them. It never starts a fight and runs from one.
+  // small game it catches between them.
   // Mass R, fat and muscle D.
   // Running: Top speed R, the rest D; its foraging the bear's intake scaled by Kleiber (D).
   "Fox": { "body": "Quadruped", "weightKg": 6, "fatPct": 0.10, "musclePct": 0.45, "role": "Scavenger", "isSmall": true,
@@ -139,7 +138,7 @@
    "temperament": "never", "behavior": "Opportunist", "diet": "Omnivore", "abilities": [ "Digs" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 13.5, "enduranceSpeedMps": 5, "sprintSeconds": 15, "runCostJPerKgM": 6.0, "burstPct": 0.10, "grazeKcalPerMinute": 1.1, "strikeBackResolve": -0.2, "chaseLimitSeconds": 60, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 2, "scentLevel": 0.2 },
   // The common raven: flies, keeps to a loose flock, follows killers and fires to what they leave, and forages
-  // berries, fungi and roots between kills (Omnivore). It never starts a fight and flies from one. It has no
+  // berries, fungi and roots between kills (Omnivore). It has no
   // body plan of its own yet and is built on the quadruped's (#85 follow-up).
   // Mass R (Corvus corax, 0.7-1.6 kg), fat and muscle D.
   // Running: Its pace on the wing R (about 14 m/s flat out), the rest D; its foraging the bear's intake scaled by Kleiber (D).
@@ -154,7 +153,6 @@
   "never": { "base": 0, "perMember": 0, "hungryAt": 1.1, "starvingAt": 1.1, "hungerBonus": 0, "defendBonus": 0, "cap": 0 },
   "bear": { "base": 0.15, "perMember": 0, "hungryAt": 0.8, "starvingAt": 0.95, "hungerBonus": 0.3, "defendBonus": 0.55, "cap": 1.0 },
   "wolf": { "base": 0.20, "perMember": 0.05, "hungryAt": 0.7, "starvingAt": 0.9, "hungerBonus": 0.2, "defendBonus": 0.6, "cap": 0.9 },
-  // All of it from defending its den: it never comes at anyone for food.
   "caveBear": { "base": 0, "perMember": 0, "hungryAt": 1.1, "starvingAt": 1.1, "hungerBonus": 0, "defendBonus": 0.7, "cap": 0.8 },
   "saberTooth": { "base": 0.25, "perMember": 0, "hungryAt": 0.7, "starvingAt": 0.9, "hungerBonus": 0.3, "defendBonus": 0.5, "cap": 1.0 },
   "hyena": { "base": 0.10, "perMember": 0.08, "hungryAt": 0.8, "starvingAt": 1.1, "hungerBonus": 0.2, "defendBonus": 0.15, "cap": 0.6 }
@@ -176,7 +174,8 @@
 
  // A pack hunt's chance of a kill (Combat.KillChance): by the predator and its quarry, a row for each count of hunters 1-6,
  // and in it a column for the quarry's herd, 1-4 (4 for more), as the hunt faces the lead and a few of it (Combat.SendSide).
- // Measured, not tuned: 200 headless hunts a cell by Fauna.PackHunt on a bare strip, hunters at hunger 0.8
+ // Outcomes measured from the sim, standing in for a forecast Combat should work out from the bodies (decisions "Content holds
+ // what things are built from, not forecasts" and "Behaviour comes from what an animal is built from"): 200 headless hunts a cell by Fauna.PackHunt on a bare strip, hunters at hunger 0.8
  // (Sim.Tests KillOdds.Measure; KillChanceTableReport prints it again). Measure again when combat changes; ForecastTests checks it agrees.
  "killChances": {
   "Wolf": {
