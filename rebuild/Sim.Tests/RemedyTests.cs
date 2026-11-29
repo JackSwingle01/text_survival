@@ -22,6 +22,8 @@ public class RemedyTests
     {
         var w = Cut(out var pack, out var cut);
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
+        TestKit.GivePieces(pack, Resource.Stick, 1); // carried, and no remedy
+        TestKit.Give(pack, Resource.PlantFiber, 0.1);
         double before = cut.BleedingLevel;
 
         var verb = Assert.Single(Dressings(w));
@@ -90,6 +92,21 @@ public class RemedyTests
         var refused = Sim.Refusal(w, new UseRemedy(P, Resource.SealedBandage, "Left Leg", 0));
         Assert.EndsWith("takes no dressing", refused?.Reason);
         Assert.Equal(1, Items.Count(pack, Resource.SealedBandage));
+    }
+
+    [Fact]
+    public void AnOpenInjuryThatHasStoppedBleeding_IsOfferedNoDressing_NorLessThanADose()
+    {
+        var w = Cut(out var pack, out var cut);
+        TestKit.Give(pack, Resource.SphagnumMoss, 0.03); // under one 50 g dose
+        Assert.Empty(Dressings(w));
+        TestKit.GivePieces(pack, Resource.MossBandage, 1);
+        Assert.Single(Dressings(w));
+        var region = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
+        region.Dress(cut, 0, null);
+        Assert.True(cut.IsOpen);
+        Assert.Empty(Dressings(w));
+        Assert.EndsWith("has stopped bleeding", Sim.Refusal(w, new UseRemedy(P, Resource.MossBandage, "Left Arm", 0))?.Reason);
     }
 
     [Fact]
@@ -167,7 +184,9 @@ public class RemedyTests
 
     [Theory]
     [InlineData(Resource.FibreWrap, false)]
+    [InlineData(Resource.PolyporePoultice, false)]
     [InlineData(Resource.MossBandage, false)]
+    [InlineData(Resource.SphagnumMoss, false)]
     [InlineData(Resource.SealedBandage, true)]
     public void ADressing_WearsOffAfterItsHours_AWetOneSooner_ExceptTheSealedBandage(Resource remedy, bool staysOn)
     {

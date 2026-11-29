@@ -488,10 +488,8 @@ public static class Work
                 }
             case UseRemedy u:
                 {
-                    var region = body.Regions.Single(r => r.Name == u.Region);
-                    string words = Names.Wound(region, region.Injuries[u.Injury]);
-                    var effect = Remedies.Use(body, pack, u);
-                    events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, words, effect));
+                    var (effect, wound) = Remedies.Use(body, pack, u);
+                    events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
                     return new WorkSession { Activity = activity, TargetMinutes = DressMinutes };
                 }
             case Drink d:

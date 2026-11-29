@@ -18,3 +18,10 @@ Revised: verb labels read "…on the right thigh, bleeding" → `Names.Wound` is
 Revised: the property-test kit gains a moss bandage and 100 g sphagnum, so `Act.UseRemedy` reaches its success path.
 Follow-up: the web page itself was not looked at in Chrome (no wasm-tools SDK or Chrome in this runner); the `bleeding` scenario and `A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed` drive the host. `node tools/shots.mjs <out>/wwwroot --shot body` after `?scenario=bleeding` would show it.
 Follow-up: NPCs do not use dressings yet (treatment spec, "NPCs"; later tickets of #56).
+Revised (review): a raw remedy under one dose was still listed (refused) → the offer lists only a remedy with a dose held (`Remedies.HasADose`); the first cut of it let any discrete item through, caught by the host tests, fixed and covered.
+Revised (review): Work looked the injury up again for the event's words → `Remedies.Use` returns the wound's words with the effect.
+Revised (review): unit-less names in the clot rule (`dressed`, `fast`, `wet`) → `dressedHours`, `dressedClotLevelPerHour`, `wetLevel`.
+Revised (review): wear-off and stopped-bleeding cases untested → the wear theory covers the polypore poultice and sphagnum; a test for an open injury that has stopped bleeding, and for less than a dose.
+Revised (review): an injury named by its index can shift if an earlier one heals between listing and start → kept: the verb list and the step are built in the same minute for the player, and Refusal re-reads the target; a stable injury id is for the NPC ticket if it needs one.
+Revised (review): the page's stack icon guesses medicine from the resource name → kept, as the existing icon map does for every other kind; the stack carries no category.
+Follow-up: the page's `stackIcon` reads resource names by regex; a category on the stack DTO would let it read items.json's category instead.

@@ -27,33 +27,33 @@ public static class Bleeding
 
     public static double HoursUntilStops(BodyState body)
     {
-        double wet = WetLevel(body), most = 0;
+        double wetLevel = WetLevel(body), most = 0;
         foreach (var r in body.Regions)
             foreach (var i in r.Injuries)
-                most = Math.Max(most, HoursUntilStops(i, Remedies.WearFactor(i.Dressed, wet)));
+                most = Math.Max(most, HoursUntilStops(i, Remedies.WearFactor(i.Dressed, wetLevel)));
         return most;
     }
 
     internal static void Clot(BodyState body, int minutes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
-        double wet = WetLevel(body);
-        foreach (var r in body.Regions) r.Clot(minutes, wet);
+        double wetLevel = WetLevel(body);
+        foreach (var r in body.Regions) r.Clot(minutes, wetLevel);
     }
 
     /// The one clotting rule: an injury's bleeding after the hours given, faster for as long as its dressing stays on.
     internal static double LevelIn(Injury injury, double hours, double wearFactor)
     {
-        double dressed = Math.Min(hours, Remedies.HoursLeft(injury.Dressed, wearFactor));
-        return Math.Max(0, injury.BleedingLevel - ClotLevelPerHour * (hours + (DressedClotFactor - 1) * dressed));
+        double dressedHours = Math.Min(hours, Remedies.HoursLeft(injury.Dressed, wearFactor));
+        return Math.Max(0, injury.BleedingLevel - ClotLevelPerHour * (hours + (DressedClotFactor - 1) * dressedHours));
     }
 
     static double HoursUntilStops(Injury injury, double wearFactor)
     {
-        double dressed = Remedies.HoursLeft(injury.Dressed, wearFactor), fast = ClotLevelPerHour * DressedClotFactor;
-        return injury.BleedingLevel <= fast * dressed
-            ? injury.BleedingLevel / fast
-            : dressed + (injury.BleedingLevel - fast * dressed) / ClotLevelPerHour;
+        double dressedHours = Remedies.HoursLeft(injury.Dressed, wearFactor), dressedClotLevelPerHour = ClotLevelPerHour * DressedClotFactor;
+        return injury.BleedingLevel <= dressedClotLevelPerHour * dressedHours
+            ? injury.BleedingLevel / dressedClotLevelPerHour
+            : dressedHours + (injury.BleedingLevel - dressedClotLevelPerHour * dressedHours) / ClotLevelPerHour;
     }
 
     /// For tests and the tuner: a bleed with no damage behind it, a new injury each call, as a blow adds one.
@@ -67,10 +67,10 @@ public static class Bleeding
 
     static double LevelIn(BodyState body, double hours)
     {
-        double wet = hours == 0 ? 0 : WetLevel(body), sum = 0;
+        double wetLevel = hours == 0 ? 0 : WetLevel(body), sum = 0;
         foreach (var r in body.Regions)
             foreach (var i in r.Injuries)
-                sum += LevelIn(i, hours, Remedies.WearFactor(i.Dressed, wet));
+                sum += LevelIn(i, hours, Remedies.WearFactor(i.Dressed, wetLevel));
         return Math.Min(1, sum);
     }
 

@@ -46,24 +46,28 @@ public static class Remedies
     {
         var def = DressingOf(use.Remedy);
         if (def == null) return new($"{Names.Cap(Names.Of(use.Remedy))} is no dressing");
-        double doseKg = def.DoseKg ?? 0;
-        if (Items.IsDiscrete(use.Remedy) ? Items.Count(pack, use.Remedy) == 0 : Items.Have(pack, use.Remedy) < doseKg - Items.SliverKg)
-            return new($"no {Names.Of(use.Remedy)} to use", new MissingResource(use.Remedy, Items.IsDiscrete(use.Remedy) ? 0 : doseKg - Items.Have(pack, use.Remedy)));
+        if (!HasADose(pack, use.Remedy))
+            return new($"no {Names.Of(use.Remedy)} to use", new MissingResource(use.Remedy, Items.IsDiscrete(use.Remedy) ? 0 : def.DoseKg!.Value - Items.Have(pack, use.Remedy)));
         if (InjuryOf(body, use) is not { } target) return new("no such injury");
         if (!target.Injury.IsOpen) return new($"{Names.Wound(target.Region, target.Injury)} takes no dressing");
         return target.Injury.BleedingLevel > 0 ? null : new($"{Names.Wound(target.Region, target.Injury)} has stopped bleeding");
     }
 
+    public static bool HasADose(Inventory pack, Resource remedy) => DressingOf(remedy) is { } def && (Items.IsDiscrete(remedy)
+        ? Items.Count(pack, remedy) > 0
+        : Items.Have(pack, remedy) >= def.DoseKg!.Value - Items.SliverKg);
+
     /// Takes one dose from the pack and puts Would's outcome on the injury. Refusal must have allowed it.
-    internal static RemedyEffect Use(BodyState body, Inventory pack, UseRemedy use)
+    internal static (RemedyEffect Effect, string Wound) Use(BodyState body, Inventory pack, UseRemedy use)
     {
         var (region, injury) = InjuryOf(body, use) ?? throw new InvalidOperationException("no such injury");
+        string wound = Names.Wound(region, injury);
         var def = DressingOf(use.Remedy)!;
         var effect = Would(body, use.Remedy, injury);
         if (Items.IsDiscrete(use.Remedy)) Items.TakePieces(pack, use.Remedy, 1);
         else Items.Take(pack, use.Remedy, def.DoseKg!.Value);
         region.Dress(injury, effect.BleedingLevelAfter, DressedBy(use.Remedy, def, injury));
-        return effect;
+        return (effect, wound);
     }
 
     static (Region Region, Injury Injury)? InjuryOf(BodyState body, UseRemedy use) =>
