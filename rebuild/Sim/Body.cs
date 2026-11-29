@@ -85,10 +85,18 @@ public sealed class Region : IJsonOnDeserialized
         Recount(tissue);
     }
 
-    /// Lowers each injury's bleeding by level; an injury mended and clotted is removed.
-    internal void Clot(double level)
+    /// Each injury clots and wears its dressing over the minutes given; an injury mended and clotted is removed.
+    internal void Clot(double minutes, double wetLevel)
     {
-        foreach (var i in injuries) i.Clot(level);
+        foreach (var i in injuries) i.Clot(minutes, Remedies.WearFactor(i.Dressed, wetLevel));
+        injuries.RemoveAll(i => i.IsHealed);
+    }
+
+    /// Puts a remedy's outcome on one of its injuries (Remedies.Use); one left clotted and mended is removed.
+    internal void Dress(Injury injury, double bleedingLevel, Dressed? dressed)
+    {
+        if (!injuries.Contains(injury)) throw new ArgumentException($"the injury is not on the {Name}", nameof(injury));
+        injury.Dress(bleedingLevel, dressed);
         injuries.RemoveAll(i => i.IsHealed);
     }
 

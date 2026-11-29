@@ -464,6 +464,11 @@ clean while it is on), a cleanser (clears an infection) or a draught (drunk or c
 symptom over hours). Raw medicines count, weaker than the made ones.
 _Avoid_: treatment item, medicine (that is the forage category), cure, heal
 
+**Dressed**:
+Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as
+fast; wet, a dressing wears out twice as fast, unless it stays on when wet (the sealed bandage).
+_Avoid_: bandaged, treated
+
 ## Danger
 
 **Boldness**:

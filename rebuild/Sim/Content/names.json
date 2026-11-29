@@ -39,7 +39,11 @@
   "ScrapedMammothHide": "scraped mammoth hide|scraped mammoth hides",
   "CuredMammothHide": "cured mammoth hide|cured mammoth hides",
   "HideStrip": "hide strip|hide strips",
-  "BirchPolypore": "birch polypore|birch polypores"
+  "BirchPolypore": "birch polypore|birch polypores",
+  "FibreWrap": "fibre wrap|fibre wraps",
+  "PolyporePoultice": "polypore poultice|polypore poultices",
+  "MossBandage": "moss bandage|moss bandages",
+  "SealedBandage": "sealed bandage|sealed bandages"
  },
  "Resource": {
   "Tinder": "tinder",
@@ -94,7 +98,11 @@
   "PineNeedles": "pine needles",
   "PineResin": "pine resin",
   "ResinTinder": "resin tinder",
-  "SphagnumMoss": "sphagnum moss"
+  "SphagnumMoss": "sphagnum moss",
+  "FibreWrap": "fibre wrap",
+  "PolyporePoultice": "polypore poultice",
+  "MossBandage": "moss bandage",
+  "SealedBandage": "sealed bandage"
  },
  "ToolType": {
   "Axe": "axe",
@@ -263,7 +271,8 @@
   "Processing": "processing",
   "Clothing": "clothing",
   "Camp": "camp",
-  "Carrying": "carrying"
+  "Carrying": "carrying",
+  "Medicine": "medicine"
  },
  "Requirement": {
   "Light": "light",

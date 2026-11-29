@@ -24,26 +24,40 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
-    /// As the body screen lists it: "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
-    public static string Injury(Region region, Injury injury)
+    /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
+    public static string Injury(Region region, Injury injury) =>
+        Wound(region, injury) + (injury.BleedingLevel <= 0 ? "" : injury.Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn ? ", bleeding" : ", bleeding inside");
+
+    public static string Wound(Region region, Injury injury)
     {
         string where = injury.Site is InjurySite site and not InjurySite.Whole
             ? region.Name.Replace(region.IsArm ? "Arm" : "Leg", Of(site)).ToLowerInvariant()
             : region.Name.ToLowerInvariant();
         bool deep = injury.Damage.Keys.Any(t => t != region.Skin.Name);
         string kind = Of(injury.Kind);
-        string bleeding = injury.BleedingLevel <= 0 ? "" : injury.Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn ? ", bleeding" : ", bleeding inside";
         return injury.Kind switch
         {
             InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn => $"a {(deep ? "deep" : "shallow")} {kind} on the {where}",
             InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
             InjuryKind.Fracture => $"a {kind} of the {where}",
             _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
-        } + bleeding;
+        };
     }
 
-    /// Every injury on the body, as the body screen lists them.
-    public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)));
+    /// Every injury on the body, as the body screen lists them, each dressed one with the hours its dressing has left.
+    public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)
+        + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(Of(d.Remedy)) : Of(d.Remedy))}, {Hours(Remedies.HoursLeft(body, i))} left" : "")));
+
+    public static string Dose(Resource remedy) =>
+        Items.IsDiscrete(remedy) ? A(PieceWord(remedy)) : Amount(remedy, Remedies.DressingOf(remedy)!.DoseKg!.Value, 0);
+
+    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h".
+    public static string Remedy(RemedyEffect e) =>
+        $"bleeding {Pct(e.BleedingLevelBefore)} to {Pct(e.BleedingLevelAfter)}" + (e.DressedHours > 0 ? $", dressed for {Hours(e.DressedHours)}" : "");
+
+    public static string Hours(double hours) => hours >= 1
+        ? hours.ToString("0", CultureInfo.InvariantCulture) + " h"
+        : Math.Ceiling(hours * 60).ToString("0", CultureInfo.InvariantCulture) + " min";
 
     public static string Gear(string kind) =>
         Items.GearKinds.TryGetValue(kind, out var g) ? g.Name : throw new KeyNotFoundException($"No gear kind '{kind}'");

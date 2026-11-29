@@ -55,6 +55,7 @@ static class Words
         TutorialShown => "ui/help",
         TreeFelled => "forest",
         Ate => "ui/food",
+        UsedRemedy => "ui/medicine",
         Drank or Washed => "ui/water",
         Butchered => "ui/knife",
         Killed => "carcass",

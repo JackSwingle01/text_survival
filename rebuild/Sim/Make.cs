@@ -135,7 +135,7 @@ public static class Outcomes
     static FormatException Bad(string line, string why) => new($"outcome '{line}': {why}");
 }
 
-public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, Processing, Clothing, Camp, Carrying }
+public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, Processing, Clothing, Camp, Carrying, Medicine }
 
 /// What the place must have for the work to start, and to go on: a closed list. Wet or cold hands
 /// and impairment never block; they slow the work and worsen the odds. Tent: one carried, to start. MoundPit: a
