@@ -121,7 +121,7 @@ always equals one of its inputs. The bleeding sum is at least the worse input an
 (`Add_Merges_Commutatively_WithinItsBounds`). `Set` is a level: the last write wins and zero
 removes the effect. An effect needs treatment once it has been strictly above its table's
 threshold, and it keeps needing it until it is removed (`Add_NeedsTreatment_...`,
-`Add_TreatmentThreshold_IsStrict`, `Set_IsTheLevel_...`). The readouts (`CapacityDeltas`,
+`Add_TreatmentThreshold_IsStrict`, `Set_IsTheLevel_...`). The readouts (the body functions' losses, read through the faculties,
 `CoreTempFPerHour`, `BleedMlPerHour`) are each effect's table row scaled by severity and summed
 (`Readouts_AreSeverityScaledSumsOfTheTable`).
 

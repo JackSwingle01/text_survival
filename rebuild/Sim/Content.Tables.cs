@@ -73,7 +73,7 @@ public static partial class Content
         double StealthFactor = 1,
         IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null);
     sealed record EffectRow(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
-        double BleedMlPerHour = 0, Dictionary<string, double>? Capacities = null,
+        double BleedMlPerHour = 0, Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
@@ -148,9 +148,9 @@ public static partial class Content
         problems.AddRange(HuntTableProblems(injuryChances, "injuryChances"));
         problems.AddRange(InjuryTableProblems(killChances, injuryChances));
         var effectRows = Keyed<EffectKind, EffectRow>(effects, "effects.json", problems, complete: true);
-        var effectCaps = effectRows.ToDictionary(e => e.Key,
-            e => Keyed<Capacity, double>(e.Value.Capacities ?? new Dictionary<string, double>(), $"effects.json {e.Key} capacities", problems));
-        problems.AddRange(EffectNameProblems(effectCaps));
+        var effectFunctions = effectRows.ToDictionary(e => e.Key,
+            e => Keyed<BodyFunction, double>(e.Value.BodyFunctions ?? new Dictionary<string, double>(), $"effects.json {e.Key} bodyFunctions", problems));
+        problems.AddRange(EffectNameProblems(effectFunctions));
         var kinds = Keyed<ShelterKind, ShelterKindProps>(shelters.Kinds, "shelters.json kinds", problems, complete: true);
         var materials = Keyed<Resource, ShelterMaterial>(shelters.Materials, "shelters.json materials", problems);
         var beddings = Keyed<BeddingKind, BeddingProps>(shelters.Beddings, "shelters.json beddings", problems, complete: true);
@@ -178,7 +178,7 @@ public static partial class Content
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
-        problems.AddRange(EffectProblems(effectRows, effectCaps));
+        problems.AddRange(EffectProblems(effectRows, effectFunctions));
         problems.AddRange(ShelterProblems(shelters, items.Gear, kinds, materials, beddings));
         problems.AddRange(CacheProblems(caches));
         problems.AddRange(ButcherProblems(butcherRows, yields));
@@ -204,7 +204,7 @@ public static partial class Content
             ReadOnly(speciesRows.ToDictionary(s => s.Key, s => ToStats(s.Value, species.Temperaments[s.Value.Temperament]))),
             ReadOnly(diets), species.Sightings, ReadOnly(killChances), ReadOnly(injuryChances),
             ReadOnly(effectRows.ToDictionary(e => e.Key, e => new EffectDef(e.Value.SeverityPerHour, e.Value.TreatmentAboveSeverity,
-                e.Value.CoreTempFPerHour, e.Value.BleedMlPerHour, effectCaps[e.Key].Select(c => (c.Key, c.Value)).ToList().AsReadOnly(),
+                e.Value.CoreTempFPerHour, e.Value.BleedMlPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
                 e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours))),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
@@ -323,11 +323,11 @@ public static partial class Content
     }
 
     /// An effect names only a capacity, blood or breath: digestion is the gut's own, below them all.
-    internal static IEnumerable<string> EffectNameProblems(IReadOnlyDictionary<EffectKind, Dictionary<Capacity, double>> effectCaps) =>
-        from e in effectCaps
-        from cap in e.Value.Keys
-        where cap == Capacity.Digestion
-        select $"effects.json {e.Key} capacities: {cap} is not a capacity, blood or breath";
+    internal static IEnumerable<string> EffectNameProblems(IReadOnlyDictionary<EffectKind, Dictionary<BodyFunction, double>> effectFunctions) =>
+        from e in effectFunctions
+        from function in e.Value.Keys
+        where function == BodyFunction.Digestion
+        select $"effects.json {e.Key} bodyFunctions: {function} is not a capacity, blood or breath";
 
     static IReadOnlyDictionary<TKey, T> ReadOnly<TKey, T>(Dictionary<TKey, T> d) where TKey : notnull => new ReadOnlyDictionary<TKey, T>(d);
 
@@ -807,7 +807,7 @@ public static partial class Content
         return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";
     }
 
-    static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<Capacity, double>> caps)
+    static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<BodyFunction, double>> functions)
     {
         foreach (var (k, e) in rows)
         {
@@ -815,7 +815,7 @@ public static partial class Content
             // Every effect fades or holds on its own; whatever makes one worse is the cause's to apply.
             if (e.SeverityPerHour > 0) yield return $"effects.json {k}: severityPerHour {e.SeverityPerHour} grows by itself";
             if (e.BleedMlPerHour < 0) yield return $"effects.json {k}: bleedMlPerHour {e.BleedMlPerHour}";
-            foreach (var (c, d) in caps[k]) if (d is < -1 or > 0) yield return $"effects.json {k}: {c} {d} is not a loss in 0-1";
+            foreach (var (f, d) in functions[k]) if (d is < -1 or > 0) yield return $"effects.json {k}: {f} {d} is not a loss in 0-1";
             if (e.MetabolicHeatDelta is < -1 or > 1) yield return $"effects.json {k}: metabolicHeatDelta {e.MetabolicHeatDelta} is not in -1..1";
             if (e.HealingDelta is < -1 or > 1) yield return $"effects.json {k}: healingDelta {e.HealingDelta} is not in -1..1";
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)

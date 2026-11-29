@@ -4,9 +4,9 @@ namespace Survival;
 
 public enum BodyKind { Human, Quadruped }
 
-/// What an organ supplies and an effect names: the five capacities, and blood and breath, which feed them. Digestion
-/// is the gut's, read by eating and healing alone, and no effect names it. Saved by number: append, never insert.
-public enum Capacity { Moving, Manipulation, Breath, Blood, Consciousness, Sight, Hearing, Digestion }
+/// A body function: what an organ supplies and an effect names. Five are the capacities; blood and breath feed them.
+/// Digestion is the gut's, read by eating and healing alone, and no effect names it. Saved by number: append, never insert.
+public enum BodyFunction { Moving, Manipulation, Breath, Blood, Consciousness, Sight, Hearing, Digestion }
 
 public enum TissueKind { Skin, Muscle, Bone, Organ }
 
@@ -37,7 +37,7 @@ public sealed class Tissue
     /// One minus its injuries' damage (Region.Injuries), never stored; a residue under DestroyedResidueLevel reads 0.
     [JsonIgnore] public double Condition => DamageLevel >= 1 - DestroyedResidueLevel ? 0 : 1 - DamageLevel;
     public double Toughness { get; set; } = 1.0;
-    public Capacity? Provides { get; init; }
+    public BodyFunction? Provides { get; init; }
     public double ProvidesAmount { get; init; }
     /// Eyes and ears: hit by anything that reaches the region at all.
     public bool IsExternal { get; init; }
@@ -221,26 +221,26 @@ public static partial class Body
     };
 
     /// An organ is far smaller than a region's whole skin: half a unit left in a spear destroys a heart.
-    static Tissue Organ(string name, double toughness, Capacity? provides, double amount, bool external = false) =>
+    static Tissue Organ(string name, double toughness, BodyFunction? provides, double amount, bool external = false) =>
         new() { Name = name, Kind = TissueKind.Organ, Toughness = toughness, Provides = provides, ProvidesAmount = amount, IsExternal = external };
 
     static List<Tissue> HeadOrgans(double sightEach, double hearingEach) =>
     [
-        Organ("Brain", 0.3, Capacity.Consciousness, 1.0),
-        Organ("Left Eye", 0.2, Capacity.Sight, sightEach, external: true),
-        Organ("Right Eye", 0.2, Capacity.Sight, sightEach, external: true),
-        Organ("Left Ear", 0.3, Capacity.Hearing, hearingEach, external: true),
-        Organ("Right Ear", 0.3, Capacity.Hearing, hearingEach, external: true),
+        Organ("Brain", 0.3, BodyFunction.Consciousness, 1.0),
+        Organ("Left Eye", 0.2, BodyFunction.Sight, sightEach, external: true),
+        Organ("Right Eye", 0.2, BodyFunction.Sight, sightEach, external: true),
+        Organ("Left Ear", 0.3, BodyFunction.Hearing, hearingEach, external: true),
+        Organ("Right Ear", 0.3, BodyFunction.Hearing, hearingEach, external: true),
     ];
 
     static List<Tissue> HeartAndLungs() =>
     [
-        Organ("Heart", 0.5, Capacity.Blood, 1.0),
-        Organ("Left Lung", 0.6, Capacity.Breath, 0.5),
-        Organ("Right Lung", 0.6, Capacity.Breath, 0.5),
+        Organ("Heart", 0.5, BodyFunction.Blood, 1.0),
+        Organ("Left Lung", 0.6, BodyFunction.Breath, 0.5),
+        Organ("Right Lung", 0.6, BodyFunction.Breath, 0.5),
     ];
 
-    static List<Tissue> Gut() => [Organ("Liver", 0.6, Capacity.Digestion, 0.6), Organ("Stomach", 0.5, Capacity.Digestion, 0.4)];
+    static List<Tissue> Gut() => [Organ("Liver", 0.6, BodyFunction.Digestion, 0.6), Organ("Stomach", 0.5, BodyFunction.Digestion, 0.4)];
 
     internal static List<Region> HumanRegions()
     {
@@ -250,7 +250,7 @@ public static partial class Body
         chest.Organs.AddRange(HeartAndLungs());
         var abdomen = NewRegion("Abdomen", 20);
         abdomen.Organs.AddRange(Gut());
-        // Kidneys supply no capacity yet, but they are still something a blade can reach.
+        // Kidneys supply no body function yet, but they are still something a blade can reach.
         abdomen.Organs.Add(Organ("Left Kidney", 0.4, null, 0));
         abdomen.Organs.Add(Organ("Right Kidney", 0.4, null, 0));
         return [head, chest, abdomen,
@@ -290,9 +290,6 @@ public static partial class Body
     public static double Share(BodyState body, Species species, Faculty faculty) => Survival.Vitality.Share(body, species, faculty);
     public static bool IsAlive(BodyState body) => Alive.Is(body);
     public static double TissueVitality(BodyState body) => Alive.TissueVitality(body);
-
-    public static Capacities GetCapacities(BodyState body) => Capacities.Of(body);
-    public static double[] RegionCapacities(Region region) => TissueReads.RegionCapacities(region);
 
     /// The cause counts only if no damage already named one (Body.Damage).
     public static void MarkDead(BodyState body, long minute, Cause cause)

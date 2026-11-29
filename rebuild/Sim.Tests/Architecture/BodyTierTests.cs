@@ -1,3 +1,4 @@
+using System.Reflection;
 using ArchUnitNET.Domain;
 using ArchUnitNET.Domain.Dependencies;
 
@@ -10,12 +11,17 @@ namespace Survival.Tests;
 /// The screen alone reads a body's capacities, blood and breath, through BodyReadOut.
 public class BodyTierTests
 {
+    /// The capacities are private to the faculties, so no test can name them; found by name, and listed before
+    /// Faculties, so a type inside them is theirs (TierOf takes the first tier a type is or is in).
+    internal static readonly Type CapacitiesType = typeof(Faculties).GetNestedType("Capacities", BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("Faculties has no nested Capacities");
+
     /// The tiers, lowest first. Types of one rank are read beside each other, and neither reads the other.
     static readonly (Type Tier, int Rank)[] Tiers =
     [
         (typeof(TissueReads), 0),
         (typeof(BloodAndBreath), 1),
-        (typeof(Capacities), 2),
+        (CapacitiesType, 2),
         (typeof(Faculties), 3),
         (typeof(Alive), 3),
         (typeof(Vitality), 4),
@@ -152,12 +158,16 @@ public class BodyTierTests
     {
         foreach (var type in types.Where(t => !TheBodysTypes.Any(b => IsOrIsIn(t, b))))
             foreach (var member in type.Members)
-                if (member.MemberDependencies.Any(d => IsOrIsIn(d.Target, typeof(BodyReadOut))))
+                if (member.MemberDependencies.Any(IsTheReadOut))
                 {
                     string typeName = type.FullName.StartsWith("Survival.", StringComparison.Ordinal) ? type.FullName["Survival.".Length..] : type.FullName;
                     yield return $"{typeName}.{member.Name.Split('(')[0]}";
                 }
     }
+
+    /// BodyReadOut, or the faculties' read-out behind it.
+    static bool IsTheReadOut(IMemberTypeDependency d) => IsOrIsIn(d.Target, typeof(BodyReadOut))
+        || (d is IMemberMemberDependency call && IsOrIsIn(d.Target, typeof(Faculties)) && call.TargetMember.Name.StartsWith(nameof(Faculties.ReadOut) + "(", StringComparison.Ordinal));
 
     static List<string> ReadOutProblems(IEnumerable<string> calls) =>
         WhereThingsGoTests.SetRatchet(calls.Distinct().Select(c => (c, $"{c} calls BodyReadOut")),
@@ -175,13 +185,14 @@ public class BodyTierTests
     static class ReadOutSample
     {
         public static double Moving(BodyState b) => BodyReadOut.Of(b)[0].Pct;
+        public static double BehindIt(BodyState b) => Faculties.ReadOut(b)[0].Pct;
     }
 
     [Fact]
     public void AnyOtherCallOfTheReadOut_Fails()
     {
         var calls = ReadOutCalls(AllTypes.Where(t => IsOrIsIn(t, typeof(ReadOutSample)))).ToList();
-        Assert.Equal(["Tests.BodyTierTests+ReadOutSample.Moving"], calls);
+        Assert.Equal(["Tests.BodyTierTests+ReadOutSample.BehindIt", "Tests.BodyTierTests+ReadOutSample.Moving"], calls.Order(StringComparer.Ordinal));
         Assert.Contains("Tests.BodyTierTests+ReadOutSample.Moving calls BodyReadOut. BodyReadOut is the screen's alone: read a faculty instead (Body.Speed, Body.Strength, Body.Dexterity, Body.Perception)",
             ReadOutProblems(calls));
     }

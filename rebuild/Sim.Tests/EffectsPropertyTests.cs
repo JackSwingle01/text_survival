@@ -318,25 +318,25 @@ public class EffectsPropertyTests
         Gens.EffectOps.Check(ops =>
         {
             var b = Gens.BodyAfter(ops);
-            var caps = new double[Enum.GetValues<Capacity>().Length];
+            var losses = new double[Enum.GetValues<BodyFunction>().Length];
             double core = 0, bleed = 0;
             foreach (var e in b.Effects)
             {
-                foreach (var (cap, delta) in Def(e.Kind).Capacities)
-                    caps[(int)cap] += delta * e.Severity;
+                foreach (var (function, delta) in Def(e.Kind).BodyFunctions)
+                    losses[(int)function] += delta * e.Severity;
                 core += Def(e.Kind).CoreTempFPerHour * e.Severity;
                 bleed += Def(e.Kind).BleedMlPerHour * e.Severity;
             }
-            double Remaining(Capacity cap)
+            double Remaining(BodyFunction function)
             {
-                int i = (int)cap;
-                return Math.Clamp(1 + Math.Clamp(caps[i], -1, 1), 0, 1);
+                int i = (int)function;
+                return Math.Clamp(1 + Math.Clamp(losses[i], -1, 1), 0, 1);
             }
-            double conscious = Remaining(Capacity.Consciousness), limbs = conscious > 0 ? 1 : 0;
-            double sight = Remaining(Capacity.Sight), hearing = Remaining(Capacity.Hearing);
+            double conscious = Remaining(BodyFunction.Consciousness), limbs = conscious > 0 ? 1 : 0;
+            double sight = Remaining(BodyFunction.Sight), hearing = Remaining(BodyFunction.Hearing);
             double wetHands = 1 - Math.Max(0, (Effects.Severity(b, EffectKind.Wet) - 0.3) * 0.3);
-            Assert.Equal(Remaining(Capacity.Moving) * limbs * wholeSpeed, Body.Speed(b), 12);
-            Assert.Equal(Remaining(Capacity.Manipulation) * limbs * (0.5 + 0.5 * conscious) * wetHands, Body.Dexterity(b), 12);
+            Assert.Equal(Remaining(BodyFunction.Moving) * limbs * wholeSpeed, Body.Speed(b), 12);
+            Assert.Equal(Remaining(BodyFunction.Manipulation) * limbs * (0.5 + 0.5 * conscious) * wetHands, Body.Dexterity(b), 12);
             Assert.Equal(sight * conscious, Body.Vision(b), 12);
             Assert.Equal((sight + hearing) * 0.5 * conscious, Body.Perception(b), 12);
             Assert.Equal(core, Effects.CoreTempFPerHour(b), 12);

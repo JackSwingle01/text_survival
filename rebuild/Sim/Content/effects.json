@@ -6,7 +6,7 @@
 // treatmentAboveSeverity: an effect that starts above this severity needs treatment, and then fades
 //   only to a floor; 0 means any of it does; null, stated, never needs treatment.
 // coreTempFPerHour, bleedMlPerHour: what it does to the body each hour at full severity.
-// capacities: what it takes off each capacity at full severity; scaled by severity.
+// bodyFunctions: what it takes off each body function (a capacity, blood or breath) at full severity; scaled by severity.
 // metabolicHeatDelta, healingDelta: the share added at full severity to the body's own heat and to its healing.
 // hungerFreeHours: Well fed only: it holds once this long has passed without hunger, and ends the minute hunger returns.
 // Hunger, thirst and tiredness are not here: they are read from the body's stores (Deprivations).
@@ -14,10 +14,10 @@
  // Hunger's mirror, all or nothing: the survival tick sets it from the minutes since the body was last hungry.
  // Capacities stay capped at whole, so it gives more heat and faster healing instead.
  "WellFed": { "severityPerHour": 0, "treatmentAboveSeverity": null, "metabolicHeatDelta": 0.05, "healingDelta": 0.05, "hungerFreeHours": 24 },
- "Shivering": { "severityPerHour": -2, "treatmentAboveSeverity": null, "coreTempFPerHour": 3.0, "capacities": { "Manipulation": -0.2 } },
- "Hypothermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "capacities": { "Moving": -0.3, "Manipulation": -0.3, "Consciousness": -0.5, "Blood": -0.2 } },
- "Frostbite": { "severityPerHour": -0.02, "treatmentAboveSeverity": 0, "capacities": { "Manipulation": -0.5, "Moving": -0.5, "Blood": -0.2 } },
- "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "capacities": { "Consciousness": -0.5, "Moving": -0.3, "Blood": -0.2 } },
+ "Shivering": { "severityPerHour": -2, "treatmentAboveSeverity": null, "coreTempFPerHour": 3.0, "bodyFunctions": { "Manipulation": -0.2 } },
+ "Hypothermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3, "Manipulation": -0.3, "Consciousness": -0.5, "Blood": -0.2 } },
+ "Frostbite": { "severityPerHour": -0.02, "treatmentAboveSeverity": 0, "bodyFunctions": { "Manipulation": -0.5, "Moving": -0.5, "Blood": -0.2 } },
+ "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.5, "Moving": -0.3, "Blood": -0.2 } },
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null },
  // Severity IS the stored wetness; the survival tick sets it directly and owns drying.
@@ -29,11 +29,11 @@
  // (Scent.Of); it never fades, and washing clears it (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
  "Dirty": { "severityPerHour": 0, "treatmentAboveSeverity": null },
  "Bleeding": { "severityPerHour": -0.1, "treatmentAboveSeverity": null, "bleedMlPerHour": 3000 },
- "Pain": { "severityPerHour": -0.15, "treatmentAboveSeverity": null, "capacities": { "Manipulation": -0.25, "Consciousness": -0.15, "Sight": -0.15, "Hearing": -0.10 } },
- "Dazed": { "severityPerHour": -0.15, "treatmentAboveSeverity": null, "capacities": { "Sight": -0.4, "Hearing": -0.3, "Consciousness": -0.2 } },
+ "Pain": { "severityPerHour": -0.15, "treatmentAboveSeverity": null, "bodyFunctions": { "Manipulation": -0.25, "Consciousness": -0.15, "Sight": -0.15, "Hearing": -0.10 } },
+ "Dazed": { "severityPerHour": -0.15, "treatmentAboveSeverity": null, "bodyFunctions": { "Sight": -0.4, "Hearing": -0.3, "Consciousness": -0.2 } },
  // No floor: no treatment exists yet (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
  // Dropped asleep where you stood from exhaustion. Severity IS the sleep left, in ninetieths of the
  // longest such sleep; the survival tick counts it down a minute at a time, and a blow ends it (Body.Damage).
  "Asleep": { "severityPerHour": 0, "treatmentAboveSeverity": null },
- "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "capacities": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } }
+ "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } }
 }
