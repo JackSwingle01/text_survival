@@ -132,17 +132,53 @@ jobs:
       # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes.
       - run: python3 .github/scripts/nightly_report_test.py
 
-  # Fix locally with: dotnet format whitespace . --folder
+  # Formats the PR's C# whitespace and pushes the result to its branch as one commit, so nobody has to
+  # (locally: dotnet format whitespace . --folder). It checks out the PR's head, not the merge with main,
+  # and pushes without force: if the branch moved on since, the push is refused and the newer push's
+  # own run formats it. A fork's branch can't be pushed to, so there it only fails, with the diff.
+  # Pushed with the workflow token, CI does not run on the new commit by itself (this repo has seen such
+  # runs wait for "Approve workflows to run"). A FORMAT_PUSH_TOKEN secret (a fine-grained token or app
+  # token with contents: write on this repo) is used instead when set, and CI then runs on the push;
+  # its run finds nothing left to format, so it doesn't loop.
+  # Anyone with the branch checked out pulls before their next push.
   format:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.FORMAT_PUSH_TOKEN || github.token }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Whitespace formatting of C# files
-        run: dotnet format whitespace . --folder --verify-no-changes
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          set -euo pipefail
+          dotnet format whitespace . --folder
+          if git diff --quiet; then
+            echo "Already formatted."
+            exit 0
+          fi
+          git diff --stat
+          if [ "$FROM_FORK" = true ]; then
+            git diff
+            echo "::error::Whitespace formatting differs (diff above), and a fork's branch can't be pushed to. Run 'dotnet format whitespace . --folder' and push."
+            exit 1
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -a -q -m "Format C# whitespace (dotnet format whitespace)"
+          if ! git push origin "HEAD:refs/heads/$HEAD_REF"; then
+            echo "::error::$HEAD_REF moved on since this run started; the run for its newer push formats it."
+            exit 1
+          fi
+          echo "::notice::Pushed the formatting to $HEAD_REF as $(git rev-parse --short HEAD). Pull before your next push."
 
   # A red main reaches nobody by itself, and every PR branched from it inherits the red check (a report
   # test at 5.05 s against the 5 s limit did this on 2026-11-24). So each push to main keeps one issue,
