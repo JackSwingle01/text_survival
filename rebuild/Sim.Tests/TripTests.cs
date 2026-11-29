@@ -78,7 +78,7 @@ public class TripTests
         Assert.True(Trip.Terms(w, body, from, to, Pace.Quick, calm).GroundMinutes > 0);
         Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, Pace.Careful, calm), Trip.Terms(w, body, from, to, Pace.Careful, calm).TotalMinutes);
 
-        for (int i = 0; i < 40; i++) Tracks.RecordMove(w, from, to, TrackMaker.Human);
+        for (int i = 0; i < 40; i++) Tracks.RecordMove(w, from, to, Species.Human);
         Assert.True(Trip.Terms(w, body, from, to, Pace.Quick, calm).TrailMinutes < 0);
         Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, Pace.Quick, calm), Trip.Terms(w, body, from, to, Pace.Quick, calm).TotalMinutes);
     }

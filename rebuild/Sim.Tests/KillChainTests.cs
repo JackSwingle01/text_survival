@@ -455,7 +455,7 @@ public class KillChainTests
         Assert.Equal(tile, w.Agent(fox).Tile);
         crossed.Remove(tile);
         Assert.NotEmpty(crossed);
-        Assert.All(crossed, t => Assert.Contains(Tracks.Read(w, t), s => s.Maker == TrackMaker.Paw));
+        Assert.All(crossed, t => Assert.Contains(Tracks.Read(w, t), s => s.Maker == Species.Fox));
         TestKit.SetHunger(w.Agent(fox), 1);
         Sim.Advance(w, 60);
         Assert.True(Carcasses.MeatKg(c) < meat, "the fox ate nothing");

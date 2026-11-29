@@ -447,7 +447,7 @@ public static class Memories
             // Only the time away: what happened this minute, they saw happen.
             if (full) happened.AddRange(Journal.Between(world, tile, s, now));
             // People's prints are left out: yours and another's are the same mark.
-            signs.AddRange(Tracks.Read(world, tile).Where(x => x.Maker != TrackMaker.Human && x.AgeMinutes < now - s));
+            signs.AddRange(Tracks.Read(world, tile).Where(x => x.Maker != Species.Human && x.AgeMinutes < now - s));
         }
 
         if (mem == null) memory.Places[tile] = mem = new TileMemory();

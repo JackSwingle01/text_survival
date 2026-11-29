@@ -199,10 +199,10 @@ export function createTerrain() {
       prints = new Map();
     }
     const snowy = snowyCell(ground.stateAt(t.x, t.y)), freshness = Math.round(t.freshnessPct * 50) / 50;
-    const k = `${t.x},${t.y},${t.maker},${t.heading},${t.pattern},${t.traffic},${freshness},${snowy}`;
+    const k = `${t.x},${t.y},${t.print},${t.heading},${t.pattern},${t.traffic},${freshness},${snowy}`;
     let r = prints.get(k);
     if (!r) {
-      r = printPixels({ x: t.x, y: t.y, maker: t.maker, heading: t.heading, pattern: t.pattern, traffic: t.traffic, freshness }, probe, snowy)
+      r = printPixels({ x: t.x, y: t.y, print: t.print, heading: t.heading, pattern: t.pattern, traffic: t.traffic, freshness }, probe, snowy)
         .map(([x, y, [cr, cg, cb], a]) => [x, y, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`]);
       prints.set(k, r);
     }

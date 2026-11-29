@@ -121,7 +121,7 @@ public class HerdTests(ITestOutputHelper output)
         Assert.NotEqual(tile, split.Tile);
         Assert.InRange(MapGen.Manhattan(tile, split.Tile), 1, 5);
         Assert.True(MapGen.Manhattan(Map.Step(tile, got.Heading!.Value), split.Tile) < MapGen.Manhattan(tile, split.Tile), "it ran the other way");
-        Assert.Contains(Tracks.Read(w, split.Tile), s => s.Maker == TrackMaker.Hoof);
+        Assert.Contains(Tracks.Read(w, split.Tile), s => s.Maker == Species.Caribou);
 
         // It lives on its own mind, through the shared travel: it bolts on.
         var events = Idle(w, 30);
@@ -314,7 +314,8 @@ public class HerdTests(ITestOutputHelper output)
         Assert.NotEmpty(grazed);
         var camp = Map.Of(w).Camp;
         Assert.Contains(w.Trails.Keys, e => MapGen.Manhattan(e.A, camp) > Fauna.SafeZoneTiles && Tracks.TierOf(w, e.A, e.B) >= TrailTier.Trace);
-        Assert.Contains(moves, m => Tracks.Read(w, m.To).Any(s => s.Maker is TrackMaker.Hoof or TrackMaker.Paw));
+        var species = Herds(w).Select(h => h.Species).ToHashSet();
+        Assert.Contains(moves, m => Tracks.Read(w, m.To).Any(s => species.Contains(s.Maker)));
     }
 
     [Fact]

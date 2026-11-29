@@ -216,7 +216,7 @@ public static class Verbs
         LocationFeatureKind.Fire => $"fire ({Names.Of(Fire.Phase(world.Fires[new FireId(t.Index)]))})",
         LocationFeatureKind.Shelter => Shelters.Peek(world, t.Tile)!.Name,
         LocationFeatureKind.Track => t.TrailDirection is Direction dir ? $"{Names.Of(Tracks.TierOf(world, t.Tile, Map.Step(t.Tile, dir)))} {Names.Of(dir)}"
-            : $"{Names.Of((TrackMaker)t.Index)} prints",
+            : $"{Names.Of((Species)t.Index)} prints",
         LocationFeatureKind.Trodden => "trodden ground",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),

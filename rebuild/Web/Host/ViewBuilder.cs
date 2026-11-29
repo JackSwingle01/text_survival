@@ -282,15 +282,6 @@ sealed class ViewBuilder(World world, int gen)
             Math.Round(b.ClothingClo, 2));
     }
 
-    public static string TrackIcon(TrackMaker m) => m switch
-    {
-        TrackMaker.Human => "tracks/boot",
-        TrackMaker.Paw => "tracks/paw",
-        TrackMaker.Hoof => "tracks/hoof",
-        TrackMaker.Bird => "tracks/bird",
-        _ => throw new ArgumentOutOfRangeException(nameof(m), m, null),
-    };
-
     // ---- the fight ----
 
     CombatDto? CombatOf(IReadOnlyList<LogDto> lines)

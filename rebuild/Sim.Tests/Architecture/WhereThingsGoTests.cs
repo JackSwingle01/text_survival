@@ -226,7 +226,6 @@ public class WhereThingsGoTests
         ["Species"] = Unconverted,
         ["TissueKind"] = Unconverted,
         ["ToolType"] = Unconverted,
-        ["TrackMaker"] = Unconverted,
         ["TrafficPattern"] = Unconverted,
         ["WeatherCondition"] = Unconverted,
         ["WindDirection"] = Unconverted,

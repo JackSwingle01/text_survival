@@ -584,18 +584,25 @@ test('grazing ground, worn on every side, is trampled, not drawn as a grid of li
   assert.ok(px.classify(4 * CELL + 20, 4 * CELL + 20).churn > 0.9, 'the middle is trampled');
 });
 
-test('prints run along their heading, and an unknown maker, heading or pattern is an error', () => {
+test('prints run along their heading, and an unknown print, heading or pattern is an error', () => {
   const spread = marks => {
     const xs = marks.map(m => m[0]), ys = marks.map(m => m[1]);
     return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
   };
-  const track = { x: 3, y: 4, maker: 'human', pattern: 'heading', traffic: 1, freshness: 1 };
+  const track = { x: 3, y: 4, print: 'boot', pattern: 'heading', traffic: 1, freshness: 1 };
   const [ex, ey] = spread(trackMarks({ ...track, heading: 'east' })), [nx, ny] = spread(trackMarks({ ...track, heading: 'north' }));
   assert.ok(ex > 2 * ey, `east: ${ex} across, ${ey} down`);
   assert.ok(ny > 2 * nx, `north: ${nx} across, ${ny} down`);
   assert.throws(() => trackMarks({ ...track, heading: 'up' }), /no heading/);
-  assert.throws(() => trackMarks({ ...track, heading: 'east', maker: 'hand' }), /no prints for maker/);
+  assert.throws(() => trackMarks({ ...track, heading: 'east', print: 'hand' }), /no print drawn/);
   assert.throws(() => trackMarks({ ...track, heading: 'east', pattern: 'loop' }), /no traffic pattern/);
+});
+
+test('each print the host sends draws its own marks: a hare is not a hoof', () => {
+  const track = { x: 3, y: 4, heading: 'north', pattern: 'heading', traffic: 1, freshness: 1 };
+  const drawn = Object.fromEntries(['boot', 'paw', 'hoof', 'hare', 'bird'].map(p => [p, JSON.stringify(trackMarks({ ...track, print: p }))]));
+  for (const p of Object.keys(drawn)) assert.ok(drawn[p] !== '[]', `${p} draws nothing`);
+  assert.equal(new Set(Object.values(drawn)).size, 5);
 });
 
 test('prints are pressed only into ground, darker into snow than onto earth\'s colour alone', () => {
@@ -603,7 +610,7 @@ test('prints are pressed only into ground, darker into snow than onto earth\'s c
   const rows = field(6, 5, 'plain');
   rows[2][4] = rows[2][5] = 'water';
   const px = bake(rows);
-  const track = { x: 3, y: 2, maker: 'paw', heading: 'east', pattern: 'heading', traffic: 3, freshness: 1 };
+  const track = { x: 3, y: 2, print: 'paw', heading: 'east', pattern: 'heading', traffic: 3, freshness: 1 };
   const onSnow = printPixels(track, px, true), onEarth = printPixels(track, px, false);
   assert.ok(onSnow.length > 20, `${onSnow.length} print pixels`);
   for (const [dx, dy] of onSnow) assert.ok(!px.classify(3 * CELL + dx, 2 * CELL + dy).water, `a print on water at ${dx},${dy}`);
@@ -642,7 +649,7 @@ test('a cell baked on its own with the trails in its reach is the cell of the wh
 
 test('prints in a forest show between the trees, never on them', () => {
   const rows = field(5, 5, 'forest'), px = bake(rows), bare = bake(field(5, 5, 'clearing'));
-  const track = { x: 2, y: 2, maker: 'human', heading: 'east', pattern: 'mixed', traffic: 6, freshness: 1 };
+  const track = { x: 2, y: 2, print: 'boot', heading: 'east', pattern: 'mixed', traffic: 6, freshness: 1 };
   const all = printPixels(track, bare, true), shown = printPixels(track, px, true);
   assert.ok(shown.length > 0 && shown.length < all.length, `${shown.length} of ${all.length} print pixels show among the trees`);
   let onTree = 0, trees = 0;

@@ -92,7 +92,7 @@ public class SubstrateTests
     {
         var w = Camp(out var camp);
         var east = new TileId(camp.X + 1, camp.Y);
-        for (int i = 0; i < 10; i++) Tracks.RecordMove(w, camp, east, TrackMaker.Human);
+        for (int i = 0; i < 10; i++) Tracks.RecordMove(w, camp, east, Species.Human);
         var trail = LocationFeature.Trail(camp, Direction.East);
         Assert.Equal(Direction.East, trail.TrailDirection);
         Assert.Contains(trail, LocationFeatures.At(w, camp));
@@ -101,7 +101,7 @@ public class SubstrateTests
         Assert.DoesNotContain(LocationFeatures.At(w, east), t => t.TrailDirection != null);
         Assert.True(LocationFeatures.Exists(w, trail));
         Assert.False(LocationFeatures.Exists(w, new LocationFeature(LocationFeatureKind.Track, east, LocationFeature.TrailIndexBase + (int)Direction.West)));
-        Assert.Contains(new LocationFeature(LocationFeatureKind.Track, camp, (int)TrackMaker.Human), LocationFeatures.At(w, camp));
+        Assert.Contains(new LocationFeature(LocationFeatureKind.Track, camp, (int)Species.Human), LocationFeatures.At(w, camp));
     }
 
     // ---- Cause ----

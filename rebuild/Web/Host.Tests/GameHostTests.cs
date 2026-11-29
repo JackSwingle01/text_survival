@@ -720,8 +720,8 @@ public class GameHostTests
         var w = h.World;
         var here = w.Agent(AgentId.Player).Tile;
         var west = Map.Step(here, Direction.West);
-        for (int i = 0; i < 3; i++) Tracks.RecordMove(w, west, here, TrackMaker.Paw);
-        var t = Parse(h.View()).Map.Tracks.Single(t => t.X == here.X && t.Y == here.Y && t.Maker == "paw");
+        for (int i = 0; i < 3; i++) Tracks.RecordMove(w, west, here, Species.Wolf);
+        var t = Parse(h.View()).Map.Tracks.Single(t => t.X == here.X && t.Y == here.Y && t.Maker == "wolf" && t.Print == "paw");
         Assert.Equal("east", t.Heading);
         Assert.Equal("heading", t.Pattern);
         Assert.Equal(3, t.Traffic);
@@ -739,7 +739,7 @@ public class GameHostTests
         var m = Map.Of(w);
         var far = Enumerable.Range(1, 20).Select(d => new TileId(here.X + MapView.TrackReadTiles + d, here.Y))
             .First(t => m.InBounds(t) && m.TerrainAt(t).IsPassable() && m.TerrainAt(Map.Step(t, Direction.East)).IsPassable());
-        for (int i = 0; i < 5; i++) Tracks.RecordMove(w, Map.Step(far, Direction.East), far, TrackMaker.Hoof);
+        for (int i = 0; i < 5; i++) Tracks.RecordMove(w, Map.Step(far, Direction.East), far, Species.Caribou);
         var v = Parse(h.View());
         Assert.NotEmpty(Tracks.Read(w, far));
         Assert.All(v.Map.Tracks, t => Assert.True(Math.Max(Math.Abs(t.X - here.X), Math.Abs(t.Y - here.Y)) <= MapView.TrackReadTiles, $"prints at {t.X},{t.Y}"));
@@ -752,15 +752,15 @@ public class GameHostTests
     public void Every_route_and_print_code_is_one_the_page_draws()
     {
         string[] tiers = ["trace", "path", "trail"], headings = ["north", "east", "south", "west"],
-            patterns = ["heading", "northsouth", "eastwest", "mixed"], makers = ["human", "paw", "hoof", "bird"];
+            patterns = ["heading", "northsouth", "eastwest", "mixed"], prints = ["boot", "paw", "hoof", "hare", "bird"];
         Assert.All(Enum.GetValues<TrailTier>().Where(t => t != TrailTier.None), t => Assert.Contains(Words.Code(t), tiers));
         Assert.All(Enum.GetValues<Direction>(), d => Assert.Contains(Words.Code(d), headings));
         Assert.All(Enum.GetValues<TrafficPattern>(), p => Assert.Contains(Words.Code(p), patterns));
-        Assert.All(Enum.GetValues<TrackMaker>(), m => Assert.Contains(Names.Of(m), makers));
+        Assert.All(Enum.GetValues<Species>(), s => Assert.Contains(Words.PrintOf(s), prints));
     }
 
     /// The trails scenario (for screenshots) opens in winter beside a worn route and grazing ground,
-    /// with prints of all three makers in sight.
+    /// with a person's, a hare's, wolves' and caribou's prints in sight.
     [Fact]
     public void The_trails_scenario_opens_beside_routes_and_prints()
     {
@@ -770,7 +770,7 @@ public class GameHostTests
         Assert.Equal("Winter", v.Clock.Season);
         Assert.Equal(new[] { "path", "trace", "trail" }, v.Map.Trails.Select(t => t.Tier).Distinct().Order());
         Assert.True(v.Map.Trails.Count > 20, $"{v.Map.Trails.Count} routes");
-        Assert.Equal(new[] { "hoof", "human", "paw" }, v.Map.Tracks.Select(t => t.Maker).Distinct().Order());
+        Assert.Equal(new[] { "caribou", "hare", "human", "wolf" }, v.Map.Tracks.Select(t => t.Maker).Distinct().Order());
     }
 
     /// The winter scenario opens in mid-January on snow.

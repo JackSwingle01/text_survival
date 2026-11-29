@@ -435,7 +435,7 @@ public class MemoryTests
         var r = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
         Assert.False(r.Full);
         Assert.Empty(r.Happened);
-        Assert.Contains(r.Signs, s => s.Maker == TrackMaker.Hoof && s.Traffic >= 10);
+        Assert.Contains(r.Signs, s => s.Maker == Species.Caribou && s.Traffic >= 10);
     }
 
     [Fact]

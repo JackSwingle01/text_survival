@@ -79,8 +79,8 @@ public class NarrationTests
         Assert.Equal("1.0 kg birch bark in the pile.", Narration.Change(new Change(ChangeKind.Pile, "BirchBark", null, "1.0")));
         Assert.Equal("The pile's water: 1 L, now 2.5 L.", Narration.Change(new Change(ChangeKind.Pile, "Water", "1.0", "2.5")));
         Assert.Equal("1 L water in the pile.", Narration.Change(new Change(ChangeKind.Pile, "Water", null, "1.0")));
-        var sign = new TrackSign(TrackMaker.Paw, 0.9, 3, TrafficPattern.Heading, Direction.North, 60, 0.02, 3, 0);
-        Assert.Equal("Paw prints, heading north, fresh.", Narration.Sign(sign));
+        var sign = new TrackSign(Species.Wolf, 0.9, 3, TrafficPattern.Heading, Direction.North, 60, 0.02, 3, 0);
+        Assert.Equal("Wolf prints, heading north, fresh.", Narration.Sign(sign));
     }
 
     /// Water reads in litres wherever an amount of it is worded: gathered, put down, taken, waiting at the fire (#290).

@@ -46,12 +46,12 @@ public class ObserverTests
         var m = Survival.Map.Of(w);
         var a = m.Camp;
         var b = Survival.Map.Step(a, Direction.East);
-        for (int i = 0; i < 40; i++) Tracks.RecordMove(w, i % 2 == 0 ? a : b, i % 2 == 0 ? b : a, TrackMaker.Human);
+        for (int i = 0; i < 40; i++) Tracks.RecordMove(w, i % 2 == 0 ? a : b, i % 2 == 0 ? b : a, Species.Human);
         var map = Map(o.TruthMap());
         var worn = w.Trails.Keys.Where(e => Tracks.TierOf(w, e.A, e.B) != TrailTier.None).Select(e => (e.A.X, e.A.Y, e.B.X, e.B.Y)).ToList();
         Assert.Equal(worn, map.Trails.Select(t => (t.Ax, t.Ay, t.Bx, t.By)));
         Assert.Contains(map.Trails, t => t.Tier == "trail");
-        Assert.Contains(map.Tracks, t => (t.X, t.Y) == (a.X, a.Y) && t.Maker == Names.Of(TrackMaker.Human));
+        Assert.Contains(map.Tracks, t => (t.X, t.Y) == (a.X, a.Y) && t.Maker == Names.Of(Species.Human));
         Assert.All(map.Tracks, t => Assert.NotEmpty(Tracks.Read(w, new TileId(t.X, t.Y))));
     }
 

@@ -180,14 +180,17 @@ const spriteArt = (name, palette, laden) => `terrain/sprites/${name}_${laden ? '
 
 // ---------------------------------------------------------------- footprints
 /**
- * One print of each maker, heading north (front = -y), in art pixels, and how far apart a line of
- * them falls. Bigger than life (a cell is 100 m), so a print reads as a print: a boot's long stride either side of the line, a wolf's paws almost in one line, a
- * hoof's split cleats, a bird's three toes forward and one back.
+ * One print of each drawing (a species' TrackDto.print, Words.PrintOf), heading north (front = -y), in art
+ * pixels, and how far apart a line of them falls. Bigger than life (a cell is 100 m), so a print reads as a print: a
+ * boot's long stride either side of the line, a wolf's paws almost in one line, a hoof's split cleats, a hare's
+ * bound (two long hind feet side by side ahead of two small fore feet one behind the other), a bird's three toes
+ * forward and one back.
  */
 const PRINTS = {
-  human: { step: 16, side: 4, shape: [[-1, -4], [0, -4], [-2, -3], [-1, -3], [0, -3], [1, -3], [-2, -2], [-1, -2], [0, -2], [1, -2], [-2, -1], [-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [-1, 2], [0, 2], [-1, 3], [0, 3]] },
+  boot: { step: 16, side: 4, shape: [[-1, -4], [0, -4], [-2, -3], [-1, -3], [0, -3], [1, -3], [-2, -2], [-1, -2], [0, -2], [1, -2], [-2, -1], [-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [-1, 2], [0, 2], [-1, 3], [0, 3]] },
   paw: { step: 12, side: 2, shape: [[-2, -3], [1, -3], [-3, -2], [2, -2], [-1, -1], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2]] },
   hoof: { step: 13, side: 3, shape: [[-2, -2], [2, -2], [-2, -1], [-1, -1], [1, -1], [2, -1], [-2, 0], [-1, 0], [1, 0], [2, 0], [-2, 1], [-1, 1], [1, 1], [2, 1], [-1, 2], [1, 2]] },
+  hare: { step: 15, side: 0, shape: [[-4, -4], [-3, -4], [2, -4], [3, -4], [-4, -3], [-3, -3], [2, -3], [3, -3], [-4, -2], [-3, -2], [2, -2], [3, -2], [-4, -1], [-3, -1], [2, -1], [3, -1], [-4, 0], [-3, 0], [2, 0], [3, 0], [-1, 2], [0, 2], [-1, 3], [0, 3], [-1, 5], [0, 5], [-1, 6], [0, 6]] },
   bird: { step: 8, side: 1, shape: [[-2, -3], [0, -3], [2, -3], [-1, -2], [0, -2], [1, -2], [0, -1], [0, 0], [0, 1]] },
 };
 const HEADINGS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
@@ -203,14 +206,14 @@ export const MARKS = {
 export const snowyCell = state => state.snow + state.patches * 0.5 >= 0.5;
 /**
  * The marks of a cell's prints: [[x, y, kind, strength]] in art pixels from the cell's top-left, kind
- * a key of MARKS.snow. track: { x, y, maker: 'human' | 'paw' | 'hoof' | 'bird', heading: 'north' | ..., pattern:
+ * a key of MARKS.snow. track: { x, y, print: 'boot' | 'paw' | 'hoof' | 'hare' | 'bird', heading: 'north' | ..., pattern:
  * 'heading' | 'northsouth' | 'eastwest' | 'mixed', traffic: n, freshness: 0..1 }. Lines run along the
  * heading (both ways for a two-way pattern, across too for a mixed one), one per individual up to
  * three; old prints fill in and go missing.
  */
 export function trackMarks(t) {
-  const pr = PRINTS[t.maker], h = HEADINGS[t.heading];
-  if (!pr) throw new Error(`no prints for maker "${t.maker}"`);
+  const pr = PRINTS[t.print], h = HEADINGS[t.heading];
+  if (!pr) throw new Error(`no print drawn "${t.print}"`);
   if (!h) throw new Error(`no heading "${t.heading}"`);
   const dirs = { heading: [h], northsouth: [[0, -1], [0, 1]], eastwest: [[1, 0], [-1, 0]], mixed: [h, [-h[1], h[0]]] }[t.pattern];
   if (!dirs) throw new Error(`no traffic pattern "${t.pattern}"`);

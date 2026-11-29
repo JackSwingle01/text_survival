@@ -166,7 +166,7 @@ public static class Report
                 case SignKind.Prints:
                     var p = Tracks.Read(w, t).First(x => (int)x.Maker == sign.LocationFeature.Index);
                     Add(t, "tracks", FindCategory.Sign, age,
-                        Invariant($"{p.Maker} prints, traffic {p.Traffic}, {p.Pattern} {p.Heading}, {p.FreshnessPct:P0} fresh"), sign.Cause);
+                        Invariant($"{Names.Of(p.Maker)} prints, traffic {p.Traffic}, {p.Pattern} {p.Heading}, {p.FreshnessPct:P0} fresh"), sign.Cause);
                     break;
                 // An edge's one ref is named from its first tile (EdgeId.A), whose other end is east or south.
                 case SignKind.Trail:
