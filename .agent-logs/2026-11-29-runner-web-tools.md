@@ -15,5 +15,5 @@ run took 70 s); left alone.
 
 Follow-up: proven only on main (issue-build runs from the default branch). Read the first build after
 the merge that touches rebuild/Web, and check that its Web tools step passed and its PR has screenshots.
-Follow-up: the NPC bench skipped on #375 needs time, not a tool: 20 seeds × 60 days runs past the
-build's 30-minute command limit.
+Follow-up: the NPC bench skipped on #375 needs time, not a tool: 20 seeds × 60 days probably runs past the
+build's 30-minute command limit (not measured here).
