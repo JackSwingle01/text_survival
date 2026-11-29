@@ -45,9 +45,11 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
   generator read that one declaration, and a test enforces completeness. *Target state, not built.*
 - **Combat moves are verbs** costing seconds. The code merge of `CombatAction` into `Verb` comes
   after the MVP.
-- **Tables go in content data** (`rebuild/Sim/Content/*.json`): anything that varies per species,
-  item, terrain, effect or fuel. Single numbers stay in C# as named constants with units, and move
-  to data only when we decide to tune them.
+- **Tables go in content data** (`rebuild/Sim/Content/*.json`): the stats things are built from that
+  vary per species, item, terrain, effect or fuel. Single numbers stay in C# as named constants with
+  units, and move to data only when we decide to tune them. Content never holds outcomes measured
+  from the sim for agents to read in place of the rules; those are forecasts (decision "Content holds
+  what things are built from, not forecasts").
 - **No special cases.** What a person can do about a situation comes from general systems
   (fighting, moving, waiting, fire, digging), never from a per-situation choice.
 - **Location feature** is the one word for anything at a place, told apart by the verbs it offers.
@@ -72,7 +74,7 @@ Paths below are under `rebuild/` unless they start with `documentation/` or `dev
 |---|---|---|---|---|---|
 | **Location** (named place) | Data: `Sim/Content/locations.json` | One row per place: what standing there is like, and its location features. It overrides its tile's terrain values. | `deadwood_grove` (loaded as `LocationDef`, `Sim/Content.cs`) | `ContentTests.AllContent_LoadsAndEveryReferenceResolves`; loader refusals (unknown field, missing field, bad enum) | `MapGen.cs` only for a new `Placement`; `Report.cs` targets if it shifts finds |
 | **Weather type** | Code: `WeatherCondition` in `Sim/Weather.cs`. Target: its per-condition numbers in content data | Weather owns fronts and the sky. Everything else reads the sky through `Exposure.At` or `Weather.At`. | `WeatherCondition.Blizzard`, visibility 0.3 in a `Weather.cs` switch | Not enforced yet | Every switch on `WeatherCondition` in `Weather.cs`; `names.json`; the page's sky drawing (`Web/App/wwwroot/`). Today also: per-condition numbers in C# switches (to be moved to data) |
-| **Species or animal** | `Species` enum (`Sim/Species.cs`) + a row in `Sim/Content/species.json`; yields in `butchering.json` | Every number that varies per species is a species.json field. Code never switches on a species name; behaviour comes from `Role` and `HerdBehavior`. | `Wolf` row: morale, speeds, sprint | Load check: every `Species` has a row and words | `names.json`; animal art in the page. Today also: stealth (`Fauna.cs` ~L416), the scavenger flee list (`Fauna.cs` ~L636), the population table (`Renewal.cs`), `Renewal.IsMegafauna`, counts in `Populate.cs`, `Combat.SelectFormation`, mammoth ivory in `CombatAftermath.cs` (to be merged into species.json, see the audit) |
+| **Species or animal** | `Species` enum (`Sim/Species.cs`) + a row in `Sim/Content/species.json`; yields in `butchering.json` | Every number that varies per species is a species.json field, and only what the species is built from (body, diet, temperament, social structure). Code never switches on a species name, and behaviour comes from those stats through general rules, never from a category that names the outcome (decision "Behaviour comes from what an animal is built from"). Today `Role` and `HerdBehavior` still do this, to be removed. How behaviour follows from those stats: "Animal behaviour", below. | `Wolf` row: morale, speeds, sprint | Load check: every `Species` has a row and words | `names.json`; animal art in the page. Today also: stealth (`Fauna.cs` ~L416), the scavenger flee list (`Fauna.cs` ~L636), the population table (`Renewal.cs`), `Renewal.IsMegafauna`, counts in `Populate.cs`, `Combat.SelectFormation`, mammoth ivory in `CombatAftermath.cs` (to be merged into species.json, see the audit) |
 | **Recipe** (and structure) | Data: `Sim/Content/recipes.json`, made by the Make activity (`Sim/Make.cs`) | One recipe shape for crafting and building. Departures from the result are an outcome table in data, with a closed list of effects (`OutcomeKind`). | `ground_stone_axe` | `ContentTests`; `MakeTests`; `StoneToolsTests`; `ConservationMakeTests` | Camp builds (beddings, the lean-to and branch hut, the snow shelter, the fire pit's mound and stone ring, the tent, the curing rack) are Camp recipes whose result is placed on the tile; their project is a `TileProject` in `World.Projects`. A built shelter keeps its pieces, given back whole when one that `replaces` it goes up. `ShelterTests`, `CampBuildsTests`. A recipe with a `station` is worked by that station, not through Make: `Sim/Stations.cs` (a fire's work in `World.Stations`, each rack with its work in `World.Racks`, stepped each minute from `Scheduler.Minute`); `StationTests`, `RackTests`, `StationSteppingTests` |
 | **Effect** | `EffectKind` (`Sim/Effects.cs`) + a row in `Sim/Content/effects.json` | One kernel ticks every effect from its row, under one `Exposure.At`, for bodies and things alike. No floor that only a missing treatment clears. | `Frostbite` row | Load check: every `EffectKind` has a row and words; `EffectsPropertyTests`; `ArchitectureTests.OnlyExposure_CombinesSkyTileShelterAndFire` | `names.json` ("You are ..."). Today also: Wet and Bloody are set by bespoke code in `BodySurvival.cs`; effects are body-only; carcass spoilage is `Carcass.cs`'s own scale (to be merged into one kernel, see the audit) |
 | **Condition** | Target: one conditions module, read by `Verbs` (the `Condition` record in `Sim/Verbs.cs`) | Derived each time from effects and place, never stored. A blocking condition names its clearing verb, which changes the world, not the condition. | "buried" (`Verbs.Conditions`) | Not enforced yet | Today also: `Tags.cs` (`Tag` flags), `Access.cs` (`Gate`, with `Wired = Gate.None`, so off in play), and `Verbs.ConditionName` turning `Gate.Occupied` into "occupied" (to be merged, see the audit) |
@@ -80,7 +82,7 @@ Paths below are under `rebuild/` unless they start with `documentation/` or `dev
 | **Verb or activity** | Target: the owning system's file (`Work.cs`, `Fire.cs`, `Make.cs`...) holds one declaration with every facet; the record sits in `Sim/Activity.cs` | Prefer a recipe, a pool or a content row to a new activity. A mind or the UI only picks an activity; `Sim.Step` runs it the same for everyone. Combat moves are `CombatAction`s inside `Fight` for now. | `Wash` (`Work.cs`) | `ArchitectureTests.EveryActivity_IsRegisteredForTheSave`; `VerbsTests.EveryVerb_AtTheStart_IsRefusedExactlyWhenStepRefusesIt`; `Sim.HoldOf` throws at run time on an unknown activity | Today also, 12-15 places: the record and its `JsonDerivedType` line; the owning system's `Handles`, `Refusal`, `Begin`, `Minute` and `End`; in `Sim.cs`, `Start`, `ActivityRefusal`, `ReadsTheFire`, `Live`, both switches in `HoldOf`, and the `Finishing` set; the offer in `Verbs.At`; `ViewBuilder.KindOf` (`Web/Host`); `ActionGen` (`Act`, `Resolve`, `Splittable`) (to be merged into one declaration, see the audit) |
 | **Terrain** | `Terrain` enum (`Sim/Map.cs`) + a row in `Sim/Content/terrain.json` (substrate included) | Traversal, hazard, wind, cover, visibility, substrate and forage are row values. Code reads them through `Map`. | `Forest` row | Load check: every `Terrain` has a row; `MapTests`; `GroundTests` | `MapGen.cs` to place it; its pool in `discoveries.json`; `names.json`; the page's ground drawing (`wwwroot/terrain.js`, `terrain-core.js`). Today also: the camp tile's own values in `Map.cs` (`t == m.Camp ? ...`) and `Shelters.CampOverhang` in code (to go to data) |
 | **Discovery** | Data: `Sim/Content/discoveries.json` (finds and per-terrain pools) + `loot.json`; revealed by searching (`Sim/Pools.cs`) | Hidden until searched; reveal hours are data. Authored discoveries stay until the world produces the same thing. Signs come from what agents really did (`Signs.cs`, `Tracks.cs`). | `BerryBush` find | `ContentTests.EveryLootTable_RollsDeterministically_AndOnlyRealThings`; `ReportTests` | `Report.cs` distribution targets; a named place's features in `locations.json` |
-| **Forecast** | The system that owns the rule, as one public read | Rough, probabilistic, assumes everything else stays as it is; the UI and NPCs call the same function. Each has a test that it agrees with what its system then does (`ForecastTests`). | `Trip.Terms` (`Sim/Trip.cs`): one formula for the crossing and its preview. Also `Fire.Forecast` (the one answer to what fire can be had: strike odds, hours, least heat, what is missing, what to put on next), `Fire.ForecastLight` (a single strike), `Fire.WillCatch`, `Fire.MinutesOfLightLeft`, `Work.MinutesUntilTooDark`, `Pools.ExpectedForage`, `Pools.ExpectedChop` (and `Pools.ExpectedTree`, a whole tree), `Work.ExpectedGather` and `Work.ExpectedGatherAt`, `Work.MinutesUntilTooDarkAt`, `Trip.StepMinutes`, `Trip.Routes` (the one route search, people and animals), `Work.WaterAt` and `Fauna.WaterHere` (what a tile's water pays, snow's kcal included), `Fauna.RestPerMinute`, `Body.LowestBloodPct`, `Sim.CoreAfterF` | `ForecastTests` (agreement); otherwise not enforced | Today also: `Fire.FuelHours` and `Fire.BurningHoursRemaining` beside `Fire.HoursItWillBurn` (to be merged, see the audit) |
+| **Forecast** | The system that owns the rule, as one public read | Rough, probabilistic, assumes everything else stays as it is; worked out from the current state of the agents and place involved, never looked up in a stored table of outcomes; the UI and NPCs call the same function. Each has a test that it agrees with what its system then does (`ForecastTests`). | `Trip.Terms` (`Sim/Trip.cs`): one formula for the crossing and its preview. Also `Fire.Forecast` (the one answer to what fire can be had: strike odds, hours, least heat, what is missing, what to put on next), `Fire.ForecastLight` (a single strike), `Fire.WillCatch`, `Fire.MinutesOfLightLeft`, `Work.MinutesUntilTooDark`, `Pools.ExpectedForage`, `Pools.ExpectedChop` (and `Pools.ExpectedTree`, a whole tree), `Work.ExpectedGather` and `Work.ExpectedGatherAt`, `Work.MinutesUntilTooDarkAt`, `Trip.StepMinutes`, `Trip.Routes` (the one route search, people and animals), `Work.WaterAt` and `Fauna.WaterHere` (what a tile's water pays, snow's kcal included), `Fauna.RestPerMinute`, `Body.LowestBloodPct`, `Sim.CoreAfterF` | `ForecastTests` (agreement); otherwise not enforced | Today also: `Fire.FuelHours` and `Fire.BurningHoursRemaining` beside `Fire.HoursItWillBurn` (to be merged, see the audit) |
 | **Rule inside a system** | That system's file, only | One place per rule. If it needs a table, the table is content. | The fire's catch rule in `Fire.cs` | `Fire_DoesNotDependOnWork`; `OnlyCarcasses_ChangesWhatIsLeftOnACarcass`; `OnlyExposure_CombinesSkyTileShelterAndFire`. Otherwise not enforced | Night is `Weather.IsNight` (05:00-21:00), read by work, an animal's active hours (`Fauna.ActiveNow`, with `Weather.IsTwilight` for dawn and dusk), Npc and the page's daylight (`OneNightRule`). Today also: `Weather.IsDaytime` (sunrise to sunset, seasonal) for the sun, beside it (to be merged, see the audit) |
 | **Cross-system wiring** | The system that makes the decision | It owns the formula. Each input system publishes one plain read or forecast. A combination both sides need becomes its own rule. | `CombatAI.FireDeterrence` reads `Fire.IntensityPct`, with its constants in `fire.json` | Not enforced yet | — |
 | **Agent behaviour** | A person: the NPC mind (`Sim/Npc.cs`, `NpcMind`), whose water, food and rest go through the shared planner too, over its memory (`Npc.MemoryView`), with its warmth filter as the planner's accept. An animal: one mind for every species, `Fauna.Decide` (`Sim/Fauna.cs`, `HerdMind`): water, rest and food through the shared planner (`Sim/Planner.cs`: priorities, sources, routes, choice; `Fauna.Needs` in `Sim/Needs.cs`), then its kin (`Kin.cs`) and its role's rules (a pack coming for people, an opportunist's in `Scavenging.cs`), gated by role and content rows, never by species name. No herd state and no territory: a predator's den (`HerdMind.Den`) is only a rest source. Both plug in at `Minds.Decide` (`Sim/Sim.cs`) | A mind only chooses the next activity. A person's mind uses only verbs, refusals, forecasts and memory, and never restates a system's rule. The NPC is a priority ladder (`Priorities.cs`): worst priority first, commit to a goal, re-derive the next step from what the refusal says is missing. | `Priorities.Of`, shared by the player's alerts and the NPC | `WhereThingsGoTests.NpcUsesOnlyThePublicInterface` (no exceptions); `AnimalMindTests.AnimalsDecide_ThroughTheSharedPlannerOnly` | — |
@@ -301,6 +303,80 @@ on a carcass; only Exposure combines the sky with tile, shelter and fire; commen
 
 > **Superseded:** an earlier version said a test enforces "no system references another system's
 > state directly". No such test exists; it is listed under "Enforcement to add".
+
+---
+
+## Animal behaviour
+
+*Target state, not built.* How an animal's behaviour follows from what it is built from, in the shape of
+the body's tiers: what is stored, what is read from it, what decides on it. Decided in "Behaviour comes from
+what an animal is built from" and "One noticing model for every agent"; the faculties read from a body plan
+are a direction, not yet decided (spec "Animal behaviour from the body", 2026-11-29).
+
+```mermaid
+flowchart LR
+    subgraph Static["Static data: species content and the map"]
+        Plan[("Body plan<br/>mass and build, legs and gait, muscle,<br/>natural weapons, eyes, ears, nose, foot type")]
+        Like[("Diet, temperament, social structure<br/>forage, meat, carrion; boldness, desperation,<br/>flight distance; open herd or closed group")]
+        Terrain[("Terrain")]
+    end
+    subgraph Stored["Stored state: changes as the world runs"]
+        State["Body state<br/>injuries, food and water,<br/>fat and muscle, sleep debt"]
+        WorldState["World state<br/>snow, light, fire, carried gear"]
+    end
+    subgraph Derived["Derived: read each time, never stored"]
+        Fac("Faculties<br/>speed and sprint, strength, blow and reach,<br/>sight, hearing, smell; vitality")
+        Danger("Danger it carries<br/>its blow, reach and mass now")
+        Size("Size<br/>from mass")
+        Gives("What it gives off<br/>scent, sound, how it shows")
+        Notice("Noticing<br/>one model for every agent")
+        Forecast("Contest forecast, owned by Combat<br/>kill, injury and death for each side<br/>cached on the agent")
+        Decides("What it decides<br/>hunt or not<br/>fear<br/>flee or stand<br/>press or hold<br/>take, hold or yield a kill<br/>which one to go for<br/>come for people")
+    end
+    State --> Fac
+    Plan --> Fac
+    Plan --> Size
+    State --> Gives
+    Fac --> Danger
+    Fac --> Notice
+    Gives --> Notice
+    Terrain --> Notice
+    WorldState --> Notice
+    Fac --> Forecast
+    Danger --> Forecast
+    Terrain --> Forecast
+    WorldState --> Forecast
+    Notice --> Forecast
+    Forecast --> Decides
+    Like --> Decides
+    classDef today fill:#e8e8e8,stroke:#888,color:#111
+    classDef changed fill:#d6e6ff,stroke:#5577aa,color:#111
+    classDef forecast fill:#ffdcc2,stroke:#b5703c,color:#111
+    class State,WorldState,Terrain today
+    class Plan,Like,Fac,Danger,Size,Gives,Notice,Decides changed
+    class Forecast forecast
+```
+
+Shape is the kind: a cylinder is static data (content and the map), a rectangle is stored state, a
+rounded box is derived each time it is read and never stored; the forecast is derived too, cached on the
+agent and recomputed when stale. Colour is status: grey exists today, blue is new or changed, orange is the
+one forecast. Combat's own choices inside a
+fight read the same forecast as the decisions before it.
+
+What it replaces:
+
+| Today | Decides | Replaced by |
+| --- | --- | --- |
+| `Role`, `HerdBehavior` | who hunts, is hunted, is feared, presses, scavenges, comes for people | diet and the contest forecast |
+| `killChances`, `injuryChances` (species.json) | whether a hunt pays | the contest forecast |
+| `IsMegafauna` in `IsQuarry` | mammoths can't be hunted | death risk in the forecast |
+| `IsSkittish` | flees the moment a fight starts | flight distance (temperament) |
+| `IsSmall` | thrown accuracy, small-game clues | size, from mass |
+| `Threat` (species.json) | how dangerous it is in a fight | the danger it carries, read from the body |
+| `Role` in tracks | paw or hoof prints (a hare leaves hoof prints) | foot type |
+| `PreyNotices`, combat's sighting pools, `StealthFactor`, `ScentLevel` | who notices whom | noticing |
+| species speed, attack and sense multipliers | what a fresh body of its kind can do | the body plan |
+| `Aggression` | nothing: never read | removed |
 
 ---
 

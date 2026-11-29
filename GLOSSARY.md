@@ -301,24 +301,41 @@ dark). Not a refusal, a status or narration.
 _Avoid_: hint, tip
 
 **Forecast**:
-A system's rough, probabilistic expectation of how its own part of the world goes on, assuming
-everything else stays as it is now; the same for the player and every other person. A forecast
+A system's rough, probabilistic expectation of how its own part of the world goes on, worked out
+from the world as it is now and assuming everything else stays that way; the same for the player and
+every other person. A forecast
 may assume its own agent goes on tending what it started (a fire fed in the order it catches),
 and still assumes everything else stays as it is.
 _Avoid_: prediction, simulation, estimate
+
+**Contest forecast**:
+Combat's forecast of how a fight between these agents, as they are now, would go: the chance of a kill,
+an injury or a death on each side. Whether to hunt, flee, stand, press, or take or yield a kill is
+decided from it.
+_Avoid_: kill chance, hunt odds, kill table
+
+**Noticing**:
+One agent becoming aware of another by sight, scent or sound, decided the same way for people and
+animals: what the watcher can sense against what the other gives off.
+_Avoid_: detection, vigilance, spotting
+
+**Body plan**:
+What a species' body is built from: its mass and build, limbs and gait, muscle, natural weapons and
+sense organs.
+_Avoid_: species stats, kind
 
 **Agent**:
 Anything that decides and moves in the world on its own: a person or an animal.
 _Avoid_: actor, entity, unit
 
 **Opportunist**:
-An animal that neither hunts nor holds a kill and eats what it finds: forage, piles and carrion (carcass
-meat and a dead person's flesh). Ravens and foxes. Ravens perch over a kill a predator holds; foxes keep off it.
+An animal living on what it finds (forage, piles and carrion, carcass meat and a dead person's flesh)
+because no hunt pays it: what it does, not a kind of animal. Ravens and foxes, mostly.
 _Avoid_: carrion (that is the food, not the animal), flock
 
 **Herd**:
 The animals of one species on one tile, from a lone bear to a hundred caribou: what they make
-together, not a thing of its own. A pack is a herd of predators familiar with each other.
+together, not a thing of its own. A pack is a herd of a closed-group species, familiar with each other.
 _Avoid_: group, flock
 
 **Cohesion**:
@@ -442,7 +459,8 @@ defending.
 _Avoid_: morale, courage, aggression
 
 **Threat**:
-How dangerous something looks to an animal weighing whether to press it.
+How dangerous something looks to an animal weighing whether to press it: the harm the contest forecast
+says it could do.
 _Avoid_: danger score, strength
 
 **Resolve**:

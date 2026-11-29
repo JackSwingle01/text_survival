@@ -277,8 +277,8 @@ public class WhereThingsGoTests
 
     // ---- NoSpeciesNamedInCode ----
 
-    /// Every number that varies per species is a species.json field, and behaviour comes from Role and
-    /// HerdBehavior. Human is left out: a person's body is made as one, and people are told apart by their mind.
+    /// Every number that varies per species is a species.json field, and behaviour comes from what the species is
+    /// built from through general rules (decision "Behaviour comes from what an animal is built from"). Human is left out: a person's body is made as one, and people are told apart by their mind.
     static readonly Dictionary<string, (int Count, string Why)> SpeciesNamedInCode = new()
     {
         ["Combat.cs"] = (2, "SelectFormation picks a formation per species"),
@@ -296,7 +296,7 @@ public class WhereThingsGoTests
         var pattern = new Regex($@"\bSpecies\.({string.Join("|", names)})\b");
         var hits = SimCode().Where(f => !SpeciesLoadingFiles.Contains(f.File)).SelectMany(f => Hits(f.File, f.Code, pattern));
         AssertNone(CountRatchet(hits, SpeciesNamedInCode, nameof(SpeciesNamedInCode), "species names in code",
-            $"Make it a field of Sim/Content/species.json (or read Role or HerdBehavior), not a Species.<Name> in code ({Guide}, Species or animal)"));
+            $"Make it a field of Sim/Content/species.json (or derive it from what the species is built from), not a Species.<Name> in code ({Guide}, Species or animal)"));
     }
 
     // ---- NoWeatherConditionNumbersInCode ----
