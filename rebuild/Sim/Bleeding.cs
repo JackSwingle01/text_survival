@@ -4,7 +4,7 @@ namespace Survival;
 public static class Bleeding
 {
     /// A full bleed at the reference weight: a severed limb empties a man in under two hours.
-    const double FullBleedMlPerHour = 3000;
+    internal const double FullBleedMlPerHour = 3000;
     const double ClotLevelPerHour = 0.1;
     const double BloodFlowPerWeightExponent = 0.75;
 
