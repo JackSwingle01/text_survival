@@ -208,7 +208,7 @@ public static class ReferenceBodies
     static BodyState Destroyed(BodyState body, params string[] regions)
     {
         foreach (var name in regions)
-            foreach (var layer in body.Regions.Single(r => r.Name == name).Layers) layer.Condition = 0;
+            foreach (var layer in body.Regions.Single(r => r.Name == name).Layers) Body.SetCondition(body, layer, 0);
         return body;
     }
 
@@ -222,7 +222,7 @@ public static class ReferenceBodies
     static BodyState BlowToTheHead()
     {
         var body = Person();
-        body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain").Condition = 0.5;
+        Body.SetCondition(body, body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain"), 0.5);
         return body;
     }
 

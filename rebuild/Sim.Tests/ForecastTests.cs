@@ -850,7 +850,7 @@ public class ForecastTests
         Assert.Equal(new MissingResource(Resource.Honey, 1).AnyOf, ((MissingResource)Sim.Refusal(w, new Eat(P, Resource.Honey, 1))!.Missing!).AnyOf);
         var body = Me(w).Body;
         foreach (var leg in body.Regions.Where(r => r.Name.EndsWith("Leg")))
-            foreach (var layer in leg.Layers) layer.Condition = 0;
+            foreach (var layer in leg.Layers) Body.SetCondition(body, layer, 0);
         var lame = Assert.IsType<MissingFaculty>(Sim.Refusal(w, new Travel(P, Direction.East))!.Missing);
         Assert.Equal(Faculty.Speed, lame.Faculty);
         Assert.Equal([CrippledBy.NoWorkingLimb], lame.Because);

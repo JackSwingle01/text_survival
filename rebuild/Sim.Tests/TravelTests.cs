@@ -262,7 +262,7 @@ public class TravelTests
         var world = At(2, 51);
         var body = world.Agent(P).Body;
         foreach (var leg in body.Regions.Where(r => r.Name.EndsWith("Leg")))
-            foreach (var layer in leg.Layers) layer.Condition = 0;
+            foreach (var layer in leg.Layers) Body.SetCondition(body, layer, 0);
         Assert.Equal(0, Body.Speed(body));
         Assert.True(Body.IsAlive(body));
         var r = Sim.Step(world, new Travel(P, Direction.South), 60);

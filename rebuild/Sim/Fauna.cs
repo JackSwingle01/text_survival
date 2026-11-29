@@ -177,7 +177,7 @@ public static partial class Fauna
         if (body.BloodPct < 1) body.BloodPct = Math.Min(1, body.BloodPct + MendPctPerMinute);
         foreach (var region in body.Regions)
             foreach (var t in region.Layers.Concat(region.Organs.Where(o => o.Condition > 0)))
-                if (t.Condition < 1) t.Condition = Math.Min(1, t.Condition + MendPctPerMinute);
+                if (t.Condition < 1) region.Mend(t, MendPctPerMinute);
     }
 
 

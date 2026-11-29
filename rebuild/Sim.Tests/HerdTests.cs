@@ -104,7 +104,7 @@ public class HerdTests(ITestOutputHelper output)
         var e = Combat.Create(w, [new Fighter(P)], [new Fighter(herd[1])], tile, 5, Awareness.Engaged, Awareness.Engaged);
         var unit = e.Units.Single(u => u.Team == 1);
         var wounded = Combat.BodyOf(w, unit);
-        wounded.Regions[2].Muscle.Condition = 0.6;
+        Body.SetCondition(wounded, wounded.Regions[2].Muscle, 0.6);
         Effects.Add(wounded, EffectKind.Bleeding, 0.3);
         Assert.Null(Combat.Apply(w, e, unit, CombatAction.Flee, []).Refused); // nobody presses it: it gets away
         var r = Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
@@ -676,7 +676,7 @@ public class HerdTests(ITestOutputHelper output)
         var id = Animals.Spawn(w, Species.Caribou, tile, members);
         var lame = w.Agent(id).Body;
         foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg")))
-            foreach (var layer in leg.Layers) layer.Condition = 0;
+            foreach (var layer in leg.Layers) Body.SetCondition(lame, layer, 0);
         Assert.Equal(0, Body.Speed(lame)); // lame: Fauna.Mobile's line is any speed at all
         Assert.True(Body.IsAlive(lame));
         return id;
@@ -706,10 +706,10 @@ public class HerdTests(ITestOutputHelper output)
         var tile = Quiet(w);
         var id = Agents.Spawn(w, Species.Caribou, tile);
         var body = w.Agent(id).Members[0];
-        body.Regions[2].Muscle.Condition = 0.6;
+        Body.SetCondition(body, body.Regions[2].Muscle, 0.6);
         body.BloodPct = 0.8;
         double before = Combat.WoundLevel(body);
-        body.Regions[3].Bone.Condition = 0.99999;
+        Body.SetCondition(body, body.Regions[3].Bone, 0.99999);
         Sim.Advance(w, 500);
         Assert.Equal(before - 500 * Fauna.MendPctPerMinute, Combat.WoundLevel(body), 9);
         Assert.Equal(0.8 + 500 * Fauna.MendPctPerMinute, body.BloodPct, 9);

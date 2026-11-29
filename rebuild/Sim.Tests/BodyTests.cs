@@ -12,8 +12,8 @@ public class BodyTests
     /// Speed as its share of the same whole body's: moving's share, when nothing else changed.
     static double SpeedShare(BodyState b) => Body.Speed(b) / Body.Speed(Baseline());
 
-    static void Destroy(Region r) { r.Skin.Condition = 0; r.Muscle.Condition = 0; r.Bone.Condition = 0; }
-    static void SetLayers(Region r, double condition) { r.Skin.Condition = condition; r.Muscle.Condition = condition; r.Bone.Condition = condition; }
+    static void Destroy(BodyState b, Region r) { Body.SetCondition(b, r.Skin, 0); Body.SetCondition(b, r.Muscle, 0); Body.SetCondition(b, r.Bone, 0); }
+    static void SetLayers(BodyState b, Region r, double condition) { Body.SetCondition(b, r.Skin, condition); Body.SetCondition(b, r.Muscle, condition); Body.SetCondition(b, r.Bone, condition); }
 
     // ---- composition ----
 
@@ -40,7 +40,7 @@ public class BodyTests
     {
         var wolf = SpeciesTable.Average(Species.Wolf);
         Assert.Equal(1, Body.Share(wolf, Species.Wolf, Faculty.Speed), 9);
-        foreach (var leg in wolf.Regions.Where(r => r.Name.Contains("Leg"))) Destroy(leg);
+        foreach (var leg in wolf.Regions.Where(r => r.Name.Contains("Leg"))) Destroy(wolf, leg);
         Assert.Equal(0, Body.Speed(wolf));
     }
 
@@ -90,7 +90,7 @@ public class BodyTests
     public void DestroyedHeart_Kills()
     {
         var b = Baseline();
-        OrganOf(b, "Heart").Condition = 0;
+        Body.SetCondition(b, OrganOf(b, "Heart"), 0);
         Assert.Equal(0, Body.TissueVitality(b));
         Assert.False(Body.IsAlive(b));
     }
@@ -100,7 +100,7 @@ public class BodyTests
     public void ChestTrauma_LoosensTheHoldOnLife()
     {
         var b = Baseline();
-        SetLayers(RegionOf(b, "Chest"), 0.1);
+        SetLayers(b, RegionOf(b, "Chest"), 0.1);
         Assert.InRange(Body.TissueVitality(b), 0.01, 0.99);
         Assert.True(Body.IsAlive(b));
     }
@@ -113,35 +113,35 @@ public class BodyTests
     public void LostOrgans_TakeTheirCapacityWithThem()
     {
         var lungs = Baseline();
-        OrganOf(lungs, "Left Lung").Condition = 0;
-        OrganOf(lungs, "Right Lung").Condition = 0;
+        Body.SetCondition(lungs, OrganOf(lungs, "Left Lung"), 0);
+        Body.SetCondition(lungs, OrganOf(lungs, "Right Lung"), 0);
         Assert.Equal(0, Body.TissueVitality(lungs));
         Assert.False(Body.IsAlive(lungs));
 
         var eyes = Baseline();
-        OrganOf(eyes, "Left Eye").Condition = 0;
-        OrganOf(eyes, "Right Eye").Condition = 0;
+        Body.SetCondition(eyes, OrganOf(eyes, "Left Eye"), 0);
+        Body.SetCondition(eyes, OrganOf(eyes, "Right Eye"), 0);
         Assert.Equal(0, Body.Vision(eyes));
         Assert.Equal([CrippledBy.NoWorkingEye], Body.CrippledBy(eyes, Faculty.Vision));
 
         var brain = Baseline();
-        OrganOf(brain, "Brain").Condition = 0.5;
+        Body.SetCondition(brain, OrganOf(brain, "Brain"), 0.5);
         Assert.Equal(0.5, Body.Vision(brain), 9); // whole eyes, half conscious
 
         var heart = Baseline();
-        OrganOf(heart, "Heart").Condition = 0.02;
+        Body.SetCondition(heart, OrganOf(heart, "Heart"), 0.02);
         Assert.Equal(0.02, Body.TissueVitality(heart), 9);
 
         var gut = Baseline();
-        OrganOf(gut, "Liver").Condition = 0;
-        OrganOf(gut, "Stomach").Condition = 0;
+        Body.SetCondition(gut, OrganOf(gut, "Liver"), 0);
+        Body.SetCondition(gut, OrganOf(gut, "Stomach"), 0);
         gut.CaloriesKcal = 0;
         Body.Eat(gut, 1000);
         Assert.Equal(500, gut.CaloriesKcal, 9); // a destroyed gut absorbs half
 
         var legs = Baseline();
-        RegionOf(legs, "Left Leg").Bone.Condition = 0.2;
-        RegionOf(legs, "Right Leg").Bone.Condition = 0.2;
+        Body.SetCondition(legs, RegionOf(legs, "Left Leg").Bone, 0.2);
+        Body.SetCondition(legs, RegionOf(legs, "Right Leg").Bone, 0.2);
         Assert.InRange(SpeedShare(legs), 0.03, 0.05); // a shattered bone stops the leg: a fifth of its bone, a twenty-fifth of its speed
     }
 
@@ -164,11 +164,11 @@ public class BodyTests
                 var b = BodyState.Create(kind, 60, 0.15, 0.3);
                 foreach (var r in b.Regions)
                     foreach (var t in r.Layers.Concat(r.Organs))
-                        t.Condition = rng.NextDouble() < 0.5 ? 1 : rng.NextDouble();
+                        Body.SetCondition(b, t, rng.NextDouble() < 0.5 ? 1 : rng.NextDouble());
                 var (ri, ti) = tissues[rng.NextInt(tissues.Count)];
                 var tissue = b.Regions[ri].Layers.Concat(b.Regions[ri].Organs).ElementAt(ti);
                 double[] x = Read(b);
-                tissue.Condition *= rng.NextDouble();
+                Body.SetCondition(b, tissue, tissue.Condition * rng.NextDouble());
                 double[] y = Read(b);
                 for (int i = 0; i < x.Length; i++)
                     Assert.True(y[i] <= x[i] + 1e-12, $"{kind}: lowering {b.Regions[ri].Name} {tissue.Name} raised {names[i]} {x[i]} -> {y[i]}");
@@ -181,7 +181,7 @@ public class BodyTests
     public void ASkinWound_OnTheHead_LeavesVisionAndPerceptionWhole()
     {
         var b = Baseline();
-        RegionOf(b, "Head").Skin.Condition = 0.3;
+        Body.SetCondition(b, RegionOf(b, "Head").Skin, 0.3);
         Assert.Equal(1.0, Body.Vision(b), 9);
         Assert.Equal(1.0, Body.Share(b, Species.Human, Faculty.Perception), 9);
     }
@@ -190,7 +190,7 @@ public class BodyTests
     public void DestroyedChest_NoBreath_SeesAndPerceivesNothing_AndIsDead()
     {
         var b = Baseline();
-        Destroy(RegionOf(b, "Chest"));
+        Destroy(b, RegionOf(b, "Chest"));
         Assert.Equal(0, Body.TissueVitality(b));
         Assert.Equal(0, Body.Vision(b)); // breath below three tenths leaves no consciousness
         Assert.Equal(0, Body.Perception(b));
@@ -201,7 +201,7 @@ public class BodyTests
     public void Unconscious_CannotMoveOrManipulate()
     {
         var b = Baseline();
-        Destroy(RegionOf(b, "Head"));
+        Destroy(b, RegionOf(b, "Head"));
         Assert.Equal(0, Body.Perception(b));
         Assert.Equal(0, Body.Speed(b)); // unconscious, the limbs give nothing
         Assert.Equal(0, Body.Dexterity(b));
@@ -214,8 +214,8 @@ public class BodyTests
     {
         var b = Baseline();
         double healthy = Body.Dexterity(b);
-        SetLayers(RegionOf(b, "Left Arm"), 0.5);
-        SetLayers(RegionOf(b, "Right Arm"), 0.5);
+        SetLayers(b, RegionOf(b, "Left Arm"), 0.5);
+        SetLayers(b, RegionOf(b, "Right Arm"), 0.5);
         Assert.InRange(Body.Dexterity(b) / healthy, 0.2, 0.7);
     }
 
@@ -231,8 +231,8 @@ public class BodyTests
     public void DestroyedLegs_LeaveNoSpeed()
     {
         var b = Baseline();
-        Destroy(RegionOf(b, "Left Leg"));
-        Destroy(RegionOf(b, "Right Leg"));
+        Destroy(b, RegionOf(b, "Left Leg"));
+        Destroy(b, RegionOf(b, "Right Leg"));
         Assert.Equal(0, Body.Speed(b));
     }
 
@@ -240,8 +240,8 @@ public class BodyTests
     public void DestroyedArms_LeaveNoDexterity()
     {
         var b = Baseline();
-        Destroy(RegionOf(b, "Left Arm"));
-        Destroy(RegionOf(b, "Right Arm"));
+        Destroy(b, RegionOf(b, "Left Arm"));
+        Destroy(b, RegionOf(b, "Right Arm"));
         Assert.Equal(0, Body.Dexterity(b));
     }
 
@@ -334,8 +334,8 @@ public class BodyTests
         bled.BloodPct = 0.5;
         Assert.Equal(0, SpeedShare(bled), 9);
         var lame = Miserable();
-        Destroy(RegionOf(lame, "Left Leg"));
-        Destroy(RegionOf(lame, "Right Leg"));
+        Destroy(lame, RegionOf(lame, "Left Leg"));
+        Destroy(lame, RegionOf(lame, "Right Leg"));
         Assert.Equal(0, SpeedShare(lame), 9);
         var frozen = Miserable();
         Effects.Add(frozen, EffectKind.Frostbite, 0.3); // -0.15 moving, then thirst's 0.7
@@ -403,8 +403,8 @@ public class BodyTests
         double dark = Body.Perception(b, new AbilityContext(DarknessLevel: 1.0));
         Assert.Equal(0.5, dark, 2); // full darkness: hearing's half
         Assert.Equal(Body.Perception(b), Body.Perception(b, new AbilityContext(DarknessLevel: 1.0, HasLightSource: true)), 9);
-        OrganOf(b, "Left Ear").Condition = 0;
-        OrganOf(b, "Right Ear").Condition = 0;
+        Body.SetCondition(b, OrganOf(b, "Left Ear"), 0);
+        Body.SetCondition(b, OrganOf(b, "Right Ear"), 0);
         double deafInDark = Body.Perception(b, new AbilityContext(DarknessLevel: 1.0));
         Assert.True(deafInDark < dark);
         Assert.True(Body.Perception(b, new AbilityContext(DarknessLevel: 1.0, HasLightSource: true)) > deafInDark);
@@ -557,7 +557,7 @@ public class BodyTests
             Body.Damage(b, new DamageInfo(0.1, DamageType.Internal, Enum.Parse<BodyTarget>(name)), TestRng());
             Assert.Equal(0.9, OrganOf(b, name).Condition, 9);
         }
-        OrganOf(b, "Brain").Condition = 0.2;
+        Body.SetCondition(b, OrganOf(b, "Brain"), 0.2);
         Body.Damage(b, new DamageInfo(0.1, DamageType.Internal, BodyTarget.Brain), TestRng());
         Assert.Equal(0.1, OrganOf(b, "Brain").Condition, 9);
     }
@@ -592,7 +592,7 @@ public class BodyTests
     public void Heal_MendsTheWorstRegion_IncludingOrgans()
     {
         var b = Baseline();
-        OrganOf(b, "Liver").Condition = 0.5;
+        Body.SetCondition(b, OrganOf(b, "Liver"), 0.5);
         Body.Heal(b, 0.06); // liver toughness 0.6: 0.06 heals 0.1 condition
         Assert.Equal(0.6, OrganOf(b, "Liver").Condition, 6);
     }
@@ -603,8 +603,8 @@ public class BodyTests
         var healthy = Baseline();
         var sick = Baseline();
         healthy.CaloriesKcal = sick.CaloriesKcal = 0;
-        OrganOf(sick, "Liver").Condition = 0;
-        OrganOf(sick, "Stomach").Condition = 0;
+        Body.SetCondition(sick, OrganOf(sick, "Liver"), 0);
+        Body.SetCondition(sick, OrganOf(sick, "Stomach"), 0);
         Body.Eat(healthy, 1000);
         Body.Eat(sick, 1000);
         Assert.Equal(1000, healthy.CaloriesKcal, 6);

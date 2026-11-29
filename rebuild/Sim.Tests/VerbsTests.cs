@@ -70,7 +70,7 @@ public class VerbsTests
         var w = Camp(out _);
         Sim.Step(w, new Wait(P), 1);
         foreach (var leg in w.Agent(P).Body.Regions.Where(r => r.Name.EndsWith("Leg")))
-            foreach (var layer in leg.Layers) layer.Condition = 0;
+            foreach (var layer in leg.Layers) Body.SetCondition(w.Agent(P).Body, layer, 0);
         Assert.All(Verbs.At(w, P).Walk, v => Assert.IsType<MissingFaculty>(v.Refused?.Missing));
         AssertEveryVerbIsTrue(w, P);
     }

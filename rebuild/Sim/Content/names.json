@@ -329,5 +329,22 @@
   "BuriedInSnow": "food buried in snow",
   "IceCrevasse": "ice crevasse",
   "RockCleft": "rock cleft"
+ },
+ "InjuryKind": {
+  "Cut": "cut",
+  "Puncture": "puncture",
+  "Burn": "burn",
+  "Bruise": "bruise",
+  "Fracture": "fracture",
+  "Internal": "harm"
+ },
+ "InjurySite": {
+  "Whole": "whole",
+  "Hand": "hand",
+  "Forearm": "forearm",
+  "UpperArm": "upper arm",
+  "Foot": "foot",
+  "Shin": "shin",
+  "Thigh": "thigh"
  }
 }

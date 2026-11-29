@@ -12,7 +12,7 @@ public sealed record WasteMaterial(Resource Input, double Amount) : Effect;
 public sealed record SaveMaterial(Resource Input, double Amount) : Effect;
 public sealed record ExtraProduct(string What, double Amount) : Effect;
 /// A cut, through Body.Damage: Amount in DamageInfo's units of tissue condition.
-public sealed record Injury(BodyTarget Target, double Amount) : Effect;
+public sealed record SelfInjury(BodyTarget Target, double Amount) : Effect;
 /// The tool giving this capability loses whole uses of durability; no amount breaks it outright.
 public sealed record BreakTool(Capability Capability, int? Uses) : Effect;
 
@@ -20,7 +20,7 @@ public sealed record BreakTool(Capability Capability, int? Uses) : Effect;
 public sealed record Outcome(OutcomeKind Kind, IReadOnlyList<Effect> Effects, double BasePct, string Text)
 {
     /// Skill makes these rarer and clumsy hands likelier; the rest are success bonuses (§3.7).
-    public bool FailureLike => Kind == OutcomeKind.Fail || Effects.Any(e => e is Injury or BreakTool);
+    public bool FailureLike => Kind == OutcomeKind.Fail || Effects.Any(e => e is SelfInjury or BreakTool);
 
     public string Words => Names.Outcome(this);
 }
@@ -74,7 +74,7 @@ public static class Outcomes
                     {
                         var parts = Alternatives("body part").Select(p => Named<BodyTarget>(line, p)).ToList();
                         double damage = Share(line, Param("damage"));
-                        effects.Add([.. parts.Select(p => (Effect)new Injury(p, damage))]);
+                        effects.Add([.. parts.Select(p => (Effect)new SelfInjury(p, damage))]);
                         break;
                     }
                 case "break_tool":
@@ -114,7 +114,7 @@ public static class Outcomes
         WasteMaterial w => $"waste_material:{w.Input}:{w.Amount.ToString(CultureInfo.InvariantCulture)}",
         SaveMaterial s => $"save_material:{s.Input}:{s.Amount.ToString(CultureInfo.InvariantCulture)}",
         ExtraProduct x => $"extra_product:{x.What}:{x.Amount.ToString(CultureInfo.InvariantCulture)}",
-        Injury j => $"injury:{j.Target}:{j.Amount.ToString(CultureInfo.InvariantCulture)}",
+        SelfInjury j => $"injury:{j.Target}:{j.Amount.ToString(CultureInfo.InvariantCulture)}",
         BreakTool b => b.Uses is int n ? $"break_tool:{b.Capability}:{n}" : $"break_tool:{b.Capability}",
         _ => throw new NotSupportedException(e.GetType().Name),
     };
@@ -686,7 +686,7 @@ public static class Making
                     if (b.Uses is not int uses) tool.Durability = 0;
                     else for (int i = 0; i < uses; i++) Items.Use(tool);
                     break;
-                case Injury j:
+                case SelfInjury j:
                     died ??= Injure(world, agent, j, events);
                     break;
             }
@@ -720,7 +720,7 @@ public static class Making
         return parts;
     }
 
-    static string? Injure(World world, Agent agent, Injury j, List<WorldEvent> events)
+    static string? Injure(World world, Agent agent, SelfInjury j, List<WorldEvent> events)
     {
         var body = agent.Body;
         var before = body.Effects.Select(e => e.Kind).ToList();

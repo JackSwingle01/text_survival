@@ -146,11 +146,11 @@ public sealed class Fights
                 case "cold95": b.CoreTempF = 95.0; Effects.Add(b, EffectKind.Shivering, 0.4); break;
                 case "cold92": b.CoreTempF = 92.0; Effects.Add(b, EffectKind.Shivering, 1.0); Effects.Add(b, EffectKind.Hypothermia, 0.3); break;
                 case "leg":
-                    foreach (var r in b.Regions.Where(r => r.Name.Contains("Leg"))) { r.Muscle.Condition = 0.25; r.Bone.Condition = 0.5; }
+                    foreach (var r in b.Regions.Where(r => r.Name.Contains("Leg"))) { Body.SetCondition(b, r.Muscle, 0.25); Body.SetCondition(b, r.Bone, 0.5); }
                     break;
                 case "arm":
                     var arm = b.Regions.First(r => r.Name == "Right Arm");
-                    arm.Muscle.Condition = 0.2; arm.Bone.Condition = 0.5;
+                    Body.SetCondition(b, arm.Muscle, 0.2); Body.SetCondition(b, arm.Bone, 0.5);
                     break;
                 case "bleeding": Effects.Add(b, EffectKind.Bleeding, 0.3); break;
                 case "meat": Items.AddPieces(pack, Resource.RawMeat, Enumerable.Repeat(1.0, 30)); break;

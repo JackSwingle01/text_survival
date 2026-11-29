@@ -1,0 +1,377 @@
+Blunt 0.05 Random #0 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 blood 1 mended False alive True
+Blunt 0.05 Random #1 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.96 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 blood 1 mended False alive True
+Blunt 0.05 Random #2 Head - Pain:0.1 | 0.96 1 1 1 1 1 1 1 0.96 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 blood 1 mended False alive True
+Blunt 0.05 LeftArm #0 Left Arm - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 LeftArm #1 Left Arm - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 LeftArm #2 Left Arm - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8799999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Head #0 Head - Pain:0.1 | 0.96 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Head #1 Head - Pain:0.1 | 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Head #2 Head - Pain:0.1 | 0.8799999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Chest #0 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.96 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Chest #1 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Chest #2 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.8799999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Abdomen #0 Abdomen - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Abdomen #1 Abdomen - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 Abdomen #2 Abdomen - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8799999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 AnyLeg #0 Left Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.05 AnyLeg #1 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 0.96 1 1 blood 1 mended False alive True
+Blunt 0.05 AnyLeg #2 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.96 1 1 0.9199999999999999 1 1 blood 1 mended False alive True
+Blunt 0.4 Random #0 Right Arm - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Random #1 Left Arm - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 0.7 0.9199999999999999 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Random #2 Abdomen - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 1 1 1 1 0.7 0.9199999999999999 1 0.7 0.9199999999999999 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 LeftArm #0 Left Arm - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 LeftArm #1 Left Arm - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.8399999999999999 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 LeftArm #2 Left Arm - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.7599999999999998 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Head #0 Head - Shock:0.2,Pain:0.30000000000000004,Dazed:0.45000000000000007 | 0.7 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Head #1 Head - Shock:0.2,Pain:0.3,Dazed:0.44999999999999996 | 0.39999999999999997 0.8399999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Head #2 Head - Shock:0.2,Pain:0.3,Dazed:0.44999999999999996 | 0.09999999999999998 0.7599999999999998 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Chest #0 Chest - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Chest #1 Chest - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 0.39999999999999997 0.8399999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Chest #2 Chest - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 0.09999999999999998 0.7599999999999998 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Abdomen #0 Abdomen - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Abdomen #1 Abdomen - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.8399999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 Abdomen #2 Abdomen - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.7599999999999998 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 0.4 AnyLeg #0 Right Leg - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 blood 1 mended False alive True
+Blunt 0.4 AnyLeg #1 Left Leg - Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.9199999999999999 1 0.7 0.9199999999999999 1 blood 1 mended False alive True
+Blunt 0.4 AnyLeg #2 Left Leg - Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.8399999999999999 1 0.7 0.9199999999999999 1 blood 1 mended False alive True
+Blunt 1.5 Random #0 Left Arm - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Random #1 Right Leg - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 1 1 1 1 1 1 0.7 0.7 0.71 blood 1 mended False alive True
+Blunt 1.5 Random #2 Right Leg - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0.42 blood 1 mended False alive True
+Blunt 1.5 LeftArm #0 Left Arm - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 LeftArm #1 Left Arm - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0.42 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 LeftArm #2 Left Arm - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0.13 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Head #0 Head - Bleeding:0.06525,Shock:0.2,Pain:0.30000000000000004,Dazed:0.45000000000000007 | 0.7 0.7 0.7825 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Head #1 Head - Bleeding:0.06525,Shock:0.2,Pain:0.3,Dazed:0.44999999999999996 | 0.39999999999999997 0.39999999999999997 0.565 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Head #2 Head - Bleeding:0.06524999999999999,Shock:0.2,Pain:0.3,Dazed:0.44999999999999996 | 0.09999999999999998 0.09999999999999998 0.3475 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Chest #0 Chest - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 0.7 0.7 0.71 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Chest #1 Chest - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0.42 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Chest #2 Chest - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0.13 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Abdomen #0 Abdomen - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Abdomen #1 Abdomen - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0.42 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 Abdomen #2 Abdomen - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0.13 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 1.5 AnyLeg #0 Right Leg - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 blood 1 mended False alive True
+Blunt 1.5 AnyLeg #1 Right Leg - Bleeding:0.087,Shock:0.2,Pain:0.3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0.42 blood 1 mended False alive True
+Blunt 1.5 AnyLeg #2 Left Leg - Bleeding:0.08700000000000001,Shock:0.2,Pain:0.30000000000000004 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0.71 0.39999999999999997 0.39999999999999997 0.42 blood 1 mended False alive True
+Blunt 4 Random #0 Abdomen Stomach Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0.27999999999999803 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 Random #1 Right Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0.27999999999999803 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 blood 1 mended False alive True
+Blunt 4 Random #2 Left Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0.27999999999999803 1 1 1 1 1 1 1 1 0.7 0.7 0 0.7 0.7 0 blood 1 mended False alive True
+Blunt 4 LeftArm #0 Left Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 LeftArm #1 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 Head #0 Head - Bleeding:0.2527500000000001,Shock:0.8,Pain:0.8,Dazed:0.8 | 0.7 0.7 0.15749999999999975 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 Head #1 Head Brain Bleeding:1,Pain:0.15749999999999975,Dazed:0.23624999999999963 | 0.39999999999999997 0.39999999999999997 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Blunt 4 Chest #0 Chest Left Lung Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0.5499999999999983 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Blunt 4 Abdomen #0 Abdomen Stomach Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0.27999999999999803 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 Abdomen #1 Abdomen Liver Bleeding:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 0 0.27999999999999803 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 Abdomen #2 Abdomen Right Kidney Bleeding:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0 0 0.27999999999999803 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 4 AnyLeg #0 Left Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 1 1 blood 1 mended False alive True
+Blunt 4 AnyLeg #1 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 1 1 1 blood 1 mended False alive True
+Blunt 4 AnyLeg #2 Right Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 0.7 0.7 0 blood 1 mended False alive True
+Blunt 9 Random #0 Chest Left Lung Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Blunt 9 LeftArm #0 Left Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 9 LeftArm #1 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 9 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 9 Head #0 Head Left Ear Bleeding:1,Shock:0.8,Pain:0.8,Dazed:0.8 | 0.7 0.7 0 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Blunt 9 Chest #0 Chest Right Lung Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0.7 0.7 0 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Blunt 9 Abdomen #0 Abdomen Stomach Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 9 Abdomen #1 Abdomen Stomach - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 9 Abdomen #2 Abdomen Liver Bleeding:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.09999999999999998 0.09999999999999998 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Blunt 9 AnyLeg #0 Left Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7 0.7 0 1 1 1 blood 1 mended False alive True
+Blunt 9 AnyLeg #1 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 1 1 1 blood 1 mended False alive True
+Blunt 9 AnyLeg #2 Right Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.39999999999999997 0.39999999999999997 0 0.7 0.7 0 blood 1 mended False alive True
+Sharp 0.05 Random #0 Right Leg - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.954 1 1 blood 1 mended False alive True
+Sharp 0.05 Random #1 Right Leg - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9079999999999999 1 1 blood 1 mended False alive True
+Sharp 0.05 Random #2 Chest - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 0.954 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9079999999999999 1 1 blood 1 mended False alive True
+Sharp 0.05 LeftArm #0 Left Arm - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.954 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 LeftArm #1 Left Arm - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9079999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 LeftArm #2 Left Arm - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8619999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Head #0 Head - Bleeding:0.004600000000000004,Pain:0.1 | 0.954 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Head #1 Head - Bleeding:0.004600000000000004,Pain:0.1 | 0.9079999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Head #2 Head - Bleeding:0.004600000000000004,Pain:0.1 | 0.8619999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Chest #0 Chest - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 0.954 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Chest #1 Chest - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 0.9079999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Chest #2 Chest - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 0.8619999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Abdomen #0 Abdomen - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.954 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Abdomen #1 Abdomen - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9079999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 Abdomen #2 Abdomen - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8619999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 AnyLeg #0 Left Leg - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.954 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 AnyLeg #1 Left Leg - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9079999999999999 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.05 AnyLeg #2 Left Leg - Bleeding:0.004600000000000004,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8619999999999999 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Random #0 Chest - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 0.604 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Random #1 Chest - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Random #2 Right Leg - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.604 1 1 blood 1 mended False alive True
+Sharp 0.4 LeftArm #0 Left Arm - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.604 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 LeftArm #1 Left Arm - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 LeftArm #2 Left Arm - Bleeding:1,Pain:0.20799999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.816 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Head #0 Head - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 0.604 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Head #1 Head - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 0.20799999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Head #2 Head - Bleeding:1,Pain:0.20799999999999996 | 0 0.816 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 0.4 Chest #0 Chest - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 0.604 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Chest #1 Chest - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Chest #2 Chest - Bleeding:1,Pain:0.20799999999999996 | 1 1 1 1 1 1 1 1 0 0.816 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 0.4 Abdomen #0 Abdomen - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.604 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Abdomen #1 Abdomen - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 Abdomen #2 Abdomen - Bleeding:1,Pain:0.20799999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.816 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 AnyLeg #0 Left Leg - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.604 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 AnyLeg #1 Left Leg - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 1 1 1 blood 1 mended False alive True
+Sharp 0.4 AnyLeg #2 Right Leg - Bleeding:0.0396,Shock:0.29200000000000004,Pain:0.396 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20799999999999996 1 1 0.604 1 1 blood 1 mended False alive True
+Sharp 1.5 Random #0 Right Arm - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Random #1 Chest - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Random #2 Chest - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0 0 0.6746666666666666 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 1.5 LeftArm #0 Left Arm - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 LeftArm #1 Left Arm - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.6746666666666666 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 LeftArm #2 Left Arm - Bleeding:0.14959999999999998 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.176 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Head #0 Head - Bleeding:0.2616,Shock:0.7,Pain:0.6 | 0.4 0.4 0.9279999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Head #1 Head - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 0 0 0.7559999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 1.5 Chest #0 Chest - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Chest #1 Chest - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0 0 0.6746666666666666 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 1.5 Abdomen #0 Abdomen - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Abdomen #1 Abdomen - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.6746666666666666 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 Abdomen #2 Abdomen - Bleeding:0.14959999999999998 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.176 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 1.5 AnyLeg #0 Right Leg - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 blood 1 mended False alive True
+Sharp 1.5 AnyLeg #1 Right Leg - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.6746666666666666 blood 1 mended False alive True
+Sharp 1.5 AnyLeg #2 Left Leg - Bleeding:0.2688,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.904 0 0 0.6746666666666666 blood 1 mended False alive True
+Sharp 4 Random #0 Chest Heart Bleeding:1,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 0.4 0.4 0.5 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 4 LeftArm #0 Left Arm - Bleeding:0.39,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 LeftArm #1 Left Arm - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 Head #0 Head Right Ear Bleeding:0.49,Shock:0.7,Pain:0.6 | 0.4 0.4 0.5 1 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 Head #1 Head Left Eye Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 0 0 0 1 0 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 4 Chest #0 Chest Heart Bleeding:1,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 0.4 0.4 0.5 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 4 Abdomen #0 Abdomen Left Kidney Bleeding:1,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 Abdomen #1 Abdomen Stomach Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 Abdomen #2 Abdomen Right Kidney Bleeding:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 4 AnyLeg #0 Left Leg - Bleeding:0.39,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 1 blood 1 mended False alive True
+Sharp 4 AnyLeg #1 Left Leg - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 blood 1 mended False alive True
+Sharp 4 AnyLeg #2 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 blood 1 mended False alive True
+Sharp 9 Random #0 Abdomen Right Kidney Bleeding:1,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Random #1 Right Arm - Bleeding:0.39,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 1 0 1 1 1 0.4 0.4 0.5 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Random #2 Abdomen Right Kidney Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 0 1 1 1 0.4 0.4 0.5 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 LeftArm #0 Left Arm - Bleeding:0.39,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 LeftArm #1 Left Arm - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Head #0 Head Right Eye Bleeding:0.49,Shock:0.7,Pain:0.6 | 0.4 0.4 0.5 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Head #1 Head Brain Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 0 0 0 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 9 Chest #0 Chest Left Lung Bleeding:1,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Chest #1 Chest Left Lung Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0 0 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Sharp 9 Abdomen #0 Abdomen Left Kidney Bleeding:1,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Abdomen #1 Abdomen Right Kidney Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 Abdomen #2 Abdomen Liver Bleeding:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Sharp 9 AnyLeg #0 Right Leg - Bleeding:0.39,Shock:0.7,Pain:0.6 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.4 0.4 0.5 blood 1 mended False alive True
+Sharp 9 AnyLeg #1 Right Leg - Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 blood 1 mended False alive True
+Sharp 9 AnyLeg #2 Right Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 blood 1 mended False alive True
+Pierce 0.05 Random #0 Chest - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 0.952 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Random #1 Head - Bleeding:0.004800000000000005,Pain:0.1 | 0.952 1 1 1 1 1 1 1 0.952 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Random #2 Abdomen - Bleeding:0.004800000000000005,Pain:0.1 | 0.952 1 1 1 1 1 1 1 0.952 1 1 1 1 1 0.952 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 LeftArm #0 Left Arm - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.952 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 LeftArm #1 Left Arm - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9039999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 LeftArm #2 Left Arm - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8559999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Head #0 Head - Bleeding:0.004800000000000005,Pain:0.1 | 0.952 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Head #1 Head - Bleeding:0.004800000000000005,Pain:0.1 | 0.9039999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Head #2 Head - Bleeding:0.004800000000000005,Pain:0.1 | 0.8559999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Chest #0 Chest - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 0.952 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Chest #1 Chest - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 0.9039999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Chest #2 Chest - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 0.8559999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Abdomen #0 Abdomen - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.952 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Abdomen #1 Abdomen - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9039999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 Abdomen #2 Abdomen - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8559999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 AnyLeg #0 Left Leg - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.952 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.05 AnyLeg #1 Right Leg - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.952 1 1 0.952 1 1 blood 1 mended False alive True
+Pierce 0.05 AnyLeg #2 Left Leg - Bleeding:0.004800000000000005,Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9039999999999999 1 1 0.952 1 1 blood 1 mended False alive True
+Pierce 0.4 Random #0 Head - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Random #1 Abdomen - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Random #2 Chest - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 0.602 1 1 1 1 1 1 1 0.602 1 1 1 1 1 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 LeftArm #0 Left Arm - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.602 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 LeftArm #1 Left Arm - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20399999999999996 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 LeftArm #2 Left Arm - Bleeding:1,Pain:0.20399999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.8079999999999999 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Head #0 Head - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Head #1 Head - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 0.20399999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Head #2 Head - Bleeding:1,Pain:0.20399999999999996 | 0 0.8079999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 0.4 Chest #0 Chest - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Chest #1 Chest - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 0.20399999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Chest #2 Chest - Bleeding:1,Pain:0.20399999999999996 | 1 1 1 1 1 1 1 1 0 0.8079999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 0.4 Abdomen #0 Abdomen - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.602 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Abdomen #1 Abdomen - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20399999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 Abdomen #2 Abdomen - Bleeding:1,Pain:0.20399999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.8079999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 0.4 AnyLeg #0 Right Leg - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.602 1 1 blood 1 mended False alive True
+Pierce 0.4 AnyLeg #1 Left Leg - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.602 1 1 0.602 1 1 blood 1 mended False alive True
+Pierce 0.4 AnyLeg #2 Left Leg - Bleeding:0.0398,Shock:0.29600000000000004,Pain:0.398 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.20399999999999996 1 1 0.602 1 1 blood 1 mended False alive True
+Pierce 1.5 Random #0 Right Arm - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Random #1 Left Leg - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 0.6 0.6 0.7686666666666667 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Random #2 Chest - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 0.6 0.6 0.7686666666666667 1 1 1 blood 1 mended False alive True
+Pierce 1.5 LeftArm #0 Left Arm - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 LeftArm #1 Left Arm - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.5373333333333334 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 LeftArm #2 Left Arm - Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.23733333333333345 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Head #0 Head - Bleeding:0.21205,Shock:0.30000000000000004,Pain:0.4 | 0.6 0.6 0.8265 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Head #1 Head - Bleeding:0.21205,Shock:0.30000000000000004,Pain:0.4 | 0.19999999999999996 0.19999999999999996 0.653 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Head #2 Head - Bleeding:1,Pain:0.19999999999999996 | 0 0 0.3795 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 1.5 Chest #0 Chest - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Chest #1 Chest - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.5373333333333334 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Chest #2 Chest Right Lung Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 0 0 0.23733333333333345 1 1 0.7099999999999997 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 1.5 Abdomen #0 Abdomen - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Abdomen #1 Abdomen - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.5373333333333334 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 Abdomen #2 Abdomen Left Kidney Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.23733333333333345 1 1 0.5199999999999996 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 1.5 AnyLeg #0 Right Leg - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7686666666666667 blood 1 mended False alive True
+Pierce 1.5 AnyLeg #1 Right Leg - Bleeding:0.2294,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.5373333333333334 blood 1 mended False alive True
+Pierce 1.5 AnyLeg #2 Right Leg - Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.23733333333333345 blood 1 mended False alive True
+Pierce 4 Random #0 Chest Heart Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.6 0.6 0.7 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 4 LeftArm #0 Left Arm - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 LeftArm #1 Left Arm - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 LeftArm #2 Left Arm - Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.09999999999999998 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 Head #0 Head Left Eye Bleeding:0.35,Shock:0.30000000000000004,Pain:0.4 | 0.6 0.6 0.7 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 Head #1 Head Brain Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 0.19999999999999996 0.19999999999999996 0.39999999999999997 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 4 Chest #0 Chest Left Lung Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 Chest #1 Chest Heart Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 4 Abdomen #0 Abdomen Stomach Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 Abdomen #1 Abdomen Left Kidney Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 Abdomen #2 Abdomen Left Kidney Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.09999999999999998 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 4 AnyLeg #0 Right Leg - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 blood 1 mended False alive True
+Pierce 4 AnyLeg #1 Right Leg - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 blood 1 mended False alive True
+Pierce 4 AnyLeg #2 Right Leg - Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.09999999999999998 blood 1 mended False alive True
+Pierce 9 Random #0 Right Arm - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 Random #1 Right Leg - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 1 1 0.6 0.6 0.7 blood 1 mended False alive True
+Pierce 9 Random #2 Abdomen Stomach Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 0 1 1 1 1 1 0.6 0.6 0.7 1 1 1 0.6 0.6 0.7 blood 1 mended False alive True
+Pierce 9 LeftArm #0 Left Arm - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 LeftArm #1 Left Arm - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 LeftArm #2 Left Arm - Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.09999999999999998 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 Head #0 Head Brain Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 0.6 0.6 0.7 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 9 Chest #0 Chest Right Lung Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.6 0.6 0.7 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 Chest #1 Chest Right Lung Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 Chest #2 Chest Left Lung Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 0 0 0.09999999999999998 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Pierce 9 Abdomen #0 Abdomen Liver Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 Abdomen #1 Abdomen Right Kidney Bleeding:1,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 0 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 Abdomen #2 Abdomen Left Kidney Bleeding:1,Pain:0.19999999999999996 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.09999999999999998 0 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Pierce 9 AnyLeg #0 Right Leg - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 blood 1 mended False alive True
+Pierce 9 AnyLeg #1 Left Leg - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6 0.6 0.7 0.6 0.6 0.7 blood 1 mended False alive True
+Pierce 9 AnyLeg #2 Left Leg - Bleeding:0.25,Shock:0.30000000000000004,Pain:0.4 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.19999999999999996 0.19999999999999996 0.39999999999999997 0.6 0.6 0.7 blood 1 mended False alive True
+Burn 0.05 Random #0 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.956 1 1 blood 1 mended False alive True
+Burn 0.05 Random #1 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9119999999999999 1 1 blood 1 mended False alive True
+Burn 0.05 Random #2 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8679999999999999 1 1 blood 1 mended False alive True
+Burn 0.05 LeftArm #0 Left Arm - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.956 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 LeftArm #1 Left Arm - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9119999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 LeftArm #2 Left Arm - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8679999999999999 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Head #0 Head - Pain:0.1 | 0.956 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Head #1 Head - Pain:0.1 | 0.9119999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Head #2 Head - Pain:0.1 | 0.8679999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Chest #0 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.956 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Chest #1 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.9119999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Chest #2 Chest - Pain:0.1 | 1 1 1 1 1 1 1 1 0.8679999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Abdomen #0 Abdomen - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.956 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Abdomen #1 Abdomen - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9119999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 Abdomen #2 Abdomen - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8679999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.05 AnyLeg #0 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.956 1 1 blood 1 mended False alive True
+Burn 0.05 AnyLeg #1 Right Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9119999999999999 1 1 blood 1 mended False alive True
+Burn 0.05 AnyLeg #2 Left Leg - Pain:0.1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.956 1 1 0.9119999999999999 1 1 blood 1 mended False alive True
+Burn 0.4 Random #0 Chest - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Random #1 Abdomen - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 0.606 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Random #2 Left Leg - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 0.606 1 1 1 1 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 LeftArm #0 Left Arm - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 LeftArm #1 Left Arm - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.21199999999999997 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 LeftArm #2 Left Arm - Bleeding:1,Pain:0.21199999999999997 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.824 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Head #0 Head - Shock:0.28800000000000003,Pain:0.394 | 0.606 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Head #1 Head - Shock:0.28800000000000003,Pain:0.394 | 0.21199999999999997 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Head #2 Head - Bleeding:1,Pain:0.21199999999999997 | 0 0.824 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 0.4 Chest #0 Chest - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Chest #1 Chest - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 0.21199999999999997 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Chest #2 Chest - Bleeding:1,Pain:0.21199999999999997 | 1 1 1 1 1 1 1 1 0 0.824 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 0.4 Abdomen #0 Abdomen - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.606 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Abdomen #1 Abdomen - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.21199999999999997 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 Abdomen #2 Abdomen - Bleeding:1,Pain:0.21199999999999997 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.824 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 0.4 AnyLeg #0 Right Leg - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.606 1 1 blood 1 mended False alive True
+Burn 0.4 AnyLeg #1 Left Leg - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.606 1 1 0.606 1 1 blood 1 mended False alive True
+Burn 0.4 AnyLeg #2 Right Leg - Shock:0.28800000000000003,Pain:0.394 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.606 1 1 0.21199999999999997 1 1 blood 1 mended False alive True
+Burn 1.5 Random #0 Right Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 blood 1 mended False alive True
+Burn 1.5 Random #1 Right Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 0 0.512 1 blood 1 mended False alive True
+Burn 1.5 Random #2 Chest - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 0 0.512 1 blood 1 mended False alive False
+Burn 1.5 LeftArm #0 Left Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 LeftArm #1 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.6746666666666667 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.17666666666666675 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 Head #0 Head - Bleeding:1,Shock:0.8,Pain:0.8 | 0 0.512 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 1.5 Chest #0 Chest - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 1.5 Abdomen #0 Abdomen - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 Abdomen #1 Abdomen - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.6746666666666667 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 Abdomen #2 Abdomen - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.17666666666666675 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 AnyLeg #0 Left Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 1 1 1 blood 1 mended False alive True
+Burn 1.5 AnyLeg #1 Right Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0.512 1 0 0.512 1 blood 1 mended False alive True
+Burn 1.5 AnyLeg #2 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.6746666666666667 0 0.512 1 blood 1 mended False alive True
+Burn 4 Random #0 Right Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 Random #1 Abdomen - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 Random #2 Head - Bleeding:1,Shock:0.8,Pain:0.8 | 0 0 0.5045 1 1 1 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 4 LeftArm #0 Left Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 LeftArm #1 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 5.551115123125783E-17 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 Head #0 Head - Bleeding:1,Shock:0.8,Pain:0.8 | 0 0 0.5045 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 4 Chest #0 Chest - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 4 Abdomen #0 Abdomen - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 Abdomen #1 Abdomen Right Kidney - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 5.551115123125783E-17 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 Abdomen #2 Abdomen Stomach - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 4 AnyLeg #0 Left Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0.33933333333333315 1 1 1 blood 1 mended False alive True
+Burn 4 AnyLeg #1 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 5.551115123125783E-17 1 1 1 blood 1 mended False alive True
+Burn 4 AnyLeg #2 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 blood 1 mended False alive True
+Burn 9 Random #0 Left Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 Random #1 Head Brain Bleeding:1,Shock:0.8,Pain:0.8 | 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 9 LeftArm #0 Left Arm - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 LeftArm #1 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 LeftArm #2 Left Arm - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 Head #0 Head Brain Bleeding:1,Shock:0.8,Pain:0.8 | 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 9 Chest #0 Chest Right Lung Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 0 0 0 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive False
+Burn 9 Abdomen #0 Abdomen Stomach Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 Abdomen #1 Abdomen Right Kidney - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 Abdomen #2 Abdomen Stomach - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 1 0 1 0 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+Burn 9 AnyLeg #0 Right Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 blood 1 mended False alive True
+Burn 9 AnyLeg #1 Left Leg - Bleeding:1,Shock:0.8,Pain:0.8 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 blood 1 mended False alive True
+Burn 9 AnyLeg #2 Left Leg - - | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 blood 1 mended False alive True
+internal 29 | 1 1 1 0.955 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8799999999999999 0.955 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+internal 59 | 1 1 1 0.9099999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7599999999999998 0.9099999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+internal 89 | 1 1 1 0.8649999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6399999999999997 0.8649999999999999 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+internal 119 | 1 1 1 0.8199999999999998 1 1 1 1 1 1 1 1 1 1 1 1 1 0.5199999999999996 0.8199999999999998 1 1 1 1 1 1 1 1 1 1 1 1 1 1 blood 1 mended False alive True
+heal start | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 0 0 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 60 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 0.24000000000000019 0 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 120 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 0.48000000000000037 0 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 180 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 0.7200000000000005 0 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 240 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 0.9600000000000007 0 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 300 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 0.20000000000000093 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 360 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 0.4400000000000011 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 420 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 0.6800000000000013 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 480 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 0.9200000000000015 0.31533333333333313 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 540 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.36866666666666775 0.4 0.40800000000000003 1 blood 1 mended False alive True
+heal 600 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.40866666666666834 0.5200000000000001 0.40800000000000003 1 blood 1 mended False alive True
+heal 660 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.40866666666666834 0.7600000000000003 0.40800000000000003 1 blood 1 mended False alive True
+heal 720 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.40866666666666834 1 0.4080000000000006 1 blood 1 mended False alive True
+heal 780 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.46866666666666923 1 0.46800000000000064 1 blood 1 mended False alive True
+heal 840 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.528666666666669 1 0.5280000000000007 1 blood 1 mended False alive True
+heal 900 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.5886666666666673 1 0.5880000000000007 1 blood 1 mended False alive True
+heal 960 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.7 0.7 0.9433333333333334 1 1 0.6486666666666657 1 0.6480000000000008 1 blood 1 mended False alive True
+heal 1020 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.732 0.7 0.9433333333333334 1 1 0.7006666666666643 1 0.7000000000000008 1 blood 1 mended False alive True
+heal 1080 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.706 1 1 0.9720000000000002 0.7 0.9433333333333334 1 1 0.7006666666666643 1 0.7000000000000008 1 blood 1 mended False alive True
+heal 1140 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.738 1 1 1 0.7360000000000002 0.9433333333333334 1 1 0.7366666666666634 1 0.7360000000000009 1 blood 1 mended False alive True
+heal 1200 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.778 1 1 1 0.7760000000000002 0.9433333333333334 1 1 0.7766666666666623 1 0.7760000000000009 1 blood 1 mended False alive True
+heal 1260 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8180000000000001 1 1 1 0.8160000000000003 0.9433333333333334 1 1 0.8166666666666612 1 0.816000000000001 1 blood 1 mended False alive True
+heal 1320 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8580000000000001 1 1 1 0.8560000000000003 0.9433333333333334 1 1 0.8566666666666601 1 0.856000000000001 1 blood 1 mended False alive True
+heal 1380 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8980000000000001 1 1 1 0.8960000000000004 0.9433333333333334 1 1 0.8966666666666591 1 0.896000000000001 1 blood 1 mended False alive True
+heal 1440 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9380000000000002 1 1 1 0.9360000000000004 0.9433333333333334 1 1 0.936666666666658 1 0.936000000000001 1 blood 1 mended False alive True
+mend start | 0.7 0.7 0.9202544855539876 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6491159415733629 1 1 0 0.08868401761130729 0.9273806559967745 1 1 1 0.09999999999999998 0.1160646736080817 0.21736550531315924 blood 1 mended False alive True
+mend 60 | 0.7119999999999986 0.7119999999999986 0.9322544855539863 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6611159415733616 1 1 0.012000000000000005 0.10068401761130763 0.9393806559967732 1 1 1 0.11200000000000032 0.12806467360808205 0.22936550531315958 blood 1 mended False alive True
+mend 120 | 0.7239999999999973 0.7239999999999973 0.944254485553985 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6731159415733603 1 1 0.023999999999999966 0.11268401761130797 0.9513806559967719 1 1 1 0.12400000000000067 0.1400646736080824 0.24136550531315992 blood 1 mended False alive True
+mend 180 | 0.735999999999996 0.735999999999996 0.9562544855539836 1 1 1 1 1 1 1 1 1 1 1 1 1 0.685115941573359 1 1 0.03599999999999989 0.12468401761130832 0.9633806559967706 1 1 1 0.136000000000001 0.15206467360808273 0.2533655053131598 blood 1 mended False alive True
+mend 240 | 0.7479999999999947 0.7479999999999947 0.9682544855539823 1 1 1 1 1 1 1 1 1 1 1 1 1 0.6971159415733577 1 1 0.04799999999999982 0.13668401761130866 0.9753806559967693 1 1 1 0.14800000000000135 0.16406467360808308 0.2653655053131585 blood 1 mended False alive True
+mend 300 | 0.7599999999999933 0.7599999999999933 0.980254485553981 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7091159415733563 1 1 0.05999999999999975 0.148684017611309 0.9873806559967679 1 1 1 0.1600000000000017 0.17606467360808342 0.2773655053131572 blood 1 mended False alive True
+mend 360 | 0.771999999999992 0.771999999999992 0.9922544855539797 1 1 1 1 1 1 1 1 1 1 1 1 1 0.721115941573355 1 1 0.07200000000000001 0.16068401761130935 0.9993806559967666 1 1 1 0.17200000000000204 0.18806467360808377 0.28936550531315586 blood 1 mended False alive True
+mend 420 | 0.7839999999999907 0.7839999999999907 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7331159415733537 1 1 0.08400000000000035 0.1726840176113097 1 1 1 1 0.18400000000000238 0.2000646736080841 0.30136550531315454 blood 1 mended False alive True
+mend 480 | 0.7959999999999894 0.7959999999999894 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7451159415733524 1 1 0.0960000000000007 0.18468401761131004 1 1 1 1 0.19600000000000273 0.21206467360808445 0.3133655053131532 blood 1 mended False alive True
+mend 540 | 0.8079999999999881 0.8079999999999881 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.757115941573351 1 1 0.10800000000000104 0.19668401761131038 1 1 1 1 0.20800000000000307 0.2240646736080848 0.3253655053131519 blood 1 mended False alive True
+mend 600 | 0.8199999999999867 0.8199999999999867 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7691159415733497 1 1 0.12000000000000138 0.20868401761131072 1 1 1 1 0.22000000000000342 0.23606467360808514 0.33736550531315057 blood 1 mended False alive True
+mend 660 | 0.8319999999999854 0.8319999999999854 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7811159415733484 1 1 0.13200000000000173 0.22068401761131107 1 1 1 1 0.23200000000000376 0.24806467360808548 0.34936550531314925 blood 1 mended False alive True
+mend 720 | 0.8439999999999841 0.8439999999999841 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.7931159415733471 1 1 0.14400000000000207 0.2326840176113114 1 1 1 1 0.2440000000000041 0.26006467360808444 0.36136550531314793 blood 1 mended False alive True
+mend 780 | 0.8559999999999828 0.8559999999999828 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8051159415733458 1 1 0.15600000000000241 0.24468401761131175 1 1 1 1 0.2560000000000036 0.2720646736080831 0.3733655053131466 blood 1 mended False alive True
+mend 840 | 0.8679999999999815 0.8679999999999815 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8171159415733444 1 1 0.16800000000000276 0.25668401761131115 1 1 1 1 0.2680000000000023 0.2840646736080818 0.3853655053131453 blood 1 mended False alive True
+mend 900 | 0.8799999999999801 0.8799999999999801 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8291159415733431 1 1 0.1800000000000031 0.26868401761130983 1 1 1 1 0.28000000000000097 0.2960646736080805 0.39736550531314396 blood 1 mended False alive True
+mend 960 | 0.8919999999999788 0.8919999999999788 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8411159415733418 1 1 0.19200000000000345 0.2806840176113085 1 1 1 1 0.29199999999999965 0.30806467360807915 0.40936550531314264 blood 1 mended False alive True
+mend 1020 | 0.9039999999999775 0.9039999999999775 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8531159415733405 1 1 0.2040000000000038 0.2926840176113072 1 1 1 1 0.3039999999999983 0.32006467360807783 0.4213655053131413 blood 1 mended False alive True
+mend 1080 | 0.9159999999999762 0.9159999999999762 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8651159415733392 1 1 0.21600000000000413 0.30468401761130587 1 1 1 1 0.315999999999997 0.3320646736080765 0.43336550531314 blood 1 mended False alive True
+mend 1140 | 0.9279999999999748 0.9279999999999748 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8771159415733378 1 1 0.22800000000000448 0.31668401761130455 1 1 1 1 0.3279999999999957 0.3440646736080752 0.4453655053131387 blood 1 mended False alive True
+mend 1200 | 0.9399999999999735 0.9399999999999735 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.8891159415733365 1 1 0.24000000000000482 0.3286840176113032 1 1 1 1 0.33999999999999436 0.35606467360807387 0.45736550531313735 blood 1 mended False alive True
+mend 1260 | 0.9519999999999722 0.9519999999999722 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9011159415733352 1 1 0.2520000000000049 0.3406840176113019 1 1 1 1 0.35199999999999304 0.36806467360807255 0.46936550531313603 blood 1 mended False alive True
+mend 1320 | 0.9639999999999709 0.9639999999999709 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9131159415733339 1 1 0.26400000000000357 0.3526840176113006 1 1 1 1 0.3639999999999917 0.3800646736080712 0.4813655053131347 blood 1 mended False alive True
+mend 1380 | 0.9759999999999696 0.9759999999999696 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9251159415733325 1 1 0.27600000000000224 0.36468401761129926 1 1 1 1 0.3759999999999904 0.3920646736080699 0.4933655053131334 blood 1 mended False alive True
+mend 1440 | 0.9879999999999682 0.9879999999999682 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.9371159415733312 1 1 0.2880000000000009 0.37668401761129794 1 1 1 1 0.3879999999999891 0.4040646736080686 0.5053655053131321 blood 1 mended False alive True

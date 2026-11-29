@@ -14,7 +14,7 @@ public static class Names
         typeof(EffectKind), typeof(Deprivation), typeof(BodyFunction), typeof(Species), typeof(ButcherMode), typeof(FirePhase),
         typeof(PitType), typeof(ShelterStat), typeof(Terrain), typeof(Skill),
         typeof(MakeCategory), typeof(Requirement), typeof(TrackMaker), typeof(TrailTier), typeof(Season), typeof(WindDirection),
-        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind),
+        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite),
     ];
 
     /// Lower case: "birch bark".
@@ -23,6 +23,26 @@ public static class Names
         : throw new KeyNotFoundException($"No words for {value.GetType().Name}.{value}: add its table to Names.Tables and names.json");
 
     public static string Title(Enum value) => Cap(Of(value));
+
+    /// As the body screen lists it: "a deep cut on the left forearm", "a fracture of the right shin", "harm to the liver".
+    public static string Injury(Region region, Injury injury)
+    {
+        string where = injury.Site is InjurySite site and not InjurySite.Whole
+            ? region.Name.Replace(region.IsArm ? "Arm" : "Leg", Of(site)).ToLowerInvariant()
+            : region.Name.ToLowerInvariant();
+        bool deep = injury.Damage.Keys.Any(t => t != region.Skin.Name);
+        string kind = Of(injury.Kind);
+        return injury.Kind switch
+        {
+            InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn => $"a {(deep ? "deep" : "shallow")} {kind} on the {where}",
+            InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
+            InjuryKind.Fracture => $"a {kind} of the {where}",
+            _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
+        };
+    }
+
+    /// Every injury on the body, as the body screen lists them.
+    public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)));
 
     public static string Gear(string kind) =>
         Items.GearKinds.TryGetValue(kind, out var g) ? g.Name : throw new KeyNotFoundException($"No gear kind '{kind}'");
@@ -70,7 +90,7 @@ public static class Names
             WasteMaterial w => InputIs(w.Input, w.Amount, "wasted"),
             SaveMaterial s => InputIs(s.Input, s.Amount, "left over"),
             ExtraProduct x => Items.GearKinds.TryGetValue(x.What, out var g) ? $"an extra {Lower(g.Name)}" : Extra(Enum.Parse<Resource>(x.What), x.Amount),
-            Injury j => $"you cut your {Of(j.Target)}",
+            SelfInjury j => $"you cut your {Of(j.Target)}",
             BreakTool b => b.Uses is int n ? $"the {Of(b.Capability)} tool loses {n} {(n == 1 ? "use" : "uses")}" : $"the {Of(b.Capability)} tool breaks",
             _ => throw new NotSupportedException(e.GetType().Name),
         }).ToList();

@@ -109,7 +109,8 @@ public sealed record GearDto(string Kind, string Name, double ConditionPct, stri
 public sealed record ProjectDto(string Recipe, string Name, double ProgressPct);
 
 public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesKcal, double HydrationMl, double RestedPct,
-    IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<SkillDto> Skills, double ClothingClo);
+    IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<string> Injuries,
+    IReadOnlyList<SkillDto> Skills, double ClothingClo);
 public sealed record EffectDto(string Name, double Severity);
 public sealed record BodyFunctionDto(string Name, double Pct);
 public sealed record SkillDto(string Name, int Level);

@@ -28,7 +28,7 @@ public class MakeTests
         Assert.Equal(OutcomeKind.Succeed, o.Kind);
         Assert.Equal(new Effect[]
         {
-            new SaveMaterial(Resource.Sinew, 1), new ExtraProduct("crude_edge", 1), new Injury(BodyTarget.LeftArm, 0.2), new BreakTool(Capability.Cutting, 2),
+            new SaveMaterial(Resource.Sinew, 1), new ExtraProduct("crude_edge", 1), new SelfInjury(BodyTarget.LeftArm, 0.2), new BreakTool(Capability.Cutting, 2),
         }, o.Effects);
         // No amount: the tool breaks outright.
         Assert.Equal(new Effect[] { new BreakTool(Capability.Striking, null) }, Assert.Single(Outcomes.Parse("fail:break_tool:Striking=.02")).Effects);
@@ -40,8 +40,8 @@ public class MakeTests
     {
         var split = Outcomes.Parse("succeed:injury:LeftArm|RightArm:0.05=.04");
         Assert.Equal(2, split.Count);
-        Assert.Equal(new Effect[] { new Injury(BodyTarget.LeftArm, 0.05) }, split[0].Effects);
-        Assert.Equal(new Effect[] { new Injury(BodyTarget.RightArm, 0.05) }, split[1].Effects);
+        Assert.Equal(new Effect[] { new SelfInjury(BodyTarget.LeftArm, 0.05) }, split[0].Effects);
+        Assert.Equal(new Effect[] { new SelfInjury(BodyTarget.RightArm, 0.05) }, split[1].Effects);
         Assert.All(split, o => Assert.Equal(0.02, o.BasePct, 12));
 
         // Two lists of alternatives: every pairing, the odds split four ways.

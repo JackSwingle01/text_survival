@@ -26,7 +26,7 @@ public class WorkSlowingTests
 
     static BodyState Wounded(BodyState body, string region, double condition)
     {
-        foreach (var t in body.Regions.Single(r => r.Name == region).Layers) t.Condition = condition;
+        foreach (var t in body.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(body, t, condition);
         return body;
     }
 
@@ -88,7 +88,7 @@ public class WorkSlowingTests
     public void ForagingWithADamagedLungAndWholeLegs_TakesTheWholeBodyTime()
     {
         var body = Whole();
-        body.Regions.SelectMany(r => r.Organs).First(o => o.Name.Contains("Lung")).Condition = 0;
+        Body.SetCondition(body, body.Regions.SelectMany(r => r.Organs).First(o => o.Name.Contains("Lung")), 0);
         var w = With(body, Forage);
         Assert.Equal(1.0, Work.BodyTimeFactor(w, w.Agent(P), Map.Of(w).Camp, new Gather(P, 0)), 12);
     }

@@ -52,8 +52,8 @@ public class CombatTests
     {
         foreach (var leg in body.Regions.Where(r => r.Name.Contains("Leg")))
         {
-            leg.Muscle.Condition = 0.1;
-            leg.Bone.Condition = 0.2;
+            Body.SetCondition(body, leg.Muscle, 0.1);
+            Body.SetCondition(body, leg.Bone, 0.2);
         }
     }
 
@@ -671,7 +671,7 @@ public class CombatTests
         var herd = Herd(w, Species.Caribou, 5, t);
         var e = Combat.Create(w, [Player()], [new(herd[1])], t, 5, Awareness.Engaged, Awareness.Engaged);
         var wounded = Combat.BodyOf(w, B(e));
-        wounded.Regions[2].Muscle.Condition = 0.6;
+        Body.SetCondition(wounded, wounded.Regions[2].Muscle, 0.6);
         B(e).Position = new Cell(B(e).Position.X, Combat.MapSize - 1);
         var events = new List<WorldEvent>();
         Combat.Move(w, e, B(e), new Cell(B(e).Position.X, Combat.MapSize)); // off the edge

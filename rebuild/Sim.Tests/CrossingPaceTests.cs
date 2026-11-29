@@ -39,7 +39,7 @@ public class CrossingPaceTests
 
     static void SetLayers(BodyState body, string region, double condition)
     {
-        foreach (var layer in body.Regions.Single(r => r.Name == region).Layers) layer.Condition = condition;
+        foreach (var layer in body.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(body, layer, condition);
     }
 
     /// Steps the walk east a minute at a time, calling during(minute walked) after each, until it arrives.
@@ -91,7 +91,7 @@ public class CrossingPaceTests
             {
                 var b = SpeciesTable.Average(species, sex);
                 int i = 0;
-                foreach (var t in b.Regions.SelectMany(r => r.Layers.Concat(r.Organs))) t.Condition = conditions[i++ % conditions.Length];
+                foreach (var t in b.Regions.SelectMany(r => r.Layers.Concat(r.Organs))) Body.SetCondition(b, t, conditions[i++ % conditions.Length]);
                 b.BloodPct = blood;
                 foreach (var (kind, severity) in effects) Effects.Set(b, kind, severity);
                 return (species, b);
