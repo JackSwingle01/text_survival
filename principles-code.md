@@ -64,9 +64,9 @@ Don't preserve code out of inertia. If it was built for a different game directi
 
 Create concrete scenarios. Verify the architecture supports them. "Let's really make sure we've thought this through before we start." For a system with many parts, map the dependencies visually first, as the body's tiers were: what is stored, what is read from it, and what decides on it.
 
-**Systems before balance**
+**Systems first; balance is a separate pass**
 
-Until the rebuild has been playtested, build systems and leave balance alone. A number that seems off is fixed in its cause or left for tuning; nobody adds a gate, a floor or a protected case to make a bench or a run come out right.
+System design is decided on realism and how the systems fit together, never on how a run or a bench comes out. Balance is tuned afterwards, as its own work: the smallest nudge, within a realistic range, through existing stats and systems. A balance change touches numbers, not rules; nobody adds a gate, a floor or a protected case to make a run come out right. If a number can't fix it, a system is missing, and that is a design question, not balance.
 
 **State machines should be obvious**
 
