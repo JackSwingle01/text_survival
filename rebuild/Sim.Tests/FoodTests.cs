@@ -72,9 +72,10 @@ public class FoodTests
     }
 
     /// A pair of caribou grazing while food is only a Want, never planning for it: grazed down, the planner's weighing
-    /// takes them onto fresh ground beside it; fresh, it keeps them where they are (#397).
+    /// takes them onto fresh ground beside it; fresh, or thinned by less than the stay bias (Planner.StayFactor), it keeps them where they are (#397).
     [Theory]
     [InlineData(0.9, true)]
+    [InlineData(0.1, false)]
     [InlineData(0.0, false)]
     public void AHerdGrazing_WhileFoodIsNoNeed_LeavesATile_OnceItIsGrazedDown(double grazed, bool leaves)
     {
