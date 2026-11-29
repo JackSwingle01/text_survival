@@ -371,7 +371,7 @@ What it replaces:
 | `killChances`, `injuryChances` (species.json) | whether a hunt pays | the contest forecast |
 | `IsMegafauna` in `IsQuarry` | mammoths can't be hunted | death risk in the forecast |
 | `IsSkittish` | flees the moment a fight starts | flight distance (temperament) |
-| `IsSmall` | thrown accuracy, small-game clues | size, from mass |
+| `IsSmall` | thrown accuracy, small-game clues | size, from mass: the target's cross-section (`Combat.TargetSizeFactor`) and `SpeciesStats.SmallGameKg` |
 | `Threat` (species.json) | how dangerous it is in a fight | the danger it carries, read from the body |
 | `Role` in tracks | paw or hoof prints | the species that made the print; the screen draws each species' (`Words.PrintOf`) |
 | `PreyNotices`, combat's sighting pools, `StealthFactor`, `ScentLevel` | who notices whom | noticing |
