@@ -484,7 +484,7 @@ public static partial class Fauna
         }
         if (!prey && !rivals && !hunts) return Done();
         List<Sensed>? herds = null;
-        foreach (var other in Nearby.Within(world, animal.Tile, senses.AnimalScanTiles))
+        foreach (var other in Nearby.Within(world, animal.Tile, senses.AnimalScanTiles(world)))
             if (other.Mind is not PersonMind) Consider(other);
         if (prey)
             foreach (var person in Nearby.People(world)) Consider(person);

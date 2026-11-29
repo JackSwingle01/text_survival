@@ -128,7 +128,7 @@ What a source gives off to an animal's nose: a strength (per food, for blood, bl
 carcass, and for a body, read from its weight and its species' base scent) scaled by a cache's scent
 multiplier, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
-up to a full scent. Piles and caches are found only by scent or by standing on their tile.
+with no cap. Piles and caches are found only by scent or by standing on their tile.
 _Avoid_: smell radius, signal (signal is the wider set: noise, scent, fire light)
 
 **Diet**:

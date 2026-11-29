@@ -94,7 +94,7 @@ public class ScentTests
     }
 
     /// An animal's scent reads its body as a person's does (decision "One noticing model for every agent"):
-    /// bleeding, blood on it and Dirty combine with its body's as root-sum-square, up to 1.
+    /// bleeding, blood on it and Dirty combine with its body's as root-sum-square, with no cap.
     [Fact]
     public void AnAnimal_SmellsOfItsBlood_AndDirt_AsAPersonDoes()
     {
@@ -110,11 +110,13 @@ public class ScentTests
         Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt + blood * blood), Scent.Of(w, caribou), 6);
         Effects.Add(caribou.Body, EffectKind.Bleeding, 1);
         Effects.Add(caribou.Body, EffectKind.Bloody, 1);
-        Assert.Equal(1, Scent.Of(w, caribou), 6);
+        double soaked = Math.Sqrt(unhurt * unhurt + dirt * dirt + Scent.BleedingLevel * Scent.BleedingLevel + Scent.BloodyLevel * Scent.BloodyLevel);
+        Assert.Equal(soaked, Scent.Of(w, caribou), 6);
+        Assert.True(soaked > Scent.FullLevel, "nothing caps a scent");
     }
 
     /// Each species' unhurt body at its weightKg: 0.46 x (kg / 400)^0.375 x baseScent (a 400 kg moose's 0.46,
-    /// Mech 1966, R), capped at a full scent.
+    /// Mech 1966, R), uncapped.
     [Theory]
     [InlineData(Species.Raven, 0.016)]
     [InlineData(Species.Hare, 0.05)]
@@ -128,7 +130,7 @@ public class ScentTests
     [InlineData(Species.Megaloceros, 0.52)]
     [InlineData(Species.CaveBear, 0.55)]
     [InlineData(Species.Bison, 0.70)]
-    [InlineData(Species.Mammoth, 1)]
+    [InlineData(Species.Mammoth, 1.19)]
     public void EachSpecies_UnhurtBody_SmellsAsItsMassAndBaseScent(Species species, double expected)
     {
         Assert.InRange(Scent.OfBody(SpeciesTable.Of(species).WeightKg, species), expected - 0.01, expected + 0.01);
@@ -201,7 +203,7 @@ public class ScentTests
         return person;
     }
 
-    /// Fourteen tiles off, past a wolf's eleven of sight: downwind of a bleeding person it smells them (6 x 1 x 2.5 x 2 = 30
+    /// Fourteen tiles off, past a wolf's eleven of sight: downwind of a bleeding person it smells them (6 x 0.97 x 2.5 x 2 = 29
     /// tiles) and heads for them; upwind it smells them only 7.5 tiles off, and does not.
     [Theory]
     [InlineData(true)]
@@ -248,6 +250,27 @@ public class ScentTests
         Assert.Equal(bleeding, Senses.Now(w, pack).Finds(w, caribou.Tile, Scent.Of(w, caribou)));
         var (activity, _) = Fauna.Decide(w, pack, []);
         Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
+    }
+
+    /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding and soaked
+    /// in blood (√(0.28² + 0.9² + 0.8²) = 1.24) reaches a wolf 37 tiles, so the pack's scan goes as far as the strongest
+    /// scent in the world and the pack has it. Unhurt, it is not sensed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStarvingPack_SmellsASoakedCaribou_PastAFullScentsReach(bool soaked)
+    {
+        var w = Strip(Sky(WindDirection.East));
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(35));
+        if (soaked)
+        {
+            Effects.Add(caribou.Body, EffectKind.Bleeding, 1);
+            Effects.Add(caribou.Body, EffectKind.Bloody, 1);
+        }
+        var pack = StarvingPack(w, T(2));
+        Assert.True(Scent.ReachTiles(Scent.FullLevel, SpeciesTable.Of(Species.Wolf).SmellFactor, 2) < 33);
+        Fauna.Decide(w, pack, []);
+        Assert.Equal(soaked, ((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == T(35)) == true);
     }
 
     /// Sensed again, the bleeding caribou past its unhurt reach is still one sighting, not one more each time.
