@@ -174,7 +174,7 @@ public class ContentStrictTests
     // An effect names a capacity, blood or breath, and nothing else: not the gut, not the old names.
     [InlineData("effects.json", "\"Blood\": -0.3", "\"Digestion\": -0.3", "effects.json Shock bodyFunctions: Digestion is not a capacity, blood or breath")]
     [InlineData("effects.json", "\"Blood\": -0.3", "\"BloodPumping\": -0.3", "effects.json Shock bodyFunctions: no BodyFunction 'BloodPumping'")]
-    [InlineData("species.json", "\"aggression\": 0.8", "\"aggression\": 1.8", "aggression in 0-1")]
+    [InlineData("species.json", "\"boldness\": 1.3,", "\"boldness\": -1.3,", "boldness and cohesion not below 0")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"scentLevel\": 0.3", "\"smellFactor\": 0, \"scentLevel\": 0.3", "smellFactor above 0, scentLevel in 0-1")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"scentLevel\": 0.3", "\"smellFactor\": 2.5, \"scentLevel\": 1.3", "smellFactor above 0, scentLevel in 0-1")]
     [InlineData("items.json", "\"kcalPerKg\": 1500, \"scentLevel\": 0.6", "\"kcalPerKg\": 1500, \"scentLevel\": -0.6", "RawMeat scentLevel -0.6 is not in 0-1")]

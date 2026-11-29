@@ -19,7 +19,7 @@ public sealed record SpeciesStats(
     BodyKind Body, double WeightKg, double FatPct, double MusclePct,
     Role Role, bool IsSmall,
     double AttackDamage, DamageType AttackType,
-    double Threat, double Boldness, double Aggression, double Cohesion,
+    double Threat, double Boldness, double Cohesion,
     Group Group,
     int MoveAllowanceM,
     double ReachM,
