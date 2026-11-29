@@ -756,7 +756,7 @@ public class GameHostTests
         Assert.All(Enum.GetValues<TrailTier>().Where(t => t != TrailTier.None), t => Assert.Contains(Words.Code(t), tiers));
         Assert.All(Enum.GetValues<Direction>(), d => Assert.Contains(Words.Code(d), headings));
         Assert.All(Enum.GetValues<TrafficPattern>(), p => Assert.Contains(Words.Code(p), patterns));
-        Assert.All(Enum.GetValues<Species>(), s => Assert.Contains(ViewBuilder.PrintOf(s), prints));
+        Assert.All(Enum.GetValues<Species>(), s => Assert.Contains(Words.PrintOf(s), prints));
     }
 
     /// The trails scenario (for screenshots) opens in winter beside a worn route and grazing ground,

@@ -117,7 +117,7 @@ static class MapView
     }
 
     static IEnumerable<TrackDto> TracksOn(World world, TileId t) => Tracks.Read(world, t).Select(s =>
-        new TrackDto(t.X, t.Y, Names.Of(s.Maker), ViewBuilder.PrintOf(s.Maker), Narration.Reading(s), s.AgeMinutes, s.Traffic, Words.Code(s.Heading), Words.Code(s.Pattern),
+        new TrackDto(t.X, t.Y, Names.Of(s.Maker), Words.PrintOf(s.Maker), Narration.Reading(s), s.AgeMinutes, s.Traffic, Words.Code(s.Heading), Words.Code(s.Pattern),
             Math.Round(s.FreshnessPct, 2)));
 
     static TrailDto Trail(EdgeId e, TrailTier tier) => new(e.A.X, e.A.Y, e.B.X, e.B.Y, Words.Code(tier));

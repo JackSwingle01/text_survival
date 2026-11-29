@@ -180,7 +180,7 @@ const spriteArt = (name, palette, laden) => `terrain/sprites/${name}_${laden ? '
 
 // ---------------------------------------------------------------- footprints
 /**
- * One print of each drawing (a species' TrackDto.print, ViewBuilder.PrintOf), heading north (front = -y), in art
+ * One print of each drawing (a species' TrackDto.print, Words.PrintOf), heading north (front = -y), in art
  * pixels, and how far apart a line of them falls. Bigger than life (a cell is 100 m), so a print reads as a print: a
  * boot's long stride either side of the line, a wolf's paws almost in one line, a hoof's split cleats, a hare's
  * bound (two long hind feet side by side ahead of two small fore feet one behind the other), a bird's three toes

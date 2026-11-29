@@ -282,18 +282,6 @@ sealed class ViewBuilder(World world, int gen)
             Math.Round(b.ClothingClo, 2));
     }
 
-    /// How a species' prints are drawn (terrain-core.js PRINTS) and which icon stands for them: the screen's choice, not the Sim's.
-    public static string PrintOf(Species s) => s switch
-    {
-        Species.Human => "boot",
-        Species.Wolf or Species.Fox or Species.Hyena or Species.Bear or Species.CaveBear or Species.SaberTooth => "paw",
-        Species.Caribou or Species.Megaloceros or Species.Bison or Species.Mammoth => "hoof",
-        Species.Hare => "hare",
-        Species.Raven => "bird",
-        _ => throw new ArgumentOutOfRangeException(nameof(s), s, null),
-    };
-
-    public static string TrackIcon(Species s) => $"tracks/{PrintOf(s)}";
     // ---- the fight ----
 
     CombatDto? CombatOf(IReadOnlyList<LogDto> lines)

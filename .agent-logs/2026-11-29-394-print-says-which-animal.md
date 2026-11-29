@@ -24,3 +24,6 @@ Revised: a doc comment on TrailIndexBase tipped CommentHygieneTests' ratchet for
 Revised: documentation/clean-room-architecture.md's "Role in tracks" row said foot type would replace it → it now says the species, drawn per species by the screen.
 Follow-up: HerdTests.ThirtyPopulatedDays_StayCheap (Slow) fails on main too: 11,142 MB on origin/main vs the 8,200 MB cap; this branch 11,153 MB, same moves. Re-baselining it is Jack's call per the test's comment.
 Follow-up: seed 17's world has no hares, so a hare's prints in a running world were checked by test and by the trails scenario only.
+Revised (review): the Standards review flagged PrintOf as a switch on species names against "Code never switches on a species name" → kept per the issue's decision ("the screen decides how each species is drawn"), but moved with TrackIcon from ViewBuilder to Words.cs beside SpeciesIcon (the host's icon home) and listed Words.PrintOf in the Species row's touch points.
+Revised (review): the architecture table's "(gone, #394)" was history in a design doc → dropped.
+Revised (review): the Spec review found no save round-trip of prints and no sign-text check for a hare or raven → added Prints_LoadBackWithTheirSpecies (hare and raven) and a "Hare prints" check to the hare-and-caribou test.

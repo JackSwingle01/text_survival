@@ -41,6 +41,20 @@ public class TracksTests
         Assert.Equal([Species.Hare], Tracks.Read(w, hareTo).Select(s => s.Maker));
         Assert.Equal([Species.Caribou], Tracks.Read(w, B).Select(s => s.Maker));
         Assert.Equal([Species.Caribou, Species.Hare], Tracks.Read(w, A).Select(s => s.Maker).Order());
+        Assert.StartsWith("Hare prints, ", Narration.Sign(Tracks.Read(w, hareTo).Single()));
+    }
+
+    /// Prints laid in a saved game load back with the species that made them.
+    [Fact]
+    public void Prints_LoadBackWithTheirSpecies()
+    {
+        var w = TestWorlds.New(1);
+        Tracks.RecordMove(w, A, B, Species.Hare, Tracks.IndividualDepth(Species.Hare));
+        Tracks.RecordMove(w, A, B, Species.Raven, Tracks.IndividualDepth(Species.Raven));
+        var loaded = TestWorlds.Load(Save.ToJson(w));
+        Assert.Equal(Tracks.Read(w, B), Tracks.Read(loaded, B));
+        Assert.Equal([Species.Hare, Species.Raven], Tracks.Read(loaded, B).Select(s => s.Maker).Order());
+        Assert.StartsWith("Raven prints, ", Narration.Sign(Tracks.Read(loaded, B).Single(s => s.Maker == Species.Raven)));
     }
 
     /// A location feature's prints are indexed by species, below the desire paths' indices.
