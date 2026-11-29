@@ -61,7 +61,7 @@ public class TroddenTilesTests
         Start(w, crossers, id => new Travel(id, Direction.South, Pace.Quick), 120);
         Sim.Advance(w, 14);
         foreach (var id in crossers.Ids) Agents.Remove(w, id);
-        int passedThrough = Tracks.Read(w, Forest).Single(s => s.Maker == TrackMaker.Hoof).Traffic;
+        int passedThrough = Tracks.Read(w, Forest).Single(s => s.Maker == Species.Caribou).Traffic;
 
         var grazers = Animals.Spawn(w, Species.Caribou, Rock, 10);
         SetDoing(w, grazers, id => new Graze(id), 8 * 60);
@@ -69,8 +69,8 @@ public class TroddenTilesTests
         foreach (var id in grazers.Ids) Agents.Remove(w, id);
         Assert.True(Tracks.TroddenAt(w, Rock) >= Tracks.TroddenTileAt, $"grazed: {Tracks.TroddenAt(w, Rock):0.00}");
         Assert.Equal(0, Tracks.TroddenAt(w, Forest));
-        var grazed = Tracks.Read(w, Rock).Single(s => s.Maker == TrackMaker.Hoof);
-        var crossed = Tracks.Read(w, Forest).Single(s => s.Maker == TrackMaker.Hoof);
+        var grazed = Tracks.Read(w, Rock).Single(s => s.Maker == Species.Caribou);
+        var crossed = Tracks.Read(w, Forest).Single(s => s.Maker == Species.Caribou);
         Assert.True(grazed.Traffic > crossed.Traffic, $"grazed {grazed.Traffic} vs passed through {crossed.Traffic} (was {passedThrough})");
     }
 
@@ -83,7 +83,7 @@ public class TroddenTilesTests
         double trodden = Tracks.TroddenAt(w, start);
         // One person on a 100 m tile treads it about as fast as a yard settles: a trace, never trodden ground.
         Assert.InRange(trodden, 0.01, Tracks.TroddenTileAt / 4);
-        Assert.Contains(Tracks.Read(w, start), s => s.Maker == TrackMaker.Human && s.Pattern == TrafficPattern.Mixed);
+        Assert.Contains(Tracks.Read(w, start), s => s.Maker == Species.Human && s.Pattern == TrafficPattern.Mixed);
     }
 
     [Fact]
@@ -133,12 +133,12 @@ public class TroddenTilesTests
         double meat = Carcasses.MeatKg(c);
         Sim.Advance(w, 60);
         Assert.True(Carcasses.MeatKg(c) < meat, "the raven ate nothing");
-        Assert.Contains(Tracks.Read(w, tile), s => s.Maker == TrackMaker.Bird);
+        Assert.Contains(Tracks.Read(w, tile), s => s.Maker == Species.Raven);
         Assert.Empty(w.Trails);
 
         Agents.Remove(w, raven);
         Sim.Advance(w, 18 * 60);
-        Assert.DoesNotContain(Tracks.Read(w, tile), s => s.Maker == TrackMaker.Bird);
+        Assert.DoesNotContain(Tracks.Read(w, tile), s => s.Maker == Species.Raven);
     }
 
     [Fact]

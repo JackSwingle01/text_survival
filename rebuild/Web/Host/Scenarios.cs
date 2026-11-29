@@ -101,11 +101,12 @@ public static class Scenarios
                         .OrderBy(t => m.TerrainAt(t) == Terrain.Forest).ThenBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)).ThenBy(t => t)
                         .Take(3).ToList();
                     if (open.Count < 3) throw new InvalidOperationException($"The trails scenario needs three tiles of ground in sight near camp; seed {w.Seed} has {open.Count}");
-                    // One walker a crossing: four wolves, three caribou each way.
-                    Tracks.RecordMove(w, Map.Step(open[0], Direction.West), open[0], TrackMaker.Human);
-                    for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(open[1], Direction.South), open[1], TrackMaker.Paw);
+                    // One walker a crossing: a person and a hare, four wolves, three caribou each way.
+                    Tracks.RecordMove(w, Map.Step(open[0], Direction.West), open[0], Species.Human);
+                    Tracks.RecordMove(w, Map.Step(open[0], Direction.South), open[0], Species.Hare);
+                    for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(open[1], Direction.South), open[1], Species.Wolf);
                     foreach (var dir in new[] { Direction.West, Direction.East, Direction.North, Direction.South })
-                        for (int i = 0; i < 3; i++) Tracks.RecordMove(w, Map.Step(open[2], dir), open[2], TrackMaker.Hoof);
+                        for (int i = 0; i < 3; i++) Tracks.RecordMove(w, Map.Step(open[2], dir), open[2], Species.Caribou);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

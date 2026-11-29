@@ -373,7 +373,7 @@ What it replaces:
 | `IsSkittish` | flees the moment a fight starts | flight distance (temperament) |
 | `IsSmall` | thrown accuracy, small-game clues | size, from mass |
 | `Threat` (species.json) | how dangerous it is in a fight | the danger it carries, read from the body |
-| `Role` in tracks | paw or hoof prints (a hare leaves hoof prints) | foot type |
+| `Role` in tracks (gone, #394) | paw or hoof prints (a hare left hoof prints) | the species that made the print; the screen draws each species' (`ViewBuilder.PrintOf`) |
 | `PreyNotices`, combat's sighting pools, `StealthFactor`, `ScentLevel` | who notices whom | noticing |
 | species speed, attack and sense multipliers | what a fresh body of its kind can do | the body plan |
 | `Aggression` | nothing: never read | removed |

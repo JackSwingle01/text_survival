@@ -1,8 +1,5 @@
 namespace Survival;
 
-/// By shape, not identity: the player's boots and an NPC's are the same mark.
-public enum TrackMaker { Human, Paw, Hoof, Bird }
-
 /// Derived from the edge's trodden amount. The world never stores it; a person's memory keeps the tier they saw (GroundMemory).
 public enum TrailTier { None, Trace, Path, Trail }
 
@@ -19,8 +16,8 @@ public sealed record EdgeTrodden(double Amount, long Minute);
 /// How packed a tile's snow is by time spent on it, 0 to 1, an average over the tile, as of its last stamp (Minute).
 public sealed record TileTrodden(double Amount, long Minute);
 
-/// FreshnessPct 1 = just made.
-public readonly record struct TrackSign(TrackMaker Maker, double FreshnessPct, int Traffic, TrafficPattern Pattern,
+/// FreshnessPct 1 = just made. Maker: the species whose prints these are; the player's boots and an NPC's are the same mark.
+public readonly record struct TrackSign(Species Maker, double FreshnessPct, int Traffic, TrafficPattern Pattern,
     Direction Heading, long AgeMinutes, double Depth, int NorthSouthTraffic, int EastWestTraffic);
 
 /// Footprints, faded by their tile's ground's snow and by weathering, and trodden edges and tiles, settling and buried
@@ -71,11 +68,11 @@ public static class Tracks
     public static void RecordMove(World world, Agent agent, TileId from, TileId to)
     {
         if (Traversal.FlightMinutesPerTile(agent) != null) return;
-        foreach (var _ in agent.Members) RecordMove(world, from, to, MakerOf(agent.Species), IndividualDepth(agent.Species));
+        foreach (var _ in agent.Members) RecordMove(world, from, to, agent.Species, IndividualDepth(agent.Species));
     }
 
     /// The single seam for a completed crossing, one walker at a time; an adult human's individualDepth is 1.0.
-    public static void RecordMove(World world, TileId from, TileId to, TrackMaker maker, double individualDepth = 1.0)
+    public static void RecordMove(World world, TileId from, TileId to, Species maker, double individualDepth = 1.0)
     {
         if (from == to) return;
         if (individualDepth <= 0) throw new ArgumentOutOfRangeException(nameof(individualDepth), individualDepth, "a move needs feet");
@@ -123,11 +120,11 @@ public static class Tracks
     {
         long now = world.Minute;
         if (now % ActivityLotMinutes != 0) return;
-        var lots = new Dictionary<(TileId Tile, TrackMaker Maker), (int Heads, double Heaviest, double LoosePct)>();
+        var lots = new Dictionary<(TileId Tile, Species Maker), (int Heads, double Heaviest, double LoosePct)>();
         foreach (var agent in world.Agents.Values)
         {
             if (!Sim.InTheWorld(world, agent) || Sim.ActivityOf(agent) is Travel) continue;
-            var key = (agent.Tile, MakerOf(agent.Species));
+            var key = (agent.Tile, agent.Species);
             double depth = IndividualDepth(agent.Species);
             double stampPct = Math.Min(1, TileStampPctPerHour * ActivityLotMinutes / 60 * depth);
             var lot = lots.GetValueOrDefault(key, (0, 0, 1));
@@ -176,7 +173,7 @@ public static class Tracks
     }
 
     /// No heading for time spent on the tile.
-    static void Stamp(World world, TileId tile, TrackMaker maker, Direction? heading, double traffic, double individualDepth, long now, double weathering)
+    static void Stamp(World world, TileId tile, Species maker, Direction? heading, double traffic, double individualDepth, long now, double weathering)
     {
         if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
         state.Tracks ??= [];
@@ -221,7 +218,7 @@ public static class Tracks
     static int Readable(double traffic, double freshness) => traffic * freshness <= 0 ? 0 : Math.Max(1, (int)Math.Round(traffic * freshness));
 
     /// An axis dominates at 1.5x the other, and within it the leading way dominates at 1.5x the opposing; milling is mixed.
-    static TrackSign Sign(TrackMaker maker, Track t, double f, long now)
+    static TrackSign Sign(Species maker, Track t, double f, long now)
     {
         double ns = t.NorthSouthTraffic * f, ew = t.EastWestTraffic * f;
         bool crossed = ns + ew > 0;
@@ -353,14 +350,7 @@ public static class Tracks
         return amount * (1 - Math.Min(1, fallenM / snowDepthM));
     }
 
-    // ---- who leaves what ----
-
-    public static TrackMaker MakerOf(Species species) => SpeciesTable.Of(species).FlightMinutesPerTile != null ? TrackMaker.Bird : SpeciesTable.Of(species).Role switch
-    {
-        Role.Human => TrackMaker.Human,
-        Role.Predator or Role.Scavenger => TrackMaker.Paw,
-        _ => TrackMaker.Hoof,
-    };
+    // ---- how deep a print ----
 
     const double LightestWalkerDepth = 0.4;
 

@@ -114,13 +114,13 @@ public class TroddenEdgesTests
     public void ATrailLeftAlone_FadesOverAboutAMonth()
     {
         var w = World(Thaw);
-        for (int i = 0; i < 32; i++) Tracks.RecordMove(w, Forest, Rock, TrackMaker.Human);
+        for (int i = 0; i < 32; i++) Tracks.RecordMove(w, Forest, Rock, Species.Human);
         Assert.Equal(TrailTier.Trail, Tracks.TierOf(w, Forest, Rock));
         w.Minute = 14 * 1440;
         Assert.NotEqual(TrailTier.None, Tracks.TierOf(w, Forest, Rock));
         w.Minute = 30 * 1440;
         Assert.Equal(0, Tracks.TroddenAt(w, Forest, Rock));
-        Tracks.RecordMove(w, new TileId(50, 50), new TileId(50, 51), TrackMaker.Human); // the hourly sweep
+        Tracks.RecordMove(w, new TileId(50, 50), new TileId(50, 51), Species.Human); // the hourly sweep
         Assert.False(w.Trails.ContainsKey(new EdgeId(Forest, Rock)), "a faded edge leaves the save");
     }
 

@@ -172,14 +172,14 @@ public class IndividualsTests(ITestOutputHelper output)
         for (int i = 0; i < 120 && moved.Count < herd.Count; i++)
             foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
         Assert.Equal(herd.Count, moved.Count); // every one followed
-        var together = Tracks.Read(w, to).Single(t => t.Maker == TrackMaker.Hoof);
+        var together = Tracks.Read(w, to).Single(t => t.Maker == Species.Caribou);
         double trodden = Tracks.TroddenAt(w, from, to);
 
         // The same herd crossing at once: twelve stamps, at the minute the last one crossed.
         var once = TestWorlds.New(1);
         once.Minute = w.Minute;
-        foreach (var _ in herd) Tracks.RecordMove(once, from, to, TrackMaker.Hoof, Tracks.IndividualDepth(Species.Caribou));
-        var alone = Tracks.Read(once, to).Single(t => t.Maker == TrackMaker.Hoof);
+        foreach (var _ in herd) Tracks.RecordMove(once, from, to, Species.Caribou, Tracks.IndividualDepth(Species.Caribou));
+        var alone = Tracks.Read(once, to).Single(t => t.Maker == Species.Caribou);
         output.WriteLine($"crossed over {w.Minute - start} min: traffic {together.Traffic} vs {alone.Traffic}, trodden {trodden:0.000} vs {Tracks.TroddenAt(once, from, to):0.000}");
         Assert.Equal(alone.Traffic, together.Traffic);
         Assert.Equal(alone.Depth, together.Depth, 1);

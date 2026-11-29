@@ -276,12 +276,6 @@
   "Tent": "a tent carried",
   "MoundPit": "a mound fire pit"
  },
- "TrackMaker": {
-  "Human": "human",
-  "Paw": "paw",
-  "Hoof": "hoof",
-  "Bird": "bird"
- },
  "TrailTier": {
   "None": "no trail",
   "Trace": "trace",

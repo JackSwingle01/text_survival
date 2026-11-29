@@ -13,26 +13,47 @@ public class TracksTests
 
     static readonly TileId A = new(3, 3), B = new(4, 3);
 
-    static TrackSign? Sign(World w, TileId t, TrackMaker maker = TrackMaker.Human) =>
+    static TrackSign? Sign(World w, TileId t, Species maker = Species.Human) =>
         Tracks.Read(w, t).Where(s => s.Maker == maker).Cast<TrackSign?>().FirstOrDefault();
 
     /// A group crossing together: each walker is its own crossing (Tracks.RecordMove), in the same minute.
-    static void Cross(World w, TileId from, TileId to, TrackMaker maker, int walkers, double individualDepth = 1.0)
+    static void Cross(World w, TileId from, TileId to, Species maker, int walkers, double individualDepth = 1.0)
     {
         for (int i = 0; i < walkers; i++) Tracks.RecordMove(w, from, to, maker, individualDepth);
     }
 
-    static double FreshnessOf(World w, TileId t, TrackMaker maker = TrackMaker.Human) => Sign(w, t, maker)?.FreshnessPct ?? 0;
-    static int TrafficOf(World w, TileId t, TrackMaker maker = TrackMaker.Human) => Sign(w, t, maker)?.Traffic ?? 0;
+    static double FreshnessOf(World w, TileId t, Species maker = Species.Human) => Sign(w, t, maker)?.FreshnessPct ?? 0;
+    static int TrafficOf(World w, TileId t, Species maker = Species.Human) => Sign(w, t, maker)?.Traffic ?? 0;
 
     // ---- footprints (old TrackRegistryTests) ----
+
+    /// A print records who made it, not a kind of foot: a hare's prints are a hare's, not a caribou's hooves.
+    [Fact]
+    public void AHareAndACaribou_OnFreshGround_EachLeavePrintsOfTheirOwnSpecies()
+    {
+        var w = TestWorlds.New(1);
+        var hare = w.Agent(Agents.Spawn(w, Species.Hare, A));
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, A));
+        TileId hareTo = new(A.X, A.Y + 1);
+        Assert.Empty(Tracks.Read(w, A));
+        Tracks.RecordMove(w, hare, A, hareTo);
+        Tracks.RecordMove(w, caribou, A, B);
+        Assert.Equal([Species.Hare], Tracks.Read(w, hareTo).Select(s => s.Maker));
+        Assert.Equal([Species.Caribou], Tracks.Read(w, B).Select(s => s.Maker));
+        Assert.Equal([Species.Caribou, Species.Hare], Tracks.Read(w, A).Select(s => s.Maker).Order());
+    }
+
+    /// A location feature's prints are indexed by species, below the desire paths' indices.
+    [Fact]
+    public void EverySpecies_PrintsIndex_IsBelowTheDesirePaths() =>
+        Assert.All(Enum.GetValues<Species>(), s => Assert.True((int)s < LocationFeature.TrailIndexBase, $"{s}"));
 
     [Fact]
     public void Stamp_MarksBothTilesWithHeading()
     {
         var w = Ground();
         TileId from = new(4, 5), to = new(4, 4); // north
-        Tracks.RecordMove(w, from, to, TrackMaker.Human);
+        Tracks.RecordMove(w, from, to, Species.Human);
         Assert.Equal(Direction.North, Assert.Single(Tracks.Read(w, from)).Heading);
         Assert.Equal(Direction.North, Assert.Single(Tracks.Read(w, to)).Heading);
     }
@@ -41,10 +62,10 @@ public class TracksTests
     public void Stamp_SameTileTwice_RefreshesRatherThanDuplicates()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Paw);
+        Tracks.RecordMove(w, A, B, Species.Wolf);
         w.Minute += 600;
-        double afterWait = FreshnessOf(w, A, TrackMaker.Paw);
-        Tracks.RecordMove(w, A, B, TrackMaker.Paw);
+        double afterWait = FreshnessOf(w, A, Species.Wolf);
+        Tracks.RecordMove(w, A, B, Species.Wolf);
         Assert.Equal(1.0, Assert.Single(Tracks.Read(w, A)).FreshnessPct, 3);
         Assert.True(afterWait < 1.0, "the first pass should have aged before the second");
     }
@@ -53,8 +74,8 @@ public class TracksTests
     public void Stamp_DifferentMakers_KeepBoth()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Paw);
-        Tracks.RecordMove(w, A, B, TrackMaker.Hoof);
+        Tracks.RecordMove(w, A, B, Species.Wolf);
+        Tracks.RecordMove(w, A, B, Species.Caribou);
         Assert.Equal(2, Tracks.Read(w, A).Count);
     }
 
@@ -62,7 +83,7 @@ public class TracksTests
     public void Stamp_NoMove_RecordsNothing()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, A, TrackMaker.Human);
+        Tracks.RecordMove(w, A, A, Species.Human);
         Assert.Empty(Tracks.Read(w, A));
         Assert.Empty(w.Tiles);
     }
@@ -72,10 +93,10 @@ public class TracksTests
     {
         var calm = Ground(CalmCold);
         var storm = Ground(Blizzard);
-        Tracks.RecordMove(calm, A, B, TrackMaker.Hoof);
-        Tracks.RecordMove(storm, A, B, TrackMaker.Hoof);
+        Tracks.RecordMove(calm, A, B, Species.Caribou);
+        Tracks.RecordMove(storm, A, B, Species.Caribou);
         calm.Minute = storm.Minute = 240;
-        Assert.True(FreshnessOf(storm, A, TrackMaker.Hoof) < FreshnessOf(calm, A, TrackMaker.Hoof));
+        Assert.True(FreshnessOf(storm, A, Species.Caribou) < FreshnessOf(calm, A, Species.Caribou));
     }
 
     [Fact]
@@ -84,7 +105,7 @@ public class TracksTests
         // A storm that blew through while nobody looked still erased the prints: seed 2048's
         // weather is asked only at the reading, never minute by minute.
         var w = Ground(sky: null, seed: 2048);
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         w.Minute = 60;
         Assert.True(FreshnessOf(w, A) > 0.9);
         w.Minute = 10 * 1440;
@@ -96,10 +117,10 @@ public class TracksTests
     {
         var w = Ground();
         TileId light = new(1, 0), heavy = new(3, 0);
-        Tracks.RecordMove(w, light, new(1, 1), TrackMaker.Paw, individualDepth: 0.5);
-        Tracks.RecordMove(w, heavy, new(3, 1), TrackMaker.Hoof, individualDepth: 2.5);
+        Tracks.RecordMove(w, light, new(1, 1), Species.Wolf, individualDepth: 0.5);
+        Tracks.RecordMove(w, heavy, new(3, 1), Species.Caribou, individualDepth: 2.5);
         w.Minute = 600;
-        Assert.True(FreshnessOf(w, heavy, TrackMaker.Hoof) > FreshnessOf(w, light, TrackMaker.Paw));
+        Assert.True(FreshnessOf(w, heavy, Species.Caribou) > FreshnessOf(w, light, Species.Wolf));
     }
 
     // ---- prints are buried by the ground's own snow ----
@@ -125,14 +146,14 @@ public class TracksTests
     {
         var w = Ground(StillHeavySnow);
         var t = OpenTile(w);
-        Tracks.RecordMove(w, t, new(t.X + 1, t.Y), TrackMaker.Human); // a person's print: 5 cm
+        Tracks.RecordMove(w, t, new(t.X + 1, t.Y), Species.Human); // a person's print: 5 cm
         w.Minute = 45;  // about 3.8 cm fallen
         Assert.NotNull(Sign(w, t));
         w.Minute = 75;  // about 6.3 cm fallen
         Assert.Null(Sign(w, t));
         // The same hour and a quarter under a still, dry sky leaves it nearly new.
         var dry = Ground(CalmCold);
-        Tracks.RecordMove(dry, t, new(t.X + 1, t.Y), TrackMaker.Human);
+        Tracks.RecordMove(dry, t, new(t.X + 1, t.Y), Species.Human);
         dry.Minute = 75;
         Assert.True(FreshnessOf(dry, t) > 0.95);
     }
@@ -141,7 +162,7 @@ public class TracksTests
     public void OnBareFrozenGround_UnderAStillDrySky_PrintsOutlastTodaysLightSnowLifetime()
     {
         var w = Ground(CalmCold);
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         w.Minute = 17 * 60; // a person's prints lasted 17 hours in light snow on the sky clock
         Assert.True(FreshnessOf(w, A) > 0.75);
         w.Minute = 3 * 1440;
@@ -149,7 +170,7 @@ public class TracksTests
         // Still light snow, 1.5 cm an hour, has buried the same print by then; the sky clock gave it 21 hours.
         var snowing = Ground(new WeatherSample(0, WeatherCondition.LightSnow, -10, 0, 0.3, 1, WindDirection.North));
         var t = OpenTile(snowing);
-        Tracks.RecordMove(snowing, t, new(t.X + 1, t.Y), TrackMaker.Human);
+        Tracks.RecordMove(snowing, t, new(t.X + 1, t.Y), Species.Human);
         snowing.Minute = 17 * 60;
         Assert.Null(Sign(snowing, t));
     }
@@ -160,22 +181,22 @@ public class TracksTests
         var w = Ground(StillHeavySnow);
         var t = OpenTile(w);
         TileId next = new(t.X + 1, t.Y);
-        Tracks.RecordMove(w, t, next, TrackMaker.Paw, individualDepth: Tracks.IndividualDepth(Species.Fox));
-        Tracks.RecordMove(w, t, next, TrackMaker.Hoof, individualDepth: Tracks.IndividualDepth(Species.Mammoth));
+        Tracks.RecordMove(w, t, next, Species.Wolf, individualDepth: Tracks.IndividualDepth(Species.Fox));
+        Tracks.RecordMove(w, t, next, Species.Caribou, individualDepth: Tracks.IndividualDepth(Species.Mammoth));
         w.Minute = 120; // about 10 cm
-        Assert.Null(Sign(w, t, TrackMaker.Paw));
-        Assert.NotNull(Sign(w, t, TrackMaker.Hoof));
+        Assert.Null(Sign(w, t, Species.Wolf));
+        Assert.NotNull(Sign(w, t, Species.Caribou));
     }
 
     [Fact]
     public void DeadTracks_AreNotReadable_AndArePrunedOnTheNextCrossing()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         w.Minute = 100_000;
         Assert.Empty(Tracks.Read(w, A));
         Assert.Equal(0, FreshnessOf(w, A));
-        Tracks.RecordMove(w, new(50, 50), new(51, 50), TrackMaker.Human);
+        Tracks.RecordMove(w, new(50, 50), new(51, 50), Species.Human);
         Assert.False(w.Tiles.ContainsKey(A)); // nothing else on it: the tile is pruned whole
         Assert.DoesNotContain(new EdgeId(A, B), w.Trails.Keys);
     }
@@ -186,12 +207,12 @@ public class TracksTests
         // old game: a dead but not-yet-pruned sign still handed on its heaviest walker, so how deep
         // the next print was depended on when the prune last ran (bug, fixed).
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Hoof, individualDepth: 3.0); // lifespan 2880*3*(0.6+0.4)
+        Tracks.RecordMove(w, A, B, Species.Caribou, individualDepth: 3.0); // lifespan 2880*3*(0.6+0.4)
         w.Minute = (long)(Tracks.BaseLifespanUnits * 3 / 0.5) + 1;  // calm cold: 0.5 units a minute
         Assert.Empty(Tracks.Read(w, A));
-        Assert.True(w.Tiles[A].Tracks!.ContainsKey(TrackMaker.Hoof)); // dead but unswept, as the old prune window left it
-        Tracks.RecordMove(w, A, B, TrackMaker.Hoof, individualDepth: 0.5);
-        Assert.Equal(0.5, Sign(w, A, TrackMaker.Hoof)!.Value.Depth);
+        Assert.True(w.Tiles[A].Tracks!.ContainsKey(Species.Caribou)); // dead but unswept, as the old prune window left it
+        Tracks.RecordMove(w, A, B, Species.Caribou, individualDepth: 0.5);
+        Assert.Equal(0.5, Sign(w, A, Species.Caribou)!.Value.Depth);
     }
 
     // ---- traffic (old TrackTrafficTests) ----
@@ -200,18 +221,18 @@ public class TracksTests
     public void Traffic_CountsAWholeHerdFromOnePassage()
     {
         var w = Ground();
-        Cross(w, A, B, TrackMaker.Hoof, 12, 1.3);
-        Assert.Equal(12, TrafficOf(w, A, TrackMaker.Hoof));
+        Cross(w, A, B, Species.Caribou, 12, 1.3);
+        Assert.Equal(12, TrafficOf(w, A, Species.Caribou));
     }
 
     [Fact]
     public void Traffic_AccumulatesAcrossPassages()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         Assert.Equal(1, TrafficOf(w, A));
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         Assert.Equal(3, TrafficOf(w, A));
     }
 
@@ -219,9 +240,9 @@ public class TracksTests
     public void Traffic_SummarizesDirectionAsANetVector()
     {
         var w = Ground();
-        for (int i = 0; i < 6; i++) Tracks.RecordMove(w, A, B, TrackMaker.Human);
-        for (int i = 0; i < 4; i++) Tracks.RecordMove(w, B, A, TrackMaker.Human);
-        var t = w.Tiles[A].Tracks![TrackMaker.Human];
+        for (int i = 0; i < 6; i++) Tracks.RecordMove(w, A, B, Species.Human);
+        for (int i = 0; i < 4; i++) Tracks.RecordMove(w, B, A, Species.Human);
+        var t = w.Tiles[A].Tracks![Species.Human];
         Assert.Equal(2, t.DirectionX);
         Assert.Equal(10, t.EastWestTraffic);
         Assert.Equal(Direction.East, Sign(w, A)!.Value.Heading);
@@ -231,10 +252,10 @@ public class TracksTests
     public void Traffic_OldTrafficFadesBeforeNewIsAdded()
     {
         var w = Ground();
-        for (int i = 0; i < 10; i++) Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        for (int i = 0; i < 10; i++) Tracks.RecordMove(w, A, B, Species.Human);
         Assert.Equal(10, TrafficOf(w, A));
         w.Minute = 4000;
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         int after = TrafficOf(w, A);
         Assert.InRange(after, 1, 9);
     }
@@ -243,9 +264,9 @@ public class TracksTests
     public void Traffic_FadesAsTheSignAges()
     {
         var w = Ground();
-        Cross(w, A, B, TrackMaker.Hoof, 12, 1.3);
+        Cross(w, A, B, Species.Caribou, 12, 1.3);
         w.Minute = 3000;
-        Assert.InRange(TrafficOf(w, A, TrackMaker.Hoof), 1, 11);
+        Assert.InRange(TrafficOf(w, A, Species.Caribou), 1, 11);
     }
 
     [Fact]
@@ -253,10 +274,10 @@ public class TracksTests
     {
         var w = Ground();
         TileId lone = new(6, 6), herd = new(8, 6);
-        Cross(w, lone, new(6, 7), TrackMaker.Hoof, 1, 1.3);
-        Cross(w, herd, new(8, 7), TrackMaker.Hoof, 12, 1.3);
+        Cross(w, lone, new(6, 7), Species.Caribou, 1, 1.3);
+        Cross(w, herd, new(8, 7), Species.Caribou, 12, 1.3);
         w.Minute = 3000;
-        Assert.True(FreshnessOf(w, herd, TrackMaker.Hoof) > FreshnessOf(w, lone, TrackMaker.Hoof));
+        Assert.True(FreshnessOf(w, herd, Species.Caribou) > FreshnessOf(w, lone, Species.Caribou));
     }
 
     // ---- the seam (old GroundMemoryIntegrationTests) ----
@@ -265,7 +286,7 @@ public class TracksTests
     public void RecordMove_FeedsBothTracksAndTheEdge()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         Assert.Single(Tracks.Read(w, A));
         Assert.Single(Tracks.Read(w, B));
         Assert.Equal(Tracks.StampPct, Tracks.TroddenAt(w, A, B), 12);
@@ -278,8 +299,8 @@ public class TracksTests
         var w = Ground();
         for (int i = 0; i < 3; i++)
         {
-            Tracks.RecordMove(w, A, B, TrackMaker.Human);
-            Tracks.RecordMove(w, B, A, TrackMaker.Human);
+            Tracks.RecordMove(w, A, B, Species.Human);
+            Tracks.RecordMove(w, B, A, Species.Human);
         }
         Assert.Equal(TrailTier.Trace, Tracks.TierOf(w, A, B));
         Assert.Equal(TrailTier.Trace, Tracks.TierOf(w, B, A));
@@ -291,7 +312,7 @@ public class TracksTests
     public void IsTrodden_AllocatesNothing()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         TileId c = new(3, 4);
         Assert.True(Tracks.IsTrodden(w, A, B));
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -312,7 +333,7 @@ public class TracksTests
         Assert.True(Tracks.IsTrodden(w, c, A));
         w.Trails.Remove(new EdgeId(A, c));
         Assert.False(Tracks.IsTrodden(w, A, c));
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         Assert.True(Tracks.IsTrodden(w, A, B));
     }
 
@@ -322,10 +343,10 @@ public class TracksTests
     {
         var w = Ground();
         TileId c = new(3, 4);
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         Assert.True(Tracks.IsTrodden(w, A, B));
         w.Minute += 60 * 24 * 40;
-        Tracks.RecordMove(w, A, c, TrackMaker.Human); // the hour's sweep runs first
+        Tracks.RecordMove(w, A, c, Species.Human); // the hour's sweep runs first
         Assert.False(w.Trails.ContainsKey(new EdgeId(A, B)));
         Assert.False(Tracks.IsTrodden(w, A, B));
         Assert.True(Tracks.IsTrodden(w, A, c));
@@ -336,7 +357,7 @@ public class TracksTests
     {
         var w = Ground();
         TileId far = new(7, 3);
-        for (int i = 0; i < 100; i++) Tracks.RecordMove(w, A, far, TrackMaker.Hoof);
+        for (int i = 0; i < 100; i++) Tracks.RecordMove(w, A, far, Species.Caribou);
         Assert.Single(Tracks.Read(w, A));
         Assert.Single(Tracks.Read(w, far));
         Assert.Empty(w.Trails);
@@ -348,8 +369,8 @@ public class TracksTests
         var byHerd = Ground();
         var byLoner = Ground();
         double caribou = Tracks.IndividualDepth(Species.Caribou);
-        Cross(byHerd, A, B, TrackMaker.Hoof, 12, caribou);
-        Cross(byLoner, A, B, TrackMaker.Hoof, 1, caribou);
+        Cross(byHerd, A, B, Species.Caribou, 12, caribou);
+        Cross(byLoner, A, B, Species.Caribou, 1, caribou);
         Assert.Equal(TrailTier.Path, Tracks.TierOf(byHerd, A, B));
         Assert.Equal(TrailTier.None, Tracks.TierOf(byLoner, A, B));
     }
@@ -358,13 +379,13 @@ public class TracksTests
     public void Trodden_Saturates_TheFirstCrossingsCountMost()
     {
         var w = Ground();
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         double first = Tracks.TroddenAt(w, A, B);
-        Cross(w, A, B, TrackMaker.Human, 18);
+        Cross(w, A, B, Species.Human, 18);
         double before = Tracks.TroddenAt(w, A, B);
-        Tracks.RecordMove(w, A, B, TrackMaker.Human);
+        Tracks.RecordMove(w, A, B, Species.Human);
         Assert.True(Tracks.TroddenAt(w, A, B) - before < first / 2, "the twentieth packs under half what the first did");
-        Cross(w, A, B, TrackMaker.Hoof, 500, 3.0);
+        Cross(w, A, B, Species.Caribou, 500, 3.0);
         Assert.InRange(Tracks.TroddenAt(w, A, B), 0.999, 1.0);
     }
 
@@ -372,7 +393,7 @@ public class TracksTests
     public void Footprints_AgeFasterThanTrails()
     {
         var w = Ground(SteadySnow);
-        Cross(w, A, B, TrackMaker.Human, 20);
+        Cross(w, A, B, Species.Human, 20);
         Assert.Equal(TrailTier.Path, Tracks.TierOf(w, A, B));
         w.Minute = 3 * 1440; // three days of steady snow
         Assert.Empty(Tracks.Read(w, A));
@@ -399,7 +420,7 @@ public class TracksTests
     public void Tiers_ReadAsCrossings(int crossings, TrailTier tier)
     {
         var w = Ground();
-        Cross(w, A, B, TrackMaker.Human, crossings);
+        Cross(w, A, B, Species.Human, crossings);
         Assert.Equal(tier, Tracks.TierOf(w, A, B));
     }
 
@@ -410,8 +431,8 @@ public class TracksTests
         var heavy = Ground();
         for (int i = 0; i < 5; i++)
         {
-            Tracks.RecordMove(light, A, B, TrackMaker.Paw, individualDepth: 0.76); // a wolf
-            Tracks.RecordMove(heavy, A, B, TrackMaker.Hoof, individualDepth: 3.0); // a mammoth
+            Tracks.RecordMove(light, A, B, Species.Wolf, individualDepth: 0.76); // a wolf
+            Tracks.RecordMove(heavy, A, B, Species.Caribou, individualDepth: 3.0); // a mammoth
         }
         Assert.Equal(TrailTier.Path, Tracks.TierOf(heavy, A, B));  // 0.56
         Assert.Equal(TrailTier.None, Tracks.TierOf(light, A, B));  // 0.18
@@ -421,11 +442,11 @@ public class TracksTests
     public void Settling_ReclaimsAbandonedRoutes()
     {
         var w = Ground();
-        Cross(w, A, B, TrackMaker.Human, 14);
+        Cross(w, A, B, Species.Human, 14);
         Assert.Equal(TrailTier.Path, Tracks.TierOf(w, A, B));
         w.Minute = 18 * 1440; // 0.51 settles 0.51 in under 18 days of still cold, walked by nobody
         Assert.Equal(0, Tracks.TroddenAt(w, A, B));
-        Tracks.RecordMove(w, new(50, 50), new(50, 51), TrackMaker.Human);
+        Tracks.RecordMove(w, new(50, 50), new(50, 51), Species.Human);
         Assert.False(w.Trails.ContainsKey(new EdgeId(A, B)), "a reclaimed route is pruned from the save");
     }
 
@@ -434,8 +455,8 @@ public class TracksTests
     {
         var calm = Ground(CalmCold);
         var storm = Ground(Blizzard);
-        Cross(calm, A, B, TrackMaker.Human, 25);
-        Cross(storm, A, B, TrackMaker.Human, 25);
+        Cross(calm, A, B, Species.Human, 25);
+        Cross(storm, A, B, Species.Human, 25);
         calm.Minute = storm.Minute = 5 * 1440;
         Assert.Equal(Tracks.TroddenAt(calm, A, B), Tracks.TroddenAt(storm, A, B));
         Assert.Equal(TrailTier.Path, Tracks.TierOf(storm, A, B));
@@ -445,7 +466,7 @@ public class TracksTests
     public void Trails_OutliveFootprintsByAWideMargin()
     {
         var w = Ground();
-        Cross(w, A, B, TrackMaker.Human, 60);
+        Cross(w, A, B, Species.Human, 60);
         w.Minute = (long)(Tracks.BaseLifespanUnits * 3.0 / 0.5); // outlasts the deepest print the game can leave
         Assert.Empty(Tracks.Read(w, A));
         Assert.NotEqual(TrailTier.None, Tracks.TierOf(w, A, B));
@@ -500,7 +521,7 @@ public class TracksTests
         Assert.Equal("arrived", r.InterruptedReason);
         TileId forest = new(2, 33), rock = new(2, 34);
         var sign = Assert.Single(Tracks.Read(w, rock));
-        Assert.Equal(TrackMaker.Human, sign.Maker);
+        Assert.Equal(Species.Human, sign.Maker);
         Assert.Equal(Direction.South, sign.Heading);
         Assert.Single(Tracks.Read(w, forest));
         Assert.Equal(Tracks.StampPct, Tracks.TroddenAt(w, forest, rock), 12);
@@ -511,16 +532,16 @@ public class TracksTests
     {
         var w = new World { Seed = 17, FixedWeather = CalmCold };
         TileId a = new(4, 4), b = new(5, 4), c = new(10, 10), d = new(11, 10);
-        Tracks.RecordMove(w, a, b, TrackMaker.Human);
+        Tracks.RecordMove(w, a, b, Species.Human);
         Assert.True(w.Tiles.ContainsKey(a));
         w.Minute = 10_000; // calm cold: one person's prints are gone after 5760 minutes
-        Tracks.RecordMove(w, c, d, TrackMaker.Human);
+        Tracks.RecordMove(w, c, d, Species.Human);
         Assert.False(w.Tiles.ContainsKey(a), "a clean tile is generation again: nothing to save");
         Assert.False(w.Tiles.ContainsKey(b));
         // Anything else on it keeps it, prints or not.
         Items.PileAt(w, c);
         w.Minute = 20_000;
-        Tracks.RecordMove(w, a, b, TrackMaker.Human);
+        Tracks.RecordMove(w, a, b, Species.Human);
         Assert.True(w.Tiles.ContainsKey(c));
         Assert.Null(w.Tiles[c].Tracks);
     }
@@ -541,7 +562,7 @@ public class TracksTests
     public void SaveMidRun_RoundTripsTracksAndTrodden_AndSavesNoErosion()
     {
         var w = new World { Seed = 17 };
-        for (int i = 0; i < 30; i++) { w.Minute = i * 97; Tracks.RecordMove(w, A, B, TrackMaker.Human); Cross(w, B, new(4, 4), TrackMaker.Paw, 5, 0.76); }
+        for (int i = 0; i < 30; i++) { w.Minute = i * 97; Tracks.RecordMove(w, A, B, Species.Human); Cross(w, B, new(4, 4), Species.Wolf, 5, 0.76); }
         w.Minute += 500;
         string json = Save.ToJson(w);
         Assert.DoesNotContain("rosion", json);
@@ -583,7 +604,7 @@ public class TracksGoldenTests
     public void OnePersonsPrints_FadeAsOld_OrBuriedBySnow(string sky, int diesAt, double h1, double h6, double d1, double d2)
     {
         var w = Ground(Sky(sky));
-        Tracks.RecordMove(w, new(4, 5), new(4, 4), TrackMaker.Human);
+        Tracks.RecordMove(w, new(4, 5), new(4, 4), Species.Human);
         double At(long m) { w.Minute = m; var s = Tracks.Read(w, new(4, 5)); return s.Count == 0 ? 0 : s[0].FreshnessPct; }
         Assert.Equal(h1, At(60), Digits);
         Assert.Equal(h6, At(360), Digits);
@@ -621,7 +642,7 @@ public class TracksGoldenTests
         foreach (var (minute, dx, dy, count) in moves)
         {
             w.Minute = minute;
-            for (int i = 0; i < count; i++) Tracks.RecordMove(w, at, new(at.X + dx, at.Y + dy), TrackMaker.Human);
+            for (int i = 0; i < count; i++) Tracks.RecordMove(w, at, new(at.X + dx, at.Y + dy), Species.Human);
         }
         w.Minute = readAt;
         var s = Assert.Single(Tracks.Read(w, at));

@@ -206,7 +206,7 @@ public class PoolsTests
         Pools.SetGrazed(w, Camp(w), Resource.Berries, 0.01);
         Pools.SetGrazed(w, Camp(w), Resource.Roots, 0.5);
         var away = new TileId(camp.X + 5, camp.Y);
-        void Sweep() => Tracks.RecordMove(w, away, new TileId(away.X + 1, away.Y), TrackMaker.Hoof);
+        void Sweep() => Tracks.RecordMove(w, away, new TileId(away.X + 1, away.Y), Species.Caribou);
 
         w.Minute += (long)(0.01 * Pools.ForageRespawnHours * 60) + 60;
         Sweep();
@@ -231,7 +231,7 @@ public class PoolsTests
         Pools.SetGrazed(w, Camp(w), Resource.Berries, 0.01);
         Pools.ForageStateFor(w, Camp(w)).HoursForaged = 2;
         w.Minute += (long)(0.01 * Pools.ForageRespawnHours * 60) + 60;
-        Tracks.RecordMove(w, new TileId(camp.X + 5, camp.Y), new TileId(camp.X + 6, camp.Y), TrackMaker.Hoof);
+        Tracks.RecordMove(w, new TileId(camp.X + 5, camp.Y), new TileId(camp.X + 6, camp.Y), Species.Caribou);
         var state = Assert.IsType<ForageState>(Pools.StateOf(w, Camp(w)));
         Assert.Empty(state.Grazed);
         Assert.Equal(2, state.HoursForaged);

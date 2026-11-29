@@ -20,13 +20,13 @@ public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelte
 /// - Fire: the FireId of a pit. Carried torches are not on a tile and are not location features.
 /// - Rack, Cache: its RackId, its CacheId.
 /// - Shelter: ShelterState.Id, never reused; ShelterState.Unplaced for a find shown before it stands.
-/// - Track: (int)TrackMaker for that maker's prints; TrailIndexBase + (int)Direction for the desire
+/// - Track: (int)Species for that species' prints; TrailIndexBase + (int)Direction for the desire
 ///   path along an edge, named from its west or north end (Trail makes the canonical form).
 /// - Trodden: 0, the tile's snow packed by time spent on it (Tracks.TroddenAt), while it reads as trodden ground.
 /// - Sign, Item: reserved. Neither has an id yet, and a list position shifts on removal.
 public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId Tile, int Index) : IComparable<LocationFeature>
 {
-    public const int TrailIndexBase = 16;
+    public const int TrailIndexBase = 64;
     public const int NoId = -1;
 
     public int CompareTo(LocationFeature o) =>
@@ -121,7 +121,7 @@ public static class LocationFeatures
             LocationFeatureKind.Rack => world.Racks.TryGetValue(new RackId(t.Index), out var rack) && rack.Tile == t.Tile,
             LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Tile == t.Tile,
             LocationFeatureKind.Track => t.TrailDirection is Direction dir ? LocationFeature.Trail(t.Tile, dir) == t && TrailTo(world, t.Tile, dir) != TrailTier.None
-                : Enum.IsDefined((TrackMaker)t.Index) && Tracks.Read(world, t.Tile).Any(s => (int)s.Maker == t.Index),
+                : Enum.IsDefined((Species)t.Index) && Tracks.Read(world, t.Tile).Any(s => (int)s.Maker == t.Index),
             LocationFeatureKind.Sign => false,
             LocationFeatureKind.Item => false,
             LocationFeatureKind.Trodden => t.Index == 0 && IsTrodden(world, t.Tile),

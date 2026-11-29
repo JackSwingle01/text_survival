@@ -50,10 +50,10 @@ const out = new Uint8Array(M.W * CELL * M.H * CELL * 4);
 const t0 = performance.now();
 for (let cy = 0; cy < M.H; cy++) for (let cx = 0; cx < M.W; cx++) baker.bakeCell(out, 0, 0, M.W, cx, cy);
 baker.bakeSprites(out, 0, 0, M.W, M.H);
-// tracks: [[x, y, maker, heading, pattern, traffic, ageMinutes, freshness], ...], optional, over everything
+// tracks: [[x, y, print, heading, pattern, traffic, ageMinutes, freshness], ...], optional, over everything
 // that is ground (the page draws them over its baked chunks the same way).
-for (const [x, y, maker, heading, pattern, traffic, , freshness] of M.tracks ?? [])
-  for (const [mx, my, tint, a] of printPixels({ x, y, maker, heading, pattern, traffic, freshness }, baker, snowyCell(stateAt(x, y)))) {
+for (const [x, y, print, heading, pattern, traffic, , freshness] of M.tracks ?? [])
+  for (const [mx, my, tint, a] of printPixels({ x, y, print, heading, pattern, traffic, freshness }, baker, snowyCell(stateAt(x, y)))) {
     const i = ((y * CELL + my) * M.W * CELL + x * CELL + mx) * 4;
     for (let c = 0; c < 3; c++) out[i + c] = Math.round(out[i + c] + (tint[c] - out[i + c]) * a);
   }
