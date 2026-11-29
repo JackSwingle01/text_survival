@@ -2,7 +2,7 @@ using Survival;
 using Xunit.Abstractions;
 
 /// How far grazers go a day (#397): a valley lived GRAZE_MOVES_DAYS (30) days for each seed of GRAZE_MOVES_SEEDS
-/// (17,23,42,123), and for each prey species the median and mean tiles an animal moved in a day, over the days it
+/// (17,23,42,123), and for each species that grazes the median and mean tiles an animal moved in a day, over the days it
 /// lived whole, with the run's time and allocation. It reports and never gates; it runs only with GRAZE_MOVES set:
 /// GRAZE_MOVES=1 dotnet test rebuild/Sim.Tests -c Release --filter GrazeMovesReport --logger "console;verbosity=detailed"
 public class GrazeMovesReport(ITestOutputHelper output)
@@ -21,7 +21,7 @@ public class GrazeMovesReport(ITestOutputHelper output)
             var clock = System.Diagnostics.Stopwatch.StartNew();
             for (int day = 0; day < days; day++)
             {
-                var living = w.Agents.Values.Where(a => a.Mind is HerdMind && Fauna.IsPrey(a.Species) && Sim.IsAlive(a)).ToDictionary(a => a.Id, _ => 0);
+                var living = w.Agents.Values.Where(a => a.Mind is HerdMind && Fauna.Grazes(a.Species).Count > 0 && Sim.IsAlive(a)).ToDictionary(a => a.Id, _ => 0);
                 foreach (var m in Sim.Advance(w, 1440).OfType<Moved>())
                     if (living.ContainsKey(m.Who)) living[m.Who]++;
                 foreach (var (id, moves) in living)

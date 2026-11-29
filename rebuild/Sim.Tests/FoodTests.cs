@@ -95,6 +95,29 @@ public class FoodTests
         Assert.True(herd[0].Tile == herd[1].Tile, $"the herd split: {herd[0].Tile} and {herd[1].Tile}");
     }
 
+    /// An omnivore grazing while food is only a Want weighs its ground as a herbivore does: off berries grazed down, it moves on.
+    [Theory]
+    [InlineData(Species.Bear, 0.9, true)]
+    [InlineData(Species.Fox, 0.9, true)]
+    [InlineData(Species.Raven, 0.9, true)]
+    [InlineData(Species.Fox, 0.0, false)]
+    public void AnOmnivoreGrazing_WhileFoodIsNoNeed_LeavesATile_OnceItIsGrazedDown(Species species, double grazed, bool leaves)
+    {
+        var w = Pasture();
+        Pools.SetGrazed(w, new PoolId(T(20), 0), Resource.Berries, grazed);
+        var animal = PlannerTests.Animal(w, species, T(20));
+        animal.Body.CaloriesKcal = 0.4 * Body.CaloriesCapacityKcal(animal.Body);
+        bool left = false;
+        for (int i = 0; i < 60; i++)
+        {
+            Sim.Advance(w, 1);
+            Assert.True(Priorities.AnimalFoodPriority(animal.Body, species, seeingTo: false) < Priority.Need, "food became a Need");
+            Assert.Null(Fauna.MindOf(animal).Plan);
+            left |= animal.Tile != T(20);
+        }
+        Assert.Equal(leaves, left);
+    }
+
     /// Two caribou beside a lake on bare ground, one leaner: nothing to eat, so both starve from their bodies, the leaner first.
     [Fact]
     public void StarvingAnimals_DieFromTheirBodies_TheLeanestFirst()

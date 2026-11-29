@@ -641,13 +641,14 @@ public static partial class Fauna
         return ActiveNow(world, animal.Species) ? Wait(animal) : Rest(animal);
     }
 
-    /// Prey grazing while food is only a Want weigh their ground on the sensing tick as a food plan does (PlanFor at Want, its stay bias):
-    /// a step where it pays, none kept as a plan. The first of its kin grazing its tile weighs (they decide in id order); the rest follow it (Cohere).
+    /// Herbivores and omnivores grazing while food is only a Want weigh their ground on the sensing tick as a food plan does (PlanFor at
+    /// Want, its stay bias): a step where it pays, none kept as a plan. In a species that keeps together the first of its kin grazing its
+    /// tile weighs (they decide in id order) and the rest follow it (Cohere); one that keeps no company weighs for itself.
     static (Activity, int)? GrazeOn(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
     {
-        if (world.Minute % SenseEveryMinutes != 0 || !IsPrey(animal.Species) || !CanMove(animal)) return null;
+        if (world.Minute % SenseEveryMinutes != 0 || Grazes(animal.Species).Count == 0 || !CanMove(animal)) return null;
         var here = Nearby.At(world, animal.Tile);
-        for (int i = 0; i < here.Count; i++)
+        for (int i = 0; i < here.Count && SpeciesTable.Of(animal.Species).Cohesion > 0; i++)
             if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Grazing) return null;
         var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want, events);
         return plan.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
