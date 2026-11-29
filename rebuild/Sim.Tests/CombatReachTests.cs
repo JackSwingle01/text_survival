@@ -121,8 +121,8 @@ public class CombatReachTests
         Assert.Equal("That is not made to be thrown.", Combat.Refusal(w, e, Me(e), CombatAction.Throw)?.Reason);
         var (w2, knife) = PlayerVs(Species.Bison, 12, "flint_knife");
         Assert.Equal("Beyond weapon range.", Combat.Refusal(w2, knife, Me(knife), CombatAction.Throw)?.Reason);
-        var (w3, stone) = PlayerVs(Species.Bison, 6, "stone");
-        Assert.Equal(0.50 * (1 - 6.0 / 15), Combat.ThrowChance(w3, Me(stone), B(stone), Me(stone).Weapon!), 9);
+        var (w3, stone) = PlayerVs(Species.Wolf, 6, "stone"); // a bison is big enough to be held at 95%
+        Assert.Equal(0.50 * (1 - 6.0 / 15) * Combat.TargetSizeFactor(45), Combat.ThrowChance(w3, Me(stone), B(stone), Me(stone).Weapon!), 9);
         Assert.Equal(Combat.ThrowChance(w3, Me(stone), B(stone), Me(stone).Weapon!), Combat.StoneChance(w3, Me(stone), B(stone)), 9);
     }
 
