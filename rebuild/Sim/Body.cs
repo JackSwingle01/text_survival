@@ -85,7 +85,8 @@ public sealed class Region : IJsonOnDeserialized
         Recount(tissue);
     }
 
-    [JsonIgnore] internal Injury? InternalInjury
+    [JsonIgnore]
+    internal Injury? InternalInjury
     {
         get
         {

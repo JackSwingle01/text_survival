@@ -20,7 +20,8 @@ public sealed class Injury
     public IReadOnlyDictionary<string, double> Damage { get => damage; init => damage = new(value); }
 
     /// Skin broken by a cut, a puncture or a burn, until its skin damage falls to OpenSkinLevel.
-    [JsonIgnore] public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn
+    [JsonIgnore]
+    public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn
         && damage.TryGetValue("Skin", out double skin) && skin > OpenSkinLevel;
     [JsonIgnore] public bool IsHealed => damage.Count == 0;
 
