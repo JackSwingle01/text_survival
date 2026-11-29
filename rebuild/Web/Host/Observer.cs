@@ -119,7 +119,7 @@ public sealed class Observer
         lines.Add($"Rest: {Words.Of(priorities.Rest)} · {ViewBuilder.Rested(b):P0}");
         foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {severity:P0}");
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {e.Severity:P0}");
-        if (Bleeding.Level(b) > 0.01) lines.Add($"Bleeding {Bleeding.Level(b):P0}");
+        if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {bleeding:P0}");
         lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg");
         if (a.Mind is NpcMind n) lines.Add($"Camp: {n.Camp.X},{n.Camp.Y}");
         return lines;
