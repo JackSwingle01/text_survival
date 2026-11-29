@@ -119,17 +119,18 @@ public class OddsTests
     }
 
     [Fact]
-    public void ThrowOdds_AreTheOldNumbers_AndAddUp()
+    public void ThrowOdds_AreTheOldNumbers_AtAPersonsMass_AndAddUp()
     {
+        const double Person = Body.BaselineWeightKg;
         foreach (double range in new[] { 15.0, 20, 25 })
             foreach (double acc in new[] { 0.7, 0.75, 0.9 })
-                foreach (bool small in new[] { false, true })
+                foreach (double kg in new[] { 3.0, 45, Person, 5000 })
                     foreach (double penalty in new[] { 0, 0.1, 0.33 })
                         for (double d = 0; d <= 27; d += 1.7)
                         {
-                            var odds = Combat.ThrownOdds(d, range, acc, small, penalty);
-                            Assert.Equal(OldThrown(d, range, acc, small, penalty), odds.TotalPct);
-                            Assert.Equal(odds.TotalPct, Combat.ThrownAccuracy(d, range, acc, small, penalty));
+                            var odds = Combat.ThrownOdds(d, range, acc, kg, penalty);
+                            if (kg == Person) Assert.Equal(OldThrown(d, range, acc, small: false, penalty), odds.TotalPct);
+                            Assert.Equal(odds.TotalPct, Combat.ThrownAccuracy(d, range, acc, kg, penalty));
                             AssertAddsUp(odds);
                         }
     }

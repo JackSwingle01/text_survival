@@ -721,7 +721,7 @@ public static partial class Combat
     public static double StoneChance(World world, CombatUnit attacker, CombatUnit target) => ThrownChance(world, attacker, target, Stone.Thrown!);
 
     static double ThrownChance(World world, CombatUnit attacker, CombatUnit target, ThrownWeapon t) =>
-        ThrownAccuracy(attacker.Position.DistanceTo(target.Position), t.RangeM, t.Accuracy, StatsOf(world, target).IsSmall);
+        ThrownAccuracy(attacker.Position.DistanceTo(target.Position), t.RangeM, t.Accuracy, BodyOf(world, target).WeightKg);
 
     static Weapon Stone => Items.GearKinds[StoneKind].Weapon!;
 
@@ -920,17 +920,21 @@ public static partial class Combat
     public static double StepDetectionChance(double detectionChance, double metres) =>
         metres <= 0 ? 0 : 1 - Math.Pow(1 - Math.Clamp(detectionChance, 0, 0.99), metres / DetectionReferenceMeters);
 
-    public static double ThrownAccuracy(double distanceM, double maxRangeM, double baseAccuracy, bool targetIsSmall, double manipulationPenalty = 0) =>
-        ThrownOdds(distanceM, maxRangeM, baseAccuracy, targetIsSmall, manipulationPenalty).TotalPct;
+    public static double ThrownAccuracy(double distanceM, double maxRangeM, double baseAccuracy, double targetKg, double manipulationPenalty = 0) =>
+        ThrownOdds(distanceM, maxRangeM, baseAccuracy, targetKg, manipulationPenalty).TotalPct;
 
-    public static Odds ThrownOdds(double distanceM, double maxRangeM, double baseAccuracy, bool targetIsSmall, double manipulationPenalty = 0)
+    public static Odds ThrownOdds(double distanceM, double maxRangeM, double baseAccuracy, double targetKg, double manipulationPenalty = 0)
     {
         if (distanceM > maxRangeM) return new Odds("Out of range", 0, [], MinPct: 0, MaxPct: 0);
         return new Odds("Weapon", baseAccuracy, Odds.Moving(
             OddsTerm.Scale("Distance", 1.0 - distanceM / maxRangeM),
-            OddsTerm.Scale("Small target", targetIsSmall ? 0.66 : 1.0),
+            OddsTerm.Scale("Target size", TargetSizeFactor(targetKg)),
             OddsTerm.Add("Hands", -manipulationPenalty)), MinPct: 0.05, MaxPct: 0.95);
     }
+
+    /// The target's cross-section against a person's: mass to the power two-thirds (Body.SizeFactor is its length,
+    /// the cube root). 1 at a person's mass; a hare's about 0.13, a mammoth's about 17 (the throw's 95% holds it there).
+    public static double TargetSizeFactor(double targetKg) => Math.Pow(targetKg / Body.BaselineWeightKg, 2.0 / 3);
 
     public static double DetectionRisk(World world, Encounter enc, CombatUnit mover, CombatUnit detector, int huntingSkill = 0) =>
         ExposedDetectionChance(world, enc, mover, detector, huntingSkill, StalkStepMeters);

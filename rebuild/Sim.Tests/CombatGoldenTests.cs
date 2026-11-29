@@ -10,6 +10,7 @@ namespace Survival.Tests;
 public class CombatGoldenTests
 {
     const int Digits = 9;
+    const double PersonKg = Body.BaselineWeightKg;
 
     // ---- formulas (old CombatFormulas, exact) ----
 
@@ -31,13 +32,12 @@ public class CombatGoldenTests
         Assert.Equal(0.0987495373891698, Combat.StepDetectionChance(0.5, 3), Digits);
         Assert.Equal(0.5783034965714178, Combat.StepDetectionChance(0.9, 7.5), Digits);
         Assert.Equal(0, Combat.StepDetectionChance(0.9, 0));
-        Assert.Equal(0.595, Combat.ThrownAccuracy(3, 20, 0.70, false), Digits);
-        Assert.Equal(0.3927, Combat.ThrownAccuracy(3, 20, 0.70, true), Digits);
-        Assert.Equal(0.72, Combat.ThrownAccuracy(3, 15, 0.90, false), Digits);
-        Assert.Equal(0.35, Combat.ThrownAccuracy(10, 20, 0.70, false), Digits);
-        Assert.Equal(0.07, Combat.ThrownAccuracy(18, 20, 0.70, false), Digits);
-        Assert.Equal(0.05, Combat.ThrownAccuracy(18, 20, 0.70, true), Digits);
-        Assert.Equal(0, Combat.ThrownAccuracy(22, 20, 0.70, false));
+        Assert.Equal(0.595, Combat.ThrownAccuracy(3, 20, 0.70, PersonKg), Digits);
+        Assert.Equal(0.72, Combat.ThrownAccuracy(3, 15, 0.90, PersonKg), Digits);
+        Assert.Equal(0.35, Combat.ThrownAccuracy(10, 20, 0.70, PersonKg), Digits);
+        Assert.Equal(0.07, Combat.ThrownAccuracy(18, 20, 0.70, PersonKg), Digits);
+        Assert.Equal(0.05, Combat.ThrownAccuracy(18, 20, 0.70, 3), Digits); // a hare: held at the floor
+        Assert.Equal(0, Combat.ThrownAccuracy(22, 20, 0.70, PersonKg));
         Assert.Equal(Zone.Close, Combat.ZoneOf(1));
         Assert.Equal(Zone.Near, Combat.ZoneOf(3));
         Assert.Equal(Zone.Mid, Combat.ZoneOf(15));
