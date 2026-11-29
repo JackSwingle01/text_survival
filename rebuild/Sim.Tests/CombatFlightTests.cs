@@ -195,7 +195,7 @@ public class CombatFlightTests
         Me(e).State = FighterState.Pressing;
         Combat.BodyOf(w, wolf).SprintSpentLevel = 1;
         var leg = Combat.BodyOf(w, wolf).Regions.First(r => r.Name.Contains("Leg"));
-        leg.Muscle.Condition = 0.1; leg.Bone.Condition = 0.3; // a lamed, blown wolf: a person might run it down
+        Body.SetCondition(Combat.BodyOf(w, wolf), leg.Muscle, 0.1); Body.SetCondition(Combat.BodyOf(w, wolf), leg.Bone, 0.3); // a lamed, blown wolf: a person might run it down
         Combat.Apply(w, e, wolf, CombatAction.Flee, []);
         var offer = Combat.ChaseOffer(w, e, Me(e));
         Assert.NotNull(offer);
@@ -227,7 +227,7 @@ public class CombatFlightTests
             Me(e).State = FighterState.Pressing;
             var body = Combat.BodyOf(w, wolf);
             body.SprintSpentLevel = 1;
-            foreach (var leg in body.Regions.Where(r => r.Name.Contains("Leg"))) { leg.Muscle.Condition = legs; leg.Bone.Condition = Math.Min(1, legs + 0.2); }
+            foreach (var leg in body.Regions.Where(r => r.Name.Contains("Leg"))) { Body.SetCondition(body, leg.Muscle, legs); Body.SetCondition(body, leg.Bone, Math.Min(1, legs + 0.2)); }
             Combat.Apply(w, e, wolf, CombatAction.Flee, []);
             return (w, e, wolf);
         }
@@ -257,7 +257,7 @@ public class CombatFlightTests
         var (w, e) = PlayerVs(Species.Wolf, 2);
         Me(e).State = FighterState.Pressing;
         Combat.BodyOf(w, B(e)).SprintSpentLevel = 1;
-        foreach (var leg in Combat.BodyOf(w, B(e)).Regions.Where(r => r.Name.Contains("Leg"))) { leg.Muscle.Condition = 0.1; leg.Bone.Condition = 0.3; }
+        foreach (var leg in Combat.BodyOf(w, B(e)).Regions.Where(r => r.Name.Contains("Leg"))) { Body.SetCondition(Combat.BodyOf(w, B(e)), leg.Muscle, 0.1); Body.SetCondition(Combat.BodyOf(w, B(e)), leg.Bone, 0.3); }
         Combat.Apply(w, e, B(e), CombatAction.Flee, []);
         Assert.NotNull(e.PendingFlight);
         var loaded = TestWorlds.Load(Save.ToJson(w));

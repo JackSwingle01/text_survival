@@ -200,7 +200,7 @@ public class CombatStateTests
     {
         var (w, e) = PlayerVs(Species.Wolf, 5);
         foreach (var leg in Combat.BodyOf(w, B(e)).Regions.Where(r => r.Name.Contains("Leg")))
-            foreach (var layer in leg.Layers) layer.Condition = 0;
+            foreach (var layer in leg.Layers) Body.SetCondition(Combat.BodyOf(w, B(e)), layer, 0);
         Assert.Equal(FighterState.Down, Combat.StateOf(w, B(e)));
     }
 

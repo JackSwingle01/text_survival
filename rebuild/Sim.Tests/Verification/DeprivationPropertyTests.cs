@@ -46,8 +46,8 @@ public class DeprivationPropertyTests
         int i = 0;
         foreach (var r in b.Regions)
         {
-            foreach (var layer in r.Layers) layer.Condition = c.Conditions[i++];
-            foreach (var organ in r.Organs) organ.Condition = c.Conditions[i++];
+            foreach (var layer in r.Layers) Body.SetCondition(b, layer, c.Conditions[i++]);
+            foreach (var organ in r.Organs) Body.SetCondition(b, organ, c.Conditions[i++]);
         }
         b.BloodPct = c.BloodPct;
         (b.HydrationMl, b.CaloriesKcal, b.SleepDebtMinutes) = deprived

@@ -13,13 +13,13 @@ public class FacultiesTests
     static BodyState BlowToTheHead(double brain = 0.5)
     {
         var b = Whole();
-        b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain").Condition = brain;
+        Body.SetCondition(b, b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain"), brain);
         return b;
     }
 
     static void Destroy(BodyState b, string region)
     {
-        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) layer.Condition = 0;
+        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(b, layer, 0);
     }
 
     [Fact]
@@ -89,9 +89,9 @@ public class FacultiesTests
             var (layers, organs, blood) = t;
             var wolf = SpeciesTable.Average(Species.Wolf);
             int i = 0;
-            foreach (var layer in wolf.Regions.SelectMany(r => r.Layers)) layer.Condition = layers[i++];
+            foreach (var layer in wolf.Regions.SelectMany(r => r.Layers)) Body.SetCondition(wolf, layer, layers[i++]);
             var head = wolf.Regions.Single(r => r.Name == "Head").Organs;
-            for (int o = 0; o < head.Count; o++) head[o].Condition = organs[o];
+            for (int o = 0; o < head.Count; o++) Body.SetCondition(wolf, head[o], organs[o]);
             wolf.BloodPct = blood;
             Assert.InRange(Body.Vitality(wolf, Species.Wolf), 0, 1);
         }, iter: 300);
@@ -103,7 +103,7 @@ public class FacultiesTests
     {
         var b = Whole();
         foreach (var limb in new[] { "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) Destroy(b, limb);
-        foreach (var organ in b.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains("Eye") || o.Name.Contains("Ear"))) organ.Condition = 0;
+        foreach (var organ in b.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains("Eye") || o.Name.Contains("Ear"))) Body.SetCondition(b, organ, 0);
         Deprive.Wholly(b);
         Effects.Add(b, EffectKind.Hypothermia, 1.0);
         foreach (var kind in new[] { EffectKind.Shock, EffectKind.Pain, EffectKind.Dazed }) Effects.Add(b, kind, 0.8);
@@ -119,7 +119,7 @@ public class FacultiesTests
 
     static void SetLayers(BodyState b, string region, double condition)
     {
-        foreach (var layer in RegionOf(b, region).Layers) layer.Condition = condition;
+        foreach (var layer in RegionOf(b, region).Layers) Body.SetCondition(b, layer, condition);
     }
 
     [Fact]
@@ -213,13 +213,13 @@ public class FacultiesTests
     public void ADestroyedLung_FogsTheHead_OnceBreathIsBelowThreeTenths()
     {
         var oneLung = Whole();
-        OrganOf(oneLung, "Left Lung").Condition = 0;
+        Body.SetCondition(oneLung, OrganOf(oneLung, "Left Lung"), 0);
         Assert.Equal(Body.Perception(Whole()), Body.Perception(oneLung), 12);
         Assert.Equal(Body.Dexterity(Whole()), Body.Dexterity(oneLung), 12);
 
         var breathless = Whole();
-        OrganOf(breathless, "Left Lung").Condition = 0;
-        OrganOf(breathless, "Right Lung").Condition = 0.4; // breath 0.2
+        Body.SetCondition(breathless, OrganOf(breathless, "Left Lung"), 0);
+        Body.SetCondition(breathless, OrganOf(breathless, "Right Lung"), 0.4); // breath 0.2
         Assert.Equal(Body.Perception(Whole()) * 2 / 3, Body.Perception(breathless), 12);
         Assert.True(Body.Dexterity(breathless) < Body.Dexterity(Whole()));
         Assert.Equal(Body.Speed(Whole()), Body.Speed(breathless), 12);
@@ -272,7 +272,7 @@ public class FacultiesTests
 
     static BodyState WithOrgans(BodyState b, string nameContains, double condition)
     {
-        foreach (var organ in b.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains(nameContains))) organ.Condition = condition;
+        foreach (var organ in b.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains(nameContains))) Body.SetCondition(b, organ, condition);
         return b;
     }
 
@@ -324,7 +324,7 @@ public class FacultiesTests
             var (species, sex, conditions, blood) = who;
             var b = SpeciesTable.Average(species, sex);
             int i = 0;
-            foreach (var t in b.Regions.SelectMany(r => r.Layers.Concat(r.Organs))) t.Condition = conditions[i++ % conditions.Length];
+            foreach (var t in b.Regions.SelectMany(r => r.Layers.Concat(r.Organs))) Body.SetCondition(b, t, conditions[i++ % conditions.Length]);
             b.BloodPct = blood;
             foreach (var (kind, severity) in effects) Effects.Set(b, kind, severity);
             b.FatKg *= build.Item1;
@@ -450,7 +450,7 @@ public class FacultiesTests
         var herd = CombatTests.Herd(w, Species.Caribou, 3, t);
         CombatTests.Normalize(w, herd);
         var blinded = w.Agent(herd.Ids[1]);
-        foreach (var eye in blinded.Body.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains("Eye"))) eye.Condition = 0;
+        foreach (var eye in blinded.Body.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains("Eye"))) Body.SetCondition(blinded.Body, eye, 0);
         Assert.Equal(Body.Speed(w.Agent(herd.Ids[0]).Body), Body.Speed(blinded.Body), 12);
         Assert.Equal(herd.Ids[1], Fauna.Weakest(w, w.Agent(herd.Ids[0])).Id);
     }

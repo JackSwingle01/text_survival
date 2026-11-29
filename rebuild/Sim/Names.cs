@@ -70,7 +70,7 @@ public static class Names
             WasteMaterial w => InputIs(w.Input, w.Amount, "wasted"),
             SaveMaterial s => InputIs(s.Input, s.Amount, "left over"),
             ExtraProduct x => Items.GearKinds.TryGetValue(x.What, out var g) ? $"an extra {Lower(g.Name)}" : Extra(Enum.Parse<Resource>(x.What), x.Amount),
-            Injury j => $"you cut your {Of(j.Target)}",
+            SelfInjury j => $"you cut your {Of(j.Target)}",
             BreakTool b => b.Uses is int n ? $"the {Of(b.Capability)} tool loses {n} {(n == 1 ? "use" : "uses")}" : $"the {Of(b.Capability)} tool breaks",
             _ => throw new NotSupportedException(e.GetType().Name),
         }).ToList();

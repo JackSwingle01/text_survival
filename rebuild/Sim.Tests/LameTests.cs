@@ -12,7 +12,7 @@ public class LameTests
 
     static void SetLayers(BodyState b, string region, double condition)
     {
-        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) layer.Condition = condition;
+        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(b, layer, condition);
     }
 
     static BodyState Legless()

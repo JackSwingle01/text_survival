@@ -213,7 +213,7 @@ public class WorkTests
         var lame = WithPools(Forage, Trees);
         Axe(healthy); Axe(lame);
         RoomForATree(healthy); RoomForATree(lame);
-        foreach (var leg in lame.Agent(P).Body.Regions.Where(r => r.Name.Contains("Leg"))) foreach (var t in leg.Layers) t.Condition = 0.3;
+        foreach (var leg in lame.Agent(P).Body.Regions.Where(r => r.Name.Contains("Leg"))) foreach (var t in leg.Layers) Body.SetCondition(lame.Agent(P).Body, t, 0.3);
         double speed = Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Speed);
         Assert.True(speed < Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Dexterity)); // the legs set the time
         Assert.Equal("tree cut up", Sim.Step(healthy, new Gather(P, 1), 100).InterruptedReason);

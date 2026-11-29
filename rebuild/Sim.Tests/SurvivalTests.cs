@@ -182,7 +182,7 @@ public class SurvivalTests
     {
         var b = Baseline();
         LiveAtMaintenance(b, 1439);
-        b.Regions.Single(r => r.Name == "Left Arm").Muscle.Condition = 0.5;
+        Body.SetCondition(b, b.Regions.Single(r => r.Name == "Left Arm").Muscle, 0.5);
         b.SleepDebtMinutes = 0; // a day awake: rested again, or nothing heals
         Assert.False(Effects.Has(b, EffectKind.WellFed));
         Assert.Equal((1.0, 1.0), (Effects.MetabolicHeatFactor(b), Effects.HealingFactor(b)));
@@ -444,7 +444,7 @@ public class SurvivalTests
     {
         var b = Baseline();
         b.CaloriesKcal = 2000;
-        b.Regions.Single(r => r.Name == "Left Arm").Muscle.Condition = 0.5;
+        Body.SetCondition(b, b.Regions.Single(r => r.Name == "Left Arm").Muscle, 0.5);
         b.BloodPct = 0.9;
         var d = Body.Process(b, Room(), 60, TestRng());
         Assert.True(d.HealAmount > 0);
@@ -455,7 +455,7 @@ public class SurvivalTests
     static SurvivalDelta HealingWith(Action<BodyState> set, SurvivalContext? ctx = null)
     {
         var b = Baseline();
-        b.Regions[3].Skin.Condition = 0.5;
+        Body.SetCondition(b, b.Regions[3].Skin, 0.5);
         b.BloodPct = 0.9;
         set(b);
         return Body.Process(b, ctx ?? Room(), 1, TestRng());
@@ -562,7 +562,7 @@ public class SurvivalTests
         })
         {
             var b = Baseline();
-            b.Regions[3].Skin.Condition = 0.5;
+            Body.SetCondition(b, b.Regions[3].Skin, 0.5);
             var rng = TestRng();
             double vital() => b.Regions.SelectMany(r => r.Organs).Where(o => o.Name is "Heart" or "Brain").Sum(o => o.Condition);
             double previous = vital();
@@ -586,14 +586,14 @@ public class SurvivalTests
         var wolf = new Cause(new AgentId(999), "a wolf pack");
         var mended = Baseline();
         mended.WoundedBy = wolf;
-        mended.Regions[3].Skin.Condition = 0.99;
+        Body.SetCondition(mended, mended.Regions[3].Skin, 0.99);
         Live(mended, Asleep(), 60);
         Assert.Null(mended.WoundedBy);
 
         var bitten = Baseline();
         bitten.WoundedBy = wolf;
         var leg = bitten.Regions.Single(r => r.Name == "Left Leg");
-        leg.Skin.Condition = leg.Muscle.Condition = leg.Bone.Condition = 0; // a lost leg, not bleeding
+        Body.SetCondition(bitten, leg.Skin, 0); Body.SetCondition(bitten, leg.Muscle, 0); Body.SetCondition(bitten, leg.Bone, 0); // a lost leg, not bleeding
         Assert.True(MinutesToDeath(bitten, Room() with { AirTempF = -40, WindLevel = 2.5 }, 24 * 60) > 0);
         Assert.Equal(wolf, bitten.WoundedBy);
         Assert.Equal("the cold", Body.CauseOfDeath(bitten).What);

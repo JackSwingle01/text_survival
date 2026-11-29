@@ -45,7 +45,7 @@ public class SightTests
         var wolves = CombatTests.Herd(w, Species.Wolf, 1, tile);
         CombatTests.Normalize(w, wolves);
         foreach (var id in new[] { AgentId.Player, wolves.Ids[0] })
-            w.Agent(id).Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain").Condition = 0;
+            Body.SetCondition(w.Agent(id).Body, w.Agent(id).Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain"), 0);
         Assert.Empty(Sight.InView(w, w.Agent(AgentId.Player)));
         Assert.Equal(0, Senses.Now(w, w.Agent(wolves.Ids[0])).SightBudgetTiles);
     }
@@ -59,12 +59,12 @@ public class SightTests
         w.FixedWeather = Clear;
         var me = w.Agent(AgentId.Player);
         var brain = me.Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain");
-        brain.Condition = 0.03;
+        Body.SetCondition(me.Body, brain, 0.03);
         Assert.Equal([me.Tile], Sight.InView(w, me));
-        brain.Condition = 0;
+        Body.SetCondition(me.Body, brain, 0);
         Assert.Empty(Sight.InView(w, me));
         Assert.False(Sight.InSight(w, me, me.Tile));
-        brain.Condition = 0.03;
+        Body.SetCondition(me.Body, brain, 0.03);
         Assert.Equal([me.Tile], Sight.InView(w, me));
     }
 
@@ -75,7 +75,7 @@ public class SightTests
         var (w, _) = CombatTests.Field(17);
         w.FixedWeather = Clear;
         var me = w.Agent(AgentId.Player);
-        me.Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain").Condition = 0.5;
+        Body.SetCondition(me.Body, me.Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain"), 0.5);
         Assert.Equal(Sight.Visible(w, me.Tile, 0.5), Sight.InView(w, me));
         Assert.True(Sight.InView(w, me).Count < Sight.Visible(w, me.Tile, 1).Count);
     }

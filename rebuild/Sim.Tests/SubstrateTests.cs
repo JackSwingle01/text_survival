@@ -296,7 +296,7 @@ public class SubstrateTests
         var t = LocationFeatures.OfAgent(w, caribou);
         Assert.True(Tags.Of(w, t).HasFlag(Tag.Unaware));
         Assert.False(Tags.Of(w, t).HasFlag(Tag.Wounded));
-        w.Agent(caribou).Members[0].Regions[0].Muscle.Condition = 0.5;
+        Body.SetCondition(w.Agent(caribou).Members[0], w.Agent(caribou).Members[0].Regions[0].Muscle, 0.5);
         Assert.True(Tags.Of(w, t).HasFlag(Tag.Wounded));
         Fauna.MindOf(w.Agent(caribou)).FleeFrom = camp;
         Assert.False(Tags.Of(w, t).HasFlag(Tag.Unaware));

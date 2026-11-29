@@ -9,7 +9,7 @@ public class CrippledVerbsTests
 
     internal static void SetLayers(BodyState b, string region, double condition)
     {
-        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) layer.Condition = condition;
+        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(b, layer, condition);
     }
 
     internal static void Armless(BodyState b)
@@ -34,7 +34,7 @@ public class CrippledVerbsTests
     internal static void BlindAndDeaf(BodyState b)
     {
         foreach (var organ in b.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains("Eye") || o.Name.Contains("Ear")))
-            organ.Condition = 0;
+            Body.SetCondition(b, organ, 0);
     }
 
     /// Camp, carrying a striker, tinder, sticks, a knife, an axe, meat and water (light enough for an armless body

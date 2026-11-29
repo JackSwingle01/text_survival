@@ -29,21 +29,26 @@ public enum BodyTarget
     Heart, Brain, Lungs, Liver, Stomach, LeftKidney, RightKidney, LeftEye, RightEye, LeftEar, RightEar,
 }
 
-/// One layer or organ. Condition 0-1; Toughness is how many units of damage destroy it whole in a
-/// body of the reference weight (Body.EffectiveToughness).
+/// One layer or organ. Toughness: units of damage that destroy it whole at the reference weight (Body.EffectiveToughness).
 public sealed class Tissue
 {
     public required string Name { get; init; }
     public required TissueKind Kind { get; init; }
-    public double Condition { get; set; } = 1.0;
+    /// One minus its injuries' damage (Region.Injuries), never stored; a residue under DestroyedResidueLevel reads 0.
+    [JsonIgnore] public double Condition => DamageLevel >= 1 - DestroyedResidueLevel ? 0 : 1 - DamageLevel;
     public double Toughness { get; set; } = 1.0;
     public Capacity? Provides { get; init; }
     public double ProvidesAmount { get; init; }
     /// Eyes and ears: hit by anything that reaches the region at all.
     public bool IsExternal { get; init; }
+
+    /// Kept by its region as each injury changes (Region.Recount).
+    internal double DamageLevel;
+
+    internal const double DestroyedResidueLevel = 1e-12;
 }
 
-public sealed class Region
+public sealed class Region : IJsonOnDeserialized
 {
     public required string Name { get; init; }
     /// Relative chance of being hit; regions sum to roughly 100.
@@ -52,11 +57,54 @@ public sealed class Region
     public required Tissue Muscle { get; init; }
     public required Tissue Bone { get; init; }
     public List<Tissue> Organs { get; init; } = [];
+    readonly List<Injury> injuries = [];
+    public IReadOnlyList<Injury> Injuries { get => injuries; init => injuries = [.. value]; }
 
     /// Weakest layer; organs are excluded: they show up as vitality, not wounds.
     [JsonIgnore] public double Condition => Math.Min(Skin.Condition, Math.Min(Muscle.Condition, Bone.Condition));
     [JsonIgnore] public bool IsDestroyed => Condition <= 0;
     [JsonIgnore] public IEnumerable<Tissue> Layers => [Skin, Muscle, Bone];
+
+    internal void Record(Injury injury, Tissue tissue, double lost)
+    {
+        if (!injuries.Contains(injury)) injuries.Add(injury);
+        injury.Add(tissue.Name, lost);
+        Recount(tissue);
+    }
+
+    /// Gives back pct of the tissue's condition, oldest injury first; a healed injury is removed.
+    internal void Mend(Tissue tissue, double pct)
+    {
+        bool whole = pct >= tissue.DamageLevel - Tissue.DestroyedResidueLevel;
+        for (int i = 0; i < injuries.Count && (whole || pct > 0); i++)
+            pct -= injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : pct);
+        injuries.RemoveAll(i => i.IsHealed);
+        Recount(tissue);
+    }
+
+    [JsonIgnore] internal Injury? InternalInjury
+    {
+        get
+        {
+            foreach (var i in injuries) if (i.Kind == InjuryKind.Internal) return i;
+            return null;
+        }
+    }
+
+    void Recount(Tissue tissue)
+    {
+        double sum = 0;
+        foreach (var i in injuries) if (i.Damage.TryGetValue(tissue.Name, out double d)) sum += d;
+        tissue.DamageLevel = sum;
+    }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        Recount(Skin);
+        Recount(Muscle);
+        Recount(Bone);
+        foreach (var o in Organs) Recount(o);
+    }
 }
 
 /// Capacities and abilities are derived from this, never stored.
@@ -305,6 +353,8 @@ public static partial class Body
             return result;
         }
 
+        if (hit.Type == DamageType.Bleed) throw new ArgumentException("Blood loss is taken from the blood, not a region", nameof(hit));
+
         // Organs can only be aimed at by internal damage, or clothing could be bypassed by naming one.
         Tissue? organ = hit.Type == DamageType.Internal ? TargetOrgan(body, hit.Target, rng) : null;
         Region region = organ != null
@@ -315,15 +365,16 @@ public static partial class Body
         result.HitRegion = region.Name;
         result.RegionConditionBefore = region.Condition;
         bool wasDestroyed = region.IsDestroyed;
+        var wound = new Wounding(region, InjuryFor(body, region, hit.Type, rng));
 
         if (organ != null)
         {
             result.OrganHit = organ.Name;
-            result.TissuesDamaged.Add((organ.Name, DamageTissue(organ, amount, hit.Type)));
+            result.TissuesDamaged.Add((organ.Name, DamageTissue(wound, organ, amount, hit.Type)));
         }
         else
         {
-            DamageRegion(region, amount, hit.Type, SizeFactor(body), result, rng);
+            DamageRegion(wound, amount, hit.Type, SizeFactor(body), result, rng);
         }
         result.RegionConditionAfter = region.Condition;
 
@@ -408,14 +459,15 @@ public static partial class Body
     };
 
     /// What passes all three layers reaches an organ, if the region has one, or goes out the far side.
-    static void DamageRegion(Region region, double amount, DamageType type, double size, DamageResult result, Rng rng)
+    static void DamageRegion(Wounding wound, double amount, DamageType type, double size, DamageResult result, Rng rng)
     {
+        var region = wound.Region;
         double remaining = amount;
         if (type != DamageType.Internal)
             foreach (var layer in region.Layers)
             {
                 if (remaining <= 0) return;
-                remaining = Take(layer, remaining, type, size, result);
+                remaining = Take(wound, layer, remaining, type, size, result);
             }
         if (remaining <= 0) return;
 
@@ -426,12 +478,12 @@ public static partial class Body
             return;
         }
         result.OrganHit = organ.Name;
-        if (type == DamageType.Internal) result.TissuesDamaged.Add((organ.Name, DamageTissue(organ, remaining, type)));
-        else Take(organ, remaining, type, size, result);
+        if (type == DamageType.Internal) result.TissuesDamaged.Add((organ.Name, DamageTissue(wound, organ, remaining, type)));
+        else Take(wound, organ, remaining, type, size, result);
     }
 
     /// Passes on what its EffectiveToughness cannot stop, so a narrow blow destroys a layer only over several.
-    static double Take(Tissue tissue, double amount, DamageType type, double size, DamageResult result)
+    static double Take(Wounding wound, Tissue tissue, double amount, DamageType type, double size, DamageResult result)
     {
         double shrugged = tissue.Condition > 0 ? Math.Min(amount, NaturalAbsorption(tissue, type)) : 0;
         double taken = Math.Min(amount - shrugged, Math.Min(EffectiveToughness(tissue, type, size), tissue.Toughness * size * tissue.Condition));
@@ -439,7 +491,7 @@ public static partial class Body
         if (taken > 0)
         {
             double before = tissue.Condition;
-            tissue.Condition = Math.Max(0, before - taken / (tissue.Toughness * size));
+            wound.Lose(tissue, before - Math.Max(0, before - taken / (tissue.Toughness * size)));
             result.TissuesDamaged.Add((tissue.Name, before - tissue.Condition));
         }
         return amount - shrugged - taken;
@@ -457,11 +509,11 @@ public static partial class Body
     const double ExternalOrganPct = 0.3;
 
     /// Internal harm (hunger, thirst, cold) takes condition directly, so its rates are what they say.
-    static double DamageTissue(Tissue tissue, double amount, DamageType type)
+    static double DamageTissue(Wounding wound, Tissue tissue, double amount, DamageType type)
     {
         if (type != DamageType.Internal) throw new ArgumentException("Only internal harm reaches a tissue directly", nameof(type));
         double before = tissue.Condition;
-        tissue.Condition = Math.Max(0, before - amount);
+        wound.Lose(tissue, before - Math.Max(0, before - amount));
         return before - tissue.Condition;
     }
 
@@ -562,7 +614,7 @@ public static partial class Body
         return alive[^1];
     }
 
-    /// Worst-hurt region first. A destroyed organ (condition 0) is gone for good: neither mended nor counted as hurt.
+    /// Worst-hurt region first, laid onto its injuries oldest first (Region.Mend). A destroyed organ (condition 0) is gone for good: neither mended nor counted as hurt.
     public static void Heal(BodyState body, double amount)
     {
         var worst = body.Regions
@@ -579,7 +631,7 @@ public static partial class Body
             if (amount <= 0) return;
             if (tissue.Condition >= 1.0) continue;
             double heal = Math.Min(amount, (1.0 - tissue.Condition) * tissue.Toughness * size);
-            tissue.Condition = Math.Min(1.0, tissue.Condition + heal / (tissue.Toughness * size));
+            worst.Mend(tissue, heal / (tissue.Toughness * size));
             amount -= heal;
         }
     }

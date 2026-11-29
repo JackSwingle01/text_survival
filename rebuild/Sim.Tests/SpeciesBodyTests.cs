@@ -185,8 +185,8 @@ public class SpeciesBodyTests
         var wolf = Fresh(Species.Wolf);
         double before = Body.TopSpeedMps(wolf, SpeciesTable.Running(Species.Wolf, wolf));
         var leg = wolf.Regions.First(r => r.Name.Contains("Leg"));
-        leg.Muscle.Condition = 0.2;
-        leg.Bone.Condition = 0.4;
+        Body.SetCondition(wolf, leg.Muscle, 0.2);
+        Body.SetCondition(wolf, leg.Bone, 0.4);
         Assert.True(Body.TopSpeedMps(wolf, SpeciesTable.Running(Species.Wolf, wolf)) < before * 0.95);
     }
 
@@ -245,7 +245,7 @@ public class SpeciesBodyTests
         for (int i = 0; i < 40 && dodged == 0; i++)
         {
             if (Combat.Apply(w, e, e.Units[1], CombatAction.Attack, []).Dodged) dodged++;
-            Combat.BodyOf(w, e.Units[0]).Regions.ForEach(r => { r.Skin.Condition = r.Muscle.Condition = r.Bone.Condition = 1; });
+            { var unit0 = Combat.BodyOf(w, e.Units[0]); unit0.Regions.ForEach(r => { Body.SetCondition(unit0, r.Skin, 1); Body.SetCondition(unit0, r.Muscle, 1); Body.SetCondition(unit0, r.Bone, 1); }); }
             me.BloodPct = 1;
             me.Effects.Clear();
         }
@@ -263,7 +263,7 @@ public class SpeciesBodyTests
         {
             me.SprintSpentLevel = 1;
             Assert.False(Combat.Apply(w, e, e.Units[1], CombatAction.Attack, []).Dodged);
-            Combat.BodyOf(w, e.Units[0]).Regions.ForEach(r => { r.Skin.Condition = r.Muscle.Condition = r.Bone.Condition = 1; });
+            { var unit0 = Combat.BodyOf(w, e.Units[0]); unit0.Regions.ForEach(r => { Body.SetCondition(unit0, r.Skin, 1); Body.SetCondition(unit0, r.Muscle, 1); Body.SetCondition(unit0, r.Bone, 1); }); }
             me.BloodPct = 1;
             me.Effects.Clear();
         }

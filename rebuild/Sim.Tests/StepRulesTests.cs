@@ -202,9 +202,9 @@ public class StepRulesTests
     {
         var b = BodyState.BaselineHuman();
         var eye = b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Left Eye");
-        eye.Condition = 0;
+        Body.SetCondition(b, eye, 0);
         var arm = b.Regions.Single(r => r.Name == "Left Arm");
-        arm.Skin.Condition = 0.5;
+        Body.SetCondition(b, arm.Skin, 0.5);
         Body.Heal(b, 0.2);
         Assert.Equal(0.0, eye.Condition);
         Assert.True(arm.Skin.Condition > 0.5, "the arm should mend while the lost eye stays lost");
