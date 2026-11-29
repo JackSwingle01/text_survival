@@ -3,8 +3,8 @@
 //
 // species: every Species has one row.
 //   body, weightKg, fatPct, musclePct: the body plan and its average build (members vary around it).
-//   role: how it meets a threat. isSmall: small game, which runs where a big one of its role would not.
-//   attackDamage, attackType: its unarmed attack. threat, boldness, aggression, cohesion: the morale
+//   role: how it meets a threat. Small game is by weightKg (SpeciesStats.SmallGameKg): it runs where a big one of its role would not.
+//   attackDamage, attackType: its unarmed attack. threat, boldness, cohesion: the morale
 //   numbers combat runs on; cohesion is also how strongly an animal sticks with its kin (Fauna).
 //   group: Open counts any animal of its species on its tile as kin; Closed only those it is familiar with.
 //   moveAllowanceM: metres covered in one combat action at full Moving.
@@ -62,8 +62,8 @@
   // The build is the baseline adult man (Body.BaselineWeightKg, BaselineFatPct, BaselineMusclePct).
   // Build R (Holt & Formicola 2008; Pontzer 2012; Janssen 2000), the woman's too.
   // Running: Top speed R, endurance V (Liebenberg 2006), sprint seconds D, running cost R (Margaria 1963), burst D. Autumn fat: the user's call (2026-11-21).
-  "Human": { "body": "Human", "weightKg": 68, "fatPct": 0.12, "musclePct": 0.38, "role": "Human", "isSmall": false,
-   "attackDamage": 0.05, "attackType": "Blunt", "threat": 1.0, "boldness": 1.0, "aggression": 1.0, "cohesion": 0.5, "group": "Open", "moveAllowanceM": 3, "reachM": 0.8,
+  "Human": { "body": "Human", "weightKg": 68, "fatPct": 0.12, "musclePct": 0.38, "role": "Human",
+   "attackDamage": 0.05, "attackType": "Blunt", "threat": 1.0, "boldness": 1.0, "cohesion": 0.5, "group": "Open", "moveAllowanceM": 3, "reachM": 0.8,
    "temperament": "never", "behavior": "Prey", "diet": "Carnivore",
    "topSpeedMps": 8.5, "enduranceSpeedMps": 3.3, "sprintSeconds": 15, "runCostJPerKgM": 4.0, "burstPct": 0.12, "grazeKcalPerMinute": 0, "strikeBackResolve": -0.2, "chaseLimitSeconds": 60, "sleepHoursPerDay": 8, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 0.3, "baseScent": 1.5, "abilities": [ "Hands" ],
    "autumnFatPct": { "min": 0.15, "max": 0.18 },
@@ -71,72 +71,72 @@
     "autumnFatPct": { "min": 0.25, "max": 0.28 } } },
   // Mass V (Mech 1966) and R (Alaska); fat R; muscle D.
   // Running: Top speed chosen above the clocked 12 m/s (V, Mech 1966); endurance (the chase pace), sprint and burst D; running cost V (Taylor 1982).
-  "Wolf": { "body": "Quadruped", "weightKg": 45, "fatPct": 0.10, "musclePct": 0.48, "role": "Predator", "isSmall": false,
-   "attackDamage": 1.86, "attackType": "Pierce", "threat": 0.7, "boldness": 1.3, "aggression": 0.8, "cohesion": 2, "group": "Closed", "moveAllowanceM": 6, "reachM": 0.3,
+  "Wolf": { "body": "Quadruped", "weightKg": 45, "fatPct": 0.10, "musclePct": 0.48, "role": "Predator",
+   "attackDamage": 1.86, "attackType": "Pierce", "threat": 0.7, "boldness": 1.3, "cohesion": 2, "group": "Closed", "moveAllowanceM": 6, "reachM": 0.3,
    "temperament": "wolf", "behavior": "Pack", "diet": "Carnivore",
    "topSpeedMps": 14, "enduranceSpeedMps": 8, "sprintSeconds": 40, "runCostJPerKgM": 3.3, "burstPct": 0.06, "grazeKcalPerMinute": 0, "strikeBackResolve": -0.2, "chaseLimitSeconds": 240, "sleepHoursPerDay": 12, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 2.5, "baseScent": 1.2, "stealthFactor": 1.2 },
   // Brown bear. Mass R, fat R (autumn-to-spring middle), muscle D.
   // Running: Top speed V (secondary), endurance R, the rest D; intake D: the old forage-to-hunger ratio at Kleiber's burn.
-  "Bear": { "body": "Quadruped", "weightKg": 250, "fatPct": 0.25, "musclePct": 0.40, "role": "Predator", "isSmall": false,
-   "attackDamage": 3.22, "attackType": "Sharp", "threat": 2.5, "boldness": 1.6, "aggression": 0.4, "cohesion": 0, "group": "Open", "moveAllowanceM": 5, "reachM": 1.0,
+  "Bear": { "body": "Quadruped", "weightKg": 250, "fatPct": 0.25, "musclePct": 0.40, "role": "Predator",
+   "attackDamage": 3.22, "attackType": "Sharp", "threat": 2.5, "boldness": 1.6, "cohesion": 0, "group": "Open", "moveAllowanceM": 5, "reachM": 1.0,
    "temperament": "bear", "behavior": "Solitary", "diet": "Omnivore", "abilities": [ "Digs", "Strong" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 13, "enduranceSpeedMps": 4, "sprintSeconds": 20, "runCostJPerKgM": 1.8, "burstPct": 0.08, "grazeKcalPerMinute": 18, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 3, "baseScent": 1.2, "stealthFactor": 0.7 },
   // Mostly herbivorous (R, Bocherens). Mass V (Christiansen 1999, the sexes
   // between), fat R, muscle D.
   // Running: Running all D; intake the brown bear's, scaled by Kleiber (D).
-  "CaveBear": { "body": "Quadruped", "weightKg": 400, "fatPct": 0.25, "musclePct": 0.40, "role": "Predator", "isSmall": false,
-   "attackDamage": 2.10, "attackType": "Sharp", "threat": 3.0, "boldness": 1.8, "aggression": 0.4, "cohesion": 0, "group": "Open", "moveAllowanceM": 4, "reachM": 1.0,
+  "CaveBear": { "body": "Quadruped", "weightKg": 400, "fatPct": 0.25, "musclePct": 0.40, "role": "Predator",
+   "attackDamage": 2.10, "attackType": "Sharp", "threat": 3.0, "boldness": 1.8, "cohesion": 0, "group": "Open", "moveAllowanceM": 4, "reachM": 1.0,
    "temperament": "caveBear", "behavior": "Solitary", "diet": "Omnivore", "abilities": [ "Strong" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 11, "enduranceSpeedMps": 3.5, "sprintSeconds": 20, "runCostJPerKgM": 1.5, "burstPct": 0.08, "grazeKcalPerMinute": 25, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 12, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 3, "baseScent": 1.2, "stealthFactor": 0.7 },
   // Homotherium latidens, the Eurasian scimitar-tooth (the old generic 300 kg sabre-tooth). Mass V (Illinois State
   // Museum), fat and muscle D.
   // Running: Speeds R (Barnett 2020: cursorial), a felid's short sprint D; its grazing is the small game a lone cat lives on between kills (D).
-  "SaberTooth": { "body": "Quadruped", "weightKg": 190, "fatPct": 0.08, "musclePct": 0.48, "role": "Predator", "isSmall": false,
-   "attackDamage": 2.40, "attackType": "Pierce", "threat": 3.0, "boldness": 2.0, "aggression": 0.7, "cohesion": 0, "group": "Open", "moveAllowanceM": 7, "reachM": 0.5,
+  "SaberTooth": { "body": "Quadruped", "weightKg": 190, "fatPct": 0.08, "musclePct": 0.48, "role": "Predator",
+   "attackDamage": 2.40, "attackType": "Pierce", "threat": 3.0, "boldness": 2.0, "cohesion": 0, "group": "Open", "moveAllowanceM": 7, "reachM": 0.5,
    "temperament": "saberTooth", "behavior": "Solitary", "diet": "Carnivore",
    "topSpeedMps": 14, "enduranceSpeedMps": 4, "sprintSeconds": 15, "runCostJPerKgM": 2.0, "burstPct": 0.10, "grazeKcalPerMinute": 15, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 14, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 2, "baseScent": 0.6, "stealthFactor": 1.3 },
   // Cave hyena. Mass V/R (Wroe 2005, larger than the spotted), fat and muscle D.
   // Running: Speeds R (Kruuk 1972), the rest D.
-  "Hyena": { "body": "Quadruped", "weightKg": 85, "fatPct": 0.10, "musclePct": 0.48, "role": "Scavenger", "isSmall": false,
-   "attackDamage": 0.90, "attackType": "Blunt", "threat": 0.4, "boldness": 0.7, "aggression": 0.5, "cohesion": 2, "group": "Closed", "moveAllowanceM": 6, "reachM": 0.3,
+  "Hyena": { "body": "Quadruped", "weightKg": 85, "fatPct": 0.10, "musclePct": 0.48, "role": "Scavenger",
+   "attackDamage": 0.90, "attackType": "Blunt", "threat": 0.4, "boldness": 0.7, "cohesion": 2, "group": "Closed", "moveAllowanceM": 6, "reachM": 0.3,
    "temperament": "hyena", "behavior": "Scavenger", "diet": "Carnivore",
    "topSpeedMps": 15, "enduranceSpeedMps": 7, "sprintSeconds": 40, "runCostJPerKgM": 2.7, "burstPct": 0.06, "grazeKcalPerMinute": 0, "strikeBackResolve": -0.2, "chaseLimitSeconds": 300, "sleepHoursPerDay": 12, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Nocturnal", "smellFactor": 2.5, "baseScent": 2, "stealthFactor": 0.8 },
   // Mass R, fat R (late winter to autumn middle), muscle D.
   // Running: Top speed R, endurance and sprint D, running cost V; intake D from winter lichen (research §4.1).
-  "Caribou": { "body": "Quadruped", "weightKg": 110, "fatPct": 0.08, "musclePct": 0.47, "role": "Prey", "isSmall": false,
-   "attackDamage": 0.60, "attackType": "Blunt", "threat": 0.3, "boldness": 0.3, "aggression": 0.05, "cohesion": 1, "group": "Open", "moveAllowanceM": 3, "reachM": 0.8,
+  "Caribou": { "body": "Quadruped", "weightKg": 110, "fatPct": 0.08, "musclePct": 0.47, "role": "Prey",
+   "attackDamage": 0.60, "attackType": "Blunt", "threat": 0.3, "boldness": 0.3, "cohesion": 1, "group": "Open", "moveAllowanceM": 3, "reachM": 0.8,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
    "topSpeedMps": 16, "enduranceSpeedMps": 7, "sprintSeconds": 20, "runCostJPerKgM": 2.4, "burstPct": 0.10, "grazeKcalPerMinute": 13, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 1.5, "baseScent": 1 },
   // Mass V (summaries); fat and muscle D, by red deer and elk.
   // Running: Running and intake all D, by red deer and elk.
-  "Megaloceros": { "body": "Quadruped", "weightKg": 550, "fatPct": 0.12, "musclePct": 0.45, "role": "DangerousPrey", "isSmall": false,
-   "attackDamage": 1.20, "attackType": "Blunt", "threat": 0.5, "boldness": 0.4, "aggression": 0.1, "cohesion": 1, "group": "Open", "moveAllowanceM": 3, "reachM": 1.5,
+  "Megaloceros": { "body": "Quadruped", "weightKg": 550, "fatPct": 0.12, "musclePct": 0.45, "role": "DangerousPrey",
+   "attackDamage": 1.20, "attackType": "Blunt", "threat": 0.5, "boldness": 0.4, "cohesion": 1, "group": "Open", "moveAllowanceM": 3, "reachM": 1.5,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
    "topSpeedMps": 15, "enduranceSpeedMps": 6, "sprintSeconds": 20, "runCostJPerKgM": 1.4, "burstPct": 0.08, "grazeKcalPerMinute": 20, "strikeBackResolve": -0.2, "chaseLimitSeconds": 20, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 1.5, "baseScent": 1 },
   // Steppe bison, the herd's average (bulls 850, cows 500). Mass V (summaries), fat and muscle D.
   // Running: Top speed R, the rest D; intake D from V grams a minute (Hudson & Frank 1987; Raynor 2015).
-  "Bison": { "body": "Quadruped", "weightKg": 600, "fatPct": 0.12, "musclePct": 0.45, "role": "DangerousPrey", "isSmall": false,
-   "attackDamage": 1.50, "attackType": "Pierce", "threat": 1.8, "boldness": 0.5, "aggression": 0.1, "cohesion": 2, "group": "Open", "moveAllowanceM": 3, "reachM": 0.8,
+  "Bison": { "body": "Quadruped", "weightKg": 600, "fatPct": 0.12, "musclePct": 0.45, "role": "DangerousPrey",
+   "attackDamage": 1.50, "attackType": "Pierce", "threat": 1.8, "boldness": 0.5, "cohesion": 2, "group": "Open", "moveAllowanceM": 3, "reachM": 0.8,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Tinder" ],
    "topSpeedMps": 15, "enduranceSpeedMps": 6, "sprintSeconds": 25, "runCostJPerKgM": 1.3, "burstPct": 0.08, "grazeKcalPerMinute": 35, "strikeBackResolve": -0.2, "chaseLimitSeconds": 20, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 1.5, "baseScent": 1.3 },
   // A family group's average (bulls 6 t, cows 4 t; R, check Larramendi 2016). Fat V/R (an 8 cm layer), muscle D.
   // Running: Top speed V (Hutchinson 2003, elephants), endurance R, sprint seconds a guess (D); intake D, by elephants.
-  "Mammoth": { "body": "Quadruped", "weightKg": 5000, "fatPct": 0.10, "musclePct": 0.40, "role": "DangerousPrey", "isSmall": false,
-   "attackDamage": 3.50, "attackType": "Pierce", "threat": 3.5, "boldness": 1.0, "aggression": 0.1, "cohesion": 2, "group": "Open", "moveAllowanceM": 3, "reachM": 2.5,
+  "Mammoth": { "body": "Quadruped", "weightKg": 5000, "fatPct": 0.10, "musclePct": 0.40, "role": "DangerousPrey",
+   "attackDamage": 3.50, "attackType": "Pierce", "threat": 3.5, "boldness": 1.0, "cohesion": 2, "group": "Open", "moveAllowanceM": 3, "reachM": 2.5,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
    "topSpeedMps": 6.5, "enduranceSpeedMps": 3, "sprintSeconds": 90, "runCostJPerKgM": 0.7, "burstPct": 0.05, "grazeKcalPerMinute": 90, "strikeBackResolve": -0.2, "chaseLimitSeconds": 20, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 1.2, "baseScent": 1 },
   // The mountain hare. Mass R, fat and muscle D.
   // Running: Top speed R (unverified), the rest D.
-  "Hare": { "body": "Quadruped", "weightKg": 3, "fatPct": 0.05, "musclePct": 0.50, "role": "Prey", "isSmall": true,
-   "attackDamage": 0.05, "attackType": "Blunt", "threat": 0.05, "boldness": 0.1, "aggression": 0.0, "cohesion": 1, "group": "Open", "moveAllowanceM": 3, "reachM": 0.1,
+  "Hare": { "body": "Quadruped", "weightKg": 3, "fatPct": 0.05, "musclePct": 0.50, "role": "Prey",
+   "attackDamage": 0.05, "attackType": "Blunt", "threat": 0.05, "boldness": 0.1, "cohesion": 1, "group": "Open", "moveAllowanceM": 3, "reachM": 0.1,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
    "topSpeedMps": 17, "enduranceSpeedMps": 4, "sprintSeconds": 10, "runCostJPerKgM": 7.5, "burstPct": 0.15, "grazeKcalPerMinute": 0.4, "strikeBackResolve": -0.2, "chaseLimitSeconds": 10, "sleepHoursPerDay": 8, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 1, "baseScent": 0.7 },
   // The red fox: walks, alone or a pair, and lives on what it finds: carrion, berries and roots (Omnivore), and the
   // small game it catches between them.
   // Mass R, fat and muscle D.
   // Running: Top speed R, the rest D; its foraging the bear's intake scaled by Kleiber (D).
-  "Fox": { "body": "Quadruped", "weightKg": 6, "fatPct": 0.10, "musclePct": 0.45, "role": "Scavenger", "isSmall": true,
-   "attackDamage": 0.25, "attackType": "Pierce", "threat": 0.15, "boldness": 0.4, "aggression": 0.1, "cohesion": 0, "group": "Open", "moveAllowanceM": 3, "reachM": 0.2,
+  "Fox": { "body": "Quadruped", "weightKg": 6, "fatPct": 0.10, "musclePct": 0.45, "role": "Scavenger",
+   "attackDamage": 0.25, "attackType": "Pierce", "threat": 0.15, "boldness": 0.4, "cohesion": 0, "group": "Open", "moveAllowanceM": 3, "reachM": 0.2,
    "temperament": "never", "behavior": "Opportunist", "diet": "Omnivore", "abilities": [ "Digs" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 13.5, "enduranceSpeedMps": 5, "sprintSeconds": 15, "runCostJPerKgM": 6.0, "burstPct": 0.10, "grazeKcalPerMinute": 1.1, "strikeBackResolve": -0.2, "chaseLimitSeconds": 60, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 2, "baseScent": 2 },
   // The common raven: flies, keeps to a loose flock, follows killers and fires to what they leave, and forages
@@ -144,8 +144,8 @@
   // body plan of its own yet and is built on the quadruped's (#85 follow-up).
   // Mass R (Corvus corax, 0.7-1.6 kg), fat and muscle D.
   // Running: Its pace on the wing R (about 14 m/s flat out), the rest D; its foraging the bear's intake scaled by Kleiber (D).
-  "Raven": { "body": "Quadruped", "weightKg": 1.2, "fatPct": 0.08, "musclePct": 0.40, "role": "Scavenger", "isSmall": true,
-   "attackDamage": 0.05, "attackType": "Pierce", "threat": 0.05, "boldness": 0.3, "aggression": 0.0, "cohesion": 1, "group": "Open", "moveAllowanceM": 6, "reachM": 0.1,
+  "Raven": { "body": "Quadruped", "weightKg": 1.2, "fatPct": 0.08, "musclePct": 0.40, "role": "Scavenger",
+   "attackDamage": 0.05, "attackType": "Pierce", "threat": 0.05, "boldness": 0.3, "cohesion": 1, "group": "Open", "moveAllowanceM": 6, "reachM": 0.1,
    "temperament": "never", "behavior": "Opportunist", "diet": "Omnivore", "abilities": [ "Flies" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 14, "enduranceSpeedMps": 10, "sprintSeconds": 30, "runCostJPerKgM": 6.0, "burstPct": 0.10, "grazeKcalPerMinute": 0.33, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 0.3, "baseScent": 0.3,
    "flightMinutesPerTile": 1, "perceptionFactor": 2 }
