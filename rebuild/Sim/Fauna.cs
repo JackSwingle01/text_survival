@@ -248,12 +248,11 @@ public static partial class Fauna
         world.Intake?.Took(animal, IntakeKind.Grazed, kcal, null);
         MindOf(animal).LastFedMinute = world.Minute;
         if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return;
-        double dietFactor = DietOf(animal.Species) == Diet.Omnivore ? 5.0 : 1.0;
         foreach (var r in Grazes(animal.Species).Where(r => pool.Items.Any(i => i.Resource == r)))
         {
             double level = Pools.GrazedLevel(world, id, r);
             if (level >= 0.95) continue;
-            Pools.SetGrazed(world, id, r, Math.Min(1.0, level + kcal * GrazedLevelPerKcal * dietFactor * (1 - level)));
+            Pools.SetGrazed(world, id, r, Math.Min(1.0, level + kcal * GrazedLevelPerKcal * (1 - level)));
         }
     }
 

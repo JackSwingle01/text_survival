@@ -170,6 +170,22 @@ public class FoodTests
         Assert.True(Grazed(mammoth) / Grazed(caribou) < 10, "the mammoth grazed its tile down by its mass");
     }
 
+    /// A bear and a caribou, each alone on fresh pasture: an omnivore grazes its tile down by what it eats, as a herbivore
+    /// does, with no faster stripping of its own (the old game's 5x diet multiplier, dropped).
+    [Fact]
+    public void AnOmnivore_GrazesATileDown_ByWhatItEats_AsAHerbivoreDoes()
+    {
+        var w = Pasture();
+        var bear = Hungry(w, Species.Bear, T(30));
+        var caribou = Hungry(w, Species.Caribou, T(5));
+        double bKcal = Fauna.GrazeHere(w, bear)!.Value.PerMinute, cKcal = Fauna.GrazeHere(w, caribou)!.Value.PerMinute;
+        Sim.Advance(w, 1);
+        Assert.Equal((T(30), T(5)), (bear.Tile, caribou.Tile));
+        double Grazed(Agent a) => Fauna.Grazes(a.Species).Max(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
+        Assert.True(Grazed(bear) > 0, "the bear grazed nothing");
+        Assert.Equal(Grazed(bear) / bKcal, Grazed(caribou) / cKcal, 9);
+    }
+
     /// A hungry caribou on bare ground between a near pasture with no kin and a farther one with kin on the tile beside it:
     /// kin within one tile spare it the cohesion cost, so it goes to the farther one (decision on #83, 2026-11-24).
     [Fact]
