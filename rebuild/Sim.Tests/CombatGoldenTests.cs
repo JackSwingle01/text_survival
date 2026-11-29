@@ -196,7 +196,7 @@ public class CombatGoldenTests
         while (Fauna.ActiveNow(w, species)) w.Minute += 60;
         var person = TestKit.OldBaselineHuman();
         var hurt = TestKit.OldBaselineHuman();
-        Effects.Add(hurt, EffectKind.Bleeding, 0.5);
+        Bleeding.Add(hurt, 0.5);
         Assert.Equal(healthy, Combat.Boldness(w, herd, person, Species.Human), Digits);
         Assert.Equal(defending, Combat.Boldness(w, herd, person, Species.Human, defending: true), Digits);
         Assert.Equal(bleeding, Combat.Boldness(w, herd, hurt, Species.Human), Digits);

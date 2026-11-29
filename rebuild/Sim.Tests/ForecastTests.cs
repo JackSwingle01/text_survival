@@ -769,7 +769,7 @@ public class ForecastTests
     static BodyState Bleeding(double severity)
     {
         var b = BodyState.BaselineHuman();
-        Effects.Add(b, EffectKind.Bleeding, severity);
+        Survival.Bleeding.Add(b, severity);
         return b;
     }
 
@@ -796,9 +796,9 @@ public class ForecastTests
         {
             var w = Bare(15);
             var body = Me(w).Body;
-            Effects.Add(body, EffectKind.Bleeding, severity);
+            Survival.Bleeding.Add(body, severity);
             double forecast = Body.LowestBloodPct(body), lowest = body.BloodPct;
-            while (Effects.Severity(body, EffectKind.Bleeding) > 0)
+            while (Survival.Bleeding.Level(body) > 0)
             {
                 Sim.Advance(w, 10);
                 lowest = Math.Min(lowest, body.BloodPct);

@@ -139,7 +139,7 @@ public class CombatTests
         var e = Combat.Create(w, [new(wolf)], [new(caribou)], t, 30, Awareness.Engaged, Awareness.Unaware);
         var body = Combat.BodyOf(w, B(e));
         body.BloodPct = 0.5005;
-        Effects.Add(body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(body, 1.0);
         var events = new List<WorldEvent>();
         Assert.Equal(CombatResult.Victory, Combat.ResolveHeadless(w, e, events));
         Assert.Null(events.OfType<Killed>().Single().By);
@@ -511,7 +511,7 @@ public class CombatTests
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.CaveBear, 1, count: 1);
         w.Agent(AgentId.Player).Body.BloodPct = 0.51;
-        Effects.Add(w.Agent(AgentId.Player).Body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(w.Agent(AgentId.Player).Body, 1.0);
         StepResult r = null!;
         for (int i = 0; i < 60 && w.Encounters.Count > 0; i++) r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
         Assert.Equal("died", r.InterruptedReason);
@@ -751,7 +751,7 @@ public class CombatTests
         var e = PlayerVs(w, t, Species.Wolf, 20);
         var body = Combat.BodyOf(w, B(e));
         body.BloodPct = 0.5005;
-        Effects.Add(body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(body, 1.0);
         var r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
         Assert.Equal("fight over", r.InterruptedReason);
         Assert.Null(r.Events.OfType<Killed>().Single().By);
@@ -868,7 +868,7 @@ public class CombatTests
         var camp = Map.Of(w).Camp;
         var wolves = Agents.SpawnGroup(w, Species.Wolf, camp, 3)[0];
         var enc = Combat.Create(w, [new Fighter(AgentId.Player)], [new Fighter(wolves)], camp, 8, Awareness.Engaged, Awareness.Engaged);
-        Effects.Add(w.Agent(AgentId.Player).Body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(w.Agent(AgentId.Player).Body, 1.0);
         var events = new List<WorldEvent>();
         for (int i = 0; i < 1440 && w.Encounters.Count > 0; i++) events.AddRange(Sim.Advance(w, 1));
         Assert.Empty(w.Encounters);

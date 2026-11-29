@@ -70,6 +70,7 @@ public class InjuryTests
         Assert.Equal(1 - arm.Injuries.Sum(i => i.Damage.GetValueOrDefault("Skin")), arm.Skin.Condition, 12);
     }
 
+    /// Healed and clotted: an injury that still bleeds stays (BleedingTests).
     [Fact]
     public void ABodyHealedToFull_HasNoInjuriesLeft()
     {
@@ -78,7 +79,7 @@ public class InjuryTests
         Body.Damage(b, new DamageInfo(1.2, DamageType.Sharp, BodyTarget.LeftArm), rng);
         Body.Damage(b, new DamageInfo(2.5, DamageType.Blunt, BodyTarget.RightLeg), rng);
         Body.Damage(b, new DamageInfo(0.05, DamageType.Internal, BodyTarget.Liver), rng);
-        for (int m = 0; m < 100_000 && b.Regions.Any(r => r.Injuries.Count > 0); m++) Body.Heal(b, 0.01);
+        for (int m = 0; m < 100_000 && b.Regions.Any(r => r.Injuries.Count > 0); m++) { Body.Heal(b, 0.01); Bleeding.Clot(b, 1); }
         Assert.All(b.Regions, r => Assert.Empty(r.Injuries));
         Assert.All(b.Regions.SelectMany(r => r.Layers.Concat(r.Organs)), t => Assert.Equal(1, t.Condition));
     }

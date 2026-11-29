@@ -31,7 +31,7 @@ public static class Scent
     {
         double level = SpeciesTable.Of(agent.Species).ScentLevel;
         if (agent.Mind is not PersonMind person) return level;
-        if (Effects.Has(agent.Body, EffectKind.Bleeding)) level += BleedingLevel;
+        if (Bleeding.IsBleeding(agent.Body)) level += BleedingLevel;
         level += BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody);
         level += DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty);
         return Math.Min(1, level + OfFoodIn(person.Pack));

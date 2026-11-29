@@ -343,7 +343,7 @@ public static partial class Body
     /// No floor: documentation/decisions/2026-11-21-no-effect-needs-a-missing-treatment.md.
     static void ProcessBloody(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
-        double bloody = Effects.Severity(body, EffectKind.Bloody), bleeding = Effects.Severity(body, EffectKind.Bleeding);
+        double bloody = Effects.Severity(body, EffectKind.Bloody), bleeding = Bleeding.Level(body);
         if (bloody <= 0 && bleeding <= 0) return;
         // Drying in proportion runs out to nothing only slowly; the last smear dries at a steady rate.
         double dryingPerHour = Math.Max(bloody * BloodyDryingPctPerHour, BloodyLastSmearDryingPerHour) * (FireF(body, ctx) > 0 ? 2 : 1);
@@ -454,10 +454,10 @@ public static partial class Body
     public static double LowestBloodPct(BodyState body)
     {
         double healPerMinute = HealingAmount(body, 1) * BloodHealingShare;
-        double blood = body.BloodPct, lowest = blood, untilHours = Math.Min(Effects.HoursUntilBleedingStops(body), 24);
+        double blood = body.BloodPct, lowest = blood, untilHours = Math.Min(Bleeding.HoursUntilStops(body), 24);
         for (int m = 0; m < untilHours * 60 && blood > 0; m++)
         {
-            blood = Math.Max(0, Math.Min(1.0, blood + healPerMinute) - Effects.BleedMlPerHourIn(body, (m + 1) / 60.0) / 60 / BloodVolumeMl(body));
+            blood = Math.Max(0, Math.Min(1.0, blood + healPerMinute) - Bleeding.MlPerHourIn(body, (m + 1) / 60.0) / 60 / BloodVolumeMl(body));
             lowest = Math.Min(lowest, blood);
         }
         return lowest;
@@ -498,6 +498,7 @@ public static partial class Body
         if (!woundsLived)
         {
             Effects.Decay(body, 1);
+            Bleeding.Clot(body, 1);
             Recover(body, 60);
         }
         foreach (var (kind, severity) in d.Effects)
@@ -507,7 +508,7 @@ public static partial class Body
         }
 
         d.CoreTempDeltaF += Effects.CoreTempFPerHour(body) / 60;
-        double bleedMl = woundsLived ? 0 : Effects.BleedMlPerHour(body) / 60;
+        double bleedMl = woundsLived ? 0 : Bleeding.MlPerHour(body) / 60;
         if (bleedMl > 0) d.Damage.Add(Bleed(body, bleedMl));
 
         Apply(body, d, rng);
@@ -547,12 +548,13 @@ public static partial class Body
     /// Blood lost to wounds someone gave is theirs to answer for.
     static DamageInfo Bleed(BodyState body, double ml) => new(ml, DamageType.Bleed, BodyTarget.Blood, By: body.WoundedBy ?? BloodLoss);
 
-    /// For a body outside the human survival model (an animal member): effects fade, wounds bleed, sprint reserve refills, nothing else.
+    /// For a body outside the human survival model (an animal member): effects fade, wounds clot and bleed, sprint reserve refills, nothing else.
     public static void TickWounds(BodyState body, Rng rng)
     {
         Effects.Decay(body, 1);
+        Bleeding.Clot(body, 1);
         Recover(body, 60);
-        double bleedMl = Effects.BleedMlPerHour(body) / 60;
+        double bleedMl = Bleeding.MlPerHour(body) / 60;
         if (bleedMl > 0) Damage(body, Bleed(body, bleedMl), rng);
     }
 
@@ -563,13 +565,17 @@ public static partial class Body
         var body = agent.Body;
         if (!IsAlive(body)) throw new InvalidOperationException($"{agent.Id} is dead and cannot act");
         var kindsBefore = body.Effects.Select(e => e.Kind).ToList();
+        bool bledBefore = Bleeding.IsBleeding(body);
         double debtBefore = body.SleepDebtMinutes;
 
         Update(body, ctx, world.Rng("body", agent.Id), woundsLived: world.Minute <= body.WoundsLivedThroughMinute);
 
         var kindsAfter = body.Effects.Select(e => e.Kind).ToList();
         // Endings first: hunger that ends Well fed reads as the change it is, not as both at once.
+        bool bleeds = Bleeding.IsBleeding(body);
+        if (bledBefore && !bleeds) events.Add(new BleedingStopped(world.Minute, agent.Id, agent.Tile));
         foreach (var k in kindsBefore.Except(kindsAfter)) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
+        if (!bledBefore && bleeds) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
         foreach (var k in kindsAfter.Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
 
         if (!IsAlive(body))

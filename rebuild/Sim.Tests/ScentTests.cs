@@ -87,7 +87,7 @@ public class ScentTests
         Assert.True(meat > clean + 0.3, $"{meat} carrying cooked meat, {clean} with nothing");
 
         Items.Move(Items.Pack(w, me.Id), new Inventory(), Resource.CookedMeat, 1);
-        Effects.Add(me.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(me.Body, 0.5);
         Assert.True(Scent.Of(w, me) >= 0.9, "bleeding is among the strongest");
     }
 
@@ -144,7 +144,7 @@ public class ScentTests
     static Agent Bleeding(World w, TileId at)
     {
         var person = w.Agent(Npc.Spawn(w, at));
-        Effects.Add(person.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(person.Body, 0.5);
         return person;
     }
 

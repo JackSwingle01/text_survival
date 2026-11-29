@@ -18,14 +18,21 @@ public sealed class Injury
     public InjurySite? Site { get; init; }
     readonly Dictionary<string, double> damage = [];
     public IReadOnlyDictionary<string, double> Damage { get => damage; init => damage = new(value); }
+    /// Of a full bleed (GLOSSARY, Bleeding), set when the blow lands; it clots on its own.
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double BleedingLevel { get; internal set; }
 
     /// Skin broken by a cut, a puncture or a burn, until its skin damage falls to OpenSkinLevel.
     [JsonIgnore]
     public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn
         && damage.TryGetValue("Skin", out double skin) && skin > OpenSkinLevel;
-    [JsonIgnore] public bool IsHealed => damage.Count == 0;
+    [JsonIgnore] public bool IsHealed => damage.Count == 0 && BleedingLevel <= 0;
 
     public const double OpenSkinLevel = 0.01;
+
+    internal void Bleed(double level) => BleedingLevel = Math.Min(1, BleedingLevel + level);
+
+    internal void Clot(double level) => BleedingLevel = Math.Max(0, BleedingLevel - level);
 
     internal void Add(string tissue, double lost) => damage[tissue] = damage.GetValueOrDefault(tissue) + lost;
 
