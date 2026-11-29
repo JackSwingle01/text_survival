@@ -305,6 +305,74 @@ on a carcass; only Exposure combines the sky with tile, shelter and fire; commen
 
 ---
 
+## Animal behaviour
+
+*Target state, not built.* How an animal's behaviour follows from what it is built from, in the shape of
+the body's tiers: what is stored, what is read from it, what decides on it. Decided in "Behaviour comes from
+what an animal is built from" and "One noticing model for every agent"; the faculties read from a body plan
+are a direction, not yet decided (spec "Animal behaviour from the body", 2026-11-29).
+
+```mermaid
+flowchart LR
+    subgraph Built["What it is built from"]
+        State["Body state<br/>injuries, food and water,<br/>fat and muscle, sleep debt"]
+        Plan["Body plan<br/>mass and build, legs and gait, muscle,<br/>natural weapons, eyes, ears, nose, foot type"]
+    end
+    subgraph Tiers["Body tiers"]
+        Fac["Faculties<br/>speed and sprint, strength, blow and reach,<br/>sight, hearing, smell; vitality"]
+    end
+    subgraph Others["What others read of it"]
+        Danger["Danger it carries<br/>its blow, reach and mass now"]
+        Size["Size<br/>from mass"]
+        Gives["What it gives off<br/>scent, sound, how it shows"]
+    end
+    Ground["Ground and gear<br/>terrain, snow, light, fire, weapons"]
+    Notice["Noticing<br/>one model for every agent"]
+    Forecast["Contest forecast, owned by Combat<br/>kill, injury and death for each side<br/>cached on the agent"]
+    Like["What it is like<br/>diet: forage, meat, carrion<br/>temperament: boldness, desperation, flight distance<br/>social structure: open herd or closed group, cohesion"]
+    Decides["What it decides<br/>hunt or not<br/>fear<br/>flee or stand<br/>press or hold<br/>take, hold or yield a kill<br/>which one to go for<br/>come for people"]
+    State --> Fac
+    Plan --> Fac
+    Plan --> Size
+    State --> Gives
+    Fac --> Danger
+    Fac --> Notice
+    Gives --> Notice
+    Ground --> Notice
+    Fac --> Forecast
+    Danger --> Forecast
+    Ground --> Forecast
+    Notice --> Forecast
+    Forecast --> Decides
+    Like --> Decides
+    classDef today fill:#e8e8e8,stroke:#888,color:#111
+    classDef changed fill:#d6e6ff,stroke:#5577aa,color:#111
+    classDef forecast fill:#ffdcc2,stroke:#b5703c,color:#111
+    class State,Ground today
+    class Plan,Fac,Danger,Size,Gives,Notice,Like,Decides changed
+    class Forecast forecast
+```
+
+Grey exists today, blue is new or changed, orange is the one forecast. Combat's own choices inside a
+fight read the same forecast as the decisions before it.
+
+What it replaces:
+
+| Today | Decides | Replaced by |
+| --- | --- | --- |
+| `Role`, `HerdBehavior` | who hunts, is hunted, is feared, presses, scavenges, comes for people | diet and the contest forecast |
+| `killChances`, `injuryChances` (species.json) | whether a hunt pays | the contest forecast |
+| `IsMegafauna` in `IsQuarry` | mammoths can't be hunted | death risk in the forecast |
+| `IsSkittish` | flees the moment a fight starts | flight distance (temperament) |
+| `IsSmall` | thrown accuracy, small-game clues | size, from mass |
+| `Threat` (species.json) | how dangerous it is in a fight | the danger it carries, read from the body |
+| `Role` in tracks | paw or hoof prints (a hare leaves hoof prints) | foot type |
+| `PreyNotices`, combat's sighting pools, `StealthFactor`, `ScentLevel` | who notices whom | noticing |
+| species speed, attack and sense multipliers | what a fresh body of its kind can do | the body plan |
+| `Aggression` | nothing: never read | removed |
+
+---
+
 ## Keep, Port, Cut
 
 Port the tuned formulas and the authoring vocabulary; drop distinctions the player never sees.

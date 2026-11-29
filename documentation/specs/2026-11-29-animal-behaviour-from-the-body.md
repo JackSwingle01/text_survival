@@ -16,7 +16,8 @@ problem elsewhere: hyenas wiped out caribou, packs split, bison killed more wolv
 flags and tables, each added for one failing case, standing in for models of the animals themselves.
 
 A replay of two valleys, the probes behind these numbers and a dependency board were made in that session
-(the board: "Animal Behaviour Dependencies").
+(the board: "Animal Behaviour Dependencies"). The diagram is kept in `documentation/clean-room-architecture.md`,
+"Animal behaviour".
 
 ## Decided
 
