@@ -76,6 +76,7 @@ a test run is not this check.
   `node tools/shots.mjs <out>/wwwroot --shot <state> --chrome /opt/pw-browsers/chromium-1243/chrome-linux64/chrome --out <dir>`
   for screenshots (`--run` for the scripted run, `--phone` for phone layouts), or
   `node tools/serve.mjs <out>/wwwroot 8183` to hand the user a link. `?scenario=` starts in a prepared state.
+  On a GitHub runner Chrome is `/usr/bin/google-chrome`, and the issue build installs the SDK before it starts.
 - **A CI script or workflow:** run the script on the input CI gives it, with a stub for what it calls
   (a fake `dotnet` on `PATH` that writes the `.trx` the script reads). A workflow that runs only from
   `main` is driven after the merge (see "Tickets, branches and PRs").
