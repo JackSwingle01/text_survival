@@ -11,6 +11,8 @@ namespace Survival;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(EffectStarted), "effectstarted")]
 [JsonDerivedType(typeof(EffectEnded), "effectended")]
+[JsonDerivedType(typeof(BleedingStarted), "bleedingstarted")]
+[JsonDerivedType(typeof(BleedingStopped), "bleedingstopped")]
 [JsonDerivedType(typeof(DeprivationStarted), "deprivationstarted")]
 [JsonDerivedType(typeof(DeprivationEnded), "deprivationended")]
 [JsonDerivedType(typeof(Died), "died")]
@@ -55,6 +57,9 @@ public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
 public sealed record EffectEnded(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
+/// The body's first injury began to bleed, or its last one clotted (Bleeding).
+public sealed record BleedingStarted(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
+public sealed record BleedingStopped(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 /// A store fell below its line, or a need was met: told across the person's whole minute, eating and drinking included.
 public sealed record DeprivationStarted(long Minute, AgentId Who, TileId Tile, Deprivation Kind) : WorldEvent(Minute, Tile);
 public sealed record DeprivationEnded(long Minute, AgentId Who, TileId Tile, Deprivation Kind) : WorldEvent(Minute, Tile);

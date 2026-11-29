@@ -5,7 +5,7 @@ public enum EffectKind
 {
     Shivering, Hypothermia, Frostbite, Hyperthermia, Sweating,
     Wet, Bloody,
-    Bleeding, Pain, Dazed, Shock,
+    Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
     Asleep, WellFed, Dirty,
 }
@@ -19,7 +19,7 @@ public sealed class BodyEffect
     public bool RequiresTreatment { get; set; }
 }
 
-public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour, double BleedMlPerHour,
+public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null);
 
@@ -44,16 +44,14 @@ public static class Effects
         ? throw new ArgumentOutOfRangeException(nameof(severity), "Effect severity is NaN")
         : Math.Clamp(severity, 0, 1);
 
-    /// Starts or worsens an effect: the worse wins, but two wounds bleed more than one. The order injuries land in changes nothing.
+    /// Starts or worsens an effect: the worse wins. The order injuries land in changes nothing.
     public static void Add(BodyState body, EffectKind kind, double severity)
     {
         severity = ClampSeverity(severity);
         var existing = body.Effects.FirstOrDefault(e => e.Kind == kind);
         if (existing != null)
         {
-            existing.Severity = kind == EffectKind.Bleeding
-                ? Math.Min(existing.Severity + severity, 1.0)
-                : Math.Max(existing.Severity, severity);
+            existing.Severity = Math.Max(existing.Severity, severity);
             existing.RequiresTreatment |= NeedsTreatment(kind, existing.Severity);
             return;
         }
@@ -88,30 +86,9 @@ public static class Effects
     /// Content checks the row carries it, so the ! cannot throw.
     internal static double WellFedAfterHours => DefOf(EffectKind.WellFed).HungerFreeHours!.Value;
 
-    public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity);
-
-    public static double BleedMlPerHour(BodyState body) =>
-        body.Effects.Sum(e => DefOf(e.Kind).BleedMlPerHour * e.Severity) * Math.Pow(body.WeightKg / Body.BaselineWeightKg, BloodFlowPerWeightExponent);
-
-    const double BloodFlowPerWeightExponent = 0.75;
-
-    public static double BleedMlPerHourIn(BodyState body, double hours) =>
-        body.Effects.Sum(e => DefOf(e.Kind).BleedMlPerHour * FadedSeverity(e, hours)) * Math.Pow(body.WeightKg / Body.BaselineWeightKg, BloodFlowPerWeightExponent);
-
-    /// Infinity for bleeding a treatment floor holds, or that does not fade.
-    public static double HoursUntilBleedingStops(BodyState body)
-    {
-        double hours = 0;
-        foreach (var e in body.Effects.Where(e => DefOf(e.Kind).BleedMlPerHour > 0))
-            hours = Math.Max(hours, e.RequiresTreatment || DefOf(e.Kind).SeverityPerHour >= 0 ? double.PositiveInfinity : e.Severity / -DefOf(e.Kind).SeverityPerHour);
-        return hours;
-    }
-
-    static double FadedSeverity(BodyEffect e, double hours) =>
-        Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour * hours, TreatmentFloor(e), 1);
-
-    /// The floor stops decay; it never raises a faint effect up to it.
     static double TreatmentFloor(BodyEffect e) => e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0;
+
+    public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity);
 
     public static double MetabolicHeatFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).MetabolicHeatDelta * e.Severity);
 

@@ -205,7 +205,7 @@ sealed class ViewBuilder(World world, int gen)
             list.Add(new("hypothermia", "Hypothermia", "danger", 90, "ui/temperature", [$"Body {b.CoreTempF:0.0}°F", "Get to a fire now"]));
         else if (b.Effects.FirstOrDefault(x => x.Kind == EffectKind.Shivering && x.Severity > 0.05) is { } shiver)
             list.Add(new("shivering", "Shivering", "cold", 60, "ui/temperature", [$"Body {b.CoreTempF:0.0}°F", "Stops by a fire"]));
-        if (b.Effects.FirstOrDefault(x => x.Kind == EffectKind.Bleeding && x.Severity > 0) is { } bleed)
+        if (Bleeding.IsBleeding(b))
             list.Add(new("bleeding", "Bleeding", "danger", 85, "ui/blood", [$"Blood {b.BloodPct:P0}"]));
         if (b.Effects.FirstOrDefault(x => x.Kind == EffectKind.Wet && x.Severity >= 0.2) is { } wet)
             list.Add(new("wet", "Wet", "cold", 55, "ui/water", [$"Soaked {wet.Severity:P0}", "Dries by a fire; freezes in the cold"]));
@@ -275,7 +275,8 @@ sealed class ViewBuilder(World world, int gen)
         var skills = (_player.Mind as PersonMind)?.Skills ?? [];
         return new BodyDto(Math.Round(b.CoreTempF, 1), b.BloodPct, Math.Round(b.CaloriesKcal), Math.Round(b.HydrationMl), Rested(b),
             [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2))),
-             .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2)))],
+             .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2))),
+             .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2))] : Array.Empty<EffectDto>()],
             [.. shown.Where(c => c.Pct < 0.995).Select(c => new BodyFunctionDto(Names.Title(c.Function), Math.Round(c.Pct, 3)))],
             [.. Names.Injuries(b)],
             [.. skills.Where(s => s.Value.Level > 0).Select(s => new SkillDto(Names.Title(s.Key), s.Value.Level))],

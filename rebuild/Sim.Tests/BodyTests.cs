@@ -499,7 +499,7 @@ public class BodyTests
     {
         var b = Baseline();
         Body.Damage(b, new DamageInfo(0.3, DamageType.Sharp, BodyTarget.LeftArm), TestRng());
-        Assert.True(Effects.Has(b, EffectKind.Bleeding));
+        Assert.True(Bleeding.IsBleeding(b));
         Assert.True(Effects.Has(b, EffectKind.Pain));
     }
 

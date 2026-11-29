@@ -87,7 +87,7 @@ public class ScentTests
         Assert.True(meat > clean + 0.3, $"{meat} carrying cooked meat, {clean} with nothing");
 
         Items.Move(Items.Pack(w, me.Id), new Inventory(), Resource.CookedMeat, 1);
-        Effects.Add(me.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(me.Body, 0.5);
         Assert.True(Scent.Of(w, me) >= 0.9, "bleeding is among the strongest");
     }
 
@@ -105,7 +105,7 @@ public class ScentTests
         Assert.Equal(unhurt + Scent.DirtyLevel * 0.5, Scent.Of(w, caribou), 6);
         Effects.Add(caribou.Body, EffectKind.Bloody, 0.25);
         Assert.Equal(unhurt + Scent.DirtyLevel * 0.5 + Scent.BloodyLevel * 0.25, Scent.Of(w, caribou), 6);
-        Effects.Add(caribou.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(caribou.Body, 0.5);
         Assert.Equal(1, Scent.Of(w, caribou), 6);
     }
 
@@ -162,7 +162,7 @@ public class ScentTests
     static Agent Bleeding(World w, TileId at)
     {
         var person = w.Agent(Npc.Spawn(w, at));
-        Effects.Add(person.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(person.Body, 0.5);
         return person;
     }
 
@@ -207,7 +207,7 @@ public class ScentTests
     {
         var w = Strip(Sky(WindDirection.East));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
-        if (bleeding) Effects.Add(caribou.Body, EffectKind.Bleeding, 0.5);
+        if (bleeding) Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
         Assert.False(Senses.Now(w, pack).Sees(w, caribou.Tile));
         Assert.Equal(bleeding, Senses.Now(w, pack).Finds(w, caribou.Tile, Scent.Of(w, caribou)));
@@ -221,7 +221,7 @@ public class ScentTests
     {
         var w = Strip(Sky(WindDirection.East));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
-        Effects.Add(caribou.Body, EffectKind.Bleeding, 0.5);
+        Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
         for (int i = 0; i < 3; i++, w.Minute += 5) Fauna.Decide(w, pack, []);
         var mind = (HerdMind)pack.Mind;

@@ -152,7 +152,7 @@ public sealed class Fights
                     var arm = b.Regions.First(r => r.Name == "Right Arm");
                     Body.SetCondition(b, arm.Muscle, 0.2); Body.SetCondition(b, arm.Bone, 0.5);
                     break;
-                case "bleeding": Effects.Add(b, EffectKind.Bleeding, 0.3); break;
+                case "bleeding": Bleeding.Add(b, 0.3); break;
                 case "meat": Items.AddPieces(pack, Resource.RawMeat, Enumerable.Repeat(1.0, 30)); break;
                 default: throw new ArgumentException(cond);
             }
@@ -303,7 +303,7 @@ public sealed class Fights
             {
                 case "cautious":
                     var body = Combat.BodyOf(w, me);
-                    if (Combat.WoundLevel(body) > 0.3 || body.BloodPct < 0.85 || Effects.Severity(body, EffectKind.Bleeding) > 0.4)
+                    if (Combat.WoundLevel(body) > 0.3 || body.BloodPct < 0.85 || Bleeding.Level(body) > 0.4)
                         return (CombatAction.Flee, null, null);
                     break;
                 // Running for it: Flee works at any distance (combat round 1).

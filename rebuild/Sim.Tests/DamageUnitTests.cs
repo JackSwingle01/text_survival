@@ -80,7 +80,7 @@ public class DamageUnitTests
         {
             var b = Bare();
             Body.Damage(b, new DamageInfo(amount, DamageType.Pierce, target), Rng.ForSystem(1, "unit"));
-            return Effects.BleedMlPerHour(b);
+            return Bleeding.MlPerHour(b);
         }
         double shallow = Bleeds(0.3, BodyTarget.Abdomen), deeper = Bleeds(0.8, BodyTarget.Abdomen), deepest = Bleeds(2.5, BodyTarget.Abdomen);
         Assert.True(shallow < deeper && deeper < deepest, $"{shallow} {deeper} {deepest}");
@@ -89,7 +89,7 @@ public class DamageUnitTests
         var hit = Body.Damage(stabbed, new DamageInfo(2.5, DamageType.Pierce, BodyTarget.Abdomen), Rng.ForSystem(1, "unit"));
         Assert.NotNull(hit.OrganHit);
         Assert.True(stabbed.Regions.Single(r => r.Name == "Abdomen").Skin.Condition > 0, "the skin held");
-        Assert.True(Effects.BleedMlPerHour(stabbed) > Bleeds(2.5, BodyTarget.LeftArm));
+        Assert.True(Bleeding.MlPerHour(stabbed) > Bleeds(2.5, BodyTarget.LeftArm));
     }
 
     /// A cut opens the skin and bleeds, however small; a bruise of the same size does not.
@@ -100,8 +100,8 @@ public class DamageUnitTests
         var bruised = Bare();
         Body.Damage(cut, new DamageInfo(0.08, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "unit"));
         Body.Damage(bruised, new DamageInfo(0.08, DamageType.Blunt, BodyTarget.LeftArm), Rng.ForSystem(1, "unit"));
-        Assert.True(Effects.Has(cut, EffectKind.Bleeding));
-        Assert.False(Effects.Has(bruised, EffectKind.Bleeding));
+        Assert.True(Bleeding.IsBleeding(cut));
+        Assert.False(Bleeding.IsBleeding(bruised));
     }
 
     /// A narrow blow cannot destroy a whole layer at once, but blow after blow it does.
@@ -124,8 +124,8 @@ public class DamageUnitTests
         var wolf = SpeciesTable.Average(Species.Wolf);
         var bison = SpeciesTable.Average(Species.Bison);
         Assert.Equal(70 * wolf.WeightKg, Body.BloodVolumeMl(wolf), 6);
-        Effects.Add(wolf, EffectKind.Bleeding, 0.5);
-        Effects.Add(bison, EffectKind.Bleeding, 0.5);
-        Assert.True(Effects.BleedMlPerHour(wolf) / Body.BloodVolumeMl(wolf) > Effects.BleedMlPerHour(bison) / Body.BloodVolumeMl(bison));
+        Bleeding.Add(wolf, 0.5);
+        Bleeding.Add(bison, 0.5);
+        Assert.True(Bleeding.MlPerHour(wolf) / Body.BloodVolumeMl(wolf) > Bleeding.MlPerHour(bison) / Body.BloodVolumeMl(bison));
     }
 }

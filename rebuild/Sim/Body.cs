@@ -85,6 +85,16 @@ public sealed class Region : IJsonOnDeserialized
         Recount(tissue);
     }
 
+    /// Lowers each injury's bleeding by level; an injury mended and clotted is removed.
+    internal void Clot(double level)
+    {
+        foreach (var i in injuries) i.Clot(level);
+        injuries.RemoveAll(i => i.IsHealed);
+    }
+
+    /// For tests and the tuner: an injury that did no damage, such as a bleed set by hand.
+    internal void Add(Injury injury) => injuries.Add(injury);
+
     [JsonIgnore]
     internal Injury? InternalInjury
     {
@@ -200,6 +210,8 @@ public sealed class DamageResult
     public double RegionConditionAfter { get; set; }
     public double TotalDamageDealt => RegionConditionBefore - RegionConditionAfter;
     public List<(string Tissue, double ConditionLost)> TissuesDamaged { get; } = [];
+    /// Already set on the blow's injury.
+    public double BleedingLevel { get; set; }
     /// Already applied to the body; listed so the caller can narrate them.
     public List<(EffectKind Kind, double Severity)> TriggeredEffects { get; } = [];
 }
@@ -386,9 +398,10 @@ public static partial class Body
         }
 
         // Severed vessels: fatal without treatment.
-        if (!wasDestroyed && region.IsDestroyed) Trigger(EffectKind.Bleeding, 1.0);
-        else if (hit.Type is DamageType.Blunt or DamageType.Sharp or DamageType.Pierce && WoundBleeding(region, hit.Type, result) is double bleeding and > 0)
-            Trigger(EffectKind.Bleeding, bleeding);
+        result.BleedingLevel = !wasDestroyed && region.IsDestroyed ? 1.0
+            : hit.Type is DamageType.Blunt or DamageType.Sharp or DamageType.Pierce ? WoundBleeding(region, hit.Type, result)
+            : 0;
+        if (result.BleedingLevel > 0) blow.Injury.Bleed(result.BleedingLevel);
 
         if (result.TotalDamageDealt > 0.25)
             Trigger(EffectKind.Shock, Math.Clamp((result.TotalDamageDealt - 0.25) * 2.0, 0.2, 0.8));

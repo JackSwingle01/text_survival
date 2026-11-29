@@ -28,7 +28,7 @@ public static class Scent
     public static double Of(World world, Agent agent)
     {
         double level = SpeciesTable.Of(agent.Species).ScentLevel;
-        if (Effects.Has(agent.Body, EffectKind.Bleeding)) level += BleedingLevel;
+        if (Bleeding.IsBleeding(agent.Body)) level += BleedingLevel;
         level += BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody);
         level += DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty);
         if (agent.Mind is PersonMind person) level += OfFoodIn(person.Pack);

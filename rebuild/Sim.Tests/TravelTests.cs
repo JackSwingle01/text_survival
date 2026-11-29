@@ -276,7 +276,7 @@ public class TravelTests
         var body = world.Agent(P).Body;
         body.BloodPct = 0.55; // circulation fails at 0.5, a few minutes' bleeding away
         Assert.True(Body.Speed(body) > 0);
-        Effects.Add(body, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(body, 1.0);
         return world;
     }
 

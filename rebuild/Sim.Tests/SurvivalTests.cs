@@ -606,12 +606,12 @@ public class SurvivalTests
         var spear = new Cause(new AgentId(3), "a person's stone spear");
         var named = Baseline();
         named.WoundedBy = spear;
-        Effects.Add(named, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(named, 1.0);
         Assert.True(MinutesToDeath(named, Room(), 240) > 0);
         Assert.Equal(spear, Body.CauseOfDeath(named));
 
         var unnamed = Baseline();
-        Effects.Add(unnamed, EffectKind.Bleeding, 1.0);
+        Bleeding.Add(unnamed, 1.0);
         Assert.True(MinutesToDeath(unnamed, Room(), 240) > 0);
         Assert.Equal("blood loss", Body.CauseOfDeath(unnamed).What);
     }
@@ -620,7 +620,7 @@ public class SurvivalTests
     public void Bleeding_DrainsBloodUntilDeath()
     {
         var b = Baseline();
-        Effects.Add(b, EffectKind.Bleeding, 1.0); // 3000 ml/hr
+        Bleeding.Add(b, 1.0); // 3000 ml/hr
         var rng = TestRng();
         int minutes = 0;
         while (Body.IsAlive(b) && minutes < 240) { Body.Update(b, Room(), rng); minutes++; }
@@ -883,10 +883,11 @@ public class SurvivalTests
         Effects.Add(b, EffectKind.Pain, 0.5);
         Effects.Add(b, EffectKind.Pain, 0.3);
         Assert.Equal(0.5, Effects.Severity(b, EffectKind.Pain));
-        Effects.Add(b, EffectKind.Bleeding, 0.4);
-        Effects.Add(b, EffectKind.Bleeding, 0.4);
-        Assert.Equal(0.8, Effects.Severity(b, EffectKind.Bleeding), 9);
-        Assert.Equal(2, b.Effects.Count);
+        Bleeding.Add(b, 0.4);
+        Bleeding.Add(b, 0.4);
+        Assert.Equal(0.8, Bleeding.Level(b), 9);
+        Assert.Single(b.Effects); // the bleeds are two injuries, not an effect
+        Assert.Equal(2, b.Regions.Sum(r => r.Injuries.Count));
     }
 
     [Fact]

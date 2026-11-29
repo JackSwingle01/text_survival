@@ -417,7 +417,8 @@
                   "Damage": {
                     "Skin": 0.5965873151485697,
                     "Muscle": 0.11117022855171832
-                  }
+                  },
+                  "BleedingLevel": 0.09001773523218216
                 }
               ]
             },
@@ -524,27 +525,22 @@
           "ClothingHeatBufferPct": 1,
           "Effects": [
             {
-              "Kind": 13,
+              "Kind": 12,
               "Severity": 0.3001333333333333,
               "RequiresTreatment": false
             },
             {
-              "Kind": 7,
-              "Severity": 0.09001773523218216,
-              "RequiresTreatment": false
-            },
-            {
-              "Kind": 10,
+              "Kind": 9,
               "Severity": 0.6983333333333333,
               "RequiresTreatment": false
             },
             {
-              "Kind": 8,
+              "Kind": 7,
               "Severity": 0.5950000000000001,
               "RequiresTreatment": false
             },
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 1,
               "RequiresTreatment": false
             }
@@ -1205,12 +1201,12 @@
               "RequiresTreatment": false
             },
             {
-              "Kind": 13,
+              "Kind": 12,
               "Severity": 0.009666666666666634,
               "RequiresTreatment": false
             },
             {
-              "Kind": 11,
+              "Kind": 10,
               "Severity": 0.4222222222222222,
               "RequiresTreatment": false
             }
