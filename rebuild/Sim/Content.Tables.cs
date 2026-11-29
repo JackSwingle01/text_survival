@@ -63,7 +63,7 @@ public static partial class Content
         Dictionary<string, IReadOnlyList<Resource>> Diets, SightingPools Sightings,
         Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyList<double>>>> KillChances,
         Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyList<double>>>> InjuryChances);
-    sealed record SpeciesRow(BodyKind Body, double WeightKg, double FatPct, double MusclePct, Role Role, bool IsSmall,
+    sealed record SpeciesRow(BodyKind Body, double WeightKg, double FatPct, double MusclePct, Role Role,
         double AttackDamage, DamageType AttackType, double Threat, double Boldness, double Cohesion, Group Group,
         int MoveAllowanceM, double ReachM, string Temperament, HerdBehavior Behavior, Diet Diet,
         double TopSpeedMps, double EnduranceSpeedMps, double SprintSeconds, double RunCostJPerKgM, double BurstPct, double GrazeKcalPerMinute,
@@ -381,7 +381,7 @@ public static partial class Content
     static readonly IReadOnlyList<Resource> NoGrazing = Array.AsReadOnly(Array.Empty<Resource>());
 
     static SpeciesStats ToStats(SpeciesRow r, Temperament t) =>
-        new(r.Body, r.WeightKg, r.FatPct, r.MusclePct, r.Role, r.IsSmall, r.AttackDamage, r.AttackType,
+        new(r.Body, r.WeightKg, r.FatPct, r.MusclePct, r.Role, r.AttackDamage, r.AttackType,
             r.Threat, r.Boldness, r.Cohesion, r.Group, r.MoveAllowanceM, r.ReachM, t, r.Behavior, r.Diet, r.Grazes ?? NoGrazing,
             new Motion(r.TopSpeedMps, r.EnduranceSpeedMps, r.SprintSeconds, r.RunCostJPerKgM, r.BurstPct), r.GrazeKcalPerMinute, r.StrikeBackResolve, r.ChaseLimitSeconds, r.SleepHoursPerDay, r.TiredOnsetHours, r.TiredFullHours, r.Activity, r.AutumnFatPct, r.Female, r.SmellFactor, r.ScentLevel, r.FlightMinutesPerTile, r.PerceptionFactor, r.StealthFactor,
             r.Abilities?.Aggregate(Ability.None, (all, a) => all | a) ?? Ability.None);
@@ -795,8 +795,9 @@ public static partial class Content
     /// never form herds of their own and keep the default.
     static string? HerdBehaviorProblem(SpeciesRow r)
     {
-        bool agrees = r.Role == Role.Scavenger && r.IsSmall ? r.Behavior == HerdBehavior.Opportunist // a raven or a fox
-            : r.Role == Role.Human || r.IsSmall ? r.Behavior == HerdBehavior.Prey
+        bool small = r.WeightKg < SpeciesStats.SmallGameKg;
+        bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == HerdBehavior.Opportunist // a raven or a fox
+            : r.Role == Role.Human || small ? r.Behavior == HerdBehavior.Prey
             : r.Role switch
             {
                 Role.Prey or Role.DangerousPrey => r.Behavior == HerdBehavior.Prey,

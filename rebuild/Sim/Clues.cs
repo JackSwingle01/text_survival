@@ -140,9 +140,9 @@ public static class Clues
         };
     }
 
-    /// A live one of its kind within RangesNearTiles, or small game, taken to be everywhere.
+    /// A live one of its kind within RangesNearTiles, or small game (under SmallGameKg), taken to be everywhere.
     public static bool RangesNear(World world, TileId tile, Species s) =>
-        SpeciesTable.Of(s).IsSmall || AnimalsNear(world, tile).Any(a => a.Species == s);
+        SpeciesTable.Of(s).WeightKg < SpeciesStats.SmallGameKg || AnimalsNear(world, tile).Any(a => a.Species == s);
 
     public const int RangesNearTiles = 10;
 

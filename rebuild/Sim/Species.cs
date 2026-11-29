@@ -17,7 +17,7 @@ public sealed record Temperament(double Base, double PerMember, double HungryAt,
 
 public sealed record SpeciesStats(
     BodyKind Body, double WeightKg, double FatPct, double MusclePct,
-    Role Role, bool IsSmall,
+    Role Role,
     double AttackDamage, DamageType AttackType,
     double Threat, double Boldness, double Cohesion,
     Group Group,
@@ -46,7 +46,9 @@ public sealed record SpeciesStats(
     Ability Abilities = Ability.None)
 {
     public bool IsAnimal => Role != Role.Human;
-    public bool IsSkittish => Role == Role.Prey || (Role == Role.Scavenger && IsSmall);
+    public bool IsSkittish => Role == Role.Prey || (Role == Role.Scavenger && WeightKg < SmallGameKg);
+
+    public const double SmallGameKg = 20;
 }
 
 /// See documentation/species-stats-research.md §5. EnduranceSpeedMps is the pace held for twenty minutes or more;
