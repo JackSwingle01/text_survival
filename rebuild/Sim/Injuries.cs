@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 
 namespace Survival;
 
@@ -29,24 +28,24 @@ public sealed class Injury
 
     internal void Add(string tissue, double lost) => damage[tissue] = damage.GetValueOrDefault(tissue) + lost;
 
-    /// Lowers its damage to one tissue by up to pct and returns how much it lowered; a tissue left whole is dropped.
-    internal double Lower(string tissue, double pct)
+    /// Lowers its damage to one tissue by up to conditionDelta and returns how much; a tissue left whole is dropped.
+    internal double Lower(string tissue, double conditionDelta)
     {
         if (!damage.TryGetValue(tissue, out double d)) return 0;
-        if (pct >= d - Tissue.DestroyedResidueLevel)
+        if (conditionDelta >= d - Tissue.DestroyedResidueLevel)
         {
             damage.Remove(tissue);
             return d;
         }
-        damage[tissue] = d - pct;
-        return pct;
+        damage[tissue] = d - conditionDelta;
+        return conditionDelta;
     }
 }
 
 public static partial class Body
 {
     /// Losses go on the blow's injury as each tissue takes them, so the blow's own later reads see them.
-    readonly record struct Wounding(Region Region, Injury Injury)
+    readonly record struct Blow(Region Region, Injury Injury)
     {
         public void Lose(Tissue tissue, double lost)
         {
@@ -65,7 +64,7 @@ public static partial class Body
             DamageType.Pierce => InjuryKind.Puncture,
             DamageType.Burn => InjuryKind.Burn,
             DamageType.Blunt => InjuryKind.Bruise,
-            DamageType.Internal or DamageType.Poison => InjuryKind.Internal,
+            DamageType.Internal => InjuryKind.Internal,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "leaves no injury on a region"),
         };
         if (kind == InjuryKind.Internal) return region.InternalInjury ?? new Injury { Kind = kind };
@@ -75,7 +74,7 @@ public static partial class Body
     /// Weighted by size, from a copy of the stream mixed with the region and its injury count: a fight draws as before.
     static InjurySite SiteOf(BodyState body, Region region, Rng rng)
     {
-        (InjurySite Site, double Weight)[]? sites = region.Name.Contains("Arm") ? ArmSites : region.Name.Contains("Leg") ? LegSites : null;
+        (InjurySite Site, double Weight)[]? sites = region.IsArm ? ArmSites : region.IsLeg ? LegSites : null;
         if (sites == null) return InjurySite.Whole;
         ulong mix = (ulong)body.Regions.IndexOf(region) * 0x9E3779B97F4A7C15 ^ (ulong)region.Injuries.Count * 0xBF58476D1CE4E5B9;
         double roll = new Rng { State = rng.State ^ SiteStreamKey ^ mix }.NextDouble();
@@ -106,28 +105,4 @@ public static partial class Body
         };
         region.Record(new Injury { Kind = kind, Site = kind == InjuryKind.Internal ? null : InjurySite.Whole }, tissue, 1 - Math.Max(0, condition));
     }
-
-    /// The injury as the body screen names it: "a deep cut on the left forearm", "a fracture of the right shin".
-    public static string Describe(Region region, Injury injury)
-    {
-        string where = injury.Site is InjurySite site and not InjurySite.Whole
-            ? Regex.Replace(region.Name, "Arm|Leg", SiteName(site)).ToLowerInvariant()
-            : region.Name.ToLowerInvariant();
-        bool deep = injury.Damage.Keys.Any(t => t != "Skin");
-        return injury.Kind switch
-        {
-            InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn =>
-                $"a {(deep ? "deep" : "shallow")} {injury.Kind.ToString().ToLowerInvariant()} on the {where}",
-            InjuryKind.Bruise => $"a {(deep ? "deep " : "")}bruise on the {where}",
-            InjuryKind.Fracture => $"a fracture of the {where}",
-            InjuryKind.Internal => $"harm to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
-            _ => throw new ArgumentOutOfRangeException(nameof(injury), injury.Kind, null),
-        };
-    }
-
-    static string SiteName(InjurySite site) => site switch
-    {
-        InjurySite.UpperArm => "upper arm",
-        _ => site.ToString(),
-    };
 }

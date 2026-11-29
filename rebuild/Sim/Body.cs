@@ -58,12 +58,15 @@ public sealed class Region : IJsonOnDeserialized
     public required Tissue Bone { get; init; }
     public List<Tissue> Organs { get; init; } = [];
     readonly List<Injury> injuries = [];
-    public IReadOnlyList<Injury> Injuries { get => injuries; init => injuries = [.. value]; }
+    /// Set only by a load, which counts its tissues' damage again (OnDeserialized).
+    [JsonInclude] public IReadOnlyList<Injury> Injuries { get => injuries; private init => injuries = [.. value]; }
 
     /// Weakest layer; organs are excluded: they show up as vitality, not wounds.
     [JsonIgnore] public double Condition => Math.Min(Skin.Condition, Math.Min(Muscle.Condition, Bone.Condition));
     [JsonIgnore] public bool IsDestroyed => Condition <= 0;
     [JsonIgnore] public IEnumerable<Tissue> Layers => [Skin, Muscle, Bone];
+    [JsonIgnore] public bool IsArm => Name.Contains("Arm");
+    [JsonIgnore] public bool IsLeg => Name.Contains("Leg");
 
     internal void Record(Injury injury, Tissue tissue, double lost)
     {
@@ -72,12 +75,12 @@ public sealed class Region : IJsonOnDeserialized
         Recount(tissue);
     }
 
-    /// Gives back pct of the tissue's condition, oldest injury first; a healed injury is removed.
-    internal void Mend(Tissue tissue, double pct)
+    /// Gives back conditionDelta of the tissue's condition, oldest injury first; a healed injury is removed.
+    internal void Mend(Tissue tissue, double conditionDelta)
     {
-        bool whole = pct >= tissue.DamageLevel - Tissue.DestroyedResidueLevel;
-        for (int i = 0; i < injuries.Count && (whole || pct > 0); i++)
-            pct -= injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : pct);
+        bool whole = conditionDelta >= tissue.DamageLevel - Tissue.DestroyedResidueLevel;
+        for (int i = 0; i < injuries.Count && (whole || conditionDelta > 0); i++)
+            conditionDelta -= injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : conditionDelta);
         injuries.RemoveAll(i => i.IsHealed);
         Recount(tissue);
     }
@@ -365,16 +368,16 @@ public static partial class Body
         result.HitRegion = region.Name;
         result.RegionConditionBefore = region.Condition;
         bool wasDestroyed = region.IsDestroyed;
-        var wound = new Wounding(region, InjuryFor(body, region, hit.Type, rng));
+        var blow = new Blow(region, InjuryFor(body, region, hit.Type, rng));
 
         if (organ != null)
         {
             result.OrganHit = organ.Name;
-            result.TissuesDamaged.Add((organ.Name, DamageTissue(wound, organ, amount, hit.Type)));
+            result.TissuesDamaged.Add((organ.Name, DamageTissue(blow, organ, amount, hit.Type)));
         }
         else
         {
-            DamageRegion(wound, amount, hit.Type, SizeFactor(body), result, rng);
+            DamageRegion(blow, amount, hit.Type, SizeFactor(body), result, rng);
         }
         result.RegionConditionAfter = region.Condition;
 
@@ -459,15 +462,15 @@ public static partial class Body
     };
 
     /// What passes all three layers reaches an organ, if the region has one, or goes out the far side.
-    static void DamageRegion(Wounding wound, double amount, DamageType type, double size, DamageResult result, Rng rng)
+    static void DamageRegion(Blow blow, double amount, DamageType type, double size, DamageResult result, Rng rng)
     {
-        var region = wound.Region;
+        var region = blow.Region;
         double remaining = amount;
         if (type != DamageType.Internal)
             foreach (var layer in region.Layers)
             {
                 if (remaining <= 0) return;
-                remaining = Take(wound, layer, remaining, type, size, result);
+                remaining = Take(blow, layer, remaining, type, size, result);
             }
         if (remaining <= 0) return;
 
@@ -478,12 +481,12 @@ public static partial class Body
             return;
         }
         result.OrganHit = organ.Name;
-        if (type == DamageType.Internal) result.TissuesDamaged.Add((organ.Name, DamageTissue(wound, organ, remaining, type)));
-        else Take(wound, organ, remaining, type, size, result);
+        if (type == DamageType.Internal) result.TissuesDamaged.Add((organ.Name, DamageTissue(blow, organ, remaining, type)));
+        else Take(blow, organ, remaining, type, size, result);
     }
 
     /// Passes on what its EffectiveToughness cannot stop, so a narrow blow destroys a layer only over several.
-    static double Take(Wounding wound, Tissue tissue, double amount, DamageType type, double size, DamageResult result)
+    static double Take(Blow blow, Tissue tissue, double amount, DamageType type, double size, DamageResult result)
     {
         double shrugged = tissue.Condition > 0 ? Math.Min(amount, NaturalAbsorption(tissue, type)) : 0;
         double taken = Math.Min(amount - shrugged, Math.Min(EffectiveToughness(tissue, type, size), tissue.Toughness * size * tissue.Condition));
@@ -491,7 +494,7 @@ public static partial class Body
         if (taken > 0)
         {
             double before = tissue.Condition;
-            wound.Lose(tissue, before - Math.Max(0, before - taken / (tissue.Toughness * size)));
+            blow.Lose(tissue, before - Math.Max(0, before - taken / (tissue.Toughness * size)));
             result.TissuesDamaged.Add((tissue.Name, before - tissue.Condition));
         }
         return amount - shrugged - taken;
@@ -509,11 +512,11 @@ public static partial class Body
     const double ExternalOrganPct = 0.3;
 
     /// Internal harm (hunger, thirst, cold) takes condition directly, so its rates are what they say.
-    static double DamageTissue(Wounding wound, Tissue tissue, double amount, DamageType type)
+    static double DamageTissue(Blow blow, Tissue tissue, double amount, DamageType type)
     {
         if (type != DamageType.Internal) throw new ArgumentException("Only internal harm reaches a tissue directly", nameof(type));
         double before = tissue.Condition;
-        wound.Lose(tissue, before - Math.Max(0, before - amount));
+        blow.Lose(tissue, before - Math.Max(0, before - amount));
         return before - tissue.Condition;
     }
 

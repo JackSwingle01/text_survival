@@ -142,7 +142,7 @@ public class InjuryTests
         var damage = new Dictionary<string, double> { ["Skin"] = 0.3 };
         if (deep) damage["Muscle"] = 0.2;
         var injury = new Injury { Kind = kind, Site = site, Damage = damage };
-        Assert.Equal(expected, Body.Describe(RegionOf(Person(), region), injury));
+        Assert.Equal(expected, Names.Injury(RegionOf(Person(), region), injury));
     }
 
     [Fact]
@@ -151,6 +151,6 @@ public class InjuryTests
         var b = Person();
         Body.Damage(b, new DamageInfo(0.05, DamageType.Internal, BodyTarget.Liver), TestRng());
         var abdomen = RegionOf(b, "Abdomen");
-        Assert.Equal("harm to the liver", Body.Describe(abdomen, abdomen.Injuries.Single()));
+        Assert.Equal("harm to the liver", Names.Injury(abdomen, abdomen.Injuries.Single()));
     }
 }

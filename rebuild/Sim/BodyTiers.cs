@@ -73,8 +73,8 @@ internal static class TissueReads
         return limbSum / limbs * (0.9 + 0.1 * (rest == 0 ? 1 : restSum / rest));
     }
 
-    static bool IsLeg(Region region) => region.Name.Contains("Leg");
-    static bool IsArm(Region region) => region.Name.Contains("Arm");
+    static bool IsLeg(Region region) => region.IsLeg;
+    static bool IsArm(Region region) => region.IsArm;
 
     /// The gut's tissue alone, for eating and healing: no effect slows absorbing food. Not a capacity.
     internal static double Digestion(BodyState body)
