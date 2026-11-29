@@ -200,9 +200,9 @@ public class WhereThingsGoTests
     static readonly Dictionary<string, string> EnumsSavedAsNumbers = new()
     {
         ["BeddingKind"] = Unconverted,
+        ["BodyFunction"] = Unconverted,
         ["BodyKind"] = Unconverted,
         ["ButcherMode"] = Unconverted,
-        ["Capacity"] = Unconverted,
         ["ChangeKind"] = Unconverted,
         ["CombatAction"] = Unconverted,
         ["CombatResult"] = Unconverted,

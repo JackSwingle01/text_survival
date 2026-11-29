@@ -189,7 +189,7 @@
   "Asleep": "asleep",
   "WellFed": "well fed"
  },
- "Capacity": {
+ "BodyFunction": {
   "Moving": "moving",
   "Manipulation": "manipulation",
   "Breath": "breath",
