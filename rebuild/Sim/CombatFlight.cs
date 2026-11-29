@@ -1,37 +1,23 @@
 namespace Survival;
 
-/// The odds a pursuer runs down a fleer (Combat.CatchOdds): the chance, and when and how far into the
-/// chase the catch would come (the chase limit, if it never would).
+/// Seconds and PursuerMetres are when and how far the catch would come, or the chase limit if it never would.
 public sealed record CatchOdds(double Pct, double Seconds, double PursuerMetres);
 
-/// Flight and catch-up. A fighter that turns to run is resolved at once by a
-/// closed-form chase against everyone pressing it: each runner sprints until its reserve is spent, then
-/// holds endurance speed; a pursuer catches if it closes the gap at any second before
-/// its chase limit. Speeds vary about 8% each way, which turns the
-/// gain into odds, and the flight is rolled once. Under 5% the fleer is gone at once; an AI pursuer
-/// chases at 25% or better; the player is offered the chase with its odds. Caught, the fight goes on at
-/// contact, the runner with no defence that round; not caught, the fleer and its chasers are gone, a tile
-/// on for every 100 m they ran, five at most, and the trail they leave runs that way.
+/// Flight is a closed-form chase, resolved at once and rolled once: the spread in speed turns the gain into odds.
 public static partial class Combat
 {
-    /// The spread of a runner's speed about its expected one, as a standard deviation.
     const double SpeedSpreadSd = 0.08;
     const double GoneAtOncePct = 0.05, AiChasesFromPct = 0.25, PersonRunsBelowPct = 0.5;
-    /// Close enough to strike at once: the Close zone.
     const double ContactM = 1;
     const double MetresPerTile = 100;
     const int MaxFlightTiles = 5;
-    /// A fighter standing off or giving ground this far from every enemy has broken off.
     public const double BreakOffM = 30;
 
-    /// The metres it runs in these seconds (all its reserve, at most), or none for a body that cannot run.
     static double Sprint(World world, CombatUnit u, double seconds) => RunningOf(world, u) is not { } running ? 0
         : double.IsPositiveInfinity(seconds) ? Body.SprintUntilSpent(BodyOf(world, u), running) : Body.Sprint(BodyOf(world, u), running, seconds);
 
-    /// The chance this pursuer catches this fleer if both run now, and when. Reads only. The gain is checked
-    /// every second up to the pursuer's chase limit, because speeds fall smoothly as each reserve drains
-    /// (Body.SprintPlan) and the best moment can fall anywhere in it.
-    /// Seconds is when the gap would close (or the chase limit, if it never would at the expected speeds).
+    /// Checked every second, because speeds fall smoothly as each reserve drains and the best moment can
+    /// fall anywhere up to the chase limit.
     public static CatchOdds CatchOdds(World world, CombatUnit pursuer, CombatUnit fleer)
     {
         double limit = StatsOf(world, pursuer).ChaseLimitSeconds;
@@ -57,8 +43,7 @@ public static partial class Combat
     static double BestCatchPct(World world, Encounter enc, CombatUnit fleer) =>
         Pursuers(world, enc, fleer).Select(p => CatchOdds(world, p, fleer).Pct).DefaultIfEmpty(0).Max();
 
-    /// The fighter runs for it: resolved at once against everyone pressing it. Predators facing it first
-    /// take the chase instinct into their bands, so a wolf standing off can be set running by the turn to run.
+    /// Predators facing it update first, so a wolf standing off can be set running by the turn to run.
     static void Flight(World world, Encounter enc, CombatUnit fleer, List<WorldEvent> events)
     {
         if (RunningOf(world, fleer) == null) return;
@@ -74,17 +59,13 @@ public static partial class Combat
         }
         if (odds.Any(o => IsPlayer(o.Pursuer) && o.Odds.Pct >= GoneAtOncePct))
         {
-            enc.PendingFlight = enc.Units.IndexOf(fleer); // the player decides whether to give chase (Chase)
+            enc.PendingFlight = enc.Units.IndexOf(fleer);
             return;
         }
         GetAway(world, enc, fleer);
     }
 
-    /// The chase, rolled once for everyone after the runner together: each has its own odds, so the chance
-    /// any of them runs it down is 1 - the product of each missing it, and the first to close the gap is
-    /// the one that catches. Caught, the fight goes on at contact, the runner with no defence this round and
-    /// no second flight; every chaser stopped when it was caught. Not caught, each chaser ran to its own
-    /// limit and the runner as long as the longest of them: all are gone, that way.
+    /// Rolled once for all chasers together; the first to close the gap catches, and every chaser stopped then.
     static void Chase(World world, Encounter enc, CombatUnit fleer, List<(CombatUnit Pursuer, CatchOdds Odds)> chasers)
     {
         double any = 1 - chasers.Aggregate(1.0, (miss, c) => miss * (1 - c.Odds.Pct));
@@ -107,11 +88,9 @@ public static partial class Combat
         ChargeChase(enc, longest);
     }
 
-    /// A chase longer than the round it began in adds its minutes to the fight (the time a headless fight
-    /// charges its fighters); within a round it is part of the round.
+    /// A chase within the round it began in is part of that round.
     static void ChargeChase(Encounter enc, double seconds) => enc.Rounds += Math.Max(0, (int)Math.Ceiling(seconds / 60) - 1);
 
-    /// Nobody gives chase (or nobody could catch it): it runs until its reserve is spent, and is gone.
     static void GetAway(World world, Encounter enc, CombatUnit fleer)
     {
         double metres = Sprint(world, fleer, double.PositiveInfinity);
@@ -119,8 +98,7 @@ public static partial class Combat
         enc.PendingFlight = null;
     }
 
-    /// Off the field, with how far and which way it went. A chaser left after its quarry: its side does not
-    /// lose heart over it, and the fight does not count it as running away.
+    /// A chaser left after its quarry: its side does not lose heart over it, nor does it count as fleeing.
     static void Gone(World world, Encounter enc, CombatUnit u, Direction heading, double metres, bool chasing = false)
     {
         u.FledHeading = heading;
@@ -130,7 +108,6 @@ public static partial class Combat
         else Flee(world, enc, u);
     }
 
-    /// The way away from everyone it was running from, as a compass direction (y runs north).
     static Direction HeadingAway(Encounter enc, CombatUnit fleer)
     {
         var enemies = Enemies(enc, fleer).ToList();
@@ -146,7 +123,6 @@ public static partial class Combat
         Chase(world, enc, fleer, [(me, CatchOdds(world, me, fleer))]);
     }
 
-    /// The runner the player let go: gone, as it would have been with nobody after it.
     static void LetGo(World world, Encounter enc)
     {
         if (enc.PendingFlight is not int i) return;
@@ -154,12 +130,10 @@ public static partial class Combat
         if (enc.Units[i].InField) GetAway(world, enc, enc.Units[i]);
     }
 
-    /// Who is running from the player now and could be chased, with the odds, or null.
     public static (CombatUnit Fleer, CatchOdds Odds)? ChaseOffer(World world, Encounter enc, CombatUnit me) =>
         enc.PendingFlight is int i && enc.Units[i] is { InField: true } fleer ? (fleer, CatchOdds(world, me, fleer)) : null;
 
-    /// Only once someone on the other side knows the fight is on: a hunter 34 m from a herd that has not
-    /// seen it is stalking, not leaving.
+    /// Only once the other side knows the fight is on: a hunter 34 m from a herd unaware of it is stalking.
     static void BreakOffs(World world, Encounter enc)
     {
         foreach (var u in Field(enc).ToList())
@@ -171,17 +145,15 @@ public static partial class Combat
         }
     }
 
-    /// Carries an agent along a heading tile by tile, recording each crossing through
-    /// Tracks.RecordMove (the one seam for a crossing). Where the way ahead is blocked it swerves to a
-    /// side (the left, then the right, of the heading); boxed in, it stops.
+    /// Each tile goes through Tracks.RecordMove, the one seam for a crossing.
     static void Drift(World world, AgentId id, Direction heading, int tiles)
     {
         var agent = world.Agent(id);
         var m = Map.Of(world);
-        if (tiles > 0) agent.Crossing = null; // whatever crossing it was on, it ran another way
+        if (tiles > 0) agent.Crossing = null;
         for (int i = 0; i < tiles; i++)
         {
-            var open = new[] { heading, (Direction)(((int)heading + 3) % 4), (Direction)(((int)heading + 1) % 4) }
+            var open = AheadThenLeftThenRight(heading)
                 .Select(d => Map.Step(agent.Tile, d)).Where(n => m.InBounds(n) && Traversal.Blocked(world, agent, agent.Tile, n) == null).Cast<TileId?>().FirstOrDefault();
             if (open is not TileId next) return;
             Tracks.RecordMove(world, agent, agent.Tile, next);
@@ -189,7 +161,10 @@ public static partial class Combat
         }
     }
 
-    /// The standard normal's cumulative distribution (Abramowitz and Stegun 7.1.26, error under 1.5e-7).
+    static Direction[] AheadThenLeftThenRight(Direction heading) =>
+        [heading, (Direction)(((int)heading + 3) % 4), (Direction)(((int)heading + 1) % 4)];
+
+    /// Abramowitz and Stegun 7.1.26, error under 1.5e-7.
     static double NormalCdf(double z)
     {
         double x = Math.Abs(z) / Math.Sqrt(2);
