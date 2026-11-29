@@ -24,16 +24,24 @@ public static class Scent
 
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
 
-    /// Its species' base, blood and Dirty; a person's also the strongest food carried (x its kilos up to one).
+    /// A 400 kg moose, scented 2.4 km downwind (Mech 1966, R); reach goes as √(given off), and that as mass^0.75.
+    public const double ReferenceBodyKg = 400, ReferenceBodyLevel = 0.46, BodyScentExponent = 0.375;
+
+    public static double OfBody(double weightKg, Species species) =>
+        Math.Min(FullLevel, ReferenceBodyLevel * Math.Pow(weightKg / ReferenceBodyKg, BodyScentExponent) * SpeciesTable.Of(species).BaseScent);
+
+    /// Body, blood, Dirty and a person's strongest food carried (x its kilos up to one) add as amounts given off: root-sum-square.
     public static double Of(World world, Agent agent)
     {
-        double level = SpeciesTable.Of(agent.Species).ScentLevel;
-        if (Effects.Has(agent.Body, EffectKind.Bleeding)) level += BleedingLevel;
-        level += BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody);
-        level += DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty);
-        if (agent.Mind is PersonMind person) level += OfFoodIn(person.Pack);
-        return Math.Min(FullLevel, level);
+        double sum = Square(OfBody(agent.Body.WeightKg, agent.Species));
+        if (Effects.Has(agent.Body, EffectKind.Bleeding)) sum += Square(BleedingLevel);
+        sum += Square(BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody));
+        sum += Square(DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty));
+        if (agent.Mind is PersonMind person) sum += Square(OfFoodIn(person.Pack));
+        return Math.Min(FullLevel, Math.Sqrt(sum));
     }
+
+    static double Square(double x) => x * x;
 
     public static double OfCache(CacheState c) => OfFoodIn(c.Contents) * Caches.Row(c.Kind).ScentPct;
 

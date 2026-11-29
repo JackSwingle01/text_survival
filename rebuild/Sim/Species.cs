@@ -39,7 +39,7 @@ public sealed record SpeciesStats(
     FatRange? AutumnFatPct,
     PersonBuild? Female,
     double SmellFactor,
-    double ScentLevel,
+    double BaseScent,
     int? FlightMinutesPerTile = null,
     double PerceptionFactor = 1,
     double StealthFactor = 1,

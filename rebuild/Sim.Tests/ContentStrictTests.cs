@@ -135,8 +135,8 @@ public class ContentStrictTests
     [InlineData("accidents.json", "{ \"target\": \"Chest\", \"type\": \"Blunt\", \"amount\": 0.10 }", "{ \"amount\": 0.10 }", "target")]
     [InlineData("accidents.json", "{ \"target\": \"Chest\", \"type\": \"Blunt\", \"amount\": 0.10 }", "{ \"target\": \"Chest\", \"amount\": 0.10 }", "type")]
     // A species with no nose or no scent of its own would smell nothing, or never be smelled (spec "Scent").
-    [InlineData("species.json", "\"smellFactor\": 2.5, \"scentLevel\": 0.3, ", "\"scentLevel\": 0.3, ", "smellFactor")]
-    [InlineData("species.json", "\"smellFactor\": 2.5, \"scentLevel\": 0.3, ", "\"smellFactor\": 2.5, ", "scentLevel")]
+    [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2, ", "\"baseScent\": 1.2, ", "smellFactor")]
+    [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2, ", "\"smellFactor\": 2.5, ", "baseScent")]
     public void Loader_RefusesAStructRow_MissingAField(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
@@ -175,8 +175,8 @@ public class ContentStrictTests
     [InlineData("effects.json", "\"Blood\": -0.3", "\"Digestion\": -0.3", "effects.json Shock bodyFunctions: Digestion is not a capacity, blood or breath")]
     [InlineData("effects.json", "\"Blood\": -0.3", "\"BloodPumping\": -0.3", "effects.json Shock bodyFunctions: no BodyFunction 'BloodPumping'")]
     [InlineData("species.json", "\"aggression\": 0.8", "\"aggression\": 1.8", "aggression in 0-1")]
-    [InlineData("species.json", "\"smellFactor\": 2.5, \"scentLevel\": 0.3", "\"smellFactor\": 0, \"scentLevel\": 0.3", "smellFactor above 0, scentLevel in 0-1")]
-    [InlineData("species.json", "\"smellFactor\": 2.5, \"scentLevel\": 0.3", "\"smellFactor\": 2.5, \"scentLevel\": 1.3", "smellFactor above 0, scentLevel in 0-1")]
+    [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2", "\"smellFactor\": 0, \"baseScent\": 1.2", "smellFactor and baseScent above 0")]
+    [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2", "\"smellFactor\": 2.5, \"baseScent\": 0", "smellFactor and baseScent above 0")]
     [InlineData("items.json", "\"kcalPerKg\": 1500, \"scentLevel\": 0.6", "\"kcalPerKg\": 1500, \"scentLevel\": -0.6", "RawMeat scentLevel -0.6 is not in 0-1")]
     [InlineData("items.json", "\"damage\": 4.84, \"class\": \"Pierce\"", "\"damage\": -4.84, \"class\": \"Pierce\"", "weapon damage -4.84 (above 0)")]
     [InlineData("items.json", "\"reachM\": 1.2,", "\"reachM\": -1.2,", "reachM -1.2")]

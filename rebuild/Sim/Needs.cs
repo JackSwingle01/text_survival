@@ -492,8 +492,8 @@ public static partial class Fauna
         {
             foreach (var h in herds ?? [])
                 if (mind.Sightings?.Exists(s => s.Quarry == h.Quarry && s.Tile == h.Tile) != true) foodSeen = true;
-            // Forgotten where it would be sensed unhurt, or sensed anew (a bleeding herd is smelled farther).
-            mind.Sightings?.RemoveAll(s => s.Quarry is Species q && (senses.Finds(world, s.Tile, SpeciesTable.Of(q).ScentLevel) || herds?.Exists(h => h.Tile == s.Tile && h.Quarry == q) == true));
+            // Forgotten where it would be sensed unhurt at its kind's weight, or sensed anew (a bleeding herd is smelled farther).
+            mind.Sightings?.RemoveAll(s => s.Quarry is Species q && (senses.Finds(world, s.Tile, Scent.OfBody(SpeciesTable.Of(q).WeightKg, q)) || herds?.Exists(h => h.Tile == s.Tile && h.Quarry == q) == true));
             if (herds != null) (mind.Sightings ??= []).AddRange(herds);
         }
         return Done();
