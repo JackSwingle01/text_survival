@@ -3,13 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Where generation puts a named place: dealt onto open land, onto a cave floor, or along the pass.
 public enum Placement { Named, Cave, Pass }
 
 /// A named place or a stage of the crossing. Hazard, wind, cover, visibility, temperature and
 /// traversal replace the terrain's own on that tile; the features become its pools.
-// Edges is carried, not applied: apply it in Map.EdgeBetween if climbing sites should cost
-// 6 minutes a side. Escape and Vantage wait for combat escape terrain and scouting.
+// Edges, Escape and Vantage are carried for systems not built yet: climbing cost (Map.EdgeBetween), combat escape, scouting.
 public sealed record LocationDef(
     string Id, string Name, Placement Placement,
     double Hazard, double Wind, double Cover, double Visibility,
@@ -54,7 +52,6 @@ public sealed record SiteStockItem(Resource Resource, int Units, double KgPerUni
 /// Frozen: ice in its season (Map.IsFrozen); water that is not never freezes. Ice and Fish wait for ice holes and fishing.
 public sealed record SiteWater(string Name, bool Frozen, double Fish, double Ice = 0, string? Description = null) : SiteFeature
 {
-    /// While its ice lies: 0.15 for any ice, 0.2 more below 0.4 thick.
     public double HazardDelta => !Frozen ? 0 : 0.15 + (Ice < 0.4 ? 0.20 : 0);
 }
 
@@ -74,12 +71,8 @@ public sealed record SiteShelter(string Name, ShelterKind Type, double Insulatio
 public sealed record LootRoll(double Chance = 1, Resource? Resource = null, IReadOnlyList<double>? Kg = null, IReadOnlyList<int>? Pieces = null,
     IReadOnlyList<string>? Gear = null, IReadOnlyList<double>? DurabilityPct = null, IReadOnlyList<int>? Pick = null, IReadOnlyList<LootRoll>? Of = null);
 
-/// The game's tables, loaded once from the JSON embedded beside this assembly and checked on load:
-/// a bad name or a broken reference throws here, not when a player happens to walk onto it.
-/// Content never lands in a save: the save holds kinds and ids, and the tables say what they are.
-/// Numbers to change in the tables before Content first loads them, so a tuner can try other constants
-/// in its own process without editing a file. Kept apart from Content because
-/// touching Content loads it: set these first, or not at all.
+/// Lets a tuner try other constants in its own process without editing a file. Kept apart from
+/// Content because touching Content loads it: set these first, or not at all.
 public static class ContentOverrides
 {
     static IReadOnlyDictionary<string, double> pending = new Dictionary<string, double>();
@@ -102,6 +95,8 @@ public static class ContentOverrides
     public static IReadOnlyDictionary<string, double> Applied => loaded ? pending : throw new InvalidOperationException("Content has not loaded yet");
 }
 
+/// Checked on load, so a bad name or broken reference throws here, not when a player walks onto it.
+/// Never saved: a save holds kinds and ids, and the tables say what they are.
 public static partial class Content
 {
     static readonly JsonSerializerOptions Options = new()
@@ -127,8 +122,7 @@ public static partial class Content
             JsonSerializer.Serialize(writer, new[] { value.Min, value.Max }, options);
     }
 
-    /// Every list in a file is read into an array behind a read-only view: nothing outside can cast a
-    /// table's list back to List and change it.
+    /// Arrays behind read-only views, so nothing outside can cast a table's list back to List and change it.
     sealed class ReadOnlyListConverter : JsonConverterFactory
     {
         public override bool CanConvert(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>);
@@ -245,8 +239,7 @@ public static partial class Content
         string last = keys[^1];
         var old = Child(node, last, path) as System.Text.Json.Nodes.JsonValue;
         if (old == null || old.GetValueKind() != JsonValueKind.Number) throw new InvalidDataException($"Override {path}: not a number in the file");
-        // A whole value is written as one, so an int field takes it; a fraction where the table wants
-        // an int fails in Parse, by name.
+        // Whole values go in as integers so int fields take them; a fraction in an int field fails in Parse, by name.
         System.Text.Json.Nodes.JsonNode replacement = value == Math.Round(value) && Math.Abs(value) < 1e15
             ? System.Text.Json.Nodes.JsonValue.Create((long)value) : System.Text.Json.Nodes.JsonValue.Create(value);
         if (node is System.Text.Json.Nodes.JsonArray array) array[int.Parse(last)] = replacement;
@@ -276,8 +269,7 @@ public static partial class Content
         catch (JsonException e) { throw new InvalidDataException($"{file}: {e.Message}", e); }
     }
 
-    /// Nullable annotations cover properties, not the elements of a list: a stray null in an array
-    /// is caught here, by name.
+    /// Nullable annotations skip the elements of a list, so a stray null in an array is caught here, by name.
     static IEnumerable<string> LocationNullProblems(IReadOnlyList<LocationDef> locations, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot)
     {
         for (int i = 0; i < locations.Count; i++)

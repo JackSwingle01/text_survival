@@ -19,7 +19,6 @@ public sealed class BodyEffect
     public bool RequiresTreatment { get; set; }
 }
 
-/// One row of Content/effects.json; TreatmentAboveSeverity null means never needs treatment.
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour, double BleedMlPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null);
@@ -81,9 +80,7 @@ public static class Effects
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         foreach (var e in body.Effects)
         {
-            // The floor stops decay; it never raises a faint effect up to it.
-            double floor = e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0;
-            e.Severity = Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour / 60 * minutes, floor, 1);
+            e.Severity = Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour / 60 * minutes, TreatmentFloor(e), 1);
         }
         body.Effects.RemoveAll(e => e.Severity <= 0);
     }
@@ -98,11 +95,10 @@ public static class Effects
 
     const double BloodFlowPerWeightExponent = 0.75;
 
-    /// A forecast: the bleeding rate after the hours given of Decay, nothing else changing.
     public static double BleedMlPerHourIn(BodyState body, double hours) =>
         body.Effects.Sum(e => DefOf(e.Kind).BleedMlPerHour * FadedSeverity(e, hours)) * Math.Pow(body.WeightKg / Body.BaselineWeightKg, BloodFlowPerWeightExponent);
 
-    /// Infinity for bleeding a treatment floor holds (Decay's clamp, as FadedSeverity reads it), or that does not fade.
+    /// Infinity for bleeding a treatment floor holds, or that does not fade.
     public static double HoursUntilBleedingStops(BodyState body)
     {
         double hours = 0;
@@ -112,7 +108,10 @@ public static class Effects
     }
 
     static double FadedSeverity(BodyEffect e, double hours) =>
-        Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour * hours, e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0, 1);
+        Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour * hours, TreatmentFloor(e), 1);
+
+    /// The floor stops decay; it never raises a faint effect up to it.
+    static double TreatmentFloor(BodyEffect e) => e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0;
 
     public static double MetabolicHeatFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).MetabolicHeatDelta * e.Severity);
 
