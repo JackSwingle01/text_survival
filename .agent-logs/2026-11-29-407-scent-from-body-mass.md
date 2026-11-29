@@ -9,3 +9,13 @@ Hypothesis:
 - First red: ScentTests over every species' unhurt level at its weightKg.
 
 Revised: scouted inline rather than by a sub-agent: one function and one content field, every caller found by one grep (ScentLevel, Scent.Of); the code review is the independent read.
+Revised: Needs.Sense forgot a herd sighting where its species' ScentLevel would be sensed → it now reads Scent.OfBody at the species' weightKg (the unhurt member of that kind).
+Revised: Scent.OfBody is capped at FullLevel too, so the mammoth row reads 1 as the ticket's table does; Of still caps the combination.
+Revised: Caribou_FleeAPersonApproachingFromUpwind_SoonerThanFromDownwind lost its premise: a caribou gives way only from a threat beside it, and a person (0.36) now reaches 1.6 tiles downwind of a caribou, so it flees at one tile from either side → rewritten as Caribou_SmellAPersonApproachingFromUpwind_FartherThanFromDownwind: through Fauna.Decide it records the person 3 tiles upwind, not 2 downwind, and 1 downwind; beside it, it flees from either side. The game change (people smelled ~3.6× farther) is the ticket's; not retuned.
+Revised: DirtyTests' wolf nose moves from 3 to 6 tiles: a clean person (5.4 tiles of reach) is now smelled at 3.
+Revised: Scent.cs went to 11% comments (CommentHygieneTests) → the reference constants' comment is one line.
+Revised: fast suite 2,327 passed, 2 skipped (Release).
+Revised: `baselines` are from b16f9d93, 24 commits behind this branch's base → main (98fa2b37) was rerun for both benches in a separate worktree, 20 seeds × 60 days.
+Revised: NPC bench, main vs branch: deaths 3 → 5 (seed 303 now killed by a wolf at day 26.0, 404 by a wolf pack at day 53.9; 202 still dies to a wolf pack, day 17.5 → 20.5; 5 the cold and 1212 a wolf pack at 0.5 unchanged); fights 4 → 4, injuries 142 → 143. The ticket expected more predator encounters; reported, not retuned.
+Revised: food bench, main vs branch: wolf encounters 0.09 → 0.10 a day, wolf -> bison 0.08 → 0.12, hyena -> caribou 0.30 → 0.25, hyena encounters 0.16 → 0.18; caribou mean count 20.3 → 22.6, megaloceros 8.5 → 8.1.
+Revised: HerdTests.ThirtyPopulatedDays_StayCheap, seed 17, Release: main 11,286 MB in 26.2 s, branch 10,778 MB in 25.7 s (-4.5%); both over its 8,200 MB cap, as on main already.
