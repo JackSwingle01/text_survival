@@ -66,6 +66,10 @@ Physics-based modeling where possible. Players can reason about the world becaus
 
 *Example: You don't need to memorize that birch bark is good tinder — it makes sense because birch bark is papery and oily. The game matches expectations.*
 
+**Agents know imperfectly**
+
+No agent, person or animal, has perfect knowledge of the world. What an agent acts on is what it noticed, remembered or worked out, and that can be partial, noisy or out of date. That is intended: a wolf that misjudges a bison, or a herd that hasn't noticed the pack yet, is the world working, not a bug to correct.
+
 ---
 
 ## Narrative Principles
