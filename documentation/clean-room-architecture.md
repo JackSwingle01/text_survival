@@ -314,23 +314,24 @@ are a direction, not yet decided (spec "Animal behaviour from the body", 2026-11
 
 ```mermaid
 flowchart LR
-    subgraph Built["What it is built from"]
+    subgraph Static["Static data: species content and the map"]
+        Plan[("Body plan<br/>mass and build, legs and gait, muscle,<br/>natural weapons, eyes, ears, nose, foot type")]
+        Like[("Diet, temperament, social structure<br/>forage, meat, carrion; boldness, desperation,<br/>flight distance; open herd or closed group")]
+        Terrain[("Terrain")]
+    end
+    subgraph Stored["Stored state: changes as the world runs"]
         State["Body state<br/>injuries, food and water,<br/>fat and muscle, sleep debt"]
-        Plan["Body plan<br/>mass and build, legs and gait, muscle,<br/>natural weapons, eyes, ears, nose, foot type"]
+        WorldState["World state<br/>snow, light, fire, carried gear"]
     end
-    subgraph Tiers["Body tiers"]
-        Fac["Faculties<br/>speed and sprint, strength, blow and reach,<br/>sight, hearing, smell; vitality"]
+    subgraph Derived["Derived: read each time, never stored"]
+        Fac("Faculties<br/>speed and sprint, strength, blow and reach,<br/>sight, hearing, smell; vitality")
+        Danger("Danger it carries<br/>its blow, reach and mass now")
+        Size("Size<br/>from mass")
+        Gives("What it gives off<br/>scent, sound, how it shows")
+        Notice("Noticing<br/>one model for every agent")
+        Forecast("Contest forecast, owned by Combat<br/>kill, injury and death for each side<br/>cached on the agent")
+        Decides("What it decides<br/>hunt or not<br/>fear<br/>flee or stand<br/>press or hold<br/>take, hold or yield a kill<br/>which one to go for<br/>come for people")
     end
-    subgraph Others["What others read of it"]
-        Danger["Danger it carries<br/>its blow, reach and mass now"]
-        Size["Size<br/>from mass"]
-        Gives["What it gives off<br/>scent, sound, how it shows"]
-    end
-    Ground["Ground and gear<br/>terrain, snow, light, fire, weapons"]
-    Notice["Noticing<br/>one model for every agent"]
-    Forecast["Contest forecast, owned by Combat<br/>kill, injury and death for each side<br/>cached on the agent"]
-    Like["What it is like<br/>diet: forage, meat, carrion<br/>temperament: boldness, desperation, flight distance<br/>social structure: open herd or closed group, cohesion"]
-    Decides["What it decides<br/>hunt or not<br/>fear<br/>flee or stand<br/>press or hold<br/>take, hold or yield a kill<br/>which one to go for<br/>come for people"]
     State --> Fac
     Plan --> Fac
     Plan --> Size
@@ -338,22 +339,27 @@ flowchart LR
     Fac --> Danger
     Fac --> Notice
     Gives --> Notice
-    Ground --> Notice
+    Terrain --> Notice
+    WorldState --> Notice
     Fac --> Forecast
     Danger --> Forecast
-    Ground --> Forecast
+    Terrain --> Forecast
+    WorldState --> Forecast
     Notice --> Forecast
     Forecast --> Decides
     Like --> Decides
     classDef today fill:#e8e8e8,stroke:#888,color:#111
     classDef changed fill:#d6e6ff,stroke:#5577aa,color:#111
     classDef forecast fill:#ffdcc2,stroke:#b5703c,color:#111
-    class State,Ground today
-    class Plan,Fac,Danger,Size,Gives,Notice,Like,Decides changed
+    class State,WorldState,Terrain today
+    class Plan,Like,Fac,Danger,Size,Gives,Notice,Decides changed
     class Forecast forecast
 ```
 
-Grey exists today, blue is new or changed, orange is the one forecast. Combat's own choices inside a
+Shape is the kind: a cylinder is static data (content and the map), a rectangle is stored state, a
+rounded box is derived each time it is read and never stored; the forecast is derived too, cached on the
+agent and recomputed when stale. Colour is status: grey exists today, blue is new or changed, orange is the
+one forecast. Combat's own choices inside a
 fight read the same forecast as the decisions before it.
 
 What it replaces:
