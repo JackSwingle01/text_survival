@@ -374,7 +374,7 @@ What it replaces:
 | `IsSmall` | thrown accuracy, small-game clues | size, from mass |
 | `Threat` (species.json) | how dangerous it is in a fight | the danger it carries, read from the body |
 | `Role` in tracks | paw or hoof prints | the species that made the print; the screen draws each species' (`Words.PrintOf`) |
-| `PreyNotices`, combat's sighting pools, `StealthFactor`, `ScentLevel` | who notices whom | noticing |
+| `PreyNotices`, combat's sighting pools, `StealthFactor`, `ScentLevel` (now `baseScent` and the body's weight, #407) | who notices whom | noticing |
 | species speed, attack and sense multipliers | what a fresh body of its kind can do | the body plan |
 | `Aggression` | nothing: never read | removed |
 

@@ -84,7 +84,7 @@ public class ScentTests
         Assert.InRange(clean, 0.3, 0.45); // people smell strongly (decision "Scent from body mass")
 
         Items.AddPiece(Items.Pack(w, me.Id), Resource.CookedMeat, 1);
-        Assert.Equal(Math.Sqrt(clean * clean + 0.5 * 0.5), Scent.Of(w, me), 6);
+        Assert.Equal(Math.Sqrt(clean * clean + Math.Pow(Scent.OfFood(Resource.CookedMeat), 2)), Scent.Of(w, me), 6);
 
         Items.Move(Items.Pack(w, me.Id), new Inventory(), Resource.CookedMeat, 1);
         Effects.Set(me.Body, EffectKind.Dirty, 1);

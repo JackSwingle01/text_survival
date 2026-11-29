@@ -6,5 +6,4 @@ base scent, anchored on a single 400 kg moose that Isle Royale wolves scented ab
 (mass^0.75); an agent's sources (body, blood, Dirty, food carried) combine as the root of the sum of
 squares, capped at a full scent. People now smell strongly (base scent 1.5: the densest sweat glands of
 any mammal, plus smoke and hides), about 3.6× farther than before. This reverses "each species' base
-scent, low for people" in `documentation/specs/2026-11-23-predators-and-items.md` and in "One noticing
-model for every agent". Jack's decision, 2026-11-29 (#407).
+scent, low for people" in `documentation/specs/2026-11-23-predators-and-items.md`. Jack's decision, 2026-11-29 (#407).
