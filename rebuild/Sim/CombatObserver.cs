@@ -1,30 +1,21 @@
 namespace Survival;
 
-/// Watches a fight round by round, for replays (rebuild/Tools/TuneViewer). It must only read: no random
-/// draws, no writes. With no observer attached a fight builds nothing for it, and a fight with one is
-/// the same fight (CombatObserverTests).
+/// Must only read (no random draws, no writes), so a watched fight is the same fight (CombatObserverTests).
 public interface ICombatObserver
 {
     void Round(CombatRoundView round);
 }
 
-/// The grid at the end of a round. Round zero is the placement, before anyone acts. Events are the
-/// WorldEvents this round raised (Injured, Killed, Died, EncounterEnded...). Fire is the burning pit's cell
-/// (Encounter.FireCell), or null when no pit burns on the tile.
+/// Round zero is the placement, before anyone acts.
 public sealed record CombatRoundView(int Round, IReadOnlyList<FighterView> Fighters, Cell? Fire, IReadOnlyList<WorldEvent> Events);
 
-/// One unit of Encounter.Units, by its index there. Action and Target are what it did this round (null in
-/// round zero, or if it did nothing); State is Combat.StateOf; Resolve is Combat.Resolve toward its target
-/// (null with no target). The body numbers are read as the round ends, or null once the body is gone
-/// (a herd member removed when it died).
+/// The body numbers are null once the body is gone (a herd member removed when it died).
 public sealed record FighterView(int Index, AgentId Agent, int Member, int Team, Species Species,
     Cell Position, FighterState State, CombatAction? Action, int? Target, double? Resolve,
     double? Boldness, double? Vitality, double? BloodPct, double? SprintReservePct, double? WoundLevel);
 
 public static partial class Combat
 {
-    /// Attaches a watcher to a fight under way and shows it the field as it stands (round zero when nothing
-    /// has happened yet).
     public static void Watch(World world, Encounter enc, ICombatObserver observer)
     {
         enc.Observer = observer;
@@ -32,7 +23,6 @@ public static partial class Combat
         Report(world, enc, []);
     }
 
-    /// What one unit did this round, for the watcher; nothing when no one watches.
     static void Record(Encounter enc, CombatUnit u, CombatAction action, CombatUnit? target)
     {
         if (enc.Observer == null) return;
@@ -40,7 +30,6 @@ public static partial class Combat
         u.RoundTarget = target == null ? null : enc.Units.IndexOf(target);
     }
 
-    /// The round as it ended, to the watcher, if there is one. Reads only.
     static void Report(World world, Encounter enc, IReadOnlyList<WorldEvent> events)
     {
         if (enc.Observer is not ICombatObserver observer) return;
