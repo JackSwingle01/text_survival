@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -46,6 +46,17 @@ public static class Scenarios
                     var rng = w.Rng("scenario", AgentId.Player);
                     for (int i = 0; i < 50 && Body.IsAlive(p.Body); i++)
                         Body.Damage(p.Body, new DamageInfo(1.0, DamageType.Blunt, BodyTarget.Chest, By: new Cause(null, "the cold and the dark")), rng);
+                    break;
+                }
+            // Two bleeding cuts, a moss bandage and a handful of sphagnum: the remedies on offer (#346).
+            case "bleeding":
+                {
+                    var rng = w.Rng("scenario", AgentId.Player);
+                    Body.Damage(p.Body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.LeftArm), rng);
+                    Body.Damage(p.Body, new DamageInfo(0.6, DamageType.Sharp, BodyTarget.RightLeg), rng);
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPiece(pack, Resource.MossBandage, 0.25);
+                    Items.Add(pack, Resource.SphagnumMoss, 0.05);
                     break;
                 }
             case "won":

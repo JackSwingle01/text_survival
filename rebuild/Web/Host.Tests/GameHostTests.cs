@@ -208,6 +208,22 @@ public class GameHostTests
         }
     }
 
+    /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
+    [Fact]
+    public void A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "bleeding"));
+        var dressings = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(4, dressings.Count); // two remedies, two cuts each
+        Assert.All(dressings, x => Assert.Equal((5, true), (x.Minutes, x.Does?.StartsWith("bleeding ", StringComparison.Ordinal))));
+        var bandage = dressings.First(x => x.Label.StartsWith("Put a moss bandage", StringComparison.Ordinal));
+        Assert.EndsWith(", dressed for 24 h", bandage.Does);
+        var after = Run(h, bandage);
+        Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
+    }
+
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
     /// exactly as one step of an hour does (Sim: the world moves with the clock however steps are chunked).
     [Fact]

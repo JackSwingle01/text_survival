@@ -49,7 +49,7 @@ const dirTo = (from, to) => Object.keys(DIRS).find(d => from.x + DIRS[d][0] === 
 
 const KIND_ICON = {
   wait: 'ui/clock', rest: 'ui/energy', sleep: 'ui/moon', fire: 'ui/fire', fuel: 'ui/fuel', torch: 'ui/torch', charcoal: 'ui/charcoal',
-  gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
+  gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', remedy: 'ui/medicine', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
   take: 'ui/storage', wear: 'ui/equip', takeoff: 'ui/equip', walk: 'ui/follow', build: 'construction', improve: 'ui/shelter', pack: 'ui/backpack',
   make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/spear', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', other: 'ui/inspect',
 };
@@ -288,7 +288,7 @@ const stationWords = s => s === 'ready' ? 'Ready at the fire' : 'Working at the 
 /** A row for a verb in a list: its label, its time or its refusal. */
 function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, open = null } = {}) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
-    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
+    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? `<small>${esc(cap(vb.does))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
 /** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
@@ -510,7 +510,7 @@ function renderPack(d, v) {
     ${section('Tools and gear', p.gear.length ? `<div class="bag">${p.gear.map(gr => `<div class="it">${img('ui/gear')}<span>${esc(gr.name)}</span><span class="n">${pct(gr.conditionPct)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.3 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join('')}</div>` : '<p class="note">None.</p>')}
     ${p.projects.length ? section('Unfinished', p.projects.map(pr => `<div class="it">${img('ui/project')}<span>${esc(pr.name)}</span><span class="n">${pct(pr.progressPct)}</span><span></span></div>`).join('')) : ''}`);
 }
-const stackIcon = r => /Tinder|Bark|Usnea|Amadou|Chaga/.test(r) ? 'ui/tinder' : /Stick|Branch|Firewood|Peat/.test(r) ? 'ui/sticks' : /Meat|Fish|Berr|Nut|Root/.test(r) ? 'ui/food'
+const stackIcon = r => /Bandage|Wrap|Poultice|Sphagnum/.test(r) ? 'ui/medicine' : /Tinder|Bark|Usnea|Amadou|Chaga/.test(r) ? 'ui/tinder' : /Stick|Branch|Firewood|Peat/.test(r) ? 'ui/sticks' : /Meat|Fish|Berr|Nut|Root/.test(r) ? 'ui/food'
   : r === 'Water' ? 'ui/water' : /Hide/.test(r) ? 'ui/hide' : /Bone/.test(r) ? 'ui/bone' : /Charcoal/.test(r) ? 'ui/charcoal' : 'ui/materials';
 
 function renderLog(d, v) {

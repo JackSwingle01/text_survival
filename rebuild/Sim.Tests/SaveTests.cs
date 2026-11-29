@@ -211,6 +211,10 @@ public class SaveFixtureTests
         var hurt = Rng.ForSystem(3, "sample-injury");
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm), hurt);
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.01, DamageType.Internal, BodyTarget.Heart), hurt);
+        // The cut dressed with a moss bandage, and a sealed bandage carried: a remedy item and an injury's dressing (#346).
+        var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
+        arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel * 0.4, new Dressed(Resource.MossBandage, 20 * 60));
+        TestKit.GivePieces(Items.Pack(w, P), Resource.SealedBandage, 1);
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);

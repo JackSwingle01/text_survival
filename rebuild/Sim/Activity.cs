@@ -14,6 +14,7 @@ namespace Survival;
 [JsonDerivedType(typeof(Gather), "gather")]
 [JsonDerivedType(typeof(Butcher), "butcher")]
 [JsonDerivedType(typeof(Eat), "eat")]
+[JsonDerivedType(typeof(UseRemedy), "useremedy")]
 [JsonDerivedType(typeof(Drink), "drink")]
 [JsonDerivedType(typeof(Wash), "wash")]
 [JsonDerivedType(typeof(WalkAbout), "walkabout")]
@@ -52,6 +53,8 @@ public sealed record Gather(AgentId Who, int Pool, ForageFocus Focus = ForageFoc
 /// A carcass keeps the mode it was first butchered in.
 public sealed record Butcher(AgentId Who, int Carcass, ButcherMode? Mode = null) : Activity(Who);
 public sealed record Eat(AgentId Who, Resource Food, double Kg) : Activity(Who);
+/// Injury: its index among the region's injuries, read when the use begins (it takes effect then, as eating does).
+public sealed record UseRemedy(AgentId Who, Resource Remedy, string Region, int Injury) : Activity(Who);
 public sealed record Drink(AgentId Who, double Liters = Work.MaxDrinkLiters) : Activity(Who);
 public sealed record Wash(AgentId Who) : Activity(Who);
 public sealed record WalkAbout(AgentId Who) : Activity(Who);

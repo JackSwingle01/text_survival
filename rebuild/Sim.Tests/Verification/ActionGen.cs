@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, Drink, Wash, PutDown, PickUp, Bury, RepairCache, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -18,7 +18,7 @@ public sealed record Intent(Act Act, int Pick, int Minutes)
 }
 
 /// The world a script starts in, built the same way for every run of it. Kit is a full pack (fire
-/// gear, knife, axe, bag, food, water, hide); Npc puts a bench NPC at camp; Carcass a caribou at camp;
+/// gear, knife, axe, bag, food, water, hide, dressings); Npc puts a bench NPC at camp; Carcass a caribou at camp;
 /// Fight starts the player in a fight with a lone wolf at camp.
 public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Fight, bool Mild)
 {
@@ -66,7 +66,7 @@ static class ActionGen
         Gen.Frequency(
             (3, Gen.Const(Act.Wait)), (1, Gen.Const(Act.Rest)), (1, Gen.Const(Act.Sleep)), (3, Gen.Const(Act.Travel)),
             (4, Gen.Const(Act.Gather)), (2, Gen.Const(Act.StartFire)), (2, Gen.Const(Act.AddFuel)), (1, Gen.Const(Act.LightTorch)), (1, Gen.Const(Act.WalkAbout)),
-            (1, Gen.Const(Act.Eat)), (1, Gen.Const(Act.Drink)), (1, Gen.Const(Act.Wash)),
+            (1, Gen.Const(Act.Eat)), (1, Gen.Const(Act.UseRemedy)), (1, Gen.Const(Act.Drink)), (1, Gen.Const(Act.Wash)),
             (1, Gen.Const(Act.PutDown)), (1, Gen.Const(Act.PickUp)), (1, Gen.Const(Act.Bury)), (1, Gen.Const(Act.RepairCache)), (2, Gen.Const(Act.Butcher)), (1, Gen.Const(Act.Build)),
             (1, Gen.Const(Act.Improve)), (1, Gen.Const(Act.Fight)), (2, Gen.Const(Act.Make)), (1, Gen.Const(Act.Abandon)),
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)))
@@ -89,8 +89,9 @@ static class ActionGen
             TestKit.Supply(w);
             var pack = Items.Pack(w, P);
             foreach (var kind in new[] { "flint_knife", "ground_stone_axe", "large_bag", "hide_tent", "wooden_spear" }) pack.Gear.Add(Items.Make(kind));
-            foreach (var (r, kg) in new[] { (Resource.RawMeat, 1.5), (Resource.Berries, 0.5), (Resource.Water, 1.0), (Resource.Hide, 2.0), (Resource.Stone, 1.0) })
+            foreach (var (r, kg) in new[] { (Resource.RawMeat, 1.5), (Resource.Berries, 0.5), (Resource.Water, 1.0), (Resource.Hide, 2.0), (Resource.Stone, 1.0), (Resource.SphagnumMoss, 0.1) })
                 TestKit.Give(pack, r, kg);
+            TestKit.GivePieces(pack, Resource.MossBandage, 1);
         }
         if (s.Carcass)
             Combat.LeaveCarcass(w, camp, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
@@ -147,6 +148,12 @@ static class ActionGen
             case Act.LightTorch: return new LightTorch(P);
             case Act.Eat:
                 return new Eat(P, PickOf(Held(r => Items.Resources[r].Category == ResourceCategory.Food), pick, Resource.Berries), 0.1 + pick % 5 * 0.1);
+            case Act.UseRemedy:
+                {
+                    var targets = Remedies.Targets(w.Agent(P).Body).ToList();
+                    var (region, injury) = targets.Count > 0 ? targets[pick % targets.Count] : (w.Agent(P).Body.Regions[0], 0);
+                    return new UseRemedy(P, PickOf(Held(r => Remedies.DressingOf(r) != null), pick, Resource.MossBandage), region.Name, injury);
+                }
             case Act.Drink: return new Drink(P, 0.25 + pick % 4 * 0.25);
             case Act.Wash: return new Wash(P);
             case Act.WalkAbout: return new WalkAbout(P);

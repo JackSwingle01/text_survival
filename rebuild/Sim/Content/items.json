@@ -76,14 +76,22 @@
   "Feather": { "category": "Material", "form": "Continuous" },
   "BirchPolypore": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2] },
   "Chaga": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2] },
-  "Amadou": { "category": "Medicine", "form": "Continuous" },
+  // A dressing (Remedies): stanchLevel is the share of its injury's bleeding it stops at once; dressedHours how long
+  // it stays on (wet, it wears twice as fast unless staysOnWhenWet); doseKg what one use takes of a continuous remedy.
+  // Starting strengths, tuned later (treatment spec, "Remedies").
+  "Amadou": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0.4, "dressedHours": 0, "doseKg": 0.02 } },
   "RoseHip": { "category": "Medicine", "form": "Continuous" },
   "JuniperBerry": { "category": "Medicine", "form": "Continuous" },
   "WillowBark": { "category": "Medicine", "form": "Continuous" },
   "PineNeedles": { "category": "Medicine", "form": "Continuous" },
   "PineResin": { "category": "Medicine", "form": "Continuous" },
   "Usnea": { "category": "Medicine", "form": "Continuous" },
-  "SphagnumMoss": { "category": "Medicine", "form": "Continuous" }
+  "SphagnumMoss": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0.3, "dressedHours": 6, "doseKg": 0.05 } },
+  // Each made remedy is all its makings: a piece weighs what went in.
+  "FibreWrap": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.04, 0.06], "dressing": { "stanchLevel": 0.3, "dressedHours": 12 } },
+  "PolyporePoultice": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2], "dressing": { "stanchLevel": 0.5, "dressedHours": 12 } },
+  "MossBandage": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.2, 0.3], "dressing": { "stanchLevel": 0.6, "dressedHours": 24 } },
+  "SealedBandage": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.25, 0.35], "dressing": { "stanchLevel": 0.8, "dressedHours": 48, "staysOnWhenWet": true } }
  },
 
  "gear": {

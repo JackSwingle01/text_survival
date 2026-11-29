@@ -21,6 +21,8 @@ public sealed class Injury
     /// Of a full bleed (GLOSSARY, Bleeding), set when the blow lands; it clots on its own.
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double BleedingLevel { get; internal set; }
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dressed? Dressed { get; internal set; }
 
     /// Skin broken by a cut, a puncture or a burn, until its skin damage falls to OpenSkinLevel.
     [JsonIgnore]
@@ -32,7 +34,17 @@ public sealed class Injury
 
     internal void Bleed(double level) => BleedingLevel = Math.Min(1, BleedingLevel + level);
 
-    internal void Clot(double level) => BleedingLevel = Math.Max(0, BleedingLevel - level);
+    internal void Clot(double minutes, double wearFactor)
+    {
+        BleedingLevel = Bleeding.LevelIn(this, minutes / 60, wearFactor);
+        if (Dressed is { } d) Dressed = d.MinutesLeft > minutes * wearFactor ? d with { MinutesLeft = d.MinutesLeft - minutes * wearFactor } : null;
+    }
+
+    internal void Dress(double bleedingLevel, Dressed? dressed)
+    {
+        BleedingLevel = bleedingLevel;
+        Dressed = dressed;
+    }
 
     internal void Add(string tissue, double lost) => damage[tissue] = damage.GetValueOrDefault(tissue) + lost;
 
@@ -49,6 +61,9 @@ public sealed class Injury
         return conditionDelta;
     }
 }
+
+/// A dressing on an injury: what it is, and the minutes it has left while dry (Remedies.WearFactor).
+public sealed record Dressed(Resource Remedy, double MinutesLeft);
 
 public static partial class Body
 {

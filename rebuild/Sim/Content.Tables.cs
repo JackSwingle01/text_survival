@@ -641,6 +641,12 @@ public static partial class Content
             else if (!def.Discrete && def.PieceKg != null) yield return $"items.json: continuous {r} has no pieces (pieceKg)";
             if ((def.Category == ResourceCategory.Food) != (def.ScentLevel != null)) yield return $"items.json: {r}: food, and only food, states its scentLevel";
             if (def.ScentLevel is < 0 or > 1) yield return $"items.json: {r} scentLevel {def.ScentLevel} is not in 0-1";
+            if (def.Dressing is { } d)
+            {
+                if (def.Category != ResourceCategory.Medicine) yield return $"items.json: {r} is not medicine and is a dressing";
+                if (d.StanchLevel is < 0 or > 1 || d.DressedHours < 0) yield return $"items.json: {r} dressing stanchLevel {d.StanchLevel} (0-1), dressedHours {d.DressedHours} (0 or more)";
+                if (def.Form == ResourceForm.Continuous != d.DoseKg is > 0) yield return $"items.json: {r}: a continuous dressing, and only one, states its doseKg above 0";
+            }
         }
         foreach (var (kind, g) in f.Gear)
         {

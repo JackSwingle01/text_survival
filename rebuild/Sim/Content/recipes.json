@@ -354,5 +354,18 @@
  // The tent carried is the one pitched, with whatever work was put into it.
  "tent": { "name": "Tent", "category": "Camp",
   "inputs": [], "tools": [], "requires": ["NoShelter", "Tent"], "minutes": 10,
-  "result": { "shelter": "HideTent" }, "outcomes": [] }
+  "result": { "shelter": "HideTent" }, "outcomes": [] },
+ // ---- medicine: remedies (Remedies), each all of its makings ----
+ "fibre_wrap": { "name": "Fibre wrap", "category": "Medicine",
+  "inputs": [ { "of": "PlantFiber", "g": 50 } ], "tools": [], "requires": [], "minutes": 5,
+  "result": { "resource": "FibreWrap", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ "polypore_poultice": { "name": "Polypore poultice", "category": "Medicine",
+  "inputs": [ { "of": "BirchPolypore", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
+  "result": { "resource": "PolyporePoultice", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ "moss_bandage": { "name": "Moss bandage", "category": "Medicine",
+  "inputs": [ { "of": "PlantFiber", "g": 50 }, { "of": "SphagnumMoss", "g": 200 } ], "tools": ["Cutting"], "requires": [], "minutes": 10,
+  "result": { "resource": "MossBandage", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ "sealed_bandage": { "name": "Sealed bandage", "category": "Medicine",
+  "inputs": [ { "of": "PlantFiber", "g": 50 }, { "of": "SphagnumMoss", "g": 200 }, { "of": "PineResin", "g": 50 } ], "tools": ["Cutting"], "requires": [], "minutes": 15,
+  "result": { "resource": "SealedBandage", "count": 1, "sharePct": 1 }, "outcomes": [] }
 }
