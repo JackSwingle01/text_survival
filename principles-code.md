@@ -1,105 +1,106 @@
-# Text Survival — Technical Principles
+# Text Survival — Code Principles
 
-*These principles exist to serve the experience goals in the Design Principles doc. Code is a means to an end.*
-
----
-
-## Core Discipline
-
-**Code serves experience**
-
-Work backward from player experience. What decision does this enable? What moment does this create? If the player never sees a distinction, don't model it. The design doc defines what matters — this doc is about how to build it without losing the thread.
-
-**Simple until forced otherwise**
-
-Complexity is the enemy. Write direct, obvious code. If/else chains are fine. Avoid patterns requiring multi-file tracing. Concrete code is easier to refactor than wrong abstractions. Wait for 3 examples before abstracting. When abstracting, it should reduce or hide complexity.
-
-**Extend before creating**
-
-Can existing systems handle this, or does it genuinely need something new? The answer is usually "existing systems can handle it." Question every new abstraction. Complexity is incremental - every new concept has a cost even if it seems small.
+Decided rules come first: "Where things go" in `documentation/clean-room-architecture.md` and the
+records in `documentation/decisions/`. This document is for the judgement calls they leave open: the
+tactics of writing code, and whether and how to add something new. What the game should feel like
+is in `principles.md`.
 
 ---
 
-## Architecture Principles
-
-**Deep modules with simple interfaces**
-
-Create abstractions that hide complexity behind clear, stable interfaces. Once the body system is built right, you just call `Body.Damage()` — you don't need to understand the organ hierarchy. 
-
-Information hiding serves change. Implementation details hidden today are implementation details you can change tomorrow. If callers depend on how something works internally, you can't improve it without breaking them.
-
-**Pull Complexity Downward**
-It's better for a module to be internally complex than to push that complexity onto callers. A well-designed API handles edge cases, does the hard work, presents clean results.
-
-**Data objects shouldn't reference parents**
-
-Features don't need to know their parent Location. If processing logic needs context, the processor receives both objects. Keep the dependency graph clean.
-
-**Derived state over tracked state**
-
-If state can be calculated from other state, calculate it. Don't track a separate property you have to keep in sync. Expedition phase should derive from path index, not be a separate enum.
+## Modelling
 
 **Model causes, not outcomes**
 
-Store what things are and derive what they do through general rules that every system reads. The body is the model: injuries and stores are kept; faculties are read from them; nothing outside a body knows why it is slow, so a broken leg, starving and a heavy pack all reach the world the same way. When an outcome is wrong, fix its cause (a stat, a rule, a missing pressure), never add a flag or category that names the outcome (`IsQuarry`, `IsSkittish`, `IsMegafauna`). A new flag or category on an agent or a species says why it can't be derived. A flag is the smallest change for one failing case and the most expensive one overall: every system has to respect it, and it never generalizes.
+Store what things are; derive what they do through general rules that every system reads. The body
+is the model: injuries and stores are kept, faculties are read from them, and nothing outside a body
+knows why it is slow, so a broken leg, starving and a heavy pack all reach the world the same way.
+Conditions, tissue condition and deprivations are derived the same way, never kept in sync by hand.
+A state machine is the same: its state is read from what is stored, so its transitions are visible
+in one rule.
 
-**Different layer, different abstraction**
-
- Pass-through methods are a red flag. If ExpeditionRunner just forwards calls to WorkRunner without transformation, one of them shouldn't exist. Each architectural layer should add semantic value.
-
-
----
-
-## Development Practices
-
-**Question artificial distinctions**
-
-"Why are forage and harvest separate expedition types?" "Do sites and paths really need different classes?" Often the answer is no. Merge concepts until you have a concrete reason to separate them.
-
-**Gut old code that predates current vision**
-
-Don't preserve code out of inertia. If it was built for a different game direction, remove it. Dead code creates confusion.
-
-**Think through scenarios before building**
-
-Create concrete scenarios. Verify the architecture supports them. "Let's really make sure we've thought this through before we start." For a system with many parts, map the dependencies visually first, as the body's tiers were: what is stored, what is read from it, and what decides on it.
-
-**Systems first; balance is a separate pass**
-
-System design is decided on realism and how the systems fit together, never on how a run or a bench comes out. Balance is tuned afterwards, as its own work: the smallest nudge, within a realistic range, through existing stats and systems. A balance change touches numbers, not rules; nobody adds a gate, a floor or a protected case to make a run come out right. If a number can't fix it, a system is missing, and that is a design question, not balance.
-
-**State machines should be obvious**
-
-Draw them out. Derive don't track. If the state transitions aren't clear, the code will be buggy.
-
-**Never Fail Silently**
-
-Throw errors on invalid states. Log lookup failures and other things instead of silently passing them over. Fail early and fast instead of silently hiding bugs.
-
----
-
-## Code Quality
+When an outcome is wrong, fix its cause: a stat, a rule, a missing pressure. A flag or category that
+names an outcome (`IsQuarry`, `IsSkittish`, `IsMegafauna`) is the smallest change for one failing
+case and the most expensive one overall: every system has to respect it, and it never generalizes. A
+new flag or category on an agent or a species says in its PR why it can't be derived.
 
 **Single source of truth**
 
-Don't repeat yourself. When you need to change how something works, there should be exactly one place to make that change.
+Each number, rule and read has one place to change it. Before adding something, find the system
+that owns the rule and extend that rule, so every case it covers changes with it; a parallel
+mechanic, or a case inside the rule, is a second source. Which system owns what is decided in
+"Where things go" ("A system owns one set of rules").
+
+**Question artificial distinctions**
+
+Merge concepts until there is a concrete reason to separate them. The player, NPCs and animals are
+one agent model, and a herd is derived from the animals on a tile; anything at a place is a location feature, told apart by the verbs it offers.
+
+**Systems first; balance is a separate pass**
+
+System design is decided on realism and how the systems fit together, never on how a run or a bench
+comes out. Balance is tuned afterwards, as its own work: the smallest nudge, within a realistic
+range, through existing stats and systems. A balance change touches numbers, not rules. If a number
+can't fix it, a system is missing, and that is a design question, not balance.
+
+---
+
+## Structure
+
+**Deep modules; pull complexity down**
+
+A module hides a lot behind a small interface, and takes the hard work on itself rather than handing
+it to callers. Callers read a body's faculties and never see the tiers beneath them; a fire catches
+up when it is read, so no caller schedules it. Hidden details are details you can change tomorrow.
+
+**Different layer, different abstraction**
+
+Each layer adds meaning to the one below. The body's tiers show it: tissue condition becomes blood
+and breath, which become capacities, which become faculties. A layer that only forwards calls
+shouldn't exist.
+
+**Data objects don't reference their parents**
+
+Data refers to other data by ID. When processing needs context, the processor receives both objects,
+so the dependency graph stays one-way.
 
 **Predictability**
 
-Function signatures and names signal behavior. No surprises, no magic side effects, no hidden retries. Code does what it looks like it does.
+Names and signatures say what a function does. Side effects are visible in the signature.
+
+**Never fail silently**
+
+An invalid state throws; a failed lookup is reported. The content-load test checks every reference
+in content resolves, and a refused action returns its reason and what is missing (`Refusal`). A
+value that is unknown stays unknown, so a missing input shows up where it is missing.
+
+---
+
+## Practice
+
+**Think through scenarios before building**
+
+Walk concrete scenarios through the design and check it supports them. For a system with many parts,
+map the dependencies visually first, as the body's tiers were: what is stored, what is read from it,
+and what decides on it.
 
 **Self-documenting**
 
-Type hints + clear naming + explicit contracts > comments explaining confusing code. If it needs extensive comments, consider refactoring. Only document the WHY behind the architecture, not the how.
+The default is no comment. Names, types and small functions say what the code does; a comment holds
+only a why the code can't show: a linked decision, a source for a number, a unit or physical
+reason. History goes in commits and decision records.
 
-**Write down only what was decided**
+Write down only what was decided. A comment, content note or doc states a decision someone made, so
+a species note like "it never comes at anyone for food" is written only if someone decided it. A
+decision that holds for now, or under a condition, is written with its condition.
 
-A comment, content note or doc explains a decision someone made; it never states a rule nobody made. "It never comes at anyone for food" in a species' notes reads as a design rule to the next agent, so if it isn't a decision, it doesn't get written. A decision that holds only for now, or only under a condition, is written with its condition, never as an absolute.
+At the comment limit (`CommentHygieneTests`), make room by deleting comments that restate the code,
+narrate it or record history, and keep every needed why.
 
-## Style Guidelines:
+---
 
-To prevent bugs, use explicit naming conventions for numeric values including the units, e.g. `timeMinutes`.
-For abstract values and multipliers use the following convention:
+## Naming
+
+Numeric names carry their units: `timeMinutes`. Abstract values and multipliers use these suffixes:
 
 | Suffix | Range | Baseline | Op | Example |
 |---|---|---|---|---|
@@ -110,13 +111,24 @@ For abstract values and multipliers use the following convention:
 
 ---
 
-## The Test
+## The test
 
-When evaluating a feature or fix:
-1. Does this create a meaningful decision? (design doc)
-2. Can existing systems handle it? (extend before creating)
-3. Is this the simplest implementation that works? (simple until forced)
+For a feature or a fix:
 
-When in doubt: simple over complex, extend before creating.
+1. What cause produces this outcome?
+2. Which system owns that rule?
+3. Is anything stored that could be read?
+4. Is a number changing to fix a rule, or a rule to fix a number?
 
----
+Each of these in a diff is a smell; take the move, or say in the PR why the thing can't be derived:
+
+- **An outcome flag or category** → store the cause it names, and read the outcome from it.
+- **A kind check in a rule** (`species == ...`, `agent is Player`) → read the property that makes
+  the kind behave that way.
+- **A threshold, floor or guard added to turn a run or test green** → find the missing pressure;
+  balance is a separate pass.
+- **A stand-in** (`?? default`, an empty `catch`, a placeholder value) → let the failure surface
+  where the input is missing.
+- **A comment explaining why a case is special** → fix the cause, and delete the case and comment
+  together.
+- **Stored state that copies a read** → read it.

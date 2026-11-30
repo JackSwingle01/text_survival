@@ -64,8 +64,8 @@ A replay of two valleys, the probes behind these numbers and a dependency board 
 
 ## Proposed order (not agreed)
 
-1. The standards changes that keep agents from adding flags: "Model causes, not outcomes" and "Write down
-   only what was decided" (principles-code.md), and the species row of "Where things go".
+1. The standards changes that keep agents from adding flags: "Model causes, not outcomes" and
+   "Self-documenting" (principles-code.md), and the species row of "Where things go".
 2. Faculties from the body plan, with the person's numbers held.
 3. One noticing model.
 4. The contest forecast in Combat, cached on the animal.

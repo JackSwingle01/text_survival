@@ -61,7 +61,8 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
 - **Saves** store enums by name, so reordering can't corrupt saves (target state). Every saved
   polymorphic type is registered (`ArchitectureTests`).
 - **Comments say why only.** History goes in commits and decision records. The comment ratchet
-  (`Architecture/CommentHygieneTests.cs`) enforces it.
+  (`Architecture/CommentHygieneTests.cs`) enforces it; how to write them is in `principles-code.md`
+  ("Self-documenting").
 - **Where a kind has two homes today, build in the target home if it exists.** If it doesn't exist
   yet, use today's home and don't add a third. The merges are listed in
   `dev/active/rebuild-architecture-audit-2026-11-21.md` ("the audit").
