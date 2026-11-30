@@ -43,7 +43,9 @@
   "FibreWrap": "fibre wrap|fibre wraps",
   "PolyporePoultice": "polypore poultice|polypore poultices",
   "MossBandage": "moss bandage|moss bandages",
-  "SealedBandage": "sealed bandage|sealed bandages"
+  "SealedBandage": "sealed bandage|sealed bandages",
+  "UsneaPoultice": "usnea poultice|usnea poultices",
+  "ResinSeal": "resin seal|resin seals"
  },
  "Resource": {
   "Tinder": "tinder",
@@ -102,7 +104,9 @@
   "FibreWrap": "fibre wrap",
   "PolyporePoultice": "polypore poultice",
   "MossBandage": "moss bandage",
-  "SealedBandage": "sealed bandage"
+  "SealedBandage": "sealed bandage",
+  "UsneaPoultice": "usnea poultice",
+  "ResinSeal": "resin seal"
  },
  "ToolType": {
   "Axe": "axe",
@@ -195,6 +199,7 @@
   "Shock": "in shock",
   "Asleep": "asleep",
   "WellFed": "well fed",
+  "Fever": "feverish",
   "Nauseous": "nauseous"
  },
  "BodyFunction": {

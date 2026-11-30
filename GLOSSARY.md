@@ -479,6 +479,18 @@ clean while it is on), a cleanser (clears an infection) or a draught (drunk or c
 symptom over hours). Raw medicines count, weaker than the made ones.
 _Avoid_: treatment item, medicine (that is the forage category), cure, heal
 
+**Infection**:
+Of an open injury: 0 to 1. Undressed, it builds with the wound's open size, faster on a Dirty or Bloody
+body; a dressing stops it (a fibre wrap only halves it), and dressed or closed it fades. Past 0.4 it
+**festers**: it grows, hurts, and the injury stops healing and stays open until a cleanser brings it
+below. Past 0.5 it brings a fever.
+_Avoid_: sepsis, rot
+
+**Fever**:
+An effect a festering wound brings: it heats the core, drains water and clouds the mind, and fades once
+every infection is back below 0.5. It never kills by itself; heat and thirst do.
+_Avoid_: illness (the wider class: cough, nausea)
+
 **Nauseous**:
 An effect a bad meal brings on: meat going off, more the further gone, or now and then raw meat. When it
 comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while

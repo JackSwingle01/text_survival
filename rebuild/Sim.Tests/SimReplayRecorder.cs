@@ -85,13 +85,21 @@ public class SimReplayRecorder
         File.WriteAllText(outPath, JsonSerializer.Serialize(new
         {
             label = Environment.GetEnvironmentVariable("SIM_REPLAY_LABEL") ?? "",
-            seed, days, frameMinutes, forageEvery, width, height,
+            seed,
+            days,
+            frameMinutes,
+            forageEvery,
+            width,
+            height,
             species = Enum.GetNames<Species>(),
             terrainNames = Enum.GetNames<Terrain>(),
             terrain = Convert.ToBase64String(terrain),
             slotSpecies,
             frames = Convert.ToBase64String(frames.ToArray()),
-            frameIndex, forage, moves, kills,
+            frameIndex,
+            forage,
+            moves,
+            kills,
         }));
     }
 

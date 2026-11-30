@@ -257,7 +257,7 @@ public static class Npc
                 : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
-            Stat.Health => PrioritiesNow.Values.Max() <= PrioritiesNow[Stat.Health] ? DressFromPack() : null,
+            Stat.Health => PrioritiesNow.Values.Max() <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
             _ => null,
         };
 
@@ -562,15 +562,16 @@ public static class Npc
             return null;
         }
 
-        // ---- health: dress a bleed from the pack, mend asleep by the fire, keep dressings made ----
+        // ---- health: dress a bleed or cleanse a festering wound from the pack, mend asleep by the fire, keep dressings made ----
 
         const int DressingsKept = 2;
 
         /// Bleeding out with no dressing: asleep by the fire at camp, or home to it while it bleeds, unless another stat is
-        /// Critical too. At camp, a dressing made for an undressed bleed, then DressingsKept in the pack while any harm is left.
+        /// Critical too. At camp, a dressing made for an undressed wound, then DressingsKept in the pack while any harm is left.
+        /// At Need (a festering wound, a bleed, a fever): a remedy made from what it carries, else the medicine foraged.
         Pursuit ForHealth(Priority priority)
         {
-            if (DressFromPack() is { } dress) return dress;
+            if (TreatFromPack() is { } treat) return treat;
             if (priority == Priority.Critical)
             {
                 if (PrioritiesNow.Any(t => t.Key != Stat.Health && t.Value == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
@@ -578,42 +579,92 @@ public static class Npc
                 if (Bleeding.IsBleeding(Body) && WalkTo(Camp) is { } home) return home with { ForecastMinutes = FromHere().MinutesTo(Camp, double.PositiveInfinity), At = Camp };
                 return Pursuit.Lacking("a dressing, away from camp");
             }
-            if (AtCamp && (UndressedBleeds().Any() || DressingsCarried() < DressingsKept) && MakeDressing() is { } make) return make;
-            return priority < Priority.Need ? default : Pursuit.Lacking(AtCamp ? "a dressing or its makings" : "a dressing, away from camp");
+            if (Infection.Festers(Body) && MakeRemedy(CleanserRecipes) is { } cleanser) return cleanser;
+            bool dressingWanted = AtCamp ? UndressedWounds().Any() || DressingsCarried() < DressingsKept : priority >= Priority.Need && UndressedBleeds().Any();
+            if (dressingWanted && MakeRemedy(DressingRecipes) is { } make) return make;
+            if (priority < Priority.Need) return default;
+            var raw = RawRemediesWanted().ToList();
+            if (raw.Count == 0) return Pursuit.Lacking(Effects.Has(Body, EffectKind.Fever) ? "anything but time against a fever" : "a dressing or its makings");
+            return ForageMedicine(raw, priority);
         }
 
-        IEnumerable<(Region Region, int Index)> UndressedBleeds() => Remedies.Targets(Body).Where(t => t.Region.Injuries[t.Index].Dressed == null);
+        IEnumerable<Injury> UndressedWounds() => Body.Regions.SelectMany(r => r.Injuries).Where(i => i.IsOpen && i.Dressed == null);
+        IEnumerable<Injury> UndressedBleeds() => UndressedWounds().Where(i => i.BleedingLevel > 0);
 
         static double Stanch(Resource remedy) => Remedies.DressingOf(remedy)!.StanchLevel;
+        static double Cleanse(Resource remedy) => Remedies.DressingOf(remedy)!.CleanseLevel;
 
-        /// Carried dressings that leave a wound dressed, strongest first.
+        /// Carried dressings that stanch and leave a wound dressed, strongest first.
         IEnumerable<Resource> DressingsInPack() => Items.KgByResource(pack).Keys
-            .Where(r => Remedies.LeavesDressed(r) && Remedies.HasADose(pack, r))
+            .Where(r => Remedies.LeavesDressed(r) && Stanch(r) > 0 && Remedies.HasADose(pack, r))
             .OrderByDescending(Stanch).ThenBy(r => r);
 
-        /// The strongest carried dressing on the worst bleed undressed, or dressed with a weaker one.
+        Next? TreatFromPack() => CleanseFromPack() ?? DressFromPack();
+
+        /// The strongest carried dressing on the worst wound undressed, or on a bleed dressed with a weaker stancher; never over a cleanser.
         Next? DressFromPack()
         {
             foreach (var remedy in DressingsInPack())
-                foreach (var (region, index) in Remedies.Targets(Body).Where(t => t.Region.Injuries[t.Index].Dressed is not { } on || Stanch(on.Remedy) < Stanch(remedy)))
-                {
-                    var use = new UseRemedy(Id, remedy, region.Name, index);
-                    if (Sim.Refusal(world, use) == null) return new(use, Work.DressMinutes, Work.DressMinutes);
-                }
+                foreach (var (region, index) in Remedies.Targets(Body, remedy).Where(t => t.Region.Injuries[t.Index] is var i
+                    && (i.Dressed is not { } on || i.BleedingLevel > 0 && Stanch(on.Remedy) < Stanch(remedy) && Cleanse(on.Remedy) <= 0)))
+                    if (Use(remedy, region, index) is { } use) return use;
             return null;
+        }
+
+        /// The strongest carried cleanser on the worst festering wound; first a stronger one made, when the makings are carried
+        /// (raw usnea is a weak cleanser, and the makings of a poultice).
+        Next? CleanseFromPack()
+        {
+            if (!Infection.Festers(Body)) return null;
+            var carried = Items.KgByResource(pack).Keys.Where(r => Remedies.DressingOf(r) is { CleanseLevel: > 0 } && Remedies.HasADose(pack, r))
+                .OrderByDescending(Cleanse).ThenBy(r => r).ToList();
+            double best = carried.Count > 0 ? Cleanse(carried[0]) : 0;
+            foreach (var r in CleanserRecipes.Where(r => Cleanse(r.Result.Resource!.Value) > best))
+                if (new Make(Id, r.Id) is var make && Sim.Refusal(world, make) == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
+            foreach (var remedy in carried)
+                foreach (var (region, index) in Remedies.Targets(Body, remedy).Where(t => t.Region.Injuries[t.Index].Festers))
+                    if (Use(remedy, region, index) is { } use) return use;
+            return null;
+        }
+
+        Next? Use(Resource remedy, Region region, int index)
+        {
+            var use = new UseRemedy(Id, remedy, region.Name, index);
+            return Sim.Refusal(world, use) == null ? new(use, Work.DressMinutes, Work.DressMinutes) : null;
         }
 
         int DressingsCarried() => DressingRecipes.Sum(r => Items.Count(pack, r.Result.Resource!.Value));
 
         static readonly Recipe[] DressingRecipes = [.. Recipes.ByHand
-            .Where(r => r.Result.Resource is Resource res && Remedies.LeavesDressed(res))
+            .Where(r => r.Result.Resource is Resource res && Remedies.LeavesDressed(res) && Stanch(res) > 0)
             .OrderByDescending(r => Stanch(r.Result.Resource!.Value)).ThenBy(r => r.Id, StringComparer.Ordinal)];
 
-        /// The strongest dressing its makings in hand allow; else a making it lacks taken off the pile here.
-        Next? MakeDressing()
+        static readonly Recipe[] CleanserRecipes = [.. Recipes.ByHand
+            .Where(r => r.Result.Resource is Resource res && Remedies.DressingOf(res) is { CleanseLevel: > 0 })
+            .OrderByDescending(r => Cleanse(r.Result.Resource!.Value)).ThenBy(r => r.Id, StringComparer.Ordinal)];
+
+        /// The raw medicines that would answer what is wrong now: cleansers for a festering wound, stanchers for an undressed bleed.
+        IEnumerable<Resource> RawRemediesWanted()
+        {
+            bool festers = Infection.Festers(Body), bleeds = UndressedBleeds().Any();
+            return Items.Resources.Where(x => x.Value.Dressing is { DoseKg: > 0 } d && (festers && d.CleanseLevel > 0 || bleeds && d.StanchLevel > 0))
+                .Select(x => x.Key).Order();
+        }
+
+        Pursuit ForageMedicine(IReadOnlyList<Resource> raw, Priority priority)
+        {
+            var req = new Req("medicine", raw, _ => 1, raw.Max(r => Remedies.DressingOf(r)!.DoseKg!.Value), ForageFocus.Medicine);
+            if (GatherSite(req, Stat.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
+            var step = tile == Here ? Do(leaf) : WalkTo(tile);
+            double trip = FromHere().Minutes[tile] + leaf.WorkMinutes;
+            return step is { } s ? s with { ForecastMinutes = trip, At = tile } : NoStep();
+        }
+
+        /// The strongest remedy its makings in hand allow; else a making it lacks taken off the pile here.
+        Next? MakeRemedy(Recipe[] recipes)
         {
             Next? fetch = null;
-            foreach (var r in DressingRecipes)
+            foreach (var r in recipes)
             {
                 var make = new Make(Id, r.Id);
                 var refused = Sim.Refusal(world, make);
@@ -655,7 +706,7 @@ public static class Npc
         Pursuit ForFood(Priority priority)
         {
             if (EatToHand() is { } eat) return eat;
-            if (FoodSource(FoodReq(MealKcal()), priority) is not var (tile, leaf))
+            if (GatherSite(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
                 return LookFor("food", priority);
             var step = tile == Here ? Do(leaf) : WalkTo(tile);
             double trip = FromHere().Minutes[tile] + (ToSite(Camp).Reaches(tile) ? ToSite(Camp).Minutes[tile] : 0) + leaf.WorkMinutes + CookMinutes(leaf);
@@ -663,7 +714,7 @@ public static class Npc
         }
 
         /// Each tile's quickest leaf (Offers) pays its units over its work: the kept source, else the planner's choice.
-        (TileId Tile, Leaf Leaf)? FoodSource(Req req, Priority priority)
+        (TileId Tile, Leaf Leaf)? GatherSite(Req req, Stat stat, Priority priority)
         {
             var here = FromHere();
             ToSite(Camp);
@@ -679,8 +730,8 @@ public static class Npc
             }
             static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
             bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, ActivityFor(LeafAt(t)!), Camp);
-            if (Kept(Stat.Food) is TileId kept && LeafAt(kept) is { } keptLeaf && Passes(kept)) return (kept, keptLeaf);
-            var plan = Planner.Choose(world, Id, View, Ask(Stat.Food, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
+            if (Kept(stat) is TileId kept && LeafAt(kept) is { } keptLeaf && Passes(kept)) return (kept, keptLeaf);
+            var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
                 accept: Passes);
             return plan.At is TileId at ? (at, LeafAt(at)!) : null;
         }

@@ -592,7 +592,8 @@ public class StationTests
     [Fact]
     public void NoHandRecipe_RendersFat_AndTheFireOffersIt()
     {
-        Assert.DoesNotContain(Recipes.ByHand, r => r.Result.Resource == Resource.Tallow || r.Materials.Any(m => m.AnyOf.Contains(Resource.RawFat)));
+        // Raw fat goes into a cleanser by hand (#348), but only the fire renders it.
+        Assert.DoesNotContain(Recipes.ByHand, r => r.Result.Resource == Resource.Tallow);
         Assert.Equal(StationKind.Fire, Recipes.Get("render_fat").Station);
         var w = Camp(out _);
         Pit(w, 5);
