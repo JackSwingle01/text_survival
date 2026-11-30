@@ -118,11 +118,15 @@ public class Phase2GateTests(ITestOutputHelper output)
     /// The share of a waking day not yet spent: the script's lines were drawn on the old energy store.
     static double DayLeftPct(World w) => 1 - w.Agent(P).Body.SleepDebtMinutes / (16 * 60.0);
 
+    /// What the camp burns, biggest first: the axe's firewood (felling cuts a trunk into it, #143), then branches, then sticks.
+    static readonly Resource[] Fuel =
+        [Resource.PineFirewood, Resource.BirchFirewood, Resource.OakFirewood, Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Stick];
+
     /// Wood the camp holds, on the pile and in the fire.
     static double CampWoodKg(World w)
     {
         var camp = Map.Of(w).Camp;
-        double kg = new[] { Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Stick }.Sum(r => Items.Have(Items.PileAt(w, camp), r));
+        double kg = Fuel.Sum(r => Items.Have(Items.PileAt(w, camp), r));
         return kg + (Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f]) ? Fire.TotalKg(w.Fires[f]) : 0);
     }
     /// About what two days of blizzard by the fire burn (seed 17 has one of 36 h, then 12 h of whiteout).
@@ -148,8 +152,9 @@ public class Phase2GateTests(ITestOutputHelper output)
 
     /// Fells one tree on the wood tile east of camp, going home to the fire whenever the cold or the
     /// wet gets into it (the cut so far stays cut). With no fire at camp to go home to, it keeps at it
-    /// until the cold is serious: the tree is the only way back to a fire. False when no tree came
-    /// down (dark, too spent).
+    /// until the cold is serious: the tree is the only way back to a fire. A trunk still lying there
+    /// from an earlier day counts as felled. True standing on the wood tile with a trunk to cut; false
+    /// when none came down (dark, too spent).
     static bool FellATree(World w, Tally t)
     {
         var camp = Map.Of(w).Camp;
@@ -161,12 +166,13 @@ public class Phase2GateTests(ITestOutputHelper output)
         {
             Ready(w, t);
             t.Injuries += Walk(w, Direction.East, 1);
-            var wood = w.Agent(P).Tile;
-            int trees = Pools.At(w, wood).ToList().FindIndex(p => p is TreePool);
+            var trees = TreesAt(w);
+            if (Pools.NextPieceKg(w, trees) != null) return true;
             for (int i = 0; i < 8 && Alive(w) && !Done(); i++)
             {
-                var r = S(w, new Gather(P, trees), 30);
-                if (r.InterruptedReason == "tree felled") return true;
+                var r = S(w, new Gather(P, trees.Index), 30);
+                // Down, though the chunk may have ended on something else (the pack filling as it cut on).
+                if (r.InterruptedReason == "tree felled" || Pools.NextPieceKg(w, trees) != null) return true;
                 if (r.MinutesElapsed == 0) { t.Injuries += Walk(w, Direction.West, 1); return false; } // refused: dark
             }
             t.Injuries += Walk(w, Direction.West, 1);
@@ -175,22 +181,40 @@ public class Phase2GateTests(ITestOutputHelper output)
         return false;
     }
 
-    /// Carries a felled tree home in loads, the pack's worth at a time.
+    /// The tree pool on the wood tile the camper stands on.
+    static PoolId TreesAt(World w)
+    {
+        var tile = w.Agent(P).Tile;
+        return new PoolId(tile, Pools.At(w, tile).ToList().FindIndex(p => p is TreePool));
+    }
+
+    /// Cuts the felled trunk into firewood and carries it home a pack's worth at a time, warming and
+    /// drying at the fire between loads. What is left on the trunk when the light or the day runs out
+    /// lies there for the next day's FellATree. Starts on the wood tile.
     static void HaulWood(World w, Tally t)
     {
         var camp = Map.Of(w).Camp;
-        var wood = new TileId(camp.X + 1, camp.Y);
-        for (int load = 0; load < 3 && Alive(w); load++)
+        var woodTile = new TileId(camp.X + 1, camp.Y);
+        for (int load = 0; load < 8 && Alive(w); load++)
         {
-            if (load > 0)
+            if (w.Agent(P).Tile != woodTile)
             {
+                Ready(w, t);
                 t.Injuries += Walk(w, Direction.East, 1);
-                var pile = Items.PileAt(w, wood);
+                var pile = Items.PileAt(w, woodTile);
                 foreach (var r in Items.KgByResource(pile).Keys.ToList()) S(w, new PickUp(P, r, 99), 1);
+            }
+            var trees = TreesAt(w);
+            // Cut until the pack is full (a piece that won't fit is refused, costing nothing), the trunk is
+            // gone, or the cold, the wet or the thirst calls it home.
+            for (int i = 0; i < 12 && Alive(w) && !Spent(w) && Pools.NextPieceKg(w, trees) != null; i++)
+            {
+                var r = S(w, new Gather(P, trees.Index), 30);
+                if (r.InterruptedReason == Work.TreeCutUp || r.MinutesElapsed == 0) break;
             }
             t.Injuries += Walk(w, Direction.West, 1);
             PutDownWood(w, t);
-            if (!Items.HasResources(Items.PileAt(w, wood))) break;
+            if (Pools.NextPieceKg(w, trees) == null || !Daylight(w) || DayLeftPct(w) < 0.3) break;
         }
     }
 
@@ -255,7 +279,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         {
             if (Items.Resources[r].Category == ResourceCategory.Food) continue;
             double keep = r switch { Resource.Stick => 2.0, Resource.Tinder or Resource.BirchBark or Resource.Amadou => 0.3, _ => 0 };
-            if (r is Resource.PineBranch or Resource.BirchBranch or Resource.OakBranch) t.WoodKg += kg;
+            if (r != Resource.Stick && Fuel.Contains(r)) t.WoodKg += kg;
             if (kg - keep > 1e-6) S(w, new PutDown(P, r, kg - keep), 1);
         }
     }
@@ -320,20 +344,24 @@ public class Phase2GateTests(ITestOutputHelper output)
         return injuries;
     }
 
-    /// Wood comes off the camp pile, a load at a time; refusals (full, too cold for it) cost nothing.
+    /// Wood goes on the fire from the pack, then off the camp pile, biggest fuel first; refusals (full,
+    /// a piece too big for it, too cold for it) cost nothing, so a young fire takes the small wood. Sticks
+    /// come only from the pile's spare: the pack's are kindling kept for lighting.
     static void Feed(World w, double kg)
     {
+        var pack = Items.Pack(w, P);
         var pile = Items.PileAt(w, Map.Of(w).Camp);
-        foreach (var wood in new[] { Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Stick })
+        foreach (var wood in Fuel)
         {
             if (kg <= 0) break;
-            double spare = wood == Resource.Stick ? Items.Have(pile, wood) - 3 : Items.Have(pile, wood); // kindling kept for lighting
-            double take = Math.Min(kg, spare);
-            if (take <= 0) continue;
-            S(w, new PickUp(P, wood, take), 1);
-            double before = Items.Have(Items.Pack(w, P), wood);
-            S(w, new AddFuel(P, wood, before), 1);
-            kg -= before - Items.Have(Items.Pack(w, P), wood);
+            bool stick = wood == Resource.Stick;
+            double inPack = stick ? 0 : Items.Have(pack, wood);
+            double spare = stick ? Items.Have(pile, wood) - 3 : Items.Have(pile, wood);
+            if (inPack < kg && spare > 0) S(w, new PickUp(P, wood, Math.Min(kg - inPack, spare)), 1);
+            double before = Items.Have(pack, wood);
+            if (before <= 0) continue;
+            S(w, new AddFuel(P, wood, stick ? before : Math.Min(kg, before)), 1);
+            kg -= before - Items.Have(pack, wood);
             S(w, new PutDown(P, wood, 99), 1);
         }
     }
@@ -428,9 +456,11 @@ public class Phase2GateTests(ITestOutputHelper output)
         // Re-baselined on purpose 2026-11-23 with HerdTests.ThirtyPopulatedDays_StayCheap (#82, animals drink and sleep):
         // 9,112 MB, Release, beside the slow suite. Lowered 2026-11-24 for the pooled route search (#133): 5,216 MB
         // (main 7,697 MB on the same probe).
-        // Raised 2026-11-26 (#294) from 7,181 MB on the nightly at d5188a77. Raised only by Jack, to 20% over a
-        // fresh measurement, never past 12,192 MB.
-        Assert.True(allocatedMB < 8_600, $"allocated {allocatedMB} MB");
+        // Raised 2026-11-26 (#294) from 7,181 MB on the nightly at d5188a77.
+        // Raised 2026-11-30 by Jack (#415), past the old 12,192 MB ceiling: 25,826 MB, Release. The camper burns firewood
+        // again (#414) and lives the month, paying for all 30 days of the valley, whose grazers and omnivores now weigh
+        // their ground while grazing (#404). Raised only by Jack, to 20% over a fresh measurement.
+        Assert.True(allocatedMB < 31_000, $"allocated {allocatedMB} MB");
         Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
     }
 

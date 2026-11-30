@@ -660,9 +660,11 @@ public class HerdTests(ITestOutputHelper output)
         // Under #81's 3x ceiling (12,192 MB); the cap leaves the usual margin over the measurement.
         // Lowered 2026-11-24 for the pooled route search (#133), Release, seed 17: 5,676 MB in about 25 s (main 8,106 MB
         // on the same probe), the same 39,161 moves.
-        // Raised 2026-11-26 (#294) from 6,848 MB on main at ea68c11. Raised only by Jack, to 20% over a fresh
-        // measurement, never past 12,192 MB.
-        Assert.True(allocatedMB < 8_200, $"allocated {allocatedMB} MB");
+        // Raised 2026-11-26 (#294) from 6,848 MB on main at ea68c11.
+        // Raised 2026-11-30 by Jack (#415), past the old 12,192 MB ceiling: 21,871 MB, Release, seed 17, 80,398 moves. Grazers
+        // and omnivores weigh their ground on the sensing tick while grazing (#404, kept on purpose for every species that
+        // grazes), which doubled moves and cost from 11,289 MB. Raised only by Jack, to 20% over a fresh measurement.
+        Assert.True(allocatedMB < 26_300, $"allocated {allocatedMB} MB");
         Assert.True(clock.Elapsed.TotalSeconds < 120, $"took {clock.Elapsed.TotalSeconds:F1}s");
         Assert.True(json < 1_000_000, $"save is {json} bytes");
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(w)); // everyone read the ground; no tile stored any

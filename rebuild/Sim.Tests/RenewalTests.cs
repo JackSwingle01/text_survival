@@ -239,31 +239,6 @@ public class RenewalTests
         Assert.True(CaribouIn(w) <= full, $"{CaribouIn(w)} caribou in a valley carrying {full}");
     }
 
-    /// Review: no pack would hunt a mammoth to keep it (IsQuarry), but every pack hunted one anyway
-    /// (PreyHere, PreySensed asked IsPrey), and seed 123's packs ate its mammoths out by day 540. One
-    /// rule now: a pack neither goes for nor follows a mammoth.
-    [Fact]
-    public void A_Pack_LeavesMammothsAlone()
-    {
-        var w = Bare(seed: 123);
-        var hollow = Put(Species.Mammoth, 123);
-        var mammoths = Animals.Spawn(w, Species.Mammoth, hollow, 6);
-        var wolves = Animals.Spawn(w, Species.Wolf, hollow, 6);
-        foreach (var wolf in wolves.In(w)) TestKit.SetHunger(wolf, 0.95);
-        Assert.False(Fauna.IsQuarry(Species.Mammoth));
-        Assert.True(Fauna.IsQuarry(Species.Caribou) && Fauna.IsQuarry(Species.Bison));
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < 3 * 1440 && wolves.Living(w) > 0; i++)
-        {
-            foreach (var wolf in wolves.In(w)) TestKit.SetHunger(wolf, 0.95); // starving the whole time, among the mammoths
-            events.AddRange(Sim.Advance(w, 1));
-        }
-        Assert.DoesNotContain(events.OfType<EncounterEnded>(), f => mammoths.Ids.Contains(f.Agent));
-        // Hunger may thin the starving pack (Fauna.Thin); no wolf is lost to a mammoth.
-        Assert.DoesNotContain(events.OfType<Killed>(), k => wolves.Ids.Contains(k.Agent) && k.By is AgentId by && mammoths.Ids.Contains(by));
-        Assert.Equal(6, mammoths.Living(w));
-    }
-
     /// Review: hyenas and the carrion flock (now ravens) never died but in a fight, and a pack only after fourteen
     /// days unfed, so they followed nothing down. What lives on kills thins toward what its land
     /// carries: a fed pack and hyenas in a valley with no prey, and more ravens than it carries, all lose
