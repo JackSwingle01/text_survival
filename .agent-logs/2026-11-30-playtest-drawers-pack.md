@@ -59,3 +59,9 @@ the save fixture is regenerated; one preferred resource, not a list, so record e
 Revised (design review): Wash shown only while dirty would be a rule in the page → Verbs offers Wash only while Dirty
 or Bloody, as NPCs decide (Npc.cs).
 Revised (design review): embers left had no read → a Fire read.
+Revised: 70% blood left reads consciousness, not blood, as vitality's limit: lost blood dims the mind first
+(BloodAndBreath.Conscious) → the limit test loses a lung instead.
+Revised: the improve verbs still showed three rows of six materials each, Jack's "million buttons" → the camp
+drawer shows one material picker the three improve buttons share (the choice index is the same for each).
+Revised: the web build served its precompressed main.js.br over a copied main.js, so a hand-copied page looked stale →
+checked against a fresh publish.

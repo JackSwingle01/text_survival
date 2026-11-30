@@ -150,6 +150,11 @@ ui/
 - **Drawer (right, over the map):** one at a time. It holds tasks (fire, forage, sleep) and sheets
   (body, place, pack, people, journal). Esc closes it.
 - **Dock:** the verbs for this place, then where you are (opens Place) and the four sheet buttons.
+  The fire, the pile, the shelter and a rack are one Camp verb (F) opening one drawer: the fire's state and
+  strike odds, then each feature's verbs. Sleep and Wash are the Body drawer's; Wash is offered only while dirty.
+- **Pack:** one list of everything carried and worn, each row its amount and weight, coloured by kind. A row opens
+  to what the item is (Items.Facts, label and value lines) and the verbs that act on it. A verb with a choice
+  (part of a stack, a material, an ingredient: Verb.Variants) shows its choices as chips under it.
 - **Receipt:** a centred card over the map (see below).
 
 On a phone the page fits the screen and never scrolls (#315). In portrait: the top strip, the map
