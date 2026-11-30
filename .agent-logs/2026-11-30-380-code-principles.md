@@ -17,4 +17,4 @@ Revised: the review instruction went into the prompt → into `--append-system-p
 slash command and trailing text would be parsed as its arguments.
 Revised: `AGENTS.md` was to get the sharpened pointer → left alone; it defers to `CLAUDE.md`, which is the one
 place the pointer lives.
-Follow-up: the review instruction runs only from `main`; read the first review after the merge.
+Follow-up: read the Claude review on the PR: `pull_request` runs the merge commit's workflow, so it is the first run of the new instruction.
