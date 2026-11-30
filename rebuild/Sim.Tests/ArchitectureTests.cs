@@ -69,8 +69,8 @@ public class ArchitectureTests
     }
 
     /// One exposure calculation (decision 2026-11-21, emergent-world-design §3.4): only Exposure.cs
-    /// combines the sky with a tile's wind, cover or cold, or a pit's walls or a shelter's (rebuild #444: there is no wind
-    /// chill to compute). Each rule names the members (file and member, not the whole file) that may still say it and
+    /// combines the sky with a tile's wind, cover or cold, or a pit's walls or a shelter's (there is no wind chill: a body's
+    /// wind is in its heat loss). Each rule names the members (file and member, not the whole file) that may still say it and
     /// why; anything else that does is a second exposure model, the class of bug this replaced (tile wind reached
     /// only the chill). Old (this rebuild): allowances by file, so anything new in Ground.cs or Travel.cs passed.
     static readonly (string Pattern, string What, (string File, string Member, string Why)[] Allowed)[] ExposureRules =

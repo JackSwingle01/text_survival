@@ -88,3 +88,17 @@ values if play says shelters feel weaker.
 Follow-up: the NPC bench was run for 30 days, not the baseline's 60, to fit the run's time limit.
 Web page: published (interpreter) and screenshotted; the felt-air number shows (40 °F feels like at the start). The
 shares popup is #445.
+
+Review (mp:code-review against origin/main):
+Revised: renamed `MaxWindCutPct` → `MaxWindCutLevel` (a cut applied as 1 − x is a Level, per principles-code.md) and
+`ConvectiveWind` → `ClothingWind` (only the clothing reads it now). Stale comments fixed in Sim.Feels and Fire.cs.
+`FactorOneTile_IsBitForBitTheOldWiring` → `…ThePinnedWiring`, since neither row is the old wiring's now.
+Revised: a pre-existing FeelsTests assertion changed. `FeltF == BodyGets` became "a body loses the same heat in still
+air at FeltF", because the felt air now carries the body's wind share. ConvectionTests' header no longer says
+convection is linear up to a gale. Decision 2026-11-21 (convection past a gale on √w) still holds: past a gale it is
+still the square root.
+Kept: in a wind below ISO's still air the clothing term still trims a hair, so "Wind and sky" can show for a few
+hundredths of a degree. It is truthful, and #445 owns the shares.
+Kept: inside a shelter, the Wind share is the sheltered body's, so part of a shelter's effect (its wind cut) shows under
+"Wind and sky". This is what the issue asks ("stays inside today's term"); #445 splits it.
+Kept: the 2.23694 m/s→mph literal in BodySurvival's still-air constant and in WindTests (one in Sim, one in a test).

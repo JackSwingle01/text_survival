@@ -492,7 +492,7 @@ public static class Sim
     /// and the sky, the shelter (when the activity keeps them still in it), the fire, a torch, bedding asleep.
     /// The wind's part is this body's (Body.WindFeltF): its clothes and skin, not an index.
     /// Terms that change nothing are left out; the rest add up to FeltF exactly. Reads only:
-    /// the shelter is looked at (Shelters.CoverNow), and both airs come from the one Exposure.At. Fires
+    /// the shelter is looked at (Shelters.CoverNow), and every air comes from Exposure.At. Fires
     /// around the person must be caught up (they are after any step).
     public static Feeling Feels(World world, AgentId who, Activity activity)
     {

@@ -118,7 +118,7 @@ public static partial class Body
     const double StillWindLevel = 0.15 * 2.23694 / Weather.MaxWindMph;
 
     /// Wind through clothing: linear up to a 45 mph gale (1), past it the square root.
-    internal static double ConvectiveWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
+    internal static double ClothingWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
 
     /// In series, as real resistances add: doubling clothing never halves heat loss. 1 clo is comfortable resting at 21C.
     public static double TotalThermalResistance(BodyState body, SurvivalContext ctx)
@@ -126,12 +126,12 @@ public static partial class Body
         double wetness = Effects.Severity(body, EffectKind.Wet);
         double clo = ctx.ClothingClo * Math.Clamp(1 - wetness * 0.7, 0.1, 1.0); // soaked layers lose their air
         double sealedLevel = Math.Clamp(ctx.WaterproofingLevel, 0, 1);
-        clo *= 1 - Math.Min(MaxWindCutPct, ConvectiveWind(ctx.WindLevel) * (1 - sealedLevel) * 0.5);
+        clo *= 1 - Math.Min(MaxWindCutLevel, ClothingWind(ctx.WindLevel) * (1 - sealedLevel) * 0.5);
         double naturalClo = Math.Clamp(ColdResistance(body), 0, 1) * 1.5;
         return (clo + naturalClo) * M2KPerWattPerClo + 1.0 / ConvectiveCoefficient(ctx);
     }
 
-    const double MaxWindCutPct = 0.65;
+    const double MaxWindCutLevel = 0.65;
 
     /// How much colder the wind makes this body feel: the still air taking the same heat, less the air it gets.
     public static double WindFeltF(BodyState body, SurvivalContext ctx)

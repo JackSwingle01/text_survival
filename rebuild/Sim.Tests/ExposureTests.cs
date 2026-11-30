@@ -196,7 +196,7 @@ public class ExposureTests
     // rounding change. Old → new: fire 58.758882665518485 → 58.7588826655185, rate -0.1882198115126869 →
     // -0.1882198115126862; air, core and wet unchanged.
     [InlineData(true, 23.382425830884728, 0.6, 0.6, 57.30138707830516, 0.6166080381714641, 98.59556308878827, 0.024300000000000006)]
-    public void FactorOneTile_IsBitForBitTheOldWiring(bool fire, double airF, double wind, double dryingWind, double fireBonusF,
+    public void FactorOneTile_IsBitForBitThePinnedWiring(bool fire, double airF, double wind, double dryingWind, double fireBonusF,
         double rateFPerHour, double coreAfter4hF, double wetAfter4h)
     {
         var w = Night(SnowyWind);
