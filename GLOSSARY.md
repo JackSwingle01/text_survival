@@ -183,7 +183,8 @@ _Avoid_: freshness, rot level
 
 **Spoiling**:
 The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece and each continuous stack. It
-rises every minute wherever the food is, faster in warmer air and by the food's own rate (dried food never),
+rises every minute in a pack, on a pile, in a cache or at a station (not yet while cut meat waits on its
+carcass), faster in warmer air and by the food's own rate (dried food never),
 and goes with the food through cooking, drying and every move. Fully spoiled food stays, and a meal of
 food past a set Spoiling can bring nausea. Read as "40% spoiled".
 _Avoid_: spoilage, going off

@@ -638,7 +638,8 @@
         "Pack": {
           "Amounts": {
             "Tinder": 0.18000000000000002,
-            "BirchBark": 0.95
+            "BirchBark": 0.95,
+            "Berries": 0.2
           },
           "Pieces": {
             "Stick": [
@@ -720,6 +721,16 @@
                   "MinutesLeft": null
                 }
               ]
+            ]
+          },
+          "AmountEffects": {
+            "Berries": [
+              {
+                "Kind": 18,
+                "Severity": 0.30015624999999996,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
             ]
           },
           "Gear": [

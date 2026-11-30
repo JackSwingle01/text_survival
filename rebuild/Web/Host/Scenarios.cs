@@ -77,8 +77,8 @@ public static class Scenarios
             case "nauseous":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
-                    Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.Spoiled(0.05));
-                    Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.Spoiled(0.6));
+                    Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.05));
+                    Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
                     Items.Add(pack, Resource.JuniperBerry, 0.04);
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
                     break;

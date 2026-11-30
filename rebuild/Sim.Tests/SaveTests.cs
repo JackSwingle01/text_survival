@@ -204,7 +204,7 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         Making.Begin(w, new Make(P, "mend", "hide_gloves"), []);
         // A piece of meat half cooked at the fire (Stations), cut from a rotting carcass: it keeps its Spoiling (#350, #429).
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, ItemEffects.Spoiled(0.5));
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.5));
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         Sim.Step(w, new Wait(P), 6);
         // A curing rack with berries half dried and finished dried meat waiting on it (#187).
@@ -235,7 +235,8 @@ public class SaveFixtureTests
         // Two pieces of meat carried, one fresh and one spoiled, the player sick from a bad meal, and a hare's cut meat
         // waiting on its carcass with the decay it was cut at (#350).
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ItemEffects.Spoiled(0.6));
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ItemEffects.SpoilingAt(0.6));
+        Items.Add(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling (#429)
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
         // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
         Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);

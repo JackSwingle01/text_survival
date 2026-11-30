@@ -6,7 +6,7 @@ public static class ItemEffects
 {
     static readonly EffectGrowth[] NoGrowth = [];
 
-    public static HeldEffect[] Spoiled(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
+    public static HeldEffect[] SpoilingAt(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
 
     /// After the fires and stations step and before anyone lives the minute (Scheduler.Minute), so a thing handed over or
     /// finished this minute is stepped exactly once. A holder reads its air only when something in it changes.

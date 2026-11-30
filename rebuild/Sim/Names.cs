@@ -96,8 +96,7 @@ public static class Names
     public static string Amount(Resource r, double kg, int pieces) =>
         Items.IsDiscrete(r) ? Pieces(r, pieces) : $"{Measure(r, kg)} {Of(r)}";
 
-    /// "3 cuts of raw meat, 5–60% spoiled": as a pack lists it, each effect on its things as a percent, or the range
-    /// of its pieces' percents; nothing where every one rounds to 0 (as the body's effects read).
+    /// "3 cuts of raw meat, 5–60% spoiled": each item effect as a percent, or its pieces' range; nothing all at 0.
     public static string Held(Inventory inv, Resource r)
     {
         string line = Amount(r, Items.Have(inv, r), Items.Count(inv, r));
@@ -111,7 +110,9 @@ public static class Names
         return line;
     }
 
-    static readonly EffectKind[] ItemEffectKinds = [EffectKind.Spoiling];
+    // Lazy: Content loads its tables through Names, so Names cannot read them as it starts.
+    static EffectKind[] ItemEffectKinds => itemEffectKinds ??= [.. Content.Tables.Effects.Where(e => e.Value.Holders.Contains(EffectHolder.Item)).Select(e => e.Key).Order()];
+    static EffectKind[]? itemEffectKinds;
 
     public static string Measure(Resource r, double kg) => InLiters(r) ? Liters(kg) : Grams(kg);
 
