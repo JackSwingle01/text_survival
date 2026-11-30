@@ -1,12 +1,12 @@
 namespace Survival;
 
-/// GLOSSARY: Stat. Within a priority they rank warmth, water, rest, food, dirty (Priorities.Ladder).
-public enum Stat { Warmth, Water, Food, Rest, Dirty }
+/// GLOSSARY: Stat. Within a priority they rank health, warmth, water, rest, food, dirty (Priorities.Ladder).
+public enum Stat { Warmth, Water, Food, Rest, Dirty, Health }
 
 /// Least urgent first: a later priority outranks an earlier one (GLOSSARY: Priority). None: nothing to do, not even topping up.
 public enum Priority { None, Want, Need, Critical }
 
-public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None)
+public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None)
 {
     public Priority this[Stat stat] => stat switch
     {
@@ -15,6 +15,7 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Food => Food,
         Stat.Rest => Rest,
         Stat.Dirty => Dirty,
+        Stat.Health => Health,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
 }
@@ -101,7 +102,7 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body) => FatFloorPct * body.WeightKg;
 
-    public static readonly Stat[] Ladder = [Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Dirty];
+    public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Dirty];
 
     /// The top-ranked stat at minimum or above (Outranks); null if none is.
     public static (Stat Stat, Priority Priority)? Top(StatPriorities priorities, Priority minimum)

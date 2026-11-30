@@ -24,7 +24,7 @@ public sealed record NpcPlan(
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     long StartedMinute, int BudgetMinutes, TileId? At = null);
 
-/// Worst priority first; within a priority, warmth, water, rest, food, dirty. The top stat becomes a committed plan: water, food
+/// Worst priority first; within a priority, health, warmth, water, rest, food, dirty. The top stat becomes a committed plan: water, food
 /// and rest from the shared planner over its memory (MemoryView), a fire's makings from a requirement tree built fresh
 /// every decision ("all of", each child a "one of" its sources). The survival forecast filters both. It reads the world
 /// only through verbs, refusals, forecasts and its own memory.
@@ -177,19 +177,17 @@ public static class Npc
         {
             ranked = [.. Ranked()];
             if (Threat() is TileId threat && !BurningHere && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
+            if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
             if (mind.Plan is { } worse && PrioritiesNow[worse.Stat] > worse.Priority) mind.Plan = worse with { Priority = PrioritiesNow[worse.Stat] };
             if (mind.Plan is { } held && Interrupt(held) != null) (mind.Plan, priorities) = (null, null);
             ranked = [.. Ranked()];
-            // Health has no rank on the ladder: bleeding badly by a fire with nothing Critical, it sleeps, which mends fastest.
-            if (HealthPriority(Body) == Priority.Critical && !PrioritiesNow.Values.Contains(Priority.Critical) && AtCamp && BurningHere && SleepHere() is { } mend)
-                return Chose(mend, Stat.Rest, "bleeding: it mends asleep by the fire");
             // A sharpen begun holds the blade: it goes on before anything else needs the blade.
             if (GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
             // A Need met from what is in hand costs minutes, not a trip: it is met on the spot, before the plan goes on.
             foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
                 if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
-            // With nothing at Need, Health included, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
-            if (PrioritiesNow.Values.All(p => p < Priority.Need) && HealthPriority(Body) < Priority.Need && BladeToSharpen() is { } edge)
+            // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
+            if (PrioritiesNow.Values.All(p => p < Priority.Need) && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
@@ -243,7 +241,7 @@ public static class Npc
         /// The interrupts: a worse priority, the time budget run out, the walk to camp turned dangerous, the plan done.
         public string? Interrupt(NpcPlan plan)
         {
-            if (PrioritiesNow.Any(t => t.Key != plan.Stat && t.Value > plan.Priority)) return "a worse priority";
+            if (PrioritiesNow.Any(t => t.Key != plan.Stat && t.Value > plan.Priority && (t.Key != Stat.Health || ForHealth(t.Value).Step != null))) return "a worse priority";
             if (world.Minute - plan.StartedMinute > plan.BudgetMinutes) return "the time budget";
             if (!AtCamp && plan.Stat != Stat.Warmth && CorePriority(CoreAtCampF(), false) == Priority.Critical) return "the way to camp";
             return PrioritiesNow[plan.Stat] < plan.Priority ? "done" : null;
@@ -259,6 +257,7 @@ public static class Npc
                 : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
+            Stat.Health => PrioritiesNow.Values.Max() <= PrioritiesNow[Stat.Health] ? DressFromPack() : null,
             _ => null,
         };
 
@@ -269,6 +268,7 @@ public static class Npc
             Stat.Rest => ForRest(priority),
             Stat.Food => ForFood(priority),
             Stat.Dirty => ForWash(priority),
+            Stat.Health => ForHealth(priority),
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat the NPC pursues"),
         };
 
@@ -286,6 +286,7 @@ public static class Npc
                 [Stat.Rest] = RestPriority(Stats, Body.SleepDebtMinutes, seeing(Stat.Rest)),
                 [Stat.Food] = FoodPriority(Body, mind.TargetFatKg, seeing(Stat.Food), foodToHand: false),
                 [Stat.Dirty] = DirtyPriority(Effects.Severity(Body, EffectKind.Dirty)),
+                [Stat.Health] = HealthPriority(Body),
             };
         }
 
@@ -559,6 +560,71 @@ public static class Npc
             for (int minutes = MaxSleepMinutes; minutes >= MinSleepMinutes; minutes /= 2)
                 if (CoreAfterF([(new Sleep(Id), Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(new Sleep(Id), minutes, minutes);
             return null;
+        }
+
+        // ---- health: dress a bleed from the pack, mend asleep by the fire, keep dressings made ----
+
+        const int DressingsKept = 2;
+
+        /// Bleeding out with no dressing: asleep by the fire at camp, or home to it while it bleeds, unless another stat is
+        /// Critical too. At camp, a dressing made for an undressed bleed, then DressingsKept in the pack while any harm is left.
+        Pursuit ForHealth(Priority priority)
+        {
+            if (DressFromPack() is { } dress) return dress;
+            if (priority == Priority.Critical)
+            {
+                if (PrioritiesNow.Any(t => t.Key != Stat.Health && t.Value == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
+                if (AtCamp) return BurningHere && SleepHere() is { } mend ? mend : Pursuit.Lacking("a dressing, or a fire to mend asleep by");
+                if (Bleeding.IsBleeding(Body) && WalkTo(Camp) is { } home) return home with { ForecastMinutes = FromHere().MinutesTo(Camp, double.PositiveInfinity), At = Camp };
+                return Pursuit.Lacking("a dressing, away from camp");
+            }
+            if (AtCamp && (UndressedBleeds().Any() || DressingsCarried() < DressingsKept) && MakeDressing() is { } make) return make;
+            return priority < Priority.Need ? default : Pursuit.Lacking(AtCamp ? "a dressing or its makings" : "a dressing, away from camp");
+        }
+
+        IEnumerable<(Region Region, int Index)> UndressedBleeds() => Remedies.Targets(Body).Where(t => t.Region.Injuries[t.Index].Dressed == null);
+
+        static double Stanch(Resource remedy) => Remedies.DressingOf(remedy)!.StanchLevel;
+
+        /// Carried dressings that leave a wound dressed, strongest first.
+        IEnumerable<Resource> DressingsInPack() => Items.KgByResource(pack).Keys
+            .Where(r => Remedies.LeavesDressed(r) && Remedies.HasADose(pack, r))
+            .OrderByDescending(Stanch).ThenBy(r => r);
+
+        /// The strongest carried dressing on the worst bleed undressed, or dressed with a weaker one.
+        Next? DressFromPack()
+        {
+            foreach (var remedy in DressingsInPack())
+                foreach (var (region, index) in Remedies.Targets(Body).Where(t => t.Region.Injuries[t.Index].Dressed is not { } on || Stanch(on.Remedy) < Stanch(remedy)))
+                {
+                    var use = new UseRemedy(Id, remedy, region.Name, index);
+                    if (Sim.Refusal(world, use) == null) return new(use, Work.DressMinutes, Work.DressMinutes);
+                }
+            return null;
+        }
+
+        int DressingsCarried() => DressingRecipes.Sum(r => Items.Count(pack, r.Result.Resource!.Value));
+
+        static readonly Recipe[] DressingRecipes = [.. Recipes.ByHand
+            .Where(r => r.Result.Resource is Resource res && Remedies.LeavesDressed(res))
+            .OrderByDescending(r => Stanch(r.Result.Resource!.Value)).ThenBy(r => r.Id, StringComparer.Ordinal)];
+
+        /// The strongest dressing its makings in hand allow; else a making it lacks taken off the pile here.
+        Next? MakeDressing()
+        {
+            Next? fetch = null;
+            foreach (var r in DressingRecipes)
+            {
+                var make = new Make(Id, r.Id);
+                var refused = Sim.Refusal(world, make);
+                if (refused == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
+                if (fetch != null || refused.Missing is not MissingResource m || PileHere is not { } pile
+                    || !r.Tools.All(c => pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c)))) continue;
+                bool Enough(Resource x) => Items.IsDiscrete(x) ? Items.Count(pile, x) >= m.Count : Items.Have(pile, x) >= m.Kg - Items.SliverKg;
+                if (m.AnyOf.Where(Enough).Cast<Resource?>().FirstOrDefault() is Resource from)
+                    fetch = Take(from, Items.IsDiscrete(from) ? Items.Have(pile, from) : m.Kg, m.AnyOf);
+            }
+            return fetch;
         }
 
         // ---- dirty: wash here, or where the view says there is water or snow to wash in ----

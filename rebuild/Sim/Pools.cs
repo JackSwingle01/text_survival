@@ -686,6 +686,15 @@ public static class Pools
 
     static double HoursBehind(ForagePool def, double density) => density >= def.Density ? 0 : (def.Density / density - 1) / 2;
 
+    /// Standing timber anywhere on the tile: a stand not felled out.
+    public static bool HasStandingTrees(World world, TileId t)
+    {
+        var pools = At(world, t);
+        for (int i = 0; i < pools.Count; i++)
+            if (pools[i] is TreePool && HasTrees(world, new PoolId(t, i))) return true;
+        return false;
+    }
+
     public static bool HasTrees(World world, PoolId id)
     {
         var def = (TreePool)Def(world, id);

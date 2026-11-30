@@ -11,15 +11,16 @@
 //   tools: capabilities the pack must give (each used once per finished piece); faster: capabilities
 //     that speed the work when carried (optional), each by fasterFactor (optional, 1.5 if not given);
 //   requires: what the place must have to start and to go on (Light, Fire, Frost, Shelter, Dry,
-//     NoShelter, MoundPit: a mound fire pit here); Tent is a tent carried, checked to start, and the tent goes into the work;
-//   minutes: the work for someone whole, warm and dry;
+//     NoShelter, MoundPit: a mound fire pit here, Trees: a standing tree here); Tent is a tent carried, checked to start, and the tent goes into the work;
+//   minutes: the work for someone whole, warm and dry; frozenGroundFactor (optional, placed results): how many times
+//     slower in ground frozen through, in proportion to the share of its water frozen;
 //   result: { "gear": kind } for one piece, weighing what items.json says, never more than its lightest possible
 //     inputs; { "resource": r, "count": n, "sharePct": s } for n pieces of a discrete r, together s of the actual
 //     weight that went in (less what an outcome wastes), each in r's range; { "resource": r, "g": n } for a
 //     continuous r, or { "resource": r, "sharePct": s } for s of the actual weight that went in; or, placed on the tile,
 //     { "shelter": ShelterKind, "shelterName": its name } (the tent carried, if it needs one), with "replaces": a ShelterKind
 //     whose built shelter it takes down when it goes up, its pieces given back whole, or
-//     { "bedding": BeddingKind } or { "station": "Rack" } (a curing rack, any number to a tile) or { "pit": PitType } (the fire
+//     { "bedding": BeddingKind } or { "cache": CacheKind } (TreeHung or StonePit, one of each to a tile) or { "station": "Rack" } (a curing rack, any number to a tile) or { "pit": PitType } (the fire
 //     pit here raised to Mound or Stone, or dug cold; refused where one is as good, burns, or is someone else's). A placed result's project stays on the tile for anyone there to
 //     go on with; its materials are used up when the work starts, and it has no outcomes. Or a repair,
 //     { "repairs": [gear kinds], "restoresPct": s }: worked on one held piece of those kinds (taken off, if worn, and
@@ -351,6 +352,16 @@
   "inputs": [ { "of": "PineBranch|BirchBranch|OakBranch", "count": 4 }, { "of": "Stick", "count": 4 }, { "of": "Rope", "count": 1 } ],
   "tools": [], "requires": [], "minutes": 45,
   "result": { "station": "Rack" }, "outcomes": [] },
+ // Caches (shelters.json caches). A bag of food hoisted on two ropes over a branch, out of reach of all but what flies or
+ // climbs: the rope belt's 20 minutes for its two ropes.
+ "hung_cache": { "name": "Hung cache", "category": "Camp",
+  "inputs": [ { "of": "Rope", "count": 2 } ], "tools": [], "requires": ["Light", "Trees"], "minutes": 20,
+  "result": { "cache": "TreeHung" }, "outcomes": [] },
+ // A pit dug and roofed with ten stones: the mound fire pit's three hours of digging, the stone ring's ten stones.
+ // Frozen ground is dug three times slower.
+ "stone_pit": { "name": "Pit under stones", "category": "Camp",
+  "inputs": [ { "of": "Stone", "count": 10 } ], "tools": ["Digging"], "requires": ["Light"], "minutes": 180, "frozenGroundFactor": 3,
+  "result": { "cache": "StonePit" }, "outcomes": [] },
  // The tent carried is the one pitched, with whatever work was put into it.
  "tent": { "name": "Tent", "category": "Camp",
   "inputs": [], "tools": [], "requires": ["NoShelter", "Tent"], "minutes": 10,

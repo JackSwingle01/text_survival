@@ -283,7 +283,8 @@
   "Dry": "a roof or a dry sky",
   "NoShelter": "no shelter here yet",
   "Tent": "a tent carried",
-  "MoundPit": "a mound fire pit"
+  "MoundPit": "a mound fire pit",
+  "Trees": "trees here"
  },
  "TrailTier": {
   "None": "no trail",
@@ -331,7 +332,9 @@
  "CacheKind": {
   "BuriedInSnow": "food buried in snow",
   "IceCrevasse": "ice crevasse",
-  "RockCleft": "rock cleft"
+  "RockCleft": "rock cleft",
+  "TreeHung": "hung cache",
+  "StonePit": "pit under stones"
  },
  "InjuryKind": {
   "Cut": "cut",

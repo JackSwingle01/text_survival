@@ -7,11 +7,13 @@ terms the design and the simulation share.
 
 **Stat**:
 One of the things a body must keep up: warmth, water, food, rest. Every person (player or NPC) has
-all four; an animal has water, food and rest. An NPC also ranks Dirty, last and never above Want.
+all four; an animal has water, food and rest. An NPC also ranks two that are not kept up but answered:
+Health, first (`Priorities.HealthPriority`: bleeding out or failing tissue is Critical, a bleed, low blood
+or weak tissue Need, any harm left Want), and Dirty, last and never above Want.
 
 **Priority**:
 How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority the
-stats rank warmth, then water, then rest, then food. An agent acts on its top-ranked stat.
+stats rank health, then warmth, then water, then rest, then food. An agent acts on its top-ranked stat.
 _Avoid_: tier, level, urgency score
 
 **Critical**:
@@ -129,7 +131,8 @@ for Bleeding, read from how fast the body bleeds; for a body, read from its weig
 scent) scaled by a cache's scent
 multiplier, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
-with no cap. Piles and caches are found only by scent or by standing on their tile.
+with no cap. So do a herd's members: a nose reads a tile's scent per species, and where it smells a herd
+it has every member. Piles and caches are found only by scent or by standing on their tile.
 _Avoid_: smell radius, signal (signal is the wider set: noise, scent, fire light)
 
 **Diet**:
@@ -349,7 +352,7 @@ _Avoid_: carrion (that is the food, not the animal), flock
 
 **Herd**:
 The animals of one species on one tile, from a lone bear to a hundred caribou: what they make
-together, not a thing of its own. A pack is a herd of a closed-group species, familiar with each other.
+together, not a thing of its own. A herd smells of all its members (Scent). A pack is a herd of a closed-group species, familiar with each other.
 _Avoid_: group, flock
 
 **Cohesion**:

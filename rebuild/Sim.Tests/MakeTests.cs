@@ -121,7 +121,7 @@ public class MakeTests
     [InlineData("\"result\": { \"shelter\": \"HideTent\" }", "\"result\": { \"shelter\": \"HideTent\", \"shelterName\": \"Tent\" }", "tent: a shelter is named, unless it is the tent carried")]
     [InlineData("\"result\": { \"bedding\": \"Makeshift\" }, \"outcomes\": []", "\"result\": { \"bedding\": \"Makeshift\" }, \"outcomes\": [\"fail=.1\"]", "makeshift_bedding: a placed result has no outcomes")]
     [InlineData("\"fasterFactor\": 2, \"requires\": []", "\"fasterFactor\": 1, \"requires\": []", "makeshift_bedding: fasterFactor 1")]
-    [InlineData("\"Striking\"], \"requires\": [\"Light\"], \"minutes\": 40", "\"Striking\"], \"requires\": [\"Light\", \"NoShelter\"], \"minutes\": 40", "flint_tipped_spear: NoShelter, Tent and MoundPit are for a placed result")]
+    [InlineData("\"Striking\"], \"requires\": [\"Light\"], \"minutes\": 40", "\"Striking\"], \"requires\": [\"Light\", \"NoShelter\"], \"minutes\": 40", "flint_tipped_spear: NoShelter, Tent, MoundPit and Trees are for a placed result")]
     [InlineData("\"replaces\": \"LeanTo\"", "\"replaces\": \"BranchHut\"", "branch_hut: only a built shelter replaces another kind")]
     [InlineData("\"result\": { \"pit\": \"Mound\" }", "\"result\": { \"pit\": \"Open\" }", "mound_fire_pit: a pit result is Mound or Stone")]
     [InlineData("\"requires\": [\"MoundPit\"]", "\"requires\": []", "stone_ring: a stone ring needs a mound pit")]
