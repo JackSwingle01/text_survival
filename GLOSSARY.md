@@ -148,12 +148,17 @@ Anything a person can carry: a resource or gear.
 _Avoid_: thing, object, loot
 
 **Resource**:
-A carried material, either discrete (counted in pieces, each with its own weight: a branch, a stick,
-a stone) or continuous (measured as one amount: water, tinder, resin).
-_Avoid_: divisible, bulk, stackable, stack
+A carried material, either discrete (counted in pieces, each with its own weight and effects: a branch,
+a stick, a stone) or continuous (measured as one amount with one set of effects: water, tinder, resin).
+_Avoid_: divisible, bulk, stackable
+
+**Stack**:
+All of one resource in one place (a pack, a pile, a cache, a station): its pieces, or its one amount.
+_Avoid_: pile (a pile is a place that holds stacks), heap
 
 **Piece**:
-One unit of a discrete resource.
+One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
+the next is fresh.
 
 **Decay**:
 How far a carcass, and the meat cut from it, has rotted: 0 fresh to 1 spoiled. A piece of meat keeps the
