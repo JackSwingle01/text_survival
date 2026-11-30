@@ -224,6 +224,20 @@ public class GameHostTests
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
     }
 
+    /// Meat going off reads so in the pack; too sick, eating is refused; juniper is offered with what it would do (#350).
+    [Fact]
+    public void A_nauseous_player_sees_meat_going_off_cannot_eat_and_is_offered_juniper()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "nauseous"));
+        Assert.Contains(v.Pack.Stacks, s => s.Amount == "2 cuts of raw meat, 1 going off");
+        Assert.Contains(v.Body.Effects, e => e.Name == "Nauseous");
+        Assert.Contains(v.PackVerbs, x => x.Kind == "eat" && x.Refused == "too sick to eat");
+        var juniper = Assert.Single(v.PackVerbs, x => x.Kind == "remedy");
+        Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does));
+    }
+
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
     /// exactly as one step of an hour does (Sim: the world moves with the clock however steps are chunked).
     [Fact]

@@ -16,3 +16,8 @@ Revised: a Transformation's decay read as the taken piece's kg-weighted mean los
 Revised: the comment ratchet (10% per Sim file) failed on six touched files → trimmed the new comments; the numbers' meanings live in effects.json's and items.json's comments.
 Revised: juniper's use finished with the reason "dressed" → a new finishing reason, Work.Eased.
 Revised: the stomach the issue names is BodyState.CaloriesKcal, the store Priorities calls the stomach → onset multiplies it by 1 − stomachLostPct.
+Revised: the pack's item line was off screen in the plain pack shot → a `nauseous` page scenario, its Host test, and shots `nauseous-pack`, `nauseous-carried` (scrolled to what is carried) and `nauseous-body`.
+Revised: the NPC bench differed from baselines' npc-bench.txt (seed 42 dead of the cold at day 16.6) → main at 8cfd3f0d gives the same lines on seeds 1, 3, 7, 11, 17, 42 and 777, so the difference is main's since b16f9d93, not this change.
+Follow-up: an NPC never chews juniper, and a person cannot choose which piece of meat to eat (Eat takes the lightest first, fresh or going off); both are outside this ticket.
+Follow-up: the pack screen's amount column wraps "2 cuts of raw meat, 1 going off" over five lines; a wider column or the state on its own line would read better.
+Follow-up: the onset's numbers (severity 0.7, half the stomach, 300 ml, refused above 0.5, −0.2 an hour) and the chance curve (0 below decay 0.3, 0.9 at 1; raw 3%) are starting values for the treatment spec's tuning probe.
