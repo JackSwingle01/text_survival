@@ -486,6 +486,7 @@ public static class Sim
             IsSleeping = hold.Sleeping,
             IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
+            Contact = hold.Contact,
             GroundProtectionLevel = hold.Contact == SurfaceContact.RestingOnGround ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
         };

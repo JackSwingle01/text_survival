@@ -126,6 +126,15 @@ An effect on a body that builds with time, sweat and carcass work and only adds 
 not fade on its own; washing removes it, with Bloody.
 _Avoid_: sweaty, grimy, unwashed
 
+**Sore**:
+An effect on a person that builds with hard work (an activity level above idle), fades slowly awake and fast
+asleep, and costs a little moving and manipulation.
+_Avoid_: aching, tired muscles
+
+**Stiff**:
+An effect on a person that builds asleep on the ground, less on bedding by its ground protection, and fades
+within an hour or two awake. It costs a little moving.
+
 **Exposed**:
 Of food: reachable by a given animal, because it lies in a pile, sits at a station (a fire or a rack, working or
 finished, as what it is now), or is in a cache that animal gets into.

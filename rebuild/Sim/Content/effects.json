@@ -2,7 +2,7 @@
 // EffectKind has one row. Loaded once by Content; ContentTests checks every name in here resolves.
 //
 // severityPerHour: how fast it drifts on its own: negative fades, 0 holds. Nothing grows by this field:
-//   what grows (Wet, Bloody, Dirty) is set by the survival tick.
+//   what grows (Wet, Bloody, Dirty, Sore, Stiff) is set by the survival tick.
 // treatmentAboveSeverity: an effect that starts above this severity needs treatment, and then fades
 //   only to a floor; 0 means any of it does; null, stated, never needs treatment.
 // coreTempFPerHour: what it does to the body each hour at full severity.
@@ -54,5 +54,9 @@
  // From a draught (items.json), which says how strong and for how long: they hold, then end. Eased masks pain (it
  // still runs its course) and half a fever's heat; Nourished heals faster, on top of Well fed.
  "Eased": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctionsMaskLevels": { "Pain": 0.8 }, "coreTempMaskLevels": { "Fever": 0.5 } },
- "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10 }
+ "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10 },
+ // Severity IS the soreness of hard work, and the stiffness of a night on the ground; the survival tick builds and fades
+ // both (Body.ProcessSore, Body.ProcessStiff). People only. Starting values, tuned in the balance pass.
+ "Sore": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3, "Manipulation": -0.1 } },
+ "Stiff": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3 } }
 }

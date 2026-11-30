@@ -8,6 +8,7 @@ public enum EffectKind
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
     Asleep, WellFed, Dirty, Nauseous, Fever, Eased, Nourished,
+    Sore, Stiff,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.

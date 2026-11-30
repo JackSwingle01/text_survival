@@ -67,7 +67,7 @@ public class WorkTests
         int chunked = 0;
         string? last = null;
         while (last == null) { var q = Sim.Step(quarters, new Gather(P, 0), 15); chunked += q.MinutesElapsed; last = q.InterruptedReason; }
-        Assert.Equal(("tree cut up", 100, 100), (r.InterruptedReason, r.MinutesElapsed, chunked));
+        Assert.Equal(("tree cut up", 101, 101), (r.InterruptedReason, r.MinutesElapsed, chunked));
         var axe1 = Items.Tool(Items.Pack(one, P), ToolType.Axe)!;
         var axe2 = Items.Tool(Items.Pack(quarters, P), ToolType.Axe)!;
         Assert.Equal(axe1.Durability, axe2.Durability);
@@ -198,7 +198,7 @@ public class WorkTests
         Assert.Single(fall.Events.OfType<TreeFelled>()); // down at 40 minutes, and cutting on
         Assert.True(Items.Have(Items.Pack(w, P), Resource.BirchFirewood) > 0);
         var r = Sim.Step(w, new Gather(P, 1), 60);
-        Assert.Equal(("tree cut up", 40), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("tree cut up", 41), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Empty(r.Events.OfType<TreeFelled>());
         Assert.InRange(Items.Count(Items.Pack(w, P), Resource.BirchFirewood), 8, 10);
         Assert.Equal(0, Items.Have(Items.Pack(w, P), Resource.BirchBranch)); // felling cuts firewood, never branches
@@ -216,9 +216,9 @@ public class WorkTests
         foreach (var leg in lame.Agent(P).Body.Regions.Where(r => r.Name.Contains("Leg"))) foreach (var t in leg.Layers) Body.SetCondition(lame.Agent(P).Body, t, 0.3);
         double speed = Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Speed);
         Assert.True(speed < Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Dexterity)); // the legs set the time
-        Assert.Equal("tree cut up", Sim.Step(healthy, new Gather(P, 1), 100).InterruptedReason);
+        Assert.Equal("tree cut up", Sim.Step(healthy, new Gather(P, 1), 101).InterruptedReason);
         Assert.Null(Sim.Step(lame, new Gather(P, 1), 100).InterruptedReason);
-        Assert.Equal(1 / Work.TimeFactor(speed), Pools.ChopProgressPct(lame, new PoolId(Map.Of(lame).Camp, 1)), 4); // the legs heal a little meanwhile (#344)
+        Assert.Equal(1 / Work.TimeFactor(speed), Pools.ChopProgressPct(lame, new PoolId(Map.Of(lame).Camp, 1)), tolerance: 0.005); // the legs heal a little meanwhile (#344), and soreness builds (#447)
 
         var tired = WithPools(Forage, Trees);
         Axe(tired);
@@ -280,7 +280,7 @@ public class WorkTests
         var w = WithPools(Forage, camp);
         Know(w, 1);
         var r = Sim.Step(w, new Gather(P, 1), 120);
-        Assert.Equal(("the Camp is picked clean", 45), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("the Camp is picked clean", 46), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "worn_knife");
     }
 

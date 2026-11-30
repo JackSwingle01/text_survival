@@ -76,6 +76,8 @@ public static class Narration
         {
             // Grime builds from the first minute and comes back the minute after a wash: the wash is told instead.
             EffectStarted { Kind: EffectKind.Dirty } or EffectEnded { Kind: EffectKind.Dirty } => null,
+            // Soreness starts with any walk and stiffness with any night, and both fade by themselves: the conditions show them.
+            EffectStarted { Kind: EffectKind.Sore or EffectKind.Stiff } or EffectEnded { Kind: EffectKind.Sore or EffectKind.Stiff } => null,
             EffectStarted x => ($"{Is(x.Who)} {Names.Of(x.Kind)}.", x.Kind == EffectKind.Sweating ? Tone.Plain : Effects.IsBenign(x.Kind) ? Tone.Good : Tone.Bad),
             EffectEnded x => ($"{Is(x.Who)} no longer {Names.Of(x.Kind)}.", Effects.IsBenign(x.Kind) ? Tone.Plain : Tone.Good),
             BleedingStarted x => ($"{Is(x.Who)} bleeding.", Tone.Bad),

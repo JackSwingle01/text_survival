@@ -21,6 +21,8 @@ public sealed record SurvivalContext
     public Precipitation Precipitation { get; init; }
     public double PrecipitationPct { get; init; }
     public double GroundWettingPctPerMinute { get; init; }
+    public SurfaceContact Contact { get; init; }
+    /// The bedding's ground protection: 0 standing and on bare ground.
     public double GroundProtectionLevel { get; init; }
     public double BeddingQualityPct { get; init; } = NoBeddingQualityPct;
     public const double NoBeddingQualityPct = 0.3;
@@ -214,6 +216,8 @@ public static partial class Body
         {
             d.FrostbiteHandsLevel = FrostbiteLevelPerHour(body, ctx, ctx.HandsClo) / 60 * minutes;
             d.FrostbiteFeetLevel = FrostbiteLevelPerHour(body, ctx, ctx.FeetClo) / 60 * minutes;
+            ProcessSore(body, ctx, minutes, d);
+            ProcessStiff(body, ctx, minutes, d);
         }
         ProcessWetness(body, ctx, minutes, d);
         ProcessBloody(body, ctx, minutes, d);
@@ -376,6 +380,27 @@ public static partial class Body
     /// Fully dirty in about ten days of living unwashed; a hard hour's half litre of sweat adds half a day's.
     const double DirtyPerHour = 0.004, DirtyPerSweatLiter = 0.1;
 
+    static void ProcessSore(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
+    {
+        double buildPerHour = SorePerActivityHour * Math.Max(0, ctx.ActivityFactor - 1);
+        double fadePerHour = ctx.IsSleeping ? SoreFadePerSleepingHour : SoreFadePerAwakeHour;
+        d.Effects.Add((EffectKind.Sore, Math.Clamp(Effects.Severity(body, EffectKind.Sore) + (buildPerHour - fadePerHour) / 60.0 * minutes, 0, 1)));
+    }
+
+    /// Per hour: gained per activity level above idle (walking +1%, chopping +1.6%); faded awake; faded asleep (8 hours clear 48%).
+    const double SorePerActivityHour = 0.02, SoreFadePerAwakeHour = 0.005, SoreFadePerSleepingHour = 0.06;
+
+    static void ProcessStiff(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
+    {
+        double perHour = !ctx.IsSleeping ? -StiffFadePerAwakeHour
+            : ctx.Contact == SurfaceContact.RestingOnGround ? StiffPerGroundSleepingHour * (1 - ctx.GroundProtectionLevel)
+            : 0;
+        d.Effects.Add((EffectKind.Stiff, Math.Clamp(Effects.Severity(body, EffectKind.Stiff) + perHour / 60.0 * minutes, 0, 1)));
+    }
+
+    /// Per hour: gained asleep on bare ground (8 hours give 60%); faded awake.
+    const double StiffPerGroundSleepingHour = 0.075, StiffFadePerAwakeHour = 0.6;
+
     public static void Wash(BodyState body)
     {
         double washed = Effects.Severity(body, EffectKind.Dirty) + Effects.Severity(body, EffectKind.Bloody);
@@ -522,7 +547,7 @@ public static partial class Body
         Infection.Step(body, 1);
         foreach (var (kind, severity) in d.Effects)
         {
-            if (kind is EffectKind.Wet or EffectKind.Bloody or EffectKind.Dirty) Effects.Set(body, kind, severity);
+            if (kind is EffectKind.Wet or EffectKind.Bloody or EffectKind.Dirty or EffectKind.Sore or EffectKind.Stiff) Effects.Set(body, kind, severity);
             else Effects.Add(body, kind, severity);
         }
 

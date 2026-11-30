@@ -126,6 +126,7 @@ const STATES = {
   // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
   'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
   'teas-body': { scenario: 'teas', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of willow')`), page.idle, page.open('body')] },
+  'sore-body': { scenario: 'sore', steps: [page.open('body')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
