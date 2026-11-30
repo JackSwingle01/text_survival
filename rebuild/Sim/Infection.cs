@@ -8,7 +8,7 @@ public static class Infection
 
     /// Per hour, of skin wholly open on a clean body: a deep cut two or three days unwashed festers in about two days.
     const double BuildPerOpenHour = 0.01;
-    const double DirtyBuildFactor = 2, BloodyBuildFactor = 2;
+    const double DirtyBuildDelta = 2, BloodyBuildDelta = 2;
     /// Below the threshold a dressed or closed wound fades; past it, it festers, dressed or not.
     const double FadePerHour = 0.01, FesterPerHour = 0.01;
     const double PainPerLevel = 0.5;
@@ -30,7 +30,7 @@ public static class Infection
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         if (!AnyToStep(body)) return;
         double hours = minutes / 60.0;
-        double bodyFactor = 1 + DirtyBuildFactor * Effects.Severity(body, EffectKind.Dirty) + BloodyBuildFactor * Effects.Severity(body, EffectKind.Bloody);
+        double bodyFactor = 1 + DirtyBuildDelta * Effects.Severity(body, EffectKind.Dirty) + BloodyBuildDelta * Effects.Severity(body, EffectKind.Bloody);
         foreach (var r in body.Regions)
             foreach (var i in r.Injuries)
                 i.InfectionLevel = LevelAfter(i, bodyFactor, hours);
@@ -55,7 +55,7 @@ public static class Infection
         double level = injury.InfectionLevel;
         double build = injury.IsOpen ? BuildPerOpenHour * injury.Damage.GetValueOrDefault("Skin") * bodyFactor * DressedFactor(injury) : 0;
         if (level > FesterAboveLevel) return Math.Min(1, level + (FesterPerHour + build) * hours);
-        bool fades = !injury.IsOpen || injury.Dressed is { } d && Remedies.DressingOf(d.Remedy)!.InfectionFactor <= 0;
+        bool fades = !injury.IsOpen || DressedFactor(injury) <= 0;
         return Math.Clamp(level + (build - (fades ? FadePerHour : 0)) * hours, 0, 1);
     }
 

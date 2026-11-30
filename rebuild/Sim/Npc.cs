@@ -588,7 +588,6 @@ public static class Npc
             return ForageMedicine(raw, priority);
         }
 
-        /// Open wounds a carried dressing would cover; the bleeding ones of them.
         IEnumerable<Injury> UndressedWounds() => Body.Regions.SelectMany(r => r.Injuries).Where(i => i.IsOpen && i.Dressed == null);
         IEnumerable<Injury> UndressedBleeds() => UndressedWounds().Where(i => i.BleedingLevel > 0);
 
@@ -600,7 +599,7 @@ public static class Npc
             .Where(r => Remedies.LeavesDressed(r) && Stanch(r) > 0 && Remedies.HasADose(pack, r))
             .OrderByDescending(Stanch).ThenBy(r => r);
 
-        Next? TreatFromPack() => DressFromPack() ?? CleanseFromPack();
+        Next? TreatFromPack() => CleanseFromPack() ?? DressFromPack();
 
         /// The strongest carried dressing on the worst wound undressed, or on a bleed dressed with a weaker stancher; never over a cleanser.
         Next? DressFromPack()
@@ -621,7 +620,7 @@ public static class Npc
                 .OrderByDescending(Cleanse).ThenBy(r => r).ToList();
             double best = carried.Count > 0 ? Cleanse(carried[0]) : 0;
             foreach (var r in CleanserRecipes.Where(r => Cleanse(r.Result.Resource!.Value) > best))
-                if (Sim.Refusal(world, new Make(Id, r.Id)) == null) return new(new Make(Id, r.Id), Verbs.UntilDoneMinutes, r.Minutes);
+                if (new Make(Id, r.Id) is var make && Sim.Refusal(world, make) == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
             foreach (var remedy in carried)
                 foreach (var (region, index) in Remedies.Targets(Body, remedy).Where(t => t.Region.Injuries[t.Index].Festers))
                     if (Use(remedy, region, index) is { } use) return use;
@@ -652,11 +651,10 @@ public static class Npc
                 .Select(x => x.Key).Order();
         }
 
-        /// A forage with Medicine focus where the planner finds the raw medicine nearest, enough for a dose.
         Pursuit ForageMedicine(IReadOnlyList<Resource> raw, Priority priority)
         {
             var req = new Req("medicine", raw, _ => 1, raw.Max(r => Remedies.DressingOf(r)!.DoseKg!.Value), ForageFocus.Medicine);
-            if (Source(req, Stat.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
+            if (GatherSite(req, Stat.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
             var step = tile == Here ? Do(leaf) : WalkTo(tile);
             double trip = FromHere().Minutes[tile] + leaf.WorkMinutes;
             return step is { } s ? s with { ForecastMinutes = trip, At = tile } : NoStep();
@@ -708,7 +706,7 @@ public static class Npc
         Pursuit ForFood(Priority priority)
         {
             if (EatToHand() is { } eat) return eat;
-            if (Source(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
+            if (GatherSite(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
                 return LookFor("food", priority);
             var step = tile == Here ? Do(leaf) : WalkTo(tile);
             double trip = FromHere().Minutes[tile] + (ToSite(Camp).Reaches(tile) ? ToSite(Camp).Minutes[tile] : 0) + leaf.WorkMinutes + CookMinutes(leaf);
@@ -716,7 +714,7 @@ public static class Npc
         }
 
         /// Each tile's quickest leaf (Offers) pays its units over its work: the kept source, else the planner's choice.
-        (TileId Tile, Leaf Leaf)? Source(Req req, Stat stat, Priority priority)
+        (TileId Tile, Leaf Leaf)? GatherSite(Req req, Stat stat, Priority priority)
         {
             var here = FromHere();
             ToSite(Camp);

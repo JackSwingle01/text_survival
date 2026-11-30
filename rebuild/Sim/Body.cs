@@ -650,14 +650,14 @@ public static partial class Body
     {
         var worst = body.Regions
             .Select(r => (Region: r, Worst: r.Organs.Where(o => o.Condition > 0).Select(o => o.Condition).Append(r.Condition).Min()))
-            .Where(x => x.Worst < 1.0 && Mendable(x.Region).Any())
+            .Where(x => x.Worst < 1.0 && MendableTissues(x.Region).Any())
             .OrderBy(x => x.Worst)
             .Select(x => x.Region)
             .FirstOrDefault();
         if (worst == null) return;
 
         double size = SizeFactor(body);
-        foreach (var tissue in Mendable(worst))
+        foreach (var tissue in MendableTissues(worst))
         {
             if (amount <= 0) return;
             double heal = Math.Min(amount, Math.Min(1.0 - tissue.Condition, worst.Mendable(tissue)) * tissue.Toughness * size);
@@ -665,7 +665,7 @@ public static partial class Body
         }
     }
 
-    static IEnumerable<Tissue> Mendable(Region region) =>
+    static IEnumerable<Tissue> MendableTissues(Region region) =>
         region.Layers.Concat(region.Organs.Where(o => o.Condition > 0)).Where(t => t.Condition < 1.0 && region.Mendable(t) > 0);
 
     /// A damaged gut absorbs half as much at worst. What the store cannot hold is laid down as fat:

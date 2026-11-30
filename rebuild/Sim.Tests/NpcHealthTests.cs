@@ -246,6 +246,20 @@ public class NpcHealthTests
     }
 
     [Fact]
+    public void AFesteringUndressedWound_WithADressingAndACleanser_IsCleansedFirst()
+    {
+        var (w, npc) = Alone(5);
+        var pack = Provided(w, npc);
+        Festering(npc);
+        TestKit.GivePieces(pack, Resource.MossBandage, 1);
+        TestKit.GivePieces(pack, Resource.UsneaPoultice, 1);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.Equal(Resource.UsneaPoultice, Assert.IsType<UseRemedy>(act).Remedy);
+    }
+
+    [Fact]
     public void AFesteringWound_WithTheMakingsAndNoCleanser_MakesOne_ThenUsesIt()
     {
         var (w, npc) = Alone(5);

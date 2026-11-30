@@ -178,7 +178,7 @@ public static partial class Content
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
-        problems.AddRange(EffectProblems(effectRows, effectFunctions, resources));
+        problems.AddRange(EffectProblems(effectRows, effectFunctions));
         problems.AddRange(ShelterProblems(shelters, items.Gear, kinds, materials, beddings));
         problems.AddRange(CacheProblems(caches));
         problems.AddRange(ButcherProblems(butcherRows, yields));
@@ -821,15 +821,13 @@ public static partial class Content
         return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";
     }
 
-    static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<BodyFunction, double>> functions,
-        Dictionary<Resource, ResourceDef> resources)
+    static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<BodyFunction, double>> functions)
     {
-        var cleared = ClearedByRemedies(resources);
         foreach (var (k, e) in rows)
         {
             if (e.TreatmentAboveSeverity is < 0 or >= 1) yield return $"effects.json {k}: treatmentAboveSeverity {e.TreatmentAboveSeverity} is not in 0-1";
             // decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: a floor only a treatment clears needs a remedy that clears it.
-            if (e.TreatmentAboveSeverity != null && !cleared.Contains(k)) yield return $"effects.json {k}: a treatment floor, and no remedy clears {k}";
+            if (e.TreatmentAboveSeverity != null && !ClearedByRemedies.Contains(k)) yield return $"effects.json {k}: a treatment floor, and no remedy clears {k}";
             if (e.WaterMlPerHour > 0) yield return $"effects.json {k}: waterMlPerHour {e.WaterMlPerHour} gives water; an effect only takes it";
             // Every effect fades or holds on its own; whatever makes one worse is the cause's to apply.
             if (e.SeverityPerHour > 0) yield return $"effects.json {k}: severityPerHour {e.SeverityPerHour} grows by itself";
@@ -842,8 +840,8 @@ public static partial class Content
     }
 
     /// The effects some remedy clears. A dressing or cleanser acts on its injury, not on an effect, so none yet: the
-    /// draughts (treatment spec, "Remedies") are the first remedies that clear one.
-    static HashSet<EffectKind> ClearedByRemedies(Dictionary<Resource, ResourceDef> resources) => [];
+    /// draughts (treatment spec, "Remedies") are the first remedies that clear one, and add to this.
+    static readonly HashSet<EffectKind> ClearedByRemedies = [];
 
     static IEnumerable<string> ShelterProblems(SheltersFile f, IReadOnlyDictionary<string, GearDef> gear, Dictionary<ShelterKind, ShelterKindProps> kinds,
         Dictionary<Resource, ShelterMaterial> materials, Dictionary<BeddingKind, BeddingProps> beddings)
