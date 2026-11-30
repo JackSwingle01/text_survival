@@ -8,11 +8,13 @@ no results reported as failed before any check ran, exit 3 when nothing failed.
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import nightly_report  # noqa: E402
 
 TRX = """<?xml version="1.0"?>
@@ -67,6 +69,21 @@ class NightlyReport(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("## web\n\nNo results were written: the job failed before any check ran.", body)
         self.assertNotIn("## slow", body)
+
+    def test_a_clean_quick_durations_night_is_no_section(self):
+        # The quick-durations job's breaches file, written by test_durations.py, on a night with none.
+        trx = os.path.join(self.root, "run.trx")
+        write(self.root, "run.trx", TRX.format(outcome="Passed").replace(
+            'outcome="Passed"', 'outcome="Passed" duration="00:00:01.0000000"'))
+        breaches = os.path.join(self.root, "quick-durations", "breaches.trx")
+        os.makedirs(os.path.dirname(breaches))  # the report job makes every job's folder, results or none
+        subprocess.run([sys.executable, os.path.join(HERE, "test_durations.py"), "--max-seconds", "5",
+                        "--failed-trx", breaches, trx], check=True, capture_output=True)
+        os.remove(trx)
+        write(self.root, "slow/nightly.trx", TRX.format(outcome="Failed"))
+        code, body = report(self.root)
+        self.assertEqual(code, 0)
+        self.assertNotIn("quick-durations", body)
 
     def test_nothing_failed_exits_3(self):
         write(self.root, "slow/nightly.trx", TRX.format(outcome="Passed"))

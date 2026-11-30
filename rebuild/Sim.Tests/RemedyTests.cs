@@ -391,10 +391,15 @@ public class RemedyTests
     {
         Content.Parse(Content.EmbeddedFiles());
         var files = Content.EmbeddedFiles();
-        const string from = "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null,";
+        const string from = "\"Dazed\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": null,";
         Assert.Contains(from, files["effects.json"]);
-        files["effects.json"] = files["effects.json"].Replace(from, "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": 0,");
-        Assert.Contains("Fever: a treatment floor, and no remedy clears Fever", Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
+        files["effects.json"] = files["effects.json"].Replace(from, "\"Dazed\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": 0,");
+        Assert.Contains("Dazed: a treatment floor, and no remedy clears Dazed", Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
+        // Chaga tea lowers a fever, so a floor on Fever loads.
+        var cleared = Content.EmbeddedFiles();
+        const string fever = "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null,";
+        Assert.Contains(fever, cleared["effects.json"]);
+        Content.Parse(new Dictionary<string, string>(cleared) { ["effects.json"] = cleared["effects.json"].Replace(fever, "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": 0.5,") });
     }
 
     [Theory]

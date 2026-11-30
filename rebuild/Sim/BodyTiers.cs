@@ -197,10 +197,12 @@ internal static class Faculties
             foreach (var e in body.Effects)
             {
                 var losses = Content.Tables.Effects[e.Kind].BodyFunctions;
+                if (losses.Count == 0) continue;
+                double severity = e.Severity * Effects.BodyFunctionsPct(body, e.Kind);
                 for (int i = 0; i < losses.Count; i++)
                 {
                     var (function, delta) = losses[i];
-                    deltas[(int)function] += delta * e.Severity;
+                    deltas[(int)function] += delta * severity;
                 }
             }
         }
