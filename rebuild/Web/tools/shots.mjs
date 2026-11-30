@@ -122,6 +122,9 @@ const STATES = {
   // The same pack scrolled to what it carries: the meat's line says how much is going off.
   'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
+  // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
+  'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
+  'teas-body': { scenario: 'teas', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of willow')`), page.idle, page.open('body')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
