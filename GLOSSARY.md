@@ -124,8 +124,9 @@ Worked out each time, never stored.
 _Avoid_: unprotected, unguarded
 
 **Scent**:
-What a source gives off to an animal's nose: a strength (per food, for blood, bleeding and Dirty, for a
-carcass, and for a body, read from its weight and its species' base scent) scaled by a cache's scent
+What a source gives off to an animal's nose: a strength (per food; for Bloody and Dirty; for a carcass;
+for Bleeding, read from how fast the body bleeds; for a body, read from its weight and its species' base
+scent) scaled by a cache's scent
 multiplier, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
 with no cap. So do a herd's members: a nose reads a tile's scent per species, and where it smells a herd
@@ -464,6 +465,11 @@ An item a body uses, like food, to answer an effect: a dressing (stops bleeding 
 clean while it is on), a cleanser (clears an infection) or a draught (drunk or chewed; eases a
 symptom over hours). Raw medicines count, weaker than the made ones.
 _Avoid_: treatment item, medicine (that is the forage category), cure, heal
+
+**Dressed**:
+Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as
+fast; wet, a dressing wears out twice as fast, unless it stays on when wet (the sealed bandage).
+_Avoid_: bandaged, treated
 
 ## Danger
 

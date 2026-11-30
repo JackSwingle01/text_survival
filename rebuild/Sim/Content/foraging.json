@@ -43,6 +43,7 @@
  "hints": {
   "BirchPolypore": "fungi", "Chaga": "fungi", "Amadou": "fungi", "WillowBark": "bark", "RoseHip": "berries", "JuniperBerry": "berries",
   "PineResin": "tree resin", "Usnea": "lichen", "SphagnumMoss": "moss", "PineNeedles": "needles",
+  "FibreWrap": "dressings", "PolyporePoultice": "dressings", "MossBandage": "dressings", "SealedBandage": "dressings",
   "Stone": "stone", "Obsidian": "stone", "Flint": "stone", "Pyrite": "stone", "PlantFiber": "fiber", "Rope": "fiber",
   "Bone": "animal parts", "Hide": "animal parts", "ScrapedHide": "animal parts", "CuredHide": "animal parts", "Sinew": "animal parts",
   "RawFat": "animal parts", "Tallow": "animal parts", "Ivory": "animal parts", "MammothHide": "animal parts", "ScrapedMammothHide": "animal parts", "CuredMammothHide": "animal parts", "HideStrip": "animal parts", "Feather": "animal parts",

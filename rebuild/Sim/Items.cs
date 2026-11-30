@@ -12,6 +12,7 @@ public enum Resource
     BirchPolypore, RoseHip, JuniperBerry, WillowBark, PineNeedles, PineResin, SphagnumMoss,
     ResinTinder,
     HideStrip, ScrapedMammothHide, CuredMammothHide,
+    FibreWrap, PolyporePoultice, MossBandage, SealedBandage,
 }
 
 public enum ResourceCategory { Fuel, Food, Water, Medicine, Material }
@@ -34,7 +35,7 @@ public enum ResourceForm { Discrete, Continuous }
 /// GLOSSARY: Resource, Piece. Form is null only in a row the loader refuses.
 /// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
-    ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null)
+    ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -42,6 +43,9 @@ public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0
 }
 
 public readonly record struct PieceRange(double Min, double Max);
+
+/// StanchLevel: the share of its injury's bleeding stopped at once. DoseKg: one use of a continuous remedy; a discrete one is a piece.
+public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null);
 
 /// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
 /// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.

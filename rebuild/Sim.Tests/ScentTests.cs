@@ -110,7 +110,9 @@ public class ScentTests
         Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt + blood * blood), Scent.Of(w, caribou), 6);
         Survival.Bleeding.Add(caribou.Body, 1);
         Effects.Add(caribou.Body, EffectKind.Bloody, 1);
-        double soaked = Math.Sqrt(unhurt * unhurt + dirt * dirt + Scent.BleedingLevel * Scent.BleedingLevel + Scent.BloodyLevel * Scent.BloodyLevel);
+        double bleeding = Scent.OfBleeding(caribou.Body);
+        Assert.True(bleeding > Scent.BleedingLevel, "a caribou outweighs a person, and bleeds faster");
+        double soaked = Math.Sqrt(unhurt * unhurt + dirt * dirt + bleeding * bleeding + Scent.BloodyLevel * Scent.BloodyLevel);
         Assert.Equal(soaked, Scent.Of(w, caribou), 6);
         Assert.True(soaked > Scent.FullLevel, "nothing caps a scent");
     }
@@ -182,6 +184,46 @@ public class ScentTests
         dead.Body.BloodPct = 0;
         Assert.False(Sim.IsAlive(dead));
         Assert.Equal(Scent.Of(w, live), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+    }
+
+    /// Blood given off goes with the bleed rate, and level with its square root: a person of the baseline weight bleeding
+    /// at 0.5 reads Scent.BleedingLevel, at a quarter of that rate half of it.
+    [Theory]
+    [InlineData(0.5, 0.9)]
+    [InlineData(0.125, 0.45)]
+    [InlineData(0, 0)]
+    public void ABaselinePerson_SmellsOfBlood_AsTheSquareRootOfTheirBleedRate(double severity, double expected)
+    {
+        var body = BodyState.Create(BodyKind.Human, Body.BaselineWeightKg, Body.BaselineFatPct, Body.BaselineMusclePct);
+        Survival.Bleeding.Add(body, severity);
+        Assert.Equal(expected, Scent.OfBleeding(body), 6);
+    }
+
+    /// The same bleed in a bison pumps out more blood than in a hare (rate goes with weight), so it smells farther.
+    [Fact]
+    public void ABison_BleedingAsAHareDoes_SmellsFarther()
+    {
+        var w = Strip(Sky(WindDirection.Calm));
+        var hare = PlannerTests.Animal(w, Species.Hare, T(20));
+        var bison = PlannerTests.Animal(w, Species.Bison, T(30));
+        Survival.Bleeding.Add(hare.Body, 0.5);
+        Survival.Bleeding.Add(bison.Body, 0.5);
+        Assert.True(Scent.OfBleeding(bison.Body) > Scent.OfBleeding(hare.Body));
+        Assert.True(Scent.OfBleeding(hare.Body) < Scent.BleedingLevel, "a hare's nick is less than a person's");
+    }
+
+    /// A bleed that has clotted shut gives off no blood: the animal smells of its body alone.
+    [Fact]
+    public void ABleedThatHasStopped_AddsNoBloodScent()
+    {
+        var w = Strip(Sky(WindDirection.Calm));
+        var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
+        Survival.Bleeding.Add(caribou.Body, 0.1);
+        Assert.True(Scent.Of(w, caribou) > Scent.OfBody(caribou.Body.WeightKg, Species.Caribou));
+        Survival.Bleeding.Clot(caribou.Body, 60);
+        Assert.Equal(0, Survival.Bleeding.MlPerHour(caribou.Body));
+        Assert.Equal(0, Scent.OfBleeding(caribou.Body));
+        Assert.Equal(Scent.OfBody(caribou.Body.WeightKg, Species.Caribou), Scent.Of(w, caribou), 6);
     }
 
     /// The spec's order: meat and fish strong, dried meat less, berries low, nuts and roots near nothing.
@@ -272,9 +314,10 @@ public class ScentTests
         Assert.True(activity is Travel t && t.Dir == (packAt > 20 ? Direction.West : Direction.East), $"it chose {activity}");
     }
 
-    /// Fourteen tiles downwind (an east wind carries scent west), past a wolf's sight: an unhurt caribou (0.4) reaches it
-    /// 12 tiles (6 x 0.4 x 2.5 x 2), so the pack does not know of it; the same caribou bleeding (1) reaches it 30 tiles,
-    /// and the pack comes for it.
+    /// Fourteen tiles downwind (an east wind carries scent west), past a wolf's sight: an unhurt caribou (0.28) reaches it
+    /// 8.4 tiles (6 x 0.28 x 2.5 x 2), so the pack does not know of it; the same caribou bleeding at 0.5 (its 110 kg bleed
+    /// faster than a person: 0.9 x √((110/68)^0.75) = 1.08 of blood, √(0.28² + 1.08²) = 1.11) reaches it 33 tiles, and the
+    /// pack comes for it.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -290,8 +333,8 @@ public class ScentTests
         Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
     }
 
-    /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding and soaked
-    /// in blood (√(0.28² + 0.9² + 0.8²) = 1.24) reaches a wolf 37 tiles, so the pack's scan goes as far as the strongest
+    /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding at 1 and
+    /// soaked in blood (√(0.28² + 1.52² + 0.8²) = 1.74) reaches a wolf 52 tiles, so the pack's scan goes as far as the strongest
     /// scent in the world and the pack has it. Unhurt, it is not sensed.
     [Theory]
     [InlineData(true)]

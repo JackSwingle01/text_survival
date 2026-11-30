@@ -35,8 +35,10 @@ public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> B
 /// stops itself (a crossing, a butchering) gets a budget it never reaches. A refused verb is still listed, so the player sees why.
 /// Trip is the one number dock and preview show; Risk the injury odds the crossing rolls. Durations, where how long
 /// is the person's choice (a forage), include Minutes. Progress, on a Take back, is the piece's forecast finish and why.
+/// Remedy, on a remedy's use, is what it would do (Remedies.Would).
 public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal? Refused, Odds? Odds = null, TripTime? Trip = null,
-    MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null)
+    MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null,
+    RemedyEffect? Remedy = null)
 {
     public bool Allowed => Refused == null;
 }
@@ -120,6 +122,12 @@ public static class Verbs
             foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0 && Items.Resources[r].Category == ResourceCategory.Food)
                     carried.Add(($"Eat {Names.Of(r)}", new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg))), Work.EatMinutes));
+            // By remedy, then by injury, worst bleeding first: only what would help.
+            var targets = Remedies.Targets(agent.Body).ToList();
+            foreach (var (r, kg) in Items.Totals(pack))
+                if (Remedies.HasADose(pack, r))
+                    foreach (var (region, i) in targets)
+                        carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
             foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0)
                 {
@@ -173,7 +181,8 @@ public static class Verbs
                 v.Activity is Make m ? Making.Odds(world, agent, Recipes.Get(m.Recipe)) : null,
                 v.Activity is Travel walk && refused == null ? Trip.Risk(world, who, walk.Dir, walk.Pace) : null,
                 v.Activity is Gather g && Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? ForageDurations : null,
-                v.Activity is TakeBack back ? Stations.Progress(world, who, back) : null);
+                v.Activity is TakeBack back ? Stations.Progress(world, who, back) : null,
+                v.Activity is UseRemedy use ? Remedies.Would(agent.Body, use) : null);
         }
     }
 

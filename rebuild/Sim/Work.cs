@@ -37,12 +37,14 @@ public static class Work
 {
     public const double MaxDrinkLiters = 1.0;
     public const int EatMinutes = 10, DrinkMinutes = 2;
+    /// Putting a dressing on a wound.
+    public const int DressMinutes = 5;
     public const int WashMinutes = 5;
     public const double WashLiters = 0.5;
     public const string NoWashingWater = "no water or snow here";
     public const double ChopMinutesPerAxeUse = 60;
 
-    public static bool Handles(Activity a) => a is Gather or Butcher or Eat or Drink or Wash or PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or WalkAbout;
+    public static bool Handles(Activity a) => a is Gather or Butcher or Eat or UseRemedy or Drink or Wash or PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or WalkAbout;
 
     /// Keep Walking: five minutes walking the ground to notice new clues.
     public const int WalkAboutMinutes = 5;
@@ -53,7 +55,7 @@ public static class Work
 
     public const string WalkedAbout = "walked about";
 
-    public const string Ate = "ate", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
+    public const string Ate = "ate", Dressed = "dressed", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
 
     public static bool TooDarkToWork(World world, Agent agent)
     {
@@ -222,6 +224,7 @@ public static class Work
         Butcher => [Faculty.Dexterity],
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
+        UseRemedy => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -275,6 +278,8 @@ public static class Work
                 if (e.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), e.Kg, "Eat a positive amount");
                 if (Items.Resources[e.Food].Category != ResourceCategory.Food) return new($"{Names.Cap(Names.Of(e.Food))} is not food");
                 return Items.Have(pack, e.Food) > 0 ? null : new($"no {Names.Of(e.Food)} to eat", new MissingResource(e.Food, e.Kg));
+            case UseRemedy u:
+                return Remedies.Refusal(agent.Body, pack, u);
             case Drink d:
                 if (d.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(activity), d.Liters, "Drink a positive amount");
                 if (Items.Have(pack, Resource.Water) <= 0 && !CanDrinkHere(world, agent.Tile)) return new("no water here", new MissingResource(Resource.Water, d.Liters));
@@ -481,6 +486,12 @@ public static class Work
                     events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
                     return new WorkSession { Activity = activity, TargetMinutes = EatMinutes };
                 }
+            case UseRemedy u:
+                {
+                    var (effect, wound) = Remedies.Use(body, pack, u);
+                    events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
+                    return new WorkSession { Activity = activity, TargetMinutes = DressMinutes };
+                }
             case Drink d:
                 {
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
@@ -618,6 +629,8 @@ public static class Work
                 }
             case Eat:
                 return s.Minutes >= s.TargetMinutes ? Ate : null;
+            case UseRemedy:
+                return s.Minutes >= s.TargetMinutes ? Dressed : null;
             case Drink:
                 return s.Minutes >= s.TargetMinutes ? Drank : null;
             case Wash:

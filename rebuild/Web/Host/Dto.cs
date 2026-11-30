@@ -69,7 +69,7 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Progress: on a Take back, how the piece on the station is going.
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
-    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null);
+    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null);
 
 /// FinishMinute: the world minute it is forecast to finish, or null when it will not as things stand.
 /// Why: why it is slower than its recipe's time ("the fire is low"), or null.

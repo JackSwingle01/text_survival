@@ -364,6 +364,11 @@ public class MakeTests
     {
         var w = Noon(out var pack);
         kit(pack);
+        return BegunIn(w, recipe);
+    }
+
+    internal static World BegunIn(World w, string recipe)
+    {
         Assert.Null(Sim.Step(w, new Make(P, recipe), 1).InterruptedReason);
         return w;
     }

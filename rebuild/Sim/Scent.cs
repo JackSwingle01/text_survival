@@ -51,11 +51,14 @@ public static class Scent
     public static double OfBody(double weightKg, Species species) =>
         ReferenceBodyLevel * Math.Pow(weightKg / ReferenceBodyKg, BodyScentExponent) * SpeciesTable.Of(species).BaseScent;
 
-    /// Body, blood, Dirty and a person's strongest food carried (x its kilos up to one) add as amounts given off: root-sum-square.
+    public const double ReferenceBleedMlPerHour = 0.5 * Bleeding.FullBleedMlPerHour;
+    public static double OfBleeding(BodyState body) => BleedingLevel * Math.Sqrt(Bleeding.MlPerHour(body) / ReferenceBleedMlPerHour);
+
+    /// Body, blood (√ of the bleed rate), Dirty and a person's strongest food (x its kilos up to one) add as amounts: root-sum-square.
     public static double Of(World world, Agent agent)
     {
         double sum = Square(OfBody(agent.Body.WeightKg, agent.Species));
-        if (Bleeding.IsBleeding(agent.Body)) sum += Square(BleedingLevel);
+        sum += Square(OfBleeding(agent.Body));
         sum += Square(BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody));
         sum += Square(DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty));
         if (agent.Mind is PersonMind person) sum += Square(OfFoodIn(person.Pack));
