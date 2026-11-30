@@ -98,9 +98,8 @@ public static partial class Body
     const double ThermalMassFPerKg = 2.0;
     public static double ClothingHeatStoredF(BodyState body) => body.ClothingHeatBufferPct * body.ClothingWeightKg * ThermalMassFPerKg;
     const double MaxSweatMlPerHour = 1000;
-    const double MlPerFullSoak = 2000;
-    /// Latent heat: evaporating 1ml removes ~0.58 kcal. Why sweat cools, and why trapped sweat does not.
-    const double EvaporativeKcalPerMl = 0.58;
+    const double MlPerFullSoak = Wetness.MlPerFullSoak;
+    const double EvaporativeKcalPerMl = Wetness.EvaporativeKcalPerMl;
     const double ConstrictedGradientF = 14.0; // skin near 29C: the winter state
     const double DilatedGradientF = 2.8;      // skin near 35C: flushed, shedding heat
     const double M2KPerWattPerClo = 0.155;
@@ -327,18 +326,12 @@ public static partial class Body
         d.ClothingHeatBufferDeltaPct += bufferDelta + fireFill;
     }
 
-    /// Paid for in latent heat: soaked clothing (2000ml) needs ~1160 kcal, half a day of resting metabolism. A fire supplies it in about an hour.
+    /// The one drying rule (Wetness.DryingPerHour), at the body: a fire's heat fades out toward sweating.
     static double DryingPctPerHour(BodyState body, SurvivalContext ctx)
     {
-        // Fire heat or warm air, whichever is faster; not their sum, as the air already holds the fire's warming (Exposure.AirF).
-        double fireF = FireF(body, ctx);
-        double kcalPerHour = Math.Max(fireF > 0 ? 300 + fireF * 25 : 0, ctx.AirTempF > 32 ? (ctx.AirTempF - 32) * 10 : 0);
-        if (kcalPerHour <= 0) return 0;
-
         // Wind speeds evaporation; it cannot create it. Beside a pit it is the wind past the pit's walls; anywhere else (a torch included) the sheltered wind.
         double windLevel = ctx.FireBonusF > 0 ? ctx.FireDryingWindLevel ?? ctx.WindLevel : ctx.WindLevel;
-        if (ctx.Precipitation == Precipitation.None) kcalPerHour *= 1 + windLevel * 1.5;
-        return kcalPerHour / (MlPerFullSoak * EvaporativeKcalPerMl);
+        return Wetness.DryingPerHour(FireF(body, ctx), ctx.AirTempF, windLevel, falling: ctx.Precipitation != Precipitation.None);
     }
 
     static void ProcessWetness(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
@@ -347,17 +340,7 @@ public static partial class Body
         double exposedPct = 1 - ctx.OverheadCoverLevel;
         double perMinute = 0;
 
-        if (exposedPct > 0)
-        {
-            double rate = ctx.Precipitation switch
-            {
-                Precipitation.Rain => 0.01,
-                Precipitation.Blizzard => 0.005,
-                Precipitation.Snow => 0.003,
-                _ => 0,
-            };
-            perMinute += rate * ctx.PrecipitationPct * exposedPct * keptOutLevel;
-        }
+        perMinute += Wetness.FallingPerMinute(ctx.Precipitation, ctx.PrecipitationPct) * exposedPct * keptOutLevel;
 
         // Sweat that could not evaporate: work hard, soak your layers, stop, and freeze in them.
         perMinute += Sweat(body, ctx).SoakedMlPerHour / 60.0 / MlPerFullSoak;

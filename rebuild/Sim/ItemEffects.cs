@@ -1,60 +1,63 @@
 namespace Survival;
 
 /// Every piece and amount a pack, pile, cache or station holds steps once a world minute through the one kernel
-/// (Effects.Next), in the air where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
+/// (Effects.Next), in the air, weather and ground where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
 public static class ItemEffects
 {
     static readonly EffectGrowth[] NoGrowth = [];
+    static readonly EffectDrive[] NoDrive = [];
 
     public static HeldEffect[] SpoilingAt(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
 
     /// After the fires and stations step and before anyone lives the minute (Scheduler.Minute), so a thing handed over or
-    /// finished this minute is stepped exactly once. A holder reads its air only when something in it changes.
+    /// finished this minute is stepped exactly once. A holder reads where it is only when something in it may change.
     internal static void Minute(World world)
     {
         foreach (var agent in world.Agents.Values)
             if (agent.Mind is PersonMind person)
-                Step(person.Pack, () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).ItemAirF);
+                Step(person.Pack, () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed);
         foreach (var tile in Items.PileTilesOf(world))
-            if (world.Tiles[tile].Pile is { } pile) Step(pile, () => StandingAirF(world, tile));
+            if (world.Tiles[tile].Pile is { } pile) Step(pile, () => Standing(world, tile, onGround: true));
         foreach (var c in world.Caches.Values)
-            Step(c.Contents, () => Exposure.InCache(world, c, world.Minute).ItemAirF);
+            Step(c.Contents, () => Exposure.InCache(world, c, world.Minute));
         foreach (var (id, s) in world.Stations)
-            Step(s, () => StandingAirF(world, world.Fires[id].Tile));
+            Step(s, () => Standing(world, world.Fires[id].Tile, onGround: false));
         foreach (var rack in world.Racks.Values)
-            Step(rack.Work, () => StandingAirF(world, rack.Tile));
+            Step(rack.Work, () => Standing(world, rack.Tile, onGround: false));
     }
 
-    static double StandingAirF(World world, TileId tile) =>
-        Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true)).ItemAirF;
+    static StandingExposure Standing(World world, TileId tile, bool onGround) =>
+        Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true), onGround);
 
-    static void Step(Inventory inv, Func<double> air)
+    static void Step(Inventory inv, Func<StandingExposure> where)
     {
-        double? airF = null;
-        Items.StepEffects(inv, (r, effects) => Changes(r, effects) ? Next(r, effects, airF ??= air()) : null);
+        StandingExposure? here = null;
+        StandingExposure Here() => here ??= where();
+        Items.StepEffects(inv, (r, effects) => Next(r, effects, Here));
     }
 
-    static void Step(StationState s, Func<double> air)
+    static void Step(StationState s, Func<StandingExposure> where)
     {
-        double? airF = null;
-        double Air() => airF ??= air();
-        Step(s.Ready, Air);
+        StandingExposure? here = null;
+        StandingExposure Here() => here ??= where();
+        Step(s.Ready, Here);
         foreach (var t in s.Working)
-            if (Changes(t.Input, t.InputEffects ?? [])) t.InputEffects = Next(t.Input, t.InputEffects ?? [], Air());
+            if (Next(t.Input, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
     }
 
-    static bool Changes(Resource r, HeldEffect[] effects)
+    /// Null when nothing on it changes this minute: it neither spoils, fades, nor is wet or wetted.
+    static HeldEffect[]? Next(Resource r, HeldEffect[] effects, Func<StandingExposure> where)
     {
-        if (Items.Resources[r].SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1) return true;
-        foreach (var e in effects) if (Effects.SeverityPerHour(e.Kind) != 0) return true;
-        return false;
-    }
-
-    static HeldEffect[] Next(Resource r, HeldEffect[] effects, double airF)
-    {
-        double factor = Items.Resources[r].SpoilingRateFactor;
-        var growths = factor > 0 ? [new EffectGrowth(EffectKind.Spoiling, factor)] : NoGrowth;
-        var next = Effects.Next(EffectHolder.Item, effects, [], 1, airF: airF, growths: growths).ToArray();
+        var def = Items.Resources[r];
+        bool spoils = def.SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1;
+        bool fades = effects.Any(e => Effects.SeverityPerHour(e.Kind) != 0);
+        double wet = Effects.Severity(effects, EffectKind.Wet);
+        bool wets = def.GetsWet && (wet > 0 || Wetness.ItemWettingPerMinute(where()) > 0);
+        if (!spoils && !fades && !wets) return null;
+        var here = where();
+        var growths = spoils ? [new EffectGrowth(EffectKind.Spoiling, def.SpoilingRateFactor)] : NoGrowth;
+        var drives = wets ? [EffectDrive.Level(EffectKind.Wet, Wetness.ItemNext(wet, here, 1))] : NoDrive;
+        var next = Effects.Next(EffectHolder.Item, effects, drives, 1, airF: here.ItemAirF, growths: growths).ToArray();
         // In kind order, so two things holding the same effects hold them alike, however they came by them.
         if (next.Length > 1) Array.Sort(next, (a, b) => a.Kind.CompareTo(b.Kind));
         return next;

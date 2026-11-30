@@ -6,7 +6,7 @@ namespace Survival;
 [JsonConverter(typeof(JsonStringEnumConverter<CacheKind>))]
 public enum CacheKind { BuriedInSnow, IceCrevasse, RockCleft, TreeHung, StonePit }
 
-public sealed record CacheRow(double CapacityKg, Ability LetsIn, int BreakInMinutes, double ScentPct, ShelterCover Cover, double? BuryDepthM);
+public sealed record CacheRow(double CapacityKg, Ability LetsIn, int BreakInMinutes, double ScentPct, ShelterCover Cover, double? BuryDepthM, bool OnGround);
 
 public sealed class CacheState
 {

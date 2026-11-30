@@ -28,8 +28,10 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
-/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat.
-public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0)
+/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct: how hard what falls on it
+/// falls, under the tile's canopy. SoakPerMinute: what the ground it lies on wets it by.
+public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
+    double FallingPct = 0, double SoakPerMinute = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -65,6 +67,9 @@ public sealed record Exposure(
 
     /// What an item spoils in: never the sun, a shelter's held body heat or radiant heat (item effects spec, "Exposure for things").
     public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
+
+    /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included.
+    public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, Warmth.AirHeatF);
 
     /// contact and wetnessPct: how a body touches the ground and how wet it is; without a contact the ground wets nothing.
     /// Nothing else in the sim combines the sky with the tile, a shelter or a fire for a body (ArchitectureTests).
@@ -130,25 +135,29 @@ public sealed record Exposure(
 
     /// A thing standing on a tile (a rack) at a minute: the site's air, a pit's air and radiant heat beside it (nothing
     /// held in: a thing has no body heat to keep), the wind past its walls and the shelter's, and what falls on it.
-    public static StandingExposure Standing(World world, TileId tile, long minute, FireState? pit, ShelterCover shelter)
+    public static StandingExposure Standing(World world, TileId tile, long minute, FireState? pit, ShelterCover shelter, bool onGround = false)
     {
         var m = Map.Of(world);
         var sky = Weather.At(world, minute);
         var fires = Fire.Beside(pit);
         double airF = SiteAirF(sky, Map.TemperatureDeltaF(m, tile));
         var warmth = Fire.WarmthAgainst(fires, airF, 0);
+        bool falls = FallsOn(Surface(world, tile, minute), shelter.OverheadLevel);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
-            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF);
+            falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
+            FallingPct: falls ? sky.PrecipitationPct * (1 - Map.OverheadCover(m, tile)) : 0,
+            SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0);
     }
 
     /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most.
     public static StandingExposure InCache(World world, CacheState c, long minute)
     {
         var tile = Shelters.CoverNow(world, c.Tile, stationary: true);
-        var own = Caches.Row(c.Kind).Cover;
+        var row = Caches.Row(c.Kind);
+        var own = row.Cover;
         return Standing(world, c.Tile, minute, null, new ShelterCover(Math.Min(1, tile.InsulationLevel + own.InsulationLevel),
-            Math.Min(1, tile.OverheadLevel + own.OverheadLevel), Math.Min(1, tile.WindLevel + own.WindLevel)));
+            Math.Min(1, tile.OverheadLevel + own.OverheadLevel), Math.Min(1, tile.WindLevel + own.WindLevel)), row.OnGround);
     }
 
     public static double SnowfallWeSince(World world, TileId tile, long minute) =>

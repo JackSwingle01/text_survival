@@ -186,7 +186,10 @@ public class ExposureTests
     // → -3.3873275686277333, core 91.682412006698769 → 92.20938587822685; fire, air 3.6852252553580183 →
     // 23.382425830884728, fire 58.7588826655185 → 57.30138707830516, rate -0.1882198115126862 → 0.6166080381714641,
     // core 98.59615249999999 → 98.59556308878827. The wind and wetness are unchanged.
-    [InlineData(false, 11.75, 0.6, 0.6, 0, -3.3873275686277333, 92.20938587822685, 0.3240000000000002)]
+    // rebuild: the drying floor (#435): wet clothing dries a little in any weather, slower the colder, so less wetness
+    // chills the core. Old → new: no fire, core 92.20938587822685 → 92.31229077918938, wet 0.3240000000000002 →
+    // 0.28981472112197693; fire, core 98.59556308878827 → 98.59599773208481, wet 0.024300000000000006 → 0.021575269026364714.
+    [InlineData(false, 11.75, 0.6, 0.6, 0, -3.3873275686277333, 92.31229077918938, 0.28981472112197693)]
     // rebuild: shared burn (2026-11-21): the bark and kindling go first, so a little more birch burns at minute
     // 30 and this row is no longer the old wiring's. Old → new: air 3.576741759363495 → 3.6852252553580183, fire
     // 58.22737464236477 → 58.758882665518485, rate -0.21952233102853913 → -0.1882198115126869, core
@@ -194,7 +197,7 @@ public class ExposureTests
     // rebuild: exact one-fuel mean (2026-11-21): the fire's weighted means are measured up from the lowest fuel, a
     // rounding change. Old → new: fire 58.758882665518485 → 58.7588826655185, rate -0.1882198115126869 →
     // -0.1882198115126862; air, core and wet unchanged.
-    [InlineData(true, 23.382425830884728, 0.6, 0.6, 57.30138707830516, 0.6166080381714641, 98.59556308878827, 0.024300000000000006)]
+    [InlineData(true, 23.382425830884728, 0.6, 0.6, 57.30138707830516, 0.6166080381714641, 98.59599773208481, 0.021575269026364714)]
     public void FactorOneTile_IsBitForBitThePinnedWiring(bool fire, double airF, double wind, double dryingWind, double fireBonusF,
         double rateFPerHour, double coreAfter4hF, double wetAfter4h)
     {

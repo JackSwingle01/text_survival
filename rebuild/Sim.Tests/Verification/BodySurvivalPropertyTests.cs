@@ -417,11 +417,12 @@ public class BodySurvivalPropertyTests
             double sweatA = producedMlPerMinute * sealedPct / MlPerFullSoak;
             double sweatB = producedMlPerMinute * (1 - sealedPct) / MlPerFullSoak;
 
-            // Drying: the fire's heat (faded out from the setpoint to a sweat) or warm air, whichever supplies more, sped by
-            // wind when nothing falls.
+            // Drying: the fire's heat (faded out from the setpoint to a sweat) or warm air, whichever supplies more, and
+            // never less than the floor (20 kcal an hour at freezing, halving every 20 °F colder), sped by wind when nothing falls.
             double firePct = Math.Clamp((Body.SweatingThresholdF - coreF) / (Body.SweatingThresholdF - Body.BaseCoreTempF), 0, 1);
             double fireF = c.FireBonusF * firePct + c.TorchHeatF;
-            double kcalPerHour = Math.Max(fireF > 0 ? 300 + fireF * 25 : 0, c.AirTempF > 32 ? (c.AirTempF - 32) * 10 : 0);
+            double floorKcalPerHour = 20 * Math.Pow(2, Math.Min(0, c.AirTempF - 32) / 20);
+            double kcalPerHour = Math.Max(Math.Max(fireF > 0 ? 300 + fireF * 25 : 0, c.AirTempF > 32 ? (c.AirTempF - 32) * 10 : 0), floorKcalPerHour);
             double wind = c.FireBonusF > 0 ? c.FireDryingWindLevel ?? c.WindLevel : c.WindLevel;
             if (c.Precipitation == Precipitation.None) kcalPerHour *= 1 + wind * 1.5;
             double dryingPerMinute = kcalPerHour / (MlPerFullSoak * KcalPerMl) / 60;

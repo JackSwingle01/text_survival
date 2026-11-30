@@ -14,7 +14,8 @@
 //   (species.json abilities; every cache lets hands in); breakInMinutes, what an animal without hands spends
 //   once getting in, after which it lies torn open to everyone until repaired (0 where nothing it lets in
 //   must break in); scentPct, on the scent of what it holds; insulation, overhead and wind, the cover
-//   it gives what it holds, on top of the tile's (Exposure.InCache); buryDepthM, the snow it needs to be made
+//   it gives what it holds, on top of the tile's (Exposure.InCache); onGround, its contents lie on the ground, where
+//   standing water and slush soak them (item effects spec, "Wet"); buryDepthM, the snow it needs to be made
 //   and to keep shut (buried in snow only). All D (judged), from the work log
 //   .agent-logs/2026-11-26-125-caches.md; the found caches' capacities are the old game's.
 {
@@ -69,10 +70,10 @@
  },
 
  "caches": {
-  "BuriedInSnow": { "capacityKg": 50, "letsIn": [ "Digs", "Hands" ], "breakInMinutes": 5, "scentPct": 0.2, "insulation": 0.5, "overhead": 1.0, "wind": 1.0, "buryDepthM": 0.3 },
-  "IceCrevasse": { "capacityKg": 50, "letsIn": [ "Hands" ], "breakInMinutes": 0, "scentPct": 0.1, "insulation": 0.3, "overhead": 0.9, "wind": 0.9 },
-  "RockCleft": { "capacityKg": 40, "letsIn": [ "Hands" ], "breakInMinutes": 0, "scentPct": 0.3, "insulation": 0.2, "overhead": 0.8, "wind": 0.7 },
-  "TreeHung": { "capacityKg": 10, "letsIn": [ "Flies", "Climbs", "Hands" ], "breakInMinutes": 10, "scentPct": 1, "insulation": 0, "overhead": 0, "wind": 0 },
-  "StonePit": { "capacityKg": 60, "letsIn": [ "Strong", "Hands" ], "breakInMinutes": 20, "scentPct": 0.1, "insulation": 0.6, "overhead": 1.0, "wind": 1.0 }
+  "BuriedInSnow": { "capacityKg": 50, "letsIn": [ "Digs", "Hands" ], "breakInMinutes": 5, "scentPct": 0.2, "onGround": true, "insulation": 0.5, "overhead": 1.0, "wind": 1.0, "buryDepthM": 0.3 },
+  "IceCrevasse": { "capacityKg": 50, "letsIn": [ "Hands" ], "breakInMinutes": 0, "scentPct": 0.1, "onGround": true, "insulation": 0.3, "overhead": 0.9, "wind": 0.9 },
+  "RockCleft": { "capacityKg": 40, "letsIn": [ "Hands" ], "breakInMinutes": 0, "scentPct": 0.3, "onGround": false, "insulation": 0.2, "overhead": 0.8, "wind": 0.7 },
+  "TreeHung": { "capacityKg": 10, "letsIn": [ "Flies", "Climbs", "Hands" ], "breakInMinutes": 10, "scentPct": 1, "onGround": false, "insulation": 0, "overhead": 0, "wind": 0 },
+  "StonePit": { "capacityKg": 60, "letsIn": [ "Strong", "Hands" ], "breakInMinutes": 20, "scentPct": 0.1, "onGround": true, "insulation": 0.6, "overhead": 1.0, "wind": 1.0 }
  }
 }

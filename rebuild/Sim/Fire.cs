@@ -42,6 +42,9 @@ public sealed class FireState
     // the fuels came and went (see World.Tiles).
     public SortedDictionary<Resource, double> UnburnedKg { get; init; } = [];
     public SortedDictionary<Resource, double> BurningKg { get; init; } = [];
+    /// Each fuel's wetness (effects.json Wet), waiting and burning alike, mixed by weight as it goes on; null while it is all dry.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<Resource, double>? WetLevel { get; set; }
     public bool HasEmbers { get; set; }
     public double EmberDurationHours { get; set; }
     public double EmberHoursRemaining { get; set; }
@@ -115,7 +118,7 @@ public static class Fire
     static double ActiveTemperatureF(FireState f)
     {
         double burning = BurningKg(f);
-        return burning > 0 ? Weighted(f, p => p.PeakTempF, fallback: 450) * TempSizeFactor(burning) : 0;
+        return burning > 0 ? Weighted(f, fuel => PeakTempF(f, fuel), fallback: 450) * TempSizeFactor(burning) : 0;
     }
 
     static double TempSizeFactor(double burningKg) =>
@@ -127,8 +130,13 @@ public static class Fire
     {
         if (f.HasEmbers) return EmberTemperatureF(f);
         double burning = BurningKg(f);
-        return burning > 0 ? f.BurningKg.Where(x => x.Value > 0).Max(x => Props[x.Key].PeakTempF) * TempSizeFactor(burning) : 0;
+        return burning > 0 ? f.BurningKg.Where(x => x.Value > 0).Max(x => PeakTempF(f, x.Key)) * TempSizeFactor(burning) : 0;
     }
+
+    /// A fuel's flame as wet as it is: wet fuel burns cooler (Wetness.HeatFactor).
+    static double PeakTempF(FireState f, Resource fuel) => Props[fuel].PeakTempF * Wetness.HeatFactor(WetLevel(f, fuel));
+
+    public static double WetLevel(FireState f, Resource fuel) => f.WetLevel?.GetValueOrDefault(fuel) ?? 0;
 
     static double EmberTemperatureF(FireState f)
     {
@@ -137,12 +145,12 @@ public static class Fire
     }
 
     /// From the lowest fuel up, so equal values average exactly: an ulp can tip a whole ember minute.
-    static double Weighted(FireState f, Func<FuelProps, double> prop, double fallback)
+    static double Weighted(FireState f, Func<Resource, double> prop, double fallback)
     {
         if (f.BurningKg.Count == 0) return fallback;
-        double lowest = f.BurningKg.Keys.Min(fuel => prop(Props[fuel]));
+        double lowest = f.BurningKg.Keys.Min(prop);
         double mass = 0, sum = 0;
-        foreach (var (fuel, kg) in f.BurningKg) { sum += (prop(Props[fuel]) - lowest) * kg; mass += kg; }
+        foreach (var (fuel, kg) in f.BurningKg) { sum += (prop(fuel) - lowest) * kg; mass += kg; }
         return mass > 0 ? lowest + sum / mass : fallback;
     }
 
@@ -154,7 +162,7 @@ public static class Fire
     public static double BurnRateKgPerHour(FireState f)
     {
         double burning = BurningKg(f);
-        return burning > 0 ? Weighted(f, p => p.BurnRateKgPerHour, fallback: 1.0) * BurnSizeFactor(burning) : 0;
+        return burning > 0 ? Weighted(f, fuel => Props[fuel].BurnRateKgPerHour, fallback: 1.0) * BurnSizeFactor(burning) : 0;
     }
 
     public static double BurningHoursRemaining(FireState f)
@@ -284,11 +292,14 @@ public static class Fire
         TotalKg(f) < MaxFuelKg(f.Pit) && CatchTemperatureF(f) >= Props[fuel].MinFireTempF;
 
     /// Fuel catches over time; hot embers relight at once. Returns kg added (capped by pit capacity), 0 when refused.
-    public static double AddFuel(FireState f, Resource fuel, double kg)
+    /// wetLevel: how wet it goes on, mixed by weight into the same fuel already there.
+    public static double AddFuel(FireState f, Resource fuel, double kg, double wetLevel = 0)
     {
         if (kg <= 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Fuel mass must be positive");
         if (!CanAddFuel(f, fuel)) return 0;
         double added = Math.Min(kg, MaxFuelKg(f.Pit) - TotalKg(f));
+        double had = f.UnburnedKg.GetValueOrDefault(fuel) + f.BurningKg.GetValueOrDefault(fuel);
+        SetWetLevel(f, fuel, (had * WetLevel(f, fuel) + added * wetLevel) / (had + added));
         f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + added;
 
         if (f.HasEmbers && EmberTemperatureF(f) >= Props[fuel].MinFireTempF)
@@ -299,6 +310,22 @@ public static class Fire
             f.EmberDurationHours = 0;
         }
         return added;
+    }
+
+    static void SetWetLevel(FireState f, Resource fuel, double level)
+    {
+        if (level > 0) (f.WetLevel ??= [])[fuel] = Math.Min(1, level);
+        else if (f.WetLevel != null && f.WetLevel.Remove(fuel) && f.WetLevel.Count == 0) f.WetLevel = null;
+    }
+
+    /// Fuel in the pit dries by the one rule (Wetness.DryingPerHour) in its own fire's heat, reckoned in freezing still
+    /// air: the burn knows no weather, so a forecast of it is the minutes it will find. A fuel all gone takes its wetness.
+    static void Dry(FireState f)
+    {
+        if (f.WetLevel == null) return;
+        double perMinute = Wetness.DryingPerHour(HeatOutputF(f, ambientF: 32), airF: 32, windLevel: 0, falling: false) / 60;
+        foreach (var (fuel, level) in f.WetLevel.ToList())
+            SetWetLevel(f, fuel, f.UnburnedKg.ContainsKey(fuel) || f.BurningKg.ContainsKey(fuel) ? level - perMinute : 0);
     }
 
     public static void IgniteAll(FireState f)
@@ -367,6 +394,7 @@ public static class Fire
         }
         if (BurningKg(f) > 0)
         {
+            Dry(f);
             Catch(f);
             Consume(f);
             if (BurningKg(f) <= 0) ToEmbers(f, id, minute, events);
@@ -400,7 +428,7 @@ public static class Fire
         {
             var p = Props[fuel];
             if (kg <= 0 || catchF < p.MinFireTempF) continue;
-            double catching = Math.Min(kg, BaseCatchRateKgPerMinute * tempFactor * massFactor * p.BurnRateKgPerHour);
+            double catching = Math.Min(kg, BaseCatchRateKgPerMinute * tempFactor * massFactor * p.BurnRateKgPerHour * Wetness.CatchFactor(WetLevel(f, fuel)));
             if (catching > 0) Transfer(f, fuel, catching);
         }
     }
@@ -411,7 +439,7 @@ public static class Fire
     {
         double burning = BurningKg(f);
         f.LastBurningTempF = ActiveTemperatureF(f); // before consumption: the embers start from it
-        double consumed = MinuteBurnKg(burning, Weighted(f, p => p.BurnRateKgPerHour, fallback: 1.0), FuelEfficiencyFactor(f.Pit));
+        double consumed = MinuteBurnKg(burning, Weighted(f, fuel => Props[fuel].BurnRateKgPerHour, fallback: 1.0), FuelEfficiencyFactor(f.Pit));
         double weight = f.BurningKg.Sum(x => Props[x.Key].BurnRateKgPerHour * x.Value);
         var shares = f.BurningKg.ToDictionary(x => x.Key, x => consumed * (Props[x.Key].BurnRateKgPerHour * x.Value / weight));
         foreach (var (fuel, share) in shares)
@@ -452,6 +480,7 @@ public static class Fire
         f.EmberDurationHours = Math.Max(0.25, f.EmberStartTempF / 600.0 * 0.5);
         f.EmberHoursRemaining = f.EmberDurationHours;
         f.BurningKg.Clear();
+        foreach (var fuel in f.WetLevel?.Keys.ToList() ?? []) if (!f.UnburnedKg.ContainsKey(fuel)) SetWetLevel(f, fuel, 0);
         events.Add(new FireBurnedToEmbers(minute, id, f.Tile));
     }
 
@@ -510,6 +539,8 @@ public static class Fire
                 if (Items.Tool(pack, a.Tool) == null) return new($"no working {Names.Of(a.Tool)}", new MissingTool(a.Tool));
                 if (Items.Have(pack, a.Tinder) < a.TinderKg - 1e-9)
                     return new($"not enough {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg - Items.Have(pack, a.Tinder)));
+                if (Wetness.TooWetToLight(Wetness.Of(pack, a.Tinder)))
+                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelow, Wetness.Of(pack, a.Tinder)));
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -573,6 +604,7 @@ public static class Fire
         double chance = StartOdds(world, agent, a.Tool, a.Tinder).TotalPct;
         // A discrete tinder (chaga) is spent in whole pieces, no more than the pit has room for.
         double roomKg = PitAt(world, tile) is FireId there ? RoomKg(world.Fires[there]) : MaxFuelKg(a.Pit);
+        double tinderWet = Wetness.Of(pack, a.Tinder);
         double tinderKg = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg);
         var tool = Items.Tool(pack, a.Tool)!;
         Items.Use(tool);
@@ -589,7 +621,7 @@ public static class Fire
             Cause = new Cause(a.Who, $"lit by {Cause.Describe(world, a.Who)} with a {Items.Def(tool).Name.ToLowerInvariant()}"),
         });
         var f = world.Fires[id];
-        Kindle(f, pack, a.Tinder, tinderKg, a.KindlingKg);
+        Kindle(f, pack, a.Tinder, tinderKg, tinderWet, a.KindlingKg);
         events.Add(new FireLit(world.Minute, id, tile, a.Who));
         // A catching strike pays a miss's worth now, the rest when the fire takes wood (PayLighter), so tinder with no fuel to follow cannot farm levels.
         Skills.Award(world, agent, Skill.Firecraft, Skills.FireFailureXp, events);
@@ -600,11 +632,11 @@ public static class Fire
 
     /// A caught strike: the tinder already taken from the pack, then up to kindlingKg of sticks, and all of it alight.
     /// What the pit has no room for stays in the pack, as Feed does; a piece of tinder goes in whole.
-    static void Kindle(FireState f, Inventory pack, Resource tinder, double tinderKg, double kindlingKg)
+    static void Kindle(FireState f, Inventory pack, Resource tinder, double tinderKg, double tinderWet, double kindlingKg)
     {
-        double tinderIn = AddFuel(f, tinder, tinderKg);
+        double tinderIn = AddFuel(f, tinder, tinderKg, tinderWet);
         if (Items.IsDiscrete(tinder)) f.UnburnedKg[tinder] = f.UnburnedKg.GetValueOrDefault(tinder) + tinderKg - tinderIn;
-        else Items.Add(pack, tinder, tinderKg - tinderIn);
+        else Items.Add(pack, tinder, tinderKg - tinderIn, tinderWet > 0 ? [new HeldEffect(EffectKind.Wet, tinderWet, false)] : null);
         if (kindlingKg > 0) PutOn(f, pack, Resource.Stick, kindlingKg);
         IgniteAll(f);
     }
@@ -636,14 +668,15 @@ public static class Fire
         if (Items.IsDiscrete(fuel))
         {
             if (!CanAddFuel(f, fuel)) return 0;
-            double moved = Items.Move(pack, new Inventory(), fuel, kg, RoomKg(f));
+            var goingOn = new Inventory();
+            double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f));
             if (moved <= 0) return 0;
-            double inPit = AddFuel(f, fuel, moved);
+            double inPit = AddFuel(f, fuel, moved, Wetness.Of(goingOn, fuel));
             f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + moved - inPit; // rounding at the brim
             return moved;
         }
         double offered = Math.Min(kg, Items.Have(pack, fuel));
-        double added = offered > 0 ? AddFuel(f, fuel, offered) : 0;
+        double added = offered > 0 ? AddFuel(f, fuel, offered, Wetness.Of(pack, fuel)) : 0;
         if (added <= 0) return 0;
         double taken = Items.Take(pack, fuel, added);
         if (taken > added) f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + taken - added;
@@ -738,7 +771,8 @@ public static class Fire
         var tile = world.Agent(a.Who).Tile;
         var lit = PitAt(world, tile) is FireId id ? BurnCopy(world.Fires[id]) : new FireState { Tile = tile, Pit = a.Pit };
         var pack = Items.CopyResources(Items.Pack(world, a.Who));
-        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit)), a.KindlingKg);
+        double tinderWet = Wetness.Of(pack, a.Tinder);
+        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit)), tinderWet, a.KindlingKg);
         return lit;
     }
 
@@ -753,8 +787,10 @@ public static class Fire
     public static StartFire StrikeFromPack(AgentId who, ToolType tool, Inventory pack, FireStrike s) =>
         new(who, tool, Items.Have(pack, s.Tinder) >= s.TinderKg - 1e-9 ? s.Tinder : TinderToStrike(pack, s.TinderKg), s.TinderKg, Items.WouldMoveKg(pack, Resource.Stick, s.KindlingKg));
 
-    /// The surest catch the pack holds enough of; plain tinder, the one a person plans to find, if none.
-    public static Resource TinderToStrike(Inventory pack, double kg) => Tinders.FirstOrDefault(r => Items.Have(pack, r) >= kg, Resource.Tinder);
+    /// The surest catch the pack holds enough of, dry enough to light; plain tinder, the one a person plans to find, if none.
+    public static Resource TinderToStrike(Inventory pack, double kg) => Tinders.FirstOrDefault(r => Items.Have(pack, r) >= kg && Lights(pack, r), Resource.Tinder);
+
+    static bool Lights(Inventory fuel, Resource tinder) => !Wetness.TooWetToLight(Wetness.Of(fuel, tinder));
 
     /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit and then puts on NextFuel each
     /// minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
@@ -791,7 +827,7 @@ public static class Fire
 
     /// The surest tinder on offer whose lightest piece fits the pit (Refusal's rule), and a strike's kindling. Null without one.
     static FireStrike? StrikeFrom(Inventory fuel, double roomKg) =>
-        Tinders.Where(r => Items.Have(fuel, r) >= Verbs.TinderKg - 1e-9 && !(Items.LightestKg(fuel, r) > roomKg + 1e-9)).Cast<Resource?>().FirstOrDefault() is Resource tinder
+        Tinders.Where(r => Items.Have(fuel, r) >= Verbs.TinderKg - 1e-9 && !(Items.LightestKg(fuel, r) > roomKg + 1e-9) && Lights(fuel, r)).Cast<Resource?>().FirstOrDefault() is Resource tinder
             ? new FireStrike(tinder, Verbs.TinderKg, Items.WouldMoveKg(fuel, Resource.Stick, Verbs.KindlingKg))
             : null;
 
@@ -840,7 +876,11 @@ public static class Fire
         var offer = Items.CopyResources(fuel);
         var f = pit != null ? BurnCopy(pit) : new FireState { Tile = default, Pit = newPit };
         FuelToAdd? first = null;
-        if (strike != null) Kindle(f, offer, strike.Tinder, TakeTinder(offer, strike.Tinder, strike.TinderKg, RoomKg(f)), strike.KindlingKg);
+        if (strike != null)
+        {
+            double tinderWet = Wetness.Of(offer, strike.Tinder);
+            Kindle(f, offer, strike.Tinder, TakeTinder(offer, strike.Tinder, strike.TinderKg, RoomKg(f)), tinderWet, strike.KindlingKg);
+        }
         else first = Tend(f, offer);
         int minutes = 0;
         double least = double.PositiveInfinity, reached = CatchTemperatureF(f);
@@ -889,6 +929,7 @@ public static class Fire
         Pit = f.Pit,
         UnburnedKg = new(f.UnburnedKg),
         BurningKg = new(f.BurningKg),
+        WetLevel = f.WetLevel is { } wet ? new(wet) : null,
         HasEmbers = f.HasEmbers,
         EmberDurationHours = f.EmberDurationHours,
         EmberHoursRemaining = f.EmberHoursRemaining,

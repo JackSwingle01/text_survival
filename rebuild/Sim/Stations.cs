@@ -470,6 +470,8 @@ public static class Stations
         foreach (var t in s.Working.ToList())
         {
             var r = Recipes.Get(t.Recipe);
+            // A hide too wet to work dries where it is before it cures (Wetness.TooWetToWork).
+            if (Wetness.TooWetToWork(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet))) continue;
             double done = t.DonePct;
             bool finished = Advance(ref done, rate, r);
             t.DonePct = done;

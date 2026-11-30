@@ -77,11 +77,11 @@ public static partial class Content
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
         double RestingFadeFactor = 1, Dictionary<string, double>? BodyFunctionsMaskLevels = null, Dictionary<string, double>? CoreTempMaskLevels = null,
-        Dictionary<string, double>? FadeFactors = null, GrowthDef? Growth = null);
+        Dictionary<string, double>? FadeFactors = null, GrowthDef? Growth = null, WetDef? Wet = null);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
     sealed record CacheFileRow(double CapacityKg, IReadOnlyList<Ability> LetsIn, int BreakInMinutes, double ScentPct,
-        double Insulation, double Overhead, double Wind, double? BuryDepthM = null);
+        double Insulation, double Overhead, double Wind, bool OnGround, double? BuryDepthM = null);
     sealed record ButcherFile(double TimeFactor, double ScentIncrease, double BloodySeverity, Dictionary<string, double> YieldFactors);
     sealed record TerrainFile(Dictionary<string, TerrainRow> Terrains, Dictionary<string, CaveRow> Caves,
         Dictionary<string, SubstrateProfile> Substrates, Dictionary<string, EdgeRow> Edges, FellingFile Felling, Footing Footing, WaterIce WaterIce);
@@ -227,12 +227,12 @@ public static partial class Content
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
                 e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea, e.Value.WaterMlPerHour,
                 e.Value.RestingFadeFactor, ReadOnly(bodyFunctionMasks[e.Key]), ReadOnly(coreTempMasks[e.Key]),
-                ReadOnly(fadeFactors[e.Key]), e.Value.Growth)
+                ReadOnly(fadeFactors[e.Key]), e.Value.Growth, e.Value.Wet)
             { Holders = e.Value.Holders.ToList().AsReadOnly() })),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
             ReadOnly(caches.ToDictionary(c => c.Key, c => new CacheRow(c.Value.CapacityKg, c.Value.LetsIn.Aggregate(Ability.None, (all, a) => all | a),
-                c.Value.BreakInMinutes, c.Value.ScentPct, new ShelterCover(c.Value.Insulation, c.Value.Overhead, c.Value.Wind), c.Value.BuryDepthM))),
+                c.Value.BreakInMinutes, c.Value.ScentPct, new ShelterCover(c.Value.Insulation, c.Value.Overhead, c.Value.Wind), c.Value.BuryDepthM, c.Value.OnGround))),
             ReadOnly(butcherRows.ToDictionary(b => b.Key, b => new ButcherModeProps(b.Value.TimeFactor, ReadOnly(yields[b.Key]), b.Value.ScentIncrease, b.Value.BloodySeverity))),
             ReadOnly(terrains), ReadOnly(caves), new ReadOnlyDictionary<string, SubstrateProfile>(terrain.Substrates), ReadOnly(edges),
             new Felling(terrain.Felling.Firewood, ReadOnly(firewoodKg), terrain.Felling.FirewoodKgSpreadPct,
@@ -925,6 +925,9 @@ public static partial class Content
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
             if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
             foreach (var problem in GrowthProblems(e)) yield return $"effects.json {k}: {problem}";
+            if ((k == EffectKind.Wet) != (e.Wet != null)) yield return $"effects.json {k}: Wet, and only Wet, states wet";
+            if (e.Wet is { } wet && new[] { wet.TinderLightsBelow, wet.WorkedBelow, wet.FuelHeatLostSoaked, wet.FuelCatchLostSoaked }.Any(v => v is not (> 0 and <= 1)))
+                yield return $"effects.json {k}: wet {wet}: each level and share in (0, 1]";
             if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
                 && n.StomachLostLevel is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
                 yield return $"effects.json {k}: nausea {n}: fromSpoilingLevel in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostLevel in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
