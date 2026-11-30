@@ -467,11 +467,12 @@ public static class Making
                         lost[res] = kg - kg * AbandonReclaimPct;
                     }
                     // Whole pieces: the lightest of the share not reclaimed are lost.
-                    foreach (var (res, pieces) in p.Materials.Pieces)
+                    foreach (var res in p.Materials.Pieces.Keys)
                     {
+                        var pieces = Items.PiecesOf(p.Materials, res).ToList();
                         int keep = (int)Math.Round(pieces.Count * AbandonReclaimPct, MidpointRounding.AwayFromZero);
                         var gone = pieces.Take(pieces.Count - keep).ToList();
-                        if (gone.Count > 0) lost[res] = gone.Sum();
+                        if (gone.Count > 0) lost[res] = gone.Sum(piece => piece.Kg);
                         Items.AddPieces(back, res, pieces.Skip(gone.Count));
                     }
                     Items.Receive(world, agent, back, events);

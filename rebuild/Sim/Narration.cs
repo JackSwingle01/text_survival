@@ -110,7 +110,7 @@ public static class Narration
                 : $"{Does(x.Who, "find")} some bone fragments.", Tone.Rare),
             TutorialShown x => (Tutorials.Text(x.Tutorial, x.Kg), Tone.Plain),
             TreeFelled => ("The tree comes down.", Tone.Good),
-            UsedRemedy { Injury: null } x => ($"{Does(x.Who, "chew")} {Names.Dose(x.Remedy)}.", Tone.Good),
+            UsedRemedy { Effect.Eased: not null } x => ($"{Does(x.Who, "chew")} {Names.Dose(x.Remedy)}.", Tone.Good),
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),

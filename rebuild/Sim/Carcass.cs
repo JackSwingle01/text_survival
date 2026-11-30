@@ -33,7 +33,7 @@ public sealed class Carcass
     public SortedDictionary<Resource, double> Pending { get; init; } = [];
     /// The decay of the meat in Pending, by its kilos: each cut's at the carcass's decay when it was cut.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public double PendingMeatDecay { get; set; }
+    public double PendingMeatDecayLevel { get; set; }
 }
 
 public static class Carcasses
@@ -282,14 +282,14 @@ public static class Carcasses
     static void AddPending(Carcass c, Resource r, double kg, double decay)
     {
         double had = c.Pending.GetValueOrDefault(r);
-        if (r == Resource.RawMeat && had + kg > 0) c.PendingMeatDecay = (had * c.PendingMeatDecay + kg * decay) / (had + kg);
+        if (r == Resource.RawMeat && had + kg > 0) c.PendingMeatDecayLevel = (had * c.PendingMeatDecayLevel + kg * decay) / (had + kg);
         c.Pending[r] = had + kg;
     }
 
     static void RemovePending(Carcass c, Resource r)
     {
         c.Pending.Remove(r);
-        if (r == Resource.RawMeat) c.PendingMeatDecay = 0;
+        if (r == Resource.RawMeat) c.PendingMeatDecayLevel = 0;
     }
 
     static double BareHandsPct(Resource r) => r switch { Resource.RawMeat => 0.5, Resource.Bone => 0.67, _ => 0 };
@@ -328,7 +328,7 @@ public static class Carcasses
                 continue;
             }
             var def = Items.Resources[r];
-            double decay = r == Resource.RawMeat ? c.PendingMeatDecay : 0;
+            double decay = r == Resource.RawMeat ? c.PendingMeatDecayLevel : 0;
             double left = kg;
             while (left >= 2 * def.MaxPieceKg)
             {
@@ -351,7 +351,7 @@ public static class Carcasses
     /// Already yielded: the next session carries them without cutting or scaling them again. Waiting meat does not rot further.
     public static void PutBack(Carcass c, Inventory leftovers)
     {
-        foreach (var (r, kg) in Items.Totals(leftovers)) AddPending(c, r, kg, Items.MeanDecay(leftovers, r));
+        foreach (var (r, kg) in Items.Totals(leftovers)) AddPending(c, r, kg, Items.MeanDecayLevel(leftovers, r));
     }
 
     static double MinimumKg(Resource r) => Items.Resources[r].Discrete ? Items.Resources[r].MinPieceKg : r switch

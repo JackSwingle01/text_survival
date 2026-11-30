@@ -21,3 +21,9 @@ Revised: the NPC bench differed from baselines' npc-bench.txt (seed 42 dead of t
 Follow-up: an NPC never chews juniper, and a person cannot choose which piece of meat to eat (Eat takes the lightest first, fresh or going off); both are outside this ticket.
 Follow-up: the pack screen's amount column wraps "2 cuts of raw meat, 1 going off" over five lines; a wider column or the state on its own line would read better.
 Follow-up: the onset's numbers (severity 0.7, half the stomach, 300 ml, refused above 0.5, −0.2 an hour) and the chance curve (0 below decay 0.3, 0.9 at 1; raw 3%) are starting values for the treatment spec's tuning probe.
+Revised: SaveFixtureTests.SampleWorld's existing half-cooked meat now carries decay 0.5, so the fixture covers a Transformation's decay; its doc comment names the new state.
+Revised (review): principles-code.md's suffix table makes a 0-1 value with baseline 0 a Level → Inventory.DecayLevels, Piece.DecayLevel, PendingMeatDecayLevel, InputDecayLevel, goingOffDecayLevel, stomachLostLevel; juniper's "by" became severityDelta −0.3 (a Delta adds).
+Revised (review): abandoning a project still moved its pieces as bare kilos → it moves them with their decay.
+Revised (review): Work told a chewed remedy by Region == null while Remedies told it by EasingOf → Work and Narration ask EasingOf / Eased too.
+Revised (review): the dressing-or-easing branches repeat across Remedies (Would, Refusal, HasADose, DoseKg, Use) → kept: two kinds, one file; a third kind (the spec's cleanser) is the time to split them into one row type.
+Revised (review): the parallel DecayLevels list was flagged again as tracked state → kept, as decided before code; RemovePieces and AddPiece are the only writers, and PiecesKeepTheirDecay_ThroughEveryMove checks the moves.

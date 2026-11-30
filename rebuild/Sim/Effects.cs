@@ -24,7 +24,7 @@ public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSev
     double? HungerFreeHours = null, NauseaDef? Nausea = null);
 
 /// Nauseous only: effects.json's comment says what each number does.
-public sealed record NauseaDef(double GoingOffDecay, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostPct, double WaterLostMl,
+public sealed record NauseaDef(double GoingOffDecayLevel, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostLevel, double WaterLostMl,
     double RefusesEatingAbove);
 
 public static class Effects

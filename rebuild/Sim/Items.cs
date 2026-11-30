@@ -48,7 +48,7 @@ public readonly record struct PieceRange(double Min, double Max);
 /// StanchLevel: the share of its injury's bleeding stopped at once. DoseKg: one use of a continuous remedy; a discrete one is a piece.
 public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null);
 
-public sealed record EasingDef(EffectKind Effect, double By, double DoseKg);
+public sealed record EasingDef(EffectKind Effect, double SeverityDelta, double DoseKg);
 
 /// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
 /// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.
@@ -105,14 +105,14 @@ public sealed class Inventory
     public SortedDictionary<Resource, List<double>> Pieces { get; init; } = [];
     /// Each piece's decay (GLOSSARY) at its index in Pieces, kept only for a resource with some; null for none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public SortedDictionary<Resource, List<double>>? Decay { get; set; }
+    public SortedDictionary<Resource, List<double>>? DecayLevels { get; set; }
     public List<Gear> Gear { get; init; } = [];
     /// One per recipe, and per target of a repair; null when there are none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MakeProject>? Projects { get; set; }
 }
 
-public readonly record struct Piece(double Kg, double Decay = 0);
+public readonly record struct Piece(double Kg, double DecayLevel = 0);
 
 public static class Items
 {
@@ -213,35 +213,35 @@ public static class Items
         if (!inv.Pieces.TryGetValue(r, out var pieces)) inv.Pieces[r] = pieces = [];
         int at = pieces.BinarySearch(kg);
         at = at < 0 ? ~at : at;
-        var decays = inv.Decay?.GetValueOrDefault(r);
-        if (decays == null && decay > 0) (inv.Decay ??= [])[r] = decays = [.. Enumerable.Repeat(0.0, pieces.Count)];
+        var decays = inv.DecayLevels?.GetValueOrDefault(r);
+        if (decays == null && decay > 0) (inv.DecayLevels ??= [])[r] = decays = [.. Enumerable.Repeat(0.0, pieces.Count)];
         pieces.Insert(at, kg);
         decays?.Insert(at, decay);
     }
 
-    public static void AddPiece(Inventory inv, Resource r, Piece piece) => AddPiece(inv, r, piece.Kg, piece.Decay);
+    public static void AddPiece(Inventory inv, Resource r, Piece piece) => AddPiece(inv, r, piece.Kg, piece.DecayLevel);
 
     public static IEnumerable<Piece> PiecesOf(Inventory inv, Resource r)
     {
         if (!inv.Pieces.TryGetValue(r, out var pieces)) yield break;
-        var decays = inv.Decay?.GetValueOrDefault(r);
+        var decays = inv.DecayLevels?.GetValueOrDefault(r);
         for (int i = 0; i < pieces.Count; i++) yield return new(pieces[i], decays?[i] ?? 0);
     }
 
-    public static double MeanDecay(Inventory inv, Resource r) =>
-        PiecesOf(inv, r).ToList() is { Count: > 0 } all ? all.Sum(p => p.Kg * p.Decay) / all.Sum(p => p.Kg) : 0;
+    public static double MeanDecayLevel(Inventory inv, Resource r) =>
+        PiecesOf(inv, r).ToList() is { Count: > 0 } all ? all.Sum(p => p.Kg * p.DecayLevel) / all.Sum(p => p.Kg) : 0;
 
     /// The one way pieces leave an inventory.
     static List<Piece> RemovePieces(Inventory inv, Resource r, int at, int n)
     {
         var pieces = inv.Pieces[r];
-        var decays = inv.Decay?.GetValueOrDefault(r);
+        var decays = inv.DecayLevels?.GetValueOrDefault(r);
         var taken = Enumerable.Range(at, n).Select(i => new Piece(pieces[i], decays?[i] ?? 0)).ToList();
         pieces.RemoveRange(at, n);
         decays?.RemoveRange(at, n);
         if (pieces.Count == 0) inv.Pieces.Remove(r);
-        if (decays != null && decays.TrueForAll(d => d == 0)) inv.Decay!.Remove(r);
-        if (inv.Decay is { Count: 0 }) inv.Decay = null;
+        if (decays != null && decays.TrueForAll(d => d == 0)) inv.DecayLevels!.Remove(r);
+        if (inv.DecayLevels is { Count: 0 }) inv.DecayLevels = null;
         return taken;
     }
 
@@ -369,7 +369,7 @@ public static class Items
     {
         Amounts = new SortedDictionary<Resource, double>(inv.Amounts),
         Pieces = new SortedDictionary<Resource, List<double>>(inv.Pieces.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
-        Decay = inv.Decay == null ? null : new SortedDictionary<Resource, List<double>>(inv.Decay.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
+        DecayLevels = inv.DecayLevels == null ? null : new SortedDictionary<Resource, List<double>>(inv.DecayLevels.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
     };
 
     public static Gear? Tool(Inventory inv, ToolType type) =>
@@ -502,7 +502,7 @@ public static class Items
         if (kg - moved <= RangeSlackKg || !from.Pieces.ContainsKey(r)) return moved;
         var piece = TakeLightest(from, r, 1)[0];
         double bite = kg - moved;
-        if (InRange(r, piece.Kg - bite)) AddPiece(from, r, piece.Kg - bite, piece.Decay);
+        if (InRange(r, piece.Kg - bite)) AddPiece(from, r, piece.Kg - bite, piece.DecayLevel);
         else bite = piece.Kg;
         return moved + bite;
     }

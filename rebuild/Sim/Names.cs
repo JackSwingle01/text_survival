@@ -85,7 +85,7 @@ public static class Names
     /// "3 cuts of raw meat, 1 going off": as a pack lists it.
     public static string Held(Inventory inv, Resource r)
     {
-        int pieces = Items.Count(inv, r), off = Items.PiecesOf(inv, r).Count(p => Nausea.GoingOff(p.Decay));
+        int pieces = Items.Count(inv, r), off = Items.PiecesOf(inv, r).Count(p => Nausea.GoingOff(p.DecayLevel));
         string amount = Amount(r, Items.Have(inv, r), pieces);
         return off == 0 ? amount : off == pieces ? $"{amount}, going off" : $"{amount}, {off} going off";
     }

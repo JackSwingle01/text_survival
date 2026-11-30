@@ -82,8 +82,8 @@
   // Starting strengths, tuned later (treatment spec, "Remedies").
   "Amadou": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0.4, "dressedHours": 0, "doseKg": 0.02 } },
   "RoseHip": { "category": "Medicine", "form": "Continuous" },
-  // Eases an effect (Remedies): one dose of doseKg, chewed, lowers it by "by" at once. Starting value, tuned later.
-  "JuniperBerry": { "category": "Medicine", "form": "Continuous", "eases": { "effect": "Nauseous", "by": 0.3, "doseKg": 0.02 } },
+  // Eases an effect (Remedies): one dose of doseKg, chewed, adds severityDelta to it at once. Starting value, tuned later.
+  "JuniperBerry": { "category": "Medicine", "form": "Continuous", "eases": { "effect": "Nauseous", "severityDelta": -0.3, "doseKg": 0.02 } },
   "WillowBark": { "category": "Medicine", "form": "Continuous" },
   "PineNeedles": { "category": "Medicine", "form": "Continuous" },
   "PineResin": { "category": "Medicine", "form": "Continuous" },

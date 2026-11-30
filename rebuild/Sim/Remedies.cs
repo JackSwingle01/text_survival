@@ -22,7 +22,7 @@ public static class Remedies
     {
         var e = EasingOf(remedy) ?? throw new ArgumentException($"{remedy} eases nothing", nameof(remedy));
         double before = Effects.Severity(body, e.Effect);
-        return new(0, 0, 0, new EasedEffect(e.Effect, before, Math.Max(0, before - e.By)));
+        return new(0, 0, 0, new EasedEffect(e.Effect, before, Math.Max(0, before + e.SeverityDelta)));
     }
 
     public static double WearFactor(Dressed? dressed, double wetLevel) =>

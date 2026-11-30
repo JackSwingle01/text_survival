@@ -26,14 +26,14 @@ public class NauseaTests
         var w = MakeTests.Noon(out _);
         var fresh = CutAll(Hare(w, 0));
         Assert.NotEmpty(fresh);
-        Assert.All(fresh, p => Assert.Equal(0, p.Decay));
+        Assert.All(fresh, p => Assert.Equal(0, p.DecayLevel));
 
         var old = Hare(w, 12);
         double decay = Carcasses.DecayLevel(old);
         Assert.Equal(0.5, decay, 9);
         var cut = CutAll(old);
         Assert.NotEmpty(cut);
-        Assert.All(cut, p => Assert.Equal(decay, p.Decay, 9));
+        Assert.All(cut, p => Assert.Equal(decay, p.DecayLevel, 9));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class NauseaTests
         Assert.Equal("butchered", Sim.Step(w, new Butcher(P, c.Id), 120).InterruptedReason);
         var meat = Items.PiecesOf(pack, Resource.RawMeat).ToList();
         Assert.NotEmpty(meat);
-        Assert.All(meat, p => Assert.InRange(p.Decay, 0.5, 0.6)); // the carcass aged a little more under the knife
+        Assert.All(meat, p => Assert.InRange(p.DecayLevel, 0.5, 0.6)); // the carcass aged a little more under the knife
         Assert.EndsWith("going off", Names.Held(pack, Resource.RawMeat));
 
         Sim.Step(w, new Wait(P), 6 * 60);
@@ -61,7 +61,7 @@ public class NauseaTests
         var ready = Carcasses.TakeReady(c);
         Carcasses.PutBack(c, ready); // no room: all of it back
         c.EffectiveHours = 40; // the carcass rots on
-        Assert.All(Items.PiecesOf(Carcasses.TakeReady(c), Resource.RawMeat), p => Assert.Equal(0.5, p.Decay, 9));
+        Assert.All(Items.PiecesOf(Carcasses.TakeReady(c), Resource.RawMeat), p => Assert.Equal(0.5, p.DecayLevel, 9));
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public class NauseaTests
         Items.AddPiece(a, Resource.RawMeat, 0.9);
         var all = Items.PiecesOf(a, Resource.RawMeat).ToList();
         Assert.Equal([0.2, 0.4, 0.4, 0.9], all.Select(p => p.Kg));
-        all = [.. all.OrderBy(p => p.Kg).ThenBy(p => p.Decay)];
+        all = [.. all.OrderBy(p => p.Kg).ThenBy(p => p.DecayLevel)];
 
         var copy = Items.CopyResources(a);
         Assert.Equal(all, Items.PiecesOf(copy, Resource.RawMeat));
@@ -83,8 +83,8 @@ public class NauseaTests
         Items.Move(a, b, Resource.RawMeat, 0.6); // the two lightest
         var moved = Items.PiecesOf(b, Resource.RawMeat).ToList();
         Assert.Equal(2, moved.Count);
-        Assert.Equal(Items.Without(copy, b).Decay, a.Decay);
-        Assert.Equal(all, Items.PiecesOf(a, Resource.RawMeat).Concat(moved).OrderBy(p => p.Kg).ThenBy(p => p.Decay).ToList());
+        Assert.Equal(Items.Without(copy, b).DecayLevels, a.DecayLevels);
+        Assert.Equal(all, Items.PiecesOf(a, Resource.RawMeat).Concat(moved).OrderBy(p => p.Kg).ThenBy(p => p.DecayLevel).ToList());
 
         // A bite off a piece leaves the rest of it as decayed as it was.
         var c = new Inventory();
@@ -95,7 +95,7 @@ public class NauseaTests
         // Taken all, the decay goes with the pieces.
         Items.AddAll(new Inventory(), a);
         Items.MoveAll(a, new Inventory(), Resource.RawMeat);
-        Assert.Null(a.Decay);
+        Assert.Null(a.DecayLevels);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class NauseaTests
         for (int i = 0; i < 600 && !Items.HasResources(Stations.At(w, Fire.PitAt(w, Map.Of(w).Camp)!.Value).Ready); i++) Sim.Advance(w, 1);
         Sim.Step(w, new TakeFinished(P), Stations.HandlingMinutes);
         var cooked = Assert.Single(Items.PiecesOf(pack, Resource.CookedMeat));
-        Assert.Equal(0.7, cooked.Decay);
+        Assert.Equal(0.7, cooked.DecayLevel);
         Assert.Equal(Nausea.Chance(Resource.RawMeat, 0.7), 1 - (1 - Nausea.Chance(Resource.CookedMeat, 0.7)) * 0.97, 12);
         Assert.True(Nausea.Chance(Resource.CookedMeat, 0.7) > 0);
     }

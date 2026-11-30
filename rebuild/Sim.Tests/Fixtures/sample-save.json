@@ -67,7 +67,7 @@
           "Pending": {
             "RawMeat": 0.04
           },
-          "PendingMeatDecay": 0.25
+          "PendingMeatDecayLevel": 0.25
         }
       ]
     },
@@ -675,7 +675,7 @@
               0.3
             ]
           },
-          "Decay": {
+          "DecayLevels": {
             "RawMeat": [
               0,
               0.6
@@ -2633,7 +2633,7 @@
           "Recipe": "cook_meat",
           "Input": 14,
           "InputKg": 0.4,
-          "InputDecay": 0.5,
+          "InputDecayLevel": 0.5,
           "SetBy": 0,
           "DonePct": 0.5883735706236852
         }

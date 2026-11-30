@@ -5,19 +5,19 @@ public static class Nausea
 {
     static NauseaDef Def => Effects.Nausea;
 
-    public static bool GoingOff(double decay) => decay >= Def.GoingOffDecay;
+    public static bool GoingOff(double decay) => decay >= Def.GoingOffDecayLevel;
 
     /// The decay's chance and raw meat's own, either bringing it on: cooked meat keeps the first.
     public static double Chance(Resource food, double decay)
     {
-        double fromDecay = GoingOff(decay) ? Def.ChanceAtSpoiled * (decay - Def.GoingOffDecay) / (1 - Def.GoingOffDecay) : 0;
+        double fromDecay = GoingOff(decay) ? Def.ChanceAtSpoiled * (decay - Def.GoingOffDecayLevel) / (1 - Def.GoingOffDecayLevel) : 0;
         return 1 - (1 - fromDecay) * (1 - Items.Resources[food].NauseaChance);
     }
 
     public static double Chance(Inventory eaten, Resource food)
     {
         var pieces = Items.PiecesOf(eaten, food).ToList();
-        return pieces.Count == 0 ? Chance(food, 0) : pieces.Sum(p => p.Kg * Chance(food, p.Decay)) / pieces.Sum(p => p.Kg);
+        return pieces.Count == 0 ? Chance(food, 0) : pieces.Sum(p => p.Kg * Chance(food, p.DecayLevel)) / pieces.Sum(p => p.Kg);
     }
 
     public static bool TooSickToEat(BodyState body) => Effects.Severity(body, EffectKind.Nauseous) > Def.RefusesEatingAbove;
@@ -37,7 +37,7 @@ public static class Nausea
         bool onset = !Effects.Has(body, EffectKind.Nauseous);
         Effects.Add(body, EffectKind.Nauseous, Def.OnsetSeverity);
         if (!onset) return false;
-        body.CaloriesKcal *= 1 - Def.StomachLostPct;
+        body.CaloriesKcal *= 1 - Def.StomachLostLevel;
         body.HydrationMl = Math.Max(0, body.HydrationMl - Def.WaterLostMl);
         return true;
     }

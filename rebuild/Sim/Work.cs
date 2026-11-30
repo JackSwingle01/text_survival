@@ -495,7 +495,7 @@ public static class Work
                 {
                     var (effect, wound) = Remedies.Use(body, pack, u);
                     events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-                    return new WorkSession { Activity = activity, TargetMinutes = u.Region == null ? EaseMinutes : DressMinutes };
+                    return new WorkSession { Activity = activity, TargetMinutes = Remedies.EasingOf(u.Remedy) != null ? EaseMinutes : DressMinutes };
                 }
             case Drink d:
                 {
@@ -635,7 +635,7 @@ public static class Work
             case Eat:
                 return s.Minutes >= s.TargetMinutes ? Ate : null;
             case UseRemedy u:
-                return s.Minutes < s.TargetMinutes ? null : u.Region == null ? Eased : Dressed;
+                return s.Minutes < s.TargetMinutes ? null : Remedies.EasingOf(u.Remedy) != null ? Eased : Dressed;
             case Drink:
                 return s.Minutes >= s.TargetMinutes ? Drank : null;
             case Wash:

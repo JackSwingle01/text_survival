@@ -646,8 +646,8 @@ public static partial class Content
             if (def.Eases is { } ease)
             {
                 if (def.Category != ResourceCategory.Medicine || def.Dressing != null) yield return $"items.json: {r} eases an effect: only a medicine that is no dressing";
-                if (ease.By is <= 0 or > 1 || ease.DoseKg <= 0 || def.Form != ResourceForm.Continuous)
-                    yield return $"items.json: {r} eases by {ease.By} (0-1) a dose of {ease.DoseKg} kg (above 0), and is continuous";
+                if (ease.SeverityDelta is >= 0 or < -1 || ease.DoseKg <= 0 || def.Form != ResourceForm.Continuous)
+                    yield return $"items.json: {r} eases by severityDelta {ease.SeverityDelta} (below 0, -1 at most) a dose of {ease.DoseKg} kg (above 0), and is continuous";
             }
             if (def.Dressing is { } d)
             {
@@ -835,9 +835,9 @@ public static partial class Content
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
             if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
-            if (e.Nausea is { } n && !(n.GoingOffDecay is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
-                && n.StomachLostPct is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
-                yield return $"effects.json {k}: nausea {n}: goingOffDecay in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostPct in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
+            if (e.Nausea is { } n && !(n.GoingOffDecayLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
+                && n.StomachLostLevel is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
+                yield return $"effects.json {k}: nausea {n}: goingOffDecayLevel in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostLevel in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
         }
     }
 
