@@ -125,9 +125,12 @@ public static class Verbs
             // By remedy, then by injury, worst bleeding first: only what would help.
             var targets = Remedies.Targets(agent.Body).ToList();
             foreach (var (r, kg) in Items.Totals(pack))
-                if (Remedies.HasADose(pack, r))
+                if (Remedies.DressingOf(r) != null && Remedies.HasADose(pack, r))
                     foreach (var (region, i) in targets)
                         carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
+            foreach (var (r, kg) in Items.Totals(pack))
+                if (Remedies.HasADose(pack, r) && Remedies.Eases(agent.Body, r))
+                    carried.Add(($"Chew {Names.Dose(r)}", new UseRemedy(who, r), Work.EaseMinutes));
             foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0)
                 {

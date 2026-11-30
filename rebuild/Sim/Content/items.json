@@ -42,7 +42,8 @@
   "OakFirewood": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
   "Peat": { "category": "Fuel", "form": "Continuous" },
   "CookedMeat": { "category": "Food", "kcalPerKg": 2500, "scentLevel": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
-  "RawMeat": { "category": "Food", "kcalPerKg": 1500, "scentLevel": 0.6, "form": "Discrete", "pieceKg": [0.05, 1] },
+  // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never the decay's (effects.json Nauseous).
+  "RawMeat": { "category": "Food", "kcalPerKg": 1500, "scentLevel": 0.6, "form": "Discrete", "pieceKg": [0.05, 1], "nauseaChance": 0.03 },
   "Berries": { "category": "Food", "kcalPerKg": 500, "hydrationMlPerKg": 200, "scentLevel": 0.1, "form": "Continuous" },
   "Honey": { "category": "Food", "kcalPerKg": 3000, "scentLevel": 0.1, "form": "Continuous" },
   "Nuts": { "category": "Food", "kcalPerKg": 6000, "scentLevel": 0.02, "form": "Continuous" },
@@ -81,7 +82,8 @@
   // Starting strengths, tuned later (treatment spec, "Remedies").
   "Amadou": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0.4, "dressedHours": 0, "doseKg": 0.02 } },
   "RoseHip": { "category": "Medicine", "form": "Continuous" },
-  "JuniperBerry": { "category": "Medicine", "form": "Continuous" },
+  // Eases an effect (Remedies): one dose of doseKg, chewed, adds severityDelta to it at once. Starting value, tuned later.
+  "JuniperBerry": { "category": "Medicine", "form": "Continuous", "eases": { "effect": "Nauseous", "severityDelta": -0.3, "doseKg": 0.02 } },
   "WillowBark": { "category": "Medicine", "form": "Continuous" },
   "PineNeedles": { "category": "Medicine", "form": "Continuous" },
   "PineResin": { "category": "Medicine", "form": "Continuous" },

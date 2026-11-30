@@ -149,7 +149,7 @@ public class SaveFixtureTests
 
     /// A small world with a bit of most of what a save holds: a fire burning, a pile, a shelter and
     /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory, explored and remembered ground, rng
-    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, a well-fed, dirty, cut player and an NPC asleep. Not World.New: its two dozen herds would make the fixture half a megabyte.
+    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat going off in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous player and an NPC asleep. Not World.New: its two dozen herds would make the fixture half a megabyte.
     internal static World SampleWorld()
     {
         var map = Map.Generate(17);
@@ -192,8 +192,8 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.HideStrip, 1);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         Making.Begin(w, new Make(P, "mend", "hide_gloves"), []);
-        // A piece of meat half cooked at the fire (Stations).
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4);
+        // A piece of meat half cooked at the fire (Stations), cut from a carcass going off: it keeps its decay (#350).
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, 0.5);
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         Sim.Step(w, new Wait(P), 6);
         // A curing rack with berries half dried and finished dried meat waiting on it (#187).
@@ -215,6 +215,14 @@ public class SaveFixtureTests
         var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel * 0.4, new Dressed(Resource.MossBandage, 20 * 60));
         TestKit.GivePieces(Items.Pack(w, P), Resource.SealedBandage, 1);
+        // Two pieces of meat carried, one fresh and one going off, the player sick from a bad meal, and a hare's cut meat
+        // waiting on its carcass with the decay it was cut at (#350).
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, 0.6);
+        Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
+        var hare = Carcasses.Create(w, new TileId(camp.X - 1, camp.Y), "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute);
+        hare.Pending[Resource.RawMeat] = 0.04;
+        hare.PendingMeatDecayLevel = 0.25;
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);

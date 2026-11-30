@@ -39,6 +39,8 @@ public static class Work
     public const int EatMinutes = 10, DrinkMinutes = 2;
     /// Putting a dressing on a wound.
     public const int DressMinutes = 5;
+    /// Chewing a remedy taken whole (juniper).
+    public const int EaseMinutes = 1;
     public const int WashMinutes = 5;
     public const double WashLiters = 0.5;
     public const string NoWashingWater = "no water or snow here";
@@ -55,7 +57,7 @@ public static class Work
 
     public const string WalkedAbout = "walked about";
 
-    public const string Ate = "ate", Dressed = "dressed", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
+    public const string Ate = "ate", Dressed = "dressed", Eased = "eased", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
 
     public static bool TooDarkToWork(World world, Agent agent)
     {
@@ -277,6 +279,7 @@ public static class Work
             case Eat e:
                 if (e.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), e.Kg, "Eat a positive amount");
                 if (Items.Resources[e.Food].Category != ResourceCategory.Food) return new($"{Names.Cap(Names.Of(e.Food))} is not food");
+                if (Nausea.TooSickToEat(agent.Body)) return new(Nausea.TooSick);
                 return Items.Have(pack, e.Food) > 0 ? null : new($"no {Names.Of(e.Food)} to eat", new MissingResource(e.Food, e.Kg));
             case UseRemedy u:
                 return Remedies.Refusal(agent.Body, pack, u);
@@ -484,13 +487,15 @@ public static class Work
                     Body.Eat(body, kcal);
                     body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
                     events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
+                    if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
+                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
                     return new WorkSession { Activity = activity, TargetMinutes = EatMinutes };
                 }
             case UseRemedy u:
                 {
                     var (effect, wound) = Remedies.Use(body, pack, u);
                     events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-                    return new WorkSession { Activity = activity, TargetMinutes = DressMinutes };
+                    return new WorkSession { Activity = activity, TargetMinutes = Remedies.EasingOf(u.Remedy) != null ? EaseMinutes : DressMinutes };
                 }
             case Drink d:
                 {
@@ -629,8 +634,8 @@ public static class Work
                 }
             case Eat:
                 return s.Minutes >= s.TargetMinutes ? Ate : null;
-            case UseRemedy:
-                return s.Minutes >= s.TargetMinutes ? Dressed : null;
+            case UseRemedy u:
+                return s.Minutes < s.TargetMinutes ? null : Remedies.EasingOf(u.Remedy) != null ? Eased : Dressed;
             case Drink:
                 return s.Minutes >= s.TargetMinutes ? Drank : null;
             case Wash:

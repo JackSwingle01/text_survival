@@ -34,5 +34,11 @@
  // Dropped asleep where you stood from exhaustion. Severity IS the sleep left, in ninetieths of the
  // longest such sleep; the survival tick counts it down a minute at a time, and a blow ends it (Body.Damage).
  "Asleep": { "severityPerHour": 0, "treatmentAboveSeverity": null },
- "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } }
+ "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } },
+ // Sick from bad or raw meat (Nausea): it comes on with a meal, empties part of the stomach and some water, refuses eating
+ // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper eases it.
+ // A meal's chance: 0 below goingOffDecayLevel, rising in a line to chanceAtSpoiled at decay 1; raw meat adds its own (items.json
+ // nauseaChance). Starting values, tuned later (treatment spec, "Nausea").
+ "Nauseous": { "severityPerHour": -0.2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.3 },
+  "nausea": { "goingOffDecayLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5 } }
 }

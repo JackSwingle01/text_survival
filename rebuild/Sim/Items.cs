@@ -35,7 +35,8 @@ public enum ResourceForm { Discrete, Continuous }
 /// GLOSSARY: Resource, Piece. Form is null only in a row the loader refuses.
 /// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
-    ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null)
+    ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
+    double NauseaChance = 0, EasingDef? Eases = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -46,6 +47,8 @@ public readonly record struct PieceRange(double Min, double Max);
 
 /// StanchLevel: the share of its injury's bleeding stopped at once. DoseKg: one use of a continuous remedy; a discrete one is a piece.
 public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null);
+
+public sealed record EasingDef(EffectKind Effect, double SeverityDelta, double DoseKg);
 
 /// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
 /// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.
@@ -100,11 +103,16 @@ public sealed class Inventory
     public SortedDictionary<Resource, double> Amounts { get; init; } = [];
     /// Discrete: each piece's kilos, lightest first, never an empty list. Both are changed only through Items.
     public SortedDictionary<Resource, List<double>> Pieces { get; init; } = [];
+    /// Each piece's decay (GLOSSARY) at its index in Pieces, kept only for a resource with some; null for none.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<Resource, List<double>>? DecayLevels { get; set; }
     public List<Gear> Gear { get; init; } = [];
     /// One per recipe, and per target of a repair; null when there are none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MakeProject>? Projects { get; set; }
 }
+
+public readonly record struct Piece(double Kg, double DecayLevel = 0);
 
 public static class Items
 {
@@ -197,13 +205,44 @@ public static class Items
     public static bool InRange(Resource r, double kg) =>
         Resources[r] is { Discrete: true } d && kg >= d.MinPieceKg - RangeSlackKg && kg <= d.MaxPieceKg + RangeSlackKg;
 
-    public static void AddPiece(Inventory inv, Resource r, double kg)
+    public static void AddPiece(Inventory inv, Resource r, double kg, double decay = 0)
     {
         if (!IsDiscrete(r)) throw new InvalidOperationException($"{r} is continuous: it has no pieces");
         if (!InRange(r, kg)) throw new ArgumentOutOfRangeException(nameof(kg), kg, $"A piece of {r} weighs {Resources[r].MinPieceKg}-{Resources[r].MaxPieceKg} kg");
+        if (decay < 0 || decay > 1 || double.IsNaN(decay)) throw new ArgumentOutOfRangeException(nameof(decay), decay, "Decay runs from 0 to 1");
         if (!inv.Pieces.TryGetValue(r, out var pieces)) inv.Pieces[r] = pieces = [];
         int at = pieces.BinarySearch(kg);
-        pieces.Insert(at < 0 ? ~at : at, kg);
+        at = at < 0 ? ~at : at;
+        var decays = inv.DecayLevels?.GetValueOrDefault(r);
+        if (decays == null && decay > 0) (inv.DecayLevels ??= [])[r] = decays = [.. Enumerable.Repeat(0.0, pieces.Count)];
+        pieces.Insert(at, kg);
+        decays?.Insert(at, decay);
+    }
+
+    public static void AddPiece(Inventory inv, Resource r, Piece piece) => AddPiece(inv, r, piece.Kg, piece.DecayLevel);
+
+    public static IEnumerable<Piece> PiecesOf(Inventory inv, Resource r)
+    {
+        if (!inv.Pieces.TryGetValue(r, out var pieces)) yield break;
+        var decays = inv.DecayLevels?.GetValueOrDefault(r);
+        for (int i = 0; i < pieces.Count; i++) yield return new(pieces[i], decays?[i] ?? 0);
+    }
+
+    public static double MeanDecayLevel(Inventory inv, Resource r) =>
+        PiecesOf(inv, r).ToList() is { Count: > 0 } all ? all.Sum(p => p.Kg * p.DecayLevel) / all.Sum(p => p.Kg) : 0;
+
+    /// The one way pieces leave an inventory.
+    static List<Piece> RemovePieces(Inventory inv, Resource r, int at, int n)
+    {
+        var pieces = inv.Pieces[r];
+        var decays = inv.DecayLevels?.GetValueOrDefault(r);
+        var taken = Enumerable.Range(at, n).Select(i => new Piece(pieces[i], decays?[i] ?? 0)).ToList();
+        pieces.RemoveRange(at, n);
+        decays?.RemoveRange(at, n);
+        if (pieces.Count == 0) inv.Pieces.Remove(r);
+        if (decays != null && decays.TrueForAll(d => d == 0)) inv.DecayLevels!.Remove(r);
+        if (inv.DecayLevels is { Count: 0 }) inv.DecayLevels = null;
+        return taken;
     }
 
     /// A weight of r as it would be fetched: a continuous amount, or the largest pieces r comes in, the last what is
@@ -231,6 +270,11 @@ public static class Items
         foreach (var kg in pieces) AddPiece(inv, r, kg);
     }
 
+    public static void AddPieces(Inventory inv, Resource r, IEnumerable<Piece> pieces)
+    {
+        foreach (var p in pieces) AddPiece(inv, r, p);
+    }
+
     /// Below this, what is left of an amount or of a load is a rounding sliver that goes with the rest.
     public const double SliverKg = 1e-9;
 
@@ -246,13 +290,16 @@ public static class Items
         return taken;
     }
 
-    public static List<double> TakePieces(Inventory inv, Resource r, int n)
+    public static List<double> TakePieces(Inventory inv, Resource r, int n) => [.. TakeLightest(inv, r, n).Select(p => p.Kg)];
+
+    static List<Piece> TakeLightest(Inventory inv, Resource r, int n) =>
+        !inv.Pieces.TryGetValue(r, out var pieces) || n <= 0 ? [] : RemovePieces(inv, r, 0, Math.Min(n, pieces.Count));
+
+    public static (int Count, double Kg) MovePieces(Inventory from, Inventory to, Resource r, int n)
     {
-        if (!inv.Pieces.TryGetValue(r, out var pieces) || n <= 0) return [];
-        var taken = pieces.GetRange(0, Math.Min(n, pieces.Count));
-        pieces.RemoveRange(0, taken.Count);
-        if (pieces.Count == 0) inv.Pieces.Remove(r);
-        return taken;
+        var moved = TakeLightest(from, r, n);
+        AddPieces(to, r, moved);
+        return (moved.Count, moved.Sum(p => p.Kg));
     }
 
     /// The one rule for taking by weight. A continuous amount moves min(kg, limitKg, held). A discrete one moves
@@ -274,7 +321,7 @@ public static class Items
         double load = 0;
         while (n < pieces.Count && load + pieces[n] <= limitKg + RangeSlackKg && (n == 0 || load + pieces[n] <= kg + RangeSlackKg))
             load += pieces[n++];
-        AddPieces(to, r, TakePieces(from, r, n));
+        MovePieces(from, to, r, n);
         return load;
     }
 
@@ -291,7 +338,7 @@ public static class Items
     static Inventory WouldMove(Inventory from, Resource r, double kg, double limitKg)
     {
         var copy = new Inventory();
-        if (from.Pieces.TryGetValue(r, out var pieces)) copy.Pieces[r] = [.. pieces];
+        if (from.Pieces.ContainsKey(r)) AddPieces(copy, r, PiecesOf(from, r));
         else if (from.Amounts.TryGetValue(r, out var amount)) copy.Amounts[r] = amount;
         var moved = new Inventory();
         Move(copy, moved, r, kg, limitKg);
@@ -303,19 +350,16 @@ public static class Items
     {
         var left = CopyResources(all);
         foreach (var (r, kg) in part.Amounts) Take(left, r, kg);
-        foreach (var (r, pieces) in part.Pieces)
-        {
-            var mine = left.Pieces[r];
-            foreach (var kg in pieces) mine.RemoveAt(mine.IndexOf(kg));
-            if (mine.Count == 0) left.Pieces.Remove(r);
-        }
+        foreach (var r in part.Pieces.Keys)
+            foreach (var p in PiecesOf(part, r).ToList())
+                RemovePieces(left, r, PiecesOf(left, r).ToList().IndexOf(p), 1);
         return left;
     }
 
     public static void AddAll(Inventory to, Inventory from)
     {
         foreach (var (r, kg) in from.Amounts.OrderBy(kv => kv.Key)) Add(to, r, kg);
-        foreach (var (r, pieces) in from.Pieces.OrderBy(kv => kv.Key)) AddPieces(to, r, pieces);
+        foreach (var r in from.Pieces.Keys.ToList()) AddPieces(to, r, PiecesOf(from, r).ToList());
         to.Gear.AddRange(from.Gear);
         // A dead person's half-made spear lies on their pile.
         if (from.Projects is { Count: > 0 } projects) (to.Projects ??= []).AddRange(projects);
@@ -325,6 +369,7 @@ public static class Items
     {
         Amounts = new SortedDictionary<Resource, double>(inv.Amounts),
         Pieces = new SortedDictionary<Resource, List<double>>(inv.Pieces.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
+        DecayLevels = inv.DecayLevels == null ? null : new SortedDictionary<Resource, List<double>>(inv.DecayLevels.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
     };
 
     public static Gear? Tool(Inventory inv, ToolType type) =>
@@ -454,11 +499,11 @@ public static class Items
     internal static double Bite(Inventory from, Inventory to, Resource r, double kg)
     {
         double moved = Move(from, to, r, kg, kg);
-        if (kg - moved <= RangeSlackKg || !from.Pieces.TryGetValue(r, out var pieces)) return moved;
-        double piece = pieces[0], bite = kg - moved;
-        TakePieces(from, r, 1);
-        if (InRange(r, piece - bite)) AddPiece(from, r, piece - bite);
-        else bite = piece;
+        if (kg - moved <= RangeSlackKg || !from.Pieces.ContainsKey(r)) return moved;
+        var piece = TakeLightest(from, r, 1)[0];
+        double bite = kg - moved;
+        if (InRange(r, piece.Kg - bite)) AddPiece(from, r, piece.Kg - bite, piece.DecayLevel);
+        else bite = piece.Kg;
         return moved + bite;
     }
 
@@ -473,7 +518,7 @@ public static class Items
     }
 
     public static string Describe(Inventory inv) =>
-        string.Join(", ", Totals(inv).Select(x => Names.Amount(x.Resource, x.Kg, Count(inv, x.Resource)))
+        string.Join(", ", Totals(inv).Select(x => Names.Held(inv, x.Resource))
             .Concat(inv.Gear.Select(g => Def(g).Name)));
 
     /// New items each call, as is StartingPack.
