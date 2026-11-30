@@ -24,7 +24,7 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
     public static Cover UnderSnow() => new(CoverKind.UnderSnow);
 }
 
-/// Weather as the ground feels it: no body, fire or shelter. Not what a person feels: wind chill, clothing and fire melt no snow.
+/// Weather as the ground feels it: no body, fire or shelter. Not what a person feels: clothing and fire melt no snow.
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
@@ -32,10 +32,11 @@ public readonly record struct StandingExposure(double AirF, double FireHeatF, do
 
 /// What the world is doing to a body or thing in one place right now (GLOSSARY: Exposure).
 /// SurfaceAirF: the sky's air with the tile's own cold, what snow and meat feel.
-/// AirBeforeFireF: the air a body feels before any fire (wind chill, sun, precipitation, shelter step).
+/// AirBeforeFireF: the air a body feels before any fire (sun, precipitation, shelter step). No wind: the wind reaches a
+/// body only through its skin and clothing (Body.TotalThermalResistance).
 /// AirF: that air plus the fire's warming (Warmth.AirHeatF). Radiant heat (PitHeatF, ShelterHeatF, TorchHeatF) is
 /// the activity's to take, by how close it keeps the body.
-/// WindLevel: the one wind, read by wind chill, convection and drying alike.
+/// WindLevel: the one wind, read by convection, clothing and drying alike.
 /// FireDryingWindLevel: wind drying beside a fire, omitting the shelter's walls.
 /// OverheadCoverLevel: the tile's overhead or the shelter's roof, whichever is more.
 public sealed record Exposure(
@@ -65,7 +66,7 @@ public sealed record Exposure(
         var fires = Fire.Around(world, tile, cover.Holder);
         double overhead = Map.OverheadCover(m, tile), deltaF = Map.TemperatureDeltaF(m, tile), tileWind = Map.WindFactor(m, tile);
         double wind = WindAt(sky, tileWind, fires.WallsLevel, cover.Shelter.WindLevel);
-        var (beforeFireF, insulation) = ShelterStep(FeltAirF(sky, wind, overhead, deltaF), sky, cover.Shelter.InsulationLevel, wind, overhead);
+        var (beforeFireF, insulation) = ShelterStep(WeatheredAirF(sky, overhead, deltaF), sky, cover.Shelter.InsulationLevel, wind, overhead);
         var warmth = Fire.WarmthAgainst(fires, beforeFireF, insulation);
         return new Exposure(
             Sky: sky,
@@ -84,7 +85,7 @@ public sealed record Exposure(
     }
 
     /// The one wind at a body or thing: regional wind reaching this tile, less a pit's walls and a shelter's.
-    /// 1 is a 45 mph gale; a funnelled tile can exceed it. Convection and drying read it, not only wind chill.
+    /// 1 is a 45 mph gale; a funnelled tile can exceed it. Convection, clothing and drying read it.
     public static double WindAt(WeatherSample sky, double tileWindFactor, double pitWallsLevel, double shelterWindLevel) =>
         sky.WindLevel * tileWindFactor * (1 - pitWallsLevel) * (1 - shelterWindLevel);
 
@@ -138,12 +139,11 @@ public sealed record Exposure(
     public static double SnowfallWeSince(World world, TileId tile, long minute) =>
         (Tracks.SnowfallWeAt(world, world.Minute) - Tracks.SnowfallWeAt(world, minute)) * (1 - Map.OverheadCover(Map.Of(world), tile));
 
-    /// windLevel is WindAt's. The defaults are a fully exposed tile.
-    public static double FeltAirF(WeatherSample s, double windLevel, double overheadCoverLevel = 0, double temperatureDeltaF = 0)
+    /// The air a body feels before shelter and fire: the site's air, the sun and what falls. The defaults are a fully
+    /// exposed tile. No wind chill: wind is counted once, in the body's heat loss.
+    public static double WeatheredAirF(WeatherSample s, double overheadCoverLevel = 0, double temperatureDeltaF = 0)
     {
         double t = SiteAirF(s, temperatureDeltaF);
-        // The threshold reads the regional wind; the chill reads what reaches the body.
-        if (s.WindLevel > 0.1) t = Weather.WindChillF(t, windLevel * Weather.MaxWindMph);
         double exposure = 1 - overheadCoverLevel;
         t += s.SunlightLevel * exposure * 15 * Math.Clamp((50 - t) / 30, 0.5, 1); // sun is felt more in the cold
         t -= s.PrecipitationPct * exposure * 5;
@@ -158,7 +158,7 @@ public sealed record Exposure(
     {
         var m = Map.Of(world);
         double wind = OpenWindLevel(m, tile, s);
-        return (FeltAirF(s, wind, Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile)), wind);
+        return (WeatheredAirF(s, Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile)), wind);
     }
 
     public static double OpenWindLevel(GeneratedMap m, TileId tile, WeatherSample s) => WindAt(s, Map.WindFactor(m, tile), 0, 0);

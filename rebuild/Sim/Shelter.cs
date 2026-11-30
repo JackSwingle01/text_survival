@@ -267,7 +267,7 @@ public static class Shelters
     // cannot change how fast it goes. The rate is invented: about a day at 35 °F, an afternoon at 50 °F. A fire inside does not melt it.
     const double MeltPerHourPerF = 0.01;
 
-    /// Wind chill is felt by a body, it does not melt snow, hence Exposure.Surface. Returns the hour it
+    /// What a body feels does not melt snow, hence Exposure.Surface. Returns the hour it
     /// was gone by (the caller removes it), null while it stands.
     static long? Melt(World world, TileId tile, ShelterState s)
     {

@@ -375,7 +375,10 @@ public class SurvivalTests
         int minutes = MinutesToDeath(b, ctx, 2 * 1440, body => { if (crossed == null && body.CoreTempF < 95) crossed = minute; minute++; });
         Assert.True(minutes > 0, "lived two days naked in the cold");
         Assert.Equal("the cold", Body.CauseOfDeath(b).What);
-        Assert.InRange(b.CoreTempF, 74, 86);
+        // rebuild: wind counted once (#444): naked in the Wind Gap's 2.5 the re-fitted convection is fiercer than the old
+        // (whose air in play also held a wind chill this context leaves out), so the core falls past 74 before the heart
+        // stops (73.9). 72 is the floor now.
+        Assert.InRange(b.CoreTempF, 72, 86);
         Assert.InRange((minutes - crossed!.Value) / 60.0, 0.5, 8);
     }
 

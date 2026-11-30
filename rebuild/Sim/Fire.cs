@@ -250,7 +250,7 @@ public static class Fire
         return new FiresAround(pits, torchHeatF, burning.Count == 0 ? 0 : burning.Max(f => WindProtectionLevel(f.Pit)));
     }
 
-    /// Felt against the air as weather and shelter leave it, wind chill included.
+    /// Felt against the air as weather and shelter leave it.
     internal static Warmth WarmthAgainst(FiresAround fires, double ambientF, double insulation)
     {
         // Open air carries 60% of the heat away; a shelter's insulation keeps more of it in.
