@@ -150,6 +150,8 @@ public class FeelsTests
             var f = Sim.Feels(w, P, a);
             string where = $"case {i}: {w.FixedWeather} at {w.Agent(P).Tile}, {a.GetType().Name}: {string.Join(", ", f.Terms)}";
             Assert.Equal(f.FeltF, f.Terms.Sum(t => t.DeltaF), 9);
+            // Less the body's wind, the felt air is the air, fire and torch heat the body lives by this minute.
+            Assert.Equal(BodyGets(w, a), f.FeltF - f.Terms.Where(t => t.Factor == "Wind").Sum(t => t.DeltaF), 6);
             Assert.Equal("Air", f.Terms[0].Factor);
             Assert.All(f.Terms.Skip(1), t => Assert.True(t.DeltaF != 0, where));
             var idx = f.Terms.Select(t => Array.IndexOf(Order, t.Factor)).ToList();

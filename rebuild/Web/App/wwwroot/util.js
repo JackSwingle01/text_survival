@@ -120,7 +120,7 @@ const SHARE_ICON = { Air: 'ui/temperature', Place: 'ui/location', Wind: 'ui/wind
   Shelter: 'ui/shelter', Fire: 'ui/fire', Torch: 'ui/torch', Bedding: 'ui/energy' };
 /** The felt air's shares as rows: the sky's air as it is, then each share signed, green where it warms and
  *  red where it cools, as the old hover tip coloured them. */
-export const feelsShares = f => f.terms.map((t, i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name] ?? 'ui/wind')}<span>${esc(t.name)}</span>
+export const feelsShares = f => f.terms.map((t, i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
   <span class="v">${i === 0 ? deg(t.deltaF) : signed(Math.round(t.deltaF), '°')}</span></div>`).join('');
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */

@@ -503,7 +503,7 @@ public static class Sim
         double openBeforeFireF = e.SurfaceAirF + e.SunF + e.FallingF;
         var all = new (string Factor, double DeltaF)[]
         {
-            ("Air", e.SurfaceAirF - e.PlaceF),
+            ("Air", e.Sky.TemperatureF),
             ("Place", e.PlaceF),
             ("Wind", Body.WindFeltF(agent.Body, Forecast(world, agent, activity, agent.Tile))),
             ("Sun", e.SunF),
