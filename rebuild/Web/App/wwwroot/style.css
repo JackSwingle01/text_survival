@@ -145,6 +145,7 @@ button { font: inherit; color: inherit; }
 .runbar.shake { animation: shake .3s steps(3); }
 @keyframes shake { 33% { transform: translateX(-3px); } 66% { transform: translateX(3px); } }
 .runbar .ticks10 { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0,0,0,.35) calc(10% - 1px) 10%); pointer-events: none; }
+.runmeta .minus { color: var(--minus); }
 .runmeta { display: flex; justify-content: space-between; align-items: center; font-size: 16px; color: var(--bone-2); min-height: 20px; }
 .history { display: flex; gap: 4px; }
 .history span { width: 14px; height: 14px; display: grid; place-items: center; font: 600 12px/1 var(--f-body); clip-path: var(--notch-s); }
@@ -259,7 +260,8 @@ button { font: inherit; color: inherit; }
 .status { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: flex-end; gap: 8px; z-index: 2; pointer-events: none; }
 .status > * { pointer-events: auto; }
 .vitals { padding: 11px 12px; display: grid; gap: 9px; width: 190px; }
-.vbar { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: center; }
+.vbar { display: grid; grid-template-columns: 20px 1fr 12px; gap: 8px; align-items: center; }
+.vbar .trend { font-size: 12px; line-height: 1; }
 .vtrack { height: 11px; background: var(--ink-3); position: relative; clip-path: var(--notch-s); }
 .vtrack i { position: absolute; inset: 0 auto 0 0; background: var(--c); }
 .vbar.low .vtrack i { background: var(--minus); }
@@ -448,7 +450,7 @@ button { font: inherit; color: inherit; }
   .status { top: 8px; left: 8px; right: 8px; bottom: auto; flex-direction: column; align-items: stretch; gap: 6px; }
   .logchip { top: auto; bottom: 8px; } /* the vitals have the top */
   .vitals { width: auto; padding: 6px 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .vbar { grid-template-columns: 16px 1fr; gap: 6px; }
+  .vbar { grid-template-columns: 16px 1fr 10px; gap: 6px; }
   .vbar .ico { width: 16px; height: 16px; }
   .vtrack { height: 8px; }
   .alerts { flex-direction: row; flex-wrap: wrap; }

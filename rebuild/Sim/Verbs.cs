@@ -77,6 +77,8 @@ public static class Verbs
     /// One go at a stock (harvest, salvage, examine): a press works this long, or less if it is picked clean first.
     public const int StockMinutes = 30;
     public static readonly IReadOnlyList<int> ForageDurations = [15, 30, 60];
+    /// How long a sleep can be set for: a nap up to a long night. SleepMinutes is the one offered first.
+    public static readonly IReadOnlyList<int> SleepDurations = [60, 2 * 60, 4 * 60, 6 * 60, SleepMinutes, 10 * 60];
     public const double FuelKg = 1.0;
     public const double TinderKg = 0.05, KindlingKg = 1.0;
     /// The least an Eat verb offers: a meal. Past what the stomach holds it goes on as fat (Body.Eat).
@@ -182,7 +184,7 @@ public static class Verbs
                 v.Activity is Travel go && refused == null ? Trip.Time(world, who, go.Dir, go.Pace) : null,
                 v.Activity is Make m ? Making.Odds(world, agent, Recipes.Get(m.Recipe)) : null,
                 v.Activity is Travel walk && refused == null ? Trip.Risk(world, who, walk.Dir, walk.Pace) : null,
-                v.Activity is Gather g && Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? ForageDurations : null,
+                v.Activity is Gather g && Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? ForageDurations : v.Activity is Sleep ? SleepDurations : null,
                 v.Activity is TakeBack back ? Stations.Progress(world, who, back) : null,
                 v.Activity is UseRemedy use ? Remedies.Would(agent.Body, use) : null);
         }
