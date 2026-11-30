@@ -212,6 +212,8 @@ static StepResult Step(World w, Activity a, int minutes);
 > remains lazy: fires catch up when read (`Fire.CatchUpAround`), ground is computed when observed
 > (`Ground`), rot and erosion derive from the seed's weather (`Remains`, `Tracks`). The weather is
 > derived from the seed, so there is no recorded history.
+> A new catch-up needs a measurement showing that stepping every minute is too slow (decision
+> "No lazy catch-up unless it is necessary"); carcass rot is the first to move to stepping (#413).
 
 ### 4. Simulation emits typed facts; consumers subscribe
 

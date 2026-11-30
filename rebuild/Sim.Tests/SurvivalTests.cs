@@ -889,6 +889,8 @@ public class SurvivalTests
         Assert.Equal(2, b.Regions.Sum(r => r.Injuries.Count));
     }
 
+    /// No remedy clears Frostbite, so it keeps no floor (#348; decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
+    /// Old (pinned here): it needed treatment and stopped at a 5% floor for good.
     [Fact]
     public void Effects_DecayAndClear()
     {

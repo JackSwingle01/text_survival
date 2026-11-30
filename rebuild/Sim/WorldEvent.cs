@@ -102,7 +102,7 @@ public sealed record PickedUp(long Minute, AgentId Who, TileId Tile, Resource Re
 public sealed record PoolDiscovered(long Minute, AgentId Who, PoolId Pool, string Name) : WorldEvent(Minute, Pool.Tile);
 public sealed record TreeFelled(long Minute, AgentId Who, PoolId Pool) : WorldEvent(Minute, Pool.Tile);
 /// Injury: the body screen's words for it, as it was.
-public sealed record UsedRemedy(long Minute, AgentId Who, TileId Tile, Resource Remedy, string Injury, RemedyEffect Effect) : WorldEvent(Minute, Tile);
+public sealed record UsedRemedy(long Minute, AgentId Who, TileId Tile, Resource Remedy, string? Injury, RemedyEffect Effect) : WorldEvent(Minute, Tile);
 public sealed record Ate(long Minute, AgentId Who, TileId Tile, Resource Food, double Kg, double Kcal, int Pieces = 0) : WorldEvent(Minute, Tile);
 public sealed record Drank(long Minute, AgentId Who, TileId Tile, double Liters) : WorldEvent(Minute, Tile);
 public sealed record Washed(long Minute, AgentId Who, TileId Tile, WashedIn In) : WorldEvent(Minute, Tile);

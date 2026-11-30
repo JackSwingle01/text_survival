@@ -18,6 +18,16 @@ public class RemedyTests
     static IReadOnlyList<Verb> Dressings(World w) => [.. Verbs.At(w, P).Pack.Where(v => v.Activity is UseRemedy)];
 
     [Fact]
+    public void Juniper_IsNeverOfferedForAWound_ToTheBleedingAndNauseous()
+    {
+        var w = Cut(out var pack, out _);
+        Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.7);
+        TestKit.Give(pack, Resource.JuniperBerry, 0.05);
+        var use = Assert.Single(Dressings(w)).Activity as UseRemedy;
+        Assert.Equal((Resource.JuniperBerry, null), (use!.Remedy, use.Region));
+    }
+
+    [Fact]
     public void AMossBandage_IsOffered_AndCutsTheBleedingItShows()
     {
         var w = Cut(out var pack, out var cut);
@@ -94,19 +104,24 @@ public class RemedyTests
         Assert.Equal(1, Items.Count(pack, Resource.SealedBandage));
     }
 
+    /// A wound that has stopped bleeding still takes a dressing that stays on, to keep it clean (#348); not one that only stanches.
     [Fact]
-    public void AnOpenInjuryThatHasStoppedBleeding_IsOfferedNoDressing_NorLessThanADose()
+    public void AnOpenInjuryThatHasStoppedBleeding_IsOfferedOnlyADressingThatStaysOn_NorLessThanADose_NorOnceDressed()
     {
         var w = Cut(out var pack, out var cut);
         TestKit.Give(pack, Resource.SphagnumMoss, 0.03); // under one 50 g dose
-        Assert.Empty(Dressings(w));
+        TestKit.Give(pack, Resource.Amadou, 0.02);
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
-        Assert.Single(Dressings(w));
         var region = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
         region.Dress(cut, 0, null);
         Assert.True(cut.IsOpen);
+        var offered = Assert.Single(Dressings(w));
+        Assert.Equal(Resource.MossBandage, ((UseRemedy)offered.Activity).Remedy);
+        Assert.Equal("dressed for 24 h", Names.Remedy(offered.Remedy!));
+        Assert.EndsWith("has stopped bleeding", Sim.Refusal(w, new UseRemedy(P, Resource.Amadou, "Left Arm", 0))?.Reason);
+
+        region.Dress(cut, 0, new Dressed(Resource.FibreWrap, 60));
         Assert.Empty(Dressings(w));
-        Assert.EndsWith("has stopped bleeding", Sim.Refusal(w, new UseRemedy(P, Resource.MossBandage, "Left Arm", 0))?.Reason);
     }
 
     [Fact]
@@ -265,6 +280,121 @@ public class RemedyTests
         var loaded = TestWorlds.Load(Save.ToJson(w), w.GeneratedMap);
         Assert.Equal(dressing, loaded.Agent(P).Body.Regions.Single(r => r.Name == "Right Arm").Injuries[^1].Dressed);
         Assert.Equal(Items.Count(pack, Resource.SealedBandage), Items.Count(Items.Pack(loaded, P), Resource.SealedBandage));
+    }
+
+    static World Infected(out Inventory pack, out Injury cut, double infection)
+    {
+        var w = Cut(out pack, out cut);
+        w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, null, infectionLevel: infection);
+        return w;
+    }
+
+    /// The infection each takes off at once, and the hours it stays on (the ticket's table).
+    public static TheoryData<Resource, double, double> Cleansers => new()
+    {
+        { Resource.UsneaPoultice, 0.4, 12 },
+        { Resource.ResinSeal, 0.3, 48 },
+        { Resource.Usnea, 0.15, 0 },
+        { Resource.PineResin, 0.1, 0 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Cleansers))]
+    public void WhatTheScreenSaysACleanserWouldDo_IsWhatUsingItDoes(Resource remedy, double cleanse, double hours)
+    {
+        var w = Infected(out var pack, out var cut, infection: 0.6);
+        Give(pack, remedy);
+        var verb = Assert.Single(Dressings(w));
+        Assert.Equal(Work.DressMinutes, verb.Minutes);
+        var shown = verb.Remedy!;
+        Assert.Equal((0.6, 0.6 - cleanse, hours), (shown.InfectionLevelBefore, shown.InfectionLevelAfter, shown.DressedHours));
+
+        var step = Sim.Step(w, verb.Activity, verb.Minutes);
+        Assert.Equal(Work.Dressed, step.InterruptedReason);
+        Assert.Equal(shown, Assert.Single(step.Events.OfType<UsedRemedy>()).Effect);
+        Assert.Equal(0.6 - cleanse, cut.InfectionLevel, 2); // and the minutes since, festering or fading
+        Assert.Equal(hours > 0 ? remedy : null, cut.Dressed?.Remedy);
+        Assert.DoesNotContain(remedy, pack.Pieces.Keys.Concat(pack.Amounts.Keys));
+    }
+
+    [Fact]
+    public void AnUninfectedDressedWound_IsOfferedNoCleanser_AndTheMostInfectedIsOfferedFirst()
+    {
+        var w = Cut(out var pack, out var cut);
+        var body = w.Agent(P).Body;
+        body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, cut.BleedingLevel, new Dressed(Resource.MossBandage, 60));
+        TestKit.Give(pack, Resource.Usnea, 0.05);
+        Assert.Empty(Dressings(w));
+        Assert.EndsWith("is not infected", Sim.Refusal(w, new UseRemedy(P, Resource.Usnea, "Left Arm", 0))?.Reason);
+
+        Body.Damage(body, new DamageInfo(0.6, DamageType.Sharp, BodyTarget.RightLeg), Rng.ForSystem(2, "remedy"));
+        var leg = body.Regions.Single(r => r.Name == "Right Leg");
+        leg.Dress(leg.Injuries.Single(), 0, null, infectionLevel: 0.2);
+        body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, cut.Dressed, infectionLevel: 0.5);
+        Assert.Equal(["Left Arm", "Right Leg"], Dressings(w).Select(v => ((UseRemedy)v.Activity).Region));
+    }
+
+    [Fact]
+    public void ACleanser_BringsAFesteringWoundBelowTheThreshold_AndItHealsAgain()
+    {
+        var w = Infected(out var pack, out var cut, infection: 0.6);
+        TestKit.GivePieces(pack, Resource.UsneaPoultice, 1);
+        double skin = cut.Damage["Skin"];
+        for (int m = 0; m < 60; m++) Sim.Step(w, new Wait(P), 1);
+        Assert.Equal(skin, cut.Damage["Skin"]);
+        Sim.Step(w, Assert.Single(Dressings(w)).Activity, Work.DressMinutes);
+        Assert.False(cut.Festers);
+        for (int m = 0; m < 60; m++) Sim.Step(w, new Wait(P), 1);
+        var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
+        Assert.True(!arm.Injuries.Contains(cut) || cut.Damage["Skin"] < skin, "it heals again");
+    }
+
+    [Theory]
+    [InlineData("usnea_poultice", Resource.UsneaPoultice, Resource.Usnea)]
+    [InlineData("resin_seal", Resource.ResinSeal, Resource.PineResin)]
+    public void EachCleanserRecipe_MakesItsRemedy_FromItsMedicineAndAPieceOfRawFat(string recipe, Resource remedy, Resource medicine)
+    {
+        var r = Recipes.Get(recipe);
+        Assert.Equal(MakeCategory.Medicine, r.Category);
+        Assert.Empty(r.Tools);
+        Assert.Equal([medicine, Resource.RawFat], r.Materials.Select(m => m.AnyOf[0]));
+        var w = MakeTests.Noon(out var pack);
+        foreach (var m in r.Materials) TestKit.GiveFor(pack, m.AnyOf[0], m);
+        Assert.Equal(Making.MadeIt, Making.Complete(MakeTests.BegunIn(w, recipe), w.Agent(P), r, null, []));
+        Assert.Equal(1, Items.Count(pack, remedy));
+        Assert.Equal(0, Items.Count(pack, Resource.RawFat));
+        Assert.DoesNotContain(medicine, pack.Amounts.Keys);
+    }
+
+    [Fact]
+    public void TheBodyScreen_ShowsAnInjurysInfection()
+    {
+        var (body, cut) = ACut(Resource.MossBandage);
+        var arm = body.Regions.Single(r => r.Name == "Left Arm");
+        arm.Dress(cut, cut.BleedingLevel, cut.Dressed, infectionLevel: 0.25);
+        Assert.EndsWith(", bleeding, infected 25%, dressed with a moss bandage, 24 h left", Assert.Single(Names.Injuries(body)));
+        arm.Dress(cut, cut.BleedingLevel, cut.Dressed, infectionLevel: 0.55);
+        Assert.Contains(", festering 55%,", Assert.Single(Names.Injuries(body)));
+    }
+
+    [Fact]
+    public void ASave_HoldsAnInjurysInfection()
+    {
+        var w = Infected(out _, out _, infection: 0.35);
+        var loaded = TestWorlds.Load(Save.ToJson(w), w.GeneratedMap);
+        Assert.Equal(0.35, loaded.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm").Injuries.Single().InfectionLevel);
+    }
+
+    /// decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no remedy clears an effect yet, so no floor loads.
+    [Fact]
+    public void AnEffectFloorNoRemedyClears_DoesNotLoad_AndTheShippedTablePasses()
+    {
+        Content.Parse(Content.EmbeddedFiles());
+        var files = Content.EmbeddedFiles();
+        const string from = "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null,";
+        Assert.Contains(from, files["effects.json"]);
+        files["effects.json"] = files["effects.json"].Replace(from, "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": 0,");
+        Assert.Contains("Fever: a treatment floor, and no remedy clears Fever", Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
     }
 
     [Theory]

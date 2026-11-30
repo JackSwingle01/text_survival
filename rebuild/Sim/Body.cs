@@ -75,14 +75,23 @@ public sealed class Region : IJsonOnDeserialized
         Recount(tissue);
     }
 
-    /// Gives back conditionDelta of the tissue's condition, oldest injury first; a healed injury is removed.
-    internal void Mend(Tissue tissue, double conditionDelta)
+    /// Gives back conditionDelta of the tissue's condition, oldest injury first, and returns how much; a healed injury is removed.
+    internal double Mend(Tissue tissue, double conditionDelta)
     {
-        bool whole = conditionDelta >= tissue.DamageLevel - Tissue.DestroyedResidueLevel;
-        for (int i = 0; i < injuries.Count && (whole || conditionDelta > 0); i++)
-            conditionDelta -= injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : conditionDelta);
+        double mendable = Mendable(tissue), given = 0;
+        bool whole = conditionDelta >= mendable - Tissue.DestroyedResidueLevel;
+        for (int i = 0; i < injuries.Count && (whole || conditionDelta > given); i++)
+            given += injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : conditionDelta - given);
         injuries.RemoveAll(i => i.IsHealed);
         Recount(tissue);
+        return given;
+    }
+
+    internal double Mendable(Tissue tissue)
+    {
+        double sum = 0;
+        foreach (var i in injuries) if (!i.Festers && i.Damage.TryGetValue(tissue.Name, out double d)) sum += d;
+        return sum;
     }
 
     internal void Heal(double days, InjuryHealing healing)
@@ -110,10 +119,10 @@ public sealed class Region : IJsonOnDeserialized
     }
 
     /// Puts a remedy's outcome on one of its injuries (Remedies.Use); one left clotted and mended is removed.
-    internal void Dress(Injury injury, double bleedingLevel, Dressed? dressed)
+    internal void Dress(Injury injury, double bleedingLevel, Dressed? dressed, double? infectionLevel = null)
     {
         if (!injuries.Contains(injury)) throw new ArgumentException($"the injury is not on the {Name}", nameof(injury));
-        injury.Dress(bleedingLevel, dressed);
+        injury.Dress(bleedingLevel, infectionLevel ?? injury.InfectionLevel, dressed);
         injuries.RemoveAll(i => i.IsHealed);
     }
 

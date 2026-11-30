@@ -5,7 +5,7 @@ namespace Survival.Web.Tests;
 
 /// The host boundary, headless: what the page relies on. Oracles come from the design (ui-design §Phase 5
 /// gate) and from Sim's own contracts, not from the view code.
-public class GameHostTests
+public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     const int Seed = 1;
 
@@ -231,8 +231,46 @@ public class GameHostTests
         var h = new GameHost();
         h.NewGame(Seed);
         var v = Parse(Scenarios.Apply(h, "frostbite"));
-        Assert.Contains("frostbitten fingers on the left hand", v.Body.Injuries);
-        Assert.Contains("frostbitten toes on the right foot", v.Body.Injuries);
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
+    }
+
+    /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
+    [Fact]
+    public void A_festering_player_is_offered_cleansers_and_sees_the_infection()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var p = h.World.Agent(AgentId.Player);
+        Body.Damage(p.Body, new DamageInfo(1.0, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "festering"));
+        var arm = p.Body.Regions.Single(r => r.Name == "Left Arm");
+        arm.Dress(arm.Injuries[^1], 0, null, infectionLevel: 0.62);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.AddPiece(pack, Resource.UsneaPoultice, 0.3);
+        Items.Add(pack, Resource.Usnea, 0.02);
+        var v = Parse(h.View());
+        output.WriteLine(string.Join("\n", v.Body.Injuries.Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does}, {x.Minutes} min]"))));
+        Assert.Contains(v.Body.Injuries, i => i.Contains(", festering 62%", StringComparison.Ordinal));
+        var cleansers = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(2, cleansers.Count); // the poultice and the raw usnea, one cut
+        var poultice = Assert.Single(cleansers, x => x.Label.StartsWith("Put an usnea poultice", StringComparison.Ordinal));
+        Assert.Equal("infection 62% to 22%, dressed for 12 h", poultice.Does);
+        var after = Run(h, poultice);
+        Assert.Contains(after.Body.Injuries, i => i.Contains(", infected 2", StringComparison.Ordinal));
+    }
+
+    /// Meat going off reads so in the pack; too sick, eating is refused; juniper is offered with what it would do (#350).
+    [Fact]
+    public void A_nauseous_player_sees_meat_going_off_cannot_eat_and_is_offered_juniper()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "nauseous"));
+        Assert.Contains(v.Pack.Stacks, s => s.Amount == "2 cuts of raw meat, 1 going off");
+        Assert.Contains(v.Body.Effects, e => e.Name == "Nauseous");
+        Assert.Contains(v.PackVerbs, x => x.Kind == "eat" && x.Refused == "too sick to eat");
+        var juniper = Assert.Single(v.PackVerbs, x => x.Kind == "remedy");
+        Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does));
     }
 
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world

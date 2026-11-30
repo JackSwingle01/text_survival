@@ -471,11 +471,12 @@ public static class Making
                         lost[res] = kg - kg * AbandonReclaimPct;
                     }
                     // Whole pieces: the lightest of the share not reclaimed are lost.
-                    foreach (var (res, pieces) in p.Materials.Pieces)
+                    foreach (var res in p.Materials.Pieces.Keys)
                     {
+                        var pieces = Items.PiecesOf(p.Materials, res).ToList();
                         int keep = (int)Math.Round(pieces.Count * AbandonReclaimPct, MidpointRounding.AwayFromZero);
                         var gone = pieces.Take(pieces.Count - keep).ToList();
-                        if (gone.Count > 0) lost[res] = gone.Sum();
+                        if (gone.Count > 0) lost[res] = gone.Sum(piece => piece.Kg);
                         Items.AddPieces(back, res, pieces.Skip(gone.Count));
                     }
                     Items.Receive(world, agent, back, events);
@@ -496,9 +497,7 @@ public static class Making
                 int left = input.Count;
                 foreach (var res in input.Discrete())
                 {
-                    var took = Items.TakePieces(pack, res, left);
-                    Items.AddPieces(into, res, took);
-                    left -= took.Count;
+                    left -= Items.MovePieces(pack, into, res, left).Count;
                 }
                 continue;
             }
@@ -625,9 +624,7 @@ public static class Making
                 var part = new Inventory();
                 if (Items.IsDiscrete(res))
                 {
-                    var taken = Items.TakePieces(materials, res, pieces);
-                    pieces -= taken.Count;
-                    Items.AddPieces(part, res, taken);
+                    pieces -= Items.MovePieces(materials, part, res, pieces).Count;
                 }
                 else Items.Add(part, res, Items.Take(materials, res, Items.Have(materials, res) * amount));
                 double kg = Items.Have(part, res);

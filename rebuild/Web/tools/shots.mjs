@@ -119,6 +119,10 @@ const STATES = {
   fight: { scenario: 'fight', steps: [] },
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
   dead: { scenario: 'dead', steps: [] },
+  'nauseous-pack': { scenario: 'nauseous', steps: [page.open('pack')] },
+  // The same pack scrolled to what it carries: the meat's line says how much is going off.
+  'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
+  'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.

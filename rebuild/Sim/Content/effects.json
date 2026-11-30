@@ -9,6 +9,9 @@
 // bodyFunctions: what it takes off each body function (a capacity, blood or breath) at full severity; scaled by severity.
 // metabolicHeatDelta, healingDelta: the share added at full severity to the body's own heat and to its healing.
 // hungerFreeHours: Well fed only: it holds once this long has passed without hunger, and ends the minute hunger returns.
+// waterMlPerHour: water it takes from the body each hour at full severity (0 or less).
+// A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
+//   the load check refuses one that none clears.
 // Hunger, thirst and tiredness are not here: they are read from the body's stores (Deprivations).
 {
  // Hunger's mirror, all or nothing: the survival tick sets it from the minutes since the body was last hungry.
@@ -33,5 +36,15 @@
  // Dropped asleep where you stood from exhaustion. Severity IS the sleep left, in ninetieths of the
  // longest such sleep; the survival tick counts it down a minute at a time, and a blow ends it (Body.Damage).
  "Asleep": { "severityPerHour": 0, "treatmentAboveSeverity": null },
- "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } }
+ // Severity IS the fever; the infection step (Infection) raises it while the worst infection is past
+ // Infection.FeverAboveLevel and lowers it once every one is below. It heats the core and dries the body; it never kills
+ // by itself.
+ "Fever": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": 2.0, "waterMlPerHour": -40, "bodyFunctions": { "Consciousness": -0.2 } },
+ "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } },
+ // Sick from bad or raw meat (Nausea): it comes on with a meal, empties part of the stomach and some water, refuses eating
+ // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper eases it.
+ // A meal's chance: 0 below goingOffDecayLevel, rising in a line to chanceAtSpoiled at decay 1; raw meat adds its own (items.json
+ // nauseaChance). Starting values, tuned later (treatment spec, "Nausea").
+ "Nauseous": { "severityPerHour": -0.2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.3 },
+  "nausea": { "goingOffDecayLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5 } }
 }

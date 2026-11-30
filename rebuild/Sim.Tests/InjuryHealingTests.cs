@@ -21,6 +21,13 @@ public class InjuryHealingTests
         return injury;
     }
 
+    /// The pace test is of healing alone: an open wound left unwashed for days would fester and stop (Infection), so each minute clears it.
+    static void Cleansed(BodyState b)
+    {
+        foreach (var r in b.Regions)
+            foreach (var i in r.Injuries.ToList()) if (i.InfectionLevel > 0) r.Dress(i, i.BleedingLevel, i.Dressed, infectionLevel: 0);
+    }
+
     static bool IsOn(BodyState b, Injury injury) => b.Regions.Any(r => r.Injuries.Contains(injury));
 
     /// Fed, watered, warm: awake for the waking hours, then asleep in a bed, stores topped up each minute.
@@ -76,7 +83,7 @@ public class InjuryHealingTests
             for (int i = 0; i < wounds.Length; i++)
                 if (healedDay[i] == null && !IsOn(b, wounds[i].Injury)) healedDay[i] = m / (24.0 * 60);
             return healedDay.All(d => d != null);
-        });
+        }, stores: Cleansed);
         Assert.True(Body.IsAlive(b));
         for (int i = 0; i < wounds.Length; i++)
         {

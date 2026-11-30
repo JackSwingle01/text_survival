@@ -148,12 +148,23 @@ Anything a person can carry: a resource or gear.
 _Avoid_: thing, object, loot
 
 **Resource**:
-A carried material, either discrete (counted in pieces, each with its own weight: a branch, a stick,
-a stone) or continuous (measured as one amount: water, tinder, resin).
-_Avoid_: divisible, bulk, stackable, stack
+A carried material, either discrete (counted in pieces, each with its own weight and effects: a branch,
+a stick, a stone) or continuous (measured as one amount with one set of effects: water, tinder, resin).
+_Avoid_: divisible, bulk, stackable
+
+**Stack**:
+All of one resource in one place (a pack, a pile, a cache, a station): its pieces, or its one amount.
+_Avoid_: pile (a pile is a place that holds stacks), heap
 
 **Piece**:
-One unit of a discrete resource.
+One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
+the next is fresh.
+
+**Decay**:
+How far a carcass, and the meat cut from it, has rotted: 0 fresh to 1 spoiled. A piece of meat keeps the
+decay its carcass had when it was cut, in a pack, on a pile and through cooking; it rots no further.
+Meat past a set decay is **going off**, and a meal of it can bring nausea.
+_Avoid_: spoilage, freshness, rot level
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
@@ -473,6 +484,24 @@ An item a body uses, like food, to answer an effect: a dressing (stops bleeding 
 clean while it is on), a cleanser (clears an infection) or a draught (drunk or chewed; eases a
 symptom over hours). Raw medicines count, weaker than the made ones.
 _Avoid_: treatment item, medicine (that is the forage category), cure, heal
+
+**Infection**:
+Of an open injury: 0 to 1. Undressed, it builds with the wound's open size, faster on a Dirty or Bloody
+body; a dressing stops it (a fibre wrap only halves it), and dressed or closed it fades. Past 0.4 it
+**festers**: it grows, hurts, and the injury stops healing and stays open until a cleanser brings it
+below. Past 0.5 it brings a fever.
+_Avoid_: sepsis, rot
+
+**Fever**:
+An effect a festering wound brings: it heats the core, drains water and clouds the mind, and fades once
+every infection is back below 0.5. It never kills by itself; heat and thirst do.
+_Avoid_: illness (the wider class: cough, nausea)
+
+**Nauseous**:
+An effect a bad meal brings on: meat going off, more the further gone, or now and then raw meat. When it
+comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
+severe, and fades in hours. Juniper, chewed, eases it.
+_Avoid_: food poisoning, sick, vomiting
 
 **Dressed**:
 Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as

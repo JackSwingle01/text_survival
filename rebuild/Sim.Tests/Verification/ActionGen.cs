@@ -150,9 +150,10 @@ static class ActionGen
                 return new Eat(P, PickOf(Held(r => Items.Resources[r].Category == ResourceCategory.Food), pick, Resource.Berries), 0.1 + pick % 5 * 0.1);
             case Act.UseRemedy:
                 {
-                    var targets = Remedies.Targets(w.Agent(P).Body).ToList();
+                    var remedy = PickOf(Held(r => Remedies.DressingOf(r) != null), pick, Resource.MossBandage);
+                    var targets = Remedies.Targets(w.Agent(P).Body, remedy).ToList();
                     var (region, injury) = targets.Count > 0 ? targets[pick % targets.Count] : (w.Agent(P).Body.Regions[0], 0);
-                    return new UseRemedy(P, PickOf(Held(r => Remedies.DressingOf(r) != null), pick, Resource.MossBandage), region.Name, injury);
+                    return new UseRemedy(P, remedy, region.Name, injury);
                 }
             case Act.Drink: return new Drink(P, 0.25 + pick % 4 * 0.25);
             case Act.Wash: return new Wash(P);
