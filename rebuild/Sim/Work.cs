@@ -39,8 +39,8 @@ public static class Work
     public const int EatMinutes = 10, DrinkMinutes = 2;
     /// Putting a dressing on a wound.
     public const int DressMinutes = 5;
-    /// Chewing a remedy taken whole (juniper).
-    public const int EaseMinutes = 1;
+    /// Drinking or chewing a draught.
+    public const int DraughtMinutes = 1;
     public const int WashMinutes = 5;
     public const double WashLiters = 0.5;
     public const string NoWashingWater = "no water or snow here";
@@ -57,7 +57,7 @@ public static class Work
 
     public const string WalkedAbout = "walked about";
 
-    public const string Ate = "ate", Dressed = "dressed", Eased = "eased", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
+    public const string Ate = "ate", Dressed = "dressed", Chewed = "chewed", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
 
     public static bool TooDarkToWork(World world, Agent agent)
     {
@@ -65,7 +65,7 @@ public static class Work
         return dark && !Fire.HasLight(world, agent.Id);
     }
 
-    /// A forecast: minutes until TooDarkToWork here, if nobody tends the light. Fires around the agent must be caught up.
+    /// A forecast: minutes until TooDarkToWork here, if nobody tends the light.
     public static int MinutesUntilTooDark(World world, Agent agent) =>
         LightLeft(world, agent.Tile, Fire.MinutesOfLightLeft(world, agent.Id), 0);
 
@@ -80,7 +80,6 @@ public static class Work
         Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.LightLeftMinutes(world.Minute + startInMinutes + litMinutes);
 
     /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
-    /// Fires around the agent must be caught up.
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, Gather g, int minutes)
     {
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
@@ -230,7 +229,7 @@ public static class Work
         _ => [],
     };
 
-    /// Why this work cannot start, or null. Fires around the agent must be caught up.
+    /// Why this work cannot start, or null.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
@@ -495,7 +494,7 @@ public static class Work
                 {
                     var (effect, wound) = Remedies.Use(body, pack, u);
                     events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-                    return new WorkSession { Activity = activity, TargetMinutes = Remedies.EasingOf(u.Remedy) != null ? EaseMinutes : DressMinutes };
+                    return new WorkSession { Activity = activity, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
                 }
             case Drink d:
                 {
@@ -635,7 +634,7 @@ public static class Work
             case Eat:
                 return s.Minutes >= s.TargetMinutes ? Ate : null;
             case UseRemedy u:
-                return s.Minutes < s.TargetMinutes ? null : Remedies.EasingOf(u.Remedy) != null ? Eased : Dressed;
+                return s.Minutes < s.TargetMinutes ? null : Remedies.DraughtOf(u.Remedy) == null ? Dressed : Remedies.IsDrunk(u.Remedy) ? Drank : Chewed;
             case Drink:
                 return s.Minutes >= s.TargetMinutes ? Drank : null;
             case Wash:

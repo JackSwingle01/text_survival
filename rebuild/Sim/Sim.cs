@@ -148,7 +148,7 @@ public static class Sim
     {
         bool nearer = false;
         if (person != null && Looks(person, activity) && world.Agents.ContainsKey(person.Id))
-            nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person, events);
+            nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
         Journal.File(world, events, ref filed);
         return nearer;
     }
@@ -182,7 +182,7 @@ public static class Sim
     static readonly HashSet<string> Finishing =
     [
         Traversal.Arrived, Traversal.CrossedThePassReason,
-        Work.Ate, Work.Dressed, Work.Eased, Work.Drank, Work.WashedReason, Work.TreeCutUp, Work.ButcheredReason, Work.WalkedAbout,
+        Work.Ate, Work.Dressed, Work.Chewed, Work.Drank, Work.WashedReason, Work.TreeCutUp, Work.ButcheredReason, Work.WalkedAbout,
         Shelters.BuiltReason, Shelters.Packed, Shelters.AsGoodAsItGets,
         Making.MadeIt, Making.Spoiled,
         Fire.DidNotCatch, // the strike was made and failed: the attempt is over
@@ -267,8 +267,6 @@ public static class Sim
         doing = null!;
         string? acted = null;
         WorkSession? work = null;
-        // Fire, work and building read the fire as it is now: its light, its heat, the pit to tend.
-        if (ReadsTheFire(activity)) Fire.CatchUpAround(world, agent, events);
         if (ActivityRefusal(world, activity) is { } refused) return refused;
         if (activity is StartFire or AddFuel or LightTorch or GatherCharcoal)
             acted = Fire.Act(world, activity, events); // a failed ignition still costs its minute
@@ -285,8 +283,7 @@ public static class Sim
     }
 
     /// Why this activity cannot start now, or null: the refusal Step would give, without a minute
-    /// passing or anything changing. Fires around the agent must be caught up (they are after any
-    /// step: every minute lived catches them up).
+    /// passing or anything changing.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
@@ -299,10 +296,6 @@ public static class Sim
     public const string InAnEncounter = "You are in a fight.";
 
     public const string Asleep = "You are asleep.";
-
-    static bool ReadsTheFire(Activity activity) =>
-        activity is StartFire or AddFuel or LightTorch or GatherCharcoal || Work.Handles(activity) || Shelters.Handles(activity) || Making.Handles(activity)
-        || Stations.Handles(activity);
 
     /// The owning system's refusal for this activity: the one dispatch Start and Refusal share.
     static Refusal? ActivityRefusal(World world, Activity activity) => activity switch
@@ -394,7 +387,6 @@ public static class Sim
 
     static string? LivePersonsBody(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
-        Fire.CatchUpAround(world, agent, events); // before anything reads the fire this minute
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
@@ -407,8 +399,9 @@ public static class Sim
     }
 
     /// How an activity holds the body: its metabolic factor, how close to the fire it keeps you, whether
-    /// it is sleep, whether it keeps you put long enough for a shelter to help, and how it touches the ground.
-    readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact);
+    /// it is sleep, whether it keeps you put long enough for a shelter to help, how it touches the ground, and whether it is rest
+    /// (where shock fades faster by a fire).
+    readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact, bool Resting);
 
     /// The metabolic factor an activity holds the body at (HoldOf).
     internal static double ActivityFactor(World world, TileId tile, Activity activity) => HoldOf(world, tile, activity).ActivityFactor;
@@ -442,7 +435,7 @@ public static class Sim
                 => SurfaceContact.WorkingOnGround,
             _ => SurfaceContact.Walking,
         };
-        return new Hold(activityFactor, fireProximityFactor, sleeping, stationary, contact);
+        return new Hold(activityFactor, fireProximityFactor, sleeping, stationary, contact, Resting: activity is Sleep or Rest or Wait);
     }
 
     /// The radiant heat the activity takes from fires: the pit's by how close it keeps you, plus the
@@ -477,9 +470,12 @@ public static class Sim
             FireBonusF = FireBonusF(warmth, hold),
             TorchHeatF = warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
+            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,
+            IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
             GroundProtectionLevel = hold.Contact == SurfaceContact.RestingOnGround ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
@@ -487,24 +483,27 @@ public static class Sim
     }
 
     /// What the person feels doing this here, now: the air their body lives by this minute (Surroundings'
-    /// air, fire and torch heat), as its terms - the air (with the place's own cold), the wind and the
-    /// sky, the shelter (when the activity keeps them still in it), the fire, a torch, bedding asleep.
+    /// air, fire and torch heat) as still air, as its terms - the air (with the place's own cold), the wind
+    /// and the sky, the shelter (when the activity keeps them still in it), the fire, a torch, bedding asleep.
+    /// The wind's part is this body's (Body.WindFeltF): its clothes and skin, not an index.
     /// Terms that change nothing are left out; the rest add up to FeltF exactly. Reads only:
-    /// the shelter is looked at (Shelters.CoverNow), and both airs come from the one Exposure.At. Fires
+    /// the shelter is looked at (Shelters.CoverNow), and every air comes from Exposure.At. Fires
     /// around the person must be caught up (they are after any step).
     public static Feeling Feels(World world, AgentId who, Activity activity)
     {
         var agent = world.Agent(who);
-        var hold = HoldOf(world, agent.Tile, AsLived(agent, activity));
+        activity = AsLived(agent, activity);
+        var hold = HoldOf(world, agent.Tile, activity);
         var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
         // No ground contact: how wet the ground makes you is not felt air, and reading it would observe
         // (catch up and store) the tile's ground.
         var e = Exposure.At(world, agent.Tile, Cover.In(cover, who));
         double openBeforeFireF = cover == default ? e.AirBeforeFireF : Exposure.At(world, agent.Tile, Cover.Open(who)).AirBeforeFireF;
+        double windF = Body.WindFeltF(agent.Body, Forecast(world, agent, activity, agent.Tile));
         var all = new (string Factor, double DeltaF)[]
         {
             ("Air", e.SurfaceAirF),
-            (e.WindLevel > 0.02 ? "Wind and sky" : "Sky", openBeforeFireF - e.SurfaceAirF),
+            (windF != 0 ? "Wind and sky" : "Sky", openBeforeFireF - e.SurfaceAirF + windF),
             ("Shelter", e.AirBeforeFireF - openBeforeFireF),
             ("Fire", e.Warmth.AirHeatF + FireBonusF(e.Warmth, hold)),
             ("Torch", e.Warmth.TorchHeatF),
@@ -516,7 +515,7 @@ public static class Sim
 
     /// A forecast: the core after living these legs in turn, each an activity on a tile for some minutes, if the sky,
     /// the fires and how wet the person is stay as they are now. Reads only, as Feels does; the ground's wetting is left
-    /// out, since reading it would observe the ground. Fires on every tile a leg is lived on must be caught up.
+    /// out, since reading it would observe the ground.
     public static double CoreAfterF(World world, AgentId who, IEnumerable<(Activity Activity, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);
@@ -558,6 +557,8 @@ public static class Sim
             FireBonusF = FireBonusF(e.Warmth, hold),
             TorchHeatF = e.Warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
+            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,
@@ -581,11 +582,12 @@ public static class Scheduler
     /// An agent made this minute (a wounded animal splitting off) starts on the next one.
     public static void Minute(World world, AgentId? actor, List<WorldEvent> events)
     {
-        // What lies dead goes on rotting, snow shelters melt, and herds renew toward what their land carries:
-        // settled on the clock, before anyone lives the minute, so every way of stepping the world agrees.
+        // What lies dead goes on rotting, snow shelters melt, fires burn, and herds renew toward what their land
+        // carries: settled on the clock, before anyone lives the minute, so every way of stepping the world agrees.
         Remains.Hour(world);
         Shelters.Melt(world, events);
-        Stations.Minute(world, events);
+        var wentOut = Fire.Minute(world, events);
+        Stations.Minute(world, wentOut, events);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())
@@ -602,7 +604,7 @@ public static class Scheduler
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
-            if (stop == null && agent.Mind is NpcMind && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, events)) stop = Sim.PredatorInSight;
+            if (stop == null && agent.Mind is NpcMind && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent)) stop = Sim.PredatorInSight;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             // A fight's aftermath may already have given it something new to do.
@@ -614,8 +616,6 @@ public static class Scheduler
     /// minute and chooses again; a herd's mind is ours and must not ask for the impossible.
     static bool Plan(World world, Agent agent, List<WorldEvent> events)
     {
-        // A person decides on the fire as it is now (light, a fire to tend), not as it was last looked at.
-        if (agent.Mind is PersonMind) Fire.CatchUpAround(world, agent, events);
         // A person asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
         // hunt in deciding); once awake, slept out or woken by a blow, the mind decides again.
         var (activity, minutes) = agent.Mind is PersonMind && Body.IsAsleep(agent.Body)
@@ -644,7 +644,7 @@ public static class Minds
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events) => agent.Mind switch
     {
         NpcMind => Npc.Decide(world, agent, events),
-        HerdMind => Fauna.Decide(world, agent, events),
+        HerdMind => Fauna.Decide(world, agent),
         PlayerMind => throw new InvalidOperationException("The player's activities come from the UI, not a mind"),
         _ => throw new NotSupportedException($"No decider for {agent.Mind.GetType().Name}"),
     };

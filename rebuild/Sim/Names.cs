@@ -30,9 +30,7 @@ public static class Names
 
     public static string Wound(Region region, Injury injury)
     {
-        string where = injury.Site is InjurySite site and not InjurySite.Whole
-            ? region.Name.Replace(region.IsArm ? "Arm" : "Leg", Of(site)).ToLowerInvariant()
-            : region.Name.ToLowerInvariant();
+        string where = Where(region.Name, injury.Site);
         bool deep = injury.Damage.Keys.Any(t => t != region.Skin.Name);
         string kind = Of(injury.Kind);
         return injury.Kind switch
@@ -40,9 +38,16 @@ public static class Names
             InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn => $"a {(deep ? "deep" : "shallow")} {kind} on the {where}",
             InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
             InjuryKind.Fracture => $"a {kind} of the {where}",
+            InjuryKind.Frostbite => $"{(deep ? "deeply " : "")}frostbitten {Digits(injury.Site)} on the {where}",
             _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
         };
     }
+
+    public static string Where(string region, InjurySite? site) => (site is InjurySite s and not InjurySite.Whole
+        ? region.Replace(region.Contains("Arm") ? "Arm" : "Leg", Of(s))
+        : region).ToLowerInvariant();
+
+    public static string Digits(InjurySite? site) => site == InjurySite.Foot ? "toes" : "fingers";
 
     /// Every injury on the body, as the body screen lists them, each dressed one with the hours its dressing has left.
     public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)
@@ -52,15 +57,18 @@ public static class Names
     public static string Dose(Resource remedy) =>
         Items.IsDiscrete(remedy) ? A(PieceWord(remedy)) : Amount(remedy, Remedies.DoseKg(remedy)!.Value, 0);
 
-    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h", "infection 55% to 15%, dressed for 12 h", "nauseous 70% to 40%".
-    public static string Remedy(RemedyEffect e) => e.Eased is { } eased
-        ? $"{Of(eased.Kind)} {Pct(eased.SeverityBefore)} to {Pct(eased.SeverityAfter)}"
-        : string.Join(", ", new[]
+    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h", "infection 55% to 15%, dressed for 12 h",
+    /// "feverish 70% to 40%, nourished for 6 h, 0.3 L of water".
+    public static string Remedy(RemedyEffect e) => string.Join(", ", e.Changes.Select(c => c.SeverityAfter < c.SeverityBefore
+            ? $"{Of(c.Kind)} {Pct(c.SeverityBefore)} to {Pct(c.SeverityAfter)}"
+            : $"{Of(c.Kind)} for {Hours(c.HoursAfter)}{(c.SeverityAfter < 1 ? $" at {Pct(c.SeverityAfter)}" : "")}")
+        .Concat(new[]
         {
+            e.HydrationMlAfter > e.HydrationMlBefore ? $"{Liters((e.HydrationMlAfter - e.HydrationMlBefore) / 1000)} of water" : null,
             e.BleedingLevelAfter != e.BleedingLevelBefore ? $"bleeding {Pct(e.BleedingLevelBefore)} to {Pct(e.BleedingLevelAfter)}" : null,
             e.InfectionLevelAfter != e.InfectionLevelBefore ? $"infection {Pct(e.InfectionLevelBefore)} to {Pct(e.InfectionLevelAfter)}" : null,
             e.DressedHours > 0 ? $"dressed for {Hours(e.DressedHours)}" : null,
-        }.OfType<string>());
+        }.OfType<string>()));
 
     public static string Hours(double hours) => hours >= 1
         ? hours.ToString("0", CultureInfo.InvariantCulture) + " h"

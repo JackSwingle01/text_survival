@@ -59,7 +59,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (w, here) = Open(Night);
         var who = Person(w, here, player);
         var pack = Pack(w, here);
-        var (activity, _) = Fauna.Decide(w, w.Agent(pack), []);
+        var (activity, _) = Fauna.Decide(w, w.Agent(pack));
         var hunt = Assert.IsType<Hunt>(activity);
         Assert.Equal(who, hunt.Prey);
     }
@@ -73,7 +73,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var who = Person(w, here, player);
         StrongFire(w, here);
         var pack = Pack(w, here);
-        var (activity, _) = Fauna.Decide(w, w.Agent(pack), []);
+        var (activity, _) = Fauna.Decide(w, w.Agent(pack));
         Assert.False(activity is Hunt h && h.Prey == who, $"it chose {activity} beside a roaring fire");
     }
 
@@ -141,7 +141,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var exit = Map.Of(w).Exit;
         w.Agent(P).Tile = exit;
         var pack = Pack(w, exit);
-        var (activity, _) = Fauna.Decide(w, w.Agent(pack), []);
+        var (activity, _) = Fauna.Decide(w, w.Agent(pack));
         Assert.False(activity is Hunt, $"it chose {activity}");
     }
 
@@ -155,13 +155,13 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (w, here) = Open(Night);
         var start = East(here, 4);
         var pack = Pack(w, start, count: 2);
-        var (first, _) = Fauna.Decide(w, w.Agent(pack), []);
+        var (first, _) = Fauna.Decide(w, w.Agent(pack));
         var step = Assert.IsType<Travel>(first);
         Assert.True(MapGen.Manhattan(Map.Step(start, step.Dir), here) < MapGen.Manhattan(start, here), $"stepped {step.Dir}, away from the person");
 
         if (change == "fire") StrongFire(w, here);
         else Npc.Spawn(w, here);
-        var (then, _) = Fauna.Decide(w, w.Agent(pack), []);
+        var (then, _) = Fauna.Decide(w, w.Agent(pack));
         // Still hungry, it may roam off for prey (a food plan to a tile that pays nothing), whichever way that lies.
         bool roaming = Fauna.MindOf(w.Agent(pack)).Plan is { Stat: Stat.Food, At: not null, PerMinute: 0 };
         Assert.False(!roaming && then is Travel t && MapGen.Manhattan(Map.Step(start, t.Dir), here) < MapGen.Manhattan(start, here),
@@ -209,6 +209,26 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var closer = Sim.Step(w, new Rest(P), 40);
         Assert.Equal(Sim.PredatorInSight, closer.Reason);
         Assert.True(closer.MinutesElapsed <= Memories.GlanceMinutes, $"it took {closer.MinutesElapsed} minutes to notice");
+    }
+
+    /// The player's Wait, as offered, is a long action too: a wait or two after a pack comes closer, it stops
+    /// for it, within the look's cadence.
+    [Fact]
+    public void APredatorComingIntoSight_StopsTheOfferedWait()
+    {
+        var (w, here) = Open(Noon);
+        Fed(w);
+        var pack = Pack(w, East(here, 5), hunger: 0.05);
+        Assert.Equal(Sim.PredatorInSight, Sim.Step(w, new Rest(P), 120).Reason); // seen where it stands
+
+        w.Agent(pack).Tile = East(here, 3);
+        var wait = Verbs.At(w, P).Tile.Single(v => v.Activity is Wait);
+        int waited = 0;
+        StepResult r;
+        do { r = Sim.Step(w, wait.Activity, wait.Minutes); waited += r.MinutesElapsed; }
+        while (r.Outcome == StepOutcome.Finished && waited < 2 * wait.Minutes);
+        Assert.Equal(Sim.PredatorInSight, r.Reason);
+        Assert.True(waited <= Memories.GlanceMinutes, $"it took {waited} minutes to notice");
     }
 
     /// Walking up to a pack that stands still is not the pack coming on.

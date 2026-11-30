@@ -73,9 +73,10 @@ public static partial class Content
         FatRange? AutumnFatPct = null, PersonBuild? Female = null, int? FlightMinutesPerTile = null, double PerceptionFactor = 1,
         double StealthFactor = 1,
         IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null);
-    sealed record EffectRow(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
+    sealed record EffectRow(IReadOnlyList<EffectHolder> Holders, double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
         Dictionary<string, double>? BodyFunctions = null,
-        double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0);
+        double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
+        double RestingFadeFactor = 1, Dictionary<string, double>? BodyFunctionsMaskLevels = null, Dictionary<string, double>? CoreTempMaskLevels = null);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
     sealed record CacheFileRow(double CapacityKg, IReadOnlyList<Ability> LetsIn, int BreakInMinutes, double ScentPct,
@@ -153,6 +154,10 @@ public static partial class Content
         var effectFunctions = effectRows.ToDictionary(e => e.Key,
             e => Keyed<BodyFunction, double>(e.Value.BodyFunctions ?? new Dictionary<string, double>(), $"effects.json {e.Key} bodyFunctions", problems));
         problems.AddRange(EffectNameProblems(effectFunctions));
+        var bodyFunctionMasks = effectRows.ToDictionary(e => e.Key,
+            e => Keyed<EffectKind, double>(e.Value.BodyFunctionsMaskLevels ?? [], $"effects.json {e.Key} bodyFunctionsMaskLevels", problems));
+        var coreTempMasks = effectRows.ToDictionary(e => e.Key,
+            e => Keyed<EffectKind, double>(e.Value.CoreTempMaskLevels ?? [], $"effects.json {e.Key} coreTempMaskLevels", problems));
         var kinds = Keyed<ShelterKind, ShelterKindProps>(shelters.Kinds, "shelters.json kinds", problems, complete: true);
         var materials = Keyed<Resource, ShelterMaterial>(shelters.Materials, "shelters.json materials", problems);
         var beddings = Keyed<BeddingKind, BeddingProps>(shelters.Beddings, "shelters.json beddings", problems, complete: true);
@@ -182,7 +187,7 @@ public static partial class Content
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
-        problems.AddRange(EffectProblems(effectRows, effectFunctions));
+        problems.AddRange(EffectProblems(effectRows, effectFunctions, bodyFunctionMasks, coreTempMasks, resources));
         problems.AddRange(ShelterProblems(shelters, items.Gear, kinds, materials, beddings));
         problems.AddRange(CacheProblems(caches));
         problems.AddRange(ButcherProblems(butcherRows, yields));
@@ -203,14 +208,23 @@ public static partial class Content
 
         return new ContentTables(
             locations, new ReadOnlyDictionary<string, IReadOnlyList<LootRoll>>(loot),
-            ReadOnly(resources), new ReadOnlyDictionary<string, GearDef>(items.Gear), ReadOnly(slots),
+            ReadOnly(resources.ToDictionary(r => r.Key, r => r.Value.Draught is { } d ? r.Value with
+            {
+                Draught = d with
+                {
+                    SeverityDeltas = d.SeverityDeltas == null ? null : new ReadOnlyDictionary<EffectKind, double>(d.SeverityDeltas.ToDictionary()),
+                    Gives = d.Gives == null ? null : new ReadOnlyDictionary<EffectKind, GivenEffect>(d.Gives.ToDictionary()),
+                }
+            } : r.Value)), new ReadOnlyDictionary<string, GearDef>(items.Gear), ReadOnly(slots),
             new StartingPackDef(ReadOnly(packKg), items.StartingPack.Gear), ReadOnly(campKg), items.StartingClothes,
             ReadOnly(fuels), ReadOnly(pits), fire.Deterrence,
             ReadOnly(speciesRows.ToDictionary(s => s.Key, s => ToStats(s.Value, species.Temperaments[s.Value.Temperament]))),
             ReadOnly(diets), species.Sightings, ReadOnly(killChances), ReadOnly(injuryChances),
             ReadOnly(effectRows.ToDictionary(e => e.Key, e => new EffectDef(e.Value.SeverityPerHour, e.Value.TreatmentAboveSeverity,
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
-                e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea, e.Value.WaterMlPerHour))),
+                e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea, e.Value.WaterMlPerHour,
+                e.Value.RestingFadeFactor, ReadOnly(bodyFunctionMasks[e.Key]), ReadOnly(coreTempMasks[e.Key]))
+            { Holders = e.Value.Holders.ToList().AsReadOnly() })),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
             ReadOnly(caches.ToDictionary(c => c.Key, c => new CacheRow(c.Value.CapacityKg, c.Value.LetsIn.Aggregate(Ability.None, (all, a) => all | a),
@@ -664,11 +678,16 @@ public static partial class Content
             if (def.ScentLevel is < 0 or > 1) yield return $"items.json: {r} scentLevel {def.ScentLevel} is not in 0-1";
             if (def.NauseaChance is < 0 or > 1) yield return $"items.json: {r} nauseaChance {def.NauseaChance} is not in 0-1";
             if (def.NauseaChance > 0 && def.Category != ResourceCategory.Food) yield return $"items.json: {r} is not food and has a nauseaChance";
-            if (def.Eases is { } ease)
+            if (def.Draught is { } dr)
             {
-                if (def.Category != ResourceCategory.Medicine || def.Dressing != null) yield return $"items.json: {r} eases an effect: only a medicine that is no dressing";
-                if (ease.SeverityDelta is >= 0 or < -1 || ease.DoseKg <= 0 || def.Form != ResourceForm.Continuous)
-                    yield return $"items.json: {r} eases by severityDelta {ease.SeverityDelta} (below 0, -1 at most) a dose of {ease.DoseKg} kg (above 0), and is continuous";
+                if (def.Category != ResourceCategory.Medicine || def.Dressing != null) yield return $"items.json: {r} is a draught: only a medicine that is no dressing";
+                if ((def.Form == ResourceForm.Continuous) != (dr.DoseKg is > 0)) yield return $"items.json: {r}: a continuous draught, and only one, states its doseKg above 0";
+                if ((dr.SeverityDeltas?.Count ?? 0) + (dr.Gives?.Count ?? 0) == 0) yield return $"items.json: {r} is a draught that changes no effect";
+                foreach (var (kind, delta) in dr.SeverityDeltas ?? new Dictionary<EffectKind, double>())
+                    if (delta is >= 0 or < -1) yield return $"items.json: {r} lowers {kind} by severityDelta {delta}: below 0, -1 at most";
+                foreach (var (kind, given) in dr.Gives ?? new Dictionary<EffectKind, GivenEffect>())
+                    if (given.Severity is <= 0 or > 1 || given.Hours <= 0) yield return $"items.json: {r} gives {kind} at {given.Severity} (in (0, 1]) for {given.Hours} h (above 0)";
+                if (dr.DrinkMl < 0) yield return $"items.json: {r} drinkMl {dr.DrinkMl}: a draught gives water, never takes it";
             }
             if (def.Dressing is { } d)
             {
@@ -846,17 +865,33 @@ public static partial class Content
         return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";
     }
 
-    static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<BodyFunction, double>> functions)
+    static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<BodyFunction, double>> functions,
+        Dictionary<EffectKind, Dictionary<EffectKind, double>> bodyFunctionMasks, Dictionary<EffectKind, Dictionary<EffectKind, double>> coreTempMasks,
+        IReadOnlyDictionary<Resource, ResourceDef> resources)
     {
+        var clearedByRemedies = ClearedByRemedies(resources);
         foreach (var (k, e) in rows)
         {
+            if (e.Holders.Count == 0 || e.Holders.Distinct().Count() != e.Holders.Count)
+                yield return $"effects.json {k}: holders [{string.Join(", ", e.Holders)}]: one or more kinds of holder, each once";
+            // Only a body needs treatment, feels it in its core, its functions, its heat and healing, or is well fed or sick.
+            if (!e.Holders.Contains(EffectHolder.Body) && (e.TreatmentAboveSeverity != null || e.CoreTempFPerHour != 0 || functions[k].Count > 0
+                || e.MetabolicHeatDelta != 0 || e.HealingDelta != 0 || e.HungerFreeHours != null || e.Nausea != null))
+                yield return $"effects.json {k}: a row for no body states a body-only field";
             if (e.TreatmentAboveSeverity is < 0 or >= 1) yield return $"effects.json {k}: treatmentAboveSeverity {e.TreatmentAboveSeverity} is not in 0-1";
             // decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: a floor only a treatment clears needs a remedy that clears it.
-            if (e.TreatmentAboveSeverity != null && !ClearedByRemedies.Contains(k)) yield return $"effects.json {k}: a treatment floor, and no remedy clears {k}";
+            if (e.TreatmentAboveSeverity != null && !clearedByRemedies.Contains(k)) yield return $"effects.json {k}: a treatment floor, and no remedy clears {k}";
             if (e.WaterMlPerHour > 0) yield return $"effects.json {k}: waterMlPerHour {e.WaterMlPerHour} gives water; an effect only takes it";
             // Every effect fades or holds on its own; whatever makes one worse is the cause's to apply.
             if (e.SeverityPerHour > 0) yield return $"effects.json {k}: severityPerHour {e.SeverityPerHour} grows by itself";
             foreach (var (f, d) in functions[k]) if (d is < -1 or > 0) yield return $"effects.json {k}: {f} {d} is not a loss in 0-1";
+            if (e.RestingFadeFactor < 1) yield return $"effects.json {k}: restingFadeFactor {e.RestingFadeFactor} is below 1: rest never slows a fade";
+            foreach (var (masked, level) in bodyFunctionMasks[k].Concat(coreTempMasks[k]))
+                if (level is <= 0 or > 1 || masked == k) yield return $"effects.json {k}: masks {masked} by {level}: another effect, by a level in (0, 1]";
+            foreach (var masked in bodyFunctionMasks[k].Keys)
+                if (functions[masked].Count == 0) yield return $"effects.json {k}: masks the body functions of {masked}, which takes none";
+            foreach (var masked in coreTempMasks[k].Keys)
+                if (rows[masked].CoreTempFPerHour == 0) yield return $"effects.json {k}: masks the core heat of {masked}, which gives none";
             if (e.MetabolicHeatDelta is < -1 or > 1) yield return $"effects.json {k}: metabolicHeatDelta {e.MetabolicHeatDelta} is not in -1..1";
             if (e.HealingDelta is < -1 or > 1) yield return $"effects.json {k}: healingDelta {e.HealingDelta} is not in -1..1";
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)
@@ -868,9 +903,9 @@ public static partial class Content
         }
     }
 
-    /// The effects some remedy clears. A dressing or cleanser acts on its injury, not on an effect, so none yet: the
-    /// draughts (treatment spec, "Remedies") are the first remedies that clear one, and add to this.
-    static readonly HashSet<EffectKind> ClearedByRemedies = [];
+    /// The effects some remedy clears: those a draught lowers. A dressing or cleanser acts on its injury, not on an effect.
+    static HashSet<EffectKind> ClearedByRemedies(IReadOnlyDictionary<Resource, ResourceDef> resources) =>
+        [.. resources.Values.SelectMany(r => r.Draught?.SeverityDeltas?.Keys ?? [])];
 
     static IEnumerable<string> ShelterProblems(SheltersFile f, IReadOnlyDictionary<string, GearDef> gear, Dictionary<ShelterKind, ShelterKindProps> kinds,
         Dictionary<Resource, ShelterMaterial> materials, Dictionary<BeddingKind, BeddingProps> beddings)

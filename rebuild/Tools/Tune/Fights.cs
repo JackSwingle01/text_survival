@@ -171,12 +171,12 @@ public sealed class Fights
         void Campfire()
         {
             const int LitMinutesBefore = 30;
-            var f = new FireState { Tile = tile, LastUpdatedMinute = w.Minute - LitMinutesBefore, Pit = PitType.Open };
+            var f = new FireState { Tile = tile, Pit = PitType.Open };
             if (Fire.AddFuel(f, Resource.Stick, 1.0) < 1.0) throw new InvalidOperationException("the campfire's sticks were refused");
             Fire.IgniteAll(f);
             if (Fire.AddFuel(f, Resource.PineFirewood, 5.0) < 5.0) throw new InvalidOperationException("the campfire's pine firewood was refused");
             var id = new FireId(w.NextFireId++);
-            while (f.LastUpdatedMinute < w.Minute) Fire.Tick(f, id, ++f.LastUpdatedMinute, []);
+            for (long m = w.Minute - LitMinutesBefore + 1; m <= w.Minute; m++) Fire.Tick(f, id, m, []);
             w.Fires[id] = f;
         }
 
@@ -187,7 +187,6 @@ public sealed class Fights
             w.Fires[new FireId(w.NextFireId++)] = new FireState
             {
                 Tile = tile,
-                LastUpdatedMinute = w.Minute,
                 CarriedBy = person,
                 TorchMinutesLeft = Items.GearKinds["torch"].BurnMinutes,
             };

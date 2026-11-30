@@ -10,7 +10,7 @@ public enum WindDirection { North, Northeast, East, Southeast, South, Southwest,
 public enum FrontType { ClearSpell, StormSystem, ColdSnap, Warming, UnsettledPeriod, ProlongedBlizzard, IceStorm }
 
 /// Air temperature is flat through a front state (no diurnal curve); the day/night swing reaches a
-/// person through the sun term of Exposure.FeltAirF.
+/// person through the sun term of Exposure.WeatheredAirF.
 public readonly record struct WeatherSample(
     long Minute, WeatherCondition Rolled, double TemperatureC, double WindLevel,
     double PrecipitationPct, double CloudCoverPct, WindDirection Heading, FrontType Front = FrontType.ClearSpell)
@@ -157,22 +157,7 @@ public static class Weather
         };
     }
 
-    /// NWS wind chill (at or below 50 °F, 3 mph or more). Above 50 °F it fades out by 60 °F rather than
-    /// vanishing, so a gale at 49.9 °F and at 50.1 °F feel alike.
-    public static double WindChillF(double temperatureF, double windSpeedMph)
-    {
-        if (temperatureF >= WindChillGoneF || windSpeedMph < 3) return temperatureF;
-        double v = Math.Pow(windSpeedMph, 0.16);
-        double feltF = 35.74 + 0.6215 * temperatureF - 35.75 * v + 0.4275 * temperatureF * v;
-        if (temperatureF <= 50) return feltF;
-        // Never a warming: past 50 °F the formula can rise above the air in a light wind.
-        return temperatureF - Math.Max(0, temperatureF - feltF) * (WindChillGoneF - temperatureF) / (WindChillGoneF - 50);
-    }
-
-    const double WindChillGoneF = 60;
-
-    // Everything the sky does at a tile to a body or thing, wind chill read at the body's wind
-    // included, is Exposure's (Exposure.cs).
+    // Everything the sky does at a tile to a body or thing is Exposure's (Exposure.cs).
 
     public static WeatherSample At(World world, long minute)
     {

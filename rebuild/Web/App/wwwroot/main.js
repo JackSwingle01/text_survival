@@ -20,9 +20,12 @@ const { client, log } = logging ? withLog(createClient(), { ...logging, build: b
 
 const S = {
   view: null,
-  drawer: null,          // { kind: 'here'|'fire'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage', ... }
+  drawer: null,          // { kind: 'here'|'fire'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }
   trip: null,            // the direction of the trip card open on the map, or null
   forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus (anything is General), how long
+  mins: {},              // by verb kind, how long the 'time' drawer has chosen (sleep)
+  sample: null,          // the vitals as last read, and when: what the trends are measured from
+  trend: {},             // by vital, its change an hour over the last stretch of time that passed
   busy: false,
   stop: false,
   drawPos: { x: 0, y: 0 },
@@ -59,7 +62,7 @@ const FIGHT_ICON = {
 };
 const verbIcon = vb => vb.kind.startsWith('fight') ? FIGHT_ICON[vb.label] ?? 'ui/target' : vb.label.startsWith('Chop') ? 'forest' : KIND_ICON[vb.kind] ?? 'ui/inspect';
 /** What a verb costs in time, in words. */
-const verbTime = vb => vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : vb.minutes <= 2 ? 'a moment' : dur(vb.minutes);
+const verbTime = vb => vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : dur(vb.minutes);
 
 // ---------------------------------------------------------------- running a verb: paced jobs
 
@@ -154,8 +157,23 @@ function finishJob(verb, v, startMinute, logFrom) {
   if (v.receipt) showReceipt(v.receipt);
 }
 
+/** Each vital's change an hour since the last view at an earlier minute (old SurvivorPanel's arrows). A loaded save starts afresh. */
+function sampleTrend(v) {
+  const b = v.body, now = { warmth: b.coreTempF, food: b.caloriesKcal, water: b.hydrationMl / 1000, rest: b.restedPct * 100 };
+  const last = S.sample;
+  if (last && v.minute === last.minute) return;
+  S.trend = last && v.minute > last.minute ? Object.fromEntries(Object.keys(now).map(k => [k, (now[k] - last.values[k]) * 60 / (v.minute - last.minute)])) : {};
+  S.sample = { minute: v.minute, values: now };
+}
+// Under these an hour, a vital reads as steady.
+const TREND = { warmth: [0.2, '°F'], food: [10, ' kcal'], water: [0.02, ' L'], rest: [1, '%'] };
+const trendDir = stat => { const r = S.trend[stat]; return r == null || Math.abs(r) < TREND[stat][0] ? '' : r > 0 ? 'up' : 'down'; };
+const trendRate = stat => { const r = S.trend[stat], dp = stat === 'warmth' ? 1 : stat === 'water' ? 2 : 0; return `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(dp)}${TREND[stat][1]} an hour`; };
+const trendMark = stat => { const d = trendDir(stat); return d ? `<span class="trend ${d}">${d === 'up' ? '▲' : '▼'}</span>` : ''; };
+
 function apply(v, { keepDrawer = false } = {}) {
   S.view = v;
+  sampleTrend(v);
   if (pinned) hideTip();
   if (!S.busy || !S.walking) S.drawPos = { x: v.place.x, y: v.place.y };
   render();
@@ -189,8 +207,8 @@ function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some(t => t.name === 'Fire');
   const color = { warmth: warming ? '#f5811f' : '#8fa6b7', food: '#eadfc8', water: '#b9d3dc', rest: '#eadfc8' };
-  const bars = v.vitals.map(x => `<div class="vbar ${PRIORITY_CLASS[x.priority]}" ${tip(VITAL[x.stat][0], [x.detail, ...(x.priority === 'need' || x.priority === 'critical' ? [`b:${cap(x.priority)}`] : [])])}>
-      ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span></div>`).join('');
+  const bars = v.vitals.map(x => `<div class="vbar ${PRIORITY_CLASS[x.priority]}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(x.priority === 'need' || x.priority === 'critical' ? [`b:${cap(x.priority)}`] : [])])}>
+      ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
   setHtml($('status'), `<div class="plate vitals" aria-label="Vitals">${bars}</div>
     <div class="alerts">${shown.map(a => `<button class="alert ${a.kind}" data-sheet="body" ${tip(a.text, a.lines)}>${img(a.icon)}${esc(a.text)}</button>`).join('')}
@@ -223,7 +241,8 @@ function dockVerbs(v) {
   }
   for (const vb of v.tile) {
     if (vb.kind === 'fire') continue;
-    out.push(verbButton(vb, { key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '', small: vb.kind === 'wait' || vb.kind === 'rest' }));
+    out.push(verbButton(vb, { key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '', small: vb.kind === 'wait' || vb.kind === 'rest',
+      open: vb.durations && !vb.refused ? `time:${vb.kind}` : null, sub: vb.durations ? 'choose how long' : vb.does ? `${verbTime(vb)} · ${vb.does}` : verbTime(vb) }));
   }
   const makeable = v.make.filter(x => x.kind === 'make' && !x.refused).length;
   out.push(verbButton({ id: 'make', kind: 'make', label: 'Make' }, { name: 'Make', sub: makeable ? `${makeable} you can make` : 'nothing yet', key: 'M', open: 'make' }));
@@ -247,10 +266,11 @@ function renderDock() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
   if (!b || S.busy && !['stop', 'mark', 'logfile'].includes(b.dataset.act)) return; // while time runs, only Stop (and the playtest log's buttons)
-  if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : {});
+  if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : b.dataset.runMins ? { minutes: +b.dataset.runMins } : {});
   if (b.dataset.open) {
     const o = b.dataset.open;
     if (o.startsWith('feature:')) { S.openFeature = +o.slice(8); return openDrawer({ kind: 'here' }); }
+    if (o.startsWith('time:')) return S.drawer?.kind === 'time' && S.drawer.verbKind === o.slice(5) ? closeDrawer() : openDrawer({ kind: 'time', verbKind: o.slice(5) });
     if (o.startsWith('recipe:')) { S.makeSel = o.slice(7); return renderDrawer(); }
     if (S.drawer?.kind === o) return closeDrawer();
     return openDrawer({ kind: o });
@@ -312,7 +332,7 @@ function renderDrawer() {
   const d = S.drawer, v = S.view;
   $('drawer').hidden = !d || !!v.combat;
   if (!d || v.combat) return;
-  ({ here: renderHere, fire: renderFire, place: renderPlace, make: renderMake, body: renderBody, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage }[d.kind])(d, v);
+  ({ here: renderHere, fire: renderFire, place: renderPlace, make: renderMake, body: renderBody, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
 }
 
 function fireBlock(v) {
@@ -475,25 +495,25 @@ function renderMake(d, v) {
 function renderBody(d, v) {
   const b = v.body;
   head('ui/person', 'Body', '');
-  const g = (name, ic, val, color, text, priority) => {
+  const g = (name, ic, val, color, text, priority, stat) => {
     const on = Math.round(val * 10);
-    return `<div class="gauge ${PRIORITY_CLASS[priority] ?? ''}">${img(ic)}<span class="name">${name}</span><span class="val">${text}</span>
+    return `<div class="gauge ${PRIORITY_CLASS[priority] ?? ''}">${img(ic)}<span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>
       <span class="ticks" style="--c:${color}">${Array.from({ length: 10 }, (_, i) => `<span class="${i < on ? 'on' : ''}"></span>`).join('')}</span></div>`;
   };
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
   const f = v.feels;
   setHtml($('sideBody'), `
     <div class="sec">
-      ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, vit.warmth.priority)}
-      ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, vit.food.priority)}
-      ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, vit.water.priority)}
-      ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), vit.rest.priority)}
+      ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, vit.warmth.priority, 'warmth')}
+      ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, vit.food.priority, 'food')}
+      ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, vit.water.priority, 'water')}
+      ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), vit.rest.priority, 'rest')}
       ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), b.bloodPct < 0.7 ? 'need' : '') : ''}
     </div>
     ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}<span class="why"> ${esc(a.lines.join(' · '))}</span></span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
-    ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus"><span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
+    ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus"><span></span><span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span><span class="muted">air ${deg(f.terms[0].deltaF)}</span></div>
       <div class="factors">${f.terms.slice(1).map(t => `<div class="kv ${t.deltaF > 0 ? 'plus' : 'minus'}">${img(t.name === 'Fire' ? 'ui/fire' : t.name === 'Torch' ? 'ui/torch' : 'ui/wind')}<span>${esc(t.name)}</span><span class="v">${signed(Math.round(t.deltaF), '°')}</span></div>`).join('')}</div>`)}
     ${section('Wearing', v.pack.worn.map(gr => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothingClo} clo`)}
@@ -504,11 +524,11 @@ function renderPack(d, v) {
   const p = v.pack;
   head('ui/backpack', 'Pack', `<span class="cost num">${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
   setHtml($('sideBody'), `
-    ${v.packVerbs.length ? section('Use', `<div class="menu">${v.packVerbs.map(x => menuItem(x)).join('')}</div>`) : ''}
     <div class="capacity"><div class="bar"><i style="width:${Math.min(1, p.carriedKg / p.capacityKg) * 100}%"></i></div></div>
     ${section('Carried', p.stacks.length ? `<div class="bag">${p.stacks.map(s => `<div class="it">${img(stackIcon(s.resource))}<span>${esc(s.name)}</span><span class="n"></span><span class="kg">${esc(s.amount)}</span></div>`).join('')}</div>` : '<p class="note">Nothing.</p>')}
     ${section('Tools and gear', p.gear.length ? `<div class="bag">${p.gear.map(gr => `<div class="it">${img('ui/gear')}<span>${esc(gr.name)}</span><span class="n">${pct(gr.conditionPct)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.3 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join('')}</div>` : '<p class="note">None.</p>')}
-    ${p.projects.length ? section('Unfinished', p.projects.map(pr => `<div class="it">${img('ui/project')}<span>${esc(pr.name)}</span><span class="n">${pct(pr.progressPct)}</span><span></span></div>`).join('')) : ''}`);
+    ${p.projects.length ? section('Unfinished', p.projects.map(pr => `<div class="it">${img('ui/project')}<span>${esc(pr.name)}</span><span class="n">${pct(pr.progressPct)}</span><span></span></div>`).join('')) : ''}
+    ${v.packVerbs.length ? section('Use', `<div class="menu">${v.packVerbs.map(x => menuItem(x)).join('')}</div>`) : ''}`);
 }
 const stackIcon = r => /Bandage|Wrap|Poultice|Sphagnum/.test(r) ? 'ui/medicine' : /Tinder|Bark|Usnea|Amadou|Chaga/.test(r) ? 'ui/tinder' : /Stick|Branch|Firewood|Peat/.test(r) ? 'ui/sticks' : /Meat|Fish|Berr|Nut|Root/.test(r) ? 'ui/food'
   : r === 'Water' ? 'ui/water' : /Hide/.test(r) ? 'ui/hide' : /Bone/.test(r) ? 'ui/bone' : /Charcoal/.test(r) ? 'ui/charcoal' : 'ui/materials';
@@ -548,7 +568,9 @@ function renderForage(d, v) {
   const focus = forageFocus(f);
   S.forage.focus = focus.focus;
   head('ui/foraging', `Forage · ${v.place.name}`, costChip(dur(S.forage.mins)));
-  const showFinds = job && job.kind === 'gather';
+  const pack = v.pack, full = pack.carriedKg >= pack.capacityKg - 0.05;
+  const ended = !running && d.done && showFindsOf(job);
+  const showFinds = showFindsOf(job);
   const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : 0;
   const finds = showFinds ? job.finds ?? [] : [];
   const lines = d.logFrom ? v.log.filter(l => !d.logFrom.has(logKey(l))) : [];
@@ -560,6 +582,15 @@ function renderForage(d, v) {
   setHtml($('sideBody'), `
     <div class="row">${running ? `<button class="act quiet" data-act="stop">Stop <span class="key">Esc</span></button>`
       : `<button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking to find new clues'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button>`}</div>
+    <div class="run">
+      <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
+      <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
+        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num">${showFinds ? `${(job.foundKg ?? 0).toFixed(2)} kg found · ` : ''}<span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
+    </div>
+    ${ended ? `<p class="note">${finds.length ? `${job.outcome === 'stopped' ? 'Stopped' : 'Done'}: ${(job.foundKg ?? 0).toFixed(2)} kg${full ? ', what fit is in your pack and the rest is on the ground' : ' is in your pack'}.` : 'Nothing found this time.'} Search again, or close.</p>` : ''}
+    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : 'Finds appear here as you search.'}</span>`}
+      ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
+      ${finds.map(x => `<div class="item ${x.category}">${img(stackIcon(x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `Resources look <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
@@ -567,27 +598,36 @@ function renderForage(d, v) {
     <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${running ? 'disabled' : ''} ${tip(cap(x.focus), [x.hint])}><img class="ico" src="${src(FOCUS_ICON[x.focus] ?? 'ui/foraging')}" alt="">${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
       <p class="note">${esc(focus.hint)}</p></div>
     <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map(m => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}" ${running ? 'disabled' : ''}>${dur(m)}</button>`).join('')}</div></div>
-    <div class="run">
-      <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
-      <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
-        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num">${showFinds ? `${(job.foundKg ?? 0).toFixed(2)} kg` : ''}</span></div>
-    </div>
-    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : 'Finds appear here as you search.'}</span>`}
-      ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item ${x.category}">${img(stackIcon(x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
 `);
 }
+const showFindsOf = job => !!job && job.kind === 'gather';
 /** The chosen focus, or General where the ground does not offer it. */
 const forageFocus = f => f.foci.find(x => x.focus === S.forage.focus) ?? f.foci[f.foci.length - 1];
 const FOCUS_ICON = { fuel: 'ui/sticks', food: 'ui/food', medicine: 'ui/medicine', materials: 'ui/materials', anything: 'ui/foraging' };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-focus],[data-mins],[data-focusname]');
-  if (!b || S.busy || S.drawer?.kind !== 'forage') return;
+  if (!b || S.busy) return;
+  if (S.drawer?.kind === 'time' && b.dataset.mins) { S.mins[S.drawer.verbKind] = +b.dataset.mins; return renderDrawer(); }
+  if (S.drawer?.kind !== 'forage') return;
   if (b.dataset.focus) S.forage.focus = b.dataset.focus;
   else if (b.dataset.mins) S.forage.mins = +b.dataset.mins;
   else S.forage.focus = b.dataset.focusname;
   renderDrawer();
 });
+
+/** How long a tile verb with durations (sleep) has chosen: its own length until one is picked. */
+const timeMins = vb => vb.durations.includes(S.mins[vb.kind]) ? S.mins[vb.kind] : vb.minutes;
+// A verb whose length is the player's choice: the lengths, then Go.
+function renderTime(d, v) {
+  const vb = v.tile.find(x => x.kind === d.verbKind && x.durations);
+  if (!vb) { closeDrawer(); return; }
+  const mins = timeMins(vb);
+  head(verbIcon(vb), vb.label, costChip(dur(mins)));
+  setHtml($('sideBody'), `
+    <div class="row"><button class="act" data-verb="${vb.id}" data-run-mins="${mins}">${esc(vb.label)} <span class="num">(${dur(mins)})</span>${vb.kind === 'sleep' ? ' <span class="key">Z</span>' : ''}</button></div>
+    <div class="sec"><span class="label">How long</span><div class="chips">${vb.durations.map(m => `<button class="chip" data-mins="${m}" aria-pressed="${m === mins}">${dur(m)}</button>`).join('')}</div>
+      ${vb.kind === 'sleep' ? '<p class="note">You wake sooner once fully rested, or if something disturbs you.</p>' : ''}</div>`);
+}
 
 function renderJob(d, v) {
   const job = v.job;
@@ -767,7 +807,11 @@ document.addEventListener('keydown', e => {
   }
   else if (key === 'g') { if (S.drawer?.kind === 'forage') run(forageFocus(v.forage).verb, { minutes: S.forage.mins }); else if (v.forage) openDrawer({ kind: 'forage' }); }
   else if (key === 'k') { if (S.drawer?.kind === 'forage' && v.forage) run(v.forage.walkVerb); }
-  else if (key === 'z') { const s = v.tile.find(x => x.kind === 'sleep'); if (s) run(s.id); }
+  else if (key === 'z') {
+    const s = v.tile.find(x => x.kind === 'sleep');
+    if (s?.durations && !s.refused) { if (S.drawer?.kind === 'time' && S.drawer.verbKind === 'sleep') run(s.id, { minutes: timeMins(s) }); else openDrawer({ kind: 'time', verbKind: 'sleep' }); }
+    else if (s) run(s.id);
+  }
   else if (key === 'w') { const s = v.tile.find(x => x.kind === 'wait'); if (s) run(s.id); }
   else if (key === 'm') S.drawer?.kind === 'make' ? closeDrawer() : openDrawer({ kind: 'make' });
   else if (key === 'x') S.drawer?.kind === 'here' ? closeDrawer() : openDrawer({ kind: 'here' });

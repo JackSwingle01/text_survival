@@ -45,7 +45,9 @@
   "MossBandage": "moss bandage|moss bandages",
   "SealedBandage": "sealed bandage|sealed bandages",
   "UsneaPoultice": "usnea poultice|usnea poultices",
-  "ResinSeal": "resin seal|resin seals"
+  "ResinSeal": "resin seal|resin seals",
+  "WillowBarkTea": "cup of willow bark tea|cups of willow bark tea",
+  "ChagaTea": "cup of chaga tea|cups of chaga tea"
  },
  "Resource": {
   "Tinder": "tinder",
@@ -106,7 +108,9 @@
   "MossBandage": "moss bandage",
   "SealedBandage": "sealed bandage",
   "UsneaPoultice": "usnea poultice",
-  "ResinSeal": "resin seal"
+  "ResinSeal": "resin seal",
+  "WillowBarkTea": "willow bark tea",
+  "ChagaTea": "chaga tea"
  },
  "ToolType": {
   "Axe": "axe",
@@ -136,7 +140,8 @@
   "Binding": "binding",
   "Carrying": "carrying",
   "Piercing": "piercing",
-  "Sewing": "sewing"
+  "Sewing": "sewing",
+  "WaterContainer": "holding water"
  },
  "WeatherCondition": {
   "Clear": "clear",
@@ -188,7 +193,6 @@
  "EffectKind": {
   "Shivering": "shivering",
   "Hypothermia": "hypothermic",
-  "Frostbite": "frostbitten",
   "Hyperthermia": "overheated",
   "Sweating": "sweating",
   "Wet": "wet",
@@ -200,7 +204,9 @@
   "Asleep": "asleep",
   "WellFed": "well fed",
   "Fever": "feverish",
-  "Nauseous": "nauseous"
+  "Nauseous": "nauseous",
+  "Eased": "eased",
+  "Nourished": "nourished"
  },
  "BodyFunction": {
   "Moving": "moving",
@@ -347,7 +353,8 @@
   "Burn": "burn",
   "Bruise": "bruise",
   "Fracture": "fracture",
-  "Internal": "harm"
+  "Internal": "harm",
+  "Frostbite": "frostbite"
  },
  "InjurySite": {
   "Whole": "whole",

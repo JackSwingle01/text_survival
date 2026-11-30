@@ -60,7 +60,7 @@ def main() -> int:
     ap.add_argument("--warn", action="store_true",
                     help="report over-limit tests as ::warning:: annotations and exit 0")
     ap.add_argument("--failed-trx", help="write each over-limit test as a Failed result in a .trx at this path, "
-                    "so the nightly report files it like any failing test")
+                    "so the nightly report files it like any failing test (with none over, a .trx with no results)")
     args = ap.parse_args()
 
     allowed: set[str] = set()
@@ -87,12 +87,13 @@ def main() -> int:
         mark = "  (allowed)" if method(name) in allowed else ""
         print(f"  {d:7.2f} s  {name}{mark}")
 
+    # Written with no results too: the nightly report reads a missing file as a job that never ran.
+    if args.failed_trx:
+        write_failed_trx(args.failed_trx, over, args.max_seconds)
     if not over:
         if args.max_seconds != float("inf"):
             print(f"\nNo test{' outside ' + args.allow if args.allow else ''} took over {args.max_seconds:g} s.")
         return 0
-    if args.failed_trx:
-        write_failed_trx(args.failed_trx, over, args.max_seconds)
     print(f"\n{len(over)} quick test(s) took over {args.max_seconds:g} s. Make each quicker (a test that steps "
           "World.New(seed) pays for every animal in it), or tag it "
           '[Trait("Category", TestCategories.LongRun)] so it runs in the long-run check:')

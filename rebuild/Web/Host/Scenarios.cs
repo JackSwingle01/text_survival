@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "nauseous"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -59,6 +59,20 @@ public static class Scenarios
                     Items.Add(pack, Resource.SphagnumMoss, 0.05);
                     break;
                 }
+            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349).
+            case "frostbite":
+                {
+                    ToWinter(w);
+                    var rng = w.Rng("scenario", AgentId.Player);
+                    var cold = new SurvivalContext { AirTempF = -30, WindLevel = 0.5, ClothingClo = 4, ActivityFactor = 1.0 };
+                    for (int i = 0; i < 120; i++)
+                    {
+                        p.Body.CoreTempF = Body.BaseCoreTempF;
+                        Body.Update(p.Body, cold, rng);
+                    }
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
             // Sick from a bad meal, with meat fresh and going off in the pack and juniper to chew (#350).
             case "nauseous":
                 {
@@ -67,6 +81,17 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.RawMeat, 0.5, 0.6);
                     Items.Add(pack, Resource.JuniperBerry, 0.04);
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
+                    break;
+                }
+            // In pain and feverish, with a cup of each tea and willow bark to chew (#351).
+            case "teas":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPiece(pack, Resource.WillowBarkTea, 0.36);
+                    Items.AddPiece(pack, Resource.ChagaTea, 0.4);
+                    Items.Add(pack, Resource.WillowBark, 0.06);
+                    Effects.Set(p.Body, EffectKind.Pain, 0.6);
+                    Effects.Set(p.Body, EffectKind.Fever, 0.5);
                     break;
                 }
             case "won":

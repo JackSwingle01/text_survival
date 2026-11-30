@@ -41,7 +41,7 @@ public class MemoryTests
     static FireId PlacePit(World w, TileId tile, double birchKg)
     {
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, BurningKg = { [Resource.BirchBranch] = birchKg } };
+        w.Fires[id] = new FireState { Tile = tile, BurningKg = { [Resource.BirchBranch] = birchKg } };
         return id;
     }
 
@@ -53,7 +53,7 @@ public class MemoryTests
         for (int i = 0; i < 48 * 60 && events.OfType<FireDied>().All(e => e.Fire != id); i++)
         {
             copy.Minute++;
-            Fire.CatchUp(copy, id, events);
+            Fire.Minute(copy, events);
         }
         return events.OfType<FireDied>().Single(e => e.Fire == id).Minute;
     }
@@ -450,10 +450,10 @@ public class MemoryTests
         Assert.DoesNotContain(events.OfType<Noticed>(), n => n.Receipt.Signs.Count > 0);
     }
 
-    // ---- catch-up tells the minute it happened ----
+    // ---- a fire nobody watches dies when it dies ----
 
-    /// A fire left burning, found dead hours later: FireDied carries the minute it died, not the
-    /// minute it was found, whenever the player comes back and however the hours were stepped.
+    /// A fire left burning, found dead hours later: FireDied comes out in the minute it died, with nobody
+    /// near, however the hours were stepped, and the camp's journal holds it for whoever comes back.
     [Theory]
     [InlineData(3 * 60, 180)]
     [InlineData(9 * 60, 180)]
@@ -467,11 +467,10 @@ public class MemoryTests
         Put(w, P, OutOfView(w, camp));
         var events = new List<WorldEvent>();
         while (w.Minute < awayMinutes) events.AddRange(Sim.Step(w, new Wait(P), (int)Math.Min(chunk, awayMinutes - w.Minute)).Events);
-        Assert.DoesNotContain(events, e => e is FireDied); // nobody saw it go
-        Put(w, P, camp);
-        events = Sim.Step(w, new Wait(P), 1).Events;
         Assert.Equal(died, Assert.Single(events.OfType<FireDied>()).Minute);
-        Assert.True(died < w.Minute - 1, $"died {died}, found {w.Minute}");
+        Assert.True(died < w.Minute - 1, $"died {died}, back at {w.Minute}");
+        Put(w, P, camp);
+        Assert.Empty(Sim.Step(w, new Wait(P), 1).Events.OfType<FireDied>());
         Assert.Equal(died, Assert.Single(w.Journal[camp].OfType<FireDied>()).Minute);
     }
 

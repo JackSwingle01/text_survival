@@ -25,6 +25,16 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         return v;
     }
 
+    /// Waits, as the page offers it, until done holds. Returns each wait's last view.
+    static List<ViewDto> WaitUntil(GameHost h, Func<ViewDto, bool> done)
+    {
+        var views = new List<ViewDto>();
+        var v = Parse(h.View());
+        for (int i = 0; i < 24 && !done(v); i++) views.Add(v = Run(h, Find(v, x => x.Kind == "wait", "wait")));
+        Assert.True(done(v), $"still not done after {views.Count} waits");
+        return views;
+    }
+
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
@@ -38,7 +48,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile, LastUpdatedMinute = w.Minute };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         var pit = w.Fires[Fire.PitAt(w, me.Tile)!.Value];
         pit.BurningKg[Resource.BirchFirewood] = 5;
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
@@ -49,8 +59,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Run(h, putOn);
         var back = FireMenu(Parse(h.View())).Single(x => x.Kind == "takeback");
         Assert.Null(back.Refused);
-        var wait = Find(Parse(h.View()), x => x.Kind == "wait", "wait");
-        Run(h, wait);
+        WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
         var take = FireMenu(Parse(h.View())).Single(x => x.Kind == "take");
         Run(h, take);
         Assert.Equal(0.4, Items.Have(Items.Pack(w, AgentId.Player), Resource.CookedMeat), 9);
@@ -65,15 +74,16 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile, LastUpdatedMinute = w.Minute };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
         double before = Items.Have(Items.Pack(w, AgentId.Player), Resource.Water);
 
         Run(h, FireMenu(Parse(h.View())).Single(x => x.Label == "Melt snow"));
         Assert.Null(FireMenu(Parse(h.View())).Single(x => x.Label == "Stop: melt snow").Refused);
-        var waited = Run(h, Find(Parse(h.View()), x => x.Kind == "wait", "wait"));
-        Assert.Contains(waited.Log, l => l.Text == "1 L water waits at the fire.");
+        var waits = WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
+        Assert.Contains(waits.SelectMany(v => v.Log), l => l.Text == "1 L water waits at the fire.");
+        var waited = waits[^1];
         var take = FireMenu(waited).Single(x => x.Kind == "take");
         Assert.Matches(@"^Take [\d.]+ L water$", take.Label);
         var took = Run(h, take);
@@ -90,7 +100,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile, LastUpdatedMinute = w.Minute };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
@@ -101,8 +111,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
 
-        v = Run(h, Find(v, x => x.Kind == "wait", "wait"));
-        var done = Assert.Single(v.Log, l => l.Text == "1 cut of cooked meat is done at the fire.");
+        var waits = WaitUntil(h, x => Mark(x) == "ready");
+        v = waits[^1];
+        var done = Assert.Single(waits.SelectMany(x => x.Log).Distinct(), l => l.Text == "1 cut of cooked meat is done at the fire.");
         Assert.Equal(setAt + 15, done.Minute);
         Assert.Equal("ready", Mark(v));
 
@@ -147,8 +158,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var v = Parse(new GameHost().NewGame(Seed));
         Assert.Equal("surviving", v.Outcome);
-        Assert.Contains(v.Tile, x => x.Kind == "wait");
+        Assert.Equal(10, Assert.Single(v.Tile, x => x.Kind == "wait").Minutes);
         Assert.Contains(v.Tile, x => x.Kind == "sleep");
+        Assert.DoesNotContain(AllVerbs(v), x => x.Label == "Rest");
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Where(w => !w.Careful).Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
@@ -208,6 +220,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
+    /// An Eat verb says what its portion weighs and gives; Drink says where the water comes from, and a sleep offers its lengths.
+    [Fact]
+    public void Eat_and_drink_say_what_they_give_and_sleep_offers_its_lengths()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.AddKg(pack, Resource.Berries, 0.5);
+        Items.AddKg(pack, Resource.Water, 1.5);
+        var v = Parse(h.View());
+        Assert.Equal("0.5 kg · 250 kcal · +100 ml water", v.PackVerbs.Single(x => x.Kind == "eat").Does);
+        Assert.Equal("from your pack, 1.5 L left", v.Tile.Single(x => x.Kind == "drink").Does);
+        var sleep = v.Tile.Single(x => x.Kind == "sleep");
+        Assert.Equal(Verbs.SleepDurations, sleep.Durations);
+        Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
+    }
+
     /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
     [Fact]
     public void A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed()
@@ -222,6 +251,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.EndsWith(", dressed for 24 h", bandage.Does);
         var after = Run(h, bandage);
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
+    }
+
+    /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes (#349).
+    [Fact]
+    public void A_frostbitten_player_sees_frostbitten_fingers_or_toes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frostbite"));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
     }
 
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
@@ -260,6 +300,24 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.PackVerbs, x => x.Kind == "eat" && x.Refused == "too sick to eat");
         var juniper = Assert.Single(v.PackVerbs, x => x.Kind == "remedy");
         Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does));
+    }
+
+    /// In pain and feverish: each tea and the willow bark are offered with what they would do, and drinking one eases (#351).
+    [Fact]
+    public void A_player_in_pain_with_a_fever_is_offered_teas_and_willow_bark_and_drinking_one_eases()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "teas"));
+        var remedies = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(3, remedies.Count);
+        Assert.All(remedies, r => Assert.Equal(1, r.Minutes));
+        var willow = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of willow bark tea"));
+        Assert.Equal("eased for 6 h, 0.3 L of water", willow.Does);
+        Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.StartsWith("feverish 50% to 20%, nourished for 6 h"));
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h at 50%");
+        var after = Run(h, willow);
+        Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }
 
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
@@ -347,7 +405,6 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         v = Run(h, Find(v, x => x.Kind == "sleep", "sleep"), chunk: 60);
         var pit = h.World.Fires.Values.Single(f => f.CarriedBy == null && (f.Tile.X, f.Tile.Y) == camp);
-        Fire.CatchUp(h.World, h.World.Fires.Single(x => x.Value == pit).Key, []);
         Assert.False(Fire.Burns(Fire.Phase(pit)), "the fire should have died in the night");
         var remembered = v.Map.Places.Single(p => (p.X, p.Y) == camp);
         Assert.True(remembered.Fire is not (null or "Cold" or "Embers"), $"the map shows {remembered.Fire}: it read the truth");
@@ -589,12 +646,13 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
         var p = h.World.Agent(AgentId.Player);
-        for (int i = 0; i < 48; i++)
+        for (int i = 0; i < 96; i++) // two days and nights, half an hour at a time
         {
             bool dark = Work.TooDarkToWork(h.World, p);
             Assert.True(dark == (v.Clock.DaylightLeftMinutes == 0),
                 $"at {v.Clock.MinuteOfDay / 60}:{v.Clock.MinuteOfDay % 60:00} the page shows {v.Clock.DaylightLeftMinutes} min of light, and work is {(dark ? "" : "not ")}too dark");
-            v = Run(h, Find(v, x => x.Kind == "wait", "wait"), chunk: 30);
+            Sim.Step(h.World, new Wait(AgentId.Player), 30);
+            v = Parse(h.View());
         }
     }
 

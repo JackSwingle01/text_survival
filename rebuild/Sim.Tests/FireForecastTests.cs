@@ -98,7 +98,7 @@ public class FireForecastTests
     [Fact]
     public void ABurningPit_IsSureToBurn_AndItsNextIsWhatItTakes()
     {
-        var pit = new FireState { Tile = default, LastUpdatedMinute = 0, BurningKg = { [Resource.BirchBranch] = 3 } };
+        var pit = new FireState { Tile = default, BurningKg = { [Resource.BirchBranch] = 3 } };
         var f = Ask(Offer((Resource.OakBranch, 4)), hoursWanted: 2, pit, starter: null);
         Assert.Equal(1, f.StrikePct);
         Assert.Equal(Resource.OakBranch, f.Next?.Fuel);
@@ -114,14 +114,13 @@ public class FireForecastTests
         public FireState? Pit()
         {
             if (PitKind == 0) return null;
-            var f = new FireState { Tile = default, LastUpdatedMinute = 0, Pit = PitType };
+            var f = new FireState { Tile = default, Pit = PitType };
             if (PitKind == 1) { if (PitKg > 0.3) f.UnburnedKg[PitFuel] = PitKg; return f; }
             if (PitKind == 2)
             {
                 Fire.AddFuel(f, Resource.Stick, PitKg);
                 Fire.IgniteAll(f);
-                while (Fire.BurningKg(f) > 0) Fire.Tick(f, default, ++f.LastUpdatedMinute, []);
-                f.LastUpdatedMinute = 0;
+                while (Fire.BurningKg(f) > 0) Fire.Tick(f, default, 0, []);
                 return f;
             }
             f.BurningKg[Resource.Stick] = 0.5;
@@ -172,7 +171,7 @@ public class FireForecastTests
     [Fact]
     public void ATinderWhosePieceDoesNotFit_IsNoStrike()
     {
-        var pit = new FireState { Tile = default, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var pit = new FireState { Tile = default, Pit = PitType.Open };
         pit.UnburnedKg[Resource.Stick] = Fire.MaxFuelKg(PitType.Open) - 0.02;
         var offer = new Inventory();
         Items.AddPiece(offer, Resource.Chaga, 0.1);
@@ -233,7 +232,6 @@ public class FireForecastTests
         if (ask.Pit is { } p)
         {
             p.Tile = camp;
-            p.LastUpdatedMinute = w.Minute;
             w.Fires[new FireId(w.NextFireId++)] = p;
         }
         int minutes = 0;

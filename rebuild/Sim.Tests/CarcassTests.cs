@@ -165,14 +165,14 @@ public class CarcassTests
     }
 
     /// old game: decay read the air a person feels, wind chill included, so a gale over a thaw kept
-    /// meat as if it were freezing (bug, fixed): meat rots at the air that reaches it.
+    /// meat as if it were freezing (bug, fixed): meat rots at the air that reaches it. Rebuild (#444): there is no wind
+    /// chill now; the wind is in a body's heat loss, which no carcass has.
     [Fact]
     public void Decay_ReadsTheAirNotTheWindChill()
     {
         var w = TestWorlds.Bare(17);
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 3, 0.6, 0, 0.9, WindDirection.North); // 37.4 °F, a 27 mph wind
         var tile = Map.Of(w).Camp;
-        Assert.True(Exposure.OpenAirF(w, tile, Weather.At(w, 0)) < 32);
         var c = Carcasses.Create(w, tile, "Caribou", BodyState.Create(BodyKind.Quadruped, 124, 0.15, 0.6), 0);
         w.Minute = 10 * 60;
         Carcasses.CatchUp(w, tile, c);
@@ -513,7 +513,7 @@ public class CarcassTests
         var (kg, muscle, fat, _, _) = Animals["Wolf"];
         var body = BodyState.Create(BodyKind.Quadruped, kg, fat / kg, muscle / kg);
         var c = Carcasses.Create(w, Map.Of(w).Camp, "Wolf", body, 0, special: new Dictionary<Resource, double> { [Resource.Ivory] = 0.5 });
-        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = 0, Pit = PitType.Stone, BurningKg = { [Resource.OakBranch] = 10 } };
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = Map.Of(w).Camp, Pit = PitType.Stone, BurningKg = { [Resource.OakBranch] = 10 } };
         for (int i = 0; i < 3; i++) Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // room for every whole piece: this is about the blade, not the pack
         var r = Sim.Step(w, new Butcher(P, c.Id), 24 * 60);
         Assert.Equal(Work.NeedsABlade, r.InterruptedReason);

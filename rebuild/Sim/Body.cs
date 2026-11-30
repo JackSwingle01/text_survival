@@ -130,6 +130,9 @@ public sealed class Region : IJsonOnDeserialized
     internal void Add(Injury injury) => injuries.Add(injury);
 
     [JsonIgnore]
+    internal Injury? FrostbiteInjury => injuries.FirstOrDefault(i => i.Kind == InjuryKind.Frostbite);
+
+    [JsonIgnore]
     internal Injury? InternalInjury
     {
         get
@@ -681,6 +684,7 @@ public static partial class Body
         body.FatKg += Math.Max(0, stored - capacity) / KcalPerKgFat;
     }
 
-    public static void Drink(BodyState body, double ml) =>
-        body.HydrationMl = Math.Min(MaxHydrationMlOf(body), body.HydrationMl + ml);
+    public static void Drink(BodyState body, double ml) => body.HydrationMl = HydrationAfter(body, ml);
+
+    public static double HydrationAfter(BodyState body, double ml) => Math.Min(MaxHydrationMlOf(body), body.HydrationMl + ml);
 }

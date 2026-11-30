@@ -338,7 +338,7 @@ public class BodyTests
         Destroy(lame, RegionOf(lame, "Right Leg"));
         Assert.Equal(0, SpeedShare(lame), 9);
         var frozen = Miserable();
-        Effects.Add(frozen, EffectKind.Frostbite, 0.3); // -0.15 moving, then thirst's 0.7
+        Effects.Add(frozen, EffectKind.Hypothermia, 0.5); // -0.15 moving, then thirst's 0.7
         Assert.Equal(0.85 * 0.7, SpeedShare(frozen), 3);
     }
 
