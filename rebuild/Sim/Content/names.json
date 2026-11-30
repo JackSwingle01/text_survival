@@ -212,7 +212,8 @@
   "Sore": "sore",
   "Stiff": "stiff",
   "Cough": "coughing",
-  "Soothed": "soothed"
+  "Soothed": "soothed",
+  "Spoiling": "spoiled"
  },
  "BodyFunction": {
   "Moving": "moving",

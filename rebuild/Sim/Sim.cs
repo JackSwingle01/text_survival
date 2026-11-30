@@ -599,6 +599,7 @@ public static class Scheduler
         Remains.Hour(world);
         var wentOut = Fire.Minute(world, events);
         Stations.Minute(world, wentOut, events);
+        ItemEffects.Minute(world);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())

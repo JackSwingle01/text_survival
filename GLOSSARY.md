@@ -176,10 +176,16 @@ One unit of a discrete resource, with its own weight and its own effects: one cu
 the next is fresh.
 
 **Decay**:
-How far a carcass, and the meat cut from it, has rotted: 0 fresh to 1 spoiled. A piece of meat keeps the
-decay its carcass had when it was cut, in a pack, on a pile and through cooking; it rots no further.
-Meat past a set decay is **going off**, and a meal of it can bring nausea.
-_Avoid_: spoilage, freshness, rot level
+How far a carcass has rotted: 0 fresh to 1 spoiled. Meat cut from it starts with that much **Spoiling**.
+_Avoid_: freshness, rot level
+
+**Spoiling**:
+The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece and each continuous stack. It
+rises every minute in a pack, on a pile, in a cache or at a station (not yet while cut meat waits on its
+carcass), faster in warmer air and by the food's own rate (dried food never),
+and goes with the food through cooking, drying and every move. Fully spoiled food stays, and a meal of
+food past a set Spoiling can bring nausea. Read as "40% spoiled".
+_Avoid_: spoilage, going off
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
@@ -513,7 +519,7 @@ every infection is back below 0.5. It never kills by itself; heat and thirst do.
 _Avoid_: illness (the wider class: cough, nausea)
 
 **Nauseous**:
-An effect a bad meal brings on: meat going off, more the further gone, or now and then raw meat. When it
+An effect a bad meal brings on: spoiled food, more the further gone, or now and then raw meat. When it
 comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
 severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting

@@ -73,12 +73,12 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Sick from a bad meal, with meat fresh and going off in the pack and juniper to chew (#350).
+            // Sick from a bad meal, with meat nearly fresh and well spoiled in the pack and juniper to chew (#350, #429).
             case "nauseous":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
-                    Items.AddPiece(pack, Resource.RawMeat, 0.4);
-                    Items.AddPiece(pack, Resource.RawMeat, 0.5, 0.6);
+                    Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.05));
+                    Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
                     Items.Add(pack, Resource.JuniperBerry, 0.04);
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
                     break;
