@@ -8,7 +8,6 @@ public enum CoverKind
     Packed,
     /// Worn: the wearer's body's exposure.
     Worn,
-    UnderSnow,
 }
 
 /// Shelter: the levels a shelter gives (default unless Sheltered). Holder: whose torch is in hand (the body, or a
@@ -21,7 +20,6 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
         shelter == default ? Open(holder) : new(CoverKind.Sheltered, shelter, holder);
     public static Cover Packed(AgentId carrier) => new(CoverKind.Packed, default, carrier);
     public static Cover Worn(AgentId wearer) => new(CoverKind.Worn, default, wearer);
-    public static Cover UnderSnow() => new(CoverKind.UnderSnow);
 }
 
 /// Weather as the ground feels it: no body, fire or shelter. Not what a person feels: clothing and fire melt no snow.
@@ -70,7 +68,7 @@ public sealed record Exposure(
     /// Nothing else in the sim combines the sky with the tile, a shelter or a fire for a body (ArchitectureTests).
     public static Exposure At(World world, TileId tile, Cover cover, SurfaceContact? contact = null, double wetnessPct = 0)
     {
-        if (cover.Kind is CoverKind.Worn or CoverKind.UnderSnow)
+        if (cover.Kind is CoverKind.Worn)
             throw new NotSupportedException($"Exposure under {cover.Kind} cover comes with effects on things");
         var m = Map.Of(world);
         var sky = Weather.At(world, world.Minute);
@@ -142,14 +140,29 @@ public sealed record Exposure(
             FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF);
     }
 
-    /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most.
+    /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most;
+    /// a snow cache still under its snow feels the snow's air (UnderSnowF).
     public static StandingExposure InCache(World world, CacheState c, long minute)
     {
         var tile = Shelters.CoverNow(world, c.Tile, stationary: true);
         var own = Caches.Row(c.Kind).Cover;
-        return Standing(world, c.Tile, minute, null, new ShelterCover(Math.Min(1, tile.InsulationLevel + own.InsulationLevel),
+        var standing = Standing(world, c.Tile, minute, null, new ShelterCover(Math.Min(1, tile.InsulationLevel + own.InsulationLevel),
             Math.Min(1, tile.OverheadLevel + own.OverheadLevel), Math.Min(1, tile.WindLevel + own.WindLevel)));
+        if (!Caches.IsBuried(c.Kind) || Caches.Uncovered(world, c)) return standing;
+        return standing with { AirF = UnderSnowF(standing.AirF, Ground.Underfoot(world, c.Tile).SnowDepthM) };
     }
+
+    /// A thing buried in snow (item effects spec, "Exposure for things"): the air drawn toward the snow's steady value
+    /// by depth, never above freezing. With no snow, the air.
+    public static double UnderSnowF(double airF, double snowDepthM)
+    {
+        if (snowDepthM <= 0) return airF;
+        var row = Content.Tables.UnderSnow;
+        double held = Math.Min(1, snowDepthM / row.FullDepthM);
+        return Math.Min(FreezingF, airF + (row.SteadyF - airF) * held);
+    }
+
+    const double FreezingF = 32;
 
     public static double SnowfallWeSince(World world, TileId tile, long minute) =>
         (Tracks.SnowfallWeAt(world, world.Minute) - Tracks.SnowfallWeAt(world, minute)) * (1 - Map.OverheadCover(Map.Of(world), tile));

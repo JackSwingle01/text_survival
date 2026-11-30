@@ -123,6 +123,38 @@ public class SpoilingTests
         Assert.Equal(expected, Spoiling(w.Tiles[camp].Pile!, Resource.RawMeat), 9);
     }
 
+    /// Through a thaw, meat buried in a snow cache feels the snow's air, never above freezing, and spoils slower than the
+    /// same meat on the pile beside it (#433): under about a metre of snow at 8 C (46 F), and under about 40 cm, just
+    /// over the cache's depth, at 12 C (54 F). (Under 40 cm at 46 F it feels 32 F, in the same spoiling band as the air.)
+    [Theory]
+    [InlineData(8, 0.15)]
+    [InlineData(12, 0.06)]
+    public void ThroughAThaw_MeatInASnowCache_SpoilsSlowerThanOnAPile(double tempC, double snowWaterEquivalentM)
+    {
+        var w = MakeTests.Noon(out _, tempC);
+        var camp = Map.Of(w).Camp;
+        TestKit.EditGround(w, camp, (g, sub) => Ground.AddSnow(g, sub, snowWaterEquivalentM));
+        var cache = Caches.Place(w, camp, CacheKind.BuriedInSnow);
+        Items.AddPiece(w.Caches[cache].Contents, Resource.RawMeat, 0.3);
+        Items.AddPiece(Items.PileAt(w, camp), Resource.RawMeat, 0.3);
+        Assert.InRange(Exposure.InCache(w, w.Caches[cache], w.Minute).ItemAirF, Content.Tables.UnderSnow.SteadyF, 32);
+        Sim.Advance(w, 6 * 60);
+        Assert.False(Caches.Uncovered(w, w.Caches[cache]), "the thaw took the snow off the cache");
+        double cached = Spoiling(w.Caches[cache].Contents, Resource.RawMeat), piled = Spoiling(w.Tiles[camp].Pile!, Resource.RawMeat);
+        Assert.True(cached < piled, $"{cached} in the snow cache, {piled} on the pile");
+    }
+
+    /// A snow cache whose snow has thinned below its depth lies open: its meat feels the air, as a pile's does.
+    [Fact]
+    public void AnUncoveredSnowCache_FeelsTheAir()
+    {
+        var w = MakeTests.Noon(out _, tempC: 8);
+        var camp = Map.Of(w).Camp;
+        var cache = Caches.Place(w, camp, CacheKind.BuriedInSnow);
+        Assert.True(Caches.Uncovered(w, w.Caches[cache]));
+        Assert.Equal(F(8), Exposure.InCache(w, w.Caches[cache], w.Minute).ItemAirF, 9);
+    }
+
     /// Packed: the carrier's air, a fire beside them warming it; no sun, shelter or ground.
     [Fact]
     public void PackedThings_FeelTheSurfaceAir_WarmedByTheFireBesideTheirCarrier()
