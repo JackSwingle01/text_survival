@@ -38,10 +38,14 @@ public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> B
 /// Remedy, on a remedy's use, is what it would do (Remedies.Would).
 public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal? Refused, Odds? Odds = null, TripTime? Trip = null,
     MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null,
-    RemedyEffect? Remedy = null)
+    RemedyEffect? Remedy = null, Resource? Resource = null, string? Gear = null, IReadOnlyList<Variant>? Variants = null)
 {
     public bool Allowed => Refused == null;
 }
+
+/// One way to do a verb, chosen at act time: how much to move, which material, which ingredient (Make.Prefer).
+/// The verb's own Activity is what is done when none is chosen.
+public sealed record Variant(string Label, Activity Activity, Refusal? Refused);
 
 /// A fact read off a location feature's effects and place, never stored (GLOSSARY: Condition). A blocking one
 /// stands in front of the location feature's verbs; Clear is the verb that ends it (none exists yet).
@@ -112,7 +116,8 @@ public static class Verbs
             if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(who, pack, PitType.Open), 1));
             if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             if (Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
-            tile.Add(("Wash", new Wash(who), Work.WashMinutes));
+            if (Effects.Severity(agent.Body, EffectKind.Dirty) > 0 || Effects.Severity(agent.Body, EffectKind.Bloody) > 0)
+                tile.Add(("Wash", new Wash(who), Work.WashMinutes)); // only while it would help, as an NPC decides
         }
         var carried = new List<(string, Activity, int)>();
         if (pack != null)
@@ -182,8 +187,59 @@ public static class Verbs
                 v.Activity is Travel walk && refused == null ? Trip.Risk(world, who, walk.Dir, walk.Pace) : null,
                 v.Activity is Gather g && Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? ForageDurations : v.Activity is Sleep ? SleepDurations : null,
                 v.Activity is TakeBack back ? Stations.Progress(world, who, back) : null,
-                v.Activity is UseRemedy use ? Remedies.Would(agent.Body, use) : null);
+                v.Activity is UseRemedy use ? Remedies.Would(agent.Body, use) : null,
+                ResourceOf(v.Activity), GearOf(v.Activity), VariantsOf(world, agent, v.Activity));
         }
+    }
+
+    static IEnumerable<Resource> ShelterMaterials(IEnumerable<Resource> held) =>
+        held.Where(r => Shelters.Materials.TryGetValue(r, out var mat) && mat.Shelter);
+
+    static Resource? ResourceOf(Activity a) => a switch
+    {
+        Eat e => e.Food,
+        UseRemedy u => u.Remedy,
+        PutDown p => p.Resource,
+        PickUp p => p.Resource,
+        Bury b => b.Resource,
+        ImproveShelter i => i.Material,
+        AddFuel f => f.Fuel,
+        _ => null,
+    };
+
+    static string? GearOf(Activity a) => a switch { Wear w => w.Gear, TakeOff t => t.Gear, _ => null };
+
+    /// Null where there is one way.
+    static IReadOnlyList<Variant>? VariantsOf(World world, Agent agent, Activity a)
+    {
+        var pack = Items.PackOf(agent);
+        List<(string, Activity)>? ways = a switch
+        {
+            PutDown p => Portions(pack!, p.Resource).Select(x => (x.Label, (Activity)(p with { Kg = x.Kg }))).ToList(),
+            Bury b => Portions(pack!, b.Resource).Select(x => (x.Label, (Activity)(b with { Kg = x.Kg }))).ToList(),
+            PickUp u => Portions(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile), u.Resource)
+                .Select(x => (x.Label, (Activity)(u with { Kg = x.Kg }))).ToList(),
+            ImproveShelter i => ShelterMaterials(Items.Totals(pack!).Select(x => x.Resource))
+                .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r }))).ToList(),
+            Make m when pack != null => Making.Alternatives(pack, Recipes.Get(m.Recipe))
+                .Select(r => ($"with {Names.Of(r)}", (Activity)(m with { Prefer = r }))).ToList(),
+            _ => null,
+        };
+        return ways is { Count: > 1 } ? [.. ways.Select(w => new Variant(w.Item1, w.Item2, Sim.Refusal(world, w.Item2)))] : null;
+    }
+
+    static IEnumerable<(string Label, double Kg)> Portions(Inventory inv, Resource r)
+    {
+        if (Items.IsDiscrete(r))
+        {
+            var pieces = inv.Pieces.GetValueOrDefault(r) ?? [];
+            foreach (int n in new[] { 1, 2, 5, 10, pieces.Count }.Where(n => n <= pieces.Count).Distinct())
+                yield return (n == pieces.Count && n > 1 ? $"all {Names.Amount(r, pieces.Sum(), n)}" : Names.Amount(r, pieces.Take(n).Sum(), n), pieces.Take(n).Sum());
+            yield break;
+        }
+        double kg = Items.Have(inv, r);
+        foreach (var share in new[] { 0.25, 0.5 }) yield return (Names.Amount(r, kg * share, 0), kg * share);
+        yield return ($"all {Names.Amount(r, kg, 0)}", kg);
     }
 
     static double Portion(BodyState body, Resource food, double haveKg) =>
@@ -320,10 +376,10 @@ public static class Verbs
     {
         var s = Shelters.Peek(world, t.Tile)!;
         var menu = new List<(string, Activity, int)>();
-        foreach (var stat in Enum.GetValues<ShelterStat>())
-            foreach (var (r, _) in have)
-                if (Shelters.Materials.TryGetValue(r, out var mat) && mat.Shelter)
-                    menu.Add(($"Improve {Names.Of(stat)} with {Names.Of(r)}", new ImproveShelter(who, stat, r), ImproveMinutes));
+        var materials = ShelterMaterials(have.Keys).ToList();
+        if (materials.Count > 0)
+            foreach (var stat in Enum.GetValues<ShelterStat>())
+                menu.Add(($"Improve {Names.Of(stat)}", new ImproveShelter(who, stat, materials[0]), ImproveMinutes));
         if (s.Tent != null) menu.Add(("Pack the tent", new PackTent(who), 1));
         return menu;
     }

@@ -435,7 +435,7 @@ public static class Making
                         pack.Gear.Remove(tent);
                         p.Materials.Gear.Add(tent);
                     }
-                    TakeMaterials(pack, r, p.Materials);
+                    TakeMaterials(pack, r, p.Materials, m.Prefer);
                     world.Projects[agent.Tile] = p;
                     break;
                 }
@@ -452,7 +452,7 @@ public static class Making
                         pack.Gear.Remove(g);
                         p.Materials.Gear.Add(g);
                     }
-                    TakeMaterials(pack, r, p.Materials);
+                    TakeMaterials(pack, r, p.Materials, m.Prefer);
                     (pack.Projects ??= []).Add(p);
                     break;
                 }
@@ -486,22 +486,28 @@ public static class Making
     }
 
     /// Each input from one form: the first alternative's if there is enough of it, else the other's.
-    static void TakeMaterials(Inventory pack, Recipe r, Inventory into)
+    /// The resources held for the first input that may be any of several and has more than one at hand: what a
+    /// maker can choose between (Make.Prefer). Empty where there is no choice.
+    public static IReadOnlyList<Resource> Alternatives(Inventory pack, Recipe r) =>
+        r.Materials.Select(i => i.AnyOf.Where(x => Items.Have(pack, x) > 0).ToList()).FirstOrDefault(held => held.Count > 1) ?? [];
+
+    static void TakeMaterials(Inventory pack, Recipe r, Inventory into, Resource? prefer)
     {
         foreach (var input in r.Materials)
         {
+            IEnumerable<Resource> First(IEnumerable<Resource> any) => any.OrderBy(x => x == prefer ? 0 : 1);
             bool discrete = Items.IsDiscrete(input.AnyOf[0]) ? Enough(pack, input, true) : !Enough(pack, input, false);
             if (discrete)
             {
                 int left = input.Count;
-                foreach (var res in input.Discrete())
+                foreach (var res in First(input.Discrete()))
                 {
                     left -= Items.MovePieces(pack, into, res, left).Count;
                 }
                 continue;
             }
             double kgLeft = input.Kg;
-            foreach (var res in input.Continuous())
+            foreach (var res in First(input.Continuous()))
             {
                 if (kgLeft <= 0) break;
                 double took = Items.Take(pack, res, kgLeft, out var effects);

@@ -169,6 +169,21 @@ public class MakeTests
     // ---- the activity ----
 
     /// The bare seed-17 world under a mild grey sky at noon, the player at camp with an empty pack.
+    /// Where an input may be any of several and more than one is held, the maker chooses; the choice is taken first.
+    [Fact]
+    public void ARecipeWithAlternatives_OffersEach_AndTakesTheOneChosen()
+    {
+        var w = Noon(out var pack);
+        TestKit.GivePieces(pack, Resource.Stick, 1);
+        TestKit.Give(pack, Resource.BirchBark, 0.2);
+        TestKit.Give(pack, Resource.Tinder, 0.2);
+        var torch = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "torch" });
+        Assert.Equal([Resource.BirchBark, Resource.Tinder], torch.Variants!.Select(x => ((Make)x.Activity).Prefer!.Value));
+        Sim.Step(w, torch.Variants![1].Activity, 1);
+        Assert.Equal(0.2, Items.Have(pack, Resource.BirchBark), 9);
+        Assert.Equal(0.15, Items.Have(pack, Resource.Tinder), 9);
+    }
+
     internal static World Noon(out Inventory pack, double tempC = -2)
     {
         var w = Verification.ConservationWorlds.Bare(tempC);
