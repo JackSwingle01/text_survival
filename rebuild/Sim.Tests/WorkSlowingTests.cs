@@ -72,7 +72,7 @@ public class WorkSlowingTests
         var both = Wounded(Wounded(Whole(), "Left Arm", 0.1), "Left Leg", 0.7);
         double speed = Body.Share(both, Species.Human, Faculty.Speed), dexterity = Body.Share(both, Species.Human, Faculty.Dexterity);
         Assert.True(dexterity < speed && speed < 1, $"{speed} {dexterity}"); // the leg is bad, the arm worse
-        Assert.Equal(ChopPct(Whole()) / Work.TimeFactor(dexterity), ChopPct(both), 4); // every injury heals a little while it works (#344)
+        Assert.Equal(ChopPct(Whole()) / Work.TimeFactor(dexterity), ChopPct(both), tolerance: 1e-4); // every injury heals a little while it works (#344), and soreness builds (#447)
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class WorkSlowingTests
         var strong = Whole();
         strong.MuscleKg *= 1.4;
         Assert.True(Body.Speed(strong) > Body.Speed(Whole()));
-        Assert.Equal(ChopPct(Whole()), ChopPct(strong), 12);
+        Assert.Equal(ChopPct(Whole()), ChopPct(strong), tolerance: 1e-4); // the strong body's spare strength hides the soreness work builds (#447)
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class WorkSlowingTests
         int said = Enumerable.Range(1, 120).First(m => Work.ExpectedGather(w, w.Agent(P), new Gather(P, 1), m).ContainsKey(Resource.Stick));
         int felled = 0;
         while (felled < 120 && !Sim.Step(w, new Gather(P, 1), 1).Events.OfType<TreeFelled>().Any()) felled++;
-        Assert.Equal(said, felled + 1);
+        Assert.InRange(felled + 1, said, said + 1); // the forecast reads the body as it starts; soreness built on the way can add a minute (#447)
         return said;
     }
 

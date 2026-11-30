@@ -191,6 +191,8 @@ static class Gens
             // Weather reports no intensity when nothing falls.
             PrecipitationPct = precip == Precipitation.None ? 0 : pct,
             GroundWettingPctPerMinute = ground,
+            // Sleep lies down (Sim.HoldOf); awake, the body stands.
+            Contact = asleep ? SurfaceContact.RestingOnGround : SurfaceContact.Walking,
             GroundProtectionLevel = bed,
             BeddingQualityPct = quality,
             ActivityFactor = asleep ? 0.5 : activity,

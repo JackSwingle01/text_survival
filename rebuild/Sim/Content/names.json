@@ -206,7 +206,9 @@
   "Fever": "feverish",
   "Nauseous": "nauseous",
   "Eased": "eased",
-  "Nourished": "nourished"
+  "Nourished": "nourished",
+  "Sore": "sore",
+  "Stiff": "stiff"
  },
  "BodyFunction": {
   "Moving": "moving",
