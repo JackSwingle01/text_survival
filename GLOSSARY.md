@@ -90,7 +90,7 @@ _Avoid_: guarded, claimed, owned
 How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
 for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
 light makes work slower and riskier; only dark, with no flame, stops it.
-_Avoid_: night, daytime, work hours
+_Avoid_: daylight or night as a yes or no, work hours
 
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
