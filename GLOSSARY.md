@@ -86,6 +86,12 @@ The blocking condition of a location feature another agent is using right now: w
 a bear in a den, another person at a fire.
 _Avoid_: guarded, claimed, owned
 
+**Light**:
+How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
+for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
+light makes work slower and riskier; only dark, with no flame, stops it.
+_Avoid_: night, daytime, work hours
+
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
 cache, a shelter); it opens that feature's menu.
