@@ -43,7 +43,6 @@ the start screen up with New game and a download; New game clears the autosave; 
 Revised: a person was "a person" everywhere → Cause.Describe names them, so causes and journal lines read "Rok";
 KillChainTests and an observer test read the name now.
 Revised: World.New's first look around came before the companion existed → World.Start looks again.
-Follow-up: whether the companion should share the camp's pile and fire is Jack's call; today it does.
 Revised: people.json would be a new content file for one list → names.json gains a People table (not an enum's),
 read in key order, with its own note in the header.
 Revised: GameHost.NewGame starts with World.Start, so every ?scenario (fight, winter, dead...) now has the companion
@@ -53,3 +52,4 @@ newest first; a failed load names the save's build; a refused job writes no auto
 code (NpcTests, util.js); no empty catch.
 Revised: the fast suite found the NPC's file may not read Content (WhereThingsGoTests) → the name is Names.Person,
 with the words; narration of a person reads their name ("Rok lights a fire"), and NarrationTests reads it too.
+Revised: Jack (2026-11-30): the companion shares the camp's fire and pile, as built.
