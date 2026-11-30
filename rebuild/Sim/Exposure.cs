@@ -4,7 +4,7 @@ public enum CoverKind
 {
     Open,
     Sheltered,
-    /// In a carrier's pack: the carrier's exposure under the pack's cover.
+    /// In a carrier's pack: the carrier's air and the fires beside them, no shelter, no ground, and nothing falls on it.
     Packed,
     /// Worn: the wearer's body's exposure.
     Worn,
@@ -28,10 +28,15 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
-public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling);
+/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat.
+public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0)
+{
+    public double ItemAirF => AirF + AirHeatF;
+}
 
 /// What the world is doing to a body or thing in one place right now (GLOSSARY: Exposure).
-/// SurfaceAirF: the sky's air with the tile's own cold, what snow and meat feel.
+/// SurfaceAirF: the sky's air with the tile's own cold (PlaceF), what snow and meat feel.
+/// SunF, FallingF: what the sun and rain or snow add to a body's air on this tile (WeatheredAirF), before any shelter.
 /// AirBeforeFireF: the air a body feels before any fire (sun, precipitation, shelter step). No wind: the wind reaches a
 /// body only through its skin and clothing (Body.TotalThermalResistance).
 /// AirF: that air plus the fire's warming (Warmth.AirHeatF). Radiant heat (PitHeatF, ShelterHeatF, TorchHeatF) is
@@ -41,7 +46,10 @@ public readonly record struct StandingExposure(double AirF, double FireHeatF, do
 /// OverheadCoverLevel: the tile's overhead or the shelter's roof, whichever is more.
 public sealed record Exposure(
     WeatherSample Sky,
+    double PlaceF,
     double SurfaceAirF,
+    double SunF,
+    double FallingF,
     double AirBeforeFireF,
     double AirF,
     double WindLevel,
@@ -55,22 +63,29 @@ public sealed record Exposure(
     public Precipitation Precipitation => Sky.Precipitation;
     public double PrecipitationPct => Sky.PrecipitationPct;
 
+    /// What an item spoils in: never the sun, a shelter's held body heat or radiant heat (item effects spec, "Exposure for things").
+    public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
+
     /// contact and wetnessPct: how a body touches the ground and how wet it is; without a contact the ground wets nothing.
     /// Nothing else in the sim combines the sky with the tile, a shelter or a fire for a body (ArchitectureTests).
     public static Exposure At(World world, TileId tile, Cover cover, SurfaceContact? contact = null, double wetnessPct = 0)
     {
-        if (cover.Kind is CoverKind.Packed or CoverKind.Worn or CoverKind.UnderSnow)
+        if (cover.Kind is CoverKind.Worn or CoverKind.UnderSnow)
             throw new NotSupportedException($"Exposure under {cover.Kind} cover comes with effects on things");
         var m = Map.Of(world);
         var sky = Weather.At(world, world.Minute);
         var fires = Fire.Around(world, tile, cover.Holder);
         double overhead = Map.OverheadCover(m, tile), deltaF = Map.TemperatureDeltaF(m, tile), tileWind = Map.WindFactor(m, tile);
         double wind = WindAt(sky, tileWind, fires.WallsLevel, cover.Shelter.WindLevel);
-        var (beforeFireF, insulation) = ShelterStep(WeatheredAirF(sky, overhead, deltaF), sky, cover.Shelter.InsulationLevel, wind, overhead);
+        var (sunF, fallingF) = Weathering(sky, overhead, deltaF);
+        var (beforeFireF, insulation) = ShelterStep(SiteAirF(sky, deltaF) + sunF + fallingF, sky, cover.Shelter.InsulationLevel, wind, overhead);
         var warmth = Fire.WarmthAgainst(fires, beforeFireF, insulation);
         return new Exposure(
             Sky: sky,
+            PlaceF: deltaF,
             SurfaceAirF: SiteAirF(sky, deltaF),
+            SunF: sunF,
+            FallingF: fallingF,
             AirBeforeFireF: beforeFireF,
             AirF: beforeFireF + warmth.AirHeatF,
             WindLevel: wind,
@@ -81,7 +96,7 @@ public sealed record Exposure(
             // A roof over someone keeping still, or the sky's own cover, whichever is more.
             OverheadCoverLevel: Math.Max(overhead, cover.Shelter.OverheadLevel),
             SunlightLevel: sky.SunlightLevel * (1 - overhead),
-            GroundWettingPctPerMinute: contact is SurfaceContact c ? Ground.Within(world, tile).ContactWettingRate(c, wetnessPct) : 0);
+            GroundWettingPctPerMinute: contact is SurfaceContact c && cover.Kind != CoverKind.Packed ? Ground.Within(world, tile).ContactWettingRate(c, wetnessPct) : 0);
     }
 
     /// The one wind at a body or thing: regional wind reaching this tile, less a pit's walls and a shelter's.
@@ -124,7 +139,7 @@ public sealed record Exposure(
         var warmth = Fire.WarmthAgainst(fires, airF, 0);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
-            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None);
+            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF);
     }
 
     /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most.
@@ -143,11 +158,17 @@ public sealed record Exposure(
     /// exposed tile. No wind chill: wind is counted once, in the body's heat loss.
     public static double WeatheredAirF(WeatherSample s, double overheadCoverLevel = 0, double temperatureDeltaF = 0)
     {
+        var (sunF, fallingF) = Weathering(s, overheadCoverLevel, temperatureDeltaF);
+        return SiteAirF(s, temperatureDeltaF) + sunF + fallingF;
+    }
+
+    /// What the sun and rain or snow add to the site's air, under the tile's overhead.
+    static (double SunF, double FallingF) Weathering(WeatherSample s, double overheadCoverLevel, double temperatureDeltaF)
+    {
         double t = SiteAirF(s, temperatureDeltaF);
         double exposure = 1 - overheadCoverLevel;
-        t += s.SunlightLevel * exposure * 15 * Math.Clamp((50 - t) / 30, 0.5, 1); // sun is felt more in the cold
-        t -= s.PrecipitationPct * exposure * 5;
-        return t;
+        double sunF = s.SunlightLevel * exposure * 15 * Math.Clamp((50 - t) / 30, 0.5, 1); // sun is felt more in the cold
+        return (sunF, -s.PrecipitationPct * exposure * 5);
     }
 
     public static double OpenAirF(World world, TileId tile, WeatherSample s) => Walking(world, tile, s).AirF;

@@ -11,9 +11,10 @@ public sealed class Transformation
     public required string Recipe { get; init; }
     public required Resource Input { get; init; }
     public required double InputKg { get; init; }
-    /// The input piece's decay, which what it makes keeps: heat does not undo rot.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public double InputDecayLevel { get; init; }
+    /// The input's effects, stepped each minute while it is worked (ItemEffects), which what it makes keeps: heat does not
+    /// undo rot. Null for none.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public HeldEffect[]? InputEffects { get; set; }
     public required AgentId SetBy { get; init; }
     public double DonePct { get; set; }
 }
@@ -317,8 +318,8 @@ public static class Stations
                     var input = InputOf(r);
                     var taken = new Inventory();
                     Piece piece = Items.IsDiscrete(input) && Items.MovePieces(pack, taken, input, 1).Count == 1
-                        ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r)));
-                    s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputDecayLevel = piece.DecayLevel, SetBy = agent.Id });
+                        ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
+                    s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputEffects = EffectsOrNull(piece.Effects), SetBy = agent.Id });
                     break;
                 }
             case TakeFinished:
@@ -335,7 +336,7 @@ public static class Stations
                     var t = Piece(s, a)!;
                     s.Working.Remove(t);
                     var back = new Inventory();
-                    AddByForm(back, t.Input, t.InputKg, t.InputDecayLevel);
+                    AddByForm(back, t.Input, t.InputKg, t.InputEffects);
                     Items.Receive(world, agent, back, events);
                     break;
                 }
@@ -347,11 +348,13 @@ public static class Stations
         return null;
     }
 
-    static void AddByForm(Inventory inv, Resource r, double kg, double decay = 0)
+    static void AddByForm(Inventory inv, Resource r, double kg, HeldEffect[]? effects)
     {
-        if (Items.IsDiscrete(r)) Items.AddPiece(inv, r, kg, decay);
-        else Items.Add(inv, r, kg);
+        if (Items.IsDiscrete(r)) Items.AddPiece(inv, r, kg, effects);
+        else Items.Add(inv, r, kg, effects);
     }
+
+    static HeldEffect[]? EffectsOrNull(HeldEffect[] effects) => effects.Length == 0 ? null : effects;
 
     static Transformation? Piece(StationState s, TakeBack a) => s.Working.FirstOrDefault(t => t.Input == a.Input && t.InputKg == a.Kg);
 
@@ -376,7 +379,7 @@ public static class Stations
                 all = new Inventory();
                 if (pile != null) Items.AddAll(all, pile);
             }
-            foreach (var t in s.Working) AddByForm(all, t.Input, t.InputKg, t.InputDecayLevel);
+            foreach (var t in s.Working) AddByForm(all, t.Input, t.InputKg, t.InputEffects);
             Items.AddAll(all, s.Ready);
         }
         return all ?? pile;
@@ -418,7 +421,7 @@ public static class Stations
                 bool whole = Items.IsDiscrete(r) ? !Items.InRange(r, left) : left <= Items.SliverKg;
                 moved += whole ? t.InputKg : bite;
                 if (whole) s.Working.RemoveAt(i--);
-                else s.Working[i] = new Transformation { Recipe = t.Recipe, Input = r, InputKg = left, InputDecayLevel = t.InputDecayLevel, SetBy = t.SetBy, DonePct = t.DonePct };
+                else s.Working[i] = new Transformation { Recipe = t.Recipe, Input = r, InputKg = left, InputEffects = t.InputEffects, SetBy = t.SetBy, DonePct = t.DonePct };
             }
             if (moved <= 0) continue;
             took.Add((KindOf(feature), moved));
@@ -467,7 +470,7 @@ public static class Stations
             s.Working.Remove(t);
             var made = r.Result.Resource!.Value;
             double kg = t.InputKg * r.Result.SharePct;
-            AddByForm(s.Ready, made, kg, t.InputDecayLevel);
+            AddByForm(s.Ready, made, kg, t.InputEffects);
             if (!Items.IsDiscrete(made)) s.ReadyAmounts++;
             events.Add(new TransformationFinished(world.Minute, at.Tile, at, t.SetBy, t.Recipe, made, kg));
             bool cooked = r.Driver == StationDriver.Heat && Items.Resources[made].Category == ResourceCategory.Food;
