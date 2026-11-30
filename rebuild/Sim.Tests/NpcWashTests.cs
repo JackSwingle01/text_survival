@@ -61,7 +61,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 2);
         SnowOn(w, snow);
-        Memories.Glance(w, npc, []);
+        Memories.Glance(w, npc);
         Dirty(npc, 0.7);
         var (first, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{first}; plan {MindOf(npc).Plan}");
@@ -106,7 +106,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 2);
         SnowOn(w, snow);
-        Memories.Glance(w, npc, []);
+        Memories.Glance(w, npc);
         Dirty(npc, 0.3);
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
@@ -131,7 +131,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 3);
         SnowOn(w, snow);
-        Memories.Glance(w, npc, []);
+        Memories.Glance(w, npc);
         Dirty(npc, 0.7);
         Assert.IsType<Travel>(Npc.Decide(w, npc, []).Activity);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
@@ -158,7 +158,7 @@ public class NpcWashTests(ITestOutputHelper output)
             if (c.SnowHere) SnowOn(w, npc.Tile);
             if (c.SnowAway) SnowOn(w, EastOfCamp(w, 2));
             if (c.CarriedWaterL > 0) TestKit.Give(MindOf(npc).Pack, Resource.Water, c.CarriedWaterL);
-            Memories.Glance(w, npc, []);
+            Memories.Glance(w, npc);
             Dirty(npc, c.Dirty);
             var (a, _) = Npc.Decide(w, npc, []);
             if (a is Wash) Assert.True(Sim.Refusal(w, a) == null, $"{c}: chose a refused wash: {Sim.Refusal(w, a)}");

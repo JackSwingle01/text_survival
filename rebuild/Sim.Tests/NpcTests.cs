@@ -27,7 +27,7 @@ public class NpcTests(ITestOutputHelper output)
 
     static FireState Pit(World w, TileId tile, Resource fuel, double kg)
     {
-        var pit = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var pit = new FireState { Tile = tile, Pit = PitType.Open };
         Fire.AddFuel(pit, Resource.Stick, 1);
         Fire.IgniteAll(pit);
         Fire.AddFuel(pit, fuel, kg);
@@ -436,29 +436,6 @@ public class NpcTests(ITestOutputHelper output)
         Assert.Equal(Save.ToJson(half), Save.ToJson(resumed));
         NpcDriver.Live(resumed, npc, 2 * 1440L);
         Assert.Equal(Save.ToJson(straight), Save.ToJson(resumed));
-    }
-
-    /// Catching every fire up after each minute, rather than when someone looks, changes nothing the NPC does.
-    [Trait("Category", TestCategories.Slow)]
-    [Fact]
-    public void EagerAndLazyFireCatchUp_Agree()
-    {
-        List<string> Run(bool look)
-        {
-            var (w, npc) = AtCamp(17);
-            var did = new List<string>();
-            while (w.Minute < 4 * 1440L && Body.IsAlive(w.Agent(npc).Body))
-            {
-                Sim.Advance(w, 1);
-                var a = w.Agent(npc);
-                did.Add($"{w.Minute} {a.Tile} {a.Doing?.Activity} {MindOf(a).Plan?.Stat} {MindOf(a).Camp}");
-                if (look) foreach (var id in w.Fires.Keys.ToList()) if (w.Fires.ContainsKey(id)) Fire.CatchUp(w, id, []);
-            }
-            return did;
-        }
-        var (unseen, seen) = (Run(false), Run(true));
-        int first = Enumerable.Range(0, Math.Min(unseen.Count, seen.Count)).FirstOrDefault(i => unseen[i] != seen[i], -1);
-        Assert.True(first < 0 && unseen.Count == seen.Count, first < 0 ? "one run lived longer" : $"first difference: {unseen[first]} | {seen[first]}");
     }
 
     // ---- the fat it is used to ----

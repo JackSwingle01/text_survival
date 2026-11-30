@@ -160,7 +160,7 @@ public class SaveFixtureTests
 
     /// A small world with a bit of most of what a save holds: a fire burning, a pile, a shelter and
     /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory, explored and remembered ground, rng
-    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat going off in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous player and an NPC asleep. Not World.New: its two dozen herds would make the fixture half a megabyte.
+    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat going off in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous, sore player and an NPC asleep and stiff. Not World.New: its two dozen herds would make the fixture half a megabyte.
     internal static World SampleWorld()
     {
         var map = Map.Generate(17);
@@ -218,6 +218,9 @@ public class SaveFixtureTests
         w.Agent(npc).Body.SleepDebtMinutes = 48 * 60;
         Effects.Set(w.Agent(npc).Body, EffectKind.Asleep, 40 / 90.0);
         Effects.Set(w.Agent(P).Body, EffectKind.Dirty, 0.3);
+        // A day's chopping behind the player, and a night on bare ground in the NPC (#447).
+        Effects.Set(w.Agent(P).Body, EffectKind.Sore, 0.15);
+        Effects.Set(w.Agent(npc).Body, EffectKind.Stiff, 0.45);
         // A cut on the arm and a starving heart: a blow's injury with its site, and internal harm with none (#343).
         var hurt = Rng.ForSystem(3, "sample-injury");
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm), hurt);
@@ -243,7 +246,7 @@ public class SaveFixtureTests
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
-        Memories.Glance(w, w.Agent(P), []);
+        Memories.Glance(w, w.Agent(P));
         Sim.Step(w, new Wait(P), 2);
         // A caribou on its way to water, the wolf it sensed kept in mind (Fauna.Needs): a stored plan and a sighting.
         var den = new TileId(camp.X + 12, camp.Y);

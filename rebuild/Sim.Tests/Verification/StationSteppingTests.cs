@@ -23,7 +23,7 @@ public class StationSteppingTests
     {
         var w = ConservationWorlds.Bare(-5);
         var camp = Map.Of(w).Camp;
-        var f = new FireState { Tile = camp, LastUpdatedMinute = w.Minute };
+        var f = new FireState { Tile = camp };
         if (s.BirchKg > 0.01) f.BurningKg[Resource.BirchFirewood] = s.BirchKg;
         if (s.PineKg > 0.01) f.UnburnedKg[Resource.PineFirewood] = s.PineKg;
         w.Fires[new FireId(w.NextFireId++)] = f;
@@ -47,13 +47,12 @@ public class StationSteppingTests
         return string.Join(", ", events.OfType<TransformationFinished>().Select(e => $"{e.Recipe} {e.Minute}"));
     }
 
-    /// A rack of berries beside the same fire: it reads the fire's heat, so the fire must be caught up to each minute
-    /// it dries in, whoever is there; the fire has no work of its own to catch it up.
+    /// A rack of berries beside the same fire: it reads the fire's heat at each minute it dries in, whoever is there.
     static string RackFinishMinutes(Scene s, bool reference)
     {
         var w = ConservationWorlds.Bare(-5);
         var camp = Map.Of(w).Camp;
-        var f = new FireState { Tile = camp, LastUpdatedMinute = w.Minute };
+        var f = new FireState { Tile = camp };
         if (s.BirchKg > 0.01) f.BurningKg[Resource.BirchFirewood] = s.BirchKg;
         if (s.PineKg > 0.01) f.UnburnedKg[Resource.PineFirewood] = s.PineKg;
         w.Fires[new FireId(w.NextFireId++)] = f;

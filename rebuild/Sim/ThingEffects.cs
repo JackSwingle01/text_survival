@@ -10,42 +10,27 @@ public static class ThingEffects
     /// A thing's effects with Spoiling at a level; none at 0.
     public static HeldEffect[] Spoiled(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
 
-    /// One pass, after the stations have worked and before anyone lives the minute (Scheduler.Minute), so a thing handed
-    /// over this minute, or finished at a station, is stepped exactly once. A holder with nothing to change reads no air.
-    internal static void Minute(World world, List<WorldEvent> events)
+    /// One pass, after the fires and stations have stepped and before anyone lives the minute (Scheduler.Minute), so a thing
+    /// handed over this minute, or finished at a station, is stepped exactly once. A holder with nothing to change reads no air.
+    internal static void Minute(World world)
     {
         foreach (var agent in world.Agents.Values)
             if (agent.Mind is PersonMind person && Changes(person.Pack))
-                Step(person.Pack, PackedAirF(world, agent, events));
+                Step(person.Pack, Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).ThingAirF);
         foreach (var tile in Items.PileTilesOf(world))
             if (world.Tiles[tile].Pile is { } pile && Changes(pile))
-                Step(pile, StandingAirF(world, tile, events));
+                Step(pile, StandingAirF(world, tile));
         foreach (var c in world.Caches.Values)
             if (Changes(c.Contents)) Step(c.Contents, Exposure.InCache(world, c, world.Minute).ThingAirF);
         foreach (var (id, s) in world.Stations)
-            if (Changes(s)) Step(s, StandingAirF(world, world.Fires[id].Tile, events));
+            if (Changes(s)) Step(s, StandingAirF(world, world.Fires[id].Tile));
         foreach (var rack in world.Racks.Values)
-            if (Changes(rack.Work)) Step(rack.Work, StandingAirF(world, rack.Tile, events));
-    }
-
-    /// The carrier's air, a fire beside them warming it, caught up first as the body's step does.
-    static double PackedAirF(World world, Agent carrier, List<WorldEvent> events)
-    {
-        Fire.CatchUpAround(world, carrier, events);
-        return Exposure.At(world, carrier.Tile, Cover.Packed(carrier.Id)).ThingAirF;
+            if (Changes(rack.Work)) Step(rack.Work, StandingAirF(world, rack.Tile));
     }
 
     /// As standing things read their tile (a rack): the site's air, and the tile's pit warming it.
-    static double StandingAirF(World world, TileId tile, List<WorldEvent> events)
-    {
-        FireState? pit = null;
-        if (Fire.PitAt(world, tile) is FireId id)
-        {
-            Fire.CatchUp(world, id, events);
-            pit = world.Fires.GetValueOrDefault(id);
-        }
-        return Exposure.Standing(world, tile, world.Minute, pit, Shelters.CoverNow(world, tile, stationary: true)).ThingAirF;
-    }
+    static double StandingAirF(World world, TileId tile) =>
+        Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true)).ThingAirF;
 
     static bool Changes(Inventory inv)
     {

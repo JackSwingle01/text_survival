@@ -48,7 +48,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile, LastUpdatedMinute = w.Minute };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         var pit = w.Fires[Fire.PitAt(w, me.Tile)!.Value];
         pit.BurningKg[Resource.BirchFirewood] = 5;
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
@@ -74,7 +74,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile, LastUpdatedMinute = w.Minute };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
         double before = Items.Have(Items.Pack(w, AgentId.Player), Resource.Water);
@@ -100,7 +100,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile, LastUpdatedMinute = w.Minute };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
@@ -405,7 +405,6 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         v = Run(h, Find(v, x => x.Kind == "sleep", "sleep"), chunk: 60);
         var pit = h.World.Fires.Values.Single(f => f.CarriedBy == null && (f.Tile.X, f.Tile.Y) == camp);
-        Fire.CatchUp(h.World, h.World.Fires.Single(x => x.Value == pit).Key, []);
         Assert.False(Fire.Burns(Fire.Phase(pit)), "the fire should have died in the night");
         var remembered = v.Map.Places.Single(p => (p.X, p.Y) == camp);
         Assert.True(remembered.Fire is not (null or "Cold" or "Embers"), $"the map shows {remembered.Fire}: it read the truth");

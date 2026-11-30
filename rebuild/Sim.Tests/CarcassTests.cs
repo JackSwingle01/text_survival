@@ -315,7 +315,7 @@ public class CarcassTests
         var a = Sim.Step(one, new Butcher(P, c1.Id), 600);
         int minutes = 180 + a.MinutesElapsed, chunked = 180;
         while (Carcasses.Find(hours, Map.Of(hours).Camp, c2.Id) != null) chunked += Sim.Step(hours, new Butcher(P, c2.Id), 60).MinutesElapsed;
-        Assert.Equal(("butchered", 267, 267), (a.InterruptedReason, minutes, chunked));
+        Assert.Equal(("butchered", 268, 268), (a.InterruptedReason, minutes, chunked));
         var p1 = Items.Pack(one, P);
         var p2 = Items.Pack(hours, P);
         foreach (var r in new[] { Resource.RawMeat, Resource.Bone, Resource.Hide, Resource.Sinew, Resource.RawFat })
@@ -387,7 +387,7 @@ public class CarcassTests
         w.Minute = 3 * 60;
         c.LastKnownTempF = 41; // the last air it felt was warm; the hours since have been freezing
         Sim.Step(w, new Butcher(P, c.Id), 1);
-        Assert.Equal(1 / 1.5, c.SetupMinutes, 9);
+        Assert.Equal(1 / 1.5, c.SetupMinutes, 4); // a minute's soreness takes a little off
     }
 
     /// What a full pack could not hold goes back on the carcass as the share of it it was cut from,
@@ -513,7 +513,7 @@ public class CarcassTests
         var (kg, muscle, fat, _, _) = Animals["Wolf"];
         var body = BodyState.Create(BodyKind.Quadruped, kg, fat / kg, muscle / kg);
         var c = Carcasses.Create(w, Map.Of(w).Camp, "Wolf", body, 0, special: new Dictionary<Resource, double> { [Resource.Ivory] = 0.5 });
-        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = 0, Pit = PitType.Stone, BurningKg = { [Resource.OakBranch] = 10 } };
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = Map.Of(w).Camp, Pit = PitType.Stone, BurningKg = { [Resource.OakBranch] = 10 } };
         for (int i = 0; i < 3; i++) Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // room for every whole piece: this is about the blade, not the pack
         var r = Sim.Step(w, new Butcher(P, c.Id), 24 * 60);
         Assert.Equal(Work.NeedsABlade, r.InterruptedReason);

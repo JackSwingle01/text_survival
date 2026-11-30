@@ -195,7 +195,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = camp, LastUpdatedMinute = w.Minute };
+        w.Fires[id] = new FireState { Tile = camp };
         w.Fires[id].BurningKg[Resource.BirchFirewood] = 5;
         var station = new StationState();
         Items.Add(station.Ready, Resource.Water, 1.5);
@@ -428,7 +428,7 @@ public class VerbsTests
         var w = Camp(out var camp);
         Agents.SpawnGroup(w, Species.Wolf, camp, 2);
         Npc.Spawn(w, camp);
-        var pit = new FireState { Tile = camp, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var pit = new FireState { Tile = camp, Pit = PitType.Open };
         Fire.AddFuel(pit, Resource.Stick, 1);
         Fire.IgniteAll(pit);
         w.Fires[new FireId(w.NextFireId++)] = pit;

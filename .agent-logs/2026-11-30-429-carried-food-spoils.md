@@ -38,3 +38,6 @@ Revised (review): `Next` allocates per call and a year is 525,600 minutes → sk
 Revised (review): air passed once per step, not per growth → `Next` takes the thing's air and its rate factor per growing kind.
 Follow-up: meat waiting on a carcass (`Carcass.Pending`) does not step and `PutBack` averages its pieces, and raw fat cut from a carcass starts fresh: the carcass's own ticket (#430).
 Follow-up: a half-made project's materials (`MakeProject.Materials`, in a pack or on a tile) do not step; no ticket lists them as a holder.
+Revised: the first save fixture moved the bodies' core heat, because catching a fire up for the pass before someone fuels it changes the fire → merged main, where #437 steps every fire each minute before the stations, and the pass reads fires without catching any up.
+Revised: the holder laws' kind generator (`Gens.Kind`) drew Spoiling, which a body refuses → it draws only the kinds a body holds; Spoiling's laws (bounds, time-splitting, direction, the carcass curve) are their own property tests.
+Revised: the regenerated fixture moved three core-heat lines → main's own fixture regenerates to the same three lines (stale since #437 and #447 merged), so they ride along.

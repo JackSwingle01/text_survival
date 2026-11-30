@@ -148,7 +148,7 @@ public static class Sim
     {
         bool nearer = false;
         if (person != null && Looks(person, activity) && world.Agents.ContainsKey(person.Id))
-            nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person, events);
+            nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
         Journal.File(world, events, ref filed);
         return nearer;
     }
@@ -267,8 +267,6 @@ public static class Sim
         doing = null!;
         string? acted = null;
         WorkSession? work = null;
-        // Fire, work and building read the fire as it is now: its light, its heat, the pit to tend.
-        if (ReadsTheFire(activity)) Fire.CatchUpAround(world, agent, events);
         if (ActivityRefusal(world, activity) is { } refused) return refused;
         if (activity is StartFire or AddFuel or LightTorch or GatherCharcoal)
             acted = Fire.Act(world, activity, events); // a failed ignition still costs its minute
@@ -285,8 +283,7 @@ public static class Sim
     }
 
     /// Why this activity cannot start now, or null: the refusal Step would give, without a minute
-    /// passing or anything changing. Fires around the agent must be caught up (they are after any
-    /// step: every minute lived catches them up).
+    /// passing or anything changing.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
@@ -299,10 +296,6 @@ public static class Sim
     public const string InAnEncounter = "You are in a fight.";
 
     public const string Asleep = "You are asleep.";
-
-    static bool ReadsTheFire(Activity activity) =>
-        activity is StartFire or AddFuel or LightTorch or GatherCharcoal || Work.Handles(activity) || Shelters.Handles(activity) || Making.Handles(activity)
-        || Stations.Handles(activity);
 
     /// The owning system's refusal for this activity: the one dispatch Start and Refusal share.
     static Refusal? ActivityRefusal(World world, Activity activity) => activity switch
@@ -394,7 +387,6 @@ public static class Sim
 
     static string? LivePersonsBody(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
-        Fire.CatchUpAround(world, agent, events); // before anything reads the fire this minute
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity, events), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
@@ -486,6 +478,7 @@ public static class Sim
             IsSleeping = hold.Sleeping,
             IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
+            Contact = hold.Contact,
             GroundProtectionLevel = hold.Contact == SurfaceContact.RestingOnGround ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
         };
@@ -524,7 +517,7 @@ public static class Sim
 
     /// A forecast: the core after living these legs in turn, each an activity on a tile for some minutes, if the sky,
     /// the fires and how wet the person is stay as they are now. Reads only, as Feels does; the ground's wetting is left
-    /// out, since reading it would observe the ground. Fires on every tile a leg is lived on must be caught up.
+    /// out, since reading it would observe the ground.
     public static double CoreAfterF(World world, AgentId who, IEnumerable<(Activity Activity, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);
@@ -591,11 +584,12 @@ public static class Scheduler
     /// An agent made this minute (a wounded animal splitting off) starts on the next one.
     public static void Minute(World world, AgentId? actor, List<WorldEvent> events)
     {
-        // What lies dead goes on rotting, and herds renew toward what their land carries: settled on
-        // the clock, before anyone lives the minute, so every way of stepping the world agrees.
+        // What lies dead goes on rotting, fires burn, and herds renew toward what their land carries: settled
+        // on the clock, before anyone lives the minute, so every way of stepping the world agrees.
         Remains.Hour(world);
-        Stations.Minute(world, events);
-        ThingEffects.Minute(world, events);
+        var wentOut = Fire.Minute(world, events);
+        Stations.Minute(world, wentOut, events);
+        ThingEffects.Minute(world);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())
@@ -612,7 +606,7 @@ public static class Scheduler
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
-            if (stop == null && agent.Mind is NpcMind && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, events)) stop = Sim.PredatorInSight;
+            if (stop == null && agent.Mind is NpcMind && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent)) stop = Sim.PredatorInSight;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             // A fight's aftermath may already have given it something new to do.
@@ -624,8 +618,6 @@ public static class Scheduler
     /// minute and chooses again; a herd's mind is ours and must not ask for the impossible.
     static bool Plan(World world, Agent agent, List<WorldEvent> events)
     {
-        // A person decides on the fire as it is now (light, a fire to tend), not as it was last looked at.
-        if (agent.Mind is PersonMind) Fire.CatchUpAround(world, agent, events);
         // A person asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
         // hunt in deciding); once awake, slept out or woken by a blow, the mind decides again.
         var (activity, minutes) = agent.Mind is PersonMind && Body.IsAsleep(agent.Body)
@@ -654,7 +646,7 @@ public static class Minds
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events) => agent.Mind switch
     {
         NpcMind => Npc.Decide(world, agent, events),
-        HerdMind => Fauna.Decide(world, agent, events),
+        HerdMind => Fauna.Decide(world, agent),
         PlayerMind => throw new InvalidOperationException("The player's activities come from the UI, not a mind"),
         _ => throw new NotSupportedException($"No decider for {agent.Mind.GetType().Name}"),
     };

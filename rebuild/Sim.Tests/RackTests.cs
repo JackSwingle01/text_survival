@@ -116,7 +116,7 @@ public class RackTests
 
     static void Fire(World w, double birchKg, PitType pit = PitType.Stone)
     {
-        var f = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = w.Minute, Pit = pit };
+        var f = new FireState { Tile = Map.Of(w).Camp, Pit = pit };
         f.BurningKg[Resource.BirchFirewood] = birchKg;
         f.UnburnedKg[Resource.BirchFirewood] = birchKg;
         w.Fires[new FireId(w.NextFireId++)] = f;

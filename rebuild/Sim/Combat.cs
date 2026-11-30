@@ -551,7 +551,6 @@ public static partial class Combat
         var unit = UnitOf(enc, fight.Who);
         var start = unit.Position;
         enc.RoundEventsFrom = events.Count;
-        CatchUpFlames(world, enc, events); // a flight resolves in the action, and its pursuers weigh the fire
         var action = RoundAction(enc, unit, fight);
         if (action != CombatAction.Chase) LetGo(world, enc);
         Apply(world, enc, unit, action, events, action == CombatAction.Turn ? enc.Units[fight.Target!.Value] : null, fight.To);
@@ -571,7 +570,6 @@ public static partial class Combat
             u.BoldnessModifier -= u.SignalModifier;
             u.SignalModifier = 0;
         }
-        CatchUpFlames(world, enc, events);
         // A snapshot, so a unit falling mid-round costs no one else a turn.
         if (me.InField)
             foreach (var u in Field(enc).Where(u => !IsPlayer(u)).ToList())
@@ -614,7 +612,6 @@ public static partial class Combat
         for (int round = 0; round < maxRounds && !IsOver(enc); round++)
         {
             int from = events.Count;
-            CatchUpFlames(world, enc, events);
             foreach (var unit in Field(enc).ToList())
             {
                 if (IsOver(enc)) break;

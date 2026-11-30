@@ -148,7 +148,7 @@ public class StoneToolsTests
         }
         var stone = Fell("ground_stone_axe");
         var flint = Fell("flint_axe");
-        Assert.Equal(120, stone.Minutes);
+        Assert.Equal(121, stone.Minutes);
         Assert.True(flint.Minutes < stone.Minutes, $"flint {flint.Minutes} min, ground stone {stone.Minutes} min");
         Assert.True(flint.ConditionLostPerHour > stone.ConditionLostPerHour, $"flint {flint.ConditionLostPerHour:P1}/h, ground stone {stone.ConditionLostPerHour:P1}/h");
 

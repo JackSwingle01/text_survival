@@ -294,7 +294,7 @@ public class ScentTests
         var person = Bleeding(w, T(20));
         var pack = StarvingPack(w, T(downwind ? 34 : 6));
         Assert.False(Senses.Now(w, pack).Sees(w, person.Tile));
-        var (activity, _) = Fauna.Decide(w, pack, []);
+        var (activity, _) = Fauna.Decide(w, pack);
         var toward = downwind ? Direction.West : Direction.East;
         Assert.Equal(downwind, activity is Travel t && t.Dir == toward);
         Assert.Equal(downwind, Senses.Now(w, pack).Finds(w, person.Tile, Scent.Of(w, person)));
@@ -310,7 +310,7 @@ public class ScentTests
         Assert.Equal(WindDirection.Calm, Weather.At(w, w.Minute).WindDirection);
         var person = Bleeding(w, T(20));
         var pack = StarvingPack(w, T(packAt));
-        var (activity, _) = Fauna.Decide(w, pack, []);
+        var (activity, _) = Fauna.Decide(w, pack);
         Assert.True(activity is Travel t && t.Dir == (packAt > 20 ? Direction.West : Direction.East), $"it chose {activity}");
     }
 
@@ -329,7 +329,7 @@ public class ScentTests
         var pack = StarvingPack(w, T(6));
         Assert.False(Senses.Now(w, pack).Sees(w, caribou.Tile));
         Assert.Equal(bleeding, Senses.Now(w, pack).Finds(w, caribou.Tile, Scent.Of(w, caribou)));
-        var (activity, _) = Fauna.Decide(w, pack, []);
+        var (activity, _) = Fauna.Decide(w, pack);
         Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
     }
 
@@ -350,7 +350,7 @@ public class ScentTests
         }
         var pack = StarvingPack(w, T(2));
         Assert.True(Scent.ReachTiles(Scent.FullLevel, SpeciesTable.Of(Species.Wolf).SmellFactor, 2) < 33);
-        Fauna.Decide(w, pack, []);
+        Fauna.Decide(w, pack);
         Assert.Equal(soaked, ((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == T(35)) == true);
     }
 
@@ -362,7 +362,7 @@ public class ScentTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
-        for (int i = 0; i < 3; i++, w.Minute += 5) Fauna.Decide(w, pack, []);
+        for (int i = 0; i < 3; i++, w.Minute += 5) Fauna.Decide(w, pack);
         var mind = (HerdMind)pack.Mind;
         Assert.Equal(1, mind.Sightings!.Count(s => s.Quarry == Species.Caribou && s.Tile == T(20)));
     }
@@ -399,7 +399,7 @@ public class ScentTests
         TestKit.SetHunger(caribou, 0.85); // hungry enough to weigh food it cannot find
         var person = w.Agent(Npc.Spawn(w, T(fromUpwind ? 20 - tiles : 20 + tiles)));
         Assert.False(Senses.Now(w, caribou).Sees(w, T(21)));
-        var (activity, _) = Fauna.Decide(w, caribou, []);
+        var (activity, _) = Fauna.Decide(w, caribou);
         Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == person.Id) == true);
         if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");
     }
@@ -416,7 +416,7 @@ public class ScentTests
         for (int i = 0; i < n; i++) PlannerTests.Animal(w, Species.Caribou, T(20));
         var pack = StarvingPack(w, T(6));
         Assert.False(Senses.Now(w, pack).Sees(w, T(20)));
-        var (activity, _) = Fauna.Decide(w, pack, []);
+        var (activity, _) = Fauna.Decide(w, pack);
         bool herd = n > 1;
         var sighting = ((HerdMind)pack.Mind).Sightings?.Find(s => s.Quarry == Species.Caribou && s.Tile == T(20));
         Assert.Equal(herd ? n : null, sighting?.Count);
@@ -435,7 +435,7 @@ public class ScentTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         TestKit.SetHunger(caribou, 0.85);
         var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(w, T(12))).ToList();
-        Fauna.Decide(w, caribou, []);
+        Fauna.Decide(w, caribou);
         Assert.All(ids, id => Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == id) == true));
     }
 }

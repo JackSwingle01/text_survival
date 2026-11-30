@@ -145,7 +145,7 @@ public class CampBuildsTests
         var w = Builder(out var tile, out var pack);
         pack.Gear.Add(Items.Make("bone_shovel"));
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
+        w.Fires[id] = new FireState { Tile = tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
         Assert.Equal("put the fire out first", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).InterruptedReason);
         w.Fires[id].BurningKg.Clear();
         Assert.Equal("built", Sim.Step(w, new Make(P, "mound_fire_pit"), 240).InterruptedReason);
@@ -160,7 +160,7 @@ public class CampBuildsTests
         var w = Builder(out var tile, out var pack);
         pack.Gear.Add(Items.Make("bone_shovel"));
         Assert.Null(Sim.Step(w, new Make(P, "mound_fire_pit"), 30).InterruptedReason);
-        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
         var r = Sim.Step(w, new Make(P, "mound_fire_pit"), 240);
         Assert.Equal((0, "put the fire out first"), (r.MinutesElapsed, r.InterruptedReason));
         Assert.Equal(PitType.Open, PitHere(w, tile)!.Pit);
@@ -172,7 +172,7 @@ public class CampBuildsTests
         var w = Builder(out var tile, out var pack);
         TestKit.GivePieces(pack, Resource.Stone, 10);
         Assert.Equal("you need a mound fire pit here", Sim.Step(w, new Make(P, "stone_ring"), 60).InterruptedReason);
-        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Open };
         Assert.Equal("you need a mound fire pit here", Sim.Step(w, new Make(P, "stone_ring"), 60).InterruptedReason);
         PitHere(w, tile)!.Pit = PitType.Mound;
         TestKit.ClearResources(pack);
@@ -188,7 +188,7 @@ public class CampBuildsTests
 
         // With a shovel the ring goes faster.
         var w2 = Builder(out var tile2, out var pack2);
-        w2.Fires[new FireId(w2.NextFireId++)] = new FireState { Tile = tile2, LastUpdatedMinute = w2.Minute, Pit = PitType.Mound };
+        w2.Fires[new FireId(w2.NextFireId++)] = new FireState { Tile = tile2, Pit = PitType.Mound };
         TestKit.GivePieces(pack2, Resource.Stone, 10);
         pack2.Gear.Add(Items.Make("bone_shovel"));
         Assert.True(Sim.Step(w2, new Make(P, "stone_ring"), 240).MinutesElapsed < 100);
@@ -205,7 +205,7 @@ public class CampBuildsTests
             TestKit.GivePieces(pack, Resource.Stone, 10);
             if (type != PitType.Open) Assert.Equal("built", Sim.Step(w, new Make(P, "mound_fire_pit"), 240).InterruptedReason);
             if (type == PitType.Stone) Assert.Equal("built", Sim.Step(w, new Make(P, "stone_ring"), 240).InterruptedReason);
-            if (type == PitType.Open) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+            if (type == PitType.Open) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Open };
             var pit = PitHere(w, tile)!;
             Assert.Equal((type, room, fuelKg, wind), (pit.Pit, Fire.Room(pit.Pit), Fire.MaxFuelKg(pit.Pit), Fire.WindProtectionLevel(pit.Pit)));
         }
@@ -216,7 +216,7 @@ public class CampBuildsTests
     public void AFireStruck_InAStoneRing_BurnsInIt()
     {
         var w = Builder(out var tile, out var pack);
-        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Stone };
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Stone };
         pack.Gear.Add(Items.Make("fire_striker"));
         Items.Add(pack, Resource.BirchBark, 1);
         TestKit.Give(pack, Resource.Stick, 3);

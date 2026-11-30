@@ -8,6 +8,7 @@ public enum EffectKind
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
     Asleep, WellFed, Dirty, Nauseous, Fever, Eased, Nourished,
+    Sore, Stiff,
     Spoiling,
 }
 
