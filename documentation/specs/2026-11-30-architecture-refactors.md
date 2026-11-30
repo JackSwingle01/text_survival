@@ -53,8 +53,9 @@ The world gets in the way, light follows the sun, and everyone acts through the 
   - **Frozen in**: a carcass or meat frozen to the ground. It arrives with the Frozen effect (#434).
     Cleared by breaking it free, or by a thaw.
   - **Occupied**: predators attending it: not afraid, not fleeing, not in a fight. Your kin never occupy
-    it, and nothing occupies what you made. Cleared by an encounter with the occupants, by waiting until
-    they leave, or by fire raising their fear until they stop attending.
+    it, and nothing occupies your own fire, pile, shelter or cache (a kill you made can still be taken).
+    Cleared by an encounter with the occupants, by waiting until they leave, or by fire raising their
+    fear until they stop attending.
   - **Shut**: a cache whose listed abilities don't include yours. Cleared by opening it.
   Modifying conditions (wet tinder lights worse, frozen meat butchers slower) arrive with the item
   effects tickets (#413). Tags, the torch's special case, and reaching into the next tile go.
@@ -195,8 +196,8 @@ The world gets in the way, light follows the sun, and everyone acts through the 
   something would clear it, what is missing (the existing refusal `Missing` data). The verbs already show
   conditions on each feature's menu; they read this module instead of the access gate.
 - The **Tag** enum and its computation go. The rules inside them move to where their facts live:
-  - occupancy (who attends a feature, the afraid level, kin, what an agent made) moves to the animal
-    mind, which already reads attending for defending a kill and for joining a hunt;
+  - occupancy (who attends a feature, the afraid level, kin, and the fire, pile, shelter or cache an
+    agent made, never its kill) moves to the animal mind, which already reads attending for defending a kill and for joining a hunt;
   - buried-ness reads Ground's snow against a feature's placement height;
   - gear capabilities stay with the gear, out of the tags file.
 - The **access gate switch** goes: no wired flag, no per-world gate field, no gate overloads. Every

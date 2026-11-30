@@ -77,13 +77,13 @@ _Avoid_: energy, fatigue, rest meter
 **Condition**:
 What a verb sees about a location feature or an item: a fact read from its effects and its place
 (frozen to the ground, buried under snow, occupied), never stored. A blocking condition stands in
-front of the verb and has its own clearing verb; a modifying condition blocks nothing and only
-changes how the verb goes.
+front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
+condition blocks nothing and only changes how the verb goes.
 _Avoid_: tag, flag, status
 
 **Occupied**:
-The blocking condition of a location feature another agent is using right now: wolves feeding on a carcass,
-a bear in a den, another person at a fire.
+The blocking condition of a location feature predators are attending right now: wolves feeding on a
+carcass, a bear in a den.
 _Avoid_: guarded, claimed, owned
 
 **Light**:
