@@ -38,6 +38,9 @@ public class CommentHygieneTests
     /// Comment lines over non-blank lines a file may reach.
     const double CommentShareLimitPct = 0.10;
 
+    const string MakeRoom = "make room by deleting comments that restate the code, narrate it or record history " +
+        "(principles-code.md, \"Self-documenting\"), and keep every why the code can't show";
+
     /// The ratchet: files over the limit today, each held at its current share (whole percent). A file
     /// may only go down; the daily ratchet run (dev/ratchets.md) files a batch at a time to bring under the limit.
     static readonly Dictionary<string, int> OverCommentLimit = new()
@@ -123,10 +126,10 @@ public class CommentHygieneTests
             if (OverCommentLimit.TryGetValue(file, out int ceiling))
             {
                 if (share <= CommentShareLimitPct) problems.Add($"{file} is at {pct}%, under the limit: take it off OverCommentLimit");
-                else if (pct > ceiling) problems.Add($"{file} is at {pct}%, above its ratchet ceiling of {ceiling}%");
+                else if (pct > ceiling) problems.Add($"{file} is at {pct}%, above its ratchet ceiling of {ceiling}%: {MakeRoom}");
             }
             else if (share > CommentShareLimitPct)
-                problems.Add($"{file} is at {pct}%, over the {CommentShareLimitPct:P0} limit (comment lines / non-blank lines)");
+                problems.Add($"{file} is at {pct}%, over the {CommentShareLimitPct:P0} limit (comment lines / non-blank lines): {MakeRoom}");
         }
         foreach (var gone in OverCommentLimit.Keys.Where(k => !shares.ContainsKey(k)))
             problems.Add($"{gone} no longer exists: take it off OverCommentLimit");

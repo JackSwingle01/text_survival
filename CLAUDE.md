@@ -2,9 +2,10 @@
 
 Read these when the task touches what they cover:
 
-- `principles.md` — design principles: experience goals, events, tensions, pacing. Read before
+- `principles.md` — design principles: experience goals, emergence, legibility, pacing. Read before
   designing a feature or writing player-facing text.
-- `principles-code.md` — technical principles and naming conventions. Read before writing code.
+- `principles-code.md` — judgement calls the architecture doc doesn't settle, comments, and naming.
+  Read before writing code, adding anything new, or reviewing.
 - `documentation/overview.md` — the old game's systems and where they live. Read before working
   outside `rebuild/`.
 
