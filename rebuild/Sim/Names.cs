@@ -15,6 +15,7 @@ public static class Names
         typeof(PitType), typeof(ShelterStat), typeof(Terrain), typeof(Skill),
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection),
         typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite),
+        typeof(ResourceCategory), typeof(GearCategory),
     ];
 
     /// Lower case: "birch bark".

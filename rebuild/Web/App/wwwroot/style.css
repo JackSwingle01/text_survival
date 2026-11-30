@@ -450,7 +450,7 @@ button { font: inherit; color: inherit; }
   /* the vitals and alerts: a strip along the map's top */
   .status { top: 8px; left: 8px; right: 8px; bottom: auto; flex-direction: column; align-items: stretch; gap: 6px; }
   .logchip { top: auto; bottom: 8px; } /* the vitals have the top */
-  .vitals { width: auto; padding: 6px 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .vitals { width: auto; padding: 6px 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
   .vbar { grid-template-columns: 16px 1fr 10px; gap: 6px; }
   .vbar .ico { width: 16px; height: 16px; }
   .vtrack { height: 8px; }
@@ -508,3 +508,22 @@ button { font: inherit; color: inherit; }
   .tcard > .tbtns { grid-column: 2; grid-row: 1 / span 3; }
 }
 
+
+/* ---------- pack: one list, a row opens to what it is and what to do with it ---------- */
+.bag button.it { width: 100%; grid-template-columns: 20px 1fr auto; background: var(--ink); border: 2px solid var(--seam); clip-path: var(--notch-s);
+  padding: 5px 8px; color: inherit; text-align: left; cursor: pointer; margin-top: 4px; box-shadow: inset 3px 0 0 var(--bone-3); }
+.bag button.it:hover { border-color: var(--bone-3); }
+.bag button.it[aria-expanded="true"] { border-color: var(--ember); }
+.bag .it small { display: block; font-size: 14px; color: var(--bone-3); }
+.it.kind-fuel { box-shadow: inset 3px 0 0 var(--ember); } .it.kind-tinder { box-shadow: inset 3px 0 0 var(--ochre); }
+.it.kind-food { box-shadow: inset 3px 0 0 var(--lichen); } .it.kind-water { box-shadow: inset 3px 0 0 var(--frost); }
+.it.kind-medicine { box-shadow: inset 3px 0 0 #d97a6a; } .it.kind-tool, .it.kind-clothing, .it.kind-accessory { box-shadow: inset 3px 0 0 var(--bone); }
+.item-open { padding: 8px 4px 10px 14px; display: grid; gap: 8px; }
+/* label and value rows, not a sentence of dots: an item's facts read at a glance */
+.facts { display: grid; gap: 3px; }
+.fact { display: grid; grid-template-columns: 130px 1fr; gap: 10px; font-size: 16px; }
+.fact span:first-child { color: var(--bone-3); }
+.mi-wrap { display: grid; gap: 4px; }
+.vchips { padding-left: 28px; }
+/* ---------- the fire: how it burns, what is in it ---------- */
+.fire2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }

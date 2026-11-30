@@ -22,7 +22,7 @@ public sealed class GameHost
     World? _world;
     Job? _job;
     int _gen;
-    readonly Dictionary<string, Func<CellDto?, int?, Job>> _verbs = [];
+    readonly Dictionary<string, Func<CellDto?, int?, int?, Job>> _verbs = [];
     readonly List<LogDto> _log = [];
     // What the rounds of the fight under way told: the fight screen's own lines, apart from the walk before it.
     readonly List<LogDto> _encounterLog = [];
@@ -56,7 +56,7 @@ public sealed class GameHost
             if (_job is { Finished: false }) throw new InvalidOperationException($"A job is under way ({_job.Label}): advance or stop it first");
             if (!_verbs.TryGetValue(a.Verb, out var start))
                 throw new ArgumentException($"No verb '{a.Verb}' in the current view (generation {_gen})");
-            _job = start(a.To, a.Minutes);
+            _job = start(a.To, a.Minutes, a.Choice);
         }
         else if (a.Advance is int minutes)
         {
@@ -135,9 +135,15 @@ public sealed class GameHost
         public void Finish(StepResult r) => Finish(r.Outcome.ToString().ToLowerInvariant(), EncounterEnding ?? r.Reason);
     }
 
-    /// minutes: how long to run it, one of the verb's durations, where it offers a choice.
-    Job JobFor(Verb v, int? minutes)
+    /// minutes: how long to run it, one of the verb's durations, where it offers a choice. choice: which of its
+    /// variants (Verb.Variants), by index; the verb's own activity when none.
+    Job JobFor(Verb v, int? minutes, int? choice)
     {
+        if (choice is int c)
+        {
+            if (v.Variants is not { } ways || c < 0 || c >= ways.Count) throw new ArgumentException($"'{v.Label}' has no choice {c}");
+            v = v with { Activity = ways[c].Activity, Refused = ways[c].Refused, Label = $"{v.Label} ({ways[c].Label})" };
+        }
         var p = W.Agent(AgentId.Player);
         bool chunked = v.Activity is Wait or Rest or Sleep or Travel or Make or ImproveShelter || HeldWork(v.Activity);
         if (minutes is int m && v.Durations?.Contains(m) != true)
@@ -236,8 +242,8 @@ public sealed class GameHost
         if (Combat.EncounterOf(W, AgentId.Player) == null) _encounterLog.Clear();
         var b = new ViewBuilder(W, _gen);
         var view = b.Build(_job, _receipt, _log, _encounterLog);
-        foreach (var (id, verb) in b.Verbs) _verbs[id] = (_, minutes) => JobFor(verb, minutes);
-        foreach (var (id, fight) in b.CombatVerbs) _verbs[id] = (to, _) => CombatJob(fight, to);
+        foreach (var (id, verb) in b.Verbs) _verbs[id] = (_, minutes, choice) => JobFor(verb, minutes, choice);
+        foreach (var (id, fight) in b.CombatVerbs) _verbs[id] = (to, _, _) => CombatJob(fight, to);
         _receipt = null; // shown once
         return view;
     }

@@ -201,6 +201,13 @@ public static class Stations
     public static Slowed? SlowedBy(FireState fire) =>
         fire.HasEmbers ? Slowed.Embers : !Fire.IsActive(fire) ? Slowed.FireOut : HeatRatePct(fire) < 1 ? Slowed.FireLow : null;
 
+    /// Work going on at the fire here (snow melting): when it will be done.
+    public static StationProgress? Progress(World world, AgentId who, StopWork a)
+    {
+        if (Fire.PitAt(world, world.Agent(who).Tile) is not FireId pit || At(world, pit).Ongoing.FirstOrDefault(o => o.Recipe == a.Recipe) is not { } o) return null;
+        return new(Forecast(world, pit, o), SlowedBy(world.Fires[pit]));
+    }
+
     public static StationProgress? Progress(World world, AgentId who, TakeBack a)
     {
         if (SiteOf(world, world.Agent(who).Tile, a.Rack) is not { } site || Piece(site.State, a) is not { } t) return null;

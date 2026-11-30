@@ -296,7 +296,7 @@ public static partial class Combat
         if (defending) bold += t.DefendBonus;
         if (Bleeding.IsBleeding(target) || Effects.Severity(target, EffectKind.Bloody) > 0.3) bold += 0.15;
         if (SpeciesTable.SpeedPct(targetSpecies, target) < 0.5) bold += 0.2;
-        if (Body.Vitality(target, targetSpecies) < 0.7) bold += 0.1;
+        if (Body.Fitness(target, targetSpecies) < 0.7) bold += 0.1;
         if (Fauna.ActiveNow(world, agent.Species)) bold += ActiveHoursBoldnessDelta;
         if (fear > 0) bold *= 1.0 - fear;
         return Math.Clamp(bold, 0, t.Cap);
@@ -777,7 +777,7 @@ public static partial class Combat
         var body = BodyOf(world, attacker);
         var species = SpeciesOf(world, attacker);
         double strengthPct = SpeciesTable.StrengthPct(species, body);
-        return (damage * (strengthPct / 2 + 0.5) * (0.7 + 0.3 * Body.Vitality(body, species)), type);
+        return (damage * (strengthPct / 2 + 0.5) * (0.7 + 0.3 * Body.Fitness(body, species)), type);
     }
 
     internal static DamageType TypeOf(Weapon weapon) => weapon.Class switch

@@ -228,9 +228,9 @@ public static partial class Fauna
         return Math.Max(1, enc.Rounds);
     }
 
-    /// The animal of this one's herd a hunter singles out: the least vital, the lower id on a tie.
+    /// The animal of this one's herd a hunter singles out: the least fit (Body.Fitness), the lower id on a tie.
     internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey)
-        .OrderBy(a => Body.Vitality(a.Body, a.Species)).ThenBy(a => a.Id).First();
+        .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
     internal static string? Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
     {

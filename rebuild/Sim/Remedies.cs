@@ -24,6 +24,20 @@ public sealed record EffectChange(EffectKind Kind, double SeverityBefore, double
 /// a draught acts on the whole body.
 public static class Remedies
 {
+    /// What it does for a wound or a body: stops bleeding, cleans, stays on; what a draught eases.
+    public static IEnumerable<Fact> Facts(Resource r)
+    {
+        if (DressingOf(r) is { } d)
+        {
+            if (d.StanchLevel > 0) yield return new("Stops bleeding", Names.Pct(d.StanchLevel));
+            if (d.CleanseLevel > 0) yield return new("Cleans a wound", Names.Pct(d.CleanseLevel));
+            if (d.DressedHours > 0) yield return new("Stays on", Names.Hours(d.DressedHours));
+        }
+        if (DraughtOf(r)?.SeverityDeltas is { } eases)
+            foreach (var (effect, delta) in eases)
+                yield return new("Eases", $"{Names.Of(effect)} by {Names.Pct(-delta)}");
+    }
+
     const double SoakedWearFactor = 2;
 
     public static DressingDef? DressingOf(Resource remedy) => Items.Resources[remedy].Dressing;

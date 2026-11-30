@@ -164,7 +164,24 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Where(w => !w.Careful).Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
-        Assert.Equal(4, v.Vitals.Count);
+        Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
+    }
+
+    /// A verb with a choice lists its variants; the chosen one is what runs, and an index it lacks is refused.
+    [Fact]
+    public void A_variant_is_chosen_by_index_and_runs_as_chosen()
+    {
+        var h = new GameHost();
+        var v = Parse(h.NewGame(Seed));
+        var put = v.PackVerbs.First(x => x.Label.StartsWith("Put down") && x.Variants is { Count: > 1 });
+        var stack = v.Pack.Stacks.Single(s => s.Resource == put.Resource);
+        Assert.Throws<ArgumentException>(() => h.Act($$"""{"verb":"{{put.Id}}","choice":99}"""));
+        var after = Parse(h.Act($$"""{"verb":"{{put.Id}}","choice":0}"""));
+        for (int i = 0; after.Job is { Finished: false } && i < 50; i++) after = Parse(h.Act("""{"advance":5}"""));
+        var left = after.Pack.Stacks.SingleOrDefault(s => s.Resource == stack.Resource);
+        Assert.NotNull(left);
+        Assert.True(left.Kg < stack.Kg);
+        Assert.NotEmpty(left.Facts);
     }
 
     [Fact]

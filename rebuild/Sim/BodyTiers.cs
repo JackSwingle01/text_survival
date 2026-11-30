@@ -1,6 +1,6 @@
 namespace Survival;
 
-// Each tier reads only those below (BodyTierTests); Body's faculties, vitality and life are the interface over them.
+// Each tier reads only those below (BodyTierTests); Body's faculties, fitness and life are the interface over them.
 
 public readonly record struct AbilityContext(double EncumbrancePct = 0, double DarknessLevel = 0, bool HasLightSource = false);
 
@@ -175,7 +175,7 @@ public enum Faculty { Strength, Speed, Dexterity, Perception, Vision }
 /// BlindAndDeaf: no hearing, and sight gives nothing, for want of eyes or of light. NoWorkingEye: the eyes give nothing.
 public enum CrippledBy { NoWorkingLimb, LostBlood, Unconscious, Load, Build, BlindAndDeaf, NoWorkingEye }
 
-/// Each reads the capacities and the body's build: none reads vitality, the tier above. The capacities are private to it.
+/// Each reads the capacities and the body's build: none reads fitness, the tier above. The capacities are private to it.
 internal static class Faculties
 {
     readonly record struct Capacities(double Moving, double Manipulation, double Consciousness, double Sight, double Hearing)
@@ -381,7 +381,7 @@ internal static class Faculties
         };
     }
 
-    /// Every faculty from one read of the capacities, with no surroundings (no dark, wet or load): Vitality's read.
+    /// Every faculty from one read of the capacities, with no surroundings (no dark, wet or load): Fitness's read.
     internal static FacultyRead Unhindered(BodyState body)
     {
         var c = Capacities.Of(body);
@@ -399,7 +399,7 @@ internal static class Faculties
 
 /// The mean of the faculties but vision, each as its share of a fresh body of the species and sex, read with no
 /// surroundings (no dark, wet or load). One a fresh body lacks (a wolf's dexterity) is left out.
-internal static class Vitality
+internal static class Fitness
 {
     static readonly int SexCount = Enum.GetValues<Sex>().Length;
 
@@ -441,14 +441,21 @@ internal static class Vitality
 /// Effects disable (consciousness can fall to nothing) but never kill: life is tissue and blood alone.
 internal static class Alive
 {
-    internal static bool Is(BodyState body) => TissueVitality(body) > 0;
+    internal static bool Is(BodyState body) => Vitality(body) > 0;
 
-    internal static double TissueVitality(BodyState body)
+    internal static double Vitality(BodyState body) => Limit(body).Pct;
+
+    /// Which of breath, blood and consciousness is lowest, and how low: what vitality is.
+    internal static (BodyFunction Function, double Pct) Limit(BodyState body)
     {
         Span<double> c = stackalloc double[TissueReads.FunctionCount];
         TissueReads.Fill(body, TissueReads.NoEffects, c);
         var feed = BloodAndBreath.Of(body, c, thirstBloodReadPct: 1);
-        return Math.Min(feed.Breath, Math.Min(feed.Blood, feed.Conscious(c[(int)BodyFunction.Consciousness])));
+        (BodyFunction Function, double Pct) low = (BodyFunction.Breath, feed.Breath);
+        if (feed.Blood < low.Pct) low = (BodyFunction.Blood, feed.Blood);
+        double conscious = feed.Conscious(c[(int)BodyFunction.Consciousness]);
+        if (conscious < low.Pct) low = (BodyFunction.Consciousness, conscious);
+        return low;
     }
 }
 
