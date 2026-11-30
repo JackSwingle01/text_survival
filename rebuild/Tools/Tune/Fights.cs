@@ -245,7 +245,7 @@ public sealed class Fights
             {
                 foreach (var f in round.Fighters) fight.species[f.Agent] = f.Species.ToString();
                 var units = round.Fighters.Select(f => new TraceUnit(f.Index, f.Team, f.Species.ToString(), f.Member, f.Position.X, f.Position.Y,
-                    f.State.ToString(), f.Action?.ToString(), f.Target, f.Resolve, f.Boldness, f.Vitality, f.BloodPct, f.SprintReservePct, f.WoundLevel)).ToList();
+                    f.State.ToString(), f.Action?.ToString(), f.Target, f.Resolve, f.Boldness, f.Fitness, f.BloodPct, f.SprintReservePct, f.WoundLevel)).ToList();
                 var lines = round.Events.Select(e => e switch
                 {
                     Injured i => $"{fight.Name(i.Who)} hurt: {i.Region}, {i.Type} {i.Amount:0.00}",

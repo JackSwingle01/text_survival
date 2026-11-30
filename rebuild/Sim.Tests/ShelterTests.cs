@@ -364,6 +364,19 @@ public class ShelterTests
         Assert.Empty(w.Projects);
     }
 
+    /// One improve verb a stat, its material chosen among the carried materials that build shelter.
+    [Fact]
+    public void Improve_IsOneVerbAStat_WithTheMaterialsAsChoices()
+    {
+        var w = Builder(out _);
+        TestKit.GivePieces(Items.Pack(w, P), Resource.PineBranch, 6);
+        Sim.Step(w, new Make(P, "lean_to"), 30);
+        foreach (var r in Shelters.Materials.Where(m => m.Value.Shelter).Select(m => m.Key).Take(2)) TestKit.Give(Items.Pack(w, P), r, 1);
+        var improve = Verbs.At(w, P).All.Where(v => v.Activity is ImproveShelter).ToList();
+        Assert.Equal(Enum.GetValues<ShelterStat>().Length, improve.Count);
+        Assert.All(improve, v => Assert.True(v.Variants!.Count >= 2, v.Label));
+    }
+
     static string BuildAndImprove(int chunk, bool reload = false)
     {
         var w = Builder(out _);

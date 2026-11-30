@@ -34,6 +34,8 @@ const S = {
   selected: null,
   openFeature: null,       // the location feature whose Interact menu is open
   makeSel: null,         // the entry selected in the make drawer: a recipe, or a repair's recipe:target
+  openItem: null,         // the pack row opened: its facts and its verbs
+  improveWith: 0,         // the material the camp drawer's improve buttons use, by its place in their choices
   strikes: [],           // this fire's strikes: true caught, false failed
   lastLog: 0,
 };
@@ -44,6 +46,9 @@ window.ui = { S, ready: null, client, log }; // for the headless checks (tools/s
 const allVerbs = v => [...v.locationFeatures.flatMap(t => t.menu), ...v.walk, ...v.tile, ...v.packVerbs, ...v.make];
 const byId = id => allVerbs(S.view).find(x => x.id === id) ?? S.view.combat?.actions.find(x => x.id === id);
 const fireFeature = v => v.locationFeatures.find(t => t.kind === 'fire');
+const CAMP_KINDS = new Set(['pile', 'shelter', 'rack', 'cache']), BODY_KINDS = new Set(['sleep', 'wash']);
+/** The camp's location features beside the fire, each a section of the camp drawer. */
+const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) && t.menu.length);
 /** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
 const walkVerb = (v, dir, careful = false) => v.walk.find(w => w.dir === dir && w.careful === careful);
@@ -207,11 +212,11 @@ function renderTop() {
 /** Weather.LightPhaseAt, as the light chip says it. */
 const LIGHT_WORD = { dawn: 'Dawn', dusk: 'Dusk', lastlight: 'Dusk', night: 'Night' };
 const PRIORITY_CLASS = { none: '', want: '', need: 'low', critical: 'crit' };
-const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'] };
+const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'], vitality: ['Vitality', 'ui/vitality'] };
 function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some(t => t.name === 'Fire');
-  const color = { warmth: warming ? '#f5811f' : '#8fa6b7', food: '#eadfc8', water: '#b9d3dc', rest: '#eadfc8' };
+  const color = { warmth: warming ? '#f5811f' : '#8fa6b7', food: '#eadfc8', water: '#b9d3dc', rest: '#eadfc8', vitality: '#d97a6a' };
   const bars = v.vitals.map(x => `<div class="vbar ${PRIORITY_CLASS[x.priority]}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(x.priority === 'need' || x.priority === 'critical' ? [`b:${cap(x.priority)}`] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
@@ -235,17 +240,19 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
 
 function dockVerbs(v) {
   const out = [];
-  const fire = fireFeature(v), light = lightVerb(v);
-  if (fire) out.push(verbButton(fire.menu[0] ?? light, { name: 'Tend fire', sub: `${fire.name.replace(/^fire \(|\)$/g, '')}${v.fire?.burning ? ` · ${dur(v.fire.fuelHours * 60)} fuel` : ''}`, key: 'F', open: 'fire' }));
+  const fire = fireFeature(v), light = lightVerb(v), camp = campFeatures(v);
+  // The fire, the pile, the shelter and the rack are one place to look: the camp drawer.
+  if (fire || camp.length) out.push(verbButton(fire?.menu[0] ?? light ?? camp[0].menu[0], { name: v.place.camp ? 'Camp' : fire ? 'Tend fire' : cap(camp[0].name),
+    sub: fire ? `fire ${fire.name.replace(/^fire \(|\)$/g, '')}${v.fire?.burning ? ` · ${dur(v.fire.fuelHours * 60)} fuel` : ''}` : light?.odds ? `fire: ${pct(light.odds.totalPct)} chance` : `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, key: 'F', open: 'fire' }));
   else if (light) out.push(verbButton(light, { name: 'Start fire', sub: light.odds ? `${pct(light.odds.totalPct)} chance` : verbTime(light), key: 'F', open: 'fire' }));
   for (const t of v.locationFeatures) {
-    if (t.kind === 'fire' || t.menu.length === 0) continue;
+    if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
     if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'search the ground', key: 'G', open: 'forage' })); continue; }
     if (t.action) { const a = t.menu.find(x => x.id === t.action); out.push(verbButton(a, { sub: a.refused ? '' : a.label.toLowerCase() === t.name.toLowerCase() ? verbTime(a) : `${t.name} · ${verbTime(a)}`, key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '' })); }
     else if (t.interact) out.push(verbButton({ ...t.menu[0], label: cap(t.name), refused: null }, { name: cap(t.name), sub: `${t.menu.length} things to do`, open: `feature:${v.locationFeatures.indexOf(t)}` }));
   }
   for (const vb of v.tile) {
-    if (vb.kind === 'fire') continue;
+    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
     out.push(verbButton(vb, { key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '', small: vb.kind === 'wait' || vb.kind === 'rest',
       open: vb.durations && !vb.refused ? `time:${vb.kind}` : null, sub: vb.durations ? 'choose how long' : vb.does ? `${verbTime(vb)} · ${vb.does}` : verbTime(vb) }));
   }
@@ -271,7 +278,7 @@ function renderDock() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
   if (!b || S.busy && !['stop', 'mark', 'logfile'].includes(b.dataset.act)) return; // while time runs, only Stop (and the playtest log's buttons)
-  if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : b.dataset.runMins ? { minutes: +b.dataset.runMins } : {});
+  if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : b.dataset.runMins ? { minutes: +b.dataset.runMins } : b.dataset.choice != null ? { choice: +b.dataset.choice } : {});
   if (b.dataset.open) {
     const o = b.dataset.open;
     if (o.startsWith('feature:')) { S.openFeature = +o.slice(8); return openDrawer({ kind: 'here' }); }
@@ -283,6 +290,8 @@ document.addEventListener('click', e => {
   const act = b.dataset.act;
   if (act === 'close') closeDrawer();
   else if (act === 'stop') S.stop = true;
+  else if (act === 'improvewith') { S.improveWith = +b.dataset.i; renderDrawer(); }
+  else if (act === 'item') { S.openItem = S.openItem === b.dataset.key ? null : b.dataset.key; renderDrawer(); }
   else if (act === 'menu') { S.openFeature = S.openFeature === +b.dataset.i ? null : +b.dataset.i; renderDrawer(); }
   else if (act === 'back') openDrawer({ kind: b.dataset.to });
   else if (act === 'continue') closeVeil();
@@ -312,7 +321,13 @@ const stationWords = s => s === 'ready' ? 'Ready at the fire' : 'Working at the 
 
 /** A row for a verb in a list: its label, its time or its refusal. */
 function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, open = null } = {}) {
-  return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
+  const button = menuButton(vb, { name, sub, pressed, open });
+  return vb.variants && !open ? `<div class="mi-wrap">${button}${variantChips(vb)}</div>` : button;
+}
+/** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
+const variantChips = vb => `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}</button>`).join('')}</div>`;
+function menuButton(vb, { name, sub, pressed, open, choice = null }) {
+  return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
     ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? `<small>${esc(cap(vb.does))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
@@ -340,8 +355,27 @@ function renderDrawer() {
   ({ here: renderHere, fire: renderFire, place: renderPlace, make: renderMake, body: renderBody, feels: renderFeels, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
 }
 
+/** A camp feature's verbs. The shelter's improve verbs share one material picker: pick the material once, then which
+ *  part to improve with it, rather than a button for every part and material. */
+function campSection(t) {
+  const improve = t.menu.filter(x => x.kind === 'improve' && x.variants), rest = t.menu.filter(x => !improve.includes(x));
+  const mats = improve[0]?.variants ?? [], pick = Math.min(S.improveWith, mats.length - 1);
+  return `${improve.length ? `<p class="note">Improve it with:</p><div class="chips">${mats.map((m, i) => `<button class="chip" data-act="improvewith" data-i="${i}" aria-pressed="${i === pick}">${esc(m.label.replace(/^with /, ''))}</button>`).join('')}</div>
+      <div class="menu">${improve.map(x => menuButton({ ...x, refused: x.variants[pick]?.refused ?? x.refused }, { name: x.label, sub: verbTime(x), pressed: false, open: null, choice: pick })).join('')}</div>` : ''}
+    ${rest.length ? `<div class="menu">${rest.map(x => menuItem(x)).join('')}</div>` : ''}`;
+}
+
 function fireBlock(v) {
   if (!v.fire) return '';
+  const f = v.fire, hrs = f.fuelHours;
+  // Two columns, as the old fire panel: how it burns on the left, what is in it on the right.
+  const stats = [['Burning', f.burning ? `${dur(hrs * 60)} left` : 'out'], ['Heat', f.burning ? `${Math.round(f.temperatureF)}°F` : '–'],
+    ['Embers after', f.emberHours > 0 ? dur(f.emberHours * 60) : '–'], ...(f.charcoalKg > 0 ? [['Charcoal', `${f.charcoalKg} kg`]] : [])];
+  return `<div class="fire2"><div class="factors">${stats.map(([k, x]) => `<div class="kv"><span></span><span>${esc(k)}</span><span class="v">${esc(x)}</span></div>`).join('')}</div>
+    <div class="factors">${f.fuel.length ? f.fuel.map(x => `<div class="kv ${x.burning ? 'plus' : ''}">${img(x.burning ? 'ui/fire' : 'ui/fuel')}<span>${esc(x.name)} <span class="muted">${x.kg} kg</span></span><span class="v">${dur(x.hours * 60)}</span></div>`).join('') : '<p class="note">No fuel in it.</p>'}</div></div>
+    ${firePit(v)}`;
+}
+function firePit(v) {
   const hrs = v.fire.fuelHours;
   return `<div class="firestate"><span class="pit">${img(v.fire.burning ? 'fire' : 'embers', '')}</span><span>
     <span class="phase">${px(v.fire.phase)}</span> <span class="muted">${v.fire.burning ? `${Math.round(v.fire.temperatureF)}°F` : ''}</span>
@@ -371,16 +405,18 @@ function renderHere(d, v) {
 
 function renderFire(d, v) {
   const fire = fireFeature(v), light = lightVerb(v);
-  head('fire', fire && v.fire?.burning ? 'The fire' : 'Start a fire', costChip('1 min'));
+  const camp = campFeatures(v);
+  head(camp.length ? 'shelter' : 'fire', v.place.camp || camp.length ? 'Camp' : fire && v.fire?.burning ? 'The fire' : 'Start a fire', '');
   const hist = S.strikes.length ? `<div class="hist" ${tip('Strikes', [`${S.strikes.filter(Boolean).length} of ${S.strikes.length} caught`])}>${S.strikes.map(s => `<span class="${s ? 's' : 'f'}"></span>`).join('')}</div>` : '';
   const result = d.result ? `<div class="result-line ${d.result.good ? 'good' : 'bad'} ${d.result.good ? 'flash' : 'shake'}">${esc(d.result.text)}</div>` : '';
   const tend = fire ? fire.menu.filter(x => x.kind !== 'fire') : [];
   const striking = light && !v.fire?.burning;
   setHtml($('sideBody'), `
     ${striking ? `<div class="sec"><div class="row">${light.refused ? `<p class="note">${esc(cap(light.refused))}</p>` : `<button class="act" data-verb="${light.id}">Strike <span class="num">(1 min)</span> <span class="key">F</span></button>`}${hist}</div>
-      ${light.odds ? `<p class="note odds-line"><b>${pct(light.odds.totalPct)}</b> chance it catches · ${esc(oddsWhy(light.odds).join(', '))}</p>` : ''}${result}</div>` : result}
+      ${result}${light.odds ? oddsSheet(light.odds, { title: 'Chance it catches' }) : ''}</div>` : result}
+    ${v.fire ? section('The fire', fireBlock(v)) : ''}
     ${tend.length ? section('Tend', `<div class="menu">${tend.map(x => menuItem(x)).join('')}</div>`) : ''}
-    ${v.fire ? section('The pit', fireBlock(v)) : ''}
+    ${camp.map(t => section(cap(t.name), campSection(t))).join('')}
     ${striking ? `${light.odds ? '' : `<p class="note">${esc(cap(light.refused ?? 'No fire-starting tool in the pack.'))}</p>`}
       ${light.uses ? `<p class="note">${strikeUses(light.uses)}</p>` : ''}` : ''}`);
 }
@@ -458,6 +494,7 @@ function renderPlace(d, v) {
   if (p?.carcass) lines.push(['carcass', 'A carcass', '']);
   if (p?.pile) lines.push(['cache', 'A pile', '']);
   if (p?.den) lines.push(['danger', 'A den', '']);
+  if (p?.forage) lines.push(['ui/foraging', `Forage: ${p.forage}, when you last searched`, '']);
   if (p?.hurt) lines.push(['ui/blood', 'You were hurt here', '']);
   for (const s of sights) lines.push([s.species, `${s.count > 1 ? `${s.count} × ` : ''}${s.species.split('/').pop()}`, ago(v.minute - s.minute)]);
   if (m.surface.find(s => s.i === y * m.width + x)?.troddenLevel) lines.push(['ui/tracks', 'Trodden ground', '']);
@@ -488,18 +525,22 @@ function renderMake(d, v) {
         ${mk.materials.map(m => `<div class="kv">${img('ui/materials')}<span>${esc(m)}</span><span class="v"></span></div>`).join('')}
         ${mk.tools.map(t => `<div class="kv">${img('ui/gear')}<span>A tool for ${esc(t)}</span><span class="v"></span></div>`).join('')}
         ${mk.requires.map(t => `<div class="kv">${img('ui/warning')}<span>Needs ${esc(t)}</span><span class="v"></span></div>`).join('')}
-        <div class="kv">${img('ui/clock')}<span>Work</span><span class="v">${dur(mk.workMinutes)}</span></div></div>`)}`;
-    action = `<div class="row">${sel.refused ? `<p class="note">${esc(cap(sel.refused))}</p>` : `<button class="act" data-verb="${sel.id}">${px(sel.label)} <span class="num">(${dur(mk.workMinutes)})</span></button>`}</div>`;
+        <div class="kv">${img('ui/clock')}<span>Work</span><span class="v">${dur(mk.workMinutes)}</span></div></div>`)}
+      ${mk.facts?.length ? section(`What ${mk.result.toLowerCase()} is`, `<div class="facts">${mk.facts.map(f => `<div class="fact"><span>${esc(f.label)}</span><span>${esc(f.value)}</span></div>`).join('')}</div>`) : ''}`;
+    action = `<div class="row">${sel.refused ? `<p class="note">${esc(cap(sel.refused))}</p>` : `<button class="act" data-verb="${sel.id}">${px(sel.label)} <span class="num">(${dur(mk.workMinutes)})</span></button>`}</div>
+      ${sel.variants && !sel.refused ? `<p class="note">Or choose what goes in:</p>${variantChips(sel)}` : ''}`;
   }
   let lastCat = '';
-  const list = makes.map(x => {
+  const row = x => menuItem(x, { name: x.make.name, sub: x.refused ? '' : `${dur(x.make.workMinutes)} · ${pct(x.make.plainPct)}`, pressed: key(x) === S.makeSel, open: `recipe:${key(x)}` });
+  const can = makes.filter(x => !x.refused);
+  const list = makes.filter(x => x.refused).map(x => {
     const cat = x.make.category !== lastCat ? `<div class="cat">${esc(x.make.category)}</div>` : ''; lastCat = x.make.category;
-    return cat + menuItem(x, { name: x.make.name, sub: x.refused ? '' : `${dur(x.make.workMinutes)} · ${pct(x.make.plainPct)}`, pressed: key(x) === S.makeSel, open: `recipe:${key(x)}` })
-      ;
+    return cat + row(x);
   }).join('');
   setHtml($('sideBody'), `${action}${detail}
     ${abandons.length ? section('Unfinished', `<div class="menu">${abandons.map(x => menuItem(x)).join('')}</div>`) : ''}
-    ${section('Recipes', `<div class="menu">${list}</div>`)}
+    ${can.length ? section('You can make', `<div class="menu">${can.map(row).join('')}</div>`) : ''}
+    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}
     ${builds.length ? section('Build here', `<div class="menu">${builds.map(x => menuItem(x)).join('')}</div>`) : ''}`);
 }
 
@@ -513,8 +554,12 @@ function renderBody(d, v) {
   };
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
   const f = v.feels;
+  const acts = v.tile.filter(x => BODY_KINDS.has(x.kind));
   setHtml($('sideBody'), `
+    ${acts.length ? `<div class="menu">${acts.map(x => x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
+      ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct), vit.vitality.priority)}
+      <p class="note">${esc(vit.vitality.detail)}</p>
       ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, vit.warmth.priority, 'warmth')}
       ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, vit.food.priority, 'food')}
       ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, vit.water.priority, 'water')}
@@ -539,13 +584,24 @@ function renderFeels(d, v) {
 function renderPack(d, v) {
   const p = v.pack;
   head('ui/backpack', 'Pack', `<span class="cost num">${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
+  // One list of everything carried and worn; a click opens a row: what it is, then what you can do with it.
+  const rows = [
+    ...p.stacks.map(s => ({ key: `r:${s.resource}`, icon: stackIcon(s.resource), name: s.name, amount: s.amount, kg: s.kg, kind: s.kind, facts: s.facts, verbs: v.packVerbs.filter(x => x.resource === s.resource) })),
+    ...[...p.gear.map(g => ({ g, worn: false })), ...p.worn.map(g => ({ g, worn: true }))].map(({ g, worn }, i) => ({ key: `g:${i}:${g.kind}`, icon: 'ui/gear', name: g.name,
+      amount: worn ? `worn${g.slot ? `, ${g.slot.toLowerCase()}` : ''}` : g.conditionPct < 1 ? `${pct(g.conditionPct)} wear left` : '', kg: g.kg, kind: g.category, facts: g.facts,
+      verbs: v.packVerbs.filter(x => x.gear === g.kind && (worn ? x.kind === 'takeoff' : x.kind !== 'takeoff')) })),
+  ];
+  const others = v.packVerbs.filter(x => !x.resource && !x.gear);
   setHtml($('sideBody'), `
     <div class="capacity"><div class="bar"><i style="width:${Math.min(1, p.carriedKg / p.capacityKg) * 100}%"></i></div></div>
-    ${section('Carried', p.stacks.length ? `<div class="bag">${p.stacks.map(s => `<div class="it">${img(stackIcon(s.resource))}<span>${esc(s.name)}</span><span class="n"></span><span class="kg">${esc(s.amount)}</span></div>`).join('')}</div>` : '<p class="note">Nothing.</p>')}
-    ${section('Tools and gear', p.gear.length ? `<div class="bag">${p.gear.map(gr => `<div class="it">${img('ui/gear')}<span>${esc(gr.name)}</span><span class="n">${pct(gr.conditionPct)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.3 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join('')}</div>` : '<p class="note">None.</p>')}
-    ${p.projects.length ? section('Unfinished', p.projects.map(pr => `<div class="it">${img('ui/project')}<span>${esc(pr.name)}</span><span class="n">${pct(pr.progressPct)}</span><span></span></div>`).join('')) : ''}
-    ${v.packVerbs.length ? section('Use', `<div class="menu">${v.packVerbs.map(x => menuItem(x)).join('')}</div>`) : ''}`);
+    ${rows.length ? `<div class="bag">${rows.map(r => `<button class="it kind-${r.kind}" data-act="item" data-key="${esc(r.key)}" aria-expanded="${S.openItem === r.key}">
+        ${img(r.icon)}<span>${esc(r.name)}<small>${esc(r.amount)}</small></span><span class="kg">${Names.kg(r.kg)}</span></button>
+      ${S.openItem === r.key ? `<div class="item-open">${r.facts.length ? `<div class="facts">${r.facts.map(f => `<div class="fact"><span>${esc(f.label)}</span><span>${esc(f.value)}</span></div>`).join('')}</div>` : ''}
+        ${r.verbs.length ? `<div class="menu">${r.verbs.map(x => menuItem(x)).join('')}</div>` : ''}</div>` : ''}`).join('')}</div>` : '<p class="note">Nothing.</p>'}
+    ${p.projects.length ? section('Unfinished', p.projects.map(pr => `<div class="it">${img('ui/project')}<span>${esc(pr.name)}</span><span class="kg">${pct(pr.progressPct)}</span></div>`).join('')) : ''}
+    ${others.length ? section('Also', `<div class="menu">${others.map(x => menuItem(x)).join('')}</div>`) : ''}`);
 }
+const Names = { kg: kg => kg >= 1 ? `${kg.toFixed(1)} kg` : `${Math.round(kg * 1000)} g` };
 const stackIcon = r => /Bandage|Wrap|Poultice|Sphagnum/.test(r) ? 'ui/medicine' : /Tinder|Bark|Usnea|Amadou|Chaga/.test(r) ? 'ui/tinder' : /Stick|Branch|Firewood|Peat/.test(r) ? 'ui/sticks' : /Meat|Fish|Berr|Nut|Root/.test(r) ? 'ui/food'
   : r === 'Water' ? 'ui/water' : /Hide/.test(r) ? 'ui/hide' : /Bone/.test(r) ? 'ui/bone' : /Charcoal/.test(r) ? 'ui/charcoal' : 'ui/materials';
 

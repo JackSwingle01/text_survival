@@ -4,8 +4,8 @@ using Survival.Tests.Verification;
 namespace Survival.Tests;
 
 /// The body's faculties seam (documentation/specs/2026-11-24-a-body-is-read-in-tiers.md, "The faculties" and
-/// "Vitality"): build a body, read its four faculties, vitality and life. A foggy head reaches only dexterity
-/// and perception; vitality is read from the faculties, and no faculty reads it.
+/// "Fitness"): build a body, read its four faculties, fitness and life. A foggy head reaches only dexterity
+/// and perception; fitness is read from the faculties, and no faculty reads it.
 public class FacultiesTests
 {
     static BodyState Whole() => BodyState.BaselineHuman();
@@ -74,17 +74,17 @@ public class FacultiesTests
         Assert.Contains("foggy head", Body.PerceptionCosts(BlowToTheHead()));
     }
 
-    /// Vitality is read with no surroundings, so the dark and a full pack, which cost speed, perception and
+    /// Fitness is read with no surroundings, so the dark and a full pack, which cost speed, perception and
     /// dexterity, do not reach it.
     [Fact]
     public void AWholeBody_HasVitalityOne()
     {
-        Assert.Equal(1, Body.Vitality(Whole(), Species.Human));
-        Assert.Equal(1, Body.Vitality(BodyState.BaselineHuman(Sex.Female), Species.Human));
+        Assert.Equal(1, Body.Fitness(Whole(), Species.Human));
+        Assert.Equal(1, Body.Fitness(BodyState.BaselineHuman(Sex.Female), Species.Human));
         var wet = Whole();
         Effects.Set(wet, EffectKind.Wet, 1.0);
         Assert.True(Body.Dexterity(wet) < Body.Dexterity(Whole()));
-        Assert.Equal(1, Body.Vitality(wet, Species.Human));
+        Assert.Equal(1, Body.Fitness(wet, Species.Human));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class FacultiesTests
         var hit = BlowToTheHead();
         var whole = Whole();
         double expected = (1 + 1 + Body.Dexterity(hit) / Body.Dexterity(whole) + Body.Perception(hit) / Body.Perception(whole)) / 4;
-        Assert.Equal(expected, Body.Vitality(hit, Species.Human), 12);
+        Assert.Equal(expected, Body.Fitness(hit, Species.Human), 12);
     }
 
     [Fact]
@@ -101,11 +101,11 @@ public class FacultiesTests
     {
         var wolf = SpeciesTable.Average(Species.Wolf);
         Assert.Equal(0, Body.Dexterity(wolf));
-        Assert.Equal(1, Body.Vitality(wolf, Species.Wolf));
+        Assert.Equal(1, Body.Fitness(wolf, Species.Wolf));
         Destroy(wolf, "Front Left Leg");
         double strength = Body.Strength(wolf) / Body.Strength(SpeciesTable.Average(Species.Wolf));
         double speed = Body.Speed(wolf) / Body.Speed(SpeciesTable.Average(Species.Wolf));
-        Assert.Equal((strength + speed + 1) / 3, Body.Vitality(wolf, Species.Wolf), 12);
+        Assert.Equal((strength + speed + 1) / 3, Body.Fitness(wolf, Species.Wolf), 12);
     }
 
     static readonly Gen<double> Condition = Gen.Double[0, 1];
@@ -122,7 +122,7 @@ public class FacultiesTests
             var head = wolf.Regions.Single(r => r.Name == "Head").Organs;
             for (int o = 0; o < head.Count; o++) Body.SetCondition(wolf, head[o], organs[o]);
             wolf.BloodPct = blood;
-            Assert.InRange(Body.Vitality(wolf, Species.Wolf), 0, 1);
+            Assert.InRange(Body.Fitness(wolf, Species.Wolf), 0, 1);
         }, iter: 300);
     }
 
@@ -471,7 +471,7 @@ public class FacultiesTests
         Assert.Equal(Fire.StartOdds(ToolType.HandDrill, Resource.Tinder, 0, Body.Dexterity(Me(w).Body, context)).TotalPct, hit.TotalPct, 12);
     }
 
-    /// Sight costs no speed and no old vitality: only the new vitality sees the blinded one as the weakest.
+    /// Sight costs no speed and no old fitness: only the new fitness sees the blinded one as the weakest.
     [Fact]
     public void AHunter_SinglesOutTheHerdsLeastVital()
     {
