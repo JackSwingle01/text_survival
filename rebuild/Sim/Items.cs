@@ -13,6 +13,7 @@ public enum Resource
     ResinTinder,
     HideStrip, ScrapedMammothHide, CuredMammothHide,
     FibreWrap, PolyporePoultice, MossBandage, SealedBandage,
+    UsneaPoultice, ResinSeal,
 }
 
 public enum ResourceCategory { Fuel, Food, Water, Medicine, Material }
@@ -44,8 +45,11 @@ public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0
 
 public readonly record struct PieceRange(double Min, double Max);
 
-/// StanchLevel: the share of its injury's bleeding stopped at once. DoseKg: one use of a continuous remedy; a discrete one is a piece.
-public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null);
+/// A remedy on one open injury: a dressing, or a cleanser (GLOSSARY, Remedy). StanchLevel: the share of its injury's
+/// bleeding stopped at once. CleanseLevel: the infection taken off at once. InfectionFactor: of an undressed wound's
+/// infection build, what still builds while it is dressed (Infection). DoseKg: one use of a continuous remedy; a discrete one is a piece.
+public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null,
+    double CleanseLevel = 0, double InfectionFactor = 0);
 
 /// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
 /// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.

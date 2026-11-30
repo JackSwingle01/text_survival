@@ -197,4 +197,86 @@ public class NpcHealthTests
 
         Assert.Equal(0, Items.Count(pack, Resource.FibreWrap));
     }
+    // ---- a festering wound (#348): a carried cleanser, else one made from what it carries, else medicine foraged ----
+
+    /// The cut, stopped bleeding and festering.
+    static Injury Festering(Agent npc, double infection = 0.55)
+    {
+        var cut = Cut(npc);
+        npc.Body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, null, infectionLevel: infection);
+        Assert.True(cut.Festers);
+        return cut;
+    }
+
+    /// Water and wood to hand, so nothing but the wound is at Need.
+    static Inventory Provided(World w, Agent npc)
+    {
+        Burning(w, Map.Of(w).Camp, Resource.Stick, 10);
+        TestKit.Give(Items.PileAt(w, Map.Of(w).Camp), Resource.OakFirewood, 60);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Water, 2);
+        return pack;
+    }
+
+    [Fact]
+    public void AFesteringWound_OrAFever_IsNeed()
+    {
+        var (_, npc) = Alone(5);
+        var cut = Festering(npc);
+        Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
+        npc.Body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, new Dressed(Resource.MossBandage, 600), infectionLevel: 0.1);
+        Assert.Equal(Priority.Want, Priorities.HealthPriority(npc.Body));
+        Effects.Set(npc.Body, EffectKind.Fever, 0.3);
+        Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
+    }
+
+    [Fact]
+    public void AFesteringWound_WithAnUsneaPoulticeCarried_IsCleansedWithIt()
+    {
+        var (w, npc) = Alone(5);
+        var pack = Provided(w, npc);
+        Festering(npc);
+        TestKit.GivePieces(pack, Resource.UsneaPoultice, 1);
+
+        var (act, minutes) = Npc.Decide(w, npc, []);
+
+        var use = Assert.IsType<UseRemedy>(act);
+        Assert.Equal((Resource.UsneaPoultice, "Left Arm", Work.DressMinutes), (use.Remedy, use.Region, minutes));
+        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+    }
+
+    [Fact]
+    public void AFesteringWound_WithTheMakingsAndNoCleanser_MakesOne_ThenUsesIt()
+    {
+        var (w, npc) = Alone(5);
+        var pack = Provided(w, npc);
+        var cut = Festering(npc);
+        TestKit.Give(pack, Resource.Usnea, 0.05);
+        TestKit.GivePieces(pack, Resource.RawFat, 1);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+        Assert.Equal("usnea_poultice", Assert.IsType<Make>(act).Recipe);
+
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 60);
+        Assert.Equal(Resource.UsneaPoultice, Assert.Single(log.OfType<UsedRemedy>(), u => u.Who == npc.Id).Remedy);
+        Assert.False(cut.Festers);
+    }
+
+    [Fact]
+    public void AFesteringWound_WithNeitherRemedyNorMakings_ForagesWithMedicineFocus()
+    {
+        var (w, npc) = Alone(5);
+        Provided(w, npc);
+        Festering(npc);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        if (act is Gather g) Assert.Equal(ForageFocus.Medicine, g.Focus);
+        else
+        {
+            Assert.IsType<Travel>(act);
+            Assert.Equal(Stat.Health, MindOf(npc).Plan?.Stat);
+        }
+    }
 }

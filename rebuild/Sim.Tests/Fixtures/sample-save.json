@@ -314,7 +314,7 @@
                 {
                   "Kind": "Internal",
                   "Damage": {
-                    "Heart": 0.010000000000000009
+                    "Heart": 0.003174630297139417
                   }
                 }
               ]
@@ -415,14 +415,15 @@
                   "Kind": "Cut",
                   "Site": "UpperArm",
                   "Damage": {
-                    "Skin": 0.5965873151485697,
+                    "Skin": 0.6,
                     "Muscle": 0.11117022855171832
                   },
                   "BleedingLevel": 0.0273404274262062,
                   "Dressed": {
                     "Remedy": 55,
                     "MinutesLeft": 1198
-                  }
+                  },
+                  "InfectionLevel": 0.6003333333333333
                 }
               ]
             },
@@ -521,10 +522,10 @@
           "StructuralKg": 34,
           "FatKg": 8.398298720057722,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.62583620364384,
-          "CaloriesKcal": 1997.6337755929167,
+          "CoreTempF": 98.63904352750453,
+          "CaloriesKcal": 1997.6336746880104,
           "SleepDebtMinutes": 205,
-          "HydrationMl": 2748.2638888888596,
+          "HydrationMl": 2747.996111111082,
           "MinutesWithoutHunger": 1442,
           "ClothingHeatBufferPct": 1,
           "Effects": [
@@ -541,6 +542,11 @@
             {
               "Kind": 7,
               "Severity": 0.5950000000000001,
+              "RequiresTreatment": false
+            },
+            {
+              "Kind": 13,
+              "Severity": 0.20333333333333337,
               "RequiresTreatment": false
             },
             {

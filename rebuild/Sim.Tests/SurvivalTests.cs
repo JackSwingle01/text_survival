@@ -890,16 +890,18 @@ public class SurvivalTests
         Assert.Equal(2, b.Regions.Sum(r => r.Injuries.Count));
     }
 
+    /// No remedy clears Frostbite, so it keeps no floor (#348; decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
+    /// Old (pinned here): it needed treatment and stopped at a 5% floor for good.
     [Fact]
-    public void Effects_DecayAndClear_ButTreatmentOnesStopAtAFloor()
+    public void Effects_DecayAndClear_FrostbiteToo()
     {
         var b = Baseline();
         Effects.Add(b, EffectKind.Pain, 0.15);         // -0.15/hr
-        Effects.Add(b, EffectKind.Frostbite, 0.06);    // always needs treatment
+        Effects.Add(b, EffectKind.Frostbite, 0.06);    // -0.02/hr
         Effects.Decay(b, 60);
         Assert.False(Effects.Has(b, EffectKind.Pain));
         Effects.Decay(b, 600);
-        Assert.Equal(0.05, Effects.Severity(b, EffectKind.Frostbite), 9);
+        Assert.False(Effects.Has(b, EffectKind.Frostbite));
     }
 
     /// Body review A5 and decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no treatment

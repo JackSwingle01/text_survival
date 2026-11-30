@@ -7,7 +7,7 @@ public enum EffectKind
     Wet, Bloody,
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
-    Asleep, WellFed, Dirty,
+    Asleep, WellFed, Dirty, Fever,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
@@ -21,7 +21,7 @@ public sealed class BodyEffect
 
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
-    double? HungerFreeHours = null);
+    double? HungerFreeHours = null, double WaterMlPerHour = 0);
 
 public static class Effects
 {
@@ -93,4 +93,7 @@ public static class Effects
     public static double MetabolicHeatFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).MetabolicHeatDelta * e.Severity);
 
     public static double HealingFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).HealingDelta * e.Severity);
+
+    /// Water the effects take from the body each hour, beyond its own loss (Fever).
+    public static double WaterLossMlPerHour(BodyState body) => -body.Effects.Sum(e => DefOf(e.Kind).WaterMlPerHour * e.Severity);
 }

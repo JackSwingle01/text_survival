@@ -23,12 +23,15 @@ public sealed class Injury
     public double BleedingLevel { get; internal set; }
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dressed? Dressed { get; internal set; }
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double InfectionLevel { get; internal set; }
 
     /// Skin broken by a cut, a puncture or a burn, until its skin damage falls to OpenSkinLevel.
     [JsonIgnore]
     public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn
         && damage.TryGetValue("Skin", out double skin) && skin > OpenSkinLevel;
     [JsonIgnore] public bool IsHealed => damage.Count == 0 && BleedingLevel <= 0;
+    [JsonIgnore] public bool Festers => InfectionLevel > Infection.FesterAboveLevel;
 
     public const double OpenSkinLevel = 0.01;
 
@@ -40,18 +43,19 @@ public sealed class Injury
         if (Dressed is { } d) Dressed = d.MinutesLeft > minutes * wearFactor ? d with { MinutesLeft = d.MinutesLeft - minutes * wearFactor } : null;
     }
 
-    internal void Dress(double bleedingLevel, Dressed? dressed)
+    internal void Dress(double bleedingLevel, double infectionLevel, Dressed? dressed)
     {
         BleedingLevel = bleedingLevel;
+        InfectionLevel = infectionLevel;
         Dressed = dressed;
     }
 
     internal void Add(string tissue, double lost) => damage[tissue] = damage.GetValueOrDefault(tissue) + lost;
 
-    /// Lowers its damage to one tissue by up to conditionDelta and returns how much; a tissue left whole is dropped.
+    /// Lowers its damage to one tissue by up to conditionDelta and returns how much; a tissue left whole is dropped. Not while it festers.
     internal double Lower(string tissue, double conditionDelta)
     {
-        if (!damage.TryGetValue(tissue, out double d)) return 0;
+        if (Festers || !damage.TryGetValue(tissue, out double d)) return 0;
         if (conditionDelta >= d - Tissue.DestroyedResidueLevel)
         {
             damage.Remove(tissue);
@@ -118,6 +122,7 @@ public static partial class Body
     {
         var region = body.Regions.FirstOrDefault(r => r.Layers.Contains(tissue) || r.Organs.Contains(tissue))
             ?? throw new ArgumentException($"{tissue.Name} is on no region of this body", nameof(tissue));
+        foreach (var i in region.Injuries) if (i.Damage.ContainsKey(tissue.Name)) i.InfectionLevel = 0;
         region.Mend(tissue, double.PositiveInfinity);
         if (condition >= 1) return;
         var kind = tissue.Kind switch

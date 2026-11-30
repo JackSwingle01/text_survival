@@ -215,6 +215,9 @@ public class SaveFixtureTests
         var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel * 0.4, new Dressed(Resource.MossBandage, 20 * 60));
         TestKit.GivePieces(Items.Pack(w, P), Resource.SealedBandage, 1);
+        // The cut festering, with a fever: an injury's infection and the Fever effect (#348).
+        arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel, arm.Injuries[0].Dressed, infectionLevel: 0.6);
+        Effects.Set(w.Agent(P).Body, EffectKind.Fever, 0.2);
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);

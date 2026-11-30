@@ -48,7 +48,8 @@ public static class Priorities
     {
         double bloodPct = Body.LowestBloodPct(body), vitality = Body.TissueVitality(body);
         if (bloodPct <= HealthCriticalBloodPct || vitality <= HealthCriticalVitalityPct) return Priority.Critical;
-        if (Bleeding.IsBleeding(body) || bloodPct < HealthNeedBloodPct || vitality < HealthNeedVitalityPct) return Priority.Need;
+        if (Bleeding.IsBleeding(body) || bloodPct < HealthNeedBloodPct || vitality < HealthNeedVitalityPct
+            || Infection.Festers(body) || Effects.Has(body, EffectKind.Fever)) return Priority.Need;
         return Body.IsMended(body) ? Priority.None : Priority.Want;
     }
 

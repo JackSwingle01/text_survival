@@ -75,14 +75,23 @@ public sealed class Region : IJsonOnDeserialized
         Recount(tissue);
     }
 
-    /// Gives back conditionDelta of the tissue's condition, oldest injury first; a healed injury is removed.
-    internal void Mend(Tissue tissue, double conditionDelta)
+    /// Gives back conditionDelta of the tissue's condition, oldest injury first, and returns how much; a healed injury is removed.
+    internal double Mend(Tissue tissue, double conditionDelta)
     {
-        bool whole = conditionDelta >= tissue.DamageLevel - Tissue.DestroyedResidueLevel;
-        for (int i = 0; i < injuries.Count && (whole || conditionDelta > 0); i++)
-            conditionDelta -= injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : conditionDelta);
+        double mendable = Mendable(tissue), given = 0;
+        bool whole = conditionDelta >= mendable - Tissue.DestroyedResidueLevel;
+        for (int i = 0; i < injuries.Count && (whole || conditionDelta > given); i++)
+            given += injuries[i].Lower(tissue.Name, whole ? double.PositiveInfinity : conditionDelta - given);
         injuries.RemoveAll(i => i.IsHealed);
         Recount(tissue);
+        return given;
+    }
+
+    internal double Mendable(Tissue tissue)
+    {
+        double sum = 0;
+        foreach (var i in injuries) if (!i.Festers && i.Damage.TryGetValue(tissue.Name, out double d)) sum += d;
+        return sum;
     }
 
     /// Each injury clots and wears its dressing over the minutes given; an injury mended and clotted is removed.
@@ -93,10 +102,10 @@ public sealed class Region : IJsonOnDeserialized
     }
 
     /// Puts a remedy's outcome on one of its injuries (Remedies.Use); one left clotted and mended is removed.
-    internal void Dress(Injury injury, double bleedingLevel, Dressed? dressed)
+    internal void Dress(Injury injury, double bleedingLevel, Dressed? dressed, double? infectionLevel = null)
     {
         if (!injuries.Contains(injury)) throw new ArgumentException($"the injury is not on the {Name}", nameof(injury));
-        injury.Dress(bleedingLevel, dressed);
+        injury.Dress(bleedingLevel, infectionLevel ?? injury.InfectionLevel, dressed);
         injuries.RemoveAll(i => i.IsHealed);
     }
 
@@ -636,27 +645,28 @@ public static partial class Body
         return alive[^1];
     }
 
-    /// Worst-hurt region first, laid onto its injuries oldest first (Region.Mend). A destroyed organ (condition 0) is gone for good: neither mended nor counted as hurt.
+    /// Worst-hurt region with anything to mend (none festering) first, laid onto its injuries oldest first (Region.Mend). A destroyed organ (condition 0) is gone for good: neither mended nor counted as hurt.
     public static void Heal(BodyState body, double amount)
     {
         var worst = body.Regions
             .Select(r => (Region: r, Worst: r.Organs.Where(o => o.Condition > 0).Select(o => o.Condition).Append(r.Condition).Min()))
-            .Where(x => x.Worst < 1.0)
+            .Where(x => x.Worst < 1.0 && Mendable(x.Region).Any())
             .OrderBy(x => x.Worst)
             .Select(x => x.Region)
             .FirstOrDefault();
         if (worst == null) return;
 
         double size = SizeFactor(body);
-        foreach (var tissue in worst.Layers.Concat(worst.Organs.Where(o => o.Condition > 0)))
+        foreach (var tissue in Mendable(worst))
         {
             if (amount <= 0) return;
-            if (tissue.Condition >= 1.0) continue;
-            double heal = Math.Min(amount, (1.0 - tissue.Condition) * tissue.Toughness * size);
-            worst.Mend(tissue, heal / (tissue.Toughness * size));
-            amount -= heal;
+            double heal = Math.Min(amount, Math.Min(1.0 - tissue.Condition, worst.Mendable(tissue)) * tissue.Toughness * size);
+            amount -= Math.Min(heal, worst.Mend(tissue, heal / (tissue.Toughness * size)) * tissue.Toughness * size);
         }
     }
+
+    static IEnumerable<Tissue> Mendable(Region region) =>
+        region.Layers.Concat(region.Organs.Where(o => o.Condition > 0)).Where(t => t.Condition < 1.0 && region.Mendable(t) > 0);
 
     /// A damaged gut absorbs half as much at worst. What the store cannot hold is laid down as fat:
     /// every kilocalorie absorbed is either in the store or on the body.
