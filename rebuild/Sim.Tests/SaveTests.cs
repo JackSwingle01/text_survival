@@ -234,6 +234,9 @@ public class SaveFixtureTests
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, 0.6);
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
+        // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
+        Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);
+        TestKit.GivePieces(Items.Pack(w, P), Resource.ChagaTea, 1);
         var hare = Carcasses.Create(w, new TileId(camp.X - 1, camp.Y), "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute);
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.PendingMeatDecayLevel = 0.25;

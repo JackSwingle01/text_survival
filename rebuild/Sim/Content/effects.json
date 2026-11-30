@@ -10,6 +10,9 @@
 // metabolicHeatDelta, healingDelta: the share added at full severity to the body's own heat and to its healing.
 // hungerFreeHours: Well fed only: it holds once this long has passed without hunger, and ends the minute hunger returns.
 // waterMlPerHour: water it takes from the body each hour at full severity (0 or less).
+// restingFadeFactor: how many times faster it fades asleep, or resting by a burning fire (1 if left out).
+// bodyFunctionsMaskLevels, coreTempMaskLevels: by effect, the share of that effect's body-function losses or core heat
+//   it takes away at full severity; scaled by its severity.
 // A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
 //   the load check refuses one that none clears.
 // Hunger, thirst and tiredness are not here: they are read from the body's stores (Deprivations).
@@ -40,11 +43,16 @@
  // Infection.FeverAboveLevel and lowers it once every one is below. It heats the core and dries the body; it never kills
  // by itself.
  "Fever": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": 2.0, "waterMlPerHour": -40, "bodyFunctions": { "Consciousness": -0.2 } },
- "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } },
+ // Lying down warm is its treatment: it fades twice as fast asleep or resting by a burning fire.
+ "Shock": { "severityPerHour": -0.05, "restingFadeFactor": 2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 } },
  // Sick from bad or raw meat (Nausea): it comes on with a meal, empties part of the stomach and some water, refuses eating
- // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper eases it.
+ // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper lowers it.
  // A meal's chance: 0 below goingOffDecayLevel, rising in a line to chanceAtSpoiled at decay 1; raw meat adds its own (items.json
  // nauseaChance). Starting values, tuned later (treatment spec, "Nausea").
  "Nauseous": { "severityPerHour": -0.2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.3 },
-  "nausea": { "goingOffDecayLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5 } }
+  "nausea": { "goingOffDecayLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5 } },
+ // From a draught (items.json), which says how strong and for how long: they hold, then end. Eased masks pain (it
+ // still runs its course) and half a fever's heat; Nourished heals faster, on top of Well fed.
+ "Eased": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctionsMaskLevels": { "Pain": 0.8 }, "coreTempMaskLevels": { "Fever": 0.5 } },
+ "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10 }
 }

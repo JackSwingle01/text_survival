@@ -154,10 +154,10 @@ public class FrostbiteTests
         var b = BodyState.BaselineHuman();
         Expose(b, DeepCold(feetClo: 0), 60);
         var lines = Names.Injuries(b).ToList();
-        Assert.Contains("frostbitten fingers on the left hand", lines);
-        Assert.Contains("frostbitten toes on the right foot", lines);
+        Assert.Contains(lines, l => l.StartsWith("frostbitten fingers on the left hand"));
+        Assert.Contains(lines, l => l.StartsWith("frostbitten toes on the right foot"));
         Expose(b, DeepCold(feetClo: 0), 8 * 60);
-        Assert.Contains("deeply frostbitten fingers on the left hand", Names.Injuries(b));
+        Assert.Contains(Names.Injuries(b), l => l.StartsWith("deeply frostbitten fingers on the left hand"));
     }
 
     /// Told once, when a hand's frostbite first breaks the skin, not each minute it deepens.
@@ -198,6 +198,8 @@ public class FrostbiteTests
             b.CaloriesKcal = Body.CaloriesCapacityKcal(b);
             b.HydrationMl = Body.MaxHydrationMlOf(b);
             Body.Update(b, (m + 8 * 60) % (24 * 60) < 16 * 60 ? awake : asleep, rng);
+            // Open frostbite can fester like any open wound (Infection); this checks the healing alone, so it is kept clean.
+            foreach (var r in b.Regions) foreach (var i in r.Injuries) i.InfectionLevel = 0;
             healedMinute = m + 1;
         }
         Assert.All(b.Regions, r => Assert.Empty(r.Injuries));

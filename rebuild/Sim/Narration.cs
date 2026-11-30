@@ -76,8 +76,8 @@ public static class Narration
         {
             // Grime builds from the first minute and comes back the minute after a wash: the wash is told instead.
             EffectStarted { Kind: EffectKind.Dirty } or EffectEnded { Kind: EffectKind.Dirty } => null,
-            EffectStarted x => ($"{Is(x.Who)} {Names.Of(x.Kind)}.", x.Kind switch { EffectKind.Sweating => Tone.Plain, EffectKind.WellFed => Tone.Good, _ => Tone.Bad }),
-            EffectEnded x => ($"{Is(x.Who)} no longer {Names.Of(x.Kind)}.", x.Kind == EffectKind.WellFed ? Tone.Plain : Tone.Good),
+            EffectStarted x => ($"{Is(x.Who)} {Names.Of(x.Kind)}.", x.Kind == EffectKind.Sweating ? Tone.Plain : Effects.IsBenign(x.Kind) ? Tone.Good : Tone.Bad),
+            EffectEnded x => ($"{Is(x.Who)} no longer {Names.Of(x.Kind)}.", Effects.IsBenign(x.Kind) ? Tone.Plain : Tone.Good),
             BleedingStarted x => ($"{Is(x.Who)} bleeding.", Tone.Bad),
             Frostbitten x => ($"The {Names.Digits(x.Site)} of {(Me(x.Who) ? "your" : Who(x.Who) + "'s")} {Names.Where(x.Region, x.Site)} are frostbitten.", Tone.Bad),
             BleedingStopped x => ($"{Is(x.Who)} no longer bleeding.", Tone.Good),
@@ -112,7 +112,7 @@ public static class Narration
                 : $"{Does(x.Who, "find")} some bone fragments.", Tone.Rare),
             TutorialShown x => (Tutorials.Text(x.Tutorial, x.Kg), Tone.Plain),
             TreeFelled => ("The tree comes down.", Tone.Good),
-            UsedRemedy { Effect.Eased: not null } x => ($"{Does(x.Who, "chew")} {Names.Dose(x.Remedy)}.", Tone.Good),
+            UsedRemedy x when Remedies.DraughtOf(x.Remedy) != null => ($"{Does(x.Who, Remedies.IsDrunk(x.Remedy) ? "drink" : "chew")} {Names.Dose(x.Remedy)}.", Tone.Good),
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
