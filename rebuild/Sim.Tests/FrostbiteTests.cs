@@ -76,6 +76,17 @@ public class FrostbiteTests
         Assert.Null(FrostbiteOn(b, "Right Arm"));
     }
 
+    /// The felt air carries the wind's chill on bare skin (Exposure.FeltAirF); the wind also goes through what the hands wear.
+    [Fact]
+    public void WrappedHands_FrostbiteSoonerInWind_ThanInStillAir()
+    {
+        double wraps = Items.CloValue(Items.Make("hide_handwraps"));
+        var cold = DeepCold(handsClo: wraps) with { AirTempF = -40 };
+        int still = MinutesToFrostbite(BodyState.BaselineHuman(), cold with { WindLevel = 0 });
+        int windy = MinutesToFrostbite(BodyState.BaselineHuman(), cold with { WindLevel = 1 });
+        Assert.True(windy < still, $"windy {windy} min, still {still} min");
+    }
+
     [Fact]
     public void WetHands_FrostbiteSoonerThanDry()
     {

@@ -20,3 +20,8 @@ Revised: the body screen put each injury in the .kv grid's 20px icon column (two
 Follow-up: the NPC bench starts on 1 July and never reaches winter, where frostbite through the starting handwraps and worn boots bites (felt below about -31 °C and -34 °C); a winter-start bench (an NPC_BENCH start-date option) would show what frostbite does to NPCs' winters.
 Follow-up: an NPC treats a frostbitten hand like any unmended injury (Health at Want, dressings kept), though no dressing helps it; once infection (#348) and the remedies land, decide what an NPC does about frostbite.
 Follow-up: frostbite reads the whole arm's or leg's tissue for Manipulation and Moving (BodyTiers reads regions, not sites), so a hand at its 0.75 cap leaves that arm at a quarter; a site-weighted capacity read would make a hand's frostbite cost what a hand is worth.
+Revised (review): SlotClo was inserted under ClothingClo's doc comment ("Area-weighted"), which then described the wrong method → moved back.
+Revised (review): Tick's Frostbitten event fell back to InjurySite.Whole for a frostbite with no site, which cannot happen → it reads the site and throws if absent.
+Revised (review): WetSkinChillPct is applied as 1 - x (a Level), and StillAirResistance had no unit → WetSkinChillLevel, StillAirM2KPerW.
+Revised (review): no test showed the wind at a hand → WrappedHands_FrostbiteSoonerInWind_ThanInStillAir (bare skin's wind is the felt air's, which the sim passes in).
+Revised (review): the 0.75 depth caps keep the worst frostbite at about 7.5 days, under the spec's "about 10 days at full depth" → kept: the pace is the table's 10 days a full depth; full depth would leave a whole arm or leg destroyed for a hand or foot. Said in the PR for Jack to overrule.

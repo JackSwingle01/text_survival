@@ -5,8 +5,8 @@ namespace Survival;
 public static partial class Body
 {
     const double ExtremityBloodHeatWPerM2 = 120;
-    const double StillAirResistance = 1.0 / 5.0;
-    const double WetSkinChillPct = 0.5;
+    const double StillAirM2KPerW = 1.0 / 5.0;
+    const double WetSkinChillLevel = 0.5;
     public const double SkinFreezesC = -2;
     const double FrostbiteLevelPerHourPerC = 0.03;
     const double FrostbiteSkinMaxLevel = 0.75, FrostbiteMuscleMaxLevel = 0.75, FrostbiteMuscleRatePct = 0.5;
@@ -15,7 +15,7 @@ public static partial class Body
     public static double ExtremitySkinC(BodyState body, SurvivalContext ctx, double slotClo)
     {
         double wetness = Effects.Severity(body, EffectKind.Wet);
-        double resistance = WornClo(body, ctx, slotClo) * M2KPerWattPerClo + StillAirResistance * (1 - WetSkinChillPct * wetness);
+        double resistance = WornClo(body, ctx, slotClo) * M2KPerWattPerClo + StillAirM2KPerW * (1 - WetSkinChillLevel * wetness);
         double airC = (ctx.AirTempF + FireF(body, ctx) - 32) * 5.0 / 9.0;
         return airC + ExtremityBloodHeatWPerM2 * resistance;
     }
