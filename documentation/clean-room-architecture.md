@@ -34,11 +34,11 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
   body.
 - **A body is read in tiers,** each its own type in `Sim/BodyTiers.cs`, each reading only the ones
   below it: state and effects (`TissueReads`), `BloodAndBreath`, `Capacities`, `Faculties` (which
-  holds the capacities, private to it), `Vitality`, with `Alive` read beside the faculties. `Body`'s
-  faculties, vitality and life are the interface over them; no tier reads `Body`. The screen's health
+  holds the capacities, private to it), `Fitness`, with `Alive` (vitality, and so life) read beside the faculties.
+  `Body`'s faculties, fitness, vitality and life are the interface over them; no tier reads `Body`. The screen's health
   panel reads a body's capacities, blood and breath through `BodyReadOut` (`Faculties.ReadOut` behind
   it), and nothing else calls either. Held by `Architecture/BodyTierTests.cs`, whose list of breaches
-  is empty and stays so. Vitality takes the body's species, since a fresh body of it is what each
+  is empty and stays so. Fitness takes the body's species, since a fresh body of it is what each
   faculty is a share of.
 - **An activity is declared once,** by its owning system, with every facet together: offer and
   refusal, minute, end, body profile and UI kind. `Sim.Step`, `Verbs`, the UI and the test
@@ -328,7 +328,7 @@ flowchart LR
         WorldState["World state<br/>snow, light, fire, carried gear"]
     end
     subgraph Derived["Derived: read each time, never stored"]
-        Fac("Faculties<br/>speed and sprint, strength, blow and reach,<br/>sight, hearing, smell; vitality")
+        Fac("Faculties<br/>speed and sprint, strength, blow and reach,<br/>sight, hearing, smell; fitness")
         Danger("Danger it carries<br/>its blow, reach and mass now")
         Size("Size<br/>from mass")
         Gives("What it gives off<br/>scent, sound, how it shows")

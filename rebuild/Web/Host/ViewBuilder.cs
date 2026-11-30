@@ -344,7 +344,7 @@ sealed class ViewBuilder(World world, int gen)
     static string Condition(BodyState b, Species species)
     {
         if (!Body.IsAlive(b)) return "dead";
-        double v = Body.Vitality(b, species);
+        double v = Body.Fitness(b, species);
         return v > 0.9 ? "unhurt" : v > 0.65 ? "wounded" : v > 0.35 ? "badly hurt" : "near death";
     }
 

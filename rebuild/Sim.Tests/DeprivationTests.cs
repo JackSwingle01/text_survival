@@ -122,20 +122,20 @@ public class DeprivationTests
         Assert.True(Body.Strength(thirsty) < Body.Strength(watered));
         Assert.Equal(watered.BloodPct, thirsty.BloodPct);
         Assert.Equal(Body.BloodVolumeMl(watered), Body.BloodVolumeMl(thirsty));
-        Assert.Equal(Body.TissueVitality(watered), Body.TissueVitality(thirsty));
+        Assert.Equal(Body.Vitality(watered), Body.Vitality(thirsty));
         Assert.True(Body.IsAlive(thirsty));
     }
 
-    /// All three at their worst leave alive and tissue vitality as a body with full stores has them.
+    /// All three at their worst leave alive and tissue fitness as a body with full stores has them.
     [Fact]
-    public void AllThreeAtFull_LeaveTissueVitalityAlone()
+    public void AllThreeAtFull_LeaveVitalityAlone()
     {
         var full = BodyState.BaselineHuman();
         var deprived = BodyState.BaselineHuman();
         Deprive.Thirsty(deprived, 1);
         Deprive.Tired(deprived, 1);
         Deprive.Hungry(deprived, 1);
-        Assert.Equal(Body.TissueVitality(full), Body.TissueVitality(deprived));
+        Assert.Equal(Body.Vitality(full), Body.Vitality(deprived));
     }
 
     /// Animals live outside the person's survival model (Fauna): they have stores, and no deprivation yet.

@@ -46,9 +46,9 @@ public static class Priorities
     /// Bleeding by where it will leave the blood (Body.LowestBloodPct): a deep cut is Critical while the blood is still full.
     public static Priority HealthPriority(BodyState body)
     {
-        double bloodPct = Body.LowestBloodPct(body), vitality = Body.TissueVitality(body);
-        if (bloodPct <= HealthCriticalBloodPct || vitality <= HealthCriticalVitalityPct) return Priority.Critical;
-        if (Bleeding.IsBleeding(body) || bloodPct < HealthNeedBloodPct || vitality < HealthNeedVitalityPct
+        double bloodPct = Body.LowestBloodPct(body), fitness = Body.Vitality(body);
+        if (bloodPct <= HealthCriticalBloodPct || fitness <= HealthCriticalVitalityPct) return Priority.Critical;
+        if (Bleeding.IsBleeding(body) || bloodPct < HealthNeedBloodPct || fitness < HealthNeedVitalityPct
             || Infection.Festers(body) || Effects.Has(body, EffectKind.Fever)) return Priority.Need;
         return Body.IsMended(body) ? Priority.None : Priority.Want;
     }

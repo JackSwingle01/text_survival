@@ -83,7 +83,7 @@ public class BodyTests
         foreach (var f in Enum.GetValues<Faculty>())
             Assert.True(Body.Share(b, Species.Human, f) > 0.9, $"{f} {Body.Share(b, Species.Human, f)} should be near a fresh body's");
         Assert.True(Body.Perception(b, new AbilityContext(DarknessLevel: 1.0)) > 0.45); // in the dark, hearing's half alone
-        Assert.Equal(1, Body.TissueVitality(b));
+        Assert.Equal(1, Body.Vitality(b));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class BodyTests
     {
         var b = Baseline();
         Body.SetCondition(b, OrganOf(b, "Heart"), 0);
-        Assert.Equal(0, Body.TissueVitality(b));
+        Assert.Equal(0, Body.Vitality(b));
         Assert.False(Body.IsAlive(b));
     }
 
@@ -101,7 +101,7 @@ public class BodyTests
     {
         var b = Baseline();
         SetLayers(b, RegionOf(b, "Chest"), 0.1);
-        Assert.InRange(Body.TissueVitality(b), 0.01, 0.99);
+        Assert.InRange(Body.Vitality(b), 0.01, 0.99);
         Assert.True(Body.IsAlive(b));
     }
 
@@ -115,7 +115,7 @@ public class BodyTests
         var lungs = Baseline();
         Body.SetCondition(lungs, OrganOf(lungs, "Left Lung"), 0);
         Body.SetCondition(lungs, OrganOf(lungs, "Right Lung"), 0);
-        Assert.Equal(0, Body.TissueVitality(lungs));
+        Assert.Equal(0, Body.Vitality(lungs));
         Assert.False(Body.IsAlive(lungs));
 
         var eyes = Baseline();
@@ -130,7 +130,7 @@ public class BodyTests
 
         var heart = Baseline();
         Body.SetCondition(heart, OrganOf(heart, "Heart"), 0.02);
-        Assert.Equal(0.02, Body.TissueVitality(heart), 9);
+        Assert.Equal(0.02, Body.Vitality(heart), 9);
 
         var gut = Baseline();
         Body.SetCondition(gut, OrganOf(gut, "Liver"), 0);
@@ -153,7 +153,7 @@ public class BodyTests
         var dark = new AbilityContext(DarknessLevel: 1);
         string[] names = ["strength", "speed", "dexterity", "perception", "perception in the dark", "vision", "hold on life"];
         double[] Read(BodyState b) =>
-            [Body.Strength(b), Body.Speed(b), Body.Dexterity(b), Body.Perception(b), Body.Perception(b, dark), Body.Vision(b), Body.TissueVitality(b)];
+            [Body.Strength(b), Body.Speed(b), Body.Dexterity(b), Body.Perception(b), Body.Perception(b, dark), Body.Vision(b), Body.Vitality(b)];
         foreach (var kind in Enum.GetValues<BodyKind>())
         {
             var tissues = BodyState.Create(kind, 60, 0.15, 0.3).Regions
@@ -191,7 +191,7 @@ public class BodyTests
     {
         var b = Baseline();
         Destroy(b, RegionOf(b, "Chest"));
-        Assert.Equal(0, Body.TissueVitality(b));
+        Assert.Equal(0, Body.Vitality(b));
         Assert.Equal(0, Body.Vision(b)); // breath below three tenths leaves no consciousness
         Assert.Equal(0, Body.Perception(b));
         Assert.False(Body.IsAlive(b));
@@ -368,8 +368,8 @@ public class BodyTests
     [Fact]
     public void Vitality_HealthyIsOne_AndConsciousnessEffectsDragItDown()
     {
-        Assert.Equal(1.0, Body.Vitality(Baseline(), Species.Human), 2);
-        Assert.True(Body.Vitality(Custom(75, 0.20, 0.30), Species.Human) > 0.9);
+        Assert.Equal(1.0, Body.Fitness(Baseline(), Species.Human), 2);
+        Assert.True(Body.Fitness(Custom(75, 0.20, 0.30), Species.Human) > 0.9);
 
         // The scenario from a playtest: Hypothermia 98% and Shock 22% (-0.58 consciousness), then Tired 65% (× 0.675).
         var b = Baseline();
@@ -378,11 +378,11 @@ public class BodyTests
         Effects.Add(b, EffectKind.Shock, 0.22); // stands in for the old Fever 22%: -0.4 consciousness each
         // The mean of the faculties, not the least of them (#200): strength and speed keep their build, and
         // tiredness (#333) dulls only the mind.
-        Assert.True(Body.Vitality(b, Species.Human) < 0.60, $"Vitality {Body.Vitality(b, Species.Human):P0}");
+        Assert.True(Body.Fitness(b, Species.Human) < 0.60, $"Fitness {Body.Fitness(b, Species.Human):P0}");
         var rested = Baseline();
         Effects.Add(rested, EffectKind.Hypothermia, 0.98);
         Effects.Add(rested, EffectKind.Shock, 0.22);
-        Assert.True(Body.Vitality(b, Species.Human) < Body.Vitality(rested, Species.Human));
+        Assert.True(Body.Fitness(b, Species.Human) < Body.Fitness(rested, Species.Human));
     }
 
     /// Body review A3. Sight and hearing are half each, and darkness takes sight's half away. Old (pinned
