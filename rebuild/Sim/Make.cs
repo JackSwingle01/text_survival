@@ -363,11 +363,11 @@ public static class Making
                 // The tile's surface air, the air that melts a snow shelter.
                 case Requirement.Frost when Exposure.Surface(world, tile, world.Minute).AirTemperatureF is var airF && airF > 32:
                     return new("too warm to build in snow", new MissingState(Lack.FrostF, 32, airF));
-                case Requirement.Shelter when Shelters.Peek(world, tile) == null: return new("you need shelter here", new MissingState(Lack.Shelter));
-                case Requirement.Dry when Exposure.FallsOn(Exposure.Surface(world, tile, world.Minute), Shelters.Peek(world, tile)?.OverheadLevel ?? 0):
+                case Requirement.Shelter when Shelters.At(world, tile) == null: return new("you need shelter here", new MissingState(Lack.Shelter));
+                case Requirement.Dry when Exposure.FallsOn(Exposure.Surface(world, tile, world.Minute), Shelters.At(world, tile)?.OverheadLevel ?? 0):
                     return new("it is too wet here: this needs a roof or a dry sky", new MissingState(Lack.Dry));
                 case Requirement.NoShelter when BlockingShelter(world, tile, r) is { } s: return new($"there is already a shelter here ({s.Name})");
-                case Requirement.NoShelter when Shelters.Peek(world, tile) is { } replaced && Shelters.ReplacedBy(replaced, r.Result.Replaces)
+                case Requirement.NoShelter when Shelters.At(world, tile) is { } replaced && Shelters.ReplacedBy(replaced, r.Result.Replaces)
                     && Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred:
                     return barred;
                 case Requirement.Trees when !Pools.HasStandingTrees(world, tile): return new("there are no trees here", new MissingState(Lack.Trees));
@@ -380,7 +380,7 @@ public static class Making
     }
 
     static ShelterState? BlockingShelter(World world, TileId tile, Recipe r) =>
-        Shelters.Peek(world, tile) is { } s && !Shelters.ReplacedBy(s, r.Result.Replaces) ? s : null;
+        Shelters.At(world, tile) is { } s && !Shelters.ReplacedBy(s, r.Result.Replaces) ? s : null;
 
     static bool Gives(Gear g, Capability cap) => Items.Works(g) && Items.Def(g).Capabilities.Contains(cap);
 
@@ -559,7 +559,7 @@ public static class Making
             Shelters.Place(world, tile, Shelters.Tents[tent.Kind], tent, new Cause(agent.Id, $"pitched by {Cause.Describe(world, agent.Id)}"));
         else
         {
-            if (Shelters.At(world, tile, events) is { } standing && Shelters.ReplacedBy(standing, r.Result.Replaces)) Shelters.TakeDown(world, agent, tile, events);
+            if (Shelters.At(world, tile) is { } standing && Shelters.ReplacedBy(standing, r.Result.Replaces)) Shelters.TakeDown(world, agent, tile, events);
             var kept = Items.HasResources(p.Materials) ? Items.CopyResources(p.Materials) : null;
             Shelters.Place(world, tile, new ShelterDef(r.Result.ShelterName!, r.Result.Shelter!.Value), null, new Cause(agent.Id, $"built by {Cause.Describe(world, agent.Id)}"), materials: kept);
         }

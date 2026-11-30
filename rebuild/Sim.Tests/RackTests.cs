@@ -145,7 +145,7 @@ public class RackTests
     public void Meat_UnderCover_DriesInFallingSnow()
     {
         var w = WithRack(Blizzard);
-        Shelters.At(w, Map.Of(w).Camp, [])!.OverheadLevel = 0.8;
+        Shelters.At(w, Map.Of(w).Camp)!.OverheadLevel = 0.8;
         Assert.True(MeatFinish(w) <= 24 * 60);
     }
 
@@ -191,7 +191,7 @@ public class RackTests
         TestKit.ClearResources(Pack(w));
         RackMaterials(w);
         Build(w);
-        Shelters.At(w, Map.Of(w).Camp, [])!.OverheadLevel = 0; // open to the sky
+        Shelters.At(w, Map.Of(w).Camp)!.OverheadLevel = 0; // open to the sky
         TestKit.ClearResources(Pack(w));
         Items.AddPiece(Pack(w), Resource.RawMeat, 0.5);
         PutOn(w, _ => true);

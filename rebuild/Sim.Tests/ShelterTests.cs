@@ -68,11 +68,11 @@ public class ShelterTests
     public void CampOverhang_ThroughSurroundings_MatchesOldWithWindCoverageRead(string sky, double idleF, double movingF, double effectiveF)
     {
         var w = At(sky == "calm" ? Calm : Snowy);
-        Assert.NotNull(Shelters.At(w, Map.Of(w).Camp, []));
-        Assert.Equal(idleF, Sim.Surroundings(w, w.Agent(P), new Wait(P), []).AirTempF, Digits);
-        Assert.Equal(movingF, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North), []).AirTempF, Digits);
+        Assert.NotNull(Shelters.At(w, Map.Of(w).Camp));
+        Assert.Equal(idleF, Sim.Surroundings(w, w.Agent(P), new Wait(P)).AirTempF, Digits);
+        Assert.Equal(movingF, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North)).AirTempF, Digits);
         LightCampFire(w);
-        var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P), []);
+        var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         Assert.Equal(effectiveF, ctx.AirTempF + ctx.FireBonusF, Digits);
     }
 
@@ -93,14 +93,14 @@ public class ShelterTests
         var tile = Open(w);
         w.Agent(P).Tile = tile;
         Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter, Wind: 1.0, WindCap: 1.0));
-        Assert.True(Sim.Surroundings(w, w.Agent(P), new Wait(P), []).WindLevel < 0.01);
+        Assert.True(Sim.Surroundings(w, w.Agent(P), new Wait(P)).WindLevel < 0.01);
         // Rebuild: tile wind reaches the body (decision 2026-11-21): the open plain's 1.2 (old: the sky's 0.6).
-        Assert.Equal(0.6 * 1.2, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North), []).WindLevel, Digits);
+        Assert.Equal(0.6 * 1.2, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North)).WindLevel, Digits);
 
         var camp = Map.Of(w).Camp;
         w.Agent(P).Tile = camp;
         // Rebuild: tile wind reaches the body (decision 2026-11-21): the camp's 0.4 (old: 0.6 x 0.6).
-        Assert.Equal(0.6 * 0.4 * (1 - Overhang.WindLevel), Sim.Surroundings(w, w.Agent(P), new Wait(P), []).WindLevel, Digits);
+        Assert.Equal(0.6 * 0.4 * (1 - Overhang.WindLevel), Sim.Surroundings(w, w.Agent(P), new Wait(P)).WindLevel, Digits);
         var s = Weather.At(w, 0);
         Assert.True(Exposure.At(w, camp, Cover.In(Overhang)).AirBeforeFireF > Exposure.At(w, camp, Cover.In(Overhang with { WindLevel = 0 })).AirBeforeFireF);
     }
@@ -122,19 +122,19 @@ public class ShelterTests
         }
         var w = At(Calm with { TemperatureC = 8 }); // above freezing, so ambient drying runs too
         var camp = Map.Of(w).Camp;
-        Assert.NotNull(Shelters.At(w, camp, []));
+        Assert.NotNull(Shelters.At(w, camp));
         double openWind = Weather.At(w, w.Minute).WindLevel;
         double campWind = openWind * Map.WindFactor(Map.Of(w), camp); // the wind at the camp tile, no walls
 
         // No fire: the walls cut the drying wind.
-        var still = Sim.Surroundings(w, w.Agent(P), new Wait(P), []);
+        var still = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         Assert.True(still.FireBonusF == 0 && still.WindLevel < campWind - 1e-6);
         Assert.True(WetAfter(still) > WetAfter(still with { WindLevel = campWind }) + 1e-6, "walls should slow ambient drying");
 
         // By a fire: the walls cut the chill (WindLevel) and not the drying.
         LightCampFire(w);
-        var byFire = Sim.Surroundings(w, w.Agent(P), new Wait(P), []);
-        var warmth = Fire.WarmthFor(w, P, Shelters.CoverFor(w, camp, stationary: true, events: []));
+        var byFire = Sim.Surroundings(w, w.Agent(P), new Wait(P));
+        var warmth = Fire.WarmthFor(w, P, Shelters.CoverNow(w, camp, stationary: true));
         Assert.True(byFire.FireBonusF > 0);
         // Rebuild: tile wind reaches the body (decision 2026-11-21): the camp lets 0.4 of it through
         // (old: the open wind less the pit's walls).
@@ -177,8 +177,8 @@ public class ShelterTests
         var tile = Open(w);
         w.Agent(P).Tile = tile;
         Shelters.Place(w, tile, new ShelterDef("Rock Overhang", ShelterKind.RockOverhang));
-        Assert.Equal(0.7, Sim.Surroundings(w, w.Agent(P), new Wait(P), []).OverheadCoverLevel, Digits);
-        Assert.Equal(0.0, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North), []).OverheadCoverLevel, Digits);
+        Assert.Equal(0.7, Sim.Surroundings(w, w.Agent(P), new Wait(P)).OverheadCoverLevel, Digits);
+        Assert.Equal(0.0, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North)).OverheadCoverLevel, Digits);
         Assert.Equal(0.0, Map.OverheadCover(Map.Of(w), tile));
     }
 
@@ -192,7 +192,7 @@ public class ShelterTests
         LightCampFire(w);
         var warmth = Fire.WarmthFor(w, P, Overhang);
         Assert.True(warmth.ShelterHeatF > 10);
-        var ctx = Sim.Surroundings(w, w.Agent(P), new Sleep(P), []);
+        var ctx = Sim.Surroundings(w, w.Agent(P), new Sleep(P));
         double open = Exposure.At(w, Map.Of(w).Camp, Cover.In(Overhang)).AirBeforeFireF + warmth.AirHeatF;
         Assert.Equal(open, ctx.AirTempF, Digits);
         Assert.Equal(warmth.PitHeatF * 2 + warmth.ShelterHeatF, ctx.FireBonusF, Digits);
@@ -204,12 +204,12 @@ public class ShelterTests
     public void CampBedding_SleepsAtFullQuality_AndKeepsTheGroundOff()
     {
         var w = At(Mild);
-        var sleep = Sim.Surroundings(w, w.Agent(P), new Sleep(P), []);
+        var sleep = Sim.Surroundings(w, w.Agent(P), new Sleep(P));
         Assert.Equal(1.0, sleep.BeddingQualityPct);
         Assert.Equal(0.9, sleep.GroundProtectionLevel, Digits); // old 0.5 + quality * 0.4
-        Assert.Equal(0.0, Sim.Surroundings(w, w.Agent(P), new Wait(P), []).GroundProtectionLevel); // on your feet
+        Assert.Equal(0.0, Sim.Surroundings(w, w.Agent(P), new Wait(P)).GroundProtectionLevel); // on your feet
         w.Agent(P).Tile = Open(w);
-        sleep = Sim.Surroundings(w, w.Agent(P), new Sleep(P), []);
+        sleep = Sim.Surroundings(w, w.Agent(P), new Sleep(P));
         Assert.Equal(SurvivalContext.NoBeddingQualityPct, sleep.BeddingQualityPct);
         Assert.Equal(0.0, sleep.GroundProtectionLevel);
     }
@@ -224,7 +224,7 @@ public class ShelterTests
             Body.Damage(body, new DamageInfo(10, DamageType.Blunt, BodyTarget.LeftLeg), w.Rng("test"));
             double Condition() => body.Regions.Sum(r => r.Layers.Sum(l => l.Condition));
             double before = Condition();
-            var ctx = Sim.Surroundings(w, w.Agent(P), new Sleep(P), []) with { BeddingQualityPct = quality };
+            var ctx = Sim.Surroundings(w, w.Agent(P), new Sleep(P)) with { BeddingQualityPct = quality };
             for (int i = 0; i < 10; i++) Body.Update(body, ctx, w.Rng("test"));
             return Condition() - before;
         }
@@ -237,8 +237,8 @@ public class ShelterTests
     {
         var w = At(Mild);
         Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.SleepingBag);
-        double awake = Sim.Surroundings(w, w.Agent(P), new Rest(P), []).AirTempF;
-        Assert.Equal(awake + 5, Sim.Surroundings(w, w.Agent(P), new Sleep(P), []).AirTempF, Digits);
+        double awake = Sim.Surroundings(w, w.Agent(P), new Rest(P)).AirTempF;
+        Assert.Equal(awake + 5, Sim.Surroundings(w, w.Agent(P), new Sleep(P)).AirTempF, Digits);
     }
 
     /// Old MakeCamp was offered only where there was no bedding: a bed no better than the one there
@@ -293,7 +293,7 @@ public class ShelterTests
         Assert.Equal(30, r.MinutesElapsed);
         Assert.Contains(r.Events, e => e is Built { Recipe: "lean_to" });
         Assert.Equal(branches - 6, Items.Count(pack, Resource.PineBranch)); // six branches, whatever they weigh
-        var s = Shelters.At(w, tile, [])!;
+        var s = Shelters.At(w, tile)!;
         Assert.Equal((0.15, 0.25, 0.20), (s.InsulationLevel, s.OverheadLevel, s.WindLevel));
         Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "snow_shelter"), 10).InterruptedReason);
     }
@@ -410,7 +410,7 @@ public class ShelterTests
         Assert.Equal((Resource.Hide, ShelterStat.Insulation), (s.WorkingPiece, s.WorkingPieceStat));
         double halfWay = s.InsulationLevel, overhead = s.OverheadLevel;
         w = TestWorlds.Load(Save.ToJson(w)); // the piece and its stat are saved
-        s = Shelters.At(w, tile, [])!;
+        s = Shelters.At(w, tile)!;
         // The same hide turned to another stat: its rest goes where it was going, and with no second hide the work is refused.
         Assert.Contains("no hide", Sim.Step(w, new ImproveShelter(P, ShelterStat.Overhead, Resource.Hide), 1).InterruptedReason);
         Sim.Step(w, new ImproveShelter(P, ShelterStat.Wind, Resource.Stone), 1);
@@ -428,10 +428,10 @@ public class ShelterTests
         var r = Sim.Step(w, new Make(P, "tent"), 60);
         Assert.Equal(("built", 10), (r.InterruptedReason, r.MinutesElapsed));
         Assert.DoesNotContain(Items.Pack(w, P).Gear, g => g.Kind == "hide_tent");
-        Assert.Equal(0.9, Shelters.At(w, tile, [])!.OverheadLevel);
+        Assert.Equal(0.9, Shelters.At(w, tile)!.OverheadLevel);
         w = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal("packed", Sim.Step(w, new PackTent(P), 5).InterruptedReason);
-        Assert.Null(Shelters.At(w, tile, []));
+        Assert.Null(Shelters.At(w, tile));
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "hide_tent");
         Assert.Contains("no tent", Sim.Step(w, new PackTent(P), 5).InterruptedReason);
     }
@@ -445,54 +445,80 @@ public class ShelterTests
         Sim.Step(w, new Make(P, "tent"), 10);
         TestKit.Give(Items.Pack(w, P), Resource.Hide, 2);
         Sim.Step(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.Hide), 10);
-        var improved = Shelters.At(w, tile, [])!;
+        var improved = Shelters.At(w, tile)!;
         double insulation = improved.InsulationLevel;
         Assert.True(insulation > 0.5);
         Sim.Step(w, new PackTent(P), 1);
         w = TestWorlds.Load(Save.ToJson(w)); // packed through a save too
         w.Agent(P).Tile = tile;
         Assert.Equal("built", Sim.Step(w, new Make(P, "tent"), 10).InterruptedReason);
-        var again = Shelters.At(w, tile, [])!;
+        var again = Shelters.At(w, tile)!;
         Assert.Equal((insulation, 0.9, 0.7), (again.InsulationLevel, again.OverheadLevel, again.WindLevel));
         Assert.Equal((0.6, 0.95, 0.8), (again.InsulationCap, again.OverheadCap, again.WindCap));
     }
 
     // ---- snow ----
 
-    /// Melting is settled by the hour whenever it is read; a refusal or a report reads without
-    /// settling (Shelters.Peek), so being turned away leaves the save as it was.
-    [Fact]
-    public void SnowShelter_MeltsByTheHour_HoweverOftenItIsLookedAt()
+    /// The clock run on with only the melt stepping (Shelters.Melt), as Scheduler.Minute steps it.
+    static List<WorldEvent> MeltFor(World w, int minutes)
     {
-        World Thaw(bool look, bool settle)
+        var events = new List<WorldEvent>();
+        for (int i = 0; i < minutes; i++)
+        {
+            w.Minute++;
+            Shelters.Melt(w, events);
+        }
+        return events;
+    }
+
+    /// The world's minutes melt it at the top of each hour, and only then; a refusal at the shelter writes
+    /// nothing, so being turned away leaves the save as it was. Left long enough it comes down, on the hour.
+    [Fact]
+    public void SnowShelter_MeltsAtTheTopOfEachHour_AndBeingTurnedAwayWritesNothing()
+    {
+        World Thaw(bool look)
         {
             var w = At(Mild with { TemperatureC = 2 });
             var tile = Open(w);
             var camp = Map.Of(w).Camp;
-            Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
+            var s = Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
             for (int i = 0; i < 600; i++)
             {
+                double before = s.InsulationLevel;
                 Sim.Advance(w, 1); // the player waits at camp, away from the snow
+                Assert.True(w.Minute % 60 == 0 || s.InsulationLevel == before, $"melted at minute {w.Minute}");
                 if (!look) continue;
                 w.Agent(P).Tile = tile; // and is turned away at the shelter, every way there is
                 Assert.Equal(0, Sim.Step(w, new PackTent(P), 1).MinutesElapsed);
                 Assert.Equal(0, Sim.Step(w, new ImproveShelter(P, ShelterStat.Wind, Resource.Hide), 1).MinutesElapsed);
                 Assert.Equal(0, Sim.Step(w, new Make(P, "lean_to"), 1).MinutesElapsed);
-                Assert.NotNull(Shelters.Peek(w, tile));
+                Assert.NotNull(Shelters.At(w, tile));
                 w.Agent(P).Tile = camp;
             }
-            if (settle) Shelters.At(w, tile, []);
             return w;
         }
-        Assert.Equal(Save.ToJson(Thaw(true, settle: false)), Save.ToJson(Thaw(false, settle: false)));
-        var a = Thaw(true, settle: true);
-        Assert.Equal(Save.ToJson(a), Save.ToJson(Thaw(false, settle: true)));
-        var s = a.Shelters.Values.Single(x => x.Kind == ShelterKind.SnowShelter);
-        Assert.True(s.InsulationLevel < 0.6);
-        // Left to the thaw long enough it is gone.
-        var b = Thaw(false, settle: true);
-        b.Minute += 3 * 24 * 60;
-        Assert.Null(Shelters.At(b, Open(b), []));
+        var a = Thaw(look: true);
+        Assert.Equal(Save.ToJson(a), Save.ToJson(Thaw(look: false)));
+        Assert.Equal(0.6 - 10 * 0.01 * (35.6 - 32), Shelters.At(a, Open(a))!.InsulationLevel, Digits);
+
+        var gone = Assert.Single(MeltFor(a, 3 * 24 * 60).OfType<ShelterCollapsed>());
+        Assert.Equal(0, gone.Minute % 60);
+        Assert.Null(Shelters.At(a, Open(a)));
+    }
+
+    /// Placed part-way through an hour, it melts from the next whole hour: the part-hour costs nothing.
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 2)]
+    [InlineData(59, 2)]
+    public void SnowShelter_PlacedPartWayThroughAnHour_MeltsFromTheNextWholeOne(int intoTheHour, int hoursMelted)
+    {
+        var w = At(Mild with { TemperatureC = 2 });
+        var tile = Open(w);
+        w.Minute = 60 + intoTheHour;
+        var s = Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
+        MeltFor(w, 4 * 60 - (int)w.Minute);
+        Assert.Equal(0.6 - hoursMelted * 0.01 * (35.6 - 32), s.InsulationLevel, Digits);
     }
 
     /// Snow melts at the air that reaches it: a gale at 37 °F chills a person below freezing but
@@ -504,8 +530,8 @@ public class ShelterTests
         var tile = Open(w);
         Assert.True(Exposure.OpenAirF(w, tile, Weather.At(w, 0)) < 32);
         var s = Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-        w.Minute += 10 * 60;
-        Assert.Same(s, Shelters.At(w, tile, []));
+        MeltFor(w, 10 * 60);
+        Assert.Same(s, Shelters.At(w, tile));
         Assert.Equal(0.6 - 10 * 0.01 * (37.4 - 32), s.InsulationLevel, Digits);
     }
 
@@ -515,8 +541,8 @@ public class ShelterTests
         var w = At(Snowy);
         var tile = Open(w);
         var s = Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-        w.Minute += 24 * 60;
-        Assert.Same(s, Shelters.At(w, tile, []));
+        MeltFor(w, 24 * 60);
+        Assert.Same(s, Shelters.At(w, tile));
         Assert.Equal(0.6, s.InsulationLevel);
     }
 
@@ -532,7 +558,7 @@ public class ShelterTests
         // 135 minutes, doubled, and two minutes more: the cold has reached the hands, and dexterity slows building.
         Assert.True(Body.Share(w.Agent(P).Body, Species.Human, Faculty.Dexterity) < 1);
         Assert.Equal(("built", 70), (r.InterruptedReason, r.MinutesElapsed));
-        Assert.Equal(ShelterKind.SnowShelter, Shelters.At(w, tile, [])!.Kind);
+        Assert.Equal(ShelterKind.SnowShelter, Shelters.At(w, tile)!.Kind);
     }
 
     // ---- shelter finds and the tile they stand on ----
@@ -570,12 +596,12 @@ public class ShelterTests
         var events = new List<WorldEvent>();
         Pools.Search(w, w.Agent(P), 1000, events);
         Assert.Contains(events, e => e is PoolDiscovered d && d.Pool == new PoolId(tile, pool));
-        Assert.Null(Shelters.Peek(w, tile));
+        Assert.Null(Shelters.At(w, tile));
         Assert.Equal(pool, w.WaitingShelters[tile]); // while the frame is going up
         Assert.Contains(Report.Finds(w), f => f.Tile == tile && f.Kind == "shelter find" && f.Text.Contains("waiting"));
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);
         Assert.Equal("built", r.InterruptedReason);
-        Assert.Equal(ShelterKind.LeanTo, Shelters.At(w, tile, [])!.Kind);
+        Assert.Equal(ShelterKind.LeanTo, Shelters.At(w, tile)!.Kind);
         Assert.Empty(w.WaitingShelters);
         Assert.Contains(Report.Finds(w), f => f.Tile == tile && f.Kind == "shelter find" && f.Text.EndsWith("the Lean-to stands in its place"));
         // And the tile is not shut to other work: bedding goes down beside the frame.
@@ -590,14 +616,13 @@ public class ShelterTests
         Items.Pack(w, P).Gear.Add(Items.Make("hide_tent"));
         Assert.Equal("built", Sim.Step(w, new Make(P, "tent"), 30).InterruptedReason);
         Pools.Search(w, w.Agent(P), 1000, []);
-        Assert.Equal("Hide Tent", Shelters.At(w, tile, [])!.Name);
+        Assert.Equal("Hide Tent", Shelters.At(w, tile)!.Name);
         Sim.Step(w, new PackTent(P), 1);
-        Assert.Equal(FindName(w, tile, pool), Shelters.At(w, tile, [])!.Name);
+        Assert.Equal(FindName(w, tile, pool), Shelters.At(w, tile)!.Name);
         Assert.Empty(w.WaitingShelters);
     }
 
-    /// Found beside a snow shelter, it stands when the snow has melted: seen so at once by a
-    /// read that writes nothing, and placed by the next one that settles the melt.
+    /// Found beside a snow shelter, it stands in the minute the snow melts away.
     [Fact]
     public void Find_UnderASnowShelter_StandsWhenItMelts()
     {
@@ -605,11 +630,8 @@ public class ShelterTests
         Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
         Pools.Search(w, w.Agent(P), 1000, []);
         Assert.Contains(Report.Finds(w), f => f.Tile == tile && f.Text.Contains("waiting"));
-        w.Minute += 24 * 60;
-        string before = Save.ToJson(w);
-        Assert.Equal(FindName(w, tile, pool), Shelters.Peek(w, tile)!.Name);
-        Assert.Equal(before, Save.ToJson(w));
-        Assert.Equal(FindName(w, tile, pool), Shelters.At(w, tile, [])!.Name);
+        Assert.Single(MeltFor(w, 24 * 60).OfType<ShelterCollapsed>());
+        Assert.Equal(FindName(w, tile, pool), Shelters.At(w, tile)!.Name);
         Assert.Empty(w.WaitingShelters);
     }
 
@@ -632,7 +654,7 @@ public class ShelterTests
     {
         var (w, tile, pool) = FindTile(Mild);
         Pools.Search(w, w.Agent(P), 1000, []);
-        var standing = Shelters.At(w, tile, [])!;
+        var standing = Shelters.At(w, tile)!;
         Assert.Equal(pool, standing.FromFind);
         var npc = Npc.Spawn(w, tile);
         string before = System.Text.Json.JsonSerializer.Serialize(w.Shelters) + System.Text.Json.JsonSerializer.Serialize(w.WaitingShelters);
@@ -655,7 +677,7 @@ public class ShelterTests
         Shelters.Place(w, tile, new ShelterDef("In the way", kind));
         Pools.Search(w, w.Agent(P), 1000, []);
         Assert.Equal(waits, w.WaitingShelters.ContainsKey(tile));
-        Assert.Equal("In the way", Shelters.Peek(w, tile)!.Name);
+        Assert.Equal("In the way", Shelters.At(w, tile)!.Name);
         Assert.Contains(Report.Finds(w), f => f.Tile == tile && f.Kind == "shelter find"
             && f.Text.EndsWith(waits ? "waiting for the tile" : "the In the way stands in its place"));
     }
@@ -685,8 +707,8 @@ public class ShelterTests
         Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
         Assert.Null(Sim.Refusal(w, new Make(P, "snow_shelter")));
         var s = Shelters.Place(w, proper, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-        w.Minute += 24 * 60;
-        Assert.Same(s, Shelters.At(w, proper, []));
+        MeltFor(w, 24 * 60);
+        Assert.Same(s, Shelters.At(w, proper));
         Assert.Equal(0.6, s.InsulationLevel);
 
         w.Agent(P).Tile = Open(w); // open ground at the regional air: a thaw

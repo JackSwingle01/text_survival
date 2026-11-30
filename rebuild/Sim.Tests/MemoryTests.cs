@@ -480,25 +480,15 @@ public class MemoryTests
     [Fact]
     public void ASnowShelterMeltingUnseen_IsReportedAtTheHourItWent()
     {
-        (World, TileId) Make()
-        {
-            var w = TestWorlds.Bare(17);
-            w.FixedWeather = new WeatherSample(0, WeatherCondition.Cloudy, 10, 0.1, 0, 0.8, WindDirection.North);
-            var t = Away(w, Map.Of(w).Camp, 12);
-            Shelters.Place(w, t, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-            return (w, t);
-        }
-        var (hourly, t1) = Make();
-        var seen = new List<WorldEvent>();
-        for (int h = 0; h < 72 && Shelters.At(hourly, t1, seen) != null; h++) hourly.Minute += 60;
-        var gone = Assert.Single(seen.OfType<ShelterCollapsed>());
+        var w = TestWorlds.Bare(17);
+        w.FixedWeather = new WeatherSample(0, WeatherCondition.Cloudy, 10, 0.1, 0, 0.8, WindDirection.North);
+        var t = Away(w, Map.Of(w).Camp, 12);
+        Shelters.Place(w, t, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
 
-        var (late, t2) = Make();
-        late.Minute += 3 * 1440;
-        var found = new List<WorldEvent>();
-        Assert.Null(Shelters.At(late, t2, found));
-        Assert.Equal(gone.Minute, Assert.Single(found.OfType<ShelterCollapsed>()).Minute);
-        Assert.True(gone.Minute < late.Minute && gone.Minute % 60 == 0);
+        var gone = Assert.Single(Sim.Advance(w, 24 * 60).OfType<ShelterCollapsed>());
+
+        Assert.Null(Shelters.At(w, t));
+        Assert.True(gone.Minute < w.Minute && gone.Minute % 60 == 0);
     }
 
     // ---- feature 5: the map draws what you know ----

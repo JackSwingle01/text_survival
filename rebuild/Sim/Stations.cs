@@ -462,7 +462,7 @@ public static class Stations
             Fire.CatchUp(world, id, events);
             pit = world.Fires[id];
         }
-        return Exposure.Standing(world, tile, world.Minute, pit, Shelters.CoverFor(world, tile, stationary: true, events));
+        return Exposure.Standing(world, tile, world.Minute, pit, Shelters.CoverNow(world, tile, stationary: true));
     }
 
     static void Work(World world, StationState s, LocationFeature at, double rate, List<WorldEvent> events)

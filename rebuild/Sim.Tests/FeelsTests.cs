@@ -18,7 +18,7 @@ public class FeelsTests
 
     static double BodyGets(World w, Activity a)
     {
-        var s = Sim.Surroundings(w, w.Agent(P), a, []);
+        var s = Sim.Surroundings(w, w.Agent(P), a);
         return s.AirTempF + s.FireBonusF + s.TorchHeatF;
     }
 

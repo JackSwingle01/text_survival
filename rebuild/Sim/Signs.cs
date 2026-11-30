@@ -24,7 +24,7 @@ public static class Signs
                 LocationFeatureKind.Pool => OfPool(world, t),
                 LocationFeatureKind.Pile => [new Sign(t, SignKind.Pile, null, state!.PileCause)],
                 LocationFeatureKind.Fire => [new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause)],
-                LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.Peek(world, tile)!.Cause)],
+                LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause)],
                 LocationFeatureKind.Track => [OfTrack(world, t)],
                 LocationFeatureKind.Sign => [],
                 LocationFeatureKind.Item => [],

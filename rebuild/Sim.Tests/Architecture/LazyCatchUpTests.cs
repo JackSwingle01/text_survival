@@ -28,7 +28,6 @@ public class LazyCatchUpTests
         ["World.TracksSweptHour"] = new("prints: the hourly sweep that drops faded ones"),
         ["Carcass.LastUpdatedMinute"] = new("carcass rot, caught up from the sky before a read", GoingBy: 430),
         ["FireState.LastUpdatedMinute"] = new("fires, caught up before anything reads them", GoingBy: 437),
-        ["ShelterState.MeltedToHour"] = new("snow-shelter melt, settled on read", GoingBy: 438),
     };
 
     /// Stored clocks that are not catch-ups: when something happened, or a timer that is a fixed function of

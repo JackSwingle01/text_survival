@@ -163,7 +163,7 @@ public class GoldenTests
         for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
         world.Fires[new FireId(world.NextFireId++)] = f;
         world.Minute = f.LastUpdatedMinute;
-        var ctx = Sim.Surroundings(world, world.Agent(AgentId.Player), new Wait(AgentId.Player), []);
+        var ctx = Sim.Surroundings(world, world.Agent(AgentId.Player), new Wait(AgentId.Player));
         Assert.Equal(CampWarmedAirF, ctx.AirTempF, Digits);
         Assert.Equal(CampEffectiveF, ctx.AirTempF + ctx.FireBonusF, Digits);
     }
