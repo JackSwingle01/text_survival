@@ -374,8 +374,11 @@ public static partial class Body
     static void ProcessDirty(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
         double perHour = DirtyPerHour + Sweat(body, ctx).ProducedMlPerHour / 1000 * DirtyPerSweatLiter;
-        d.Effects.Add((EffectKind.Dirty, Math.Clamp(Effects.Severity(body, EffectKind.Dirty) + perHour / 60.0 * minutes, 0, 1)));
+        Drift(body, EffectKind.Dirty, perHour, minutes, d);
     }
+
+    static void Drift(BodyState body, EffectKind kind, double perHour, int minutes, SurvivalDelta d) =>
+        d.Effects.Add((kind, Math.Clamp(Effects.Severity(body, kind) + perHour / 60.0 * minutes, 0, 1)));
 
     /// Fully dirty in about ten days of living unwashed; a hard hour's half litre of sweat adds half a day's.
     const double DirtyPerHour = 0.004, DirtyPerSweatLiter = 0.1;
@@ -384,7 +387,7 @@ public static partial class Body
     {
         double buildPerHour = SorePerActivityHour * Math.Max(0, ctx.ActivityFactor - 1);
         double fadePerHour = ctx.IsSleeping ? SoreFadePerSleepingHour : SoreFadePerAwakeHour;
-        d.Effects.Add((EffectKind.Sore, Math.Clamp(Effects.Severity(body, EffectKind.Sore) + (buildPerHour - fadePerHour) / 60.0 * minutes, 0, 1)));
+        Drift(body, EffectKind.Sore, buildPerHour - fadePerHour, minutes, d);
     }
 
     /// Per hour: gained per activity level above idle (walking +1%, chopping +1.6%); faded awake; faded asleep (8 hours clear 48%).
@@ -395,7 +398,7 @@ public static partial class Body
         double perHour = !ctx.IsSleeping ? -StiffFadePerAwakeHour
             : ctx.Contact == SurfaceContact.RestingOnGround ? StiffPerGroundSleepingHour * (1 - ctx.GroundProtectionLevel)
             : 0;
-        d.Effects.Add((EffectKind.Stiff, Math.Clamp(Effects.Severity(body, EffectKind.Stiff) + perHour / 60.0 * minutes, 0, 1)));
+        Drift(body, EffectKind.Stiff, perHour, minutes, d);
     }
 
     /// Per hour: gained asleep on bare ground (8 hours give 60%); faded awake.

@@ -17,3 +17,8 @@ Revised: CrossingPaceTests' Weak body (one leg at a hundredth) loses all moving 
 Revised: the save fixture's diff also moves three trees' MinutesWorked → the sample world's sore workers chop slower; nothing else changed.
 Revised: added a `sore` web scenario and a `sore-body` shot state → to check the conditions on the page.
 Follow-up: work and crossing forecasts read the body as it starts, so soreness built on the way makes long work up to about a minute later than forecast (a 120-minute fell takes 121). Projecting Sore in the forecasts, or a dead zone below which it costs nothing, is a balance-pass question for Jack.
+Revised (review): ProcessSore, ProcessStiff and ProcessDirty repeated one clamped drift → extracted Body.Drift.
+Revised (review): the architecture doc's Effect row listed only Wet and Bloody as set by bespoke code → added Dirty, Sore and Stiff to its debt note.
+Revised (review): collapsing asleep was covered only through Sim.AsLived, untested → SoreAndStiffTests.CollapsingAsleep_StiffensAsSleepDoes.
+Revised (review): Stiff's glossary entry had no _Avoid_ line → added.
+Revised (review): the reviewer read the fixture's tree-minute changes as missing "only the new state" → kept: they are the sample world's chopping slowed by the new state, explained in the PR.

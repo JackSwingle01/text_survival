@@ -134,6 +134,7 @@ _Avoid_: aching, tired muscles
 **Stiff**:
 An effect on a person that builds asleep on the ground, less on bedding by its ground protection, and fades
 within an hour or two awake. It costs a little moving.
+_Avoid_: cramped, sore (that is hard work's)
 
 **Exposed**:
 Of food: reachable by a given animal, because it lies in a pile, sits at a station (a fire or a rack, working or

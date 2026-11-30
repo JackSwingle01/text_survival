@@ -143,6 +143,19 @@ public class SoreAndStiffTests
         Assert.Equal(SurfaceContact.Walking, Sim.Surroundings(w, me, new Wait(AgentId.Player), []).Contact);
     }
 
+    /// Collapsed asleep where it stood, a body lies on the ground and stiffens as in sleep.
+    [Fact]
+    public void CollapsingAsleep_StiffensAsSleepDoes()
+    {
+        var w = TestWorlds.New(1);
+        var me = w.Agent(AgentId.Player);
+        Effects.Set(me.Body, EffectKind.Asleep, 1);
+        var ctx = Sim.Surroundings(w, me, new Wait(AgentId.Player), []);
+        Assert.True(ctx.IsSleeping);
+        Assert.Equal(SurfaceContact.RestingOnGround, ctx.Contact);
+        Assert.True(Body.Process(me.Body, ctx, 60, TestRng()).Effects.Single(e => e.Kind == EffectKind.Stiff).Severity > 0);
+    }
+
     /// The rows the spec gives, read off the body's effects table.
     [Fact]
     public void Rows_FadeNothingByThemselves()
