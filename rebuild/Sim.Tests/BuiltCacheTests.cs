@@ -56,6 +56,8 @@ public class BuiltCacheTests
     [InlineData(CacheKind.TreeHung, Species.Wolf, false)]
     [InlineData(CacheKind.TreeHung, Species.Hyena, false)]
     [InlineData(CacheKind.TreeHung, Species.Fox, false)]
+    [InlineData(CacheKind.TreeHung, Species.Bear, false)]
+    [InlineData(CacheKind.TreeHung, Species.CaveBear, false)]
     [InlineData(CacheKind.TreeHung, Species.Raven, true)]
     [InlineData(CacheKind.StonePit, Species.Wolf, false)]
     [InlineData(CacheKind.StonePit, Species.Hyena, false)]

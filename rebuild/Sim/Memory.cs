@@ -328,7 +328,7 @@ public static class Memories
         foreach (var t in look)
         {
             if (t == agent.Tile) continue;
-            bool trees = Pools.StandingTrees(world, t), water = m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t), den = dens.Contains(t);
+            bool trees = Pools.HasStandingTrees(world, t), water = m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t), den = dens.Contains(t);
             FirePhase? fire = pits.TryGetValue(t, out var pit) ? Fire.Phase(world.Fires[pit]) : null;
             string? shelter = Shelters.Peek(world, t)?.Name;
             var mem = memory.Places.GetValueOrDefault(t);
@@ -454,7 +454,7 @@ public static class Memories
         var pools = Pools.At(world, tile);
         mem.SeenMinute = now;
         mem.VisitedMinute = now;
-        mem.Trees = Pools.StandingTrees(world, tile);
+        mem.Trees = Pools.HasStandingTrees(world, tile);
         mem.Water = Work.HasOpenWater(world, tile);
         mem.ForageDensity = pools.Count > 0 && pools[0] is ForagePool ? Pools.ForageDensity(world, new PoolId(tile, 0)) : 0;
         mem.Fire = fire;

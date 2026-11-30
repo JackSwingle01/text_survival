@@ -620,7 +620,7 @@ public static partial class Content
             yield return $"{at}: a pit result is Mound or Stone, not named, needing no tent and standing beside a shelter";
         if (row.Requires.Contains(Requirement.MoundPit) != (r.Pit == PitType.Stone)) yield return $"{at}: a stone ring needs a mound pit, and only a stone ring does";
         if (r.Cache is CacheKind cache && (cache is not (CacheKind.TreeHung or CacheKind.StonePit) || r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter)))
-            yield return $"{at}: a built cache is tree-hung or a stone pit, not named, needing no tent and standing beside a shelter";
+            yield return $"{at}: a built cache is TreeHung or StonePit, not named, needing no tent and no NoShelter";
     }
 
     /// The most a recipe's outcomes may take of the odds before skill and hands move them: the plain
