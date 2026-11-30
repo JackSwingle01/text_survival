@@ -50,15 +50,17 @@ public static class Names
         + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(Of(d.Remedy)) : Of(d.Remedy))}, {Hours(Remedies.HoursLeft(body, i))} left" : "")));
 
     public static string Dose(Resource remedy) =>
-        Items.IsDiscrete(remedy) ? A(PieceWord(remedy)) : Amount(remedy, Remedies.DressingOf(remedy)!.DoseKg!.Value, 0);
+        Items.IsDiscrete(remedy) ? A(PieceWord(remedy)) : Amount(remedy, Remedies.DoseKg(remedy)!.Value, 0);
 
-    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h", "infection 55% to 15%, dressed for 12 h".
-    public static string Remedy(RemedyEffect e) => string.Join(", ", new[]
-    {
-        e.BleedingLevelAfter != e.BleedingLevelBefore ? $"bleeding {Pct(e.BleedingLevelBefore)} to {Pct(e.BleedingLevelAfter)}" : null,
-        e.InfectionLevelAfter != e.InfectionLevelBefore ? $"infection {Pct(e.InfectionLevelBefore)} to {Pct(e.InfectionLevelAfter)}" : null,
-        e.DressedHours > 0 ? $"dressed for {Hours(e.DressedHours)}" : null,
-    }.OfType<string>());
+    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h", "infection 55% to 15%, dressed for 12 h", "nauseous 70% to 40%".
+    public static string Remedy(RemedyEffect e) => e.Eased is { } eased
+        ? $"{Of(eased.Kind)} {Pct(eased.SeverityBefore)} to {Pct(eased.SeverityAfter)}"
+        : string.Join(", ", new[]
+        {
+            e.BleedingLevelAfter != e.BleedingLevelBefore ? $"bleeding {Pct(e.BleedingLevelBefore)} to {Pct(e.BleedingLevelAfter)}" : null,
+            e.InfectionLevelAfter != e.InfectionLevelBefore ? $"infection {Pct(e.InfectionLevelBefore)} to {Pct(e.InfectionLevelAfter)}" : null,
+            e.DressedHours > 0 ? $"dressed for {Hours(e.DressedHours)}" : null,
+        }.OfType<string>());
 
     public static string Hours(double hours) => hours >= 1
         ? hours.ToString("0", CultureInfo.InvariantCulture) + " h"
@@ -85,6 +87,14 @@ public static class Names
     /// "3 stones"; "120 g plant fibre", "1.2 kg plant fibre".
     public static string Amount(Resource r, double kg, int pieces) =>
         Items.IsDiscrete(r) ? Pieces(r, pieces) : $"{Measure(r, kg)} {Of(r)}";
+
+    /// "3 cuts of raw meat, 1 going off": as a pack lists it.
+    public static string Held(Inventory inv, Resource r)
+    {
+        int pieces = Items.Count(inv, r), off = Items.PiecesOf(inv, r).Count(p => Nausea.GoingOff(p.DecayLevel));
+        string amount = Amount(r, Items.Have(inv, r), pieces);
+        return off == 0 ? amount : off == pieces ? $"{amount}, going off" : $"{amount}, {off} going off";
+    }
 
     public static string Measure(Resource r, double kg) => InLiters(r) ? Liters(kg) : Grams(kg);
 

@@ -155,6 +155,12 @@ _Avoid_: divisible, bulk, stackable, stack
 **Piece**:
 One unit of a discrete resource.
 
+**Decay**:
+How far a carcass, and the meat cut from it, has rotted: 0 fresh to 1 spoiled. A piece of meat keeps the
+decay its carcass had when it was cut, in a pack, on a pile and through cooking; it rots no further.
+Meat past a set decay is **going off**, and a meal of it can bring nausea.
+_Avoid_: spoilage, freshness, rot level
+
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
 tool.
@@ -479,6 +485,12 @@ _Avoid_: sepsis, rot
 An effect a festering wound brings: it heats the core, drains water and clouds the mind, and fades once
 every infection is back below 0.5. It never kills by itself; heat and thirst do.
 _Avoid_: illness (the wider class: cough, nausea)
+
+**Nauseous**:
+An effect a bad meal brings on: meat going off, more the further gone, or now and then raw meat. When it
+comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
+severe, and fades in hours. Juniper, chewed, eases it.
+_Avoid_: food poisoning, sick, vomiting
 
 **Dressed**:
 Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as

@@ -262,6 +262,8 @@ public class CrippledVerbsTests
     }
 
     /// The legs gone two tiles from camp: it does what it can where it lies, and plans nothing that needs a walk.
+    /// Kept gone each minute: a destroyed layer heals with the rest of its injuries (#344), and a leg a minute
+    /// past destroyed walks at Running.MinSpeedPct.
     [Fact]
     public void AnNpcWithBothLegsDestroyed_AwayFromCamp_PlansOnlyOnItsOwnTile()
     {
@@ -275,6 +277,7 @@ public class CrippledVerbsTests
         {
             events.AddRange(Sim.Step(w, new Wait(P), 1).Events);
             var me = w.Agent(npc);
+            Legless(me.Body);
             Assert.Equal(away, me.Tile);
             Assert.True(me.Mind is NpcMind { Plan: null } || ((NpcMind)me.Mind).Plan!.At is null || ((NpcMind)me.Mind).Plan!.At == away,
                 $"minute {minute}: plans at {((NpcMind)me.Mind).Plan?.At}");

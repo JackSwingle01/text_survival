@@ -218,7 +218,7 @@ public class WorkTests
         Assert.True(speed < Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Dexterity)); // the legs set the time
         Assert.Equal("tree cut up", Sim.Step(healthy, new Gather(P, 1), 100).InterruptedReason);
         Assert.Null(Sim.Step(lame, new Gather(P, 1), 100).InterruptedReason);
-        Assert.Equal(1 / Work.TimeFactor(speed), Pools.ChopProgressPct(lame, new PoolId(Map.Of(lame).Camp, 1)), 9);
+        Assert.Equal(1 / Work.TimeFactor(speed), Pools.ChopProgressPct(lame, new PoolId(Map.Of(lame).Camp, 1)), 4); // the legs heal a little meanwhile (#344)
 
         var tired = WithPools(Forage, Trees);
         Axe(tired);

@@ -352,7 +352,7 @@ public class BodySurvivalPropertyTests
         var b = input.Build();
         Body.Update(b, ctx, Gens.Rng());
         double[] numbers = [d.CoreTempDeltaF, d.CaloriesDeltaKcal, d.HydrationDeltaMl, d.SleepDebtDeltaMinutes,
-            d.ClothingHeatBufferDeltaPct, d.FatBurnedKg, d.MuscleBurnedKg, d.BloodHealedPct, d.HealAmount,
+            d.ClothingHeatBufferDeltaPct, d.FatBurnedKg, d.MuscleBurnedKg, d.BloodHealedPct, d.HealDays,
             .. b.Regions.SelectMany(r => r.Layers.Select(l => l.Condition).Concat(r.Organs.Select(o => o.Condition)))];
         return string.Join(",", numbers.Select(x => x.ToString("R")))
             + "|" + string.Join(";", d.Effects.Select(e => $"{e.Kind}:{e.Severity:R}"));

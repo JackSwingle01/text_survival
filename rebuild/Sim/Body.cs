@@ -94,6 +94,23 @@ public sealed class Region : IJsonOnDeserialized
         return sum;
     }
 
+    internal void Heal(double days, InjuryHealing healing)
+    {
+        if (injuries.Count == 0) return;
+        HealTissue(Skin, days, healing);
+        HealTissue(Muscle, days, healing);
+        HealTissue(Bone, days, healing);
+        foreach (var o in Organs) if (o.Condition > 0) HealTissue(o, days, healing);
+        injuries.RemoveAll(i => i.IsHealed);
+    }
+
+    void HealTissue(Tissue tissue, double days, InjuryHealing healing)
+    {
+        if (tissue.DamageLevel <= 0) return;
+        foreach (var i in injuries) i.Lower(tissue.Name, days / healing.DaysFor(i.Kind, tissue.Kind));
+        Recount(tissue);
+    }
+
     /// Each injury clots and wears its dressing over the minutes given; an injury mended and clotted is removed.
     internal void Clot(double minutes, double wetLevel)
     {
@@ -645,28 +662,13 @@ public static partial class Body
         return alive[^1];
     }
 
-    /// Worst-hurt region with anything to mend (none festering) first, laid onto its injuries oldest first (Region.Mend). A destroyed organ (condition 0) is gone for good: neither mended nor counted as hurt.
-    public static void Heal(BodyState body, double amount)
+    /// Normal days (NormalDayHealingHours) on every injury at its kind's pace (injuries.json); a destroyed organ stays so.
+    public static void Heal(BodyState body, double days)
     {
-        var worst = body.Regions
-            .Select(r => (Region: r, Worst: r.Organs.Where(o => o.Condition > 0).Select(o => o.Condition).Append(r.Condition).Min()))
-            .Where(x => x.Worst < 1.0 && MendableTissues(x.Region).Any())
-            .OrderBy(x => x.Worst)
-            .Select(x => x.Region)
-            .FirstOrDefault();
-        if (worst == null) return;
-
-        double size = SizeFactor(body);
-        foreach (var tissue in MendableTissues(worst))
-        {
-            if (amount <= 0) return;
-            double heal = Math.Min(amount, Math.Min(1.0 - tissue.Condition, worst.Mendable(tissue)) * tissue.Toughness * size);
-            amount -= Math.Min(heal, worst.Mend(tissue, heal / (tissue.Toughness * size)) * tissue.Toughness * size);
-        }
+        foreach (var r in body.Regions) r.Heal(days, Healing);
     }
 
-    static IEnumerable<Tissue> MendableTissues(Region region) =>
-        region.Layers.Concat(region.Organs.Where(o => o.Condition > 0)).Where(t => t.Condition < 1.0 && region.Mendable(t) > 0);
+    static readonly InjuryHealing Healing = Content.Tables.InjuryHealing;
 
     /// A damaged gut absorbs half as much at worst. What the store cannot hold is laid down as fat:
     /// every kilocalorie absorbed is either in the store or on the body.

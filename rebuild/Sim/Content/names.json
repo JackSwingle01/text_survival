@@ -199,7 +199,8 @@
   "Shock": "in shock",
   "Asleep": "asleep",
   "WellFed": "well fed",
-  "Fever": "feverish"
+  "Fever": "feverish",
+  "Nauseous": "nauseous"
  },
  "BodyFunction": {
   "Moving": "moving",

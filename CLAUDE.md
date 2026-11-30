@@ -67,6 +67,9 @@ a test run is not this check.
   (reference bodies, deprivation timelines, death by starvation). Also `NPC_BENCH` (`NpcBenchReport`,
   compare with `npc-bench.txt` on `baselines`), `FOOD_BENCH` (`FoodBenchReport`), `HAUL_REPORT`, `GRAZE_MOVES` (`GrazeMovesReport`, prey tiles a day),
   `PLAN_BENCH`. Show before (main) and after. Where no report shows the change, use the CLI.
+- **Animal behaviour you want to watch: the sim replay.** `SIM_REPLAY` (`SimReplayRecorder`) records the valley's
+  animals on one build; record main and the change, and play both side by side in `rebuild/Tools/SimReplay`
+  (its README). Publish it as an artifact to hand it over.
 - **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "wait 60" "status"`.
   Each argument is one command (stdin lines without arguments); a seed plus the command list replays a
   run. `rebuild/Cli/Program.cs` lists the commands.

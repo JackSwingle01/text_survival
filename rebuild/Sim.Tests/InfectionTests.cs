@@ -84,7 +84,7 @@ public class InfectionTests
     public void AMildInfection_FadesAsItsWoundHeals()
     {
         var (body, arm, cut) = ADeepCut();
-        arm.Dress(cut, 0, null, infectionLevel: 0.3);
+        arm.Dress(cut, 0, new Dressed(Resource.MossBandage, 4 * 24 * 60), infectionLevel: 0.3);
         double skin = cut.Damage["Skin"];
         Live(body, 6 * 60);
         Assert.True(!arm.Injuries.Contains(cut) || cut.Damage.GetValueOrDefault("Skin") < skin, "the wound heals");

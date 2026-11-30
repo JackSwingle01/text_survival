@@ -72,7 +72,7 @@ public class WorkSlowingTests
         var both = Wounded(Wounded(Whole(), "Left Arm", 0.1), "Left Leg", 0.7);
         double speed = Body.Share(both, Species.Human, Faculty.Speed), dexterity = Body.Share(both, Species.Human, Faculty.Dexterity);
         Assert.True(dexterity < speed && speed < 1, $"{speed} {dexterity}"); // the leg is bad, the arm worse
-        Assert.Equal(ChopPct(Whole()) / Work.TimeFactor(dexterity), ChopPct(both), 12);
+        Assert.Equal(ChopPct(Whole()) / Work.TimeFactor(dexterity), ChopPct(both), 4); // every injury heals a little while it works (#344)
     }
 
     [Fact]

@@ -742,6 +742,7 @@ public static class Npc
         /// Raw food goes on a fire here that will finish it; while it cooks it eats what else it has, then waits. Raw is eaten only with nothing cooking.
         Next? EatToHand()
         {
+            if (Nausea.TooSickToEat(Body)) return WaitFor(world.Minute + Nausea.MinutesUntilCanEat(Body));
             if (FireIdHere is FireId id && StationHere is { } st)
             {
                 if (Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && IfAllowed(new TakeFinished(Id)) is { } take) return take;

@@ -18,6 +18,16 @@ public class RemedyTests
     static IReadOnlyList<Verb> Dressings(World w) => [.. Verbs.At(w, P).Pack.Where(v => v.Activity is UseRemedy)];
 
     [Fact]
+    public void Juniper_IsNeverOfferedForAWound_ToTheBleedingAndNauseous()
+    {
+        var w = Cut(out var pack, out _);
+        Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.7);
+        TestKit.Give(pack, Resource.JuniperBerry, 0.05);
+        var use = Assert.Single(Dressings(w)).Activity as UseRemedy;
+        Assert.Equal((Resource.JuniperBerry, null), (use!.Remedy, use.Region));
+    }
+
+    [Fact]
     public void AMossBandage_IsOffered_AndCutsTheBleedingItShows()
     {
         var w = Cut(out var pack, out var cut);
