@@ -40,7 +40,7 @@ public sealed record ViewDto(
 /// Day is the run's day number; MinuteOfDay 0-1439. LightFromMinute and DarkFromMinute bound the light
 /// to work by (Weather.IsNight); DaylightLeftMinutes counts down to it, 0 at night.
 public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sky, double AirF, double WindMph, string WindDirection,
-    int LightFromMinute, int DarkFromMinute, int DaylightLeftMinutes);
+    int LightFromMinute, int DarkFromMinute, int DaylightLeftMinutes, int DuskFromMinute, double DimLevel);
 
 /// What the air feels like on the player: the base air, then each thing that moves it, summing to TotalF.
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);

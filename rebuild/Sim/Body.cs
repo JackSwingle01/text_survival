@@ -331,6 +331,7 @@ public static partial class Body
         _ => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, "no verb needs strength above zero"),
     };
     public static IReadOnlyList<string> DexterityCosts(BodyState body, AbilityContext context = default) => Faculties.DexterityCosts(body, context);
+    public static IReadOnlyList<string> PerceptionCosts(BodyState body, AbilityContext context = default) => Faculties.PerceptionCosts(body, context);
     public static double Perception(BodyState body, AbilityContext context = default) => Faculties.Perception(body, context);
     public static double Vision(BodyState body) => Faculties.Vision(body);
     public static double Vitality(BodyState body, Species species) => Survival.Vitality.Of(body, species);

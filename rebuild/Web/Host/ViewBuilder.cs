@@ -180,7 +180,8 @@ sealed class ViewBuilder(World world, int gen)
         int mod = Weather.MinuteOfDay(world.Minute);
         return new ClockDto(Weather.DayNumber(world.Minute), mod, Names.Title(Weather.SeasonAt(world.Minute)), Names.Title(sky.Condition),
             Math.Round(sky.TemperatureF, 1), Math.Round(sky.WindMph, 1), Names.Of(sky.WindDirection),
-            Weather.LightFromHour * 60, Weather.DarkFromHour * 60, Weather.LightLeftMinutes(world.Minute));
+            Weather.LightFromHour * 60, Weather.DarkFromHour * 60, Weather.LightLeftMinutes(world.Minute),
+            (Weather.DarkFromHour - Weather.DuskHours) * 60, Weather.DimLevel(world.Minute));
     }
 
     public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);

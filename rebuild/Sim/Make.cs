@@ -225,7 +225,7 @@ public static class Making
     public const double AbandonReclaimPct = 0.8;
     public const double FasterToolFactor = 1.5;
 
-    public const string MadeIt = "made", Spoiled = "spoiled";
+    public const string MadeIt = "made", Spoiled = "failed";
 
     public static bool Handles(Activity a) => a is Make or Abandon;
 

@@ -144,18 +144,20 @@ public static class Weather
         return byTime * (1 - cloudCoverPct * 0.9) * (1 - conditionReduction);
     }
 
-    /// By the hour, whatever the season; caves are always dark.
-    public static double DarknessLevel(World world, TileId tile)
+    public static double DarknessLevel(World world, TileId tile) =>
+        Map.Of(world).CaveAt(tile) == Cave.Floor ? 1.0 : DimLevel(world.Minute);
+
+    /// Read off IsNight's window, so the light the screen counts down and the light eyes and hands work by are one clock.
+    public static double DimLevel(long minute)
     {
-        if (Map.Of(world).CaveAt(tile) == Cave.Floor || IsNight(world.Minute)) return 1.0;
-        return (MinuteOfDay(world.Minute) / 60) switch
-        {
-            < 6 => 0.5,
-            < 17 => 0.0,
-            < 20 => 0.2,
-            _ => 0.6,
-        };
+        if (IsNight(minute)) return 1.0;
+        int sinceLight = MinuteOfDay(minute) - LightFromHour * 60, toDark = LightLeftMinutes(minute);
+        if (sinceLight < 60) return 0.5;
+        if (toDark <= 60) return 0.6;
+        return toDark <= DuskHours * 60 ? 0.2 : 0.0;
     }
+
+    public const int DuskHours = 4;
 
     /// NWS wind chill (at or below 50 °F, 3 mph or more). Above 50 °F it fades out by 60 °F rather than
     /// vanishing, so a gale at 49.9 °F and at 50.1 °F feel alike.

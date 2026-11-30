@@ -361,12 +361,39 @@ internal static class Faculties
     {
         var c = Capacities.Of(body);
         var costs = new List<string>();
-        if (c.Manipulation < 1) costs.Add("hurt or cold hands");
+        if (c.Manipulation < 1)
+        {
+            Span<double> tissue = stackalloc double[TissueReads.FunctionCount];
+            TissueReads.Fill(body, TissueReads.NoEffects, tissue);
+            if (tissue[(int)BodyFunction.Manipulation] < 1) costs.Add("hurt hands");
+            costs.AddRange(EffectsTaking(body, BodyFunction.Manipulation));
+        }
         if (c.Consciousness < 1) costs.Add("foggy head");
-        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add("dark");
+        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dusk");
         if (Effects.Severity(body, EffectKind.Wet) > 0.3) costs.Add("wet");
         return costs;
     }
+
+    /// What is costing perception, for the forage sheet: the dark, hurt eyes or ears, each effect that dulls them, a foggy head.
+    internal static IReadOnlyList<string> PerceptionCosts(BodyState body, AbilityContext context = default)
+    {
+        var c = Capacities.Of(body);
+        var costs = new List<string>();
+        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dusk");
+        Span<double> tissue = stackalloc double[TissueReads.FunctionCount];
+        TissueReads.Fill(body, TissueReads.NoEffects, tissue);
+        if (tissue[(int)BodyFunction.Sight] < 1) costs.Add("hurt eyes");
+        if (tissue[(int)BodyFunction.Hearing] < 1) costs.Add("hurt ears");
+        costs.AddRange(EffectsTaking(body, BodyFunction.Sight, BodyFunction.Hearing));
+        if (c.Consciousness < 1) costs.Add("foggy head");
+        return costs;
+    }
+
+    /// The effects on this body now that take from any of these functions, by name.
+    static IEnumerable<string> EffectsTaking(BodyState body, params BodyFunction[] functions) =>
+        body.Effects.Where(e => e.Severity * Effects.BodyFunctionsPct(body, e.Kind) > 0
+                && Content.Tables.Effects[e.Kind].BodyFunctions.Any(x => functions.Contains(x.Function) && x.Delta < 0))
+            .Select(e => Names.Of(e.Kind));
 
     internal readonly record struct FacultyRead(double Strength, double Speed, double Dexterity, double Perception, double Vision)
     {

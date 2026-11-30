@@ -265,6 +265,9 @@ public static class Verbs
         return menu;
     }
 
+    static int StockPressMinutes(World world, AgentId who, int pool) =>
+        Work.StockMinutesLeft(world, world.Agent(who), new Gather(who, pool)) is int left and > 0 ? Math.Min(StockMinutes, left) : StockMinutes;
+
     static List<(string, Activity, int)> PoolVerbs(World world, AgentId who, LocationFeature t)
     {
         var def = Pools.Def(world, new PoolId(t.Tile, t.Index));
@@ -273,7 +276,7 @@ public static class Verbs
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
             StockPool s => (s.Kind switch { StockKind.Harvest => "Harvest", StockKind.Salvage => "Salvage", StockKind.Detail => "Examine" },
-                new Gather(who, t.Index), StockMinutes),
+                new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
             _ => throw new NotSupportedException($"No verb for a {def.GetType().Name}"),

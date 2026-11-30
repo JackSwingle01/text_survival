@@ -80,6 +80,19 @@ public class WeatherTests
         Assert.Equal(sunset, Weather.SunsetHour(midnight));
     }
 
+    /// Dimming is read off the same light window the screen counts down: full light between the first hour and dusk,
+    /// dim from DuskHours before dark, dark from the minute the light is gone.
+    [Fact]
+    public void DimLevel_FollowsTheLightWindow()
+    {
+        long At(int hour) => hour * 60 - 9 * 60; // world minute 0 is 09:00
+        Assert.Equal(0, Weather.DimLevel(At(Weather.DarkFromHour - Weather.DuskHours) - 1));
+        Assert.True(Weather.DimLevel(At(Weather.DarkFromHour - Weather.DuskHours)) > 0);
+        Assert.True(Weather.LightLeftMinutes(At(Weather.DarkFromHour - Weather.DuskHours)) > 0); // dusk is still light
+        Assert.Equal(1, Weather.DimLevel(At(Weather.DarkFromHour)));
+        Assert.Equal(0, Weather.DimLevel(At(12)));
+    }
+
     [Fact]
     public void Calendar_StartsJulyFirstAtNine()
     {
