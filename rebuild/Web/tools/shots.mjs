@@ -113,7 +113,7 @@ const STATES = {
   log: { steps: [page.run(`v.kind === 'wait'`), page.idle, page.open('log')] },
   save: { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`] },
   receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle,
-    page.run(`v.kind === 'wait'`), page.idle, page.run(`v.kind === 'wait'`), page.idle,
+    ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
   fight: { scenario: 'fight', steps: [] },
@@ -332,11 +332,11 @@ try {
       let t0 = t(); let v = await c.view(); const view = t() - t0;
       const wait = v.tile.find(x => x.kind === 'wait');
       await c.act({ verb: wait.id });
-      t0 = t(); v = await c.act({ advance: 60 }); const hour = t() - t0;
+      t0 = t(); v = await c.act({ advance: wait.minutes }); const waited = t() - t0;
       window.ui.S.view = v; window.ui.render();
-      return { view: Math.round(view), waitHour: Math.round(hour) };
+      return { view: Math.round(view), wait: Math.round(waited) };
     })()`);
-    console.log(`  worker round trip: view ${ms.view} ms, an hour's wait ${ms.waitHour} ms`);
+    console.log(`  worker round trip: view ${ms.view} ms, a wait ${ms.wait} ms`);
     if (replaying) {
       // Finish the timing's wait first: the host saves only between jobs.
       await cdp.evaluate(`window.ui.client.act({ stop: true }).then(() => true)`);

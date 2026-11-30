@@ -25,6 +25,16 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         return v;
     }
 
+    /// Waits, as the page offers it, until done holds. Returns each wait's last view.
+    static List<ViewDto> WaitUntil(GameHost h, Func<ViewDto, bool> done)
+    {
+        var views = new List<ViewDto>();
+        var v = Parse(h.View());
+        for (int i = 0; i < 24 && !done(v); i++) views.Add(v = Run(h, Find(v, x => x.Kind == "wait", "wait")));
+        Assert.True(done(v), $"still not done after {views.Count} waits");
+        return views;
+    }
+
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
@@ -49,8 +59,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Run(h, putOn);
         var back = FireMenu(Parse(h.View())).Single(x => x.Kind == "takeback");
         Assert.Null(back.Refused);
-        var wait = Find(Parse(h.View()), x => x.Kind == "wait", "wait");
-        Run(h, wait);
+        WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
         var take = FireMenu(Parse(h.View())).Single(x => x.Kind == "take");
         Run(h, take);
         Assert.Equal(0.4, Items.Have(Items.Pack(w, AgentId.Player), Resource.CookedMeat), 9);
@@ -72,8 +81,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         Run(h, FireMenu(Parse(h.View())).Single(x => x.Label == "Melt snow"));
         Assert.Null(FireMenu(Parse(h.View())).Single(x => x.Label == "Stop: melt snow").Refused);
-        var waited = Run(h, Find(Parse(h.View()), x => x.Kind == "wait", "wait"));
-        Assert.Contains(waited.Log, l => l.Text == "1 L water waits at the fire.");
+        var waits = WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
+        Assert.Contains(waits.SelectMany(v => v.Log), l => l.Text == "1 L water waits at the fire.");
+        var waited = waits[^1];
         var take = FireMenu(waited).Single(x => x.Kind == "take");
         Assert.Matches(@"^Take [\d.]+ L water$", take.Label);
         var took = Run(h, take);
@@ -101,8 +111,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
 
-        v = Run(h, Find(v, x => x.Kind == "wait", "wait"));
-        var done = Assert.Single(v.Log, l => l.Text == "1 cut of cooked meat is done at the fire.");
+        var waits = WaitUntil(h, x => Mark(x) == "ready");
+        v = waits[^1];
+        var done = Assert.Single(waits.SelectMany(x => x.Log).Distinct(), l => l.Text == "1 cut of cooked meat is done at the fire.");
         Assert.Equal(setAt + 15, done.Minute);
         Assert.Equal("ready", Mark(v));
 
@@ -147,8 +158,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var v = Parse(new GameHost().NewGame(Seed));
         Assert.Equal("surviving", v.Outcome);
-        Assert.Contains(v.Tile, x => x.Kind == "wait");
+        Assert.Equal(10, Assert.Single(v.Tile, x => x.Kind == "wait").Minutes);
         Assert.Contains(v.Tile, x => x.Kind == "sleep");
+        Assert.DoesNotContain(AllVerbs(v), x => x.Label == "Rest");
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Where(w => !w.Careful).Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
@@ -635,12 +647,13 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
         var p = h.World.Agent(AgentId.Player);
-        for (int i = 0; i < 48; i++)
+        for (int i = 0; i < 96; i++) // two days and nights, half an hour at a time
         {
             bool dark = Work.TooDarkToWork(h.World, p);
             Assert.True(dark == (v.Clock.DaylightLeftMinutes == 0),
                 $"at {v.Clock.MinuteOfDay / 60}:{v.Clock.MinuteOfDay % 60:00} the page shows {v.Clock.DaylightLeftMinutes} min of light, and work is {(dark ? "" : "not ")}too dark");
-            v = Run(h, Find(v, x => x.Kind == "wait", "wait"), chunk: 30);
+            Sim.Step(h.World, new Wait(AgentId.Player), 30);
+            v = Parse(h.View());
         }
     }
 

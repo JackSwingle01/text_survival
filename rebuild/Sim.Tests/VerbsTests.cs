@@ -24,14 +24,24 @@ public class VerbsTests
     }
 
     [Fact]
-    public void AtCamp_TheTileVerbs_AreWaitRestSleep_AndAWalkEachWay()
+    public void AtCamp_TheTileVerbs_AreWaitSleep_AndAWalkEachWay()
     {
         var w = Camp(out _);
         var here = Verbs.At(w, P);
-        Assert.Equal(new Activity[] { new Wait(P), new Rest(P), new Sleep(P) },
+        Assert.Equal(new Activity[] { new Wait(P), new Sleep(P) },
             here.Tile.Where(v => v.Activity is Wait or Rest or Sleep).Select(v => v.Activity));
         Assert.Equal(new[] { Direction.North, Direction.East, Direction.South, Direction.West },
             here.Walk.Where(v => ((Travel)v.Activity).Pace == Pace.Quick).Select(v => ((Travel)v.Activity).Dir));
+    }
+
+    /// A wait is for a fire to build or meat to cook: ten minutes, standing. Rest is for animals and NPCs,
+    /// never offered (it burns the same and repays no sleep, and lies on wet ground).
+    [Fact]
+    public void Wait_IsTenMinutes_AndNoVerbAnywhereRests()
+    {
+        var here = Verbs.At(Camp(out _), P);
+        Assert.Equal(10, here.Tile.Single(v => v.Activity is Wait).Minutes);
+        Assert.DoesNotContain(here.All, v => v.Activity is Rest);
     }
 
     /// Every verb listed, run on a copy of the world, is refused exactly when it says it is, with
