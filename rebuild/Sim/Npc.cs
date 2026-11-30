@@ -539,7 +539,7 @@ public static class Npc
                 double walk = ToSite(Camp).MinutesTo(Here, double.PositiveInfinity);
                 bool canWalk = priority < Priority.Critical && Body.SleepDebtMinutes + walk + WalkReserveMinutes < SleepDebt.CollapseOnsetMinutes(Stats);
                 FromHere();
-                var rest = new Source(SleepDebt.RepayPerMinute(Stats, Body.SleepDebtMinutes));
+                var rest = new Source(SleepDebt.RepayPerMinute(Stats, Body.SleepDebtMinutes) * Survival.Body.CoughSleepPct(Body));
                 var ask = Ask(Stat.Rest, priority, Body.SleepDebtMinutes);
                 var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && !canWalk ? rest : null, only: Camp);
                 if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = walk, At = Camp };

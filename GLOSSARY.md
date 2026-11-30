@@ -510,6 +510,12 @@ comes on the body loses part of its stomach and some water; it clouds the mind, 
 severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting
 
+**Cough**:
+An effect a long chill brings on: it builds each hour by how hypothermic the body is, spoils sleep (it
+heals and rests less) and costs a little breath, and fades slowly on its own, over a day or more. Pine
+needles, chewed or as tea, leave the body **Soothed**, and a cough fades three times as fast.
+_Avoid_: cold, chest infection, sick
+
 **Dressed**:
 Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as
 fast; wet, a dressing wears out twice as fast, unless it stays on when wet (the sealed bandage).

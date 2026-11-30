@@ -308,6 +308,22 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }
 
+    /// Coughing: the pine needle tea and the chewed needles are offered with what they would do, and the tea soothes (#352).
+    [Fact]
+    public void A_coughing_player_is_offered_pine_needles_and_their_tea_and_drinking_it_soothes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "cough"));
+        var remedies = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(2, remedies.Count);
+        var tea = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of pine needle tea"));
+        Assert.StartsWith("soothed for 12 h, nourished for 6 h", tea.Does);
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g pine needles" && r.Does == "soothed for 6 h");
+        var after = Run(h, tea);
+        Assert.Contains(after.Body.Effects, e => e.Name == "Soothed");
+    }
+
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
     /// exactly as one step of an hour does (Sim: the world moves with the clock however steps are chunked).
     [Fact]

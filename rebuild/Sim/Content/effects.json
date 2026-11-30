@@ -11,6 +11,8 @@
 // hungerFreeHours: Well fed only: it holds once this long has passed without hunger, and ends the minute hunger returns.
 // waterMlPerHour: water it takes from the body each hour at full severity (0 or less).
 // restingFadeFactor: how many times faster it fades asleep, or resting by a burning fire (1 if left out).
+// fadeFactors: by effect, how many times faster it fades while this holds at full severity (only Cough's, which the
+//   survival tick fades, reads it).
 // bodyFunctionsMaskLevels, coreTempMaskLevels: by effect, the share of that effect's body-function losses or core heat
 //   it takes away at full severity; scaled by its severity.
 // A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
@@ -54,5 +56,10 @@
  // From a draught (items.json), which says how strong and for how long: they hold, then end. Eased masks pain (it
  // still runs its course) and half a fever's heat; Nourished heals faster, on top of Well fed.
  "Eased": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctionsMaskLevels": { "Pain": 0.8 }, "coreTempMaskLevels": { "Fever": 0.5 } },
- "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10 }
+ "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10 },
+ // Severity IS the cough; the survival tick builds it from hypothermia, as Bloody follows bleeding, and owns its slow
+ // fade (Body.ProcessCough). It spoils sleep (Body.SleepQualityPct) and costs a little breath. Pine needles soothe it.
+ "Cough": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Breath": -0.1 } },
+ // From pine needles, chewed or brewed (items.json): a cough fades three times as fast.
+ "Soothed": { "severityPerHour": 0, "treatmentAboveSeverity": null, "fadeFactors": { "Cough": 3 } }
 }

@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "cough"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -92,6 +92,14 @@ public static class Scenarios
                     Items.Add(pack, Resource.WillowBark, 0.06);
                     Effects.Set(p.Body, EffectKind.Pain, 0.6);
                     Effects.Set(p.Body, EffectKind.Fever, 0.5);
+                    break;
+                }
+            case "cough":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPiece(pack, Resource.PineNeedleTea, 0.36);
+                    Items.Add(pack, Resource.PineNeedles, 0.06);
+                    Effects.Set(p.Body, EffectKind.Cough, 0.5);
                     break;
                 }
             case "won":

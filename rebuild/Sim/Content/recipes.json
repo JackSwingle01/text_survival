@@ -392,5 +392,8 @@
   "result": { "resource": "WillowBarkTea", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "chaga_tea": { "name": "Chaga tea", "category": "Medicine",
   "inputs": [ { "of": "Chaga", "count": 1 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 15,
-  "result": { "resource": "ChagaTea", "count": 1, "sharePct": 1 }, "outcomes": [] }
+  "result": { "resource": "ChagaTea", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ "pine_needle_tea": { "name": "Pine needle tea", "category": "Medicine",
+  "inputs": [ { "of": "PineNeedles", "g": 60 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 10,
+  "result": { "resource": "PineNeedleTea", "count": 1, "sharePct": 1 }, "outcomes": [] }
 }
