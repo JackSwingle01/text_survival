@@ -130,7 +130,7 @@ public static class Fire
     {
         if (f.HasEmbers) return EmberTemperatureF(f);
         double burning = BurningKg(f);
-        return burning > 0 ? f.BurningKg.Where(x => x.Value > 0).Max(x => PeakTempF(f, x.Key)) * TempSizeFactor(burning) : 0;
+        return burning > 0 ? f.BurningKg.Where(x => x.Value > 0).Max(x => Props[x.Key].PeakTempF) * TempSizeFactor(burning) : 0;
     }
 
     /// A fuel's flame as wet as it is: wet fuel burns cooler (Wetness.HeatFactor).
