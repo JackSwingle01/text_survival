@@ -14,6 +14,16 @@ public class VerbsTests
     }
 
     [Fact]
+    public void Sleep_OffersItsLengths_AndNoOtherTileVerbDoes()
+    {
+        var tile = Verbs.At(Camp(out _), P).Tile;
+        var sleep = tile.Single(v => v.Activity is Sleep);
+        Assert.Equal(Verbs.SleepDurations, sleep.Durations);
+        Assert.Contains(sleep.Minutes, sleep.Durations!);
+        Assert.All(tile.Where(v => v.Activity is not Sleep), v => Assert.Null(v.Durations));
+    }
+
+    [Fact]
     public void AtCamp_TheTileVerbs_AreWaitRestSleep_AndAWalkEachWay()
     {
         var w = Camp(out _);

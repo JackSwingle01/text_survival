@@ -208,6 +208,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
+    /// An Eat verb says what its portion weighs and gives; Drink says where the water comes from, and a sleep offers its lengths.
+    [Fact]
+    public void Eat_and_drink_say_what_they_give_and_sleep_offers_its_lengths()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.AddKg(pack, Resource.Berries, 0.5);
+        Items.AddKg(pack, Resource.Water, 1.5);
+        var v = Parse(h.View());
+        Assert.Equal("0.5 kg · 250 kcal · +100 ml water", v.PackVerbs.Single(x => x.Kind == "eat").Does);
+        Assert.Equal("from your pack, 1.5 L left", v.Tile.Single(x => x.Kind == "drink").Does);
+        var sleep = v.Tile.Single(x => x.Kind == "sleep");
+        Assert.Equal(Verbs.SleepDurations, sleep.Durations);
+        Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
+    }
+
     /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
     [Fact]
     public void A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed()
