@@ -22,6 +22,35 @@ public class FeelsTests
         return s.AirTempF + s.FireBonusF + s.TorchHeatF;
     }
 
+    /// The felt air is still air: in it, with no fire or torch, the body would lose the heat it loses here.
+    static void LosesTheSameInStillAir(World w, Activity a, double feltF)
+    {
+        var body = w.Agent(P).Body;
+        var here = Sim.Surroundings(w, w.Agent(P), a, []);
+        var still = here with { AirTempF = feltF, WindLevel = 0, FireBonusF = 0, TorchHeatF = 0 };
+        Assert.Equal(Body.CalculateHeatBalance(body, here).SensibleLossKcalPerHour, Body.CalculateHeatBalance(body, still).SensibleLossKcalPerHour, 6);
+    }
+
+    static World WindyPlain(double windLevel, out TileId plain)
+    {
+        var w = TestWorlds.Bare(17);
+        w.FixedWeather = Cold with { WindLevel = windLevel };
+        var m = Map.Of(w);
+        plain = (from x in Enumerable.Range(0, m.Width)
+                 from y in Enumerable.Range(0, m.Height)
+                 let t = new TileId(x, y)
+                 where m.TerrainAt(t) == Terrain.Plain && m.SiteAt(t) == null && m.CaveAt(t) == Cave.None
+                 select t).First();
+        w.Agent(P).Tile = plain;
+        return w;
+    }
+
+    static double WindShareF(World w)
+    {
+        var f = Sim.Feels(w, P, new Wait(P));
+        return f.FeltF - BodyGets(w, new Wait(P));
+    }
+
     [Theory]
     [InlineData("wait")]
     [InlineData("sleep")]
@@ -35,7 +64,7 @@ public class FeelsTests
         string before = Save.ToJson(w);
         var f = Sim.Feels(w, P, a);
         Assert.Equal(before, Save.ToJson(w));
-        Assert.Equal(BodyGets(w, a), f.FeltF, 9);
+        LosesTheSameInStillAir(w, a, f.FeltF);
         Assert.Equal(f.FeltF, f.Terms.Sum(t => t.DeltaF), 9);
         Assert.Equal("Air", f.Terms[0].Factor);
     }
@@ -75,5 +104,28 @@ public class FeelsTests
         Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 1), 1);
         Sim.Step(w, new Wait(P), 20);
         Assert.Contains(Sim.Feels(w, P, new Wait(P)).Terms, t => t.Factor == "Fire" && t.DeltaF > 1);
+    }
+
+    /// The wind's share is this body's: the same wind takes less from a body in warmer clothes (#444).
+    [Fact]
+    public void WarmerClothing_ShrinksTheWindsShare()
+    {
+        var w = WindyPlain(0.5, out _);
+        double light = WindShareF(w);
+        w.Agent(P).Body.Worn.AddRange(Items.StartingClothes());
+        Assert.True(w.Agent(P).Body.ClothingClo > 2);
+        double warm = WindShareF(w);
+        Assert.True(light < -5, $"the wind's share in light clothes {light:F1} F");
+        Assert.True(warm > light + 2, $"warm clothes {warm:F1} F vs light {light:F1} F");
+    }
+
+    /// In a calm there is no wind to feel: the felt air is what the body gets, and the term is the sky's alone.
+    [Fact]
+    public void InACalm_TheWindHasNoShare()
+    {
+        var w = WindyPlain(0, out _);
+        var f = Sim.Feels(w, P, new Wait(P));
+        Assert.Equal(BodyGets(w, new Wait(P)), f.FeltF, 9);
+        Assert.DoesNotContain(f.Terms, t => t.Factor == "Wind and sky");
     }
 }

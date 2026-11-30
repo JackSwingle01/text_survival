@@ -58,7 +58,7 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 
 /// What a person can do where they stand (Verbs.At). Location features leave the person out, in LocationFeatures.At's order.
 /// Walk adds a careful crossing only where quick risk is worth weighing (Trip.PaceMatters). Tile is what needs
-/// nothing but the place (wait, rest, sleep, fire, drink); Pack is what can be done with what is carried.
+/// nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
 /// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
 public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureVerbs> LocationFeatures, IReadOnlyList<Verb> Walk, IReadOnlyList<Verb> Tile,
     IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make)
@@ -71,13 +71,12 @@ public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureV
 /// Reads only: nothing is caught up, so the fires around the person must already be (any step catches them up).
 public static class Verbs
 {
-    public const int WaitMinutes = 60, RestMinutes = 60, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,
+    public const int WaitMinutes = 10, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,
         ImproveMinutes = 10;
     public const int UntilDoneMinutes = 24 * 60;
     /// One go at a stock (harvest, salvage, examine): a press works this long, or less if it is picked clean first.
     public const int StockMinutes = 30;
     public static readonly IReadOnlyList<int> ForageDurations = [15, 30, 60];
-    /// How long a sleep can be set for: a nap up to a long night. SleepMinutes is the one offered first.
     public static readonly IReadOnlyList<int> SleepDurations = [60, 2 * 60, 4 * 60, 6 * 60, SleepMinutes, 10 * 60];
     public const double FuelKg = 1.0;
     public const double TinderKg = 0.05, KindlingKg = 1.0;
@@ -108,7 +107,6 @@ public static class Verbs
         var tile = new List<(string, Activity, int)>
         {
             ("Wait", new Wait(who), WaitMinutes),
-            ("Rest", new Rest(who), RestMinutes),
             ("Sleep", new Sleep(who), SleepMinutes),
         };
         if (pack != null)

@@ -207,7 +207,7 @@ public static class Carcasses
     }
 
     /// Each clock hour ages at the tile's air at the top of that hour, so how often anyone looks cannot change how fast it rots.
-    /// Surface air, not what a person feels: wind chill does not keep meat, nor does a fire on the tile.
+    /// Surface air, not what a person feels: a fire on the tile does not keep meat.
     public static void CatchUp(World world, TileId tile, Carcass c)
     {
         if (c.LastUpdatedMinute >= world.Minute) return;

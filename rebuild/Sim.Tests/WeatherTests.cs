@@ -11,53 +11,28 @@ public class WeatherTests
     static WeatherSample Sky(long minute, double c, double wind, double precip, double cloud, WeatherCondition cond) =>
         new(minute, cond, c, wind, precip, cloud, WindDirection.North);
 
-    // ---- exact: old Location.CalculateWindChillNWS ----
-
-    [Theory]
-    [InlineData(14, 6.7, 4.087811573877508)]
-    [InlineData(0, 20, -21.99522271347127)]
-    [InlineData(-20, 45, -58.144996326070746)]
-    [InlineData(32, 3, 29.316734684752944)]
-    [InlineData(40, 2.9, 40)]   // below 3 mph: no chill
-    [InlineData(60, 30, 60)]    // at 60 °F and above: no chill (was 50 °F, a cliff; body review A10)
-    [InlineData(23, 13.5, 10.729616789111176)]
-    public void WindChill_MatchesOld(double tempF, double mph, double expected) =>
-        Assert.Equal(expected, Weather.WindChillF(tempF, mph), Digits);
-
-    /// Body review A10: the chill fades out between 50 and 60 °F, never jumping and never warming. Old:
-    /// in a gale 49.9 °F felt like about 40 °F and 50.1 °F like 50.1 °F.
-    [Theory]
-    [InlineData(3)]
-    [InlineData(10)]
-    [InlineData(45)]
-    [InlineData(70)]
-    public void WindChill_IsContinuousInTheAir_AndNeverWarms(double mph)
-    {
-        for (double t = 30; t < 70; t += 0.01)
-        {
-            double here = Weather.WindChillF(t, mph), next = Weather.WindChillF(t + 0.01, mph);
-            Assert.True(Math.Abs(next - here) < 0.1, $"{mph} mph: {t:0.00} °F feels {here:0.00}, {t + 0.01:0.00} °F feels {next:0.00}");
-            Assert.True(here <= t, $"{mph} mph: {t:0.00} °F feels warmer, {here:0.00}");
-        }
-        if (mph >= 10) Assert.True(Weather.WindChillF(55, mph) < 55, "a stiff wind still chills a little past 50 °F");
-    }
-
     // ---- exact: old Location.GetTemperatureBreakdown(Idle) on an exposed tile, no features ----
     // Minutes are counted from the old GameContext.StartTime (July 1, 09:00).
+    // Rebuild (#444): no wind chill. The wind cools a body once, in its heat loss (WindTests), so only the calm case
+    // still matches the old air; every other case's air is the same as in a calm.
 
-    public static readonly TheoryData<long, double, double, double, double, WeatherCondition, double> ExposedCases = new()
+    public static readonly TheoryData<long, double, double, double, double, WeatherCondition> ExposedCases = new()
     {
-        { 1080, -10, 3 / 20.1, 0, 0.3, WeatherCondition.Clear, 4.072006577865272 },         // Jul 2 03:00, night
-        { 180, -10, 0.05, 0, 0, WeatherCondition.Clear, 29 },                                // noon, calm: sun only
-        { 278100, -20, 0.8, 0.9, 1, WeatherCondition.Blizzard, -37.55842345773918 },        // Jan 10 noon
-        { 390, 2, 0.3, 0.5, 0.8, WeatherCondition.Rainy, 25.220989880105794 },              // 15:30 rain
-        { 0, 5, 0.2, 0, 0.1, WeatherCondition.Clear, 40.14827926927666 },                   // 09:00
-        { 220380, -5, 0.4, 0.2, 0.7, WeatherCondition.LightSnow, 11.242672325782394 },      // Dec 1 10:00
+        { 1080, -10, 3 / 20.1, 0, 0.3, WeatherCondition.Clear },         // Jul 2 03:00, night
+        { 180, -10, 0.05, 0, 0, WeatherCondition.Clear },                 // noon, calm: sun only
+        { 278100, -20, 0.8, 0.9, 1, WeatherCondition.Blizzard },         // Jan 10 noon
+        { 390, 2, 0.3, 0.5, 0.8, WeatherCondition.Rainy },               // 15:30 rain
+        { 0, 5, 0.2, 0, 0.1, WeatherCondition.Clear },                    // 09:00
+        { 220380, -5, 0.4, 0.2, 0.7, WeatherCondition.LightSnow },       // Dec 1 10:00
     };
 
+    [Fact]
+    public void ExposedAir_InACalm_MatchesOld() =>
+        Assert.Equal(29, Exposure.WeatheredAirF(Sky(180, -10, 0.05, 0, 0, WeatherCondition.Clear)), Digits);
+
     [Theory, MemberData(nameof(ExposedCases))]
-    public void ExposedAir_MatchesOld(long minute, double c, double wind, double precip, double cloud, WeatherCondition cond, double expectedF) =>
-        Assert.Equal(expectedF, Exposure.FeltAirF(Sky(minute, c, wind, precip, cloud, cond), wind), Digits);
+    public void ExposedAir_HoldsNoWind(long minute, double c, double wind, double precip, double cloud, WeatherCondition cond) =>
+        Assert.Equal(Exposure.WeatheredAirF(Sky(minute, c, 0, precip, cloud, cond)), Exposure.WeatheredAirF(Sky(minute, c, wind, precip, cloud, cond)), Digits);
 
     // ---- exact: old Weather.SunlightIntensity on a clear, cloudless sky at hh:30 ----
 
@@ -333,25 +308,24 @@ public class WeatherTests
 
     // ---- wiring into Sim.Surroundings ----
 
+    /// Rebuild (#444): the wind reaches the body's wind, not its air. Old: the air was the NWS wind chill of 14 °F at
+    /// the tile's wind (camp's 0.4, open plain's 1.2), as well as the convection.
     [Fact]
-    public void Surroundings_AppliesWindChill()
+    public void Surroundings_PutsTheWindInTheBodysWind_NotItsAir()
     {
         var world = TestWorlds.Bare(1);
         world.FixedWeather = Sky(0, -10, 0.5, 0, 0.3, WeatherCondition.Clear);
         world.Minute = 960; // Jul 2 01:00: no sun
         Shelters.Remove(world, Map.Of(world).Camp); // the open camp tile; its overhang is ShelterTests'
-        // Camp lets 0.4 of the wind through; open plain 1.2 (old Location.WindFactor inside the chill).
         var ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P), []);
-        Assert.Equal(Weather.WindChillF(14, 22.5 * 0.4), ctx.AirTempF, Digits);
+        Assert.Equal(14, ctx.AirTempF, Digits);
+        Assert.Equal(0.5 * 0.4, ctx.WindLevel, Digits);
         world.Agent(P).Tile = TileOf(Map.Of(world), Terrain.Plain);
         ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P), []);
-        Assert.Equal(Weather.WindChillF(14, 22.5 * 1.2), ctx.AirTempF, Digits);
-        Assert.True(ctx.AirTempF < 14 - 15);
-        // Rebuild: tile wind reaches the body (decision 2026-11-21). Old: the body's convective wind was
-        // the regional 0.5, the tile's factor reaching only the chill; now the chill and the convection
-        // read the one wind, 0.5 x 1.2.
+        Assert.Equal(14, ctx.AirTempF, Digits);
+        // Rebuild: tile wind reaches the body (decision 2026-11-21). Old: the body's convective wind was the regional
+        // 0.5, the tile's factor reaching only the chill.
         Assert.Equal(0.5 * 1.2, ctx.WindLevel, Digits);
-        Assert.Equal(Weather.WindChillF(14, ctx.WindLevel * Weather.MaxWindMph), ctx.AirTempF, Digits);
     }
 
     /// An ordinary tile of this terrain: not camp, a cave, a pass stage or beside a river.
@@ -374,9 +348,9 @@ public class WeatherTests
         double campF = Sim.Surroundings(world, world.Agent(P), new Wait(P), []).AirTempF;
         world.Agent(P).Tile = pass;
         double passF = Sim.Surroundings(world, world.Agent(P), new Wait(P), []).AirTempF;
-        // -15 °F of its own, and twice the wind through the chill against camp's 0.4.
-        Assert.Equal(Exposure.FeltAirF(Weather.At(world, 0), Weather.At(world, 0).WindLevel * 2.0, 0, -15), passF, Digits);
-        Assert.True(passF < campF - 25, $"pass {passF:F1} F vs camp {campF:F1} F");
+        // -15 °F of its own in the air; its wind (twice the sky's, against camp's 0.4) is in the body's heat loss.
+        Assert.Equal(Exposure.WeatheredAirF(Weather.At(world, 0), 0, -15), passF, Digits);
+        Assert.True(passF < campF - 12, $"pass {passF:F1} F vs camp {campF:F1} F");
     }
 
     [Fact]
@@ -400,12 +374,12 @@ public class WeatherTests
         Assert.True(underTrees < inTheOpen - 0.1, $"forest {underTrees:F3} vs plain {inTheOpen:F3}");
         // The canopy (0.5) halves the precipitation's cooling and the sun's warming; forest wind 0.3.
         var sky = Weather.At(world, 0);
-        Assert.Equal(Exposure.FeltAirF(sky, sky.WindLevel * 0.3, 0.5, 0), Exposure.OpenAirF(world, forest, sky), Digits);
-        Assert.NotEqual(Exposure.FeltAirF(sky, sky.WindLevel), Exposure.OpenAirF(world, forest, sky));
+        Assert.Equal(Exposure.WeatheredAirF(sky, 0.5, 0), Exposure.OpenAirF(world, forest, sky), Digits);
+        Assert.NotEqual(Exposure.WeatheredAirF(sky), Exposure.OpenAirF(world, forest, sky));
     }
 
     [Fact]
-    public void WindChill_CoolsTheBody()
+    public void Wind_CoolsTheBody()
     {
         var chilled = TestWorlds.Bare(1);
         chilled.FixedWeather = Sky(0, -10, 0.5, 0, 1, WeatherCondition.Cloudy);
