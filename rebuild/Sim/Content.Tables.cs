@@ -74,7 +74,7 @@ public static partial class Content
         IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null);
     sealed record EffectRow(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
         Dictionary<string, double>? BodyFunctions = null,
-        double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null);
+        double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
     sealed record CacheFileRow(double CapacityKg, IReadOnlyList<Ability> LetsIn, int BreakInMinutes, double ScentPct,
@@ -205,7 +205,7 @@ public static partial class Content
             ReadOnly(diets), species.Sightings, ReadOnly(killChances), ReadOnly(injuryChances),
             ReadOnly(effectRows.ToDictionary(e => e.Key, e => new EffectDef(e.Value.SeverityPerHour, e.Value.TreatmentAboveSeverity,
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
-                e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours))),
+                e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea))),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
             ReadOnly(caches.ToDictionary(c => c.Key, c => new CacheRow(c.Value.CapacityKg, c.Value.LetsIn.Aggregate(Ability.None, (all, a) => all | a),
@@ -641,6 +641,14 @@ public static partial class Content
             else if (!def.Discrete && def.PieceKg != null) yield return $"items.json: continuous {r} has no pieces (pieceKg)";
             if ((def.Category == ResourceCategory.Food) != (def.ScentLevel != null)) yield return $"items.json: {r}: food, and only food, states its scentLevel";
             if (def.ScentLevel is < 0 or > 1) yield return $"items.json: {r} scentLevel {def.ScentLevel} is not in 0-1";
+            if (def.NauseaChance is < 0 or > 1) yield return $"items.json: {r} nauseaChance {def.NauseaChance} is not in 0-1";
+            if (def.NauseaChance > 0 && def.Category != ResourceCategory.Food) yield return $"items.json: {r} is not food and has a nauseaChance";
+            if (def.Eases is { } ease)
+            {
+                if (def.Category != ResourceCategory.Medicine || def.Dressing != null) yield return $"items.json: {r} eases an effect: only a medicine that is no dressing";
+                if (ease.By is <= 0 or > 1 || ease.DoseKg <= 0 || def.Form != ResourceForm.Continuous)
+                    yield return $"items.json: {r} eases by {ease.By} (0-1) a dose of {ease.DoseKg} kg (above 0), and is continuous";
+            }
             if (def.Dressing is { } d)
             {
                 if (def.Category != ResourceCategory.Medicine) yield return $"items.json: {r} is not medicine and is a dressing";
@@ -826,6 +834,10 @@ public static partial class Content
             if (e.HealingDelta is < -1 or > 1) yield return $"effects.json {k}: healingDelta {e.HealingDelta} is not in -1..1";
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
+            if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
+            if (e.Nausea is { } n && !(n.GoingOffDecay is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
+                && n.StomachLostPct is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
+                yield return $"effects.json {k}: nausea {n}: goingOffDecay in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostPct in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
         }
     }
 

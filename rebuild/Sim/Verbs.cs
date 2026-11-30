@@ -129,6 +129,9 @@ public static class Verbs
                     foreach (var (region, i) in targets)
                         carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
             foreach (var (r, kg) in Items.Totals(pack))
+                if (Remedies.HasADose(pack, r) && Remedies.Eases(agent.Body, r))
+                    carried.Add(($"Chew {Names.Dose(r)}", new UseRemedy(who, r), Work.EaseMinutes));
+            foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0)
                 {
                     carried.Add(($"Put down {Names.Of(r)}", new PutDown(who, r, kg), 1));

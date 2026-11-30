@@ -194,7 +194,8 @@
   "Dazed": "dazed",
   "Shock": "in shock",
   "Asleep": "asleep",
-  "WellFed": "well fed"
+  "WellFed": "well fed",
+  "Nauseous": "nauseous"
  },
  "BodyFunction": {
   "Moving": "moving",
