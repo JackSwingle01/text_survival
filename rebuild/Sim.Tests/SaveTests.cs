@@ -139,6 +139,17 @@ public class SaveFixtureTests
     /// Set to regenerate the fixture from SampleWorld (after a format change).
     const string UpdateVariable = "SURVIVAL_UPDATE_SAVE_FIXTURE";
 
+    /// #349: Frostbite left the effects, and every later kind's number moved down one; a fixture saved before then would
+    /// load its Wet as Hyperthermia's old number, so it is regenerated, and holds no number that names nothing.
+    [Fact]
+    public void TheFixture_HoldsOnlyEffectKindsThatExist()
+    {
+        var world = Save.WorldFromJson(File.ReadAllText(FixturePath()));
+        var kinds = world.Agents.Values.SelectMany(a => a.Body.Effects).Select(e => e.Kind).ToList();
+        Assert.NotEmpty(kinds);
+        Assert.All(kinds, k => Assert.True(Enum.IsDefined(k), $"effect kind {(int)k}"));
+    }
+
     static string FixturePath()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

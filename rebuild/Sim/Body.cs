@@ -130,6 +130,9 @@ public sealed class Region : IJsonOnDeserialized
     internal void Add(Injury injury) => injuries.Add(injury);
 
     [JsonIgnore]
+    internal Injury? FrostbiteInjury => injuries.FirstOrDefault(i => i.Kind == InjuryKind.Frostbite);
+
+    [JsonIgnore]
     internal Injury? InternalInjury
     {
         get

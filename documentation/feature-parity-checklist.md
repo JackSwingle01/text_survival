@@ -97,9 +97,8 @@ Ranked by how much of the game is unplayable without it, then by how much else w
    emergent steps 2 to 4 (substrate, kill chain, affordances and moments) are not built. Until they
    are, the rebuild has *zero* events. That is the old playtest's top complaint ("Nothing happened")
    made total.
-6. **Treatment and medicine (§6), M.** Frostbite, Shock and Bloody can start at a severity that
-   needs treatment and then stop decaying at a floor (`Effects.cs`), but nothing treats them. A
-   frostbitten player stays impaired forever. Infection and fever do not exist.
+6. **Treatment and medicine (§6), M.** Frostbite is an injury at a hand or a foot now (#349) and heals
+   like any wound. Infection and fever do not exist.
 7. **Small game, snares and fishing (§22), M + M.** These are the old day-1 to day-3 food loop and
    the short-loop plan's "reason to head out each morning". Depends on crafting (snares, rod, net)
    and on ice holes for winter fishing.
@@ -176,7 +175,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Starvation: fat, then muscle, then organs; food past full becomes fat | `SurvivalProcessor` | Done | `SurvivalTests.Starvation_ThenMuscle_ThenOrgans`, `SurvivalTests.Eat_PastAFullStore_BecomesFat_NothingLost` (old bug fixed) | | |
 | Dehydration kills | `SurvivalProcessor` | Done | `SurvivalTests.Dehydration_KillsWithinAnHourOrSo` | | |
 | Heat transfer: clothing clo, wind chill, sun, shelter, fire | `SurvivalProcessor`, `Location.GetTemperature` | Done | `SurvivalTests.Cold_CoolsYou_AndInsulationSlowsIt`, `GoldenTests.EffectiveHeatOnAnExposedTile_MatchesOld` | | |
-| Shivering, hypothermia, frostbite, hyperthermia, sweating | `SurvivalProcessor`, `EffectFactory` | Done | `SurvivalTests.BitterCold_Naked_ShiversThenHypothermiaThenFrostbite`, `SurvivalTests.RealOverheating_SpendsWater` | | |
+| Shivering, hypothermia, frostbite, hyperthermia, sweating | `SurvivalProcessor`, `EffectFactory` | Done | `SurvivalTests.BitterCold_Naked_ShiversThenHypothermiaThenSevere`, `SurvivalTests.RealOverheating_SpendsWater`; frostbite is an injury from each hand's and foot's own cold (#349): `FrostbiteTests` | | |
 | Wetness: precipitation and ground contact, drying by fire, freezing below zero, lost insulation | `SurvivalContext`, wetness effect | Reduced | Clothing waterproofing is never read: the garments' base levels do nothing. Sim: `SurvivalTests.SixHoursInRain_MakesYouWet`, `WetClothes_FreezeBelowZero_OnlyAFireDriesThem`, `Wetness_RobsClothingOfInsulation`; `GroundTests.CrossingAFootOfWaterSoaksYouFarMoreThanWalkingOnDampGround` | | |
 | Regeneration when fed, watered and rested; blood regrows | `SurvivalProcessor` | Done | `SurvivalTests.FedWateredAndRested_Heals_AndRegrowsBlood`, `SleepHeals_FasterThanRegenerationAlone` | | |
 | Activity profiles (metabolic factor, fire proximity, stationary) | `Config/ActivityConfig.cs` | Done | `Sim.Surroundings` (the event multiplier is gone with events); covered across `WorkTests`, `ShelterTests` | | |
@@ -198,7 +197,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
 | Hungry, Thirsty, Tired from low stats | `EffectFactory` | Done | `Effects.cs`; `SurvivalTests.LowStats_RaiseHungryThirstyTired` | | |
-| Temperature effects (Shivering, Hypothermia, Frostbite, Hyperthermia, Sweating) | `EffectFactory` | Done | `SurvivalTests.Shivering_StartsWhereConstrictionRunsOut`, `SurvivalTests.Heat_MakesYouSweat` | | |
+| Temperature effects (Shivering, Hypothermia, Hyperthermia, Sweating; frostbite is an injury, #349) | `EffectFactory` | Done | `SurvivalTests.Shivering_StartsWhereConstrictionRunsOut`, `SurvivalTests.Heat_MakesYouSweat` | | |
 | Wet, Bloody | `EffectFactory.Wet/Bloody` | Done | `SurvivalTests.Drying_ToZero_RemovesWet`, `StepRulesTests.BriefBleeding_LeavesATinyBloody_NotTheTreatmentFloor` | | |
 | Damage-triggered Bleeding, Pain, Dazed, Shock | `EffectFactory`, `DamageCalculator` | Done | `BodyTests.Damage_Cut_TriggersBleedingAndPain`, `SurvivalTests.Shock_NeedsTreatmentOnlyWhenSevere` | | |
 | Effects decay; treatment-required ones stop at a floor | `EffectRegistry` | Done | `SurvivalTests.Effects_DecayAndClear_ButTreatmentOnesStopAtAFloor` | | |
@@ -216,7 +215,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 |---|---|---|---|---|---|
 | Treat with raw medicine (moss, polypore, resin, usnea, amadou, chaga, willow bark, juniper, pine needles, rose hip) | `TreatmentHandler.DirectTreatments` | Missing | The ten medicine resources exist (`Items.cs`) and forage pools yield them; nothing consumes them | M | |
 | Crafted treatments: four teas, two poultices, fiber wrap, hide bandage, resin seal, sealed bandage | `NeedCraftingSystem` Treatment, `TreatmentHandler` | Missing | | M | crafting |
-| Anything that clears a treatment floor (frostbite, severe shock, bloody) | `TreatmentHandler` | Missing | `Effects.Add` sets `RequiresTreatment`; no activity lowers it. Frostbite never heals today. Bloody also needs washing (§7) | S | the two rows above |
+| Anything that clears a treatment floor (frostbite, severe shock, bloody) | `TreatmentHandler` | Missing | `Effects.Add` sets `RequiresTreatment`; no activity lowers it. No effect row keeps a floor now: frostbite is an injury that heals (#349). Bloody also needs washing (§7) | S | the two rows above |
 | Treat wounds as a camp action | `CampAction.TreatWounds` | Missing | Comes with the rows above as an activity | S | |
 
 ## 7. Food, water and cooking

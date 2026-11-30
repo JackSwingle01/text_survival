@@ -241,6 +241,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
     }
 
+    /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes (#349).
+    [Fact]
+    public void A_frostbitten_player_sees_frostbitten_fingers_or_toes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frostbite"));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
+    }
+
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
     [Fact]
     public void A_festering_player_is_offered_cleansers_and_sees_the_infection()

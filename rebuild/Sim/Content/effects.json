@@ -22,8 +22,6 @@
  "WellFed": { "severityPerHour": 0, "treatmentAboveSeverity": null, "metabolicHeatDelta": 0.05, "healingDelta": 0.05, "hungerFreeHours": 24 },
  "Shivering": { "severityPerHour": -2, "treatmentAboveSeverity": null, "coreTempFPerHour": 3.0, "bodyFunctions": { "Manipulation": -0.2 } },
  "Hypothermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3, "Manipulation": -0.3, "Consciousness": -0.5, "Blood": -0.2 } },
- // No floor: no remedy clears it; frostbite becomes an injury that heals like any wound (treatment spec, "Frostbite").
- "Frostbite": { "severityPerHour": -0.02, "treatmentAboveSeverity": null, "bodyFunctions": { "Manipulation": -0.5, "Moving": -0.5, "Blood": -0.2 } },
  "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.5, "Moving": -0.3, "Blood": -0.2 } },
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null },

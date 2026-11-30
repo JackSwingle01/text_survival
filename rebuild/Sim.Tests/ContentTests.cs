@@ -324,6 +324,7 @@ public class ContentTests
     [InlineData("species.json", "\"sprintSeconds\": 40, \"runCostJPerKgM\": 3.3", "\"sprintSeconds\": 0, \"runCostJPerKgM\": 3.3", "sprintSeconds and runCostJPerKgM above 0")]
     [InlineData("species.json", "\"topSpeedMps\": 14, \"enduranceSpeedMps\": 8", "\"topSpeedMps\": 7, \"enduranceSpeedMps\": 8", "a top speed above an endurance speed")]
     [InlineData("species.json", "\"autumnFatPct\": { \"min\": 0.15", "\"autumnFatPct\": { \"min\": 0.05", "a range from the build's fat up")]
+    [InlineData("effects.json", "\"Pain\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": null,", "\"Pain\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": 1.5,", "is not in 0-1")]
     [InlineData("effects.json", "\"treatmentAboveSeverity\": null, \"coreTempFPerHour\": 2.0", "\"treatmentAboveSeverity\": 1.5, \"coreTempFPerHour\": 2.0", "is not in 0-1")]
     [InlineData("effects.json", "\"waterMlPerHour\": -40", "\"waterMlPerHour\": 40", "waterMlPerHour 40 gives water")]
     [InlineData("items.json", "\"cleanseLevel\": 0.4,", "\"cleanseLevel\": 1.4,", "UsneaPoultice dressing cleanseLevel 1.4")]
