@@ -2,7 +2,7 @@ using Survival;
 using Xunit.Abstractions;
 
 /// What a set of reference bodies can do: strength, speed, dexterity, perception and vision, each as a share of a fresh
-/// body of the same species and sex (SpeciesTable.Average), and vitality. Strength and speed are the shares the
+/// body of the same species and sex (SpeciesTable.Average), and fitness. Strength and speed are the shares the
 /// world reads (SpeciesTable.StrengthPct, and Running's SpeedPct with its floor). Butcher and forage are the times their
 /// whole-body time each takes (Work.TimeFactor: by dexterity, by speed); a body without hands butchers nothing: "-". Each body is built through the sim's own
 /// code: wounds by tissue condition or Body.Damage, deprivation by stepping Body.Update a minute at a time with the
@@ -61,7 +61,7 @@ public class BalanceReportTests
 
 public static class ReferenceBodies
 {
-    public sealed record Faculties(double StrengthPct, double SpeedPct, double DexterityPct, double PerceptionPct, double VisionPct, double Vitality,
+    public sealed record Faculties(double StrengthPct, double SpeedPct, double DexterityPct, double PerceptionPct, double VisionPct, double Fitness,
         double ButcherTimeFactor, double ForageTimeFactor);
 
     public static readonly IReadOnlyList<(string Name, Species Species, Func<BodyState> Build)> All =
@@ -90,7 +90,7 @@ public static class ReferenceBodies
             Body.Dexterity(body) / Body.Dexterity(fresh),
             Body.Perception(body) / Body.Perception(fresh),
             Body.Vision(body) / Body.Vision(fresh),
-            Body.Vitality(body, species),
+            Body.Fitness(body, species),
             Work.TimeFactor(Body.Share(body, species, Faculty.Dexterity)),
             Work.TimeFactor(Body.Share(body, species, Faculty.Speed)));
     }
@@ -98,11 +98,11 @@ public static class ReferenceBodies
     public static string Table()
     {
         int width = All.Max(b => b.Name.Length);
-        var lines = new List<string> { $"{"body".PadRight(width)}  strength  speed  dexterity  perception  vision  vitality  butcher ×  forage ×" };
+        var lines = new List<string> { $"{"body".PadRight(width)}  strength  speed  dexterity  perception  vision  fitness  butcher ×  forage ×" };
         foreach (var (name, species, build) in All)
         {
             var shares = Measure(species, build());
-            lines.Add($"{name.PadRight(width)}  {shares.StrengthPct,8:0.00}  {shares.SpeedPct,5:0.00}  {Share(shares.DexterityPct),9}  {shares.PerceptionPct,10:0.00}  {shares.VisionPct,6:0.00}  {shares.Vitality,8:0.00}  {Share(double.IsNaN(shares.DexterityPct) ? double.NaN : shares.ButcherTimeFactor),9}  {shares.ForageTimeFactor,8:0.00}");
+            lines.Add($"{name.PadRight(width)}  {shares.StrengthPct,8:0.00}  {shares.SpeedPct,5:0.00}  {Share(shares.DexterityPct),9}  {shares.PerceptionPct,10:0.00}  {shares.VisionPct,6:0.00}  {shares.Fitness,8:0.00}  {Share(double.IsNaN(shares.DexterityPct) ? double.NaN : shares.ButcherTimeFactor),9}  {shares.ForageTimeFactor,8:0.00}");
         }
         return string.Join('\n', lines);
     }
@@ -114,7 +114,7 @@ public static class ReferenceBodies
     public static readonly string[] TimelineTitles = [WithoutAnything, NormalDay, OneLegDeprived];
 
     /// The deprivation timelines (spec 2026-11-27-deprivation-rethink, "The balance report"): a person's faculties,
-    /// vitality and the three severities, hour by hour.
+    /// fitness and the three severities, hour by hour.
     public static string Timelines()
     {
         var lines = new List<string> { WithoutAnything, TimelineHeader };
@@ -148,13 +148,13 @@ public static class ReferenceBodies
         return string.Join('\n', lines);
     }
 
-    const string TimelineHeader = "hour  strength  speed  dexterity  perception  vision  vitality  hungry  thirsty  tired  alive";
+    const string TimelineHeader = "hour  strength  speed  dexterity  perception  vision  fitness  hungry  thirsty  tired  alive";
 
     static string TimelineRow(string hour, BodyState body)
     {
         var s = Measure(Species.Human, body);
         double Felt(Deprivation d) => Deprivations.Severity(body, d);
-        return $"{hour,4}  {s.StrengthPct,8:0.00}  {s.SpeedPct,5:0.00}  {s.DexterityPct,9:0.00}  {s.PerceptionPct,10:0.00}  {s.VisionPct,6:0.00}  {s.Vitality,8:0.00}  {Felt(Deprivation.Hungry),6:0.00}  {Felt(Deprivation.Thirsty),7:0.00}  {Felt(Deprivation.Tired),5:0.00}  {(Body.IsAlive(body) ? "yes" : "no"),5}";
+        return $"{hour,4}  {s.StrengthPct,8:0.00}  {s.SpeedPct,5:0.00}  {s.DexterityPct,9:0.00}  {s.PerceptionPct,10:0.00}  {s.VisionPct,6:0.00}  {s.Fitness,8:0.00}  {Felt(Deprivation.Hungry),6:0.00}  {Felt(Deprivation.Thirsty),7:0.00}  {Felt(Deprivation.Tired),5:0.00}  {(Body.IsAlive(body) ? "yes" : "no"),5}";
     }
 
     public const string StarvingAverage = "starving, the species-average body from full, watered, 16 hours awake and 8 asleep: each day",
@@ -163,7 +163,7 @@ public static class ReferenceBodies
     public static readonly string[] StarvationTitles = [StarvingAverage, StarvingGameStart];
 
     /// Spec 2026-11-27-deprivation-rethink, "The balance report": fat, muscle, the hunger pang, faculties and
-    /// vitality each day of starving, until death.
+    /// fitness each day of starving, until death.
     public static string Starvation()
     {
         var lines = new List<string>();
@@ -192,12 +192,12 @@ public static class ReferenceBodies
         return string.Join('\n', lines);
     }
 
-    const string StarvationHeader = " day  fat kg  muscle kg  strength  speed  dexterity  perception  vision  vitality  hungry  alive";
+    const string StarvationHeader = " day  fat kg  muscle kg  strength  speed  dexterity  perception  vision  fitness  hungry  alive";
 
     static string StarvationRow(int day, BodyState body)
     {
         var s = Measure(Species.Human, body);
-        return $"{day,4}  {body.FatKg,6:0.00}  {body.MuscleKg,9:0.00}  {s.StrengthPct,8:0.00}  {s.SpeedPct,5:0.00}  {s.DexterityPct,9:0.00}  {s.PerceptionPct,10:0.00}  {s.VisionPct,6:0.00}  {s.Vitality,8:0.00}  {Deprivations.Severity(body, Deprivation.Hungry),6:0.00}  {(Body.IsAlive(body) ? "yes" : "no"),5}";
+        return $"{day,4}  {body.FatKg,6:0.00}  {body.MuscleKg,9:0.00}  {s.StrengthPct,8:0.00}  {s.SpeedPct,5:0.00}  {s.DexterityPct,9:0.00}  {s.PerceptionPct,10:0.00}  {s.VisionPct,6:0.00}  {s.Fitness,8:0.00}  {Deprivations.Severity(body, Deprivation.Hungry),6:0.00}  {(Body.IsAlive(body) ? "yes" : "no"),5}";
     }
 
     /// Wind cases (#444): the starting player (BaselineHuman, its clothes) at night, its air from the sky as the
@@ -265,7 +265,7 @@ public static class ReferenceBodies
         for (int m = 0; m < minutes && Body.IsAlive(body); m++) Body.Update(body, room, rng);
     }
 
-    /// A faculty a fresh body of the species lacks (a wolf's dexterity, 0 of 0) is left out of vitality: "-".
+    /// A faculty a fresh body of the species lacks (a wolf's dexterity, 0 of 0) is left out of fitness: "-".
     static string Share(double pct) => double.IsNaN(pct) ? "-" : pct.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
     static BodyState Person() => SpeciesTable.Average(Species.Human);
