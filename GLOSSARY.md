@@ -7,11 +7,13 @@ terms the design and the simulation share.
 
 **Stat**:
 One of the things a body must keep up: warmth, water, food, rest. Every person (player or NPC) has
-all four; an animal has water, food and rest. An NPC also ranks Dirty, last and never above Want.
+all four; an animal has water, food and rest. An NPC also ranks two that are not kept up but answered:
+Health, first (`Priorities.HealthPriority`: bleeding out or failing tissue is Critical, a bleed, low blood
+or weak tissue Need, any harm left Want), and Dirty, last and never above Want.
 
 **Priority**:
 How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority the
-stats rank warmth, then water, then rest, then food. An agent acts on its top-ranked stat.
+stats rank health, then warmth, then water, then rest, then food. An agent acts on its top-ranked stat.
 _Avoid_: tier, level, urgency score
 
 **Critical**:
