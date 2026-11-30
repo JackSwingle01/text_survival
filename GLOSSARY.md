@@ -49,6 +49,13 @@ What the world is doing to a body, an item or a location feature in one place ri
 temperature (fire included), wind at it, precipitation, ground wetting, sun, and how covered it is.
 _Avoid_: environment, weather effects
 
+**Felt air**:
+The one temperature that says how cold a person is where they are, read from their exposure and what
+they are doing: the air, then a share for each thing that moves it (the place's own cold, wind, sun,
+rain or snow, shelter, fire, torch, bedding). The shares add up to it exactly. Shown to the player as
+"feels like".
+_Avoid_: wind chill (one share of it), apparent temperature
+
 **Effect**:
 A state that builds up and fades under exposure and time, on a body, an item or a location feature:
 wet, frozen, spoiling, and for bodies only pain, shivering. The same kind of state for all
