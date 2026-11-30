@@ -98,7 +98,7 @@ public sealed class Region : IJsonOnDeserialized
     void HealTissue(Tissue tissue, double days, InjuryHealing healing)
     {
         if (tissue.DamageLevel <= 0) return;
-        foreach (var i in injuries) i.Lower(tissue.Name, days * healing.PerDay(i.Kind, tissue.Kind));
+        foreach (var i in injuries) i.Lower(tissue.Name, days / healing.DaysFor(i.Kind, tissue.Kind));
         Recount(tissue);
     }
 

@@ -173,6 +173,7 @@ public static partial class Content
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
         var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
+        var skinDays = Keyed<InjuryKind, double>(injuries.SkinDays, "injuries.json skinDays", problems);
         Fail(problems);
 
         // Then references, shapes and ranges.
@@ -191,7 +192,7 @@ public static partial class Content
         problems.AddRange(DiscoveryProblems(discoveries, draws, detailDraws, terrains, items.Gear, loot, locations));
         problems.AddRange(AccidentProblems(accidents));
         problems.AddRange(ForagingProblems(foraging, luck));
-        problems.AddRange(InjuryProblems(healDays, injuries.SkinPct));
+        problems.AddRange(InjuryProblems(healDays, skinDays));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
@@ -226,17 +227,18 @@ public static partial class Content
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords),
             new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
-            new InjuryHealing(ReadOnly(healDays), injuries.SkinPct));
+            new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)));
     }
 
-    sealed record InjuriesFile(Dictionary<string, double> HealDays, double SkinPct);
+    sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays);
 
-    /// injuries.json: every kind takes some days to heal, and skin a share of them in 0-1.
-    static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, double skinPct)
+    /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
+    static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, Dictionary<InjuryKind, double> skinDays)
     {
         foreach (var (kind, days) in healDays)
             if (days <= 0) yield return $"injuries.json healDays {kind}: {days} is not above 0";
-        if (skinPct is <= 0 or > 1) yield return $"injuries.json skinPct: {skinPct} is not in 0-1";
+        foreach (var (kind, days) in skinDays)
+            if (days <= 0 || days > healDays[kind]) yield return $"injuries.json skinDays {kind}: {days} is not above 0 and within its healDays";
     }
 
     /// shelters.json caches: room, a break-in not below 0, levels in 0-1, hands let into each, and a bury depth for burying in snow alone.

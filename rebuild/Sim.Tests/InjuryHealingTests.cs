@@ -47,11 +47,12 @@ public class InjuryHealingTests
     public void TheTable_HoldsTheSpecsTimes()
     {
         Assert.InRange(Table.HealDays[InjuryKind.Bruise], 3, 4);
-        Assert.InRange(Table.HealDays[InjuryKind.Cut], 6, 6);
-        Assert.InRange(Table.HealDays[InjuryKind.Burn], 6, 6);
+        Assert.Equal(6, Table.HealDays[InjuryKind.Cut]);
+        Assert.Equal(6, Table.HealDays[InjuryKind.Burn]);
         Assert.InRange(Table.HealDays[InjuryKind.Fracture], 14, 21);
         foreach (var kind in new[] { InjuryKind.Cut, InjuryKind.Puncture })
-            Assert.InRange(Table.HealDays[kind] * Table.SkinPct, 2, 3); // a shallow one: through the skin alone
+            Assert.InRange(Table.DaysFor(kind, TissueKind.Skin), 2, 3); // a shallow one: through the skin alone
+        Assert.Equal(Table.HealDays[InjuryKind.Burn], Table.DaysFor(InjuryKind.Burn, TissueKind.Skin));
     }
 
     /// Every kind at once on one body, each full depth. Internal harm on its own body, to a kidney,
@@ -66,7 +67,8 @@ public class InjuryHealingTests
             (Wound(b, "Right Arm", InjuryKind.Puncture, (r => r.Skin, 1), (r => r.Muscle, 1)), Table.HealDays[InjuryKind.Puncture]),
             (Wound(b, "Right Leg", InjuryKind.Bruise, (r => r.Skin, 1), (r => r.Muscle, 1)), Table.HealDays[InjuryKind.Bruise]),
             (Wound(b, "Left Leg", InjuryKind.Fracture, (r => r.Skin, 1), (r => r.Muscle, 1), (r => r.Bone, 1)), Table.HealDays[InjuryKind.Fracture]),
-            (Wound(b, "Head", InjuryKind.Burn, (r => r.Skin, 1)), Table.HealDays[InjuryKind.Burn] * Table.SkinPct),
+            (Wound(b, "Head", InjuryKind.Burn, (r => r.Skin, 1)), Table.HealDays[InjuryKind.Burn]),
+            (Wound(b, "Chest", InjuryKind.Cut, (r => r.Skin, 1)), Table.DaysFor(InjuryKind.Cut, TissueKind.Skin)),
         };
         var healedDay = new double?[wounds.Length];
         LiveDays(b, 25, m =>
@@ -92,14 +94,16 @@ public class InjuryHealingTests
     [Fact]
     public void AShallowInjury_HealsFasterThanADeepOneOfTheSameKind()
     {
-        foreach (var kind in new[] { InjuryKind.Cut, InjuryKind.Bruise })
+        foreach (var kind in new[] { InjuryKind.Cut, InjuryKind.Puncture })
         {
             var b = Person();
             var shallow = Wound(b, "Left Arm", kind, (r => r.Skin, 0.5));
             var deep = Wound(b, "Right Arm", kind, (r => r.Skin, 0.5), (r => r.Muscle, 0.5));
-            int steps = 0;
-            while (IsOn(b, shallow)) { Body.Heal(b, 0.01); steps++; }
-            Assert.True(IsOn(b, deep), $"a deep {kind} healed with a shallow one");
+            while (IsOn(b, shallow)) Body.Heal(b, 0.01);
+            Assert.True(IsOn(b, deep), $"a {kind} past the skin healed with one through the skin alone");
+        }
+        foreach (var kind in Enum.GetValues<InjuryKind>())
+        {
             var half = Person();
             var halfDeep = Wound(half, "Right Arm", kind, (r => r.Muscle, 0.25));
             var fullDeep = Wound(half, "Left Arm", kind, (r => r.Muscle, 0.5));

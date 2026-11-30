@@ -437,18 +437,19 @@ public static partial class Body
         if (healed && bloodFull) return;
         double pace = HealingPace(body);
         if (pace <= 0) return;
-        if (!bloodFull) d.BloodHealedPct = BaseHealingPerHour / 60.0 * minutes * pace * BloodHealingShare;
+        if (!bloodFull) d.BloodHealedPct = BloodHealedPct(pace, minutes);
         if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours;
     }
 
     /// The injuries.json day, in hours of waking healing: fed, watered, warm, awake 16 h (short of tired) and asleep 8 h in a NormalDayBedding.
-    public static double NormalDayHealingHours =>
+    internal static double NormalDayHealingHours =>
         24 - Person.SleepHoursPerDay + Person.SleepHoursPerDay * SleepHealingPerHour / BaseHealingPerHour
             * ShallowSleepQualityPct * Shelters.Beddings[NormalDayBedding].QualityPct;
 
-    public const BeddingKind NormalDayBedding = BeddingKind.MossPadded;
+    internal const BeddingKind NormalDayBedding = BeddingKind.MossPadded;
 
     const double BloodHealingShare = 0.5;
+    static double BloodHealedPct(double pace, int minutes) => BaseHealingPerHour / 60.0 * minutes * pace * BloodHealingShare;
 
     static double HealingPace(BodyState body) => LethalRates(body, Species.Human) != (0, 0, 0) ? 0
         : Deprivations.HealingPct(body) * TissueReads.Digestion(body) * Effects.HealingFactor(body);
@@ -456,7 +457,7 @@ public static partial class Body
     /// A forecast, healing awake as now and nothing else changing; bleeding that never stops is followed for a day.
     public static double LowestBloodPct(BodyState body)
     {
-        double healPerMinute = BaseHealingPerHour / 60.0 * HealingPace(body) * BloodHealingShare;
+        double healPerMinute = BloodHealedPct(HealingPace(body), 1);
         double blood = body.BloodPct, lowest = blood, untilHours = Math.Min(Bleeding.HoursUntilStops(body), 24);
         for (int m = 0; m < untilHours * 60 && blood > 0; m++)
         {
