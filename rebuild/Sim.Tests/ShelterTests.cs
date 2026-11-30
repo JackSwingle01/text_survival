@@ -529,9 +529,12 @@ public class ShelterTests
         Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
         w.Agent(P).Body.CoreTempF = 98.6;
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 200);
-        // 135 minutes, doubled, and two minutes more: the cold has reached the hands, and dexterity slows building.
-        Assert.True(Body.Share(w.Agent(P).Body, Species.Human, Faculty.Dexterity) < 1);
-        Assert.Equal(("built", 70), (r.InterruptedReason, r.MinutesElapsed));
+        // The cold has reached the hands, and dexterity slows building: a felt -33F in a 32 mph wind frostbites
+        // fingers in thin handwraps (FrostbiteTests).
+        var body = w.Agent(P).Body;
+        Assert.True(Body.Share(body, Species.Human, Faculty.Dexterity) < 1);
+        Assert.Contains(body.Regions, region => region.IsArm && region.Injuries.Any(i => i.Kind == InjuryKind.Frostbite));
+        Assert.Equal(("built", 75), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Equal(ShelterKind.SnowShelter, Shelters.At(w, tile, [])!.Kind);
     }
 

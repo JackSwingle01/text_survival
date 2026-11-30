@@ -314,7 +314,7 @@
                 {
                   "Kind": "Internal",
                   "Damage": {
-                    "Heart": 0.010000000000000009
+                    "Heart": 0.009982115438302634
                   }
                 }
               ]
@@ -415,8 +415,8 @@
                   "Kind": "Cut",
                   "Site": "UpperArm",
                   "Damage": {
-                    "Skin": 0.5965873151485697,
-                    "Muscle": 0.11117022855171832
+                    "Skin": 0.5999570770519262,
+                    "Muscle": 0.11115234399002094
                   },
                   "BleedingLevel": 0.0273404274262062,
                   "Dressed": {
@@ -521,30 +521,30 @@
           "StructuralKg": 34,
           "FatKg": 8.398298720057722,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.62583620364384,
-          "CaloriesKcal": 1997.6337755929167,
+          "CoreTempF": 98.62583620831214,
+          "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 205,
           "HydrationMl": 2748.2638888888596,
           "MinutesWithoutHunger": 1442,
           "ClothingHeatBufferPct": 1,
           "Effects": [
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 0.3001333333333333,
               "RequiresTreatment": false
             },
             {
-              "Kind": 9,
+              "Kind": 8,
               "Severity": 0.6983333333333333,
               "RequiresTreatment": false
             },
             {
-              "Kind": 7,
+              "Kind": 6,
               "Severity": 0.5950000000000001,
               "RequiresTreatment": false
             },
             {
-              "Kind": 11,
+              "Kind": 10,
               "Severity": 1,
               "RequiresTreatment": false
             }
@@ -1203,17 +1203,17 @@
           "ClothingHeatBufferPct": 0.07048923377344556,
           "Effects": [
             {
-              "Kind": 5,
+              "Kind": 4,
               "Severity": 0.12586949634976285,
               "RequiresTreatment": false
             },
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 0.009666666666666634,
               "RequiresTreatment": false
             },
             {
-              "Kind": 10,
+              "Kind": 9,
               "Severity": 0.4222222222222222,
               "RequiresTreatment": false
             }

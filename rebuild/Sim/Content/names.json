@@ -184,7 +184,6 @@
  "EffectKind": {
   "Shivering": "shivering",
   "Hypothermia": "hypothermic",
-  "Frostbite": "frostbitten",
   "Hyperthermia": "overheated",
   "Sweating": "sweating",
   "Wet": "wet",
@@ -341,7 +340,8 @@
   "Burn": "burn",
   "Bruise": "bruise",
   "Fracture": "fracture",
-  "Internal": "harm"
+  "Internal": "harm",
+  "Frostbite": "frostbite"
  },
  "InjurySite": {
   "Whole": "whole",

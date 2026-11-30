@@ -30,9 +30,7 @@ public static class Names
 
     public static string Wound(Region region, Injury injury)
     {
-        string where = injury.Site is InjurySite site and not InjurySite.Whole
-            ? region.Name.Replace(region.IsArm ? "Arm" : "Leg", Of(site)).ToLowerInvariant()
-            : region.Name.ToLowerInvariant();
+        string where = Where(region.Name, injury.Site);
         bool deep = injury.Damage.Keys.Any(t => t != region.Skin.Name);
         string kind = Of(injury.Kind);
         return injury.Kind switch
@@ -40,9 +38,16 @@ public static class Names
             InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn => $"a {(deep ? "deep" : "shallow")} {kind} on the {where}",
             InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
             InjuryKind.Fracture => $"a {kind} of the {where}",
+            InjuryKind.Frostbite => $"{(deep ? "deeply " : "")}frostbitten {Digits(injury.Site)} on the {where}",
             _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
         };
     }
+
+    public static string Where(string region, InjurySite? site) => (site is InjurySite s and not InjurySite.Whole
+        ? region.Replace(region.Contains("Arm") ? "Arm" : "Leg", Of(s))
+        : region).ToLowerInvariant();
+
+    public static string Digits(InjurySite? site) => site == InjurySite.Foot ? "toes" : "fingers";
 
     /// Every injury on the body, as the body screen lists them, each dressed one with the hours its dressing has left.
     public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)

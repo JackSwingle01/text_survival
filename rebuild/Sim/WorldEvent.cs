@@ -25,6 +25,7 @@ namespace Survival;
 [JsonDerivedType(typeof(FireDied), "firedied")]
 [JsonDerivedType(typeof(Moved), "moved")]
 [JsonDerivedType(typeof(Injured), "injured")]
+[JsonDerivedType(typeof(Frostbitten), "frostbitten")]
 [JsonDerivedType(typeof(CrossedThePass), "crossed")]
 [JsonDerivedType(typeof(Gathered), "gathered")]
 [JsonDerivedType(typeof(Dropped), "dropped")]
@@ -78,6 +79,8 @@ public sealed record FireDied(long Minute, FireId Fire, TileId Tile) : WorldEven
 /// A crossing completed: the agent now stands on To, which is the event's Tile.
 public sealed record Moved(long Minute, AgentId Who, TileId From, TileId To) : WorldEvent(Minute, To);
 public sealed record Injured(long Minute, AgentId Who, TileId Tile, string Region, DamageType Type, double Amount) : WorldEvent(Minute, Tile);
+/// A hand's or a foot's frostbite has broken the skin (Injury.IsOpen): told once, not each minute it deepens.
+public sealed record Frostbitten(long Minute, AgentId Who, TileId Tile, string Region, InjurySite Site) : WorldEvent(Minute, Tile);
 public sealed record CrossedThePass(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 
 public sealed record Gathered(long Minute, AgentId Who, TileId Tile, string What,

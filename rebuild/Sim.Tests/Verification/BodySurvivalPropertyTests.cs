@@ -317,6 +317,8 @@ public class BodySurvivalPropertyTests
         ("FireBonusF", (c, u) => c with { FireBonusF = 100 * u }),
         ("TorchHeatF", (c, u) => c with { TorchHeatF = 15 * u }),
         ("ClothingClo", (c, u) => c with { ClothingClo = 4 * u }),
+        ("HandsClo", (c, u) => c with { HandsClo = 4 * u }),
+        ("FeetClo", (c, u) => c with { FeetClo = 4 * u }),
         ("ClothingWeightKg", (c, u) => c with { ClothingWeightKg = 10 * u }),
         ("WaterproofingLevel", (c, u) => c with { WaterproofingLevel = u }),
         ("OverheadCoverLevel", (c, u) => c with { OverheadCoverLevel = u }),

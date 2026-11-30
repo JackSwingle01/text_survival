@@ -650,7 +650,7 @@ public class SurvivalTests
     }
 
     [Fact]
-    public void BitterCold_Naked_ShiversThenHypothermiaThenFrostbite()
+    public void BitterCold_Naked_ShiversThenHypothermiaThenSevere()
     {
         var b = Baseline();
         var ctx = Room() with { AirTempF = -40 };
@@ -660,7 +660,6 @@ public class SurvivalTests
         Assert.True(Effects.Has(b, EffectKind.Hypothermia), $"Core {b.CoreTempF:F2}F");
         Live(b, ctx, 120);
         Assert.True(b.CoreTempF < Body.SevereHypothermiaThresholdF, $"Core {b.CoreTempF:F2}F");
-        Assert.Single(b.Effects, e => e.Kind == EffectKind.Frostbite);
     }
 
     [Fact]
@@ -891,15 +890,12 @@ public class SurvivalTests
     }
 
     [Fact]
-    public void Effects_DecayAndClear_ButTreatmentOnesStopAtAFloor()
+    public void Effects_DecayAndClear()
     {
         var b = Baseline();
         Effects.Add(b, EffectKind.Pain, 0.15);         // -0.15/hr
-        Effects.Add(b, EffectKind.Frostbite, 0.06);    // always needs treatment
         Effects.Decay(b, 60);
         Assert.False(Effects.Has(b, EffectKind.Pain));
-        Effects.Decay(b, 600);
-        Assert.Equal(0.05, Effects.Severity(b, EffectKind.Frostbite), 9);
     }
 
     /// Body review A5 and decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no treatment

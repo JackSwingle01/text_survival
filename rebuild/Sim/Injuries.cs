@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Survival;
 
 [JsonConverter(typeof(JsonStringEnumConverter<InjuryKind>))]
-public enum InjuryKind { Cut, Puncture, Burn, Bruise, Fracture, Internal }
+public enum InjuryKind { Cut, Puncture, Burn, Bruise, Fracture, Internal, Frostbite }
 
 /// Where on its region an injury is; Whole is the region itself (head, chest, abdomen, a torso).
 [JsonConverter(typeof(JsonStringEnumConverter<InjurySite>))]
@@ -24,9 +24,9 @@ public sealed class Injury
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dressed? Dressed { get; internal set; }
 
-    /// Skin broken by a cut, a puncture or a burn, until its skin damage falls to OpenSkinLevel.
+    /// Skin broken by a cut, a puncture, a burn or frostbite, until its skin damage falls to OpenSkinLevel.
     [JsonIgnore]
-    public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn
+    public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn or InjuryKind.Frostbite
         && damage.TryGetValue("Skin", out double skin) && skin > OpenSkinLevel;
     [JsonIgnore] public bool IsHealed => damage.Count == 0 && BleedingLevel <= 0;
 

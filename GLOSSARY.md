@@ -462,6 +462,12 @@ open injury takes a dressing or becomes infected; a bruise is never open, though
 under it can still bleed inside.
 _Avoid_: exposed (that is food an animal can reach), raw
 
+**Frostbite**:
+An open injury at a hand or a foot, from the cold that hand or foot feels: the air and the wind at it,
+less what is worn on it, worse when wet. It takes the skin first and the muscle beneath as it goes on,
+and heals like any wound. The core does not bring it.
+_Avoid_: frozen (that is food or ground)
+
 **Remedy**:
 An item a body uses, like food, to answer an effect: a dressing (stops bleeding and keeps a wound
 clean while it is on), a cleanser (clears an infection) or a draught (drunk or chewed; eases a
