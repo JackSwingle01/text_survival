@@ -122,7 +122,7 @@ then one frame per round (round 0 is the opening placement):
 ```
 { "round", "fire": { "x", "y" } | null, "events": [ "Wolf hurt: Left Leg, Pierce 0.31", ... ],
   "units": [ { "index", "team", "species", "member", "x", "y", "state", "action", "target",
-               "resolve", "boldness", "vitality", "blood", "reserve", "wounds" } ] }
+               "resolve", "boldness", "fitness", "blood", "reserve", "wounds" } ] }
 ```
 
 Grid y runs north (up). Numbers a fighter no longer has (a herd member removed when it died) are null.
@@ -153,7 +153,7 @@ public sealed record CombatRoundView(int Round, IReadOnlyList<FighterView> Fight
 /// the round ends, or null once the body is gone (a herd member removed when it died).
 public sealed record FighterView(int Index, AgentId Agent, int Member, int Team, Species Species,
     Cell Position, FighterState State, CombatAction? Action, int? Target, double? Resolve,
-    double? Boldness, double? Vitality, double? BloodPct, double? SprintReservePct, double? WoundLevel);
+    double? Boldness, double? Fitness, double? BloodPct, double? SprintReservePct, double? WoundLevel);
 ```
 
 Where it attaches and is called:

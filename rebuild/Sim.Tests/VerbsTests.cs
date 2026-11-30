@@ -14,6 +14,30 @@ public class VerbsTests
     }
 
     [Fact]
+    public void Wash_IsOfferedOnlyWhileDirtyOrBloody()
+    {
+        var w = Camp(out _);
+        Assert.DoesNotContain(Verbs.At(w, P).Tile, v => v.Activity is Wash);
+        Effects.Set(w.Agent(P).Body, EffectKind.Dirty, 0.3);
+        Assert.Contains(Verbs.At(w, P).Tile, v => v.Activity is Wash);
+    }
+
+    /// Putting down part of a stack: whole pieces, the smallest parts first and the whole last; the verb names its item.
+    [Fact]
+    public void PutDown_OffersPartsOfTheStack_AndAChosenPartMovesOnlyThat()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        Items.AddPieces(pack, Resource.Stick, [0.1, 0.1, 0.1]);
+        int had = Items.Count(pack, Resource.Stick);
+        var put = Verbs.At(w, P).Pack.Single(v => v.Activity is PutDown { Into: null, Resource: Resource.Stick });
+        Assert.Equal(Resource.Stick, put.Resource);
+        Assert.Equal(put.Activity, put.Variants![^1].Activity); // the whole is the last, and the verb's own
+        Sim.Step(w, put.Variants[0].Activity, 5);
+        Assert.Equal(had - 1, Items.Count(pack, Resource.Stick));
+    }
+
+    [Fact]
     public void Sleep_OffersItsLengths_AndNoOtherTileVerbDoes()
     {
         var tile = Verbs.At(Camp(out _), P).Tile;

@@ -6,7 +6,7 @@ namespace Survival.Tests;
 
 /// A body is read in tiers, each reading only the ones below it (Sim/BodyTiers.cs; the decision record "A body
 /// is read in tiers, and the world reads only its faculties"). Read from the compiled code (ArchUnitNET):
-/// capacities do not depend on faculties, faculties do not depend on vitality, and nothing in the tiers reads
+/// capacities do not depend on faculties, faculties do not depend on fitness, and nothing in the tiers reads
 /// Body, the interface over them, so no tier reaches a higher one through it. There are no cycles among them.
 /// The screen alone reads a body's capacities, blood and breath, through BodyReadOut.
 public class BodyTierTests
@@ -24,7 +24,7 @@ public class BodyTierTests
         (CapacitiesType, 2),
         (typeof(Faculties), 3),
         (typeof(Alive), 3),
-        (typeof(Vitality), 4),
+        (typeof(Fitness), 4),
         (typeof(Body), 5),
     ];
 

@@ -247,6 +247,8 @@
   "Careful": "careful",
   "FullProcessing": "full processing"
  },
+ "ResourceCategory": { "Fuel": "fuel", "Food": "food", "Water": "water", "Medicine": "medicine", "Material": "material" },
+ "GearCategory": { "Tool": "tool", "Clothing": "clothing", "Accessory": "accessory" },
  "FirePhase": {
   "Cold": "cold",
   "Igniting": "igniting",
