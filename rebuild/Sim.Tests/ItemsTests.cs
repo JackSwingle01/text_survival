@@ -269,7 +269,7 @@ public class ItemsTests
         var w = New();
         Assert.Equal("no charcoal here", Sim.Step(w, new GatherCharcoal(P), 1).InterruptedReason);
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = 0, CharcoalKg = 0.4 };
+        w.Fires[id] = new FireState { Tile = Map.Of(w).Camp, CharcoalKg = 0.4 };
         Assert.Null(Sim.Step(w, new GatherCharcoal(P), 1).InterruptedReason);
         Assert.Equal(0.4, Items.Have(Items.Pack(w, P), Resource.Charcoal), 12);
         Assert.Equal(0, w.Fires[id].CharcoalKg);

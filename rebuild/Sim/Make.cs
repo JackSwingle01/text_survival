@@ -349,7 +349,7 @@ public static class Making
         return null;
     }
 
-    /// Checked to start and every minute of the work. Fires around the agent must be caught up.
+    /// Checked to start and every minute of the work.
     public static Refusal? Unmet(World world, Agent agent, Recipe r)
     {
         var tile = agent.Tile;
@@ -396,7 +396,6 @@ public static class Making
     }
 
 
-    /// Fires around the agent must be caught up.
     public static MakeOdds Odds(World world, Agent agent, Recipe r)
     {
         var context = Fire.AbilityContextFor(world, agent);

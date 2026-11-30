@@ -206,14 +206,13 @@ public class ExposureTests
         w.Agent(P).Members[0] = TestKit.OldBaselineHuman(); // the old wiring's body
         if (fire)
         {
-            var f = new FireState { Tile = rock, LastUpdatedMinute = 0, Pit = PitType.Open };
+            var f = new FireState { Tile = rock, Pit = PitType.Open };
             Fire.AddFuel(f, Resource.BirchBark, 0.05);
             Fire.AddFuel(f, Resource.Stick, 1.0);
             Fire.IgniteAll(f);
             Fire.AddFuel(f, Resource.BirchBranch, 3.0);
             var events = new List<WorldEvent>();
             for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
-            f.LastUpdatedMinute = w.Minute;
             w.Fires[new FireId(w.NextFireId++)] = f;
         }
         var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P), []);

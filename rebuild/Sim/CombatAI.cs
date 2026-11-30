@@ -72,9 +72,6 @@ public static partial class Combat
         return FireDeterrence(StatsOf(world, u), flames);
     }
 
-    /// Once a round, before anyone weighs them.
-    static void CatchUpFlames(World world, Encounter enc, List<WorldEvent> events) => Fire.CatchUpOn(world, enc.Tile, events);
-
     public static double Resolve(World world, Encounter enc, CombatUnit u, CombatUnit other) =>
         UnitBoldness(world, enc, u) - FireDeterrence(world, enc, u) - PerceivedThreat(world, u, other) - Pressure(world, enc, u, other);
 
@@ -234,8 +231,7 @@ public static partial class Combat
         return NextState(FighterState.Standoff, resolve);
     }
 
-    /// Resolve's terms before any fight: it must follow Resolve when Resolve changes. The tile's flames
-    /// must be caught up (Fire.CatchUpOn).
+    /// Resolve's terms before any fight: it must follow Resolve when Resolve changes.
     public static double ResolveToward(World world, Agent animal, Agent target)
     {
         var stats = SpeciesTable.Of(animal.Species);

@@ -3,6 +3,13 @@ using Survival;
 /// Gives an agent the gear and fuel the fire tests used to take for granted.
 static class TestKit
 {
+    /// The clock moved on a minute by hand, nobody living it: only the fires burn it, as the world's minute would.
+    internal static void PassMinute(World w)
+    {
+        w.Minute++;
+        Fire.Minute(w, []);
+    }
+
     /// An NPC at the lean 12% baseline build, its fat target matched to it: the NPC food scenarios were
     /// written against that body, before people started the run well fed for the autumn.
     public static void Lean(World world, AgentId npc)

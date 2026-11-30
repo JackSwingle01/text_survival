@@ -202,7 +202,7 @@ public class WoodTests(ITestOutputHelper output)
     {
         double Burns(Resource r)
         {
-            var f = new FireState { Tile = new TileId(0, 0), Pit = PitType.Open, LastUpdatedMinute = 0 };
+            var f = new FireState { Tile = new TileId(0, 0), Pit = PitType.Open };
             Fire.AddFuel(f, Resource.Stick, 0.5);
             Fire.AddFuel(f, r, 2.0);
             Fire.IgniteAll(f);

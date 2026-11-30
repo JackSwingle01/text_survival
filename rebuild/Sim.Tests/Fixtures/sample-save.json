@@ -2551,7 +2551,6 @@
   "Fires": {
     "0": {
       "Tile": "7,42",
-      "LastUpdatedMinute": 145,
       "Pit": 0,
       "UnburnedKg": {},
       "BurningKg": {
