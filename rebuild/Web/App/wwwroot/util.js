@@ -40,6 +40,10 @@ export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].joi
 /** What a key does while a popup covers the page. A receipt is news to read and go on from: Escape,
  * Space or Enter close it ('close'); an action key (a letter or an arrow) closes it and goes on to do
  * what it does ('pass'). Other keys (Shift, Tab) and the end of the run leave it be ('keep'). */
+/** A URL that names a seed or a scenario (a test, a screenshot, a replay) starts that game at once; any other opens
+ *  the start screen. */
+export const startsAtOnce = params => params.has('seed') || params.has('scenario');
+
 export const veilKey = (kind, key) => kind !== 'receipt' ? 'keep' : key === 'Escape' || key === ' ' || key === 'Enter' ? 'close'
   : key.length === 1 || key.startsWith('Arrow') ? 'pass' : 'keep';
 

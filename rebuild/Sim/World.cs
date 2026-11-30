@@ -94,6 +94,7 @@ public sealed class World
     {
         var world = New(seed);
         Npc.Companion(world);
+        Memories.Glance(world, world.Agents[AgentId.Player]); // the opening map shows who is at the camp
         return world;
     }
 

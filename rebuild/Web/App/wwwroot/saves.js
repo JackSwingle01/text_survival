@@ -24,6 +24,12 @@ function tx(mode, fn) {
 export const putSave = (bytes, meta, slot = SLOT) => tx('readwrite', s => s.put({ bytes, meta, savedAt: Date.now() }, slot));
 export const getSave = (slot = SLOT) => tx('readonly', s => s.get(slot));
 export const putAutosave = (bytes, meta) => putSave(bytes, meta, AUTO);
+export const clearAutosave = () => tx('readwrite', s => s.delete(AUTO));
+/** The save in the other slot from this one, or null. */
+export async function otherSave(save) {
+  const [mine, auto] = await Promise.all([getSave(SLOT), getSave(AUTO)]);
+  return [mine, auto].find(x => x && x.savedAt !== save.savedAt) ?? null;
+}
 /** The newer of the player's save and the autosave: what Continue loads; null with neither. */
 export async function latestSave() {
   const [mine, auto] = await Promise.all([getSave(SLOT), getSave(AUTO)]);

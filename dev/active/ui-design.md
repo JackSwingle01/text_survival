@@ -152,6 +152,11 @@ ui/
 - **Dock:** the verbs for this place, then where you are (opens Place) and the four sheet buttons.
 - **Receipt:** a centred card over the map (see below).
 
+On load the page opens a start screen: Continue (the newer of the player's save and the autosave, written after
+each finished job outside a fight) and New game (a random seed). A URL with ?seed or ?scenario starts that game at
+once, as the tests and screenshots do. A save the build can no longer read keeps the start screen up, says so and
+offers to download it.
+
 On a phone the page fits the screen and never scrolls (#315). In portrait: the top strip, the map
 filling what is left, then the dock: the verbs in two rows that scroll sideways (a third column peeks in
 at a fade), and the four sheet buttons in a 2 × 2 beside them. The vitals are a thin strip of four bars

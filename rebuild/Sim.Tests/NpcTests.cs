@@ -52,6 +52,7 @@ public class NpcTests(ITestOutputHelper output)
         Assert.Contains(name, Content.Tables.PersonNames);
         Assert.Equal(name, Npc.Name(TestWorlds.Load(Save.ToJson(w)), companion.Id));
         Assert.Equal(name, Cause.Describe(w, companion.Id));
+        Assert.Contains(companion.Id, ((PersonMind)w.Agent(AgentId.Player).Mind!).Memory.Sightings.Keys); // seen from the first minute
         Assert.DoesNotContain(World.New(17).Agents.Values, a => a.Mind is NpcMind);
     }
 
