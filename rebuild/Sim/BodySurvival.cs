@@ -31,7 +31,7 @@ public sealed class SurvivalDelta
     public double CoreTempDeltaF, CaloriesDeltaKcal, HydrationDeltaMl, SleepDebtDeltaMinutes, ClothingHeatBufferDeltaPct;
     public double FatBurnedKg, MuscleBurnedKg, BloodHealedPct;
     public double HealDays;
-    public List<(EffectKind Kind, double Severity)> Effects { get; } = [];
+    public List<EffectDrive> Effects { get; } = [];
     public List<DamageInfo> Damage { get; } = [];
 }
 
@@ -248,15 +248,15 @@ public static partial class Body
 
         double core = startCoreF;
         if (core < ShiveringThresholdF)
-            d.Effects.Add((EffectKind.Shivering, Math.Clamp((ShiveringThresholdF - core) / 5.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Shivering, Math.Clamp((ShiveringThresholdF - core) / 5.0, 0.01, 1.0)));
         if (core < HypothermiaThresholdF)
-            d.Effects.Add((EffectKind.Hypothermia, Math.Clamp((HypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Hypothermia, Math.Clamp((HypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
         if (core < SevereHypothermiaThresholdF)
-            d.Effects.Add((EffectKind.Frostbite, Math.Clamp((SevereHypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Frostbite, Math.Clamp((SevereHypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
         if (core > HyperthermiaThresholdF)
-            d.Effects.Add((EffectKind.Hyperthermia, Math.Clamp((core - HyperthermiaThresholdF) / 10.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Hyperthermia, Math.Clamp((core - HyperthermiaThresholdF) / 10.0, 0.01, 1.0)));
         if (sweatSeverity > 0.01)
-            d.Effects.Add((EffectKind.Sweating, sweatSeverity));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Sweating, sweatSeverity));
     }
 
     static void ProcessTemperatureMinute(BodyState body, SurvivalContext ctx, SurvivalDelta d)
@@ -338,7 +338,7 @@ public static partial class Body
 
         double wetness = Effects.Severity(body, EffectKind.Wet);
         double next = Math.Clamp(wetness + perMinute * minutes - DryingPctPerHour(body, ctx) / 60.0 * minutes, 0, 1);
-        d.Effects.Add((EffectKind.Wet, next)); // Set: zero dries you off
+        d.Effects.Add(EffectDrive.Level(EffectKind.Wet, next));
     }
 
     /// No floor: documentation/decisions/2026-11-21-no-effect-needs-a-missing-treatment.md.
@@ -349,7 +349,7 @@ public static partial class Body
         // Drying in proportion runs out to nothing only slowly; the last smear dries at a steady rate.
         double dryingPerHour = Math.Max(bloody * BloodyDryingPctPerHour, BloodyLastSmearDryingPerHour) * (FireF(body, ctx) > 0 ? 2 : 1);
         // Always set, however faint: gated at a threshold, it would restart from zero every minute and never build up.
-        d.Effects.Add((EffectKind.Bloody, Math.Clamp(bloody + (BloodyPerBleedingHour * bleeding - dryingPerHour) / 60.0 * minutes, 0, 1)));
+        d.Effects.Add(EffectDrive.Level(EffectKind.Bloody, Math.Clamp(bloody + (BloodyPerBleedingHour * bleeding - dryingPerHour) / 60.0 * minutes, 0, 1)));
     }
 
     /// Per hour: gained from a full bleed; share dried; least dried. Butchering's 0.5 is gone in ~5 hours, 2.5 by a fire.
@@ -359,7 +359,7 @@ public static partial class Body
     static void ProcessDirty(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
         double perHour = DirtyPerHour + Sweat(body, ctx).ProducedMlPerHour / 1000 * DirtyPerSweatLiter;
-        d.Effects.Add((EffectKind.Dirty, Math.Clamp(Effects.Severity(body, EffectKind.Dirty) + perHour / 60.0 * minutes, 0, 1)));
+        d.Effects.Add(EffectDrive.Level(EffectKind.Dirty, Math.Clamp(Effects.Severity(body, EffectKind.Dirty) + perHour / 60.0 * minutes, 0, 1)));
     }
 
     /// Fully dirty in about ten days of living unwashed; a hard hour's half litre of sweat adds half a day's.
@@ -505,11 +505,7 @@ public static partial class Body
             Bleeding.Clot(body, 1);
             Recover(body, 60);
         }
-        foreach (var (kind, severity) in d.Effects)
-        {
-            if (kind is EffectKind.Wet or EffectKind.Bloody or EffectKind.Dirty) Effects.Set(body, kind, severity);
-            else Effects.Add(body, kind, severity);
-        }
+        Effects.Step(body, d.Effects, 0);
 
         d.CoreTempDeltaF += Effects.CoreTempFPerHour(body) / 60;
         double bleedMl = woundsLived ? 0 : Bleeding.MlPerHour(body) / 60;

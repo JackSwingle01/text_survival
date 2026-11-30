@@ -147,6 +147,8 @@ public class ContentStrictTests
     [InlineData("terrain.json", "\"softnessLevel\": 0.0, \"holdsStandingWater\": false }", "\"softnessLevel\": 0.0 }", "holdsStandingWater")]
     [InlineData("shelters.json", "\"isNatural\": false, \"isSnow\": true", "\"isNatural\": false", "isSnow")]
     [InlineData("effects.json", "\"treatmentAboveSeverity\": 0, ", "", "treatmentAboveSeverity")]
+    // A row that left its holders out would apply to whatever a default guessed.
+    [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null", "holders")]
     [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"form\": \"Continuous\" }", "water Water needs its hydrationMlPerKg")]
     [InlineData("items.json", "\"maxDurability\": 3, ", "", "maxDurability")]
     // An axe that left its speed out would chop at some unstated rate (#145).
@@ -170,6 +172,11 @@ public class ContentStrictTests
     [InlineData("locations.json", "\"hazard\": 0.2,", "\"hazard\": 1.2,", "hazard 1.2 is not in 0-1")]
     [InlineData("effects.json", "\"Pain\": { \"severityPerHour\": -0.15", "\"Pain\": { \"severityPerHour\": 0.15", "severityPerHour 0.15 grows by itself")]
     [InlineData("effects.json", "\"Sight\": -0.4", "\"Sight\": 0.4", "Sight 0.4 is not a loss")]
+    // A row names one or more holders, each once; only a row for bodies states what a body feels.
+    [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": []", "effects.json Bloody: holders []: one or more kinds of holder, each once")]
+    [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\", \"Body\"]", "effects.json Bloody: holders [Body, Body]")]
+    [InlineData("effects.json", "\"Manipulation\": -0.2 }, \"holders\": [\"Body\"]", "\"Manipulation\": -0.2 }, \"holders\": [\"Item\"]", "effects.json Shivering: a row for no body states a body-only field")]
+    [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": 0.5, \"holders\": [\"Item\"]", "effects.json Bloody: a row for no body")]
     // An effect names a capacity, blood or breath, and nothing else: not the gut, not the old names.
     [InlineData("effects.json", "\"Blood\": -0.3", "\"Digestion\": -0.3", "effects.json Shock bodyFunctions: Digestion is not a capacity, blood or breath")]
     [InlineData("effects.json", "\"Blood\": -0.3", "\"BloodPumping\": -0.3", "effects.json Shock bodyFunctions: no BodyFunction 'BloodPumping'")]

@@ -73,7 +73,7 @@ public static partial class Content
         FatRange? AutumnFatPct = null, PersonBuild? Female = null, int? FlightMinutesPerTile = null, double PerceptionFactor = 1,
         double StealthFactor = 1,
         IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null);
-    sealed record EffectRow(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
+    sealed record EffectRow(IReadOnlyList<EffectHolder> Holders, double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
@@ -210,7 +210,8 @@ public static partial class Content
             ReadOnly(diets), species.Sightings, ReadOnly(killChances), ReadOnly(injuryChances),
             ReadOnly(effectRows.ToDictionary(e => e.Key, e => new EffectDef(e.Value.SeverityPerHour, e.Value.TreatmentAboveSeverity,
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
-                e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea))),
+                e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea)
+                { Holders = e.Value.Holders.ToList().AsReadOnly() })),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
             ReadOnly(caches.ToDictionary(c => c.Key, c => new CacheRow(c.Value.CapacityKg, c.Value.LetsIn.Aggregate(Ability.None, (all, a) => all | a),
@@ -847,6 +848,12 @@ public static partial class Content
     {
         foreach (var (k, e) in rows)
         {
+            if (e.Holders.Count == 0 || e.Holders.Distinct().Count() != e.Holders.Count)
+                yield return $"effects.json {k}: holders [{string.Join(", ", e.Holders)}]: one or more kinds of holder, each once";
+            // Only a body needs treatment, feels it in its core, its functions, its heat and healing, or is well fed or sick.
+            if (!e.Holders.Contains(EffectHolder.Body) && (e.TreatmentAboveSeverity != null || e.CoreTempFPerHour != 0 || functions[k].Count > 0
+                || e.MetabolicHeatDelta != 0 || e.HealingDelta != 0 || e.HungerFreeHours != null || e.Nausea != null))
+                yield return $"effects.json {k}: a row for no body states a body-only field";
             if (e.TreatmentAboveSeverity is < 0 or >= 1) yield return $"effects.json {k}: treatmentAboveSeverity {e.TreatmentAboveSeverity} is not in 0-1";
             // Every effect fades or holds on its own; whatever makes one worse is the cause's to apply.
             if (e.SeverityPerHour > 0) yield return $"effects.json {k}: severityPerHour {e.SeverityPerHour} grows by itself";
