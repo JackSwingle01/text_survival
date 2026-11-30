@@ -61,6 +61,15 @@ public sealed class FireState
 
 public static class Fire
 {
+    /// A fuel as a fire takes it: how long a kilo burns, how hot, and whether it catches a spark.
+    public static IEnumerable<Fact> Facts(Resource r)
+    {
+        if (Tinders.Contains(r)) yield return new("Tinder", "catches a spark");
+        if (!Props.TryGetValue(r, out var p)) yield break;
+        yield return new("Burns", $"{Names.Hours(FuelHours(r, 1))} a kg, up to {p.PeakTempF:0}°F");
+        if (p.MinFireTempF > 0) yield return new("Needs a fire of", $"{p.MinFireTempF:0}°F");
+    }
+
     public static readonly IReadOnlyDictionary<Resource, FuelProps> Props = Content.Tables.Fuels;
     static readonly IReadOnlyDictionary<PitType, PitProps> Pits = Content.Tables.Pits;
     public static readonly DeterrenceProps Deterrence = Content.Tables.Deterrence;
