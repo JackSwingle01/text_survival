@@ -29,7 +29,8 @@ public sealed record SurvivalContext
 public sealed class SurvivalDelta
 {
     public double CoreTempDeltaF, CaloriesDeltaKcal, HydrationDeltaMl, SleepDebtDeltaMinutes, ClothingHeatBufferDeltaPct;
-    public double FatBurnedKg, MuscleBurnedKg, BloodHealedPct, HealAmount;
+    public double FatBurnedKg, MuscleBurnedKg, BloodHealedPct;
+    public double HealDays;
     public List<(EffectKind Kind, double Severity)> Effects { get; } = [];
     public List<DamageInfo> Damage { get; } = [];
 }
@@ -434,26 +435,28 @@ public static partial class Body
         bool healed = body.Regions.All(r => r.Condition >= 1.0 && r.Organs.All(o => o.Condition >= 1.0));
         bool bloodFull = body.BloodPct >= 1.0;
         if (healed && bloodFull) return;
-        double amount = HealingAmount(body, minutes);
-        if (amount <= 0) return;
-        if (!bloodFull) d.BloodHealedPct = amount * BloodHealingShare;
-        if (!healed) d.HealAmount = amount * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1);
+        double pace = HealingPace(body);
+        if (pace <= 0) return;
+        if (!bloodFull) d.BloodHealedPct = BaseHealingPerHour / 60.0 * minutes * pace * BloodHealingShare;
+        if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours;
     }
+
+    /// The injuries.json day, in hours of waking healing: fed, watered, warm, awake 16 h (short of tired) and asleep 8 h in a NormalDayBedding.
+    public static double NormalDayHealingHours =>
+        24 - Person.SleepHoursPerDay + Person.SleepHoursPerDay * SleepHealingPerHour / BaseHealingPerHour
+            * ShallowSleepQualityPct * Shelters.Beddings[NormalDayBedding].QualityPct;
+
+    public const BeddingKind NormalDayBedding = BeddingKind.MossPadded;
 
     const double BloodHealingShare = 0.5;
 
-    static double HealingAmount(BodyState body, int minutes)
-    {
-        if (LethalRates(body, Species.Human) != (0, 0, 0)) return 0;
-        return BaseHealingPerHour / 60.0 * minutes
-            * Deprivations.HealingPct(body)
-            * TissueReads.Digestion(body) * Effects.HealingFactor(body);
-    }
+    static double HealingPace(BodyState body) => LethalRates(body, Species.Human) != (0, 0, 0) ? 0
+        : Deprivations.HealingPct(body) * TissueReads.Digestion(body) * Effects.HealingFactor(body);
 
     /// A forecast, healing awake as now and nothing else changing; bleeding that never stops is followed for a day.
     public static double LowestBloodPct(BodyState body)
     {
-        double healPerMinute = HealingAmount(body, 1) * BloodHealingShare;
+        double healPerMinute = BaseHealingPerHour / 60.0 * HealingPace(body) * BloodHealingShare;
         double blood = body.BloodPct, lowest = blood, untilHours = Math.Min(Bleeding.HoursUntilStops(body), 24);
         for (int m = 0; m < untilHours * 60 && blood > 0; m++)
         {
@@ -463,7 +466,7 @@ public static partial class Body
         return lowest;
     }
 
-    /// How fast bodies should heal is not decided.
+    /// Up to sixtyfold waking healing, by sleep quality: how tired, how good the bed, how dry.
     static double SleepHealingFactor(BodyState body, SurvivalContext ctx)
     {
         double quality = (ShallowSleepQualityPct + (1 - ShallowSleepQualityPct) * SleepDebt.TiredSeverity(Person, body.SleepDebtMinutes)) * ctx.BeddingQualityPct;
@@ -486,7 +489,7 @@ public static partial class Body
         body.MuscleKg = Math.Max(0, body.MuscleKg - d.MuscleBurnedKg);
         body.BloodPct = Math.Min(1.0, body.BloodPct + d.BloodHealedPct);
         foreach (var hit in d.Damage) Damage(body, hit, rng);
-        if (d.HealAmount > 0) Heal(body, d.HealAmount);
+        if (d.HealDays > 0) Heal(body, d.HealDays);
     }
 
     /// woundsLived: a headless fight already lived this minute's bleeding and fading (BodyState.WoundsLivedThroughMinute).

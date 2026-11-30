@@ -42,7 +42,8 @@ internal sealed record ContentTables(
     IReadOnlyList<Recipe> MakeRecipes,
     IReadOnlyDictionary<Enum, string> Names,
     IReadOnlyDictionary<Resource, IReadOnlyList<string>> PieceWords,
-    ForagingTables Foraging);
+    ForagingTables Foraging,
+    InjuryHealing InjuryHealing);
 
 // ---- rows that have no home in a system's own file ----
 
@@ -124,12 +125,13 @@ public static partial class Content
         var recipeRows = Deserialize<Dictionary<string, RecipeFileRow>>(Text("recipes.json"), "recipes.json");
         var nameRows = Deserialize<Dictionary<string, Dictionary<string, string>>>(Text("names.json"), "names.json");
         var foraging = Deserialize<ForagingFile>(Text("foraging.json"), "foraging.json");
+        var injuries = Deserialize<InjuriesFile>(Text("injuries.json"), "injuries.json");
 
         // Nulls first: every later check would trip over one.
         var problems = LocationNullProblems(locations, loot).ToList();
         foreach (var (file, root) in new (string, object)[] { ("items.json", items), ("fire.json", fire), ("species.json", species),
             ("effects.json", effects), ("shelters.json", shelters), ("butchering.json", butchering), ("terrain.json", terrain),
-            ("forage.json", forage), ("discoveries.json", discoveries), ("accidents.json", accidents), ("recipes.json", recipeRows), ("names.json", nameRows), ("foraging.json", foraging) })
+            ("forage.json", forage), ("discoveries.json", discoveries), ("accidents.json", accidents), ("recipes.json", recipeRows), ("names.json", nameRows), ("foraging.json", foraging), ("injuries.json", injuries) })
             problems.AddRange(NullsIn(root, file));
         Fail(problems);
 
@@ -170,6 +172,7 @@ public static partial class Content
         var luck = Keyed<LuckTier, string>(foraging.Luck, "foraging.json luck", problems);
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
+        var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
         Fail(problems);
 
         // Then references, shapes and ranges.
@@ -188,6 +191,7 @@ public static partial class Content
         problems.AddRange(DiscoveryProblems(discoveries, draws, detailDraws, terrains, items.Gear, loot, locations));
         problems.AddRange(AccidentProblems(accidents));
         problems.AddRange(ForagingProblems(foraging, luck));
+        problems.AddRange(InjuryProblems(healDays, injuries.SkinPct));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
@@ -221,7 +225,18 @@ public static partial class Content
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords),
-            new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands));
+            new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
+            new InjuryHealing(ReadOnly(healDays), injuries.SkinPct));
+    }
+
+    sealed record InjuriesFile(Dictionary<string, double> HealDays, double SkinPct);
+
+    /// injuries.json: every kind takes some days to heal, and skin a share of them in 0-1.
+    static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, double skinPct)
+    {
+        foreach (var (kind, days) in healDays)
+            if (days <= 0) yield return $"injuries.json healDays {kind}: {days} is not above 0";
+        if (skinPct is <= 0 or > 1) yield return $"injuries.json skinPct: {skinPct} is not in 0-1";
     }
 
     /// shelters.json caches: room, a break-in not below 0, levels in 0-1, hands let into each, and a bury depth for burying in snow alone.

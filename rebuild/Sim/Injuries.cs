@@ -62,6 +62,11 @@ public sealed class Injury
     }
 }
 
+public sealed record InjuryHealing(IReadOnlyDictionary<InjuryKind, double> HealDays, double SkinPct)
+{
+    public double PerDay(InjuryKind kind, TissueKind tissue) => 1 / (HealDays[kind] * (tissue == TissueKind.Skin ? SkinPct : 1));
+}
+
 /// A dressing on an injury: what it is, and the minutes it has left while dry (Remedies.WearFactor).
 public sealed record Dressed(Resource Remedy, double MinutesLeft);
 

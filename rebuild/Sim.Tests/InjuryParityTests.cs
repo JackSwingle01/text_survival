@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Survival.Tests;
 
 /// The table in Fixtures/injury-parity.txt was written by the code before #343, when each tissue stored its
-/// condition: blows of each kind, size and aim, three to a body, then a day of healing a person and mending a wolf.
+/// condition: blows of each kind, size and aim, three to a body, then a day of mending a wolf. A day of healing a
+/// person was in it until #344 gave each injury its kind's pace (InjuryHealingTests).
 /// The condition read from injuries must give it back: conditions and effect severities at 1e-12 (a sum of losses
 /// is a different float from a running subtraction), and destroyed, whole, the regions hit and the effects' kinds exactly.
 public class InjuryParityTests
@@ -70,14 +71,6 @@ public class InjuryParityTests
             Body.Damage(starving, new DamageInfo(0.004, DamageType.Internal, BodyTarget.Liver), srng);
             Body.Damage(starving, new DamageInfo(0.003, DamageType.Internal, m % 2 == 0 ? BodyTarget.Stomach : BodyTarget.Brain), srng);
             if (m % 30 == 29) lines.Add($"internal {m} | {Conditions(starving)}");
-        }
-
-        var person = Wounded(BodyState.Create(BodyKind.Human, 68, 0.12, 0.38), 7);
-        lines.Add($"heal start | {Conditions(person)}");
-        for (int m = 1; m <= 24 * 60; m++)
-        {
-            Body.Heal(person, 0.004);
-            if (m % 60 == 0) lines.Add($"heal {m} | {Conditions(person)}");
         }
 
         var wolf = Wounded(BodyState.Create(BodyKind.Quadruped, 40, 0.1, 0.4), 11);

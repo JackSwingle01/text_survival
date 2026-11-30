@@ -195,7 +195,7 @@ public class SurvivalTests
         Effects.Set(b, EffectKind.WellFed, 0); // the same body, only Well fed taken off
         var unfed = Body.Process(b, Room(), 1, TestRng());
         Assert.Equal(1.05, heat / Body.CalculateHeatBalance(b, Room()).MetabolismKcalPerHour, 9);
-        Assert.Equal(1.05, fed.HealAmount / unfed.HealAmount, 4);
+        Assert.Equal(1.05, fed.HealDays / unfed.HealDays, 4);
         // The heat is paid for: the thermic effect of food burns the calories it makes it from.
         Assert.Equal(1.05, fed.CaloriesDeltaKcal / unfed.CaloriesDeltaKcal, 9);
         Assert.Equal(faculties, TestKit.FacultiesOf(b));
@@ -447,7 +447,7 @@ public class SurvivalTests
         Body.SetCondition(b, b.Regions.Single(r => r.Name == "Left Arm").Muscle, 0.5);
         b.BloodPct = 0.9;
         var d = Body.Process(b, Room(), 60, TestRng());
-        Assert.True(d.HealAmount > 0);
+        Assert.True(d.HealDays > 0);
         Assert.True(d.BloodHealedPct > 0);
     }
 
@@ -467,8 +467,8 @@ public class SurvivalTests
     {
         var rested = HealingWith(b => b.SleepDebtMinutes = 0);
         var spent = HealingWith(b => b.SleepDebtMinutes = 20 * 60);
-        Assert.True(rested.HealAmount > 0);
-        Assert.Equal(rested.HealAmount, spent.HealAmount, 12);
+        Assert.True(rested.HealDays > 0);
+        Assert.Equal(rested.HealDays, spent.HealDays, 12);
         Assert.Equal(rested.BloodHealedPct, spent.BloodHealedPct, 12);
     }
 
@@ -479,15 +479,15 @@ public class SurvivalTests
     public void HungerAndThirst_EachHalveHealingAtFull_AndBothQuarterIt()
     {
         static void Parched(BodyState b) => b.HydrationMl = 1;
-        double fed = HealingWith(_ => { }).HealAmount;
+        double fed = HealingWith(_ => { }).HealDays;
         double thirstAtFull = 1 - 0.5 * Deprivations.Severity(WithStores(Parched), Deprivation.Thirsty);
         Assert.InRange(thirstAtFull, 0.5, 0.501);
 
-        Assert.Equal(fed, HealingWith(b => b.CaloriesKcal = Body.CaloriesCapacityKcal(b)).HealAmount, 12); // flat above the pang
-        Assert.Equal(0.5 * fed, HealingWith(b => Deprive.Hungry(b, 1)).HealAmount, 12);
-        Assert.Equal(thirstAtFull * fed, HealingWith(Parched).HealAmount, 12);
-        Assert.Equal(0.75 * fed, HealingWith(b => Deprive.Thirsty(b, 0.5)).HealAmount, 12);
-        Assert.Equal(0.5 * thirstAtFull * fed, HealingWith(b => { Deprive.Hungry(b, 1); Parched(b); }).HealAmount, 12);
+        Assert.Equal(fed, HealingWith(b => b.CaloriesKcal = Body.CaloriesCapacityKcal(b)).HealDays, 12); // flat above the pang
+        Assert.Equal(0.5 * fed, HealingWith(b => Deprive.Hungry(b, 1)).HealDays, 12);
+        Assert.Equal(thirstAtFull * fed, HealingWith(Parched).HealDays, 12);
+        Assert.Equal(0.75 * fed, HealingWith(b => Deprive.Thirsty(b, 0.5)).HealDays, 12);
+        Assert.Equal(0.5 * thirstAtFull * fed, HealingWith(b => { Deprive.Hungry(b, 1); Parched(b); }).HealDays, 12);
         Assert.Equal(0.5 * HealingWith(_ => { }).BloodHealedPct, HealingWith(b => Deprive.Hungry(b, 1)).BloodHealedPct, 12);
     }
 
@@ -503,8 +503,8 @@ public class SurvivalTests
     public void BelowATenthOfTheCalorieStore_StillHeals_AtTheHungryRate()
     {
         static void Low(BodyState b) => b.CaloriesKcal = 0.05 * Body.CaloriesCapacityKcal(b);
-        double expected = (1 - 0.5 * Deprivations.Severity(WithStores(Low), Deprivation.Hungry)) * HealingWith(_ => { }).HealAmount;
-        Assert.Equal(expected, HealingWith(Low).HealAmount, 12);
+        double expected = (1 - 0.5 * Deprivations.Severity(WithStores(Low), Deprivation.Hungry)) * HealingWith(_ => { }).HealDays;
+        Assert.Equal(expected, HealingWith(Low).HealDays, 12);
     }
 
     /// #336: the hard stops are an empty water store, a core below 95 °F, and a body dying of either or of
@@ -512,7 +512,7 @@ public class SurvivalTests
     [Fact]
     public void NothingHeals_WithAnEmptyWaterStore_ACoreBelow95_OrStarving()
     {
-        Assert.True(HealingWith(b => b.CoreTempF = 95).HealAmount > 0);
+        Assert.True(HealingWith(b => b.CoreTempF = 95).HealDays > 0);
         foreach (var (why, spoil) in new (string, Action<BodyState>)[]
         {
             ("dry", b => b.HydrationMl = 0),
@@ -523,7 +523,7 @@ public class SurvivalTests
             foreach (var ctx in new[] { Room(), Asleep() })
             {
                 var d = HealingWith(spoil, ctx);
-                Assert.True(d.HealAmount == 0 && d.BloodHealedPct == 0, $"{why} healed");
+                Assert.True(d.HealDays == 0 && d.BloodHealedPct == 0, $"{why} healed");
             }
         }
     }
@@ -537,7 +537,7 @@ public class SurvivalTests
             var awake = HealingWith(b => b.SleepDebtMinutes = debt, Asleep() with { IsSleeping = false });
             var asleep = HealingWith(b => b.SleepDebtMinutes = debt, Asleep());
             double quality = (0.7 + 0.3 * SleepDebt.TiredSeverity(SpeciesTable.Of(Species.Human), debt)) * SurvivalContext.NoBeddingQualityPct;
-            Assert.Equal(60 * quality * awake.HealAmount, asleep.HealAmount, 12);
+            Assert.Equal(60 * quality * awake.HealDays, asleep.HealDays, 12);
             Assert.Equal(awake.BloodHealedPct, asleep.BloodHealedPct, 12);
         }
     }
