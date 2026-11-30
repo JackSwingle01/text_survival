@@ -581,8 +581,8 @@ public static class Scheduler
     /// An agent made this minute (a wounded animal splitting off) starts on the next one.
     public static void Minute(World world, AgentId? actor, List<WorldEvent> events)
     {
-        // What lies dead goes on rotting, and herds renew toward what their land carries: settled on
-        // the clock, before anyone lives the minute, so every way of stepping the world agrees.
+        // What lies dead goes on rotting, snow shelters melt, and herds renew toward what their land carries:
+        // settled on the clock, before anyone lives the minute, so every way of stepping the world agrees.
         Remains.Hour(world);
         Shelters.Melt(world, events);
         Stations.Minute(world, events);

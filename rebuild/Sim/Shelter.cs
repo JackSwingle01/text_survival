@@ -219,22 +219,19 @@ public static class Shelters
         return gain;
     }
 
-    // Whole clock hours at the tile's open air at the top of each hour. The rate is invented: about a day at
-    // 35 °F, an afternoon at 50 °F. A fire inside does not melt it.
+    // Invented: about a day at 35 °F, an afternoon at 50 °F. A fire inside does not melt it.
     const double MeltPerHourPerF = 0.01;
 
-    /// Every world minute, before anyone lives it: at the top of an hour, each snow shelter that stood
-    /// through the hour just ended melts for it, at the air of that hour's start. Wind chill is felt by a
-    /// body, it does not melt snow, hence Exposure.Surface. One melted away is gone, and a find waiting
-    /// for its tile stands.
+    /// Before anyone lives the minute, so every reader sees the shelter as it is. Wind chill is felt by a
+    /// body, it does not melt snow, hence Exposure.Surface.
     public static void Melt(World world, List<WorldEvent> events)
     {
         if (world.Minute % 60 != 0) return;
         foreach (var (tile, s) in world.Shelters.Where(kv => Kinds[kv.Value.Kind].IsSnow).ToList())
         {
-            bool melted = s.MeltsThisHour;
+            bool stoodAllHour = s.MeltsThisHour;
             s.MeltsThisHour = true;
-            if (!melted) continue;
+            if (!stoodAllHour) continue;
             double airF = Exposure.Surface(world, tile, world.Minute - 60).AirTemperatureF;
             if (airF > 32) Damage(s, MeltPerHourPerF * (airF - 32));
             if (!IsDestroyed(s)) continue;

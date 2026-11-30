@@ -33,3 +33,23 @@ Revised: ReportTests' `A_melted_snow_shelter_is_not_reported` checked that repor
 melted shelter is no longer in the world; `Reports_change_nothing_in_the_world`'s comment drops melt.
 Revised: the save fixture regenerated with no diff → the sample world has no snow shelter, so neither
 `MeltedToHour` nor `MeltsThisHour` is written.
+Revised: `baselines`' npc-bench is from main at 2556bb8, before #443 and #450; this branch differed from it on
+seeds 3, 5, 11, 17, 42, 777, 404, 707, 1111 → ran main at this branch's base (e8fd06e7) on the same seeds:
+identical to this branch on all 14 compared (3, 5, 11, 17, 42, 777, 101, 202, 404, 707, 808, 1111, 1212, 2024),
+plus seeds 1 and 7 equal to `baselines` itself. The baseline is the stale side, not this change.
+Revised: by construction nothing in a bench can reach the change: NPCs make only remedies and sharpened gear,
+and no discovery is a snow shelter, so no world in a bench ever holds one.
+Follow-up: NPC seeds 303, 505, 606, 909 and the food bench were not run (each side over the 30-minute command
+cap here). `NPC_BENCH=1 NPC_BENCH_DAYS=60 NPC_BENCH_SEEDS=303,505,606,909` and `FOOD_BENCH=1 FOOD_BENCH_DAYS=60`
+on this branch and on main, compared line for line, close it.
+
+Review (two sub-agents, standards and spec, against e8fd06e7):
+Revised (review): deleting `A_melted_snow_shelter_is_not_reported` also took ReportTests' two fuel-floor tests
+→ restored them unchanged.
+Revised (review): `Melt`'s summary and the rate's comment restated the code → cut to the reasons; the local
+`melted` → `stoodAllHour`; `Scheduler.Minute`'s comment names the melt.
+Kept: `CoverNow` keeps its name (renaming touches every caller for no behaviour) and `Shelters.At` stays as the
+owner's accessor.
+Kept: a collapse nobody reads now reaches the minute's events when it happens, not when someone next keeps still
+on the tile (same minute stamped as before, same `ShelterCollapsed`); a person walking onto the tile in that
+minute is told. Named in the PR, not changed: the old timing was an artefact of reading late.
