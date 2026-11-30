@@ -744,12 +744,14 @@ public static partial class Fauna
     {
         var found = new HashSet<TileId>();
         var senses = Senses.Now(world, predator);
-        var smelt = new Dictionary<TileId, bool>();
+        Dictionary<(TileId, Species), bool>? herdFound = null;
         foreach (var h in Nearby.People(world))
         {
             if (found.Contains(h.Tile) || Combat.EncounterOf(world, h.Id) != null) continue;
-            if (!smelt.TryGetValue(h.Tile, out bool f)) smelt[h.Tile] = f = senses.Finds(world, h.Tile, Scent.OfHerd(world, h.Tile, h.Species));
-            if (f && WouldComeFor(world, predator, h, events) != null) found.Add(h.Tile);
+            var herd = (h.Tile, h.Species);
+            if (!(herdFound ??= []).TryGetValue(herd, out bool sensed))
+                herdFound[herd] = sensed = senses.Finds(world, h.Tile, Scent.OfHerd(world, h.Tile, h.Species));
+            if (sensed && WouldComeFor(world, predator, h, events) != null) found.Add(h.Tile);
         }
         return found;
     }

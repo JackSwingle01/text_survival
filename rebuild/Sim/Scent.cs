@@ -26,10 +26,10 @@ public static class Scent
     public static double StrongestHerd(World world)
     {
         if (world.StrongestScentCache is { } c && c.Minute == world.Minute) return c.Level;
-        var squares = new Dictionary<(TileId, Species), double>();
+        var read = new HashSet<(TileId, Species)>();
+        double strongest = 0;
         foreach (var a in world.Agents.Values)
-            if (Sim.InTheWorld(world, a)) squares[(a.Tile, a.Species)] = squares.GetValueOrDefault((a.Tile, a.Species)) + Square(Of(world, a));
-        double strongest = squares.Count == 0 ? 0 : Math.Sqrt(squares.Values.Max());
+            if (read.Add((a.Tile, a.Species))) strongest = Math.Max(strongest, OfHerd(world, a.Tile, a.Species));
         world.StrongestScentCache = (world.Minute, strongest);
         return strongest;
     }

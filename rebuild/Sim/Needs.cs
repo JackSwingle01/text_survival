@@ -493,7 +493,7 @@ public static partial class Fauna
         }
         if (!prey && !rivals && !hunts) return Done();
         List<Sensed>? herds = null;
-        Dictionary<(TileId, Species), bool>? found = null;
+        Dictionary<(TileId, Species), bool>? herdFound = null;
         foreach (var other in Nearby.Within(world, animal.Tile, senses.AnimalScanTiles(world)))
             if (other.Mind is not PersonMind) Consider(other);
         if (prey)
@@ -528,9 +528,9 @@ public static partial class Fauna
         // Where a herd is sensed, every member is: its scent read once per tile and species.
         bool Found(Agent other)
         {
-            var key = (other.Tile, other.Species);
-            if ((found ??= []).TryGetValue(key, out bool f)) return f;
-            return found[key] = senses.Finds(world, other.Tile, Scent.OfHerd(world, other.Tile, other.Species));
+            var herd = (other.Tile, other.Species);
+            if ((herdFound ??= []).TryGetValue(herd, out bool sensed)) return sensed;
+            return herdFound[herd] = senses.Finds(world, other.Tile, Scent.OfHerd(world, other.Tile, other.Species));
         }
 
         bool Done()
