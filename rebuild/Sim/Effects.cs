@@ -9,6 +9,7 @@ public enum EffectKind
     // Appended: saves write the kind as its number.
     Asleep, WellFed, Dirty, Nauseous, Fever, Eased, Nourished,
     Sore, Stiff,
+    Cough, Soothed,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
@@ -36,7 +37,8 @@ public readonly record struct EffectDrive(EffectKind Kind, double Severity, bool
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0, double RestingFadeFactor = 1,
-    IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null)
+    IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null,
+    IReadOnlyDictionary<EffectKind, double>? FadeFactors = null)
 {
     public required IReadOnlyList<EffectHolder> Holders { get; init; }
 }
@@ -170,12 +172,24 @@ public static class Effects
         return Math.Max(0, 1 - masked);
     }
 
-    public static bool IsBenign(EffectKind kind) => DefOf(kind) is { HealingDelta: > 0 } or { BodyFunctionsMaskLevels.Count: > 0 } or { CoreTempMaskLevels.Count: > 0 };
+    /// How many times faster an effect fades under the effects that speed it (Soothed on Cough), each scaled by its severity.
+    internal static double FadeFactor(BodyState body, EffectKind kind)
+    {
+        double factor = 1;
+        foreach (var m in body.Effects)
+            if (DefOf(m.Kind).FadeFactors is { } factors && factors.TryGetValue(kind, out double f))
+                factor *= 1 + (f - 1) * m.Severity;
+        return factor;
+    }
+
+    public static bool IsBenign(EffectKind kind) => DefOf(kind) is { HealingDelta: > 0 } or { BodyFunctionsMaskLevels.Count: > 0 } or { CoreTempMaskLevels.Count: > 0 }
+        or { FadeFactors.Count: > 0 };
 
     internal static bool ActsOn(BodyState body, EffectKind kind)
     {
         var def = DefOf(kind);
         return def.BodyFunctionsMaskLevels?.Keys.Any(k => Has(body, k)) == true || def.CoreTempMaskLevels?.Keys.Any(k => Has(body, k)) == true
+            || def.FadeFactors?.Keys.Any(k => Has(body, k)) == true
             || def.HealingDelta > 0 && (!Body.IsWhole(body) || body.BloodPct < 1);
     }
 

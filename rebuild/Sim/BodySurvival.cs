@@ -221,7 +221,7 @@ public static partial class Body
 
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
-        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping) * minutes;
+        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body)) * minutes;
         d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
@@ -234,6 +234,7 @@ public static partial class Body
         }
         ProcessWetness(body, ctx, minutes, d);
         ProcessBloody(body, ctx, minutes, d);
+        ProcessCough(body, minutes, d);
         ProcessDirty(body, ctx, minutes, d);
 
         double calories = body.CaloriesKcal + d.CaloriesDeltaKcal;
@@ -383,6 +384,22 @@ public static partial class Body
     /// Per hour: gained from a full bleed; share dried; least dried. Butchering's 0.5 is gone in ~5 hours, 2.5 by a fire.
     const double BloodyPerBleedingHour = 0.15, BloodyDryingPctPerHour = 1.0, BloodyLastSmearDryingPerHour = 0.01;
 
+    /// Always set, however faint, as Bloody is. No floor: decisions/2026-11-21-no-effect-needs-a-missing-treatment.md.
+    static void ProcessCough(BodyState body, int minutes, SurvivalDelta d)
+    {
+        double cough = Effects.Severity(body, EffectKind.Cough), chill = Effects.Severity(body, EffectKind.Hypothermia);
+        if (cough <= 0 && chill <= 0) return;
+        double fadePerHour = CoughFadePerHour * Effects.FadeFactor(body, EffectKind.Cough);
+        d.Effects.Add(EffectDrive.Level(EffectKind.Cough, Math.Clamp(cough + (CoughPerHypothermiaHour * chill - fadePerHour) / 60.0 * minutes, 0, 1)));
+    }
+
+    /// Per hour. Four hours at Hypothermia 0.2 is a cough of about 0.7, gone in a day and a half. Starting values.
+    const double CoughPerHypothermiaHour = 1.0, CoughFadePerHour = 0.02;
+
+    public static double CoughSleepPct(BodyState body) => 1 - CoughSleepLevel * Effects.Severity(body, EffectKind.Cough);
+
+    const double CoughSleepLevel = 0.5;
+
     /// Never fades: washing is the only way off.
     static void ProcessDirty(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
@@ -521,12 +538,13 @@ public static partial class Body
         return lowest;
     }
 
-    /// Up to sixtyfold waking healing, by sleep quality: how tired, how good the bed, how dry.
+    /// Up to sixtyfold waking healing, by sleep quality: how tired, how good the bed, how dry, how clear the chest.
     static double SleepHealingFactor(BodyState body, SurvivalContext ctx)
     {
         double quality = (ShallowSleepQualityPct + (1 - ShallowSleepQualityPct) * SleepDebt.TiredSeverity(Person, body.SleepDebtMinutes)) * ctx.BeddingQualityPct;
         double wetness = Effects.Severity(body, EffectKind.Wet);
         if (wetness > 0.2) quality *= 1 - wetness * 0.5;
+        quality *= CoughSleepPct(body);
         return SleepHealingPerHour / BaseHealingPerHour * quality;
     }
 

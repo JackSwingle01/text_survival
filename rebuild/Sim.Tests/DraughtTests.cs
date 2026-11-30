@@ -151,6 +151,7 @@ public class DraughtTests
     [Theory]
     [InlineData("willow_bark_tea", Resource.WillowBarkTea)]
     [InlineData("chaga_tea", Resource.ChagaTea)]
+    [InlineData("pine_needle_tea", Resource.PineNeedleTea)]
     public void ATea_NeedsAFireAndAWaterContainer_AndSaysWhichIsMissing(string recipe, Resource tea)
     {
         var r = Recipes.Get(recipe);
@@ -181,7 +182,7 @@ public class DraughtTests
     {
         var w = MakeTests.Noon(out var pack, tempC: 20);
         var body = w.Agent(P).Body;
-        foreach (var kind in new[] { EffectKind.Pain, EffectKind.Fever, EffectKind.Nauseous }) Effects.Set(body, kind, 0.6);
+        foreach (var kind in new[] { EffectKind.Pain, EffectKind.Fever, EffectKind.Nauseous, EffectKind.Cough }) Effects.Set(body, kind, 0.6);
         Body.Damage(body, new DamageInfo(0.2, DamageType.Blunt, BodyTarget.LeftArm), Rng.ForSystem(1, "draught"));
         body.HydrationMl = 1500;
         TestKit.Give(pack, remedy, 0.4);
