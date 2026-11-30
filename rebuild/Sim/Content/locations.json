@@ -7,7 +7,8 @@
 // ones only far from camp); Cave sites onto cave floors; Pass stages along the eastern corridor in order.
 // hazard/wind/cover/visibility/temperatureDeltaF/traversal replace the terrain's own values on that tile.
 // features: forage, trees and stock become the tile's pools (forage always first: pool 0 is a tile's
-// forage). water, smallGame, shelter, cache and event are carried for systems that do not exist yet.
+// forage); a Named site with no trees of its own keeps its terrain's (terrain.json), so a grove on Forest can be
+// felled. water, smallGame, shelter, cache and event are carried for systems that do not exist yet.
 // chance: the odds generation puts the feature there. revealAtHours: 0 is in plain sight.
 // atLeast: no map has fewer of this named place; MapGen adds what the weighted deal left short.
 {

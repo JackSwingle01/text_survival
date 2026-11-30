@@ -446,6 +446,22 @@ public class SitePoolsTests
     }
 
     [Fact]
+    public void ANamedSiteOnForest_CanBeFelled_InItsOwnTreesOrElseTheForests()
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        var onForest = m.Sites.Where(s => s.Value.Placement == Placement.Named && m.TerrainAt(s.Key) == Terrain.Forest).ToList();
+        Assert.Contains(onForest, s => !Map.SiteFeatures(w.Seed, m, s.Key).OfType<SiteTrees>().Any());
+        foreach (var (t, site) in onForest)
+        {
+            var own = Map.SiteFeatures(w.Seed, m, t).OfType<SiteTrees>().Select(f => f.Name).ToList();
+            var trees = Pools.At(w, t).OfType<TreePool>().Select(p => p.Name).ToList();
+            Assert.Equal(own.Count > 0 ? own : ["Forest Trees"], trees);
+            Assert.True(Pools.HasStandingTrees(w, t), $"{site.Name} has no trees");
+        }
+    }
+
+    [Fact]
     public void SearchingASite_FindsOnlyWhatWasHidden()
     {
         var w = TestWorlds.Bare(17);

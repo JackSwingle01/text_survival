@@ -190,14 +190,16 @@ public static class Pools
             pools.Add(new ForagePool("forage", 0.38, MixedForest));
             return (pools, rng);
         }
-        // A named place carries its own content; open-land sites also keep the terrain's hidden finds and
-        // cave sites the passage's, skipping what the site already has.
+        // A named place carries its own content; open-land sites also keep the terrain's hidden finds, and its trees
+        // (last) if they have none, and cave sites the passage's finds, skipping what the site already has.
         if (m.SiteAt(tile) is LocationDef site)
         {
             pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), rng));
             if (site.Placement == Placement.Named) pools.AddRange(Discoveries(terrain, rng));
             else if (site.Placement == Placement.Cave)
                 pools.AddRange(CaveDiscoveries(rng).Where(d => pools.All(p => p.Name != d.Name) && site.All.OfType<SiteShelter>().All(s => s.Name != d.Name)));
+            if (site.Placement == Placement.Named && !pools.OfType<TreePool>().Any() && terrain.Row().Trees is TreeRow forest)
+                pools.Add(new TreePool(forest.Name, null, forest.MinutesToFell));
             return (pools, rng);
         }
         if (m.CaveAt(tile) != Cave.None)
