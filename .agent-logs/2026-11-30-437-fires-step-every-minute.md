@@ -19,3 +19,6 @@ Revised: tests building FireState or ticking it by LastUpdatedMinute (golden tes
 Revised: the baselines branch was measured at 2556bb85, older than this branch's base (e8fd06e7; seed 5 already differs from it on main) → compared both benches against main at e8fd06e7, run the same way, seed by seed.
 Revised: NPC bench seed 606 differs from main (19 of 20 identical); main with Scavenging.Attractor and Tags.FireDefends catching pits up before reading them gives the branch's line exactly → main was wrong there: those two reads saw a pit as it was when someone last looked. Kept the branch as it is.
 Follow-up: which of the two stale reads moved seed 606 was not narrowed (one probe run with each alone would say).
+Revised (review): about a dozen comments, principles-code.md's deep-module example and clean-room-architecture.md (the lazy list, ReadsTheFire among an activity's touch points) still said fires catch up when read → reworded or removed.
+Revised (review): NpcBenchReport caught the NPC's tile up before counting a cold night → the catch-up line went; the count reads the fire as stepped (bench lines identical on 19 seeds, 606 explained above).
+Revised (review): Fire.CurrentPitAt is now PitAt plus a lookup, and forecasts tick with minute 0 → kept both: renaming CurrentPitAt touches seven readers for no behaviour, and a forecast's events are thrown away.

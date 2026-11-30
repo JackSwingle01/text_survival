@@ -338,7 +338,7 @@ public static class Fire
         return wentOut;
     }
 
-    /// Torches whose carrier died or left go out where they fell (Remains.Hour); Minute no longer burns them.
+    /// Torches whose carrier died or left go out where they fell (Remains.Hour); Minute skips them.
     internal static void PutOutDroppedTorches(World world)
     {
         foreach (var (id, f) in world.Fires.ToList())

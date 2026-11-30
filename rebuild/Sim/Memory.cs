@@ -264,8 +264,7 @@ public static class Memories
         _ => throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent)),
     };
 
-    /// The player's minute of looking, while awake: the fires in reach caught up, a look around when
-    /// due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
+    /// The player's minute of looking, while awake: a look around when due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
     /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
     {
@@ -397,7 +396,7 @@ public static class Memories
     }
 
     /// What changed on this tile since the person last stood on it, and then their memory of it,
-    /// brought up to now. The tile is the one they stand on, and its fires are caught up.
+    /// brought up to now. The tile is the one they stand on.
     /// Coming back for the first time there is nothing to compare: the receipt is empty.
     public static Receipt Receipt(World world, Agent agent, TileId tile)
     {

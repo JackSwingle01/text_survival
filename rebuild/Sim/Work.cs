@@ -65,7 +65,7 @@ public static class Work
         return dark && !Fire.HasLight(world, agent.Id);
     }
 
-    /// A forecast: minutes until TooDarkToWork here, if nobody tends the light. Fires around the agent must be caught up.
+    /// A forecast: minutes until TooDarkToWork here, if nobody tends the light.
     public static int MinutesUntilTooDark(World world, Agent agent) =>
         LightLeft(world, agent.Tile, Fire.MinutesOfLightLeft(world, agent.Id), 0);
 
@@ -80,7 +80,6 @@ public static class Work
         Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.LightLeftMinutes(world.Minute + startInMinutes + litMinutes);
 
     /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
-    /// Fires around the agent must be caught up.
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, Gather g, int minutes)
     {
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
@@ -230,7 +229,7 @@ public static class Work
         _ => [],
     };
 
-    /// Why this work cannot start, or null. Fires around the agent must be caught up.
+    /// Why this work cannot start, or null.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);

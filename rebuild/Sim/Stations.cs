@@ -452,10 +452,8 @@ public static class Stations
                 Work(world, rack.Work, new LocationFeature(LocationFeatureKind.Rack, rack.Tile, id.Value), DryingFactor(RackExposure(world, rack.Tile, events)), events);
     }
 
-    static StandingExposure RackExposure(World world, TileId tile, List<WorldEvent> events)
-    {
-        return Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverFor(world, tile, stationary: true, events));
-    }
+    static StandingExposure RackExposure(World world, TileId tile, List<WorldEvent> events) =>
+        Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverFor(world, tile, stationary: true, events));
 
     static void Work(World world, StationState s, LocationFeature at, double rate, List<WorldEvent> events)
     {

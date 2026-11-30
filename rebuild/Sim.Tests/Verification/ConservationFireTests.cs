@@ -5,7 +5,7 @@ using static Survival.Tests.Verification.ConservationWorlds;
 namespace Survival.Tests.Verification;
 
 /// Law 3: fire fuel. Every kilogram put on a pit is, at every minute, either still on it (unburned
-/// or burning) or burned; nothing appears in catch-up whatever the granularity:
+/// or burning) or burned:
 ///
 ///   Σ added = Fire.TotalKg + burned,   burned = BurnedSinceLitKg + Σ what each dead fire turned to charcoal from
 ///   CharcoalKg = 4% (CharcoalYieldPct) of every burned mass a dead fire settled

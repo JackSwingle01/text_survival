@@ -175,7 +175,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = camp};
+        w.Fires[id] = new FireState { Tile = camp };
         w.Fires[id].BurningKg[Resource.BirchFirewood] = 5;
         var station = new StationState();
         Items.Add(station.Ready, Resource.Water, 1.5);

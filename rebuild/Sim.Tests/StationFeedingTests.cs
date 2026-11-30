@@ -105,7 +105,7 @@ public class StationFeedingTests
         var w = Strip();
         var tile = T(20);
         var pit = new FireId(w.NextFireId++);
-        w.Fires[pit] = new FireState { Tile = tile};
+        w.Fires[pit] = new FireState { Tile = tile };
         var ready = new Inventory();
         Items.AddPiece(ready, Resource.CookedMeat, 1);
         w.Stations[pit] = new StationState { Ready = ready };

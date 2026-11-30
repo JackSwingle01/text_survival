@@ -68,7 +68,7 @@ public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureV
 
 /// The one source of "what can I do here" (emergent-world-design §3.5), for player, NPCs, CLI, UI and
 /// tests. A verb is listed when what it acts on is there; whether it can start now is its Refused.
-/// Reads only: nothing is caught up, so the fires around the person must already be (any step catches them up).
+/// Reads only.
 public static class Verbs
 {
     public const int WaitMinutes = 60, RestMinutes = 60, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,

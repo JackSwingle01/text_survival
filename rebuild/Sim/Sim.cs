@@ -283,8 +283,7 @@ public static class Sim
     }
 
     /// Why this activity cannot start now, or null: the refusal Step would give, without a minute
-    /// passing or anything changing. Fires around the agent must be caught up (they are after any
-    /// step: every minute lived catches them up).
+    /// passing or anything changing.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
@@ -510,7 +509,7 @@ public static class Sim
 
     /// A forecast: the core after living these legs in turn, each an activity on a tile for some minutes, if the sky,
     /// the fires and how wet the person is stay as they are now. Reads only, as Feels does; the ground's wetting is left
-    /// out, since reading it would observe the ground. Fires on every tile a leg is lived on must be caught up.
+    /// out, since reading it would observe the ground.
     public static double CoreAfterF(World world, AgentId who, IEnumerable<(Activity Activity, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);

@@ -109,7 +109,7 @@ public class ForecastTests
         {
             var (log, kindlingKg, logKg, state) = c;
             var fuel = new[] { Resource.Stick, Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Bone }[log];
-            var f = new FireState { Tile = new TileId(0, 0)};
+            var f = new FireState { Tile = new TileId(0, 0) };
             long minute = 0;
             if (state < 2)
             {
@@ -163,7 +163,7 @@ public class ForecastTests
         var pit = w.Fires[PitWith(w, Resource.BirchBranch, 3)];
         var oak = Fuel((Resource.OakBranch, 4));
         Assert.True(FireHours(pit, oak, starter: null) > Fire.HoursItWillBurn(pit));
-        var embersOnly = new FireState { Tile = Camp(w)};
+        var embersOnly = new FireState { Tile = Camp(w) };
         Assert.Equal(0, FireHours(embersOnly, oak, starter: null));
     }
 
