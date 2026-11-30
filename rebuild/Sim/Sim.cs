@@ -596,10 +596,10 @@ public static class Scheduler
     {
         // What lies dead goes on rotting, fires burn, and herds renew toward what their land carries: settled
         // on the clock, before anyone lives the minute, so every way of stepping the world agrees.
-        Remains.Hour(world);
         var wentOut = Fire.Minute(world, events);
         Stations.Minute(world, wentOut, events);
         ItemEffects.Minute(world);
+        Remains.Hour(world);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())

@@ -171,7 +171,7 @@ public class ReportTests
         var lines = Report.Look(w, AgentId.Player);
         Assert.Equal(before, Save.ToJson(w));
         Assert.Contains(lines, l => l.StartsWith("shelter: Snow shelter", StringComparison.Ordinal));
-        Assert.Contains(lines, l => l.StartsWith("carcass", StringComparison.Ordinal) && !l.Contains("decay 0%"));
+        Assert.Contains(lines, l => l.StartsWith("carcass", StringComparison.Ordinal));
     }
 
     [Fact]

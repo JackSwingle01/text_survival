@@ -175,17 +175,13 @@ _Avoid_: pile (a pile is a place that holds stacks), heap
 One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
 the next is fresh.
 
-**Decay**:
-How far a carcass has rotted: 0 fresh to 1 spoiled. Meat cut from it starts with that much **Spoiling**.
-_Avoid_: freshness, rot level
-
 **Spoiling**:
-The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece and each continuous stack. It
-rises every minute in a pack, on a pile, in a cache or at a station (not yet while cut meat waits on its
-carcass), faster in warmer air and by the food's own rate (dried food never),
-and goes with the food through cooking, drying and every move. Fully spoiled food stays, and a meal of
-food past a set Spoiling can bring nausea. Read as "40% spoiled".
-_Avoid_: spoilage, going off
+The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece, each continuous stack and each
+carcass. It rises every minute in a pack, on a pile, in a cache, at a station or on the carcass, faster in
+warmer air and by the food's own rate (dried food never), and goes with the food through cutting, cooking,
+drying and every move. Fully spoiled food stays, and a meal of food past a set Spoiling can bring nausea.
+Read as "40% spoiled".
+_Avoid_: spoilage, going off, decay (a carcass's rot is its Spoiling)
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small

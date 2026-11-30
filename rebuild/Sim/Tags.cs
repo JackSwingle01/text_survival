@@ -124,7 +124,7 @@ public static class Tags
         tags |= Tag.ScentSource;
         if (Carcasses.MeatKg(c) > 0) tags |= Tag.Edible;
         if (!Carcasses.AllCut(c)) tags |= Tag.Harvestable;
-        if (Carcasses.DecayLevelNow(world, tile, c) < FreshDecayLevel) tags |= Tag.Fresh;
+        if (Carcasses.Spoiling(c) < FreshDecayLevel) tags |= Tag.Fresh;
         // Ravens circling flesh: findable from far off (emergent-world-design §4).
         if (Fauna.RavensAt(world, tile) != null) tags |= Tag.Beacon;
         // Contested: another predator herd or a person (the viewer included) is there too.

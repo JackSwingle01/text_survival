@@ -689,7 +689,6 @@ public static class Work
     {
         // Old bones can weather away under the knife (Remains.Hour settles them before this minute).
         if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return "there's nothing left to butcher";
-        Carcasses.CatchUp(world, agent.Tile, c); // before anything reads whether it is frozen
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
         var props = Carcasses.ModeProps(mode);

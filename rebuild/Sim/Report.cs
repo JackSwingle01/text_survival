@@ -142,7 +142,7 @@ public static class Report
                 case SignKind.Carcass:
                     var c = Carcasses.Find(w, t, sign.LocationFeature.Index)!;
                     Add(t, "carcass", FindCategory.DeadMatter, age,
-                        Invariant($"{c.Animal} carcass, {Carcasses.TotalRemainingKg(c):0.0} kg left, decay {Carcasses.DecayLevelNow(w, t, c):P0}{Circled(t)}"), sign.Cause);
+                        Invariant($"{c.Animal} carcass, {Carcasses.TotalRemainingKg(c):0.0} kg left, decay {Carcasses.Spoiling(c):P0}{Circled(t)}"), sign.Cause);
                     break;
                 case SignKind.Bones:
                     var b = Carcasses.Find(w, t, sign.LocationFeature.Index)!;
@@ -245,7 +245,7 @@ public static class Report
         }
         var tile = w.Tiles.GetValueOrDefault(p.Tile);
         foreach (var c in tile?.Carcasses ?? [])
-            lines.Add(Invariant($"carcass {c.Id}: {c.Animal}, decay {Carcasses.DecayLevelNow(w, p.Tile, c):P0}, {Carcasses.TotalRemainingKg(c):0.0} kg left"));
+            lines.Add(Invariant($"carcass {c.Id}: {c.Animal}, decay {Carcasses.Spoiling(c):P0}, {Carcasses.TotalRemainingKg(c):0.0} kg left"));
         if (tile?.Pile is { } pile && !Items.IsEmpty(pile)) lines.Add($"pile: {Items.Describe(pile)}");
         if (Work.HasOpenWater(w, p.Tile)) lines.Add("open water");
         return lines;
