@@ -124,8 +124,8 @@ public class SpoilingTests
     }
 
     /// Through a thaw, meat buried in a snow cache feels the snow's air, never above freezing, and spoils slower than the
-    /// same meat on the pile beside it (#433): under about a metre of snow at 8 C (46 F), and under about 40 cm, just
-    /// over the cache's depth, at 12 C (54 F). (Under 40 cm at 46 F it feels 32 F, in the same spoiling band as the air.)
+    /// same meat on the pile beside it (#433): under about a metre of snow at 8 C (46 F), and under about 35 cm, just
+    /// over the cache's depth, at 12 C (54 F).
     [Theory]
     [InlineData(8, 0.15)]
     [InlineData(12, 0.06)]

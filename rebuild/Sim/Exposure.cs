@@ -148,8 +148,8 @@ public sealed record Exposure(
         var own = Caches.Row(c.Kind).Cover;
         var standing = Standing(world, c.Tile, minute, null, new ShelterCover(Math.Min(1, tile.InsulationLevel + own.InsulationLevel),
             Math.Min(1, tile.OverheadLevel + own.OverheadLevel), Math.Min(1, tile.WindLevel + own.WindLevel)));
-        if (!Caches.IsBuried(c.Kind) || Caches.Uncovered(world, c)) return standing;
-        return standing with { AirF = UnderSnowF(standing.AirF, Ground.Underfoot(world, c.Tile).SnowDepthM) };
+        // The cap holds for whatever warms the air (ItemAirF).
+        return Caches.SnowOverM(world, c) is double depthM ? standing with { AirF = UnderSnowF(standing.ItemAirF, depthM), AirHeatF = 0 } : standing;
     }
 
     /// A thing buried in snow (item effects spec, "Exposure for things"): the air drawn toward the snow's steady value
@@ -158,11 +158,9 @@ public sealed record Exposure(
     {
         if (snowDepthM <= 0) return airF;
         var row = Content.Tables.UnderSnow;
-        double held = Math.Min(1, snowDepthM / row.FullDepthM);
-        return Math.Min(FreezingF, airF + (row.SteadyF - airF) * held);
+        double heldPct = Math.Min(1, snowDepthM / row.FullDepthM);
+        return Math.Min(Ground.FreezingPointF, airF + (row.SteadyF - airF) * heldPct);
     }
-
-    const double FreezingF = 32;
 
     public static double SnowfallWeSince(World world, TileId tile, long minute) =>
         (Tracks.SnowfallWeAt(world, world.Minute) - Tracks.SnowfallWeAt(world, minute)) * (1 - Map.OverheadCover(Map.Of(world), tile));

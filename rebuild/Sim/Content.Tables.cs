@@ -1023,7 +1023,7 @@ public static partial class Content
             yield return "terrain.json waterIce: thawDay and freezeDay are days of the year, thawDay first";
         if (f.Footing is not { InjuryExponent: > 0, InjuryDivisor: >= 1, CarefulRiskFraction: >= 0 and <= 1, PaceMattersAbovePct: >= 0 and < 1 })
             yield return "terrain.json footing: out of range";
-        if (f.UnderSnow is not { SteadyF: <= 32, FullDepthM: > 0 })
+        if (f.UnderSnow is not { SteadyF: <= Survival.Ground.FreezingPointF, FullDepthM: > 0 })
             yield return "terrain.json underSnow: steadyF is at most freezing, fullDepthM above 0";
     }
 

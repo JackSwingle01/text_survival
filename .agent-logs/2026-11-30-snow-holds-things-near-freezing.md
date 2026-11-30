@@ -37,3 +37,20 @@ written; whether melting snow's 32 F should count as freezing for spoiling is th
 Follow-up: `Carcass.DecayFactor` treats 32 F as the warm band, so a shallow snow cache in a mild thaw (33-49 F) is
 no better than a pile. Either the band edge becomes `<= 32` or the snow's cap sits just under freezing (Jack's call,
 item effects spec / spoiling bands).
+
+Review (mp:code-review, both axes):
+Revised: one freezing constant: `Ground.FreezingPointF` made public and read by `UnderSnowF` and the content check,
+in place of a second `FreezingF` and an inline 32.
+Revised: the blend reads `ItemAirF` and zeroes `AirHeatF`, so the 32 F cap holds should a fire ever warm a cache's air
+(none does today: `InCache` passes no pit).
+Revised: "the snow over a cache still under it" moved into `Caches.SnowOverM`, beside `Uncovered`, so `InCache` no
+longer re-reads the bury depth and the tile's snow itself. Kept `IsBuried` inside it: `Uncovered` is false for a
+cache with no bury depth, so it alone would blend the Rock Cleft's air (the reviewer's "redundant" was wrong).
+Revised: `held` is `heldPct` (principles-code naming table); the thaw test's comment says 35 cm, as measured.
+Kept: the snow content row in terrain.json (precedent `waterIce`, `footing`; marked D (judged) for tuning).
+Kept: removing `CoverKind.UnderSnow` rather than routing it through `Exposure.At`. The spec's "one exposure
+calculation" is met by the blend living in Exposure.cs and reading the cache's standing exposure; `At` builds a body's
+sun, shelter step and ground wetting, none of which a buried thing reads. Flagged in the PR for Jack.
+Kept: the band-edge result (shallow snow cache in a 33-49 F thaw spoils at the pile's rate). The acceptance
+criterion holds as written for a warm thaw and for deep snow; the cap and the bands are both the spec's numbers.
+Flagged in the PR as the one decision for Jack (the Follow-up above).
