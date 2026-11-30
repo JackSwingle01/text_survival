@@ -328,7 +328,7 @@ public static class Memories
         foreach (var t in look)
         {
             if (t == agent.Tile) continue;
-            bool trees = Trees(world, t), water = m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t), den = dens.Contains(t);
+            bool trees = Pools.StandingTrees(world, t), water = m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t), den = dens.Contains(t);
             FirePhase? fire = pits.TryGetValue(t, out var pit) ? Fire.Phase(world.Fires[pit]) : null;
             string? shelter = Shelters.Peek(world, t)?.Name;
             var mem = memory.Places.GetValueOrDefault(t);
@@ -454,7 +454,7 @@ public static class Memories
         var pools = Pools.At(world, tile);
         mem.SeenMinute = now;
         mem.VisitedMinute = now;
-        mem.Trees = Trees(world, tile);
+        mem.Trees = Pools.StandingTrees(world, tile);
         mem.Water = Work.HasOpenWater(world, tile);
         mem.ForageDensity = pools.Count > 0 && pools[0] is ForagePool ? Pools.ForageDensity(world, new PoolId(tile, 0)) : 0;
         mem.Fire = fire;
@@ -482,14 +482,6 @@ public static class Memories
         world.Agents.Values.Where(a => view.Set.Contains(a.Tile)).Select(a => a.Tile).Distinct().Order()
             .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]));
 
-    /// Standing timber on the tile (a stand of trees is plain to see from a distance).
-    static bool Trees(World world, TileId t)
-    {
-        var pools = Pools.At(world, t);
-        for (int i = 0; i < pools.Count; i++)
-            if (pools[i] is TreePool && Pools.HasTrees(world, new PoolId(t, i))) return true;
-        return false;
-    }
 
     static HashSet<TileId> Dens(World world) =>
         world.Agents.Values.Where(a => a.Mind is HerdMind { Den: not null } && Fauna.IsPredator(a.Species))

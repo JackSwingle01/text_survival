@@ -139,8 +139,8 @@ public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, P
 
 /// What the place must have for the work to start, and to go on: a closed list. Wet or cold hands
 /// and impairment never block; they slow the work and worsen the odds. Tent: one carried, to start. MoundPit: a
-/// mound fire pit here, its fire out.
-public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit }
+/// mound fire pit here, its fire out. Trees: a standing tree on the tile.
+public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees }
 
 /// Count pieces of the discrete alternatives (any piece of the kind will do), or Kg of the continuous ones, taken in
 /// the order listed: the first alternative's form is tried first.
@@ -152,23 +152,24 @@ public sealed record MaterialInput(IReadOnlyList<Resource> AnyOf, double Kg, int
 
 /// A gear kind; Kg of a continuous resource, or SharePct of the inputs' actual weight; Count pieces of a discrete one,
 /// together SharePct of that weight; placed on the tile: a shelter (ShelterName, or the tent; Replaces, a built one of that
-/// kind it takes down), a bedding, a rack or the fire pit's type; or a repair of one held piece.
+/// kind it takes down), a bedding, a rack, the fire pit's type or a cache; or a repair of one held piece.
 public sealed record RecipeResult(string? Gear, Resource? Resource, double Kg, ShelterKind? Shelter = null, string? ShelterName = null, BeddingKind? Bedding = null,
-    int Count = 0, double SharePct = 0, double CapKg = 0, RepairResult? Repair = null, StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null)
+    int Count = 0, double SharePct = 0, double CapKg = 0, RepairResult? Repair = null, StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null)
 {
-    public bool Placed => Shelter != null || Bedding != null || Station != null || Pit != null;
+    public bool Placed => Shelter != null || Bedding != null || Station != null || Pit != null || Cache != null;
 }
 
 /// Works on one held piece of any of Kinds, restoring RestoresPct of its missing condition.
 public sealed record RepairResult(IReadOnlyList<string> Kinds, double RestoresPct);
 
 /// (GLOSSARY: Recipe). Items are gear kinds consumed into the result. Tools are capabilities: a
-/// required one gates the recipe and wears once per piece; a faster one only speeds it, by FasterFactor.
+/// required one gates the recipe and wears once per piece; a faster one only speeds it, by FasterFactor. Placed work in
+/// frozen ground goes FrozenGroundFactor times slower, in proportion to how frozen it is.
 public sealed record Recipe(
     string Id, string Name, MakeCategory Category, IReadOnlyList<MaterialInput> Materials, IReadOnlyList<string> Items,
     IReadOnlyList<Capability> Tools, IReadOnlyList<Capability> Faster, IReadOnlyList<Requirement> Requires, int Minutes,
     RecipeResult Result, IReadOnlyList<Outcome> Outcomes, double FasterFactor = Making.FasterToolFactor,
-    StationKind? Station = null, StationDriver? Driver = null)
+    StationKind? Station = null, StationDriver? Driver = null, double FrozenGroundFactor = 1)
 {
     /// Worked by a person through Make, not by a station (Stations).
     public bool ByHand => Station == null;
@@ -308,6 +309,8 @@ public static class Making
         if (r.Result.Bedding is BeddingKind bed && Shelters.BeddingAt(world, tile) is { } there
             && there.QualityPct >= Shelters.Beddings[bed].QualityPct && there.WarmthBonusF >= Shelters.Beddings[bed].WarmthBonusF)
             return new($"the {there.Name.ToLowerInvariant()} here is as good as a {Shelters.Beddings[bed].Name.ToLowerInvariant()}");
+        if (r.Result.Cache is CacheKind cache && Caches.At(world, tile).Any(c => world.Caches[c].Kind == cache))
+            return new($"there is already a {Names.Of(cache)} here");
         bool begun = other != null;
         return MissingTool(pack, r, begun) ?? Unmet(world, agent, r) ?? (begun ? null : MissingMaterial(pack, r));
     }
@@ -367,6 +370,7 @@ public static class Making
                 case Requirement.NoShelter when Shelters.Peek(world, tile) is { } replaced && Shelters.ReplacedBy(replaced, r.Result.Replaces)
                     && Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred:
                     return barred;
+                case Requirement.Trees when !Pools.StandingTrees(world, tile): return new("there are no trees here", new MissingState(Lack.Trees));
                 case Requirement.MoundPit when !(Fire.PitAt(world, tile) is FireId pit && world.Fires[pit].Pit == PitType.Mound):
                     return new("you need a mound fire pit here", new MissingState(Lack.MoundPit));
                 case Requirement.Tent when TileProjectFor(world, agent, r) == null && !(Items.PackOf(agent) is { } pack && Shelters.CarriedTent(pack) != null):
@@ -551,6 +555,7 @@ public static class Making
         }
         else if (r.Result.Bedding is BeddingKind bed) Shelters.PlaceBedding(world, tile, bed);
         else if (r.Result.Pit is PitType pit) Fire.Dig(world, agent, pit);
+        else if (r.Result.Cache is CacheKind cache) Caches.Place(world, tile, cache, new Cause(agent.Id, $"built by {Cause.Describe(world, agent.Id)}"));
         else if (p.Materials.Gear.FirstOrDefault(g => Shelters.Tents.ContainsKey(g.Kind)) is Gear tent)
             Shelters.Place(world, tile, Shelters.Tents[tent.Kind], tent, new Cause(agent.Id, $"pitched by {Cause.Describe(world, agent.Id)}"));
         else
@@ -563,12 +568,13 @@ public static class Making
         return Shelters.BuiltReason;
     }
 
-    /// Something carried slows by dexterity, something placed by speed and dexterity (Work.TimeFactor). Read
-    /// every minute, so how the work is split into steps cannot change when it finishes.
+    /// Something carried slows by dexterity, something placed by speed and dexterity (Work.TimeFactor), and by frozen
+    /// ground (FrozenGroundFactor). Read every minute, so how the work is split into steps cannot change when it finishes.
     public static double WorkPerMinute(World world, Agent agent, Inventory pack, Recipe r)
     {
         double work = 1.0;
         foreach (var cap in r.Faster) if (ToolFor(pack, cap) != null) work *= r.FasterFactor;
+        if (r.FrozenGroundFactor > 1) work /= 1 + (r.FrozenGroundFactor - 1) * Ground.Within(world, agent.Tile).GroundFrozenLevel;
         return work / (r.Result.Placed ? Work.BuildTimeFactor(agent) : Work.TimeFactor(agent, Faculty.Dexterity));
     }
 

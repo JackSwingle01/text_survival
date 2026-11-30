@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// The ground at a place as it is (Ground.Underfoot), and its effects, from it alone: the column stays Ground's.
-/// TroddenLevel is the place's trodden level (Trodden): a trodden edge's at its half of a tile, or the tile's own within it.
+/// TroddenLevel is the place's trodden level (Trodden): a trodden edge's at its half of a tile, or the tile's own within it. GroundFrozenLevel: the share of the ground's water frozen.
 public readonly record struct Surface(
     double SnowDepthM,
     double SnowPackingLevel,
@@ -13,7 +13,8 @@ public readonly record struct Surface(
     double IceM,
     bool Iced,
     double CoverHeightM,
-    double TroddenLevel = 0)
+    double TroddenLevel = 0,
+    double GroundFrozenLevel = 0)
 {
     /// Snow deeper than this is what a foot stands on, hiding the footing of whatever is under it.
     const double SnowFootingDepthM = 0.05;
