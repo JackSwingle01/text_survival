@@ -7,7 +7,7 @@
 import { createClient } from './client.js';
 import { createMap } from './map.js';
 import { createGrid } from './combat.js';
-import { putSave, getSave, putAutosave, clearAutosave, latestSave, otherSave, download, upload } from './saves.js';
+import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
 import { startsAtOnce, icon, img, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter } from './util.js';
 
@@ -284,7 +284,7 @@ document.addEventListener('click', e => {
   else if (act === 'save') doSave();
   else if (act === 'load') doLoad();
   else if (act === 'download') doDownload();
-  else if (act === 'downloadsave') latestSave().then(s => s && download(s.bytes, `text-survival-day${s.meta.day}.json`));
+  else if (act === 'downloadsave') savesNewestFirst().then(([s]) => s && download(s.bytes, saveName(s.meta.day)));
   else if (act === 'upload') doUpload();
   else if (act === 'new') newGame(Math.floor(Math.random() * 1e6));
   else if (act === 'resume') resume();
@@ -830,7 +830,7 @@ document.addEventListener('keydown', e => {
 
 // ---------------------------------------------------------------- saving
 
-const saveName = () => `text-survival-day${S.view.clock.day}.json`;
+const saveName = (day = S.view.clock.day) => `text-survival-day${day}.json`;
 const saveMeta = () => ({ day: S.view.clock.day, time: clock(S.view.clock.minuteOfDay), place: S.view.place.name, build: buildId });
 async function doSave() {
   const bytes = await client.save();
@@ -887,40 +887,40 @@ function render() {
 async function newGame(seed) {
   $('veil').hidden = true; $('veil').dataset.kind = '';
   S.drawer = null; S.strikes = []; S.selected = null;
-  await clearAutosave().catch(() => {}); // Continue never brings back the run this one replaces
+  await clearAutosave().catch(e => console.warn('clearing the autosave', e)); // Continue never brings back the run this one replaces
   apply(await client.newGame(seed));
-  began();
+  gameReady();
 }
 
 // ---------------------------------------------------------------- the start: straight in, or Continue / New game
 
-let began = () => {};
-const begun = new Promise(r => { began = r; }); // window.ui.ready: settles once there is a game to look at
+let gameReady = () => {};
+const aGame = new Promise(r => { gameReady = r; }); // window.ui.ready: settles once there is a game to look at
 let buildId = 'unknown';
 
 /** After a job, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the job's result. */
 async function autosave(v) {
-  if (!v.job?.finished || v.combat || v.outcome !== 'surviving') return;
+  if (!v.job?.finished || v.job.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
   try { await putAutosave(await client.save(), saveMeta()); } catch (e) { console.warn('autosave', e); }
 }
 
 /** Continue: the newest save, then the other if that one will not load (a save from an older build). */
 async function resume() {
-  const first = await latestSave(), second = first && await otherSave(first);
-  for (const s of [first, second].filter(Boolean)) {
+  const saves = await savesNewestFirst();
+  for (const s of saves) {
     try {
       S.strikes = [];
       apply(await client.load(s.bytes));
       $('veil').hidden = true; $('veil').dataset.kind = '';
-      began();
+      gameReady();
       return;
     } catch (e) { console.warn('continue', e); }
   }
-  showStart(first ? 'That save is from an older build and will not load here. Download it to keep it, or start a new game.' : 'No save in this browser.');
+  showStart(saves.length ? `That save is from an older build${saves[0].meta.build ? ` (${saves[0].meta.build.slice(0, 7)})` : ''} and will not load here. Download it to keep it, or start a new game.` : 'No save in this browser.');
 }
 
 async function showStart(note = '') {
-  const s = await latestSave().catch(() => null);
+  const s = (await savesNewestFirst().catch(e => { console.warn('reading saves', e); return []; }))[0];
   $('loading').hidden = true;
   $('veil').innerHTML = `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
     <div class="span muted">Separated from the tribe in the crossing.</div></header>
@@ -935,7 +935,7 @@ async function start() {
   const t0 = performance.now();
   buildId = await build().catch(() => 'unknown');
   try {
-    if (!startsAtOnce(params)) { await showStart(); return begun; }
+    if (!startsAtOnce(params)) { await showStart(); return aGame; }
     S.view = await client.newGame(+(params.get('seed') ?? 1));
     if (params.get('scenario')) S.view = await client.scenario(params.get('scenario'));
     S.drawPos = { x: S.view.place.x, y: S.view.place.y };

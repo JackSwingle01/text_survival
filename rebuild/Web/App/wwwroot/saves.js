@@ -25,15 +25,11 @@ export const putSave = (bytes, meta, slot = SLOT) => tx('readwrite', s => s.put(
 export const getSave = (slot = SLOT) => tx('readonly', s => s.get(slot));
 export const putAutosave = (bytes, meta) => putSave(bytes, meta, AUTO);
 export const clearAutosave = () => tx('readwrite', s => s.delete(AUTO));
-/** The save in the other slot from this one, or null. */
-export async function otherSave(save) {
-  const [mine, auto] = await Promise.all([getSave(SLOT), getSave(AUTO)]);
-  return [mine, auto].find(x => x && x.savedAt !== save.savedAt) ?? null;
-}
-/** The newer of the player's save and the autosave: what Continue loads; null with neither. */
-export async function latestSave() {
-  const [mine, auto] = await Promise.all([getSave(SLOT), getSave(AUTO)]);
-  return [mine, auto].filter(Boolean).sort((a, b) => b.savedAt - a.savedAt)[0] ?? null;
+
+/** Both saves, newest first, those there are: Continue loads the first, and the second if the first will not load. */
+export async function savesNewestFirst() {
+  const both = await Promise.all([getSave(SLOT), getSave(AUTO)]);
+  return both.filter(Boolean).sort((a, b) => b.savedAt - a.savedAt);
 }
 
 export function download(bytes, name) {

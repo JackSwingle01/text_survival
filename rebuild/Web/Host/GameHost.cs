@@ -42,7 +42,7 @@ public sealed class GameHost
     {
         _world = World.Start(seed); // it has already looked around once: the map opens on what is in view
         Reset();
-        var with = _world.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => Npc.Name(_world, a.Id)).ToList();
+        var with = _world.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => Names.Person(_world, a.Id)).ToList();
         _log.Add(new LogDto(_world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
             : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter"));
         return View();

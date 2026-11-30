@@ -315,7 +315,7 @@ public static partial class Content
     /// names.json People: what a person may be called, each picked by their birth (Npc.Name).
     static IReadOnlyList<string> PersonNames(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
     {
-        var names = (rows.GetValueOrDefault(PeopleTable)?.Values.ToList() ?? []).AsReadOnly();
+        var names = (rows.GetValueOrDefault(PeopleTable)?.OrderBy(x => int.Parse(x.Key)).Select(x => x.Value).ToList() ?? []).AsReadOnly();
         if (names.Count == 0) problems.Add("names.json: no People");
         return names;
     }

@@ -102,7 +102,7 @@ public class ObserverTests
         Assert.Equal(Survival.Map.Describe(Survival.Map.Of(o.World), camp), t.Place);
         Assert.Contains(t.Features, f => f.Kind == "shelter"); // the camp overhang World.New places
         var npc = o.World.Agents.Values.Single(x => x.Mind is Survival.NpcMind);
-        Assert.Contains(t.Features, f => f.Kind == "agent" && f.Name == Survival.Npc.Name(o.World, npc.Id)); // a person is named
+        Assert.Contains(t.Features, f => f.Kind == "agent" && f.Name == Survival.Names.Person(o.World, npc.Id));
         var person = Assert.Single(t.Actors);
         Assert.Contains(person.Lines, l => l.StartsWith("Warmth"));
     }

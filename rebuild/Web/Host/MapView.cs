@@ -50,7 +50,7 @@ static class MapView
         }
         var sightings = memory.Sightings.Where(s => s.Key != person.Id)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                world.Agents.TryGetValue(s.Key, out var a) && a.Mind is PersonMind ? Npc.Name(world, s.Key) : null)).ToList();
+                world.Agents.TryGetValue(s.Key, out var a) && a.Mind is PersonMind ? Names.Person(world, s.Key) : null)).ToList();
 
         var tracks = new List<TrackDto>();
         foreach (var t in visible)
