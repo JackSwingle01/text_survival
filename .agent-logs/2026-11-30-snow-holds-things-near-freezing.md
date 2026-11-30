@@ -54,3 +54,4 @@ sun, shelter step and ground wetting, none of which a buried thing reads. Flagge
 Kept: the band-edge result (shallow snow cache in a 33-49 F thaw spoils at the pile's rate). The acceptance
 criterion holds as written for a warm thaw and for deep snow; the cap and the bands are both the spec's numbers.
 Flagged in the PR as the one decision for Jack (the Follow-up above).
+Revised: the review's comments pushed Caches.cs and Exposure.cs over the comment ratchet; dropped SnowOverM's doc (its name says it) and the two lines that restated the code in InCache.

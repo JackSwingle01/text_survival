@@ -140,15 +140,13 @@ public sealed record Exposure(
             FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF);
     }
 
-    /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most;
-    /// a snow cache still under its snow feels the snow's air (UnderSnowF).
+    /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most.
     public static StandingExposure InCache(World world, CacheState c, long minute)
     {
         var tile = Shelters.CoverNow(world, c.Tile, stationary: true);
         var own = Caches.Row(c.Kind).Cover;
         var standing = Standing(world, c.Tile, minute, null, new ShelterCover(Math.Min(1, tile.InsulationLevel + own.InsulationLevel),
             Math.Min(1, tile.OverheadLevel + own.OverheadLevel), Math.Min(1, tile.WindLevel + own.WindLevel)));
-        // The cap holds for whatever warms the air (ItemAirF).
         return Caches.SnowOverM(world, c) is double depthM ? standing with { AirF = UnderSnowF(standing.ItemAirF, depthM), AirHeatF = 0 } : standing;
     }
 
