@@ -1,0 +1,166 @@
+using Survival;
+using Survival.Tests.Verification;
+
+/// Health on the NPC's ladder (#347): first in rank, and answered through the remedy-use activity the player has.
+/// Each world is hand-built, with no animals.
+public class NpcHealthTests
+{
+    static (World World, Agent Npc) Alone(double tempC, TileId? at = null)
+    {
+        var w = ConservationWorlds.Bare(tempC);
+        w.Agents.Remove(AgentId.Player);
+        var npc = w.Agent(Npc.Spawn(w, at ?? Map.Of(w).Camp, Map.Of(w).Camp));
+        TestKit.ClearResources(MindOf(npc).Pack);
+        return (w, npc);
+    }
+
+    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+
+    /// A cut on the left arm, bleeding from open skin; extra bleeding on top makes it a bleed-out.
+    static Injury Cut(Agent npc, double extraBleeding = 0)
+    {
+        Body.Damage(npc.Body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "npc-cut"));
+        var cut = npc.Body.Regions.SelectMany(r => r.Injuries).Single();
+        cut.Bleed(extraBleeding);
+        Assert.True(cut.IsOpen && cut.BleedingLevel > 0, "a cut bleeds from open skin");
+        return cut;
+    }
+
+    static FireState Burning(World w, TileId tile, Resource fuel, double kg)
+    {
+        var pit = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        w.Fires[new FireId(w.NextFireId++)] = pit;
+        Fire.AddFuel(pit, fuel, kg);
+        Fire.IgniteAll(pit);
+        return pit;
+    }
+
+    static TileId AwayFromCamp(World w)
+    {
+        var camp = Map.Of(w).Camp;
+        var away = new TileId(camp.X + 2, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(away).IsPassable());
+        return away;
+    }
+
+    [Fact]
+    public void BleedingOut_WithADressing_UsesItAwayFromCamp_BeforeAnyOtherNeed()
+    {
+        var (w, npc) = Alone(5, at: null);
+        var away = AwayFromCamp(w);
+        npc.Tile = away;
+        Cut(npc, extraBleeding: 0.6);
+        Assert.Equal(Priority.Critical, Priorities.HealthPriority(npc.Body));
+        npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl; // thirst Critical too: the wound still goes first
+        var pack = MindOf(npc).Pack;
+        TestKit.GivePieces(pack, Resource.MossBandage, 1);
+        TestKit.Give(pack, Resource.Water, 1);
+
+        var (act, minutes) = Npc.Decide(w, npc, []);
+
+        var use = Assert.IsType<UseRemedy>(act);
+        Assert.Equal((Resource.MossBandage, "Left Arm", 0), (use.Remedy, use.Region, use.Injury));
+        Assert.Equal(Work.DressMinutes, minutes);
+        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+    }
+
+    [Fact]
+    public void BleedingOut_WithNoDressing_AtCampByAFire_SleepsToMend()
+    {
+        var (w, npc) = Alone(5);
+        Burning(w, Map.Of(w).Camp, Resource.Stick, 10);
+        Cut(npc, extraBleeding: 0.6);
+        Assert.Equal(Priority.Critical, Priorities.HealthPriority(npc.Body));
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.True(act is Sleep, $"{act}: {string.Join(", ", MindOf(npc).LastDecision!.Ranked)} serving {MindOf(npc).LastDecision!.Serves}");
+        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+    }
+
+    [Fact]
+    public void BleedingOut_WithNoDressing_AwayFromCamp_HeadsForCamp()
+    {
+        var (w, npc) = Alone(5);
+        npc.Tile = AwayFromCamp(w);
+        Memories.Observe(w, npc, []);
+        Cut(npc, extraBleeding: 0.6);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.Equal(Direction.West, Assert.IsType<Travel>(act).Dir);
+        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+    }
+
+    [Fact]
+    public void HealthAndWater_AtTheSamePriority_HealthIsAnswered()
+    {
+        var (w, npc) = Alone(5);
+        Cut(npc);
+        Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        var pack = MindOf(npc).Pack;
+        TestKit.GivePieces(pack, Resource.FibreWrap, 1);
+        TestKit.Give(pack, Resource.Water, 1);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.Equal(Resource.FibreWrap, Assert.IsType<UseRemedy>(act).Remedy);
+        var ranked = MindOf(npc).LastDecision!.Ranked;
+        Assert.Equal((Stat.Health, Priority.Need), ranked[0]);
+        Assert.Contains((Stat.Water, Priority.Need), ranked);
+    }
+
+    [Fact]
+    public void WarmthCritical_HealthAtNeed_WarmthIsAnsweredFirst()
+    {
+        var (w, npc) = Alone(-10);
+        Burning(w, Map.Of(w).Camp, Resource.Stick, 0.5);
+        Cut(npc);
+        Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
+        npc.Body.CoreTempF = 94.8;
+        var pack = MindOf(npc).Pack;
+        TestKit.GivePieces(pack, Resource.FibreWrap, 1);
+        TestKit.Give(pack, Resource.Stick, 3);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.IsNotType<UseRemedy>(act);
+        Assert.Equal(Stat.Warmth, MindOf(npc).LastDecision?.Serves);
+    }
+
+    /// The criterion's run: dressed through the remedy-use activity alone, and two more made for the next wound.
+    [Fact]
+    public void AtCamp_AnUndressedCut_WithTheMakings_IsDressed_AndTwoDressingsKept()
+    {
+        var (w, npc) = Alone(5);
+        Burning(w, Map.Of(w).Camp, Resource.Stick, 10);
+        var cut = Cut(npc);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Water, 2);
+        TestKit.Give(pack, Resource.PlantFiber, 0.05); // one fibre wrap's worth carried
+        TestKit.Give(Items.PileAt(w, Map.Of(w).Camp), Resource.PlantFiber, 0.15); // and three on the camp pile
+        TestKit.Give(Items.PileAt(w, Map.Of(w).Camp), Resource.OakFirewood, 60); // wood for days: warmth is no Need
+
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 120);
+
+        var used = Assert.Single(log.OfType<UsedRemedy>(), u => u.Who == npc.Id);
+        Assert.Equal(Resource.FibreWrap, used.Remedy);
+        Assert.Equal(Resource.FibreWrap, cut.Dressed?.Remedy);
+        Assert.Equal(2, Items.Count(pack, Resource.FibreWrap));
+    }
+
+    [Fact]
+    public void Unhurt_MakesNoDressings()
+    {
+        var (w, npc) = Alone(5);
+        Burning(w, Map.Of(w).Camp, Resource.Stick, 10);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Water, 2);
+        TestKit.Give(pack, Resource.PlantFiber, 0.2);
+
+        NpcDriver.Live(w, npc.Id, w.Minute + 60);
+
+        Assert.Equal(0, Items.Count(pack, Resource.FibreWrap));
+    }
+}
