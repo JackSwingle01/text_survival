@@ -150,7 +150,11 @@ _Avoid_: thing, object, loot
 **Resource**:
 A carried material, either discrete (counted in pieces, each with its own weight and effects: a branch,
 a stick, a stone) or continuous (measured as one amount with one set of effects: water, tinder, resin).
-_Avoid_: divisible, bulk, stackable, stack
+_Avoid_: divisible, bulk, stackable
+
+**Stack**:
+All of one resource in one place (a pack, a pile, a cache, a station): its pieces, or its one amount.
+_Avoid_: pile (a pile is a place that holds stacks), heap
 
 **Piece**:
 One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
