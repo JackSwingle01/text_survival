@@ -11,6 +11,9 @@
 // bodyFunctions: what it takes off each body function (a capacity, blood or breath) at full severity; scaled by severity.
 // metabolicHeatDelta, healingDelta: the share added at full severity to the body's own heat and to its healing.
 // hungerFreeHours: Well fed only: it holds once this long has passed without hunger, and ends the minute hunger returns.
+// waterMlPerHour: water it takes from the body each hour at full severity (0 or less).
+// A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
+//   the load check refuses one that none clears.
 // Hunger, thirst and tiredness are not here: they are read from the body's stores (Deprivations).
 {
  // Hunger's mirror, all or nothing: the survival tick sets it from the minutes since the body was last hungry.
@@ -18,7 +21,8 @@
  "WellFed": { "severityPerHour": 0, "treatmentAboveSeverity": null, "metabolicHeatDelta": 0.05, "healingDelta": 0.05, "hungerFreeHours": 24, "holders": ["Body"] },
  "Shivering": { "severityPerHour": -2, "treatmentAboveSeverity": null, "coreTempFPerHour": 3.0, "bodyFunctions": { "Manipulation": -0.2 }, "holders": ["Body"] },
  "Hypothermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3, "Manipulation": -0.3, "Consciousness": -0.5, "Blood": -0.2 }, "holders": ["Body"] },
- "Frostbite": { "severityPerHour": -0.02, "treatmentAboveSeverity": 0, "bodyFunctions": { "Manipulation": -0.5, "Moving": -0.5, "Blood": -0.2 }, "holders": ["Body"] },
+ // No floor: no remedy clears it; frostbite becomes an injury that heals like any wound (treatment spec, "Frostbite").
+ "Frostbite": { "severityPerHour": -0.02, "treatmentAboveSeverity": null, "bodyFunctions": { "Manipulation": -0.5, "Moving": -0.5, "Blood": -0.2 }, "holders": ["Body"] },
  "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.5, "Moving": -0.3, "Blood": -0.2 }, "holders": ["Body"] },
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null, "holders": ["Body"] },
@@ -37,6 +41,10 @@
  // longest such sleep; the survival tick counts it down a minute at a time, and a blow ends it (Body.Damage).
  "Asleep": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Body"] },
  "Shock": { "severityPerHour": -0.05, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 }, "holders": ["Body"] },
+ // Severity IS the fever; the infection step (Infection) raises it while the worst infection is past
+ // Infection.FeverAboveLevel and lowers it once every one is below. It heats the core and dries the body; it never kills
+ // by itself.
+ "Fever": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": 2.0, "waterMlPerHour": -40, "bodyFunctions": { "Consciousness": -0.2 }, "holders": ["Body"] },
  // Sick from bad or raw meat (Nausea): it comes on with a meal, empties part of the stomach and some water, refuses eating
  // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper eases it.
  // A meal's chance: 0 below goingOffDecayLevel, rising in a line to chanceAtSpoiled at decay 1; raw meat adds its own (items.json

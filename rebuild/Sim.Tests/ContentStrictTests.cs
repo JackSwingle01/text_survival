@@ -146,9 +146,9 @@ public class ContentStrictTests
     [InlineData("terrain.json", "\"Cliff\": { \"traversalMinutes\": 0, \"blocking\": true }", "\"Cliff\": { \"traversalMinutes\": 0 }", "blocking")]
     [InlineData("terrain.json", "\"softnessLevel\": 0.0, \"holdsStandingWater\": false }", "\"softnessLevel\": 0.0 }", "holdsStandingWater")]
     [InlineData("shelters.json", "\"isNatural\": false, \"isSnow\": true", "\"isNatural\": false", "isSnow")]
-    [InlineData("effects.json", "\"treatmentAboveSeverity\": 0, ", "", "treatmentAboveSeverity")]
     // A row that left its holders out would apply to whatever a default guessed.
     [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null", "holders")]
+    [InlineData("effects.json", "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, ", "\"Fever\": { \"severityPerHour\": 0, ", "treatmentAboveSeverity")]
     [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"form\": \"Continuous\" }", "water Water needs its hydrationMlPerKg")]
     [InlineData("items.json", "\"maxDurability\": 3, ", "", "maxDurability")]
     // An axe that left its speed out would chop at some unstated rate (#145).

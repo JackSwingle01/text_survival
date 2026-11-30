@@ -378,5 +378,12 @@
   "result": { "resource": "MossBandage", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "sealed_bandage": { "name": "Sealed bandage", "category": "Medicine",
   "inputs": [ { "of": "PlantFiber", "g": 50 }, { "of": "SphagnumMoss", "g": 200 }, { "of": "PineResin", "g": 50 } ], "tools": ["Cutting"], "requires": [], "minutes": 15,
-  "result": { "resource": "SealedBandage", "count": 1, "sharePct": 1 }, "outcomes": [] }
+  "result": { "resource": "SealedBandage", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ // Cleansers: the medicine worked into a piece of raw fat.
+ "usnea_poultice": { "name": "Usnea poultice", "category": "Medicine",
+  "inputs": [ { "of": "Usnea", "g": 50 }, { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
+  "result": { "resource": "UsneaPoultice", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ "resin_seal": { "name": "Resin seal", "category": "Medicine",
+  "inputs": [ { "of": "PineResin", "g": 50 }, { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
+  "result": { "resource": "ResinSeal", "count": 1, "sharePct": 1 }, "outcomes": [] }
 }

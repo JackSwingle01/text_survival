@@ -7,7 +7,7 @@ public enum EffectKind
     Wet, Bloody,
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
-    Asleep, WellFed, Dirty, Nauseous,
+    Asleep, WellFed, Dirty, Nauseous, Fever,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
@@ -32,7 +32,7 @@ public readonly record struct EffectDrive(EffectKind Kind, double Severity, bool
 
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
-    double? HungerFreeHours = null, NauseaDef? Nausea = null)
+    double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0)
 {
     public required IReadOnlyList<EffectHolder> Holders { get; init; }
 }
@@ -142,4 +142,6 @@ public static class Effects
     public static double MetabolicHeatFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).MetabolicHeatDelta * e.Severity);
 
     public static double HealingFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).HealingDelta * e.Severity);
+
+    public static double WaterLossMlPerHour(BodyState body) => -body.Effects.Sum(e => DefOf(e.Kind).WaterMlPerHour * e.Severity);
 }

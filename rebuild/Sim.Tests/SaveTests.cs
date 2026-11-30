@@ -215,6 +215,9 @@ public class SaveFixtureTests
         var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel * 0.4, new Dressed(Resource.MossBandage, 20 * 60));
         TestKit.GivePieces(Items.Pack(w, P), Resource.SealedBandage, 1);
+        // The cut festering, with a fever: an injury's infection and the Fever effect (#348).
+        arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel, arm.Injuries[0].Dressed, infectionLevel: 0.6);
+        Effects.Set(w.Agent(P).Body, EffectKind.Fever, 0.2);
         // Two pieces of meat carried, one fresh and one going off, the player sick from a bad meal, and a hare's cut meat
         // waiting on its carcass with the decay it was cut at (#350).
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);

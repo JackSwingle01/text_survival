@@ -199,7 +199,7 @@ public static partial class Body
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
         d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping) * minutes;
-        d.HydrationDeltaMl = -WaterLossMlPerMinute(body, ctx.IsSleeping) * minutes;
+        d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
         ProcessWetness(body, ctx, minutes, d);
@@ -505,6 +505,7 @@ public static partial class Body
             Bleeding.Clot(body, 1);
             Recover(body, 60);
         }
+        Infection.Step(body, 1);
         Effects.Step(body, d.Effects, minutes: 0);
 
         d.CoreTempDeltaF += Effects.CoreTempFPerHour(body) / 60;

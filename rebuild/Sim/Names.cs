@@ -46,15 +46,21 @@ public static class Names
 
     /// Every injury on the body, as the body screen lists them, each dressed one with the hours its dressing has left.
     public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)
+        + (i.InfectionLevel > 0 ? $", {(i.Festers ? "festering" : "infected")} {Pct(i.InfectionLevel)}" : "")
         + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(Of(d.Remedy)) : Of(d.Remedy))}, {Hours(Remedies.HoursLeft(body, i))} left" : "")));
 
     public static string Dose(Resource remedy) =>
         Items.IsDiscrete(remedy) ? A(PieceWord(remedy)) : Amount(remedy, Remedies.DoseKg(remedy)!.Value, 0);
 
-    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h".
+    /// What a remedy would do, as the use screen shows it: "bleeding 40% to 16%, dressed for 24 h", "infection 55% to 15%, dressed for 12 h", "nauseous 70% to 40%".
     public static string Remedy(RemedyEffect e) => e.Eased is { } eased
         ? $"{Of(eased.Kind)} {Pct(eased.SeverityBefore)} to {Pct(eased.SeverityAfter)}"
-        : $"bleeding {Pct(e.BleedingLevelBefore)} to {Pct(e.BleedingLevelAfter)}" + (e.DressedHours > 0 ? $", dressed for {Hours(e.DressedHours)}" : "");
+        : string.Join(", ", new[]
+        {
+            e.BleedingLevelAfter != e.BleedingLevelBefore ? $"bleeding {Pct(e.BleedingLevelBefore)} to {Pct(e.BleedingLevelAfter)}" : null,
+            e.InfectionLevelAfter != e.InfectionLevelBefore ? $"infection {Pct(e.InfectionLevelBefore)} to {Pct(e.InfectionLevelAfter)}" : null,
+            e.DressedHours > 0 ? $"dressed for {Hours(e.DressedHours)}" : null,
+        }.OfType<string>());
 
     public static string Hours(double hours) => hours >= 1
         ? hours.ToString("0", CultureInfo.InvariantCulture) + " h"
