@@ -69,7 +69,7 @@ public static partial class Fauna
         return Priorities.Top(priorities, Priority.Need);
     }
 
-    static (Activity, int)? Needs(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
+    static (Activity, int)? Needs(World world, Agent animal, HerdMind mind)
     {
         bool closed = IsClosedGroup(animal.Species);
         if (Due(world, animal, mind) is not var (stat, priority))
@@ -77,11 +77,11 @@ public static partial class Fauna
             mind.Plan = null;
             if (!closed) return null;
             if (world.Minute % SenseEveryMinutes == 0) Sense(world, animal, mind);
-            return GiveWay(world, animal, mind, events);
+            return GiveWay(world, animal, mind);
         }
         // A raven or fox at a kill a predator holds waits it out over it, or keeps off, unless starving (Scavenging.cs).
-        if (stat == Stat.Food && priority < Priority.Critical && HeldKill(world, animal)) return KeepOff(world, animal, mind, events);
-        if (stat == Stat.Food && WouldComeForSomeone(world, animal, events)) return null;
+        if (stat == Stat.Food && priority < Priority.Critical && HeldKill(world, animal)) return KeepOff(world, animal, mind);
+        if (stat == Stat.Food && WouldComeForSomeone(world, animal)) return null;
         // Alone, a hungry animal goes to kin it can make out first; prey a tile from kin are with them, or they'd crowd it.
         if (stat == Stat.Food && priority < Priority.Critical && !WithKin(world, animal) && Cohere(world, animal, mind) is { } toKin) return toKin;
         bool arrived = false;
@@ -92,15 +92,15 @@ public static partial class Fauna
         }
         bool sensed = mind.Plan == null || arrived || world.Minute % SenseEveryMinutes == 0;
         bool foodSeen = sensed && Sense(world, animal, mind);
-        if (arrived && stat == Stat.Food) mind.Plan = mind.Plan! with { PerMinute = FoodAt(world, animal, mind, animal.Tile, events)?.PerMinute ?? 0 };
-        if (Interrupt(world, animal, mind, stat, priority, foodSeen, events) is string why)
+        if (arrived && stat == Stat.Food) mind.Plan = mind.Plan! with { PerMinute = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0 };
+        if (Interrupt(world, animal, mind, stat, priority, foodSeen) is string why)
         {
             if (!sensed) Sense(world, animal, mind);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
             TileId? theirs = why == KinLeaving && Following(world, animal) is (var way, var lead)
                 ? MindOf(lead).Plan is { At: TileId at } && at != animal.Tile ? at : Map.Step(animal.Tile, way) : null;
             if (stat == Stat.Food) Disperse(world, animal, mind);
-            mind.Plan = PlanFor(world, animal, mind, new AnimalView(world, mind), stat, priority, events, theirs);
+            mind.Plan = PlanFor(world, animal, mind, new AnimalView(world, mind), stat, priority, theirs);
         }
         var plan = mind.Plan!;
         if (plan.Route.Count > 0) return (new Travel(animal.Id, Way(animal.Tile, plan.Route[0])), UntilArrived);
@@ -108,36 +108,36 @@ public static partial class Fauna
         {
             // Nothing to eat nor roam to: a meat-eater waits for kin coming, else lives on its state, keeping the plan.
             if (stat == Stat.Food && !IsPrey(animal.Species)) return IsClosedGroup(animal.Species) && KinComing(world, animal) ? Wait(animal) : null;
-            return GiveWay(world, animal, mind, events) ?? (stat == Stat.Rest ? Rest(animal) : Wait(animal));
+            return GiveWay(world, animal, mind) ?? (stat == Stat.Rest ? Rest(animal) : Wait(animal));
         }
         return stat switch
         {
             Stat.Rest => Rest(animal),
-            Stat.Food => Eat(world, animal, mind, events),
+            Stat.Food => Eat(world, animal, mind),
             _ => (new Watering(animal.Id), 1),
         };
     }
 
     /// Below Critical, with no plan holding it, it runs from a threat it senses beside it.
-    static (Activity, int)? GiveWay(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
+    static (Activity, int)? GiveWay(World world, Agent animal, HerdMind mind)
     {
         bool closed = IsClosedGroup(animal.Species);
         if (!CanMove(animal) || Threatened(animal, mind, closed ? world.Minute - SenseEveryMinutes : long.MinValue) is not TileId threat) return null;
         // It steps a tile off a threat beside it; prey with one on their tile keep their way (Flee).
-        if ((!closed && threat == animal.Tile) || FleeDirection(world, animal, threat, events) is not Direction away)
+        if ((!closed && threat == animal.Tile) || FleeDirection(world, animal, threat) is not Direction away)
         {
             StartFleeing(world, mind, threat);
-            return Flee(world, animal, mind, events);
+            return Flee(world, animal, mind);
         }
         StartFleeing(world, mind, animal.Tile);
         return (new Travel(animal.Id, away), UntilArrived);
     }
 
     /// At its source: the hunt if the quarry here pays best, else feeding if a carcass, pile or cache fills it sooner than grazing (FillMinutes), else grazing.
-    static (Activity, int) Eat(World world, Agent animal, HerdMind mind, List<WorldEvent> events)
+    static (Activity, int) Eat(World world, Agent animal, HerdMind mind)
     {
         double graze = GrazeHere(world, animal)?.PerMinute ?? 0, meat = MeatAt(world, animal, mind, animal.Tile);
-        var store = StoreAt(world, animal, mind, animal.Tile, events);
+        var store = StoreAt(world, animal, mind, animal.Tile);
         if (HuntAt(world, animal, mind, animal.Tile, Hunting(world, animal)) is var hunt && hunt > Math.Max(graze, Math.Max(meat, store?.KcalPerMinute ?? 0)))
             return QuarryHere(world, animal) is Agent prey && Refusal(world, new Hunt(animal.Id, prey.Id)) == null && !SideFoughtThisMinute(world, animal)
                 ? (new Hunt(animal.Id, prey.Id), 1) : Wait(animal);
@@ -165,15 +165,15 @@ public static partial class Fauna
 
     /// A forecast: what the pile or cache it would feed at on the tile pays it (StoreAt), its break-in the source's setup.
     public static Source? PileOrCacheSource(World world, Agent animal, TileId tile) =>
-        StoreAt(world, animal, MindOf(animal), tile, events: null) is { } s ? new Source(s.KcalPerMinute, SetupMinutes: s.BreakInLeft) : null;
+        StoreAt(world, animal, MindOf(animal), tile) is { } s ? new Source(s.KcalPerMinute, SetupMinutes: s.BreakInLeft) : null;
 
     readonly record struct Store(CacheId? Cache, double KcalPerMinute, int BreakInLeft);
 
     /// The pile or cache on the tile that fills it soonest (FillMinutes), the pile on a tie: here what it reaches, elsewhere what it sensed and gets into.
-    static Store? StoreAt(World world, Agent animal, HerdMind mind, TileId tile, List<WorldEvent>? events)
+    static Store? StoreAt(World world, Agent animal, HerdMind mind, TileId tile)
     {
         bool here = tile == animal.Tile;
-        if (here ? StoreRefusal(world, animal, events) != null : !AnyStoreSensed(mind, tile)) return null;
+        if (here ? StoreRefusal(world, animal) != null : !AnyStoreSensed(mind, tile)) return null;
         Store? best = null;
         foreach (var (feature, cache) in StoresOn(world, animal, tile))
         {
@@ -184,7 +184,7 @@ public static partial class Fauna
             if (kcal > 0 && (best is not { } b || FillMinutes(animal, kcal, breakIn) < FillMinutes(animal, b.KcalPerMinute, b.BreakInLeft)))
                 best = new Store(cache, kcal, breakIn);
         }
-        return best != null && !here && !WouldFeedAmong(world, animal, tile, events) ? null : best;
+        return best != null && !here && !WouldFeedAmong(world, animal, tile) ? null : best;
     }
 
     /// Any pile or cache sensed on the tile: read before listing its stores, on every tile a food plan weighs.
@@ -207,7 +207,7 @@ public static partial class Fauna
     /// The most a minute at a pile could pay it: FeedKgPerMinute of the richest food its diet takes.
     static double RichestBiteKcal(Species s) => Eats(s) is [var richest, ..] ? FeedKgPerMinute * Items.Resources[richest].KcalPerKg : 0;
 
-    static Source? FoodAt(World world, Agent animal, HerdMind mind, TileId tile, List<WorldEvent>? events, HuntingParty? hunting = null)
+    static Source? FoodAt(World world, Agent animal, HerdMind mind, TileId tile, HuntingParty? hunting = null)
     {
         Source? best = null;
         void Weigh(double rate, int setup = 0)
@@ -215,7 +215,7 @@ public static partial class Fauna
             if (rate > 0 && (best is not { } b || FillMinutes(animal, rate, setup) < FillMinutes(animal, b.PerMinute, b.SetupMinutes))) best = new Source(rate, SetupMinutes: setup);
         }
         Weigh(MeatAt(world, animal, mind, tile));
-        if (StoreAt(world, animal, mind, tile, events) is { } store) Weigh(store.KcalPerMinute, store.BreakInLeft);
+        if (StoreAt(world, animal, mind, tile) is { } store) Weigh(store.KcalPerMinute, store.BreakInLeft);
         Weigh(GrazeAt(world, animal, tile)?.PerMinute ?? 0);
         // Quarry away from its tile is a source only when its pack is ready to go together.
         if (mind.Sightings != null && Combat.Hunts(animal.Species) && (hunting ?? Hunting(world, animal)) is var party && (party.Together || tile == animal.Tile))
@@ -285,10 +285,10 @@ public static partial class Fauna
     }
 
     /// Whether a predator that comes for people (ComeForPeople) senses one it would come for now.
-    static bool WouldComeForSomeone(World world, Agent predator, List<WorldEvent> events)
+    static bool WouldComeForSomeone(World world, Agent predator)
     {
         if (BehaviorOf(predator.Species) != HerdBehavior.Pack || Hunger(predator) <= ComesForPeopleHunger || MindOf(predator).Fear > Tags.AfraidLevel) return false;
-        return PeopleSensed(world, predator, events).Count > 0;
+        return PeopleSensed(world, predator).Count > 0;
     }
 
     /// Its species' sight on open ground in clear weather (Sight.OpenGroundTiles x perception): how far a roam goes.
@@ -381,7 +381,7 @@ public static partial class Fauna
 
 
     /// The five interrupts (and a plan's own end), or null while it holds; staying put is weighed again every two hours, or on food sensed.
-    static string? Interrupt(World world, Agent animal, HerdMind mind, Stat stat, Priority priority, bool foodSeen, List<WorldEvent> events)
+    static string? Interrupt(World world, Agent animal, HerdMind mind, Stat stat, Priority priority, bool foodSeen)
     {
         if (mind.Plan is not { } plan) return "no plan";
         if (world.ReplanEveryDecision) return "planning every decision";
@@ -401,15 +401,15 @@ public static partial class Fauna
             if (stat == Stat.Water) return WaterHere(world, animal) == null ? "the source is gone" : null;
             if (stat != Stat.Food) return null;
             // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
-            double rate = FoodAt(world, animal, mind, animal.Tile, events)?.PerMinute ?? 0;
+            double rate = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0;
             return rate <= 0 ? "the source is gone" : rate * Planner.StayFactor < plan.PerMinute ? "the source has thinned" : null;
         }
         var next = plan.Route[0];
         return MapGen.Manhattan(animal.Tile, next) != 1 || !CanMove(animal) || Traversal.Blocked(world, animal, animal.Tile, next) != null
-            || HeldOff(world, animal, next, events) ? "the next step is refused" : null;
+            || HeldOff(world, animal, next) ? "the next step is refused" : null;
     }
 
-    static Plan PlanFor(World world, Agent animal, HerdMind mind, WorldView view, Stat stat, Priority priority, List<WorldEvent> events, TileId? only = null)
+    static Plan PlanFor(World world, Agent animal, HerdMind mind, WorldView view, Stat stat, Priority priority, TileId? only = null)
     {
         var body = animal.Body;
         var row = SpeciesTable.Of(animal.Species);
@@ -428,7 +428,7 @@ public static partial class Fauna
         Func<TileId, Source?> sourceAt = stat switch
         {
             Stat.Water => t => Work.WaterAt(view, t, body),
-            Stat.Food => t => FoodAt(world, animal, mind, t, events, hunting),
+            Stat.Food => t => FoodAt(world, animal, mind, t, hunting),
             _ => t => t == animal.Tile || t == den ? new Source(RestPerMinute(animal, t)) : null,
         };
         // Rest is here or at a den; food elsewhere is grazing, or a carcass, pile or quarry sensed (else a meat-eater roams).
@@ -441,7 +441,7 @@ public static partial class Fauna
         // Hunting together: a pack animal whose food is due joins the food trip a packmate on its tile has set out on.
         if (stat == Stat.Food && IsClosedGroup(animal.Species) && PackmatesTrip(world, animal) is TileId joining
             && Planner.Toward(world, animal.Id, view, stat, priority, joining) is { } join)
-            return join with { PerMinute = FoodAt(world, animal, mind, joining, events, hunting)?.PerMinute ?? 0 };
+            return join with { PerMinute = FoodAt(world, animal, mind, joining, hunting)?.PerMinute ?? 0 };
         var plan = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
         return plan.At == null && stat == Stat.Food && CanMove(animal) && Roams(animal) && hunting.Together ? Roam(world, animal, view, priority) ?? plan : plan;
     }

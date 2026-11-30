@@ -126,6 +126,7 @@ const STATES = {
   // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
   'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
   'teas-body': { scenario: 'teas', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of willow')`), page.idle, page.open('body')] },
+  'sore-body': { scenario: 'sore', steps: [page.open('body')] },
   // Coughing after a long chill, with pine needle tea and pine needles carried (#352), then the body soothed by the tea.
   'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },

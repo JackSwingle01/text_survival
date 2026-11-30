@@ -264,25 +264,23 @@ public static class Memories
         _ => throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent)),
     };
 
-    /// The player's minute of looking, while awake: the fires in reach caught up, a look around when
-    /// due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
+    /// The player's minute of looking, while awake: a look around when due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
     /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
     {
         var mem = Of(agent).Places.GetValueOrDefault(agent.Tile);
         bool back = mem?.VisitedMinute != world.Minute - 1;
         bool knew = mem?.VisitedMinute != null;
-        Fire.CatchUpAround(world, agent, events);
-        bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent, events);
-        Journal.File(world, events, ref filed); // what catching up found is in the journal before the receipt reads it
+        bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent);
+        Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
         var receipt = Receipt(world, agent, agent.Tile);
         if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
         return nearer;
     }
 
     /// An NPC's look about while it keeps at something, as often as the player looks.
-    public static bool Watch(World world, Agent agent, List<WorldEvent> events) =>
-        world.Minute % GlanceMinutes == 0 && Glance(world, agent, events);
+    public static bool Watch(World world, Agent agent) =>
+        world.Minute % GlanceMinutes == 0 && Glance(world, agent);
 
     /// When the person last saw this agent, alone or in its herd, while they remember it.
     public static long? LastSeenMinute(Agent person, AgentId other) =>
@@ -292,17 +290,15 @@ public static class Memories
 
     /// An NPC's look as it decides: around it, then the tile underfoot. What it would be told is
     /// not reported: nothing reads an NPC's receipts yet.
-    public static void Observe(World world, Agent agent, List<WorldEvent> events)
+    public static void Observe(World world, Agent agent)
     {
-        Fire.CatchUpAround(world, agent, events);
-        Glance(world, agent, events);
+        Glance(world, agent);
         Receipt(world, agent, agent.Tile);
     }
 
     /// Looks at every tile in sight but the one underfoot: what can be told from a distance.
-    /// Fire pits in sight are caught up first, so the flame seen is the flame there now. True when a
-    /// predator came into sight, or nearer than where it was last seen.
-    public static bool Glance(World world, Agent agent, List<WorldEvent> events)
+    /// True when a predator came into sight, or nearer than where it was last seen.
+    public static bool Glance(World world, Agent agent)
     {
         var memory = Of(agent);
         var m = Map.Of(world);
@@ -310,12 +306,9 @@ public static class Memories
         var view = Sight.ViewOf(world, agent);
         Explore(world, memory, view);
         var pits = new Dictionary<TileId, FireId>();
-        foreach (var (id, f) in world.Fires.ToList())
+        foreach (var (id, f) in world.Fires)
             if (f.CarriedBy == null && f.Tile != agent.Tile && view.Set.Contains(f.Tile))
-            {
-                Fire.CatchUp(world, id, events);
                 pits.TryAdd(f.Tile, id);
-            }
         var dens = Dens(world);
         // Only tiles with something to note, or a memory to bring up to date: every other tile in view
         // would be passed over (nothing seen, nothing remembered), so it is not visited at all.
@@ -403,7 +396,7 @@ public static class Memories
     }
 
     /// What changed on this tile since the person last stood on it, and then their memory of it,
-    /// brought up to now. The tile is the one they stand on, and its fires are caught up.
+    /// brought up to now. The tile is the one they stand on.
     /// Coming back for the first time there is nothing to compare: the receipt is empty.
     public static Receipt Receipt(World world, Agent agent, TileId tile)
     {
@@ -416,7 +409,6 @@ public static class Memories
         // The tile as it is now.
         var pitId = Fire.PitAt(world, tile);
         var pit = pitId is FireId pid ? world.Fires[pid] : null;
-        if (pit != null && pit.LastUpdatedMinute != now) throw new InvalidOperationException($"The fire on {tile} is at minute {pit.LastUpdatedMinute}: catch it up first");
         FirePhase? fire = pit != null ? Fire.Phase(pit) : null;
         var state = world.Tiles.GetValueOrDefault(tile);
         var carcasses = state?.Carcasses is { Count: > 0 } cs ? cs.Select(c => new SeenCarcass(c.Id, c.Animal)).OrderBy(c => c.Id).ToList() : null;

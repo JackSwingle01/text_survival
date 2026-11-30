@@ -68,7 +68,7 @@ public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureV
 
 /// The one source of "what can I do here" (emergent-world-design §3.5), for player, NPCs, CLI, UI and
 /// tests. A verb is listed when what it acts on is there; whether it can start now is its Refused.
-/// Reads only: nothing is caught up, so the fires around the person must already be (any step catches them up).
+/// Reads only.
 public static class Verbs
 {
     public const int WaitMinutes = 10, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,
@@ -88,8 +88,6 @@ public static class Verbs
         var agent = world.Agent(who);
         var m = Map.Of(world);
         var pack = Items.PackOf(agent);
-        RequireFiresCurrent(world, agent);
-
         var features = new List<LocationFeatureVerbs>();
         foreach (var t in LocationFeatures.At(world, agent.Tile))
             if (Seen(world, who, t))
@@ -199,14 +197,6 @@ public static class Verbs
         var tool = Fire.Starters.FirstOrDefault(t => Items.Tool(pack, t) != null, ToolType.HandDrill);
         var tinder = Fire.TinderToStrike(pack, TinderKg);
         return new StartFire(who, tool, tinder, TinderKg, Items.WouldMoveKg(pack, Resource.Stick, KindlingKg), pit);
-    }
-
-    /// A list read off stale fires would be wrong about light, heat and the pit: fail, never guess.
-    static void RequireFiresCurrent(World world, Agent agent)
-    {
-        foreach (var (id, f) in world.Fires)
-            if ((f.CarriedBy == agent.Id || f.CarriedBy == null && f.Tile == agent.Tile) && f.LastUpdatedMinute != world.Minute && (Fire.IsActive(f) || f.HasEmbers))
-                throw new InvalidOperationException($"Fire {id.Value} is at minute {f.LastUpdatedMinute}, world at {world.Minute}: catch it up first");
     }
 
     static bool Seen(World world, AgentId who, LocationFeature t) => t.Kind switch

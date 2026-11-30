@@ -39,8 +39,8 @@ public class FireDeterrenceTests(ITestOutputHelper output)
         Assert.Equal(1.0, Fire.IntensityPct(strong), 9);
         var small = Pit(new TileId(0, 0), 60, pineKg: 0, kindlingKg: 2);
         Assert.InRange(Fire.IntensityPct(small), 0.01, 0.99);
-        Assert.Equal(0.0, Fire.IntensityPct(new FireState { Tile = new TileId(0, 0), LastUpdatedMinute = 0, HasEmbers = true, EmberDurationHours = 1, EmberHoursRemaining = 1, EmberStartTempF = 600 }));
-        Assert.Equal(Fire.Deterrence.TorchIntensityPct, Fire.IntensityPct(new FireState { Tile = new TileId(0, 0), LastUpdatedMinute = 0, CarriedBy = P, TorchMinutesLeft = 30 }));
+        Assert.Equal(0.0, Fire.IntensityPct(new FireState { Tile = new TileId(0, 0), HasEmbers = true, EmberDurationHours = 1, EmberHoursRemaining = 1, EmberStartTempF = 600 }));
+        Assert.Equal(Fire.Deterrence.TorchIntensityPct, Fire.IntensityPct(new FireState { Tile = new TileId(0, 0), CarriedBy = P, TorchMinutesLeft = 30 }));
     }
 
     // ---- on the map: the hold ----
@@ -72,11 +72,11 @@ public class FireDeterrenceTests(ITestOutputHelper output)
     internal static FireState Pit(TileId tile, long minute, double pineKg, double kindlingKg = 1.0)
     {
         const int LitMinutesBefore = 30;
-        var f = new FireState { Tile = tile, LastUpdatedMinute = minute - LitMinutesBefore, Pit = PitType.Open };
+        var f = new FireState { Tile = tile, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.Stick, kindlingKg);
         Fire.IgniteAll(f);
         if (pineKg > 0) Fire.AddFuel(f, Resource.PineBranch, pineKg);
-        while (f.LastUpdatedMinute < minute) Fire.Tick(f, new FireId(0), ++f.LastUpdatedMinute, []);
+        for (long m = minute - LitMinutesBefore + 1; m <= minute; m++) Fire.Tick(f, new FireId(0), m, []);
         return f;
     }
 
@@ -134,19 +134,6 @@ public class FireDeterrenceTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void AHeadlessFight_ReadsAPitLeftUntendedSinceEarlier()
-    {
-        var (w, t) = CombatTests.Field();
-        var pit = Pit(t, w.Minute - 20, pineKg: 5);
-        w.Fires[new FireId(w.NextFireId++)] = pit;
-        var npc = Npc.Spawn(w, t);
-        var herd = CombatTests.Herd(w, Species.Wolf, 1, t);
-        var e = Combat.Create(w, [new Fighter(npc)], [new Fighter(herd)], t, 5, Awareness.Engaged, Awareness.Engaged);
-        Combat.ResolveHeadless(w, e, []);
-        Assert.Equal(w.Minute, pit.LastUpdatedMinute);
-    }
-
-    [Fact]
     public void TheHold_MeasuresThePackAtYourPosition_FireIncluded()
     {
         var (w, here, pack) = Camp(1);
@@ -171,7 +158,7 @@ public class FireDeterrenceTests(ITestOutputHelper output)
         var herd = CombatTests.Herd(w, Species.Wolf, 1, t);
         CombatTests.Normalize(w, herd);
         if (campfire) w.Fires[new FireId(w.NextFireId++)] = Pit(t, w.Minute, pineKg: 6);
-        if (torch) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = t, LastUpdatedMinute = w.Minute, CarriedBy = P, TorchMinutesLeft = 60 };
+        if (torch) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = t, CarriedBy = P, TorchMinutesLeft = 60 };
         var e = Combat.Create(w, [new Fighter(P)], [new Fighter(herd)], t, 5, Awareness.Engaged, Awareness.Engaged);
         var me = Combat.UnitOf(e, P);
         var wolf = e.Units.Single(u => u.Team == 1);

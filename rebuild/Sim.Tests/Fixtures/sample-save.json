@@ -20,7 +20,7 @@
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 0.40582141375796965,
+          "MinutesWorked": 0.30452049551717053,
           "Felled": 0,
           "ClearedMinute": 0,
           "Trunk": [
@@ -88,7 +88,7 @@
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 5.988227676719746,
+          "MinutesWorked": 5.968303668685218,
           "Felled": 0,
           "ClearedMinute": 0
         }
@@ -111,7 +111,7 @@
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 0.560715757144381,
+          "MinutesWorked": 0.5055207017656409,
           "Felled": 0,
           "ClearedMinute": 0,
           "Trunk": [
@@ -562,6 +562,12 @@
             {
               "Kind": 11,
               "Severity": 0.3001333333333333,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
+              "Kind": 16,
+              "Severity": 0.14983333333333335,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -1269,6 +1275,12 @@
           "ClothingHeatBufferPct": 0.07048923377344556,
           "Effects": [
             {
+              "Kind": 16,
+              "Severity": 0.02068333333333339,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
               "Kind": 4,
               "Severity": 0.12586949634976285,
               "RequiresTreatment": false,
@@ -1283,6 +1295,12 @@
             {
               "Kind": 9,
               "Severity": 0.4222222222222222,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
+              "Kind": 17,
+              "Severity": 0.45249999999999996,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -2551,7 +2569,6 @@
   "Fires": {
     "0": {
       "Tile": "7,42",
-      "LastUpdatedMinute": 145,
       "Pit": 0,
       "UnburnedKg": {},
       "BurningKg": {

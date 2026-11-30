@@ -59,14 +59,14 @@ public class PileFeedingTests
         var tile = T(20);
         Items.Add(Pile(w, tile), Resource.Roots, 3);
         var bear = Hungry(w, Species.Bear, T(17));
-        Fauna.Decide(w, bear, []);
+        Fauna.Decide(w, bear);
         Assert.DoesNotContain(Fauna.MindOf(bear).Sightings ?? [], s => s.Pile);
         Assert.NotEqual(tile, Fauna.MindOf(bear).Plan?.At);
         Assert.Null(Fauna.PileOrCacheSource(w, bear, tile));
 
         bear.Tile = tile;
         Fauna.MindOf(bear).Plan = null;
-        var (activity, _) = Fauna.Decide(w, bear, []);
+        var (activity, _) = Fauna.Decide(w, bear);
         Assert.IsType<Feed>(activity);
         Sim.Advance(w, 5);
         Assert.True(Have(w, tile, Resource.Roots) < 3);
@@ -84,7 +84,7 @@ public class PileFeedingTests
         TestKit.GivePieces(Pile(w, tile), Resource.RawMeat, 3);
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
         Assert.False(Senses.Now(w, wolf).Sees(w, tile));
-        Fauna.Decide(w, wolf, []);
+        Fauna.Decide(w, wolf);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Pile && s.Tile == tile) == true);
         if (!downwind) return;

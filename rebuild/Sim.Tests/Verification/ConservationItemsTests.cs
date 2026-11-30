@@ -82,7 +82,7 @@ public class ConservationItemsTests
                 w.Minute - s.CarcassAgeMinutes);
         }
         if (s.PitBirchKg > 0)
-            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = camp, LastUpdatedMinute = w.Minute, BurningKg = { [Resource.BirchBranch] = s.PitBirchKg } };
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = camp, BurningKg = { [Resource.BirchBranch] = s.PitBirchKg } };
         return w;
     }
 
@@ -155,7 +155,6 @@ public class ConservationItemsTests
     static Before Snapshot(World w)
     {
         var player = w.Agent(P);
-        Fire.CatchUpAround(w, player, []); // what Sim.Start would see: the pit as of now
         var pit = Fire.PitAt(w, player.Tile) is FireId id ? w.Fires[id] : null;
         var carcasses = new List<(Carcass, Dictionary<Resource, double>)>();
         var tiles = new Dictionary<Carcass, TileId>();
@@ -232,7 +231,7 @@ public class ConservationItemsTests
         if (s.AtFire)
         {
             var pit = new FireId(w.NextFireId++);
-            w.Fires[pit] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute };
+            w.Fires[pit] = new FireState { Tile = tile };
             var station = new StationState();
             station.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, InputKg = 0.8, SetBy = P });
             Items.AddPiece(station.Ready, Resource.CookedMeat, 0.6);

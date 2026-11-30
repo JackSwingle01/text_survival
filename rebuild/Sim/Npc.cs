@@ -91,7 +91,7 @@ public static class Npc
     {
         var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
         if (!Sim.IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot decide");
-        Memories.Observe(world, agent, events);
+        Memories.Observe(world, agent);
         AdaptTargetFat(mind, agent.Body, world.Minute);
         var next = new Mind(world, agent, mind, events).Decide();
         return (next.Activity, next.Minutes);
@@ -333,12 +333,7 @@ public static class Npc
 
         double CoreAtCampF() => AtCamp ? Body.CoreTempF : CoreAfterF(WalkLegs(Here, Camp));
 
-        double CoreAfterF(IEnumerable<(Activity, TileId, int)> legs)
-        {
-            var list = legs.ToList();
-            foreach (var t in list.Select(l => l.Item2).Distinct()) Fire.CatchUpOn(world, t, events);
-            return Sim.CoreAfterF(world, Id, list);
-        }
+        double CoreAfterF(IEnumerable<(Activity, TileId, int)> legs) => Sim.CoreAfterF(world, Id, legs.ToList());
 
         /// A leg on each tile it leaves: from here by the routes out, from elsewhere by the routes in to where it goes.
         IEnumerable<(Activity, TileId, int)> WalkLegs(TileId from, TileId to)

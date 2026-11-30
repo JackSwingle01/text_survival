@@ -15,10 +15,10 @@ public class SubstrateTests
         return w;
     }
 
-    /// On to the next clock noon: light to work by. Fires are left to catch up when read.
+    /// On to the next clock noon: light to work by. Nobody lives the minutes; the fires burn them.
     static void Midday(World w)
     {
-        while (Weather.MinuteOfDay(w.Minute) != 12 * 60) w.Minute++;
+        while (Weather.MinuteOfDay(w.Minute) != 12 * 60) TestKit.PassMinute(w);
     }
 
     /// A herd of this many on the tile, by its first animal.
@@ -394,7 +394,6 @@ public class SubstrateTests
         for (int i = 0; i < 20 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
             Sim.Step(w, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 0.3), 1);
         Midday(w);
-        foreach (var (id, _) in w.Fires.ToList()) Fire.CatchUp(w, id, []);
         Assert.False(Fire.Burns(Fire.Phase(w.Fires[Fire.PitAt(w, camp)!.Value])), "the fire is down by noon: no fire to defend the tile");
         // Everything here is the player's, and nothing is held against the one who made or killed it
         // (Tags.Occupants): the one reaching for it is someone else, who made none of it.

@@ -106,10 +106,8 @@ public sealed class World
         Survival.Caches.PlaceSites(world);
         beforeAnimals?.Invoke(world);
         Fauna.Populate(world);
-        // The map opens on what is in view, not on nothing. A burning fire placed by generation would report events here, and this throws to say so.
-        var events = new List<WorldEvent>();
-        Memories.Glance(world, world.Agents[AgentId.Player], events);
-        if (events.Count > 0) throw new InvalidOperationException($"The first look at a new world reported {events.Count} events");
+        // The map opens on what is in view, not on nothing.
+        Memories.Glance(world, world.Agents[AgentId.Player]);
         return world;
     }
 

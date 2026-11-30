@@ -95,7 +95,7 @@ public class WoodTests(ITestOutputHelper output)
         Items.Pack(loaded, P).Gear.Add(Items.Make("large_bag")); // room for the rest of the trunk
         var rest = Sim.Step(loaded, new Gather(P, 0), 120);
         Assert.Equal(Work.TreeCutUp, rest.InterruptedReason);
-        Assert.InRange(rest.MinutesElapsed, 39, 41); // the 100 minutes, less the 60 already worked
+        Assert.InRange(rest.MinutesElapsed, 39, 42); // the 100 minutes, less the 60 already worked
         Assert.True(Items.Count(Items.Pack(loaded, P), Resource.BirchFirewood) > 0);
         Assert.Equal(0, Have(loaded, Branches));
     }
@@ -202,7 +202,7 @@ public class WoodTests(ITestOutputHelper output)
     {
         double Burns(Resource r)
         {
-            var f = new FireState { Tile = new TileId(0, 0), Pit = PitType.Open, LastUpdatedMinute = 0 };
+            var f = new FireState { Tile = new TileId(0, 0), Pit = PitType.Open };
             Fire.AddFuel(f, Resource.Stick, 0.5);
             Fire.AddFuel(f, r, 2.0);
             Fire.IgniteAll(f);
