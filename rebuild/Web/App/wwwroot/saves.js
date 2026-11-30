@@ -1,5 +1,6 @@
-// Saves: one slot in IndexedDB, plus download and upload of the same bytes.
-const DB = 'text-survival', STORE = 'saves', SLOT = 'slot1';
+// Saves: a slot the player saves to and one the page saves to after each job, in IndexedDB, plus download and
+// upload of the same bytes.
+const DB = 'text-survival', STORE = 'saves', SLOT = 'slot1', AUTO = 'auto';
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -20,8 +21,14 @@ function tx(mode, fn) {
 }
 
 /** meta: what the save list shows (day, time, place). */
-export const putSave = (bytes, meta) => tx('readwrite', s => s.put({ bytes, meta, savedAt: Date.now() }, SLOT));
-export const getSave = () => tx('readonly', s => s.get(SLOT));
+export const putSave = (bytes, meta, slot = SLOT) => tx('readwrite', s => s.put({ bytes, meta, savedAt: Date.now() }, slot));
+export const getSave = (slot = SLOT) => tx('readonly', s => s.get(slot));
+export const putAutosave = (bytes, meta) => putSave(bytes, meta, AUTO);
+/** The newer of the player's save and the autosave: what Continue loads; null with neither. */
+export async function latestSave() {
+  const [mine, auto] = await Promise.all([getSave(SLOT), getSave(AUTO)]);
+  return [mine, auto].filter(Boolean).sort((a, b) => b.savedAt - a.savedAt)[0] ?? null;
+}
 
 export function download(bytes, name) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }));

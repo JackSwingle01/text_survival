@@ -447,7 +447,7 @@ function renderPlace(d, v) {
   if (p?.pile) lines.push(['cache', 'A pile', '']);
   if (p?.den) lines.push(['danger', 'A den', '']);
   if (p?.hurt) lines.push(['ui/blood', 'You were hurt here', '']);
-  for (const s of sights) lines.push([s.species, `${s.count > 1 ? `${s.count} × ` : ''}${s.species.split('/').pop()}`, ago(v.minute - s.minute)]);
+  for (const s of sights) lines.push([s.species, s.name ?? `${s.count > 1 ? `${s.count} × ` : ''}${s.species.split('/').pop()}`, ago(v.minute - s.minute)]);
   if (m.surface.find(s => s.i === y * m.width + x)?.troddenLevel) lines.push(['ui/tracks', 'Trodden ground', '']);
   for (const t of m.tracks.filter(t => t.x === x && t.y === y)) lines.push([`tracks/${t.print}`, `${cap(t.maker)} prints, ${t.reading}`, ago(t.ageMinutes)]);
   setHtml($('sideBody'), `
@@ -741,7 +741,7 @@ function hoverTile(t, e) {
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
     if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
-    for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) rows.push(`${img(s.species)}${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())} · ${ago(S.view.minute - s.minute)}`);
+    for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');

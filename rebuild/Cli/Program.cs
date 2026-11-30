@@ -10,7 +10,7 @@ if (commandArgs.Count >= 2 && commandArgs[0] == "--seed")
     commandArgs.RemoveRange(0, 2);
 }
 
-var world = World.New(seed);
+var world = World.Start(seed);
 bool interactive = commandArgs.Count == 0 && !Console.IsInputRedirected;
 IEnumerable<string> commands = commandArgs.Count > 0 ? commandArgs : ReadStdin();
 

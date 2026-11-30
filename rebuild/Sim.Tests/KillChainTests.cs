@@ -114,7 +114,7 @@ public class KillChainTests
         Combat.Finish(w, enc, []);
         var c = w.Tiles[enc.Tile].Carcasses!.Single();
         Assert.NotEqual(P, c.Cause!.Value.Who);
-        Assert.Equal("a person", c.Cause!.Value.What);
+        Assert.Equal(Npc.Name(w, c.Cause!.Value.Who!.Value), c.Cause!.Value.What); // a person is named
     }
 
     /// Review: an animal that bled out after a fight was "its wounds", naming nobody.

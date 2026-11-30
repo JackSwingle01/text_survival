@@ -42,6 +42,7 @@ internal sealed record ContentTables(
     IReadOnlyList<Recipe> MakeRecipes,
     IReadOnlyDictionary<Enum, string> Names,
     IReadOnlyDictionary<Resource, IReadOnlyList<string>> PieceWords,
+    IReadOnlyList<string> PersonNames,
     ForagingTables Foraging,
     InjuryHealing InjuryHealing);
 
@@ -243,7 +244,7 @@ public static partial class Content
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
-            makeRecipes, ReadOnly(names), ReadOnly(pieceWords),
+            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), PersonNames(nameRows, problems),
             new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)));
     }
@@ -309,7 +310,15 @@ public static partial class Content
         if (f.Clues.Count(c => c.Kind == ClueKind.Resource && c.When == ClueWhen.Always) != 1) yield return "foraging.json clues: exactly one generic (Always) resource clue";
     }
 
-    const string PiecesTable = "Pieces";
+    const string PiecesTable = "Pieces", PeopleTable = "People";
+
+    /// names.json People: what a person may be called, each picked by their birth (Npc.Name).
+    static IReadOnlyList<string> PersonNames(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
+    {
+        var names = (rows.GetValueOrDefault(PeopleTable)?.Values.ToList() ?? []).AsReadOnly();
+        if (names.Count == 0) problems.Add("names.json: no People");
+        return names;
+    }
 
     /// names.json Pieces: "one|many" for every discrete resource, and for nothing else.
     static Dictionary<Resource, IReadOnlyList<string>> PieceWordTable(Dictionary<string, Dictionary<string, string>> rows,
@@ -335,7 +344,7 @@ public static partial class Content
     static Dictionary<Enum, string> NameTable(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
     {
         var table = new Dictionary<Enum, string>();
-        foreach (var name in rows.Keys.Where(n => n != PiecesTable))
+        foreach (var name in rows.Keys.Where(n => n != PiecesTable && n != PeopleTable))
             if (!Survival.Names.Tables.Any(t => t.Name == name)) problems.Add($"names.json: {name} is not a table of names (Names.Tables)");
         foreach (var type in Survival.Names.Tables)
         {

@@ -63,6 +63,19 @@ public static class Npc
 
     // ---- spawning ----
 
+    /// The one who made it through the crossing with the player: a person at the player's camp, living from its fire and pile.
+    public static AgentId Companion(World world)
+    {
+        var camp = Map.Of(world).Camp;
+        var id = Spawn(world, camp, camp);
+        Memories.Glance(world, world.Agent(id));
+        return id;
+    }
+
+    /// What a person is called: picked by their birth, so it is never stored and never changes.
+    public static string Name(World world, AgentId who) =>
+        Content.Tables.PersonNames[world.Birth("name", who).NextInt(Content.Tables.PersonNames.Count)];
+
     public static AgentId Spawn(World world, TileId tile, TileId? camp = null)
     {
         var id = new AgentId(world.NextAgentId++);

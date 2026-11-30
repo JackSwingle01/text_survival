@@ -41,6 +41,20 @@ public class NpcTests(ITestOutputHelper output)
     /// the fire before it sees to water.
     /// A pile of firewood at camp (a new run's) once had the NPC take one wood and put the other down, minute after minute,
     /// for hours: both are the fire's wants, so neither goes down to make room for the other.
+    /// A run starts with one other at the camp, named by their birth; the bare world has no one.
+    [Fact]
+    public void ARunStartsWithACompanionAtTheCamp_NamedTheSameAfterASave()
+    {
+        var w = World.Start(17);
+        var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
+        Assert.Equal(Map.Of(w).Camp, companion.Tile);
+        string name = Npc.Name(w, companion.Id);
+        Assert.Contains(name, Content.Tables.PersonNames);
+        Assert.Equal(name, Npc.Name(TestWorlds.Load(Save.ToJson(w)), companion.Id));
+        Assert.Equal(name, Cause.Describe(w, companion.Id));
+        Assert.DoesNotContain(World.New(17).Agents.Values, a => a.Mind is NpcMind);
+    }
+
     [Fact]
     public void AnNpcAtACampPile_DoesNotSwapItsFuelBackAndForth()
     {
