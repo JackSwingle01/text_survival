@@ -19,6 +19,16 @@ public static class Nausea
         return pieces.Count == 0 ? Chance(food, 0) : pieces.Sum(p => p.Kg * Chance(food, p.Severity(EffectKind.Spoiling))) / pieces.Sum(p => p.Kg);
     }
 
+    /// An NPC's (#432): wasting nothing and not making itself sick.
+    public static IEnumerable<Piece> EatingOrder(IEnumerable<Piece> pieces) =>
+        pieces.OrderBy(p => IsSafe(p) ? 0 : 1)
+            .ThenBy(p => IsSafe(p) ? -Spoiling(p) : Spoiling(p))
+            .ThenBy(p => p.Kg);
+
+    static double Spoiling(Piece p) => p.Severity(EffectKind.Spoiling);
+
+    static bool IsSafe(Piece p) => Spoiling(p) < Def.FromSpoilingLevel;
+
     public static bool TooSickToEat(BodyState body) => Effects.Severity(body, EffectKind.Nauseous) > Def.RefusesEatingAbove;
 
     public static int MinutesUntilCanEat(BodyState body) =>

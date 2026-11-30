@@ -407,9 +407,10 @@ public static class Items
     }
 
     /// The one rule for taking by weight. A continuous amount moves min(kg, limitKg, held). A discrete one moves
-    /// whole pieces, lightest first: always the lightest if it fits limitKg (so asking for less than a piece
-    /// gives one piece), then more while the load stays within both kg and limitKg. Returns the kilos moved.
-    public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity)
+    /// whole pieces, lightest first or in the order given: always the first if it fits limitKg (so asking for less
+    /// than a piece gives one piece), then more while the load stays within both kg and limitKg. Returns the kilos moved.
+    public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
+        Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null)
     {
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot move a negative amount");
         if (!IsDiscrete(r))
@@ -421,11 +422,16 @@ public static class Items
             return taken;
         }
         if (kg <= 0 || !from.Pieces.TryGetValue(r, out var pieces)) return 0;
+        var ordered = order == null ? null : order(PiecesOf(from, r)).ToList();
+        double KgAt(int i) => ordered?[i].Kg ?? pieces[i];
         int n = 0;
         double load = 0;
-        while (n < pieces.Count && load + pieces[n] <= limitKg + RangeSlackKg && (n == 0 || load + pieces[n] <= kg + RangeSlackKg))
-            load += pieces[n++];
-        MovePieces(from, to, r, n);
+        while (n < pieces.Count && load + KgAt(n) <= limitKg + RangeSlackKg && (n == 0 || load + KgAt(n) <= kg + RangeSlackKg))
+            load += KgAt(n++);
+        if (ordered == null) MovePieces(from, to, r, n);
+        else
+            foreach (var p in ordered.Take(n))
+                AddPiece(to, r, RemovePieces(from, r, PiecesOf(from, r).ToList().IndexOf(p), 1)[0]);
         return load;
     }
 

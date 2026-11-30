@@ -258,4 +258,46 @@ public class NauseaTests
         Assert.DoesNotContain(events, e => e is Ate a && a.Who == npc.Id);
         Assert.Equal(0.5, Items.Have(pack, Resource.CookedMeat));
     }
+    // ---- NPCs eat the oldest safe piece first (#432) ----
+
+    static (World W, Agent Npc, Inventory Pack) HungryNpc(params (double Kg, double Spoiling)[] pieces)
+    {
+        var w = MakeTests.Noon(out _);
+        var npc = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
+        var pack = Items.PackOf(npc)!;
+        TestKit.ClearResources(pack);
+        foreach (var (kg, spoiling) in pieces) Items.AddPiece(pack, Resource.CookedMeat, kg, ItemEffects.SpoilingAt(spoiling));
+        npc.Body.CaloriesKcal = 0;
+        return (w, npc, pack);
+    }
+
+    static Piece Left(World w, Agent npc, Inventory pack)
+    {
+        for (int i = 0; i < 60 && !Sim.Advance(w, 1).Any(e => e is Ate a && a.Who == npc.Id); i++) { }
+        return Assert.Single(Items.PiecesOf(pack, Resource.CookedMeat));
+    }
+
+    [Fact]
+    public void AnNpc_WithAFreshCutAndOneOnTheTurn_EatsTheOneOnTheTurnFirst()
+    {
+        // The fresh cut is the lighter, so lightest first would take it.
+        var (w, npc, pack) = HungryNpc((0.9, 0), (1.0, 0.2));
+        Assert.Equal(0, Left(w, npc, pack).Severity(EffectKind.Spoiling), 2);
+    }
+
+    [Fact]
+    public void AnNpc_WithOnlyPiecesPastNauseasThreshold_EatsTheLeastSpoiled()
+    {
+        var (w, npc, pack) = HungryNpc((0.9, 0.8), (1.0, 0.5));
+        Assert.Equal(0.8, Left(w, npc, pack).Severity(EffectKind.Spoiling), 2);
+    }
+
+    [Fact]
+    public void TheEatingOrder_IsTheMostSpoiledSafePieceFirst_ThenTheLeastSpoiledOfTheRest()
+    {
+        double t = Effects.Nausea.FromSpoilingLevel;
+        Piece P(double kg, double s) => new(kg, ItemEffects.SpoilingAt(s));
+        var order = Nausea.EatingOrder([P(0.1, 0), P(0.2, 0.9), P(0.3, t - 0.01), P(0.4, t + 0.1), P(0.5, 0.1), P(0.6, 0)]);
+        Assert.Equal([0.3, 0.5, 0.1, 0.6, 0.4, 0.2], order.Select(p => p.Kg));
+    }
 }

@@ -480,7 +480,8 @@ public static class Work
             case Eat e:
                 {
                     var eaten = new Inventory();
-                    double kg = Items.Move(pack, eaten, e.Food, e.Kg); // a cut of meat is eaten whole
+                    // A cut of meat is eaten whole; the player's lightest first stays until pieces can be named.
+                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Mind is NpcMind ? Nausea.EatingOrder : null);
                     var def = Items.Resources[e.Food];
                     double kcal = kg * def.KcalPerKg;
                     Body.Eat(body, kcal);
