@@ -30,3 +30,9 @@ away; the run's timing line advances a wait's own minutes and reads "a wait".
 
 Evidence: fast suite green but for the two above (fixed, re-run); Host.Tests 57/57; node tests 66/66;
 `start` and `receipt` screenshots show Wait 10 min and Sleep, no Rest; scripted run: "worker round trip: view 38 ms, a wait 228 ms".
+
+Review: Standards none hard; Spec none missing. Fixed: shots.mjs's receipt comment no longer names a length a
+wait's minutes would change. Kept: the daylight test's direct Sim.Step (its check is the page clock against
+Work, not the verb path, and it keeps main's cost); the page's "rest" kind (WhereThingsGoTests needs it).
+Follow-up: a lone 10-minute wait spans no 15-minute glance about one time in three (Memories.GlanceMinutes);
+if waits should always look, the glance would have to come at a wait's start. Not asked for here.
