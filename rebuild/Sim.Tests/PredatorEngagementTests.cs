@@ -211,6 +211,26 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         Assert.True(closer.MinutesElapsed <= Memories.GlanceMinutes, $"it took {closer.MinutesElapsed} minutes to notice");
     }
 
+    /// The player's Wait, as offered, is a long action too: a wait or two after a pack comes closer, it stops
+    /// for it, within the look's cadence.
+    [Fact]
+    public void APredatorComingIntoSight_StopsTheOfferedWait()
+    {
+        var (w, here) = Open(Noon);
+        Fed(w);
+        var pack = Pack(w, East(here, 5), hunger: 0.05);
+        Assert.Equal(Sim.PredatorInSight, Sim.Step(w, new Rest(P), 120).Reason); // seen where it stands
+
+        w.Agent(pack).Tile = East(here, 3);
+        var wait = Verbs.At(w, P).Tile.Single(v => v.Activity is Wait);
+        int waited = 0;
+        StepResult r;
+        do { r = Sim.Step(w, wait.Activity, wait.Minutes); waited += r.MinutesElapsed; }
+        while (r.Outcome == StepOutcome.Finished && waited < 2 * wait.Minutes);
+        Assert.Equal(Sim.PredatorInSight, r.Reason);
+        Assert.True(waited <= Memories.GlanceMinutes, $"it took {waited} minutes to notice");
+    }
+
     /// Walking up to a pack that stands still is not the pack coming on.
     [Fact]
     public void WalkingTowardAPackStandingStill_DoesNotStopTheWalk()
