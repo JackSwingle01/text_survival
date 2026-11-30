@@ -19,7 +19,7 @@ public static class Nausea
         return pieces.Count == 0 ? Chance(food, 0) : pieces.Sum(p => p.Kg * Chance(food, p.Severity(EffectKind.Spoiling))) / pieces.Sum(p => p.Kg);
     }
 
-    /// An NPC's (#432): wasting nothing and not making itself sick.
+    /// An NPC's (#432): the most spoiled piece still safe, then the least spoiled, so nothing is wasted and nothing sickens.
     public static IEnumerable<Piece> EatingOrder(IEnumerable<Piece> pieces) =>
         pieces.OrderBy(p => IsSafe(p) ? 0 : 1)
             .ThenBy(p => IsSafe(p) ? -Spoiling(p) : Spoiling(p))

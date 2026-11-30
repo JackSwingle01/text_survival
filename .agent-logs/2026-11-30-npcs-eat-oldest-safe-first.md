@@ -28,3 +28,6 @@ Checks:
 - Acceptance criteria 1 and 2 are checked through the NPC's own mind stepping the world (`Sim.Advance`), the real path; the CLI drives only the player, who keeps lightest first.
 
 Follow-up: `Npc.ReadyFood` picks which food by kcal per kilo, never by spoiling, so a fresh richer food is eaten before a spoiling poorer one; out of this ticket.
+Revised (code review): `EatingOrder`'s comment said why but not what → it states the order.
+Revised (code review): kept: the `agent.Mind is NpcMind` check (principles-code "a kind check in a rule"): what makes an NPC eat this way is its mind's rule, not a body property, and the `Eat` record gains named pieces in the spec's ticket 4, which can carry the choice; said in the PR.
+Revised (code review): kept: `Move`'s ordered path beside the lightest-first one rather than making lightest first just another order; the default path runs on every move and stays as it was. With an order, a first piece over limitKg moves nothing (the doc's "always the first if it fits"); only `Eat` passes an order, with no limit.

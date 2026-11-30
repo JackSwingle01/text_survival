@@ -258,6 +258,7 @@ public class NauseaTests
         Assert.DoesNotContain(events, e => e is Ate a && a.Who == npc.Id);
         Assert.Equal(0.5, Items.Have(pack, Resource.CookedMeat));
     }
+
     // ---- NPCs eat the oldest safe piece first (#432) ----
 
     static (World W, Agent Npc, Inventory Pack) HungryNpc(params (double Kg, double Spoiling)[] pieces)
