@@ -196,15 +196,17 @@ function renderTop() {
   setHtml($('top'), `
     <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
       <span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span></div>
-    <div class="t-light ${left && (left <= 60 || dim > 0) ? 'warn' : ''}" ${tip(dim > 0 && left ? (mod < 12 * 60 ? 'Dawn' : 'Dusk') : 'Daylight', [
+    <div class="t-light ${left && (left <= 60 || dim > 0) ? 'warn' : ''}" ${tip(LIGHT_WORD[c.light] ?? 'Daylight', [
       ...(dim > 0 && left ? ['b:Dim light: you see less and your hands fumble without a flame'] : []),
       left ? `Dusk from ${clock(c.duskFromMinute)} · dark at ${clock(c.darkFromMinute)}` : `Light at ${clock(c.lightFromMinute)}`])}>
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, left / span) * 100}%"></i><b class="dusk" style="width:${(c.darkFromMinute - c.duskFromMinute) / span * 100}%"></b></span>
-      <span class="num">${!left ? 'Night' : dim > 0 ? `${mod < 12 * 60 ? 'Dawn' : 'Dusk'} · ${dur(left)}` : `${dur(left)} light`}</span></div>
+      <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
     <div class="t-feels" ${tip('Feels like', f.terms.map((t, i) => i === 0 ? `${t.name} ${deg(t.deltaF)}` : `${t.deltaF > 0 ? 'g:' : 'b:'}${t.name} ${signed(Math.round(t.deltaF), '°')}`))}>
       ${img('ui/temperature')}<span class="num" style="color:${f.totalF < 20 ? 'var(--frost)' : 'var(--bone)'}">${deg(f.totalF)}</span><span class="muted">feels like</span></div>`);
 }
 
+/** Weather.LightPhaseAt, as the light chip says it. */
+const LIGHT_WORD = { dawn: 'Dawn', dusk: 'Dusk', lastlight: 'Dusk', night: 'Night' };
 const PRIORITY_CLASS = { none: '', want: '', need: 'low', critical: 'crit' };
 const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'] };
 function renderStatus() {

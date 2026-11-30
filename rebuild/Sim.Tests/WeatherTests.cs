@@ -86,9 +86,12 @@ public class WeatherTests
     public void DimLevel_FollowsTheLightWindow()
     {
         long At(int hour) => hour * 60 - 9 * 60; // world minute 0 is 09:00
-        Assert.Equal(0, Weather.DimLevel(At(Weather.DarkFromHour - Weather.DuskHours) - 1));
-        Assert.True(Weather.DimLevel(At(Weather.DarkFromHour - Weather.DuskHours)) > 0);
-        Assert.True(Weather.LightLeftMinutes(At(Weather.DarkFromHour - Weather.DuskHours)) > 0); // dusk is still light
+        long dusk = At(0) + Weather.DuskFromMinute;
+        Assert.Equal(0, Weather.DimLevel(dusk - 1));
+        Assert.Equal(LightPhase.Dusk, Weather.LightPhaseAt(dusk));
+        Assert.True(Weather.DimLevel(dusk) > 0);
+        Assert.True(Weather.LightLeftMinutes(dusk) > 0); // dusk is still light
+        Assert.Equal(LightPhase.Dawn, Weather.LightPhaseAt(At(Weather.LightFromHour)));
         Assert.Equal(1, Weather.DimLevel(At(Weather.DarkFromHour)));
         Assert.Equal(0, Weather.DimLevel(At(12)));
     }

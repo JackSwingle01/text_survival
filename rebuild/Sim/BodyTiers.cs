@@ -369,7 +369,7 @@ internal static class Faculties
             costs.AddRange(EffectsTaking(body, BodyFunction.Manipulation));
         }
         if (c.Consciousness < 1) costs.Add("foggy head");
-        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dusk");
+        AddLightCost(costs, context);
         if (Effects.Severity(body, EffectKind.Wet) > 0.3) costs.Add("wet");
         return costs;
     }
@@ -379,7 +379,7 @@ internal static class Faculties
     {
         var c = Capacities.Of(body);
         var costs = new List<string>();
-        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dusk");
+        AddLightCost(costs, context);
         Span<double> tissue = stackalloc double[TissueReads.FunctionCount];
         TissueReads.Fill(body, TissueReads.NoEffects, tissue);
         if (tissue[(int)BodyFunction.Sight] < 1) costs.Add("hurt eyes");
@@ -387,6 +387,12 @@ internal static class Faculties
         costs.AddRange(EffectsTaking(body, BodyFunction.Sight, BodyFunction.Hearing));
         if (c.Consciousness < 1) costs.Add("foggy head");
         return costs;
+    }
+
+    /// Dim light reads as the screen's light chip words it ("Dim light"); no light at all is dark.
+    static void AddLightCost(List<string> costs, AbilityContext context)
+    {
+        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dim light");
     }
 
     /// The effects on this body now that take from any of these functions, by name.

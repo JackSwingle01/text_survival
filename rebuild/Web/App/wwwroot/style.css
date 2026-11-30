@@ -288,7 +288,9 @@ button { font: inherit; color: inherit; }
 
 /* ---------- dock: verbs, where you are, sheets ---------- */
 /* the verbs keep one row in their own box (it scrolls sideways when full), so the dock never changes height */
-.dock .verbs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.dock .verbs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; flex: 1 1 auto; min-width: 0;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); } /* the fade says there is more to scroll */
+.dock .verbs::-webkit-scrollbar { display: none; }
 .where-btn { display: grid; text-align: right; background: none; border: 0; cursor: pointer; padding: 2px 6px; flex: none; }
 .where-btn b { font: 500 18px/1.1 var(--f-pixel); }
 .where-btn small { color: var(--bone-3); font-size: 14px; }

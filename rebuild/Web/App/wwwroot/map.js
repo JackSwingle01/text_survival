@@ -19,7 +19,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
   let pan = { x: 0, y: 0 }, panFor = null, drag = null, dragged = false;
   // The wheel or a pinch steps the zoom; the world is drawn at CELL and scaled, so the art keeps its pixels.
   const ZOOMS = [0.5, 0.75, 1, 1.5, 2];
-  let zi = ZOOMS.indexOf(1), pinch = null;
+  let zoomIndex = ZOOMS.indexOf(1), pinch = null;
   const touches = new Map();
 
   function resize() {
@@ -61,7 +61,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
-    const z = ZOOMS[zi], vw = w / z, vh = h / z;
+    const z = ZOOMS[zoomIndex], vw = w / z, vh = h / z;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
     const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
@@ -148,11 +148,10 @@ export function createMap(canvas, state, { onHover, onClick }) {
     if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light: night by the clock, a warm dusk
-    const mod = S.displayMinuteOfDay ?? v.clock.minuteOfDay, rise = v.clock.lightFromMinute, set = v.clock.darkFromMinute;
-    const night = mod < rise - 60 || mod > set + 60 ? 0.6 : mod < rise ? 0.6 * (rise - mod) / 60 : mod > set ? 0.6 * (mod - set) / 60 : 0;
-    if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
-    if (mod > set - 90 && mod < set + 30) { ctx.fillStyle = `rgba(140,80,50,${0.12 * (1 - Math.abs(mod - (set - 30)) / 60)})`; ctx.fillRect(0, 0, w, h); }
+    // the light: as dim as eyes and hands find it (Weather.DimLevel), warm at dusk
+    const dim = v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
+    if (dim > 0) { ctx.fillStyle = `rgba(14,22,40,${0.6 * dim})`; ctx.fillRect(0, 0, w, h); }
+    if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
     if (!reduce && /snow|blizzard|whiteout/i.test(v.clock.sky)) {
       ctx.fillStyle = 'rgba(240,246,248,.75)';
       const heavy = /heavy|blizzard|whiteout/i.test(v.clock.sky);
@@ -172,7 +171,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
   };
   // Dragging pans (by finger or mouse); a press that moves under 6 px is a tap, and picks the tile.
   const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const zoomBy = step => { zi = Math.max(0, Math.min(ZOOMS.length - 1, zi + step)); };
+  const zoomBy = step => { zoomIndex = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex + step)); };
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   canvas.addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch') touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -190,7 +189,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 6) return;
       if (!drag.moved) { drag.moved = true; canvas.setPointerCapture(e.pointerId); hover = null; onHover(null); }
-      const cell = TS * ZOOMS[zi];
+      const cell = TS * ZOOMS[zoomIndex];
       pan.x -= dx / cell; pan.y -= dy / cell;
       if (cam) { cam.x -= dx / cell; cam.y -= dy / cell; } // the ground follows the finger, no easing
       drag.x = e.clientX; drag.y = e.clientY;

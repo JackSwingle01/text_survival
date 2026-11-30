@@ -41,3 +41,14 @@ Revised: the em-dash check is a Sim.Tests architecture test (PlayerTextTests), b
 scans the content JSON, the Sim and Host strings and the page, comments aside.
 Follow-up: three light models remain: IsNight's window (work, the screen), Sunlight's season sun (warmth), and now
 DimLevel read off the first. Whether dusk should follow the season's sunset is a design call (#103 is related).
+Revised: WorkTests.AHarvest_WorksHalfAnHourAPress_UntilPickedClean (pre-existing) now asserts the last press says 20
+minutes and steps by it: the press's minutes are what is left, not a flat half hour.
+Revised (review): Making.Spoiled held "failed" under its old name → renamed Failed.
+Revised (review): where dusk begins was worked out again in the host and the page told dawn from dusk by the clock →
+Weather.LightPhaseAt names the phase (Day, Dawn, Dusk, LastLight, Night) and DuskFromMinute where dusk begins; DimLevel,
+the view, the light chip and the map's tint all read it, so the map no longer darkens on a clock of its own.
+Revised (review): the cost read "dusk" at dawn too → "dim light", the chip's own words; the two light-cost lines share
+AddLightCost.
+Revised (review): a classic scrollbar would grow the dock when the row overflows → no scrollbar; a fade at the right
+edge says there is more.
+Follow-up: the em-dash check reads " //" as the start of a comment, so a string holding " //" goes unchecked.

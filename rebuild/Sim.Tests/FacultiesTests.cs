@@ -66,7 +66,7 @@ public class FacultiesTests
     public void PerceptionCosts_NameWhatDullsTheEyes()
     {
         Assert.Empty(Body.PerceptionCosts(Whole()));
-        Assert.Contains("dusk", Body.PerceptionCosts(Whole(), new AbilityContext(DarknessLevel: 0.2)));
+        Assert.Contains("dim light", Body.PerceptionCosts(Whole(), new AbilityContext(DarknessLevel: 0.2)));
         Assert.Contains("dark", Body.PerceptionCosts(Whole(), new AbilityContext(DarknessLevel: 1)));
         var sore = Whole();
         Effects.Add(sore, EffectKind.Pain, 0.6);

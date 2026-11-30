@@ -391,7 +391,7 @@ public class MakeTests
             TestKit.Give(pack, Resource.Sinew, 0.05);
         });
         var pack = Items.Pack(w, P);
-        Assert.Equal(Making.Spoiled, Complete(w, "flint_tipped_spear", "fail:waste_material:Flint:1=0.08", out var events));
+        Assert.Equal(Making.Failed, Complete(w, "flint_tipped_spear", "fail:waste_material:Flint:1=0.08", out var events));
         Assert.Equal(0, Items.Have(pack, Resource.Flint), 9);
         Assert.Equal(0.05, Items.Have(pack, Resource.Sinew), 9);
         Assert.Equal(1.5, Items.Have(pack, Resource.PineBranch), 9);
@@ -809,7 +809,7 @@ public class MakeTests
                         && lootGear.FirstOrDefault(k => Items.GearKinds[k].Capabilities.Contains(cap)) is string found) pack.Gear.Add(Items.Make(found));
                 if (Sim.Refusal(w, new Make(P, r.Id)) != null) return false;
                 var step = Sim.Step(w, new Make(P, r.Id), 30);
-                Assert.True(step.InterruptedReason is Making.MadeIt or Making.Spoiled or null, $"{r.Id}: {step.InterruptedReason}");
+                Assert.True(step.InterruptedReason is Making.MadeIt or Making.Failed or null, $"{r.Id}: {step.InterruptedReason}");
                 if (step.Events.OfType<Made>().Any(e => e.Succeeded)) return true;
             }
             return false;

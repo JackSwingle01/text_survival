@@ -52,6 +52,9 @@ public readonly record struct WeatherSample(
 
 /// Weather is a pure function of (seed, minute): any minute answers the same whenever or in
 /// whatever order it is asked, and nothing about the weather is saved.
+/// Where the light to work by stands (Weather.LightPhaseAt): the day, dawn's first hour, dusk, its last hour, night.
+public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
+
 public static class Weather
 {
     public const double MaxWindMph = 45.0;
@@ -148,16 +151,26 @@ public static class Weather
         Map.Of(world).CaveAt(tile) == Cave.Floor ? 1.0 : DimLevel(world.Minute);
 
     /// Read off IsNight's window, so the light the screen counts down and the light eyes and hands work by are one clock.
-    public static double DimLevel(long minute)
+    public static double DimLevel(long minute) => LightPhaseAt(minute) switch
     {
-        if (IsNight(minute)) return 1.0;
+        LightPhase.Night => 1.0,
+        LightPhase.Dawn => DawnDimLevel,
+        LightPhase.LastLight => LastLightDimLevel,
+        LightPhase.Dusk => DuskDimLevel,
+        _ => 0.0,
+    };
+
+    public static LightPhase LightPhaseAt(long minute)
+    {
+        if (IsNight(minute)) return LightPhase.Night;
         int sinceLight = MinuteOfDay(minute) - LightFromHour * 60, toDark = LightLeftMinutes(minute);
-        if (sinceLight < 60) return 0.5;
-        if (toDark <= 60) return 0.6;
-        return toDark <= DuskHours * 60 ? 0.2 : 0.0;
+        if (sinceLight < 60) return LightPhase.Dawn;
+        if (toDark <= 60) return LightPhase.LastLight;
+        return MinuteOfDay(minute) >= DuskFromMinute ? LightPhase.Dusk : LightPhase.Day;
     }
 
-    public const int DuskHours = 4;
+    public const int DuskHours = 4, DuskFromMinute = (DarkFromHour - DuskHours) * 60;
+    const double DawnDimLevel = 0.5, DuskDimLevel = 0.2, LastLightDimLevel = 0.6;
 
     /// NWS wind chill (at or below 50 °F, 3 mph or more). Above 50 °F it fades out by 60 °F rather than
     /// vanishing, so a gale at 49.9 °F and at 50.1 °F feel alike.
