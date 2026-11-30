@@ -75,13 +75,15 @@ static class Gens
     /// One call against the effect registry.
     public sealed record EffectOp(Op Op, EffectKind Kind, double Severity, int Minutes)
     {
-        public void Apply(BodyState body)
+        public void Apply(BodyState body) => Apply(new TestHolder(body));
+
+        public void Apply(TestHolder holder)
         {
             switch (Op)
             {
-                case Op.Add: Effects.Add(body, Kind, Severity); break;
-                case Op.Set: Effects.Set(body, Kind, Severity); break;
-                case Op.Decay: Effects.Decay(body, Minutes); break;
+                case Op.Add: holder.Add(Kind, Severity); break;
+                case Op.Set: holder.Set(Kind, Severity); break;
+                case Op.Decay: holder.Decay(Minutes); break;
             }
         }
     }
@@ -93,12 +95,29 @@ static class Gens
     public static readonly Gen<EffectOp[]> EffectOps = EffectOpGen.Array[0, 40];
 
     /// A body carrying the effects a sequence of calls leaves (rebuilt fresh each time it is used).
-    public static BodyState BodyAfter(EffectOp[] ops)
+    public static BodyState BodyAfter(EffectOp[] ops) => HolderAfter(EffectHolder.Body, ops).Body!;
+
+    /// A holder of the kind given carrying the effects a sequence of calls leaves (rebuilt fresh each time it is used).
+    public static TestHolder HolderAfter(EffectHolder kind, EffectOp[] ops)
     {
-        var b = BodyState.BaselineHuman();
-        foreach (var op in ops) op.Apply(b);
-        return b;
+        var h = new TestHolder(kind);
+        foreach (var op in ops) op.Apply(h);
+        return h;
     }
+
+    /// Every row of the real table, widened to items as well (a row the loader takes): the kernel's laws are checked for an item over every curve
+    /// the table holds, though no row applies to items yet.
+    public static readonly IReadOnlyDictionary<EffectKind, EffectDef> ItemDefs =
+        Content.Tables.Effects.ToDictionary(e => e.Key, e => e.Value with { Holders = [EffectHolder.Body, EffectHolder.Item] });
+
+    /// Effects held as the kernel takes them, written directly: severities from 0 (which only a stray write leaves) to 1,
+    /// each kind at most once, in any order.
+    public static readonly Gen<HeldEffect[]> HeldEffects =
+        Gen.Select(Kind, Gen.Frequency((5, Severity), (1, Gen.Const(0.0))), Gen.Bool, (k, s, t) => new HeldEffect(k, s, t))
+            .Array[0, 8].Select(a => a.DistinctBy(e => e.Kind).ToArray());
+
+    public static readonly Gen<EffectDrive[]> Drives =
+        Gen.Select(Kind, RawSeverity, Gen.Bool, (k, s, l) => new EffectDrive(k, s, l)).Array[0, 6];
 
     // ---- the body the survival step reads ----
 

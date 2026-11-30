@@ -103,7 +103,7 @@ public class SoreAndStiffTests
             foreach (var (ctx, minutes) in stretches)
             {
                 var d = Body.Process(b, ctx, minutes, TestRng());
-                foreach (var (kind, severity) in d.Effects.Where(e => e.Kind is EffectKind.Sore or EffectKind.Stiff))
+                foreach (var (kind, severity, _) in d.Effects.Where(e => e.Kind is EffectKind.Sore or EffectKind.Stiff))
                 {
                     Assert.InRange(severity, 0, 1);
                     Effects.Set(b, kind, severity);
