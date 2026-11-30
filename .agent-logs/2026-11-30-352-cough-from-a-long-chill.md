@@ -22,3 +22,8 @@ Revised: WhereThingsGoTests forbids Npc calling internals → Body.CoughSleepPct
 Revised: the comment ratchet put BodySurvival.cs at 11% → trimmed the new comments.
 Revised: the CLI run (seed 5, stripped, -1 °C) told "You are coughing." 24 min after "You are hypothermic.", not in the same minute: the fade (0.02/h) outruns the build below Hypothermia 0.02, so a mild chill's speck never starts → the narration worry above is smaller than the review feared; the Follow-up stands for a playtest.
 Revised: the change reaches the page (new effect names, pine remedies in the pack) → a "cough" scenario in Web/Host/Scenarios.cs, a GameHostTests check, and cough-pack / cough-body states in shots.mjs, following #351's "teas".
+Revised (review): effects.json's Cough note named Body.SleepQualityPct, which does not exist → Body.CoughSleepPct.
+Revised (review): CoughSleepPenaltyPct is a 0-1 applied as 1-x, a Level by principles-code.md's naming → CoughSleepLevel.
+Revised (review): breath cost has no direct test, and the capacities a test could read are private (BodyReadOut is the screen's alone) → left untested in Sim; the page's body panel shows Breath 95% at a cough of 50% (cough-body screenshot).
+Revised (review): the review suggested one "how restful is this sleep" read in place of CoughSleepPct at three call sites → kept: wet deliberately cuts only healing, so the reads differ, and CoughSleepPct is already the one rule.
+Follow-up: a body-level way for tests to read breath (and blood) without the screen's BodyReadOut.

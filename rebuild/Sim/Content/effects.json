@@ -58,7 +58,7 @@
  "Eased": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctionsMaskLevels": { "Pain": 0.8 }, "coreTempMaskLevels": { "Fever": 0.5 } },
  "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10 },
  // Severity IS the cough; the survival tick builds it from hypothermia, as Bloody follows bleeding, and owns its slow
- // fade (Body.ProcessCough). It spoils sleep (Body.SleepQualityPct) and costs a little breath. Pine needles soothe it.
+ // fade (Body.ProcessCough). It spoils sleep (Body.CoughSleepPct) and costs a little breath. Pine needles soothe it.
  "Cough": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Breath": -0.1 } },
  // From pine needles, chewed or brewed (items.json): a cough fades three times as fast.
  "Soothed": { "severityPerHour": 0, "treatmentAboveSeverity": null, "fadeFactors": { "Cough": 3 } }

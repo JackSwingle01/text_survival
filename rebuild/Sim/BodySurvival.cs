@@ -379,9 +379,9 @@ public static partial class Body
     /// Per hour. Four hours at Hypothermia 0.2 is a cough of about 0.7, gone in a day and a half. Starting values.
     const double CoughPerHypothermiaHour = 1.0, CoughFadePerHour = 0.02;
 
-    public static double CoughSleepPct(BodyState body) => 1 - CoughSleepPenaltyPct * Effects.Severity(body, EffectKind.Cough);
+    public static double CoughSleepPct(BodyState body) => 1 - CoughSleepLevel * Effects.Severity(body, EffectKind.Cough);
 
-    const double CoughSleepPenaltyPct = 0.5;
+    const double CoughSleepLevel = 0.5;
 
     /// Never fades: washing is the only way off.
     static void ProcessDirty(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
