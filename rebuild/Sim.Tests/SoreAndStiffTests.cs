@@ -12,8 +12,11 @@ public class SoreAndStiffTests
     static SurvivalContext Awake(double activityFactor) => new() { AirTempF = 70, ActivityFactor = activityFactor };
     static SurvivalContext AsleepOnGround(double groundProtectionLevel = 0) => new()
     {
-        AirTempF = 70, ActivityFactor = 0.5, IsSleeping = true,
-        Contact = SurfaceContact.RestingOnGround, GroundProtectionLevel = groundProtectionLevel,
+        AirTempF = 70,
+        ActivityFactor = 0.5,
+        IsSleeping = true,
+        Contact = SurfaceContact.RestingOnGround,
+        GroundProtectionLevel = groundProtectionLevel,
     };
 
     static BodyState With(EffectKind kind, double severity)
