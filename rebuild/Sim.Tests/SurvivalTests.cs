@@ -653,7 +653,7 @@ public class SurvivalTests
     }
 
     [Fact]
-    public void BitterCold_Naked_ShiversThenHypothermiaThenFrostbite()
+    public void BitterCold_Naked_ShiversThenHypothermiaThenSevere()
     {
         var b = Baseline();
         var ctx = Room() with { AirTempF = -40 };
@@ -663,7 +663,6 @@ public class SurvivalTests
         Assert.True(Effects.Has(b, EffectKind.Hypothermia), $"Core {b.CoreTempF:F2}F");
         Live(b, ctx, 120);
         Assert.True(b.CoreTempF < Body.SevereHypothermiaThresholdF, $"Core {b.CoreTempF:F2}F");
-        Assert.Single(b.Effects, e => e.Kind == EffectKind.Frostbite);
     }
 
     [Fact]
@@ -896,15 +895,12 @@ public class SurvivalTests
     /// No remedy clears Frostbite, so it keeps no floor (#348; decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
     /// Old (pinned here): it needed treatment and stopped at a 5% floor for good.
     [Fact]
-    public void Effects_DecayAndClear_FrostbiteToo()
+    public void Effects_DecayAndClear()
     {
         var b = Baseline();
         Effects.Add(b, EffectKind.Pain, 0.15);         // -0.15/hr
-        Effects.Add(b, EffectKind.Frostbite, 0.06);    // -0.02/hr
         Effects.Decay(b, 60);
         Assert.False(Effects.Has(b, EffectKind.Pain));
-        Effects.Decay(b, 600);
-        Assert.False(Effects.Has(b, EffectKind.Frostbite));
     }
 
     /// Body review A5 and decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no treatment

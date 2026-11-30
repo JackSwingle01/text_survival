@@ -315,11 +315,14 @@ public class EffectsPropertyTests
             var b = Gens.BodyAfter(ops);
             var losses = new double[Enum.GetValues<BodyFunction>().Length];
             double core = 0;
+            // What another effect masks of this one (Eased on Pain and Fever), at the masker's severity.
+            double Left(EffectKind kind, Func<EffectDef, IReadOnlyDictionary<EffectKind, double>?> masks) =>
+                Math.Max(0, 1 - b.Effects.Sum(m => masks(Def(m.Kind))?.GetValueOrDefault(kind) * m.Severity ?? 0));
             foreach (var e in b.Effects)
             {
                 foreach (var (function, delta) in Def(e.Kind).BodyFunctions)
-                    losses[(int)function] += delta * e.Severity;
-                core += Def(e.Kind).CoreTempFPerHour * e.Severity;
+                    losses[(int)function] += delta * e.Severity * Left(e.Kind, d => d.BodyFunctionsMaskLevels);
+                core += Def(e.Kind).CoreTempFPerHour * e.Severity * Left(e.Kind, d => d.CoreTempMaskLevels);
             }
             double Remaining(BodyFunction function)
             {

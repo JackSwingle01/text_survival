@@ -15,7 +15,12 @@ warn=()
 check=(python3 .github/scripts/test_durations.py --max-seconds 5)
 mapfile -t trx < <(grep -l "Sim.Tests.dll" TestResults/*.trx)
 # Its ::error:: lines become plain text: only the serial re-run annotates.
-if out=$("${check[@]}" "${trx[@]}"); then echo "$out"; exit 0; fi
+if out=$("${check[@]}" "${trx[@]}"); then
+  echo "$out"
+  # A clean screen is a clean night: the report needs the file to tell it from a job that never ran.
+  if [ -n "${NIGHTLY_FAILED_TRX:-}" ]; then "${check[@]}" --failed-trx "$NIGHTLY_FAILED_TRX" "${trx[@]}" > /dev/null; fi
+  exit 0
+fi
 echo "$out" | sed 's/^::error::/screen: /'
 mapfile -t over < <("${check[@]}" --names-only "${trx[@]}")
 [ ${#over[@]} -gt 0 ] || exit 1  # failed for another reason, shown above

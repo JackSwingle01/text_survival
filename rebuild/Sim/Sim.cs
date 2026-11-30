@@ -182,7 +182,7 @@ public static class Sim
     static readonly HashSet<string> Finishing =
     [
         Traversal.Arrived, Traversal.CrossedThePassReason,
-        Work.Ate, Work.Dressed, Work.Eased, Work.Drank, Work.WashedReason, Work.TreeCutUp, Work.ButcheredReason, Work.WalkedAbout,
+        Work.Ate, Work.Dressed, Work.Chewed, Work.Drank, Work.WashedReason, Work.TreeCutUp, Work.ButcheredReason, Work.WalkedAbout,
         Shelters.BuiltReason, Shelters.Packed, Shelters.AsGoodAsItGets,
         Making.MadeIt, Making.Spoiled,
         Fire.DidNotCatch, // the strike was made and failed: the attempt is over
@@ -407,8 +407,9 @@ public static class Sim
     }
 
     /// How an activity holds the body: its metabolic factor, how close to the fire it keeps you, whether
-    /// it is sleep, whether it keeps you put long enough for a shelter to help, and how it touches the ground.
-    readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact);
+    /// it is sleep, whether it keeps you put long enough for a shelter to help, how it touches the ground, and whether it is rest
+    /// (where shock fades faster by a fire).
+    readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact, bool Resting);
 
     /// The metabolic factor an activity holds the body at (HoldOf).
     internal static double ActivityFactor(World world, TileId tile, Activity activity) => HoldOf(world, tile, activity).ActivityFactor;
@@ -442,7 +443,7 @@ public static class Sim
                 => SurfaceContact.WorkingOnGround,
             _ => SurfaceContact.Walking,
         };
-        return new Hold(activityFactor, fireProximityFactor, sleeping, stationary, contact);
+        return new Hold(activityFactor, fireProximityFactor, sleeping, stationary, contact, Resting: activity is Sleep or Rest or Wait);
     }
 
     /// The radiant heat the activity takes from fires: the pit's by how close it keeps you, plus the
@@ -478,9 +479,12 @@ public static class Sim
             FireBonusF = FireBonusF(warmth, hold),
             TorchHeatF = warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
+            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,
+            IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
             GroundProtectionLevel = hold.Contact == SurfaceContact.RestingOnGround ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
@@ -562,6 +566,8 @@ public static class Sim
             FireBonusF = FireBonusF(e.Warmth, hold),
             TorchHeatF = e.Warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
+            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,

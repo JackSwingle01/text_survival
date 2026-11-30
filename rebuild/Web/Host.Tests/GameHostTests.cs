@@ -208,6 +208,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
+    /// An Eat verb says what its portion weighs and gives; Drink says where the water comes from, and a sleep offers its lengths.
+    [Fact]
+    public void Eat_and_drink_say_what_they_give_and_sleep_offers_its_lengths()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.AddKg(pack, Resource.Berries, 0.5);
+        Items.AddKg(pack, Resource.Water, 1.5);
+        var v = Parse(h.View());
+        Assert.Equal("0.5 kg · 250 kcal · +100 ml water", v.PackVerbs.Single(x => x.Kind == "eat").Does);
+        Assert.Equal("from your pack, 1.5 L left", v.Tile.Single(x => x.Kind == "drink").Does);
+        var sleep = v.Tile.Single(x => x.Kind == "sleep");
+        Assert.Equal(Verbs.SleepDurations, sleep.Durations);
+        Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
+    }
+
     /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
     [Fact]
     public void A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed()
@@ -222,6 +239,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.EndsWith(", dressed for 24 h", bandage.Does);
         var after = Run(h, bandage);
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
+    }
+
+    /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes (#349).
+    [Fact]
+    public void A_frostbitten_player_sees_frostbitten_fingers_or_toes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frostbite"));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
+        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
     }
 
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
@@ -260,6 +288,24 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.PackVerbs, x => x.Kind == "eat" && x.Refused == "too sick to eat");
         var juniper = Assert.Single(v.PackVerbs, x => x.Kind == "remedy");
         Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does));
+    }
+
+    /// In pain and feverish: each tea and the willow bark are offered with what they would do, and drinking one eases (#351).
+    [Fact]
+    public void A_player_in_pain_with_a_fever_is_offered_teas_and_willow_bark_and_drinking_one_eases()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "teas"));
+        var remedies = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(3, remedies.Count);
+        Assert.All(remedies, r => Assert.Equal(1, r.Minutes));
+        var willow = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of willow bark tea"));
+        Assert.Equal("eased for 6 h, 0.3 L of water", willow.Does);
+        Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.StartsWith("feverish 50% to 20%, nourished for 6 h"));
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h at 50%");
+        var after = Run(h, willow);
+        Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }
 
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world

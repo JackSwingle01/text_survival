@@ -171,7 +171,7 @@ tools/publish.sh /tmp/text-survival-web -p:Aot=false       # interpreter (about 
 node tools/serve.mjs /tmp/text-survival-web/wwwroot 8183   # then open http://127.0.0.1:8183/
 ```
 
-`?seed=N` picks the world; `?scenario=fight` (or `supplied`, `dead`, `won`, `winter`, `trails`) starts in a prepared state.
+`?seed=N` picks the world; `?scenario=fight` (or `supplied`, `dead`, `won`, `winter`, `trails`, `bleeding`, `frostbite`) starts in a prepared state.
 
 The host and its tests need no workload: `dotnet test rebuild/Web/Host.Tests`.
 

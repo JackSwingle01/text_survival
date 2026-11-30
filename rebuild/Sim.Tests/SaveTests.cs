@@ -139,6 +139,17 @@ public class SaveFixtureTests
     /// Set to regenerate the fixture from SampleWorld (after a format change).
     const string UpdateVariable = "SURVIVAL_UPDATE_SAVE_FIXTURE";
 
+    /// #349: Frostbite left the effects, and every later kind's number moved down one; a fixture saved before then would
+    /// load its Wet as Hyperthermia's old number, so it is regenerated, and holds no number that names nothing.
+    [Fact]
+    public void TheFixture_HoldsOnlyEffectKindsThatExist()
+    {
+        var world = Save.WorldFromJson(File.ReadAllText(FixturePath()));
+        var kinds = world.Agents.Values.SelectMany(a => a.Body.Effects).Select(e => e.Kind).ToList();
+        Assert.NotEmpty(kinds);
+        Assert.All(kinds, k => Assert.True(Enum.IsDefined(k), $"effect kind {(int)k}"));
+    }
+
     static string FixturePath()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -223,6 +234,9 @@ public class SaveFixtureTests
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, 0.6);
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
+        // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
+        Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);
+        TestKit.GivePieces(Items.Pack(w, P), Resource.ChagaTea, 1);
         var hare = Carcasses.Create(w, new TileId(camp.X - 1, camp.Y), "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute);
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.PendingMeatDecayLevel = 0.25;

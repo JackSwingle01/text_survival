@@ -385,5 +385,12 @@
   "result": { "resource": "UsneaPoultice", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "resin_seal": { "name": "Resin seal", "category": "Medicine",
   "inputs": [ { "of": "PineResin", "g": 50 }, { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
-  "result": { "resource": "ResinSeal", "count": 1, "sharePct": 1 }, "outcomes": [] }
+  "result": { "resource": "ResinSeal", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ // Teas: 0.3 L of water brewed over a fire in something that holds it; a cup is all its makings.
+ "willow_bark_tea": { "name": "Willow bark tea", "category": "Medicine",
+  "inputs": [ { "of": "WillowBark", "g": 60 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 10,
+  "result": { "resource": "WillowBarkTea", "count": 1, "sharePct": 1 }, "outcomes": [] },
+ "chaga_tea": { "name": "Chaga tea", "category": "Medicine",
+  "inputs": [ { "of": "Chaga", "count": 1 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 15,
+  "result": { "resource": "ChagaTea", "count": 1, "sharePct": 1 }, "outcomes": [] }
 }
