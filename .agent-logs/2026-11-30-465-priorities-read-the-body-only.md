@@ -19,3 +19,9 @@ Revised: the `baselines` NPC bench is at 2556bb85, before the cough, sore/stiff,
 Revised: traced seeds 505 and 17 on both builds for the nights without a flame → the to-hand Want kept NPCs at camp by night melting toward 2.5 L carried (water plans 859 → 161, drinks 418 → 154); now those night hours go to food trips away from camp (food plans by night 744 → 844), hydration median 0.90 → 0.75 (p10 0.64 → 0.57). Left as is and reported: the ticket removes that Want, and keeping NPCs home at night is the warmth and food ladder's to decide.
 Follow-up: NPCs go on food trips by night once water no longer holds them at camp (nights without a flame up); whether food at Need should send an NPC out after dark is a design question for the food or warmth ladder.
 Follow-up: the predator flee loop (an NPC pacing beside camp for hours, "a predator close by", until it dies of cold) shows in main's bench too (seeds 42 and 777) and killed seed 42 here.
+Revised (review): the same fold over the Ladder into PrioritiesNow repeated in Npc → `StatPriorities.Worst` (behaviour unchanged; the bench ran before it).
+Revised (review): a trip-water step resets the plan's StartedMinute each time, and a melt may feed the camp fire → left as is: it resets only while short of water at camp, and stops once the pack holds the trip's water.
+Revised (review): the Observer still reads players with `Priorities.Of` and NPCs from their decision → kept: the panel shows what each mind used, and a player has no decision.
+Follow-up: the NPC's food reads its adapted `TargetFatKg`, the player's the baseline fat: a third NPC-only input the spec does not list (it predates this change).
+Follow-up: the day's loss is now counted to dark and gives a Want, not a Need to midnight; Jack to confirm that reading of "the day's loss".
+Follow-up: the observer panel was checked through ObserverTests (the Inspect JSON the page renders), not in Chrome: shots.mjs has no observer state.

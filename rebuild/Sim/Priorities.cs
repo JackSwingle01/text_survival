@@ -18,6 +18,15 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Health => Health,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
+
+    public Priority Worst
+    {
+        get
+        {
+            var self = this;
+            return Priorities.Ladder.Max(s => self[s]);
+        }
+    }
 }
 
 /// seeingTo is the caller's hysteresis: the NPC holds a stat at Need until it is back over its satisfied line,

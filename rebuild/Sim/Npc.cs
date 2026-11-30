@@ -187,7 +187,7 @@ public static class Npc
             foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
                 if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
             // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
-            if (Ladder.All(s => PrioritiesNow[s] < Priority.Need) && BladeToSharpen() is { } edge)
+            if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
@@ -259,7 +259,7 @@ public static class Npc
                 : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
-            Stat.Health => Ladder.Max(s => PrioritiesNow[s]) <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
+            Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
             _ => null,
         };
 
@@ -520,7 +520,7 @@ public static class Npc
             if (shortL <= DustKg) return null;
             if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);
             if (StationHere is { } st && TakeWater(st) is { } take) return take;
-            return BurningHere && Ladder.All(x => PrioritiesNow[x] < Priority.Critical) ? MeltHere() : null;
+            return BurningHere && PrioritiesNow.Worst < Priority.Critical ? MeltHere() : null;
         }
 
         double TripWaterL(NpcPlan plan) => Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.BudgetMinutes / 1000);
