@@ -232,8 +232,12 @@ public static class ReferenceBodies
                 double airF = Exposure.ShelterStep(Exposure.WeatheredAirF(sky), sky, insulation, wind, 0).AirF;
                 var ctx = new SurvivalContext
                 {
-                    AirTempF = airF, WindLevel = wind, ClothingClo = body.ClothingClo, ClothingWeightKg = body.ClothingWeightKg,
-                    IsSleeping = asleep, ActivityFactor = asleep ? 0.5 : 1.0,
+                    AirTempF = airF,
+                    WindLevel = wind,
+                    ClothingClo = body.ClothingClo,
+                    ClothingWeightKg = body.ClothingWeightKg,
+                    IsSleeping = asleep,
+                    ActivityFactor = asleep ? 0.5 : 1.0,
                 };
                 double loss = Body.CalculateHeatBalance(body, ctx).SensibleLossKcalPerHour;
                 if (name == "still") stillLoss = loss;
