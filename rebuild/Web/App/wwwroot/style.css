@@ -450,7 +450,7 @@ button { font: inherit; color: inherit; }
   /* the vitals and alerts: a strip along the map's top */
   .status { top: 8px; left: 8px; right: 8px; bottom: auto; flex-direction: column; align-items: stretch; gap: 6px; }
   .logchip { top: auto; bottom: 8px; } /* the vitals have the top */
-  .vitals { width: auto; padding: 6px 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .vitals { width: auto; padding: 6px 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
   .vbar { grid-template-columns: 16px 1fr 10px; gap: 6px; }
   .vbar .ico { width: 16px; height: 16px; }
   .vtrack { height: 8px; }

@@ -164,7 +164,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Where(w => !w.Careful).Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
-        Assert.Equal(4, v.Vitals.Count);
+        Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
     }
 
     [Fact]

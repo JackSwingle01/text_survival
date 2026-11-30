@@ -201,11 +201,11 @@ function renderTop() {
 }
 
 const PRIORITY_CLASS = { none: '', want: '', need: 'low', critical: 'crit' };
-const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'] };
+const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'], vitality: ['Vitality', 'ui/vitality'] };
 function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some(t => t.name === 'Fire');
-  const color = { warmth: warming ? '#f5811f' : '#8fa6b7', food: '#eadfc8', water: '#b9d3dc', rest: '#eadfc8' };
+  const color = { warmth: warming ? '#f5811f' : '#8fa6b7', food: '#eadfc8', water: '#b9d3dc', rest: '#eadfc8', vitality: '#d97a6a' };
   const bars = v.vitals.map(x => `<div class="vbar ${PRIORITY_CLASS[x.priority]}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(x.priority === 'need' || x.priority === 'critical' ? [`b:${cap(x.priority)}`] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
@@ -503,6 +503,8 @@ function renderBody(d, v) {
   const f = v.feels;
   setHtml($('sideBody'), `
     <div class="sec">
+      ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct), vit.vitality.priority)}
+      <p class="note">${esc(vit.vitality.detail)}</p>
       ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, vit.warmth.priority, 'warmth')}
       ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, vit.food.priority, 'food')}
       ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, vit.water.priority, 'water')}

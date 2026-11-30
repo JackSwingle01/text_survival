@@ -44,3 +44,18 @@ Hypothesis (design):
 - Tile forage: PlaceMarkDto gains Forage (the remembered word) for tiles foraged; foraged tiles count as notable.
 - The page: dock = fire/camp, forage, make, wait, rest; Camp drawer (fire, shelter, pile); Body drawer gains Sleep and
   Wash (Wash shown while dirty or bloody); Pack drawer as one list.
+
+Revised (design review): the host would decide which of breath, blood and consciousness limits vitality from
+BodyReadOut, whose consciousness counts effects, while Alive does not → a Sim read, Body.VitalityLimit, beside Alive.
+Revised (design review): "health" is a word the glossary avoids → the bar is Vitality. The fight screen's condition
+word read Fitness only, so a dying player could read "unhurt" → it reads the lower of the two.
+Revised (design review): VerbDto.Item and Group would be the host inventing what the Sim knows → the Sim's Verb names
+its Item; choices (amounts, improve materials, ingredients) are one mechanism, Verb.Variants (label, activity,
+refusal), built by Verbs as Durations are and picked by index (ActDto.Choice), so the host builds no activity.
+Revised (design review): item cards built in the host from four systems' tables → a Sim read, Items.Facts, label and
+value rows, each from the system that owns the number; the host only carries them.
+Revised (design review): Make is saved inside Doing → Make.Prefer (one resource) is additive, the format id changes and
+the save fixture is regenerated; one preferred resource, not a list, so record equality holds.
+Revised (design review): Wash shown only while dirty would be a rule in the page → Verbs offers Wash only while Dirty
+or Bloody, as NPCs decide (Npc.cs).
+Revised (design review): embers left had no read → a Fire read.

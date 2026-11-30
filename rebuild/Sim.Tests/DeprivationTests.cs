@@ -126,7 +126,7 @@ public class DeprivationTests
         Assert.True(Body.IsAlive(thirsty));
     }
 
-    /// All three at their worst leave alive and tissue fitness as a body with full stores has them.
+    /// All three at their worst leave alive and vitality as a body with full stores has them.
     [Fact]
     public void AllThreeAtFull_LeaveVitalityAlone()
     {

@@ -146,7 +146,7 @@ ui/
 - **Top strip:** clock, daylight bar, feels-like. Nothing else.
 - **Map:** fills the screen. While the drawer is open the camera shifts so the player stays in the
   visible part.
-- **Status (bottom-left, over the map):** the four vitals, with the alert chips beside them.
+- **Status (bottom-left, over the map):** the five vitals, with the alert chips beside them.
 - **Drawer (right, over the map):** one at a time. It holds tasks (fire, forage, sleep) and sheets
   (body, place, pack, people, journal). Esc closes it.
 - **Dock:** the verbs for this place, then where you are (opens Place) and the four sheet buttons.
@@ -154,7 +154,7 @@ ui/
 
 On a phone the page fits the screen and never scrolls (#315). In portrait: the top strip, the map
 filling what is left, then the dock: the verbs in two rows that scroll sideways (a third column peeks in
-at a fade), and the four sheet buttons in a 2 × 2 beside them. The vitals are a thin strip of four bars
+at a fade), and the four sheet buttons in a 2 × 2 beside them. The vitals are a thin strip of five bars
 along the map's top. The drawer is a sheet from the bottom over the lower part of the map, and the camera
 keeps the player in the part still showing. In landscape the dock is a column on the right, and the
 drawer a panel on the map's right. A finger has no hover: a tap on something that only has a tip (the
@@ -169,7 +169,8 @@ Each lists what it shows and where its data comes from in the rebuild.
 
 ### Vitals
 
-Four bars for warmth, food, water and rest, with no numbers. A bar turns orange-red below 35% and
+Five bars, for warmth, food, water, rest and vitality (how near death: the lowest of breath, blood and
+consciousness, Body.Vitality), with no numbers. A bar turns orange-red below 35% and
 pulses red below 15%. Warmth is ember-coloured while a fire is warming you, frost-blue otherwise.
 Hover shows the number and trend (for warmth: body °F and °F/hr).
 

@@ -196,7 +196,15 @@ sealed class ViewBuilder(World world, int gen)
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), Words.Code(priorities.Food), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), Words.Code(priorities.Water), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
             new("rest", Rested(b), Words.Code(priorities.Rest), $"{Rested(b):P0}"),
+            new("vitality", Body.Vitality(b), Words.Code(priorities.Health), VitalityWords(b)),
         ];
+    }
+
+    /// What holds vitality where it is: the lowest of breath, blood and consciousness.
+    static string VitalityWords(BodyState b)
+    {
+        var (function, pct) = Body.VitalityLimit(b);
+        return pct >= 1 ? "Breath, blood and consciousness whole" : $"Held down by {Names.Of(function)}, at {pct:P0}";
     }
 
     /// Only what is past a line, by danger (ui-design §Alerts). Mild stages are the bar's colour, not a chip.
@@ -344,7 +352,7 @@ sealed class ViewBuilder(World world, int gen)
     static string Condition(BodyState b, Species species)
     {
         if (!Body.IsAlive(b)) return "dead";
-        double v = Body.Fitness(b, species);
+        double v = Math.Min(Body.Fitness(b, species), Body.Vitality(b)); // a dying body reads near death however it moves
         return v > 0.9 ? "unhurt" : v > 0.65 ? "wounded" : v > 0.35 ? "badly hurt" : "near death";
     }
 

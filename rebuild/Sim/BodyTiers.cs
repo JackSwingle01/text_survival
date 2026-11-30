@@ -443,12 +443,19 @@ internal static class Alive
 {
     internal static bool Is(BodyState body) => Vitality(body) > 0;
 
-    internal static double Vitality(BodyState body)
+    internal static double Vitality(BodyState body) => Limit(body).Pct;
+
+    /// Which of breath, blood and consciousness is lowest, and how low: what vitality is.
+    internal static (BodyFunction Function, double Pct) Limit(BodyState body)
     {
         Span<double> c = stackalloc double[TissueReads.FunctionCount];
         TissueReads.Fill(body, TissueReads.NoEffects, c);
         var feed = BloodAndBreath.Of(body, c, thirstBloodReadPct: 1);
-        return Math.Min(feed.Breath, Math.Min(feed.Blood, feed.Conscious(c[(int)BodyFunction.Consciousness])));
+        (BodyFunction, double) low = (BodyFunction.Breath, feed.Breath);
+        if (feed.Blood < low.Item2) low = (BodyFunction.Blood, feed.Blood);
+        double conscious = feed.Conscious(c[(int)BodyFunction.Consciousness]);
+        if (conscious < low.Item2) low = (BodyFunction.Consciousness, conscious);
+        return low;
     }
 }
 

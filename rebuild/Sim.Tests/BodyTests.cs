@@ -86,6 +86,18 @@ public class BodyTests
         Assert.Equal(1, Body.Vitality(b));
     }
 
+    /// Vitality is the lowest of breath, blood and consciousness, and the body says which.
+    [Fact]
+    public void VitalityLimit_NamesTheLowestOfBreathBloodAndConsciousness()
+    {
+        var b = Baseline();
+        Body.SetCondition(b, OrganOf(b, "Left Lung"), 0);
+        var (function, pct) = Body.VitalityLimit(b);
+        Assert.Equal(BodyFunction.Breath, function);
+        Assert.Equal(Body.Vitality(b), pct, 12);
+        Assert.True(pct < 1);
+    }
+
     [Fact]
     public void DestroyedHeart_Kills()
     {

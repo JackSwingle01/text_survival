@@ -340,6 +340,7 @@ public static partial class Body
     public static double Share(BodyState body, Species species, Faculty faculty) => Survival.Fitness.Share(body, species, faculty);
     public static bool IsAlive(BodyState body) => Alive.Is(body);
     public static double Vitality(BodyState body) => Alive.Vitality(body);
+    public static (BodyFunction Function, double Pct) VitalityLimit(BodyState body) => Alive.Limit(body);
 
     /// The cause counts only if no damage already named one (Body.Damage).
     public static void MarkDead(BodyState body, long minute, Cause cause)
