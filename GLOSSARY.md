@@ -7,9 +7,9 @@ terms the design and the simulation share.
 
 **Stat**:
 One of the things a body must keep up: warmth, water, food, rest. Every person (player or NPC) has
-all four; an animal has water, food and rest. An NPC also ranks Health, first (its priority is
-`Priorities.HealthPriority`: bleeding out is Critical, a bleed Need, any harm left Want), and Dirty,
-last and never above Want.
+all four; an animal has water, food and rest. An NPC also ranks two that are not kept up but answered:
+Health, first (`Priorities.HealthPriority`: bleeding out or failing tissue is Critical, a bleed, low blood
+or weak tissue Need, any harm left Want), and Dirty, last and never above Want.
 
 **Priority**:
 How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority the

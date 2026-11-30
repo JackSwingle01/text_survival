@@ -10,6 +10,9 @@ public static class Remedies
 
     public static DressingDef? DressingOf(Resource remedy) => Items.Resources[remedy].Dressing;
 
+    /// Not amadou: it stanches and leaves no dressing on.
+    public static bool LeavesDressed(Resource remedy) => DressingOf(remedy) is { DressedHours: > 0 };
+
     public static double WearFactor(Dressed? dressed, double wetLevel) =>
         dressed == null || DressingOf(dressed.Remedy)!.StaysOnWhenWet ? 1 : 1 + (SoakedWearFactor - 1) * wetLevel;
 

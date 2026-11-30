@@ -257,7 +257,7 @@ public static class Npc
                 : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
-            Stat.Health => DressFromPack(),
+            Stat.Health => PrioritiesNow.Values.Max() <= PrioritiesNow[Stat.Health] ? DressFromPack() : null,
             _ => null,
         };
 
@@ -584,27 +584,30 @@ public static class Npc
 
         IEnumerable<(Region Region, int Index)> UndressedBleeds() => Remedies.Targets(Body).Where(t => t.Region.Injuries[t.Index].Dressed == null);
 
-        /// Carried dressings that leave a wound dressed (not amadou, a starter that only stanches), strongest first.
-        IEnumerable<Resource> DressingsInPack() => Items.KgByResource(pack).Keys
-            .Where(r => Remedies.DressingOf(r) is { DressedHours: > 0 } && Remedies.HasADose(pack, r))
-            .OrderByDescending(r => Remedies.DressingOf(r)!.StanchLevel).ThenBy(r => r);
+        static double Stanch(Resource remedy) => Remedies.DressingOf(remedy)!.StanchLevel;
 
+        /// Carried dressings that leave a wound dressed, strongest first.
+        IEnumerable<Resource> DressingsInPack() => Items.KgByResource(pack).Keys
+            .Where(r => Remedies.LeavesDressed(r) && Remedies.HasADose(pack, r))
+            .OrderByDescending(Stanch).ThenBy(r => r);
+
+        /// The strongest carried dressing on the worst bleed undressed, or dressed with a weaker one.
         Next? DressFromPack()
         {
-            if (UndressedBleeds().FirstOrDefault() is not ({ } region, var index)) return null;
             foreach (var remedy in DressingsInPack())
-            {
-                var use = new UseRemedy(Id, remedy, region.Name, index);
-                if (Sim.Refusal(world, use) == null) return new(use, Work.DressMinutes, Work.DressMinutes);
-            }
+                foreach (var (region, index) in Remedies.Targets(Body).Where(t => t.Region.Injuries[t.Index].Dressed is not { } on || Stanch(on.Remedy) < Stanch(remedy)))
+                {
+                    var use = new UseRemedy(Id, remedy, region.Name, index);
+                    if (Sim.Refusal(world, use) == null) return new(use, Work.DressMinutes, Work.DressMinutes);
+                }
             return null;
         }
 
         int DressingsCarried() => DressingRecipes.Sum(r => Items.Count(pack, r.Result.Resource!.Value));
 
         static readonly Recipe[] DressingRecipes = [.. Recipes.ByHand
-            .Where(r => r.Result.Resource is Resource res && Remedies.DressingOf(res) is { DressedHours: > 0 })
-            .OrderByDescending(r => Remedies.DressingOf(r.Result.Resource!.Value)!.StanchLevel).ThenBy(r => r.Id, StringComparer.Ordinal)];
+            .Where(r => r.Result.Resource is Resource res && Remedies.LeavesDressed(res))
+            .OrderByDescending(r => Stanch(r.Result.Resource!.Value)).ThenBy(r => r.Id, StringComparer.Ordinal)];
 
         /// The strongest dressing its makings in hand allow; else a making it lacks taken off the pile here.
         Next? MakeDressing()
@@ -615,7 +618,8 @@ public static class Npc
                 var make = new Make(Id, r.Id);
                 var refused = Sim.Refusal(world, make);
                 if (refused == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
-                if (fetch != null || refused.Missing is not MissingResource m || PileHere is not { } pile) continue;
+                if (fetch != null || refused.Missing is not MissingResource m || PileHere is not { } pile
+                    || !r.Tools.All(c => pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c)))) continue;
                 bool Enough(Resource x) => Items.IsDiscrete(x) ? Items.Count(pile, x) >= m.Count : Items.Have(pile, x) >= m.Kg - Items.SliverKg;
                 if (m.AnyOf.Where(Enough).Cast<Resource?>().FirstOrDefault() is Resource from)
                     fetch = Take(from, Items.IsDiscrete(from) ? Items.Have(pile, from) : m.Kg, m.AnyOf);

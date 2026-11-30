@@ -129,6 +129,40 @@ public class NpcHealthTests
         Assert.Equal(Stat.Warmth, MindOf(npc).LastDecision?.Serves);
     }
 
+    [Fact]
+    public void WarmthCritical_WithNothingInHandForIt_ADressingStillWaits()
+    {
+        var (w, npc) = Alone(-10);
+        npc.Tile = AwayFromCamp(w);
+        Cut(npc);
+        Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
+        npc.Body.CoreTempF = 94.8;
+        TestKit.GivePieces(MindOf(npc).Pack, Resource.FibreWrap, 1);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.IsNotType<UseRemedy>(act);
+        Assert.NotEqual(Stat.Health, MindOf(npc).LastDecision?.Serves);
+    }
+
+    [Fact]
+    public void BleedingOut_UnderAWeakDressing_PutsTheStrongerOneOn()
+    {
+        var (w, npc) = Alone(5);
+        var cut = Cut(npc, extraBleeding: 0.6);
+        var pack = MindOf(npc).Pack;
+        TestKit.GivePieces(pack, Resource.FibreWrap, 1);
+        Sim.Step(w, new UseRemedy(npc.Id, Resource.FibreWrap, "Left Arm", 0), Work.DressMinutes);
+        Assert.Equal(Resource.FibreWrap, cut.Dressed?.Remedy);
+        cut.Bleed(1); // still bleeding hard under the wrap
+        Assert.Equal(Priority.Critical, Priorities.HealthPriority(npc.Body));
+        TestKit.GivePieces(pack, Resource.SealedBandage, 1);
+
+        var (act, _) = Npc.Decide(w, npc, []);
+
+        Assert.Equal(Resource.SealedBandage, Assert.IsType<UseRemedy>(act).Remedy);
+    }
+
     /// The criterion's run: dressed through the remedy-use activity alone, and two more made for the next wound.
     [Fact]
     public void AtCamp_AnUndressedCut_WithTheMakings_IsDressed_AndTwoDressingsKept()
