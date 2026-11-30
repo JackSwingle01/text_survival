@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -57,6 +57,20 @@ public static class Scenarios
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.MossBandage, 0.25);
                     Items.Add(pack, Resource.SphagnumMoss, 0.05);
+                    break;
+                }
+            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349).
+            case "frostbite":
+                {
+                    ToWinter(w);
+                    var rng = w.Rng("scenario", AgentId.Player);
+                    var cold = new SurvivalContext { AirTempF = -30, WindLevel = 0.5, ClothingClo = 4, ActivityFactor = 1.0 };
+                    for (int i = 0; i < 120; i++)
+                    {
+                        p.Body.CoreTempF = Body.BaseCoreTempF;
+                        Body.Update(p.Body, cold, rng);
+                    }
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
             case "won":

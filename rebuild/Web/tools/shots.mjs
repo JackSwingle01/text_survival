@@ -108,6 +108,7 @@ const STATES = {
   make: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`] },
   made: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`, page.run(`v.make?.recipe === 'staff'`), page.idle] },
   body: { steps: [page.open('body')] },
+  frostbite: { scenario: 'frostbite', steps: [page.open('body')] },
   pack: { scenario: 'supplied', steps: [page.open('pack')] },
   log: { steps: [page.run(`v.kind === 'wait'`), page.idle, page.open('log')] },
   save: { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`] },

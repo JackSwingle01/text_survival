@@ -16,3 +16,4 @@ Revised: the regenerated fixture also moves the player's cut, heart and core num
 Revised: ContentTests.Loader_RefusesAValueOutOfRange_InEveryFile edited Frostbite's treatmentAboveSeverity, the only non-null one → it now sets Pain's to 1.5.
 Revised: ShelterTests.SnowShelter_IsDugWithAShovel_InTheCold 70 → 75 min: at a felt -33F in a 0.72 wind the starting handwraps let the fingers frostbite (skin -8 °C), so dexterity falls further while digging; it now also asserts the frostbite.
 Revised: ContentStrictTests.Loader_RefusesAPermissiveDefault_LeftOut dropped Frostbite's treatmentAboveSeverity → it now drops Pain's.
+Revised: the body screen put each injury in the .kv grid's 20px icon column (two spans in a three-column row), one word a line, on main for every injury → an empty icon span first (main.js).

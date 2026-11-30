@@ -224,6 +224,17 @@ public class GameHostTests
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
     }
 
+    /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes (#349).
+    [Fact]
+    public void A_frostbitten_player_sees_frostbitten_fingers_or_toes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frostbite"));
+        Assert.Contains("frostbitten fingers on the left hand", v.Body.Injuries);
+        Assert.Contains("frostbitten toes on the right foot", v.Body.Injuries);
+    }
+
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
     /// exactly as one step of an hour does (Sim: the world moves with the clock however steps are chunked).
     [Fact]
