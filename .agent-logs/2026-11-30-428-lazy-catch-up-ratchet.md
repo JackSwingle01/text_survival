@@ -27,5 +27,16 @@ Follow-up: `NpcMind.TargetFatMinute` is catch-up shaped (an average of the NPC's
 minute in `Npc.AdaptTargetFat`) but advanced on the NPC's own turn, its only reader; the issue's list of today's
 catch-ups leaves it out, so it went on `NotCatchUps`. If Jack counts it as a catch-up, it moves to `CatchUps`
 with a ticket.
-Follow-up: the scan sees only `long`/`long?` clocks named ...Minute or ...Hour; a catch-up that stores its clock
+Follow-up: the scan sees only clocks named ...Minute or ...Hour (long, long?, or arrays and collections of them); a catch-up that stores its clock
 under another name or type slips past. Stated in the test's summary comment.
+
+Review (sub-agent, against origin/main):
+Revised: the scan saw only long and long? fields → also arrays and collections of them; it found
+`StockState.LastTakenMinute` (`long[]`, a regrowth timer), now on `NotCatchUps`.
+Revised: `OnlyTheGroundAndPrints_AreNecessary` read the prose before a colon → it checks the necessary keys.
+Revised: the ratchet job left the builder to choose what to do once the tickets close → it says: close with no
+PR when nothing is left; move to stepping any item whose ticket closed without the work.
+Kept: `NpcMind.TargetFatMinute` on `NotCatchUps`. The reviewer reads it as a catch-up by the record's wording;
+the issue's list of today's catch-ups leaves it out, and filing a ticket for it is Jack's call. Asked in the PR.
+Kept: the reviewer suggested printing only items whose ticket closed; rejected, because an empty remaining
+command files the retire issue at once, which would delete `GoingBy` while three going entries remain.

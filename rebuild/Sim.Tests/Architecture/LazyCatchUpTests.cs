@@ -50,6 +50,7 @@ public class LazyCatchUpTests
         ["ForageState.LastForagedMinute"] = "when it was last searched: regrowth is a fixed line from then",
         ["Grazing.Minute"] = "when it was last grazed: regrowth is a fixed line from then",
         ["TreeState.ClearedMinute"] = "when the stand was cleared: a timer",
+        ["StockState.LastTakenMinute"] = "when each piece was last taken: regrowth is a timer from then",
         ["StationProgress.FinishMinute"] = "a forecast of when work finishes",
         ["CombatUnit.SignalExpiresMinute"] = "when a signal lapses",
         ["CombatUnit.LastSignalMinute"] = "when the last signal was given",
@@ -66,18 +67,23 @@ public class LazyCatchUpTests
         ["RememberedGround.SeenMinute"] = "when it was seen",
     };
 
-    /// Name.Member for every stored long or long? clock in the Sim: instance fields, records' and auto-properties'
-    /// backing fields included, compiler-made closures left out.
+    /// Name.Member for every stored clock in the Sim: a long, long?, or an array or collection of them, held in an
+    /// instance field (records' and auto-properties' backing fields included), compiler-made closures left out.
     internal static IEnumerable<string> StoredClocks() =>
         typeof(World).Assembly.GetTypes()
             .Where(t => !t.IsDefined(typeof(CompilerGeneratedAttribute)) && !t.Name.Contains('<'))
             .SelectMany(t => t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                .Where(f => f.FieldType == typeof(long) || f.FieldType == typeof(long?))
+                .Where(f => HoldsMinutes(f.FieldType))
                 .Select(f => (Type: t, Name: MemberName(f)))
                 .Where(m => m.Name.EndsWith("Minute") || m.Name.EndsWith("Hour")))
             .Select(m => $"{m.Type.Name}.{m.Name}")
             .Distinct()
             .Order(StringComparer.Ordinal);
+
+    static bool HoldsMinutes(Type t) =>
+        t == typeof(long) || t == typeof(long?)
+        || t.IsArray && HoldsMinutes(t.GetElementType()!)
+        || t.IsGenericType && t.GetGenericArguments().Any(HoldsMinutes);
 
     static string MemberName(FieldInfo f) =>
         f.Name.StartsWith('<') ? f.Name[1..f.Name.IndexOf('>')] : f.Name;
@@ -129,9 +135,9 @@ public class LazyCatchUpTests
     [Fact]
     public void OnlyTheGroundAndPrints_AreNecessary()
     {
-        var necessary = CatchUps.Where(kv => kv.Value.Necessary).Select(kv => kv.Value.What.Split(':')[0]).Distinct().Order();
+        var necessary = CatchUps.Where(kv => kv.Value.Necessary).Select(kv => kv.Key).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["prints", "the ground"], necessary);
+        Assert.Equal(["EdgeTrodden.Minute", "GroundState.LastUpdatedMinute", "TileTrodden.Minute", "Track.Minute", "World.TracksSweptHour"], necessary);
     }
 
     [Fact]
