@@ -86,14 +86,6 @@ The blocking condition of a location feature another agent is using right now: w
 a bear in a den, another person at a fire.
 _Avoid_: guarded, claimed, owned
 
-**Contest**:
-The clearing verb for an occupied location feature: making a claim on it. The occupant's own mind answers:
-it yields, holds and threatens, or fights.
-_Avoid_: drive off, take, challenge
-
-**Ask**:
-Contest, toward an ally: the same claim, answered by that person's mind and their opinion of you.
-
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
 cache, a shelter); it opens that feature's menu.
