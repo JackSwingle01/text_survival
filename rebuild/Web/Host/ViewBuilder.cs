@@ -96,7 +96,7 @@ sealed class ViewBuilder(World world, int gen)
             },
             Durations: v.Durations,
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
-            Does: v.Remedy is { } does ? Names.Remedy(does) : null);
+            Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null);
     }
 
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
@@ -346,6 +346,24 @@ sealed class ViewBuilder(World world, int gen)
         if (!Body.IsAlive(b)) return "dead";
         double v = Body.Vitality(b, species);
         return v > 0.9 ? "unhurt" : v > 0.65 ? "wounded" : v > 0.35 ? "badly hurt" : "near death";
+    }
+
+    /// What an Eat verb's portion weighs and gives, before digestion takes its share: "0.5 kg · 250 kcal · +100 ml water".
+    static string MealOf(Eat eat)
+    {
+        var def = Items.Resources[eat.Food];
+        double ml = eat.Kg * def.HydrationMlPerKg;
+        return $"{Names.Measure(eat.Food, eat.Kg)} · {eat.Kg * def.KcalPerKg:0} kcal{(Math.Abs(ml) >= 1 ? $" · {ml:+0;-0} ml water" : "")}";
+    }
+
+    /// Where a drink here comes from, in the order Work drinks it: the pack's water, then the tile's. Null with neither.
+    string? WaterSource()
+    {
+        double carried = Items.PackOf(_player) is { } pack ? Items.Have(pack, Resource.Water) : 0;
+        if (carried > 0) return $"from your pack, {Names.Measure(Resource.Water, carried)} left";
+        if (Work.HasOpenWater(world, _player.Tile)) return "open water here";
+        double standingM = Ground.Underfoot(world, _player.Tile).DrinkableWaterM;
+        return standingM >= Work.MinStandingWaterM ? $"standing water, {standingM * 100:0} cm deep" : null;
     }
 
     /// The forage ground's screen, read off the forage feature's verbs (Verbs.At) and the player's memory.

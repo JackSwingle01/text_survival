@@ -3,7 +3,7 @@ namespace Survival;
 /// What the body itself produces; event-only effects (fear, fever, sprains) arrive with events, as new rows.
 public enum EffectKind
 {
-    Shivering, Hypothermia, Frostbite, Hyperthermia, Sweating,
+    Shivering, Hypothermia, Hyperthermia, Sweating,
     Wet, Bloody,
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.

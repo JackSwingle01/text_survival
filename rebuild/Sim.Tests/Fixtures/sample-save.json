@@ -560,43 +560,43 @@
           "ClothingHeatBufferPct": 1,
           "Effects": [
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 0.3001333333333333,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 9,
+              "Kind": 8,
               "Severity": 0.6966666666666665,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 7,
+              "Kind": 6,
               "Severity": 0.5950000000000001,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 14,
+              "Kind": 13,
               "Severity": 0.20333333333333337,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 13,
+              "Kind": 12,
               "Severity": 0.3933333333333333,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 15,
+              "Kind": 14,
               "Severity": 1,
               "RequiresTreatment": false,
               "MinutesLeft": 178
             },
             {
-              "Kind": 11,
+              "Kind": 10,
               "Severity": 1,
               "RequiresTreatment": false,
               "MinutesLeft": null
@@ -1269,19 +1269,19 @@
           "ClothingHeatBufferPct": 0.07048923377344556,
           "Effects": [
             {
-              "Kind": 5,
+              "Kind": 4,
               "Severity": 0.12586949634976285,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 0.009666666666666634,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 10,
+              "Kind": 9,
               "Severity": 0.4222222222222222,
               "RequiresTreatment": false,
               "MinutesLeft": null

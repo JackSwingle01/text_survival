@@ -148,6 +148,7 @@ public class ContentStrictTests
     [InlineData("shelters.json", "\"isNatural\": false, \"isSnow\": true", "\"isNatural\": false", "isSnow")]
     // A row that left its holders out would apply to whatever a default guessed.
     [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null", "holders")]
+    [InlineData("effects.json", "\"Pain\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": null,", "\"Pain\": { \"severityPerHour\": -0.15,", "treatmentAboveSeverity")]
     [InlineData("effects.json", "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, ", "\"Fever\": { \"severityPerHour\": 0, ", "treatmentAboveSeverity")]
     [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"form\": \"Continuous\" }", "water Water needs its hydrationMlPerKg")]
     [InlineData("items.json", "\"maxDurability\": 3, ", "", "maxDurability")]
