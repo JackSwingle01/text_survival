@@ -488,24 +488,27 @@ public static class Sim
     }
 
     /// What the person feels doing this here, now: the air their body lives by this minute (Surroundings'
-    /// air, fire and torch heat), as its terms - the air (with the place's own cold), the wind and the
-    /// sky, the shelter (when the activity keeps them still in it), the fire, a torch, bedding asleep.
+    /// air, fire and torch heat) as still air, as its terms - the air (with the place's own cold), the wind
+    /// and the sky, the shelter (when the activity keeps them still in it), the fire, a torch, bedding asleep.
+    /// The wind's part is this body's (Body.WindFeltF): its clothes and skin, not an index.
     /// Terms that change nothing are left out; the rest add up to FeltF exactly. Reads only:
     /// the shelter is looked at (Shelters.CoverNow), and both airs come from the one Exposure.At. Fires
     /// around the person must be caught up (they are after any step).
     public static Feeling Feels(World world, AgentId who, Activity activity)
     {
         var agent = world.Agent(who);
-        var hold = HoldOf(world, agent.Tile, AsLived(agent, activity));
+        activity = AsLived(agent, activity);
+        var hold = HoldOf(world, agent.Tile, activity);
         var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
         // No ground contact: how wet the ground makes you is not felt air, and reading it would observe
         // (catch up and store) the tile's ground.
         var e = Exposure.At(world, agent.Tile, Cover.In(cover, who));
         double openBeforeFireF = cover == default ? e.AirBeforeFireF : Exposure.At(world, agent.Tile, Cover.Open(who)).AirBeforeFireF;
+        double windF = Body.WindFeltF(agent.Body, Forecast(world, agent, activity, agent.Tile));
         var all = new (string Factor, double DeltaF)[]
         {
             ("Air", e.SurfaceAirF),
-            (e.WindLevel > 0.02 ? "Wind and sky" : "Sky", openBeforeFireF - e.SurfaceAirF),
+            (windF != 0 ? "Wind and sky" : "Sky", openBeforeFireF - e.SurfaceAirF + windF),
             ("Shelter", e.AirBeforeFireF - openBeforeFireF),
             ("Fire", e.Warmth.AirHeatF + FireBonusF(e.Warmth, hold)),
             ("Torch", e.Warmth.TorchHeatF),

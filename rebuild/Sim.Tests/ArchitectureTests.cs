@@ -69,8 +69,8 @@ public class ArchitectureTests
     }
 
     /// One exposure calculation (decision 2026-11-21, emergent-world-design §3.4): only Exposure.cs
-    /// combines the sky with a tile's wind, cover or cold, a pit's walls or a shelter's, or computes the
-    /// wind chill. Each rule names the members (file and member, not the whole file) that may still say it and
+    /// combines the sky with a tile's wind, cover or cold, or a pit's walls or a shelter's (rebuild #444: there is no wind
+    /// chill to compute). Each rule names the members (file and member, not the whole file) that may still say it and
     /// why; anything else that does is a second exposure model, the class of bug this replaced (tile wind reached
     /// only the chill). Old (this rebuild): allowances by file, so anything new in Ground.cs or Travel.cs passed.
     static readonly (string Pattern, string What, (string File, string Member, string Why)[] Allowed)[] ExposureRules =
@@ -88,12 +88,11 @@ public class ArchitectureTests
              ("Carcass.cs", "CatchUp", "a key handed on to Exposure.SiteAirF")]),
         (@"\.TemperatureF\s*[-+]", "adds to the sky's air", []),
         (@"[-+]\s*[\w.]*\.TemperatureF\b(?!\s*\()", "adds to the sky's air", []),
-        (@"\bWindChillF\(", "computes a wind chill", [("Weather.cs", "WindChillF", "its definition")]),
         (@"\.WindMph\b", "reads the wind in mph", []),
         (@"\(1 - [^()]*(WindProtectionLevel|WallsLevel|\.WindLevel)\)", "cuts a wind by walls or shelter", []),
         (@"(?i)\.WindLevel\s*\*[^;]*(WindFactor|tileWind)|(WindFactor|tileWind)\w*\s*(\([^)]*\))?\s*\*[^;]*\.WindLevel\b",
             "scales the sky's wind by a tile's", []),
-        (@"\b(FeltAirF|ShelterStep|SiteAirF|WindAt|OpenAirF)\(", "calls exposure's parts directly",
+        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt|OpenAirF)\(", "calls exposure's parts directly",
             [("Remains.cs", "At", "rot's hourly air: the sky's air with the tile's cold, nothing more"),
              ("Remains.cs", "TempF", "the same, for one hour")]),
         // Planning reads of the sky are allowed where listed: they ask what the weather will do to a walk or a

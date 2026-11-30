@@ -46,7 +46,9 @@ public class ShelterTests
 
     [Theory]
     [InlineData("calm", 30.53625944553523, 19.419973477794883)]
-    [InlineData("snowy", 6.145251967907093, -22.3255645003846)]
+    // rebuild: wind counted once (#444): the snowy sky's air holds no wind chill. Old → new: idle 6.145251967907093 →
+    // 15.6853543137474, moving -22.3255645003846 → -4.7625253800729865. The calm sky had no chill: still the old step.
+    [InlineData("snowy", 15.6853543137474, -4.7625253800729865)]
     public void ShelterStep_MatchesOld(string sky, double oldIdleF, double oldMovingF)
     {
         var w = At(sky == "calm" ? Calm : Snowy);
@@ -64,7 +66,10 @@ public class ShelterTests
     // rebuild: shared burn (2026-11-21): the camp fire (bark, kindling, birch, 30 min) has a little more birch
     // burning. Old → new effective: calm 111.43729522069367 → 112.19672113057332, snowy 90.42666263762786 → 91.17567679136559.
     [InlineData("calm", 30.617350893324215, 19.419973477794883, 112.19672113057332)]
-    [InlineData("snowy", 9.3047090110841, -22.3255645003846, 91.17567679136559)]
+    // rebuild: wind counted once (#444): no wind chill, and the fire warms the air without it. Old → new snowy: idle
+    // 9.3047090110841 → 16.319943683555618, moving -22.3255645003846 → -4.7625253800729865, effective
+    // 91.17567679136559 → 97.46248519128963.
+    [InlineData("snowy", 16.319943683555618, -4.7625253800729865, 97.46248519128963)]
     public void CampOverhang_ThroughSurroundings_MatchesOldWithWindCoverageRead(string sky, double idleF, double movingF, double effectiveF)
     {
         var w = At(sky == "calm" ? Calm : Snowy);
@@ -495,14 +500,13 @@ public class ShelterTests
         Assert.Null(Shelters.At(b, Open(b), []));
     }
 
-    /// Snow melts at the air that reaches it: a gale at 37 °F chills a person below freezing but
+    /// Snow melts at the air that reaches it: a gale at 37 °F strips a person's heat (in the body, not the air) but
     /// thaws snow all the same.
     [Fact]
     public void SnowShelter_MeltsInAWindyThaw()
     {
         var w = At(new(0, WeatherCondition.Cloudy, 3, 0.6, 0, 0.9, WindDirection.North));
         var tile = Open(w);
-        Assert.True(Exposure.OpenAirF(w, tile, Weather.At(w, 0)) < 32);
         var s = Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
         w.Minute += 10 * 60;
         Assert.Same(s, Shelters.At(w, tile, []));
@@ -529,9 +533,10 @@ public class ShelterTests
         Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
         w.Agent(P).Body.CoreTempF = 98.6;
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 200);
-        // 135 minutes, doubled, and two minutes more: the cold has reached the hands, and dexterity slows building.
+        // 135 minutes, doubled, and a minute more: the cold has reached the hands, and dexterity slows building.
+        // rebuild: wind counted once (#444): 70 → 69 minutes: the wind cools the hands by the new curve.
         Assert.True(Body.Share(w.Agent(P).Body, Species.Human, Faculty.Dexterity) < 1);
-        Assert.Equal(("built", 70), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("built", 69), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Equal(ShelterKind.SnowShelter, Shelters.At(w, tile, [])!.Kind);
     }
 

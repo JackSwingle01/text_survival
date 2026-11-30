@@ -165,14 +165,14 @@ public class CarcassTests
     }
 
     /// old game: decay read the air a person feels, wind chill included, so a gale over a thaw kept
-    /// meat as if it were freezing (bug, fixed): meat rots at the air that reaches it.
+    /// meat as if it were freezing (bug, fixed): meat rots at the air that reaches it. Rebuild (#444): there is no wind
+    /// chill now; the wind is in a body's heat loss, which no carcass has.
     [Fact]
     public void Decay_ReadsTheAirNotTheWindChill()
     {
         var w = TestWorlds.Bare(17);
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 3, 0.6, 0, 0.9, WindDirection.North); // 37.4 °F, a 27 mph wind
         var tile = Map.Of(w).Camp;
-        Assert.True(Exposure.OpenAirF(w, tile, Weather.At(w, 0)) < 32);
         var c = Carcasses.Create(w, tile, "Caribou", BodyState.Create(BodyKind.Quadruped, 124, 0.15, 0.6), 0);
         w.Minute = 10 * 60;
         Carcasses.CatchUp(w, tile, c);

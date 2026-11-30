@@ -110,9 +110,14 @@ public static partial class Body
     static double FireF(BodyState body, SurvivalContext ctx) =>
         ctx.FireBonusF * Math.Clamp((SweatingThresholdF - body.CoreTempF) / (SweatingThresholdF - BaseCoreTempF), 0, 1) + ctx.TorchHeatF;
 
-    internal static double ConvectiveCoefficient(SurvivalContext ctx) => 5.0 * (1.0 + ConvectiveWind(ctx.WindLevel) * 2.0);
+    /// Wind is counted once, here and in the clothing, never in the air (fit: WindTests). From ISO 9920's still air.
+    internal static double ConvectiveCoefficient(SurvivalContext ctx) =>
+        StillAirConvective * (1.0 + 3.5 * Math.Max(0, Math.Sqrt(ctx.WindLevel) - Math.Sqrt(StillWindLevel)));
 
-    /// Linear up to a 45 mph gale (1); past it the square root, as real convection grows: a 2.5 storm strips ~1.4x a gale's heat, not 2x.
+    const double StillAirConvective = 5.0;
+    const double StillWindLevel = 0.15 * 2.23694 / Weather.MaxWindMph;
+
+    /// Wind through clothing: linear up to a 45 mph gale (1), past it the square root.
     internal static double ConvectiveWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
 
     /// In series, as real resistances add: doubling clothing never halves heat loss. 1 clo is comfortable resting at 21C.
@@ -121,10 +126,18 @@ public static partial class Body
         double wetness = Effects.Severity(body, EffectKind.Wet);
         double clo = ctx.ClothingClo * Math.Clamp(1 - wetness * 0.7, 0.1, 1.0); // soaked layers lose their air
         double sealedLevel = Math.Clamp(ctx.WaterproofingLevel, 0, 1);
-        // Wind pushes through the unsealed on the same curve (ConvectiveWind) as it strips the boundary layer.
-        clo *= Math.Clamp(1 - ConvectiveWind(ctx.WindLevel) * (1 - sealedLevel) * 0.4, 0.2, 1.0);
+        clo *= 1 - Math.Min(MaxWindCutPct, ConvectiveWind(ctx.WindLevel) * (1 - sealedLevel) * 0.5);
         double naturalClo = Math.Clamp(ColdResistance(body), 0, 1) * 1.5;
         return (clo + naturalClo) * M2KPerWattPerClo + 1.0 / ConvectiveCoefficient(ctx);
+    }
+
+    const double MaxWindCutPct = 0.65;
+
+    /// How much colder the wind makes this body feel: the still air taking the same heat, less the air it gets.
+    public static double WindFeltF(BodyState body, SurvivalContext ctx)
+    {
+        double skinF = SkinTemperatureF(body.CoreTempF), airF = ctx.AirTempF + FireF(body, ctx);
+        return -(skinF - airF) * (TotalThermalResistance(body, ctx with { WindLevel = 0 }) / TotalThermalResistance(body, ctx) - 1);
     }
 
     static double InsulationPct(BodyState body, SurvivalContext ctx) =>
