@@ -167,6 +167,8 @@ public static class Fire
     public const double ReckonedBurnSizeFactor = 1.1;
 
     // Reckoned as a woodpile is judged: ignores a stone pit's efficiency and a small fire's slower burn; both under 15%.
+    public static double EmberHoursLeft(FireState f) => f.HasEmbers ? f.EmberHoursRemaining : 0;
+
     public static double FuelHours(Resource fuel, double kg) => kg / (Props[fuel].BurnRateKgPerHour * ReckonedBurnSizeFactor);
 
     public static double FuelHours(FireState f) => f.UnburnedKg.Concat(f.BurningKg).Sum(x => FuelHours(x.Key, x.Value));

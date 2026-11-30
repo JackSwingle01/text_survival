@@ -10,7 +10,7 @@ namespace Survival.Web;
 /// Advance: run the job under way for up to this many game minutes.
 /// Stop: drop the job under way, keeping what it did so far.
 /// Minutes: with a Verb that offers Durations, how long to run it.
-public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null);
+public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null);
 
 public sealed record ViewDto(
     int Gen,
@@ -55,7 +55,10 @@ public sealed record AlertDto(string Id, string Text, string Kind, int Rank, str
 
 public sealed record PlaceDto(string Name, string Terrain, int X, int Y, bool Camp, bool Dark, string? Story);
 
-public sealed record FireDto(string Phase, bool Burning, double FuelHours, double TemperatureF, double CharcoalKg);
+/// Fuel: what is in the fire by kind, burning or waiting to; EmberHours: how long the embers last once the flames are out.
+public sealed record FireDto(string Phase, bool Burning, double FuelHours, double TemperatureF, double CharcoalKg,
+    IReadOnlyList<FireFuelDto> Fuel, double EmberHours);
+public sealed record FireFuelDto(string Name, double Kg, bool Burning, double Hours);
 
 /// One thing on the tile (Verbs.At): its conditions, the action shown for it (or Interact), and its menu.
 public sealed record LocationFeatureDto(string Kind, string Name, IReadOnlyList<ConditionDto> Conditions, string? Action, bool Interact,
@@ -69,7 +72,10 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Progress: on a Take back, how the piece on the station is going.
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
-    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null);
+    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null,
+    string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null);
+/// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.
+public sealed record VariantDto(string Label, string? Refused);
 
 /// FinishMinute: the world minute it is forecast to finish, or null when it will not as things stand.
 /// Why: why it is slower than its recipe's time ("the fire is low"), or null.
@@ -104,8 +110,10 @@ public sealed record MakeOutcomeDto(string Text, bool Succeeds, bool FailureLike
 public sealed record PackDto(double CarriedKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,
     IReadOnlyList<GearDto> Worn, IReadOnlyList<ProjectDto> Projects);
 /// Amount in words (Names.Amount): a discrete resource's count ("3 stones"), a continuous one's grams or kilos.
-public sealed record StackDto(string Resource, string Name, double Kg, string Amount);
-public sealed record GearDto(string Kind, string Name, double ConditionPct, string? Slot);
+/// Kind: what sort of thing it is, for the page's colour (its category, or tinder); Facts: Items.Facts.
+public sealed record StackDto(string Resource, string Name, double Kg, string Amount, string Kind, IReadOnlyList<FactDto> Facts);
+public sealed record GearDto(string Kind, string Name, double ConditionPct, string? Slot, double Kg, string Category, IReadOnlyList<FactDto> Facts);
+public sealed record FactDto(string Label, string Value);
 public sealed record ProjectDto(string Recipe, string Name, double ProgressPct);
 
 public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesKcal, double HydrationMl, double RestedPct,
@@ -154,7 +162,7 @@ public sealed record SurfaceDto(int I,
 /// reckoned when last beside it, aged to now (null when not known to be burning). SeenMinute: when.
 /// Station: "working" or "ready" (ready wins), as last seen beside it; null with nothing at its fire.
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
-    bool Pile, bool Den, bool Hurt, string? Station = null);
+    bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null);
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute);
 /// Prints on a tile in sight near the player. Maker: the species' name (human, hare, cave bear...); Print: how they are
 /// drawn (Words.PrintOf: boot, paw, hoof, hare or bird). Traffic: how many passed, as the

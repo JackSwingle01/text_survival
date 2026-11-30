@@ -186,7 +186,7 @@ public static class Verbs
                 v.Activity is Make m ? Making.Odds(world, agent, Recipes.Get(m.Recipe)) : null,
                 v.Activity is Travel walk && refused == null ? Trip.Risk(world, who, walk.Dir, walk.Pace) : null,
                 v.Activity is Gather g && Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? ForageDurations : v.Activity is Sleep ? SleepDurations : null,
-                v.Activity is TakeBack back ? Stations.Progress(world, who, back) : null,
+                v.Activity is TakeBack back ? Stations.Progress(world, who, back) : v.Activity is StopWork stop ? Stations.Progress(world, who, stop) : null,
                 v.Activity is UseRemedy use ? Remedies.Would(agent.Body, use) : null,
                 ResourceOf(v.Activity), GearOf(v.Activity), VariantsOf(world, agent, v.Activity));
         }

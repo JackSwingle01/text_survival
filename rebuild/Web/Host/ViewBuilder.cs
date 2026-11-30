@@ -96,7 +96,9 @@ sealed class ViewBuilder(World world, int gen)
             },
             Durations: v.Durations,
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
-            Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null);
+            Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null,
+            Resource: v.Resource?.ToString(), Gear: v.Gear,
+            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason))] : null);
     }
 
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
@@ -261,19 +263,26 @@ sealed class ViewBuilder(World world, int gen)
     public static FireDto FireOf(FireState f)
     {
         var phase = Fire.Phase(f);
-        return new FireDto(Names.Title(phase), Fire.Burns(phase), Math.Round(Fire.FuelHours(f), 2), Math.Round(Fire.TemperatureF(f)), Math.Round(f.CharcoalKg, 2));
+        IEnumerable<FireFuelDto> Of(IEnumerable<KeyValuePair<Resource, double>> kgs, bool burning) =>
+            kgs.Where(x => x.Value > 0.001).Select(x => new FireFuelDto(Names.Title(x.Key), Math.Round(x.Value, 2), burning, Math.Round(Fire.FuelHours(x.Key, x.Value), 2)));
+        return new FireDto(Names.Title(phase), Fire.Burns(phase), Math.Round(Fire.FuelHours(f), 2), Math.Round(Fire.TemperatureF(f)), Math.Round(f.CharcoalKg, 2),
+            [.. Of(f.BurningKg, true), .. Of(f.UnburnedKg, false)], Math.Round(Fire.EmberHoursLeft(f), 2));
     }
 
     /// What an activity would take from the pack, in words: the whole pieces it would move, or the amount.
     string Load(Resource r, double kg) => Items.PackOf(_player) is { } pack
         ? Names.Amount(r, Items.WouldMoveKg(pack, r, kg), Items.WouldMovePieces(pack, r, kg)) : Names.Kg(kg, r);
 
+    static IReadOnlyList<FactDto> Facts(IEnumerable<Fact> facts) => [.. facts.Select(f => new FactDto(f.Label, f.Value))];
+
     PackDto Pack()
     {
         var pack = Items.PackOf(_player) ?? new Inventory();
-        GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null);
+        GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null,
+            Math.Round(Items.WeightKg(g), 2), Words.Code(Items.Def(g).Category), Facts(Items.Facts(g)));
         return new PackDto(Math.Round(Items.CarriedKg(_player), 2), Items.CapacityKg(pack),
-            [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource)))],
+            [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource),
+                Fire.Tinders.Contains(x.Resource) ? "tinder" : Words.Code(Items.Resources[x.Resource].Category), Facts(Items.Facts(x.Resource))))],
             [.. pack.Gear.Select(G)], [.. _player.Body.Worn.Select(G)],
             [.. (pack.Projects ?? []).Select(p => new ProjectDto(p.Recipe, Making.Label(Recipes.Get(p.Recipe), p.Target),
                 Math.Clamp(p.MinutesDone / Recipes.Get(p.Recipe).Minutes, 0, 1)))]);
