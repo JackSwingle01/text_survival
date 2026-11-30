@@ -148,12 +148,13 @@ Anything a person can carry: a resource or gear.
 _Avoid_: thing, object, loot
 
 **Resource**:
-A carried material, either discrete (counted in pieces, each with its own weight: a branch, a stick,
-a stone) or continuous (measured as one amount: water, tinder, resin).
+A carried material, either discrete (counted in pieces, each with its own weight and effects: a branch,
+a stick, a stone) or continuous (measured as one amount with one set of effects: water, tinder, resin).
 _Avoid_: divisible, bulk, stackable, stack
 
 **Piece**:
-One unit of a discrete resource.
+One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
+the next is fresh.
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
