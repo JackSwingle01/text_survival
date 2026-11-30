@@ -12,3 +12,19 @@ Hypothesis:
   benches may move a little: NPCs now finish older meat before it turns.
 - First red: a new `NauseaTests` fact, an NPC with a fresh and a 20% spoiled cooked cut eats the 20% one;
   today it eats the lighter (fresh) one.
+
+Revised: scouted inline rather than by a sub-agent: the change touches one eating path (`Work.Start`'s `Eat`), one move rule (`Items.Move`) and `Nausea`; the design review below read the same code with a fresh context.
+Revised: seams taken unasked (an unattended run): the NPC brain through `Sim.Advance` for both acceptance criteria (the path the ticket names), and `Nausea.EatingOrder` as a pure function for the order's edges.
+Revised (review): the review asked for the order to be one rule with `Items.Move`, not a copy of its loop → `Move` takes an optional order; lightest first stays the default and its path is unchanged.
+Revised (review): ties on Spoiling go explicitly lightest first (`ThenBy(Kg)`), not by relying on the stable sort.
+Revised (review): kept against the review: a meal that the safe pieces don't fill goes on to the least spoiled of the rest. That is the ticket's rule applied piece by piece (once the safe pieces are gone, every piece left is past the threshold), and refusing would leave a hungry NPC not eating food it holds; nausea's own chance still applies.
+Revised (review): kept against the review: the NPC rule is chosen in `Work` by `agent.Mind is NpcMind`, not a new field on the `Eat` record. A field changes the save format and every `Eat` the player builds; the spec's ticket 4 ("Choose which piece") is where the record gains named pieces, and it can move this choice there.
+Revised: safe means Spoiling under effects.json Nauseous's `fromSpoilingLevel` (0.3), where nausea's chance from spoiling starts.
+Revised: the comment ratchet (`CommentHygieneTests`) caught Nausea.cs at 12% → the order reads from two named helpers (`IsSafe`, `Spoiling`) and one comment line.
+
+Checks:
+- `NauseaTests` (3 new), `SpoilingTests`, `WorkTests`: green. Fast suite (`Category!=Slow`): 2603 passed, 1 failed (the comment ratchet, fixed, then green).
+- NPC bench, 20 seeds, 60 days, Release: against `baselines` (main at 2556bb85), seeds 17 (the cold, day 47.6) and 404 (a wolf pack, day 53.4) die that lived. The same four seeds (5, 17, 404, 777) on today's main (80d6bb69) give identical lines, so the difference is main's 77 commits since the baseline, not this change.
+- Acceptance criteria 1 and 2 are checked through the NPC's own mind stepping the world (`Sim.Advance`), the real path; the CLI drives only the player, who keeps lightest first.
+
+Follow-up: `Npc.ReadyFood` picks which food by kcal per kilo, never by spoiling, so a fresh richer food is eaten before a spoiling poorer one; out of this ticket.
