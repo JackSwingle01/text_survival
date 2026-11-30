@@ -18,6 +18,16 @@ public static class Remains
 
     public static double SkeletalHours(double bodyKg) => SkeletalHours70Kg * Math.Cbrt(Math.Max(1, bodyKg) / 70);
 
+    /// A minute's rot, by Spoiling's air bands, so a carcass and the meat cut from it age alike.
+    public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
+
+    internal static void Minute(World world)
+    {
+        foreach (var dead in world.Agents.Values)
+            if (dead.Mind is PersonMind && dead.Body.DiedMinute != null)
+                dead.Body.EffectiveHoursDead += HoursPerMinute(ItemEffects.StandingAirF(world, dead.Tile));
+    }
+
     /// Eating speeds the rot; cutting does not, because the flesh left rots no faster for what a butcher took.
     public static double FleshLeftPct(Carcass c)
     {

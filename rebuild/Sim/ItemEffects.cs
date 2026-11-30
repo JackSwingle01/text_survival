@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// Every piece and amount a pack, pile, cache or station holds, and every carcass, steps once a world minute through the
-/// one kernel (Effects.Next), in the air where it is; a dead person's rot hours step with them (decisions/2026-11-21-item-effects-tick-every-minute.md).
+/// one kernel (Effects.Next), in the air where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
 public static class ItemEffects
 {
     static readonly EffectGrowth[] NoGrowth = [];
@@ -31,9 +31,6 @@ public static class ItemEffects
             double airF = StandingAirF(world, tile);
             foreach (var c in world.Tiles[tile].Carcasses!) Carcasses.Step(c, airF);
         }
-        foreach (var dead in world.Agents.Values)
-            if (dead.Mind is PersonMind && dead.Body.DiedMinute != null)
-                dead.Body.EffectiveHoursDead += Effects.AirFactor(SpoilingGrowth, StandingAirF(world, dead.Tile)) / 60;
     }
 
     internal static double StandingAirF(World world, TileId tile) =>

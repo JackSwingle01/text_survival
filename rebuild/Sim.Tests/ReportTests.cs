@@ -50,7 +50,7 @@ public class ReportTests
         Assert.Equal(finds.Count, d.Regions.Sum(r => r.Total));
     }
 
-    /// The report only reads: carcass decay and snow melt are caught up on copies, so the save
+    /// The report only reads: snow melt is caught up on copies, so the save
     /// is the same byte for byte before and after every report.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
@@ -60,7 +60,7 @@ public class ReportTests
         var m = Map.Of(w);
         var tile = Map.Step(m.Camp, Direction.East);
         if (Shelters.At(w, tile, []) == null) Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-        Sim.Advance(w, 5 * 60); // hours of melt and decay owed, unsettled
+        Sim.Advance(w, 5 * 60); // hours of melt owed, unsettled
         string before = Save.ToJson(w);
         var finds = Report.Finds(w);
         Report.DumpText(w, finds);

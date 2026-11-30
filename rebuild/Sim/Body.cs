@@ -197,7 +197,7 @@ public sealed class BodyState
     public long? DiedMinute { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cause? DeathCause { get; set; }
-    /// Hours dead, each weighted by the air's rot factor as a carcass's are (ItemEffects.Minute): what its staging reads.
+    /// Hours dead, each weighted by the air's rot factor as a carcass's are (Remains.Minute): what its staging reads.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double EffectiveHoursDead { get; set; }
     /// Kg of flesh scavengers have picked off since it died (Remains.Pick); a picked body goes to bones sooner.

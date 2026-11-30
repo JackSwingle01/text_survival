@@ -599,6 +599,7 @@ public static class Scheduler
         var wentOut = Fire.Minute(world, events);
         Stations.Minute(world, wentOut, events);
         ItemEffects.Minute(world);
+        Remains.Minute(world);
         Remains.Hour(world);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);

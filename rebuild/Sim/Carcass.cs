@@ -163,7 +163,7 @@ public static class Carcasses
     /// One minute lived: its Spoiling by the raw meat's rule, so the carcass and the meat cut from it never disagree.
     internal static void Step(Carcass c, double airF)
     {
-        c.EffectiveHours += Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
+        c.EffectiveHours += Remains.HoursPerMinute(airF);
         c.LastKnownTempF = airF;
         if (HasSoftTissue(c) && Spoiling(c) < 1) c.Effects = ItemEffects.Next(Resource.RawMeat, c.Effects, airF);
     }
@@ -226,14 +226,14 @@ public static class Carcasses
         var props = ModeProps(mode);
         double fraction = Math.Min(1.0, minutes / (WorkKg(c, hasCuttingTool) * MinutesPerKgYield * props.TimeFactor));
         double handsPct = handsImpaired ? 0.8 : 1.0;
-        double meatDecayPct = 1.0 - Spoiling(c) * 0.8;
+        double meatSpoiledPct = 1.0 - Spoiling(c) * 0.8;
         foreach (var r in c.Remaining.Keys.ToList())
         {
             if (!CanCut(r, hasCuttingTool)) continue;
             double take = c.Remaining[r] * fraction;
             // Steady hands and fresh meat, less the bare-handed tear: a blade never wastes more than hands in the same mode.
             double clean = take * props.YieldFactor.GetValueOrDefault(r, 1) * (hasCuttingTool ? 1 : BareHandsPct(r));
-            double penaltyPct = handsPct * (r == Resource.RawMeat ? meatDecayPct : 1);
+            double penaltyPct = handsPct * (r == Resource.RawMeat ? meatSpoiledPct : 1);
             double kg = Math.Min(clean, clean * penaltyPct * skillFactor);
             c.CutKg[r] = c.CutKg.GetValueOrDefault(r) + take;
             c.Remaining[r] = Math.Max(0, c.Remaining[r] - take);
