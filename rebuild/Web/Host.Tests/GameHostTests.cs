@@ -5,7 +5,7 @@ namespace Survival.Web.Tests;
 
 /// The host boundary, headless: what the page relies on. Oracles come from the design (ui-design §Phase 5
 /// gate) and from Sim's own contracts, not from the view code.
-public class GameHostTests
+public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     const int Seed = 1;
 
@@ -222,6 +222,30 @@ public class GameHostTests
         Assert.EndsWith(", dressed for 24 h", bandage.Does);
         var after = Run(h, bandage);
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
+    }
+
+    /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
+    [Fact]
+    public void A_festering_player_is_offered_cleansers_and_sees_the_infection()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var p = h.World.Agent(AgentId.Player);
+        Body.Damage(p.Body, new DamageInfo(1.0, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "festering"));
+        var arm = p.Body.Regions.Single(r => r.Name == "Left Arm");
+        arm.Dress(arm.Injuries[^1], 0, null, infectionLevel: 0.62);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.AddPiece(pack, Resource.UsneaPoultice, 0.3);
+        Items.Add(pack, Resource.Usnea, 0.02);
+        var v = Parse(h.View());
+        output.WriteLine(string.Join("\n", v.Body.Injuries.Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does}, {x.Minutes} min]"))));
+        Assert.Contains(v.Body.Injuries, i => i.Contains(", festering 62%", StringComparison.Ordinal));
+        var cleansers = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(2, cleansers.Count); // the poultice and the raw usnea, one cut
+        var poultice = Assert.Single(cleansers, x => x.Label.StartsWith("Put an usnea poultice", StringComparison.Ordinal));
+        Assert.Equal("infection 62% to 22%, dressed for 12 h", poultice.Does);
+        var after = Run(h, poultice);
+        Assert.Contains(after.Body.Injuries, i => i.Contains(", infected 2", StringComparison.Ordinal));
     }
 
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
