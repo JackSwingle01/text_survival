@@ -120,7 +120,7 @@ const STATES = {
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
   dead: { scenario: 'dead', steps: [] },
   'nauseous-pack': { scenario: 'nauseous', steps: [page.open('pack')] },
-  // The same pack scrolled to what it carries: the meat's line says how much is going off.
+  // The same pack scrolled to what it carries: the meat's line says how spoiled it is.
   'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
   // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.

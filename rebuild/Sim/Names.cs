@@ -101,7 +101,7 @@ public static class Names
     public static string Held(Inventory inv, Resource r)
     {
         string line = Amount(r, Items.Have(inv, r), Items.Count(inv, r));
-        foreach (var kind in ThingEffectKinds)
+        foreach (var kind in ItemEffectKinds)
         {
             var percents = Items.SeveritiesOf(inv, r, kind).Select(s => (int)Math.Round(s * 100)).ToList();
             if (percents.Count == 0 || percents.Max() == 0) continue;
@@ -111,7 +111,7 @@ public static class Names
         return line;
     }
 
-    static readonly EffectKind[] ThingEffectKinds = [EffectKind.Spoiling];
+    static readonly EffectKind[] ItemEffectKinds = [EffectKind.Spoiling];
 
     public static string Measure(Resource r, double kg) => InLiters(r) ? Liters(kg) : Grams(kg);
 

@@ -328,7 +328,7 @@ public static class Carcasses
                 continue;
             }
             var def = Items.Resources[r];
-            var effects = ThingEffects.Spoiled(r == Resource.RawMeat ? c.PendingMeatDecayLevel : 0);
+            var effects = ItemEffects.Spoiled(r == Resource.RawMeat ? c.PendingMeatDecayLevel : 0);
             double left = kg;
             while (left >= 2 * def.MaxPieceKg)
             {

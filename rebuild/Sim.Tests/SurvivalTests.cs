@@ -954,7 +954,7 @@ public class SurvivalTests
     public void EveryEffectKind_HasADefinition()
     {
         var b = Baseline();
-        foreach (var kind in Enum.GetValues<EffectKind>()) Effects.Add(b, kind, 0.5);
+        foreach (var kind in Enum.GetValues<EffectKind>().Where(k => Content.Tables.Effects[k].Holders.Contains(EffectHolder.Body))) Effects.Add(b, kind, 0.5);
         Effects.Decay(b, 1);
         Body.Vitality(b, Species.Human); // reads every faculty, so every row's capacity deltas
     }

@@ -70,9 +70,9 @@ public class NauseaTests
     public void PiecesKeepTheirDecay_ThroughEveryMove()
     {
         var a = new Inventory();
-        Items.AddPiece(a, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.6));
+        Items.AddPiece(a, Resource.RawMeat, 0.4, ItemEffects.Spoiled(0.6));
         Items.AddPiece(a, Resource.RawMeat, 0.4);
-        Items.AddPiece(a, Resource.RawMeat, 0.2, ThingEffects.Spoiled(0.3));
+        Items.AddPiece(a, Resource.RawMeat, 0.2, ItemEffects.Spoiled(0.3));
         Items.AddPiece(a, Resource.RawMeat, 0.9);
         var all = Items.PiecesOf(a, Resource.RawMeat).ToList();
         Assert.Equal([0.2, 0.4, 0.4, 0.9], all.Select(p => p.Kg));
@@ -90,9 +90,9 @@ public class NauseaTests
 
         // A bite off a piece leaves the rest of it as decayed as it was.
         var c = new Inventory();
-        Items.AddPiece(c, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.7));
+        Items.AddPiece(c, Resource.RawMeat, 0.5, ItemEffects.Spoiled(0.7));
         Items.Bite(c, new Inventory(), Resource.RawMeat, 0.2);
-        Assert.Equal(new Piece(0.3, ThingEffects.Spoiled(0.7)), Items.PiecesOf(c, Resource.RawMeat).Single() is var bitten ? bitten with { Kg = Math.Round(bitten.Kg, 9) } : default);
+        Assert.Equal(new Piece(0.3, ItemEffects.Spoiled(0.7)), Items.PiecesOf(c, Resource.RawMeat).Single() is var bitten ? bitten with { Kg = Math.Round(bitten.Kg, 9) } : default);
 
         // Taken all, the decay goes with the pieces.
         Items.AddAll(new Inventory(), a);
@@ -105,7 +105,7 @@ public class NauseaTests
     {
         var w = MakeTests.Noon(out var pack);
         Items.AddPiece(pack, Resource.RawMeat, 0.3);
-        Items.AddPiece(pack, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.65));
+        Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.Spoiled(0.65));
         var loaded = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal(Items.PiecesOf(pack, Resource.RawMeat), Items.PiecesOf(Items.Pack(loaded, P), Resource.RawMeat));
         Assert.Equal("2 cuts of raw meat, 0–65% spoiled", Names.Held(Items.Pack(loaded, P), Resource.RawMeat));
@@ -117,7 +117,7 @@ public class NauseaTests
     public void FreshCookedMeat_NeverBringsNausea_FreshRawRarely_AndDecayMoreOftenTheFurtherGone()
     {
         Assert.Equal(0, Nausea.Chance(Resource.CookedMeat, 0));
-        Assert.Equal(0, Nausea.Chance(Resource.CookedMeat, 0.29)); // not yet going off
+        Assert.Equal(0, Nausea.Chance(Resource.CookedMeat, 0.29)); // not yet spoiled enough
         Assert.Equal(0.03, Nausea.Chance(Resource.RawMeat, 0), 12);
         double last = 0;
         foreach (var decay in new[] { 0.4, 0.6, 0.8, 1.0 })
@@ -138,7 +138,7 @@ public class NauseaTests
         {
             var body = TestKit.OldBaselineHuman();
             var eaten = new Inventory();
-            Items.AddPiece(eaten, food, 0.3, ThingEffects.Spoiled(decay));
+            Items.AddPiece(eaten, food, 0.3, ItemEffects.Spoiled(decay));
             if (Nausea.AfterMeal(body, food, eaten, rng)) sick++;
         }
         return sick;
@@ -159,7 +159,7 @@ public class NauseaTests
     {
         var w = MakeTests.Noon(out var pack);
         MakeTests.Burning(w);
-        Items.AddPiece(pack, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.7));
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.Spoiled(0.7));
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         for (int i = 0; i < 600 && !Items.HasResources(Stations.At(w, Fire.PitAt(w, Map.Of(w).Camp)!.Value).Ready); i++) Sim.Advance(w, 1);
         Sim.Step(w, new TakeFinished(P), Stations.HandlingMinutes);
@@ -180,7 +180,7 @@ public class NauseaTests
             w.Rngs[StreamName.Of("eat", P)] = Rng.ForSystem(seed, "eat");
             var body = w.Agent(P).Body;
             body.CaloriesKcal = 1500;
-            Items.AddPiece(pack, Resource.CookedMeat, 0.2, ThingEffects.Spoiled(1.0));
+            Items.AddPiece(pack, Resource.CookedMeat, 0.2, ItemEffects.Spoiled(1.0));
             kcalBefore = body.CaloriesKcal + 0.2 * Items.Resources[Resource.CookedMeat].KcalPerKg;
             waterBefore = body.HydrationMl;
             meal = Sim.Step(w, new Eat(P, Resource.CookedMeat, 0.2), Work.EatMinutes);

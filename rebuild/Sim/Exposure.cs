@@ -28,11 +28,10 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
-/// AirF: the site's air; FireHeatF: a pit's air and radiant heat together, what dries; AirHeatF: the pit's warming of
-/// the air alone, what a thing's air (ThingAirF) adds.
+/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0)
 {
-    public double ThingAirF => AirF + AirHeatF;
+    public double ItemAirF => AirF + AirHeatF;
 }
 
 /// What the world is doing to a body or thing in one place right now (GLOSSARY: Exposure).
@@ -60,9 +59,8 @@ public sealed record Exposure(
     public Precipitation Precipitation => Sky.Precipitation;
     public double PrecipitationPct => Sky.PrecipitationPct;
 
-    /// The air a thing spoils and freezes in: the surface air and the fires' warming of it, never the sun, a shelter's
-    /// held body heat or radiant heat (spoiling spec, "Exposure for things").
-    public double ThingAirF => SurfaceAirF + Warmth.AirHeatF;
+    /// What an item spoils in: never the sun, a shelter's held body heat or radiant heat (item effects spec, "Exposure for things").
+    public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
 
     /// contact and wetnessPct: how a body touches the ground and how wet it is; without a contact the ground wets nothing.
     /// Nothing else in the sim combines the sky with the tile, a shelter or a fire for a body (ArchitectureTests).

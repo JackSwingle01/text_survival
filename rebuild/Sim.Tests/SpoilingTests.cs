@@ -47,7 +47,7 @@ public class SpoilingTests
         var w = MakeTests.Noon(out var pack, tempC: 5);
         Items.AddPiece(pack, Resource.RawMeat, 0.3);
         Items.AddPiece(pack, Resource.CookedMeat, 0.3);
-        Items.AddPiece(pack, Resource.DriedMeat, 0.3, ThingEffects.Spoiled(0.2));
+        Items.AddPiece(pack, Resource.DriedMeat, 0.3, ItemEffects.Spoiled(0.2));
         Sim.Advance(w, 12 * 60);
         double raw = Spoiling(pack, Resource.RawMeat), cooked = Spoiling(pack, Resource.CookedMeat);
         Assert.True(cooked > 0 && cooked < raw, $"cooked {cooked} against raw {raw}");
@@ -84,7 +84,7 @@ public class SpoilingTests
     {
         var w = MakeTests.Noon(out var pack, tempC: 8);
         var rack = Stations.Build(w, Map.Of(w).Camp);
-        Items.Add(pack, Resource.Berries, 0.3, ThingEffects.Spoiled(0.4));
+        Items.Add(pack, Resource.Berries, 0.3, ItemEffects.Spoiled(0.4));
         Sim.Step(w, new PutOn(P, "dry_berries", rack), 1);
         var work = w.Racks[rack].Work;
         for (int hour = 0; hour < 10 * 24 && Items.Have(work.Ready, Resource.DriedBerries) == 0; hour++) Sim.Advance(w, 60);
@@ -130,19 +130,19 @@ public class SpoilingTests
         var w = MakeTests.Noon(out _, tempC: -10);
         var tile = w.Agent(P).Tile;
         var cold = Exposure.At(w, tile, Cover.Packed(P));
-        Assert.Equal(cold.SurfaceAirF, cold.ThingAirF, 9);
+        Assert.Equal(cold.SurfaceAirF, cold.ItemAirF, 9);
         Assert.Equal(0, cold.GroundWettingPctPerMinute);
         MakeTests.Burning(w);
         var byFire = Exposure.At(w, tile, Cover.Packed(P));
-        Assert.True(byFire.ThingAirF > cold.ThingAirF + 1, $"{byFire.ThingAirF} by the fire against {cold.ThingAirF}");
-        Assert.Equal(byFire.SurfaceAirF + byFire.Warmth.AirHeatF, byFire.ThingAirF, 9);
+        Assert.True(byFire.ItemAirF > cold.ItemAirF + 1, $"{byFire.ItemAirF} by the fire against {cold.ItemAirF}");
+        Assert.Equal(byFire.SurfaceAirF + byFire.Warmth.AirHeatF, byFire.ItemAirF, 9);
     }
 
     [Fact]
     public void FullySpoiledFood_Stays_WithItsWeightAndFoodValue()
     {
         var w = MakeTests.Noon(out var pack, tempC: 30);
-        Items.AddPiece(pack, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.99));
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.Spoiled(0.99));
         Sim.Advance(w, 24 * 60);
         Assert.Equal(1, Spoiling(pack, Resource.RawMeat));
         Assert.Equal(0.4, Items.Have(pack, Resource.RawMeat));
@@ -155,16 +155,16 @@ public class SpoilingTests
     {
         var inv = new Inventory();
         Items.AddPiece(inv, Resource.RawMeat, 0.3);
-        Items.AddPiece(inv, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.001));
+        Items.AddPiece(inv, Resource.RawMeat, 0.4, ItemEffects.Spoiled(0.001));
         Assert.Equal("2 cuts of raw meat", Names.Held(inv, Resource.RawMeat));
         var one = new Inventory();
-        Items.AddPiece(one, Resource.RawMeat, 0.3, ThingEffects.Spoiled(0.4));
+        Items.AddPiece(one, Resource.RawMeat, 0.3, ItemEffects.Spoiled(0.4));
         Assert.Equal("1 cut of raw meat, 40% spoiled", Names.Held(one, Resource.RawMeat));
-        Items.AddPiece(one, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.05));
-        Items.AddPiece(one, Resource.RawMeat, 0.6, ThingEffects.Spoiled(0.6));
+        Items.AddPiece(one, Resource.RawMeat, 0.5, ItemEffects.Spoiled(0.05));
+        Items.AddPiece(one, Resource.RawMeat, 0.6, ItemEffects.Spoiled(0.6));
         Assert.Equal("3 cuts of raw meat, 5–60% spoiled", Names.Held(one, Resource.RawMeat));
         var berries = new Inventory();
-        Items.Add(berries, Resource.Berries, 0.2, ThingEffects.Spoiled(0.25));
+        Items.Add(berries, Resource.Berries, 0.2, ItemEffects.Spoiled(0.25));
         Assert.EndsWith(", 25% spoiled", Names.Held(berries, Resource.Berries));
     }
 
@@ -174,7 +174,7 @@ public class SpoilingTests
     public void AnAmountAddedToAStack_MixesInByWeight_AndASplitCopies()
     {
         var a = new Inventory();
-        Items.Add(a, Resource.Berries, 0.3, ThingEffects.Spoiled(0.6));
+        Items.Add(a, Resource.Berries, 0.3, ItemEffects.Spoiled(0.6));
         Items.Add(a, Resource.Berries, 0.1);
         Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Berries), EffectKind.Spoiling), 12);
         var b = new Inventory();
@@ -189,7 +189,7 @@ public class SpoilingTests
     public void NauseaReadsAnEatenAmountsSpoiling_AsAPiecesWouldBe()
     {
         var eaten = new Inventory();
-        Items.Add(eaten, Resource.Berries, 0.1, ThingEffects.Spoiled(0.8));
+        Items.Add(eaten, Resource.Berries, 0.1, ItemEffects.Spoiled(0.8));
         Assert.Equal(Nausea.Chance(Resource.Berries, 0.8), Nausea.Chance(eaten, Resource.Berries), 12);
         Assert.True(Nausea.Chance(eaten, Resource.Berries) > 0);
     }
@@ -198,9 +198,9 @@ public class SpoilingTests
     public void ASavedAndLoadedPack_KeepsEachPiecesSpoiling_AndAnAmounts()
     {
         var w = MakeTests.Noon(out var pack);
-        Items.AddPiece(pack, Resource.RawMeat, 0.3, ThingEffects.Spoiled(0.1));
-        Items.AddPiece(pack, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.65));
-        Items.Add(pack, Resource.Berries, 0.2, ThingEffects.Spoiled(0.3));
+        Items.AddPiece(pack, Resource.RawMeat, 0.3, ItemEffects.Spoiled(0.1));
+        Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.Spoiled(0.65));
+        Items.Add(pack, Resource.Berries, 0.2, ItemEffects.Spoiled(0.3));
         var loaded = Items.Pack(TestWorlds.Load(Save.ToJson(w)), P);
         Assert.Equal(Items.PiecesOf(pack, Resource.RawMeat), Items.PiecesOf(loaded, Resource.RawMeat));
         Assert.Equal(Items.AmountEffectsOf(pack, Resource.Berries), Items.AmountEffectsOf(loaded, Resource.Berries));

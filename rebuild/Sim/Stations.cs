@@ -11,7 +11,7 @@ public sealed class Transformation
     public required string Recipe { get; init; }
     public required Resource Input { get; init; }
     public required double InputKg { get; init; }
-    /// The input's effects, stepped each minute while it is worked (ThingEffects), which what it makes keeps: heat does not
+    /// The input's effects, stepped each minute while it is worked (ItemEffects), which what it makes keeps: heat does not
     /// undo rot. Null for none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public HeldEffect[]? InputEffects { get; set; }

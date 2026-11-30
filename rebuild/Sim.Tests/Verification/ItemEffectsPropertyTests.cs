@@ -4,7 +4,7 @@ using Survival.Tests.Verification;
 
 /// A thing's growing effect (Spoiling, #429) through the one kernel: bounds, time-splitting, direction and the fixed point
 /// at 0, against the carcass's decay curve it was built from; and a piece's effects staying with it through every move.
-public class ThingEffectsPropertyTests
+public class ItemEffectsPropertyTests
 {
     static GrowthDef Spoiling => Effects.GrowthOf(EffectKind.Spoiling);
 
@@ -105,9 +105,9 @@ public class ThingEffectsPropertyTests
         {
             var (meat, berries, ops) = t;
             var holders = new[] { new Inventory(), new Inventory(), new Inventory() };
-            foreach (var (kg, s) in meat) Items.AddPiece(holders[0], Resource.RawMeat, kg, ThingEffects.Spoiled(s));
-            foreach (var (kg, s) in meat) Items.AddPiece(holders[1], Resource.CookedMeat, kg, ThingEffects.Spoiled(s));
-            foreach (var (kg, s) in berries) Items.Add(holders[2], Resource.Berries, kg / 4, ThingEffects.Spoiled(s));
+            foreach (var (kg, s) in meat) Items.AddPiece(holders[0], Resource.RawMeat, kg, ItemEffects.Spoiled(s));
+            foreach (var (kg, s) in meat) Items.AddPiece(holders[1], Resource.CookedMeat, kg, ItemEffects.Spoiled(s));
+            foreach (var (kg, s) in berries) Items.Add(holders[2], Resource.Berries, kg / 4, ItemEffects.Spoiled(s));
             var levels = meat.Select(p => p.Spoiling).ToHashSet();
             var eaten = new Inventory();
             var torn = new Dictionary<Resource, (double Kg, double SpoilingKg)>();

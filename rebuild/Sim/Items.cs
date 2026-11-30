@@ -240,7 +240,7 @@ public static class Items
         if (kg == 0) return;
         double have = inv.Amounts.GetValueOrDefault(r);
         inv.Amounts[r] = have + kg;
-        SetAmountEffects(inv, r, ThingEffects.Mix(AmountEffectsOf(inv, r), have, effects ?? [], kg));
+        SetAmountEffects(inv, r, ItemEffects.Mix(AmountEffectsOf(inv, r), have, effects ?? [], kg));
     }
 
     /// A continuous amount's effects; empty for none.
@@ -252,7 +252,7 @@ public static class Items
         else if (inv.AmountEffects?.Remove(r) == true && inv.AmountEffects.Count == 0) inv.AmountEffects = null;
     }
 
-    /// The minute's step over every piece and amount held (ThingEffects.Minute): next gives a thing's effects after it,
+    /// The minute's step over every piece and amount held (ItemEffects.Minute): next gives a thing's effects after it,
     /// or null where nothing changes.
     internal static void StepEffects(Inventory inv, Func<Resource, HeldEffect[], HeldEffect[]?> next)
     {
@@ -324,7 +324,7 @@ public static class Items
     /// The pieces' effects mixed by weight, as one amount of them would hold.
     public static HeldEffect[] MixedEffects(Inventory inv, Resource r) =>
         IsDiscrete(r)
-            ? PiecesOf(inv, r).Aggregate((Kg: 0.0, Effects: Array.Empty<HeldEffect>()), (all, p) => (all.Kg + p.Kg, ThingEffects.Mix(all.Effects, all.Kg, p.Effects, p.Kg))).Effects
+            ? PiecesOf(inv, r).Aggregate((Kg: 0.0, Effects: Array.Empty<HeldEffect>()), (all, p) => (all.Kg + p.Kg, ItemEffects.Mix(all.Effects, all.Kg, p.Effects, p.Kg))).Effects
             : AmountEffectsOf(inv, r);
 
     /// The one way pieces leave an inventory.

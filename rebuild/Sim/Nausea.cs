@@ -12,7 +12,6 @@ public static class Nausea
         return 1 - (1 - fromSpoiling) * (1 - Items.Resources[food].NauseaChance);
     }
 
-    /// Each piece eaten by its own Spoiling, weighted by its kilos; an amount by its one.
     public static double Chance(Inventory eaten, Resource food)
     {
         if (!Items.IsDiscrete(food)) return Chance(food, Effects.Severity(Items.AmountEffectsOf(eaten, food), EffectKind.Spoiling));
