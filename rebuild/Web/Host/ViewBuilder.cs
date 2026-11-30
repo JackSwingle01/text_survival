@@ -171,7 +171,8 @@ sealed class ViewBuilder(World world, int gen)
             [.. r.Tools.Select(t => Names.Of(t))], [.. r.Requires.Select(q => Names.Of(q))], result,
             odds?.PlainPct ?? 1,
             odds == null ? [] : [.. odds.Outcomes.Select(o => new MakeOutcomeDto(o.Outcome.Words, o.Outcome.Kind == OutcomeKind.Succeed, o.Outcome.FailureLike, OddsOf(o.Odds)))],
-            progress, mk.Target);
+            progress, mk.Target,
+            r.Result.Gear is { } made ? Facts(Items.Facts(Items.Make(made))) : r.Result.Resource is { } yields ? Facts(Items.Facts(yields)) : []);
     }
 
     // ---- the always-on layer ----
@@ -198,7 +199,7 @@ sealed class ViewBuilder(World world, int gen)
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), Words.Code(priorities.Food), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), Words.Code(priorities.Water), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
             new("rest", Rested(b), Words.Code(priorities.Rest), $"{Rested(b):P0}"),
-            new("vitality", Body.Vitality(b), Words.Code(priorities.Health), VitalityWords(b)),
+            new("vitality", Body.Vitality(b), Words.Code(Priorities.VitalityPriority(b)), VitalityWords(b)),
         ];
     }
 

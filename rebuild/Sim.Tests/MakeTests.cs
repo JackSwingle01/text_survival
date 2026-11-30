@@ -184,6 +184,17 @@ public class MakeTests
         Assert.Equal(0.15, Items.Have(pack, Resource.Tinder), 9);
     }
 
+    /// An alternative held in too little to cover the input alone is no choice: picking it would take the other.
+    [Fact]
+    public void AnAlternativeTooSmallToCoverTheInput_IsNotOffered()
+    {
+        var w = Noon(out var pack);
+        TestKit.GivePieces(pack, Resource.Stick, 1);
+        TestKit.Give(pack, Resource.BirchBark, 0.2);
+        TestKit.Give(pack, Resource.Tinder, 0.01);
+        Assert.Null(Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "torch" }).Variants);
+    }
+
     internal static World Noon(out Inventory pack, double tempC = -2)
     {
         var w = Verification.ConservationWorlds.Bare(tempC);

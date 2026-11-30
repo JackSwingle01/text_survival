@@ -186,7 +186,7 @@ public static class Items
             if (w.BlockChance > 0) facts.Add(new("Blocks", Names.Pct(w.BlockChance)));
             if (w.Thrown is { } t) facts.Add(new("Thrown", $"to {t.RangeM:0} m, hits {Names.Pct(t.Accuracy)}"));
         }
-        if (def.Insulation > 0) facts.Add(new("Warmth", $"{def.Insulation / 10:0.##} clo"));
+        if (def.Insulation > 0) facts.Add(new("Warmth", $"{CloValue(g):0.##} clo"));
         if (def.WaterproofLevel > 0) facts.Add(new("Keeps out wet", Names.Pct(def.WaterproofLevel)));
         if (def.CapacityBonusKg > 0) facts.Add(new("Carries", $"+{Names.Kg(def.CapacityBonusKg)}"));
         if (def.BurnMinutes > 0) facts.Add(new("Burns", Names.Hours(def.BurnMinutes / 60)));

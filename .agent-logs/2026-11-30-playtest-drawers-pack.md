@@ -54,8 +54,8 @@ its Item; choices (amounts, improve materials, ingredients) are one mechanism, V
 refusal), built by Verbs as Durations are and picked by index (ActDto.Choice), so the host builds no activity.
 Revised (design review): item cards built in the host from four systems' tables → a Sim read, Items.Facts, label and
 value rows, each from the system that owns the number; the host only carries them.
-Revised (design review): Make is saved inside Doing → Make.Prefer (one resource) is additive, the format id changes and
-the save fixture is regenerated; one preferred resource, not a list, so record equality holds.
+Revised (design review): Make is saved inside Doing → Make.Prefer (one resource) is additive; one preferred resource, not a
+list, so record equality holds. The fixture holds no Make in Doing, so its bytes did not change.
 Revised (design review): Wash shown only while dirty would be a rule in the page → Verbs offers Wash only while Dirty
 or Bloody, as NPCs decide (Npc.cs).
 Revised (design review): embers left had no read → a Fire read.
@@ -65,3 +65,15 @@ Revised: the improve verbs still showed three rows of six materials each, Jack's
 drawer shows one material picker the three improve buttons share (the choice index is the same for each).
 Revised: the web build served its precompressed main.js.br over a copied main.js, so a hand-copied page looked stale →
 checked against a fresh publish.
+Revised: a count stepper became chips of fixed parts (1, 2, 5, 10 pieces and all; a quarter, a half and all), the
+same mechanism as the other variants, so the page sends an index and never an amount.
+Revised (review): the item card's warmth divided by ten where the clo is ten times the insulation → Items.CloValue.
+Revised (review): the Wash offer re-read dirt and blood in Verbs → Work.WashWouldHelp, owned by the wash.
+Revised (review): an ingredient chip could name one held in too little, and the make took the other → only an
+alternative that covers the input alone is offered.
+Revised (review): the vitality bar took Priorities.Health, which counts bleeding and fever, so a full bar read red →
+Priorities.VitalityPriority, from vitality alone; bleeding keeps its own alert.
+Revised (review): Make's detail did not say what the result is → it shows the result's Items.Facts.
+Revised (review): a pile's Take did not say how many → "Take 2 pieces of pine firewood".
+Follow-up: Make.Prefer is not in the save fixture's SampleWorld (save-format.md, step 5).
+Follow-up: a recipe with two inputs that may each be any of several offers a choice on the first only.

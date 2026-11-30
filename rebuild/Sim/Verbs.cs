@@ -35,7 +35,8 @@ public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> B
 /// stops itself (a crossing, a butchering) gets a budget it never reaches. A refused verb is still listed, so the player sees why.
 /// Trip is the one number dock and preview show; Risk the injury odds the crossing rolls. Durations, where how long
 /// is the person's choice (a forage), include Minutes. Progress, on a Take back, is the piece's forecast finish and why.
-/// Remedy, on a remedy's use, is what it would do (Remedies.Would).
+/// Remedy, on a remedy's use, is what it would do (Remedies.Would). Resource and Gear: what it uses or acts on.
+/// Variants: the ways to do it where there is a choice (Variant).
 public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal? Refused, Odds? Odds = null, TripTime? Trip = null,
     MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null,
     RemedyEffect? Remedy = null, Resource? Resource = null, string? Gear = null, IReadOnlyList<Variant>? Variants = null)
@@ -116,8 +117,7 @@ public static class Verbs
             if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(who, pack, PitType.Open), 1));
             if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             if (Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
-            if (Effects.Severity(agent.Body, EffectKind.Dirty) > 0 || Effects.Severity(agent.Body, EffectKind.Bloody) > 0)
-                tile.Add(("Wash", new Wash(who), Work.WashMinutes)); // only while it would help, as an NPC decides
+            if (Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
         }
         var carried = new List<(string, Activity, int)>();
         if (pack != null)
@@ -228,17 +228,20 @@ public static class Verbs
         return ways is { Count: > 1 } ? [.. ways.Select(w => new Variant(w.Item1, w.Item2, Sim.Refusal(world, w.Item2)))] : null;
     }
 
+    static readonly int[] PieceCounts = [1, 2, 5, 10];
+    static readonly double[] AmountShares = [0.25, 0.5];
+
     static IEnumerable<(string Label, double Kg)> Portions(Inventory inv, Resource r)
     {
         if (Items.IsDiscrete(r))
         {
             var pieces = inv.Pieces.GetValueOrDefault(r) ?? [];
-            foreach (int n in new[] { 1, 2, 5, 10, pieces.Count }.Where(n => n <= pieces.Count).Distinct())
+            foreach (int n in PieceCounts.Append(pieces.Count).Where(n => n <= pieces.Count).Distinct())
                 yield return (n == pieces.Count && n > 1 ? $"all {Names.Amount(r, pieces.Sum(), n)}" : Names.Amount(r, pieces.Take(n).Sum(), n), pieces.Take(n).Sum());
             yield break;
         }
         double kg = Items.Have(inv, r);
-        foreach (var share in new[] { 0.25, 0.5 }) yield return (Names.Amount(r, kg * share, 0), kg * share);
+        foreach (var share in AmountShares) yield return (Names.Amount(r, kg * share, 0), kg * share);
         yield return ($"all {Names.Amount(r, kg, 0)}", kg);
     }
 
@@ -291,7 +294,7 @@ public static class Verbs
             LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden => [],
             LocationFeatureKind.Pool => PoolVerbs(world, who, t),
             LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),
-            LocationFeatureKind.Pile => [.. Items.Totals(world.Tiles[t.Tile].Pile!).Select(x => ($"Take {Names.Of(x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg), 1))],
+            LocationFeatureKind.Pile => [.. Items.Totals(world.Tiles[t.Tile].Pile!).Select(x => ($"Take {Names.Held(world.Tiles[t.Tile].Pile!, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg), 1))],
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
             LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
@@ -304,7 +307,7 @@ public static class Verbs
     static List<(string, Activity, int)> CacheVerbs(World world, AgentId who, CacheId id)
     {
         var c = world.Caches[id];
-        List<(string, Activity, int)> menu = [.. Items.Totals(c.Contents).Select(x => ($"Take {Names.Of(x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg, id), 1))];
+        List<(string, Activity, int)> menu = [.. Items.Totals(c.Contents).Select(x => ($"Take {Names.Held(c.Contents, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg, id), 1))];
         if (c.TornOpen) menu.Add(("Repair it", new RepairCache(who, id), 1));
         return menu;
     }

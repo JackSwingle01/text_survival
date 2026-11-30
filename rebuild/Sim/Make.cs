@@ -486,10 +486,13 @@ public static class Making
     }
 
     /// Each input from one form: the first alternative's if there is enough of it, else the other's.
-    /// The resources held for the first input that may be any of several and has more than one at hand: what a
-    /// maker can choose between (Make.Prefer). Empty where there is no choice.
+    /// For the first input that may be any of several, the ones held in enough to cover it alone: what a maker can
+    /// choose between (Make.Prefer), so the one chosen is the one taken. Empty where there is no choice.
     public static IReadOnlyList<Resource> Alternatives(Inventory pack, Recipe r) =>
-        r.Materials.Select(i => i.AnyOf.Where(x => Items.Have(pack, x) > 0).ToList()).FirstOrDefault(held => held.Count > 1) ?? [];
+        r.Materials.Select(i => i.AnyOf.Where(x => Covers(pack, i, x)).ToList()).FirstOrDefault(alone => alone.Count > 1) ?? [];
+
+    static bool Covers(Inventory pack, MaterialInput m, Resource r) =>
+        Items.IsDiscrete(r) ? Items.Count(pack, r) >= m.Count : Items.Have(pack, r) >= m.Kg - 1e-9;
 
     static void TakeMaterials(Inventory pack, Recipe r, Inventory into, Resource? prefer)
     {

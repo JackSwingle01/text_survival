@@ -33,8 +33,8 @@ public static class Remedies
             if (d.CleanseLevel > 0) yield return new("Cleans a wound", Names.Pct(d.CleanseLevel));
             if (d.DressedHours > 0) yield return new("Stays on", Names.Hours(d.DressedHours));
         }
-        if (DraughtOf(r) is { } draught)
-            foreach (var (effect, delta) in draught.SeverityDeltas ?? new Dictionary<EffectKind, double>())
+        if (DraughtOf(r)?.SeverityDeltas is { } eases)
+            foreach (var (effect, delta) in eases)
                 yield return new("Eases", $"{Names.Of(effect)} by {Names.Pct(-delta)}");
     }
 

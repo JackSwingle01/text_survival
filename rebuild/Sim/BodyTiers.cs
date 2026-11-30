@@ -451,10 +451,10 @@ internal static class Alive
         Span<double> c = stackalloc double[TissueReads.FunctionCount];
         TissueReads.Fill(body, TissueReads.NoEffects, c);
         var feed = BloodAndBreath.Of(body, c, thirstBloodReadPct: 1);
-        (BodyFunction, double) low = (BodyFunction.Breath, feed.Breath);
-        if (feed.Blood < low.Item2) low = (BodyFunction.Blood, feed.Blood);
+        (BodyFunction Function, double Pct) low = (BodyFunction.Breath, feed.Breath);
+        if (feed.Blood < low.Pct) low = (BodyFunction.Blood, feed.Blood);
         double conscious = feed.Conscious(c[(int)BodyFunction.Consciousness]);
-        if (conscious < low.Item2) low = (BodyFunction.Consciousness, conscious);
+        if (conscious < low.Pct) low = (BodyFunction.Consciousness, conscious);
         return low;
     }
 }

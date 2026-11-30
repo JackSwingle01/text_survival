@@ -104,7 +104,7 @@ public sealed record TripTermDto(string Factor, int Minutes);
 /// repair works on, which with Recipe names the entry.
 public sealed record MakeDto(string Recipe, string Name, string Category, int WorkMinutes, IReadOnlyList<string> Materials,
     IReadOnlyList<string> Tools, IReadOnlyList<string> Requires, string Result, double PlainPct, IReadOnlyList<MakeOutcomeDto> Outcomes,
-    double? ProgressPct, string? Target = null);
+    double? ProgressPct, string? Target = null, IReadOnlyList<FactDto>? Facts = null);
 public sealed record MakeOutcomeDto(string Text, bool Succeeds, bool FailureLike, OddsDto Odds);
 
 public sealed record PackDto(double CarriedKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,

@@ -33,9 +33,9 @@ const S = {
   displayMinute: null,   // the clock as shown while time is being played out
   selected: null,
   openFeature: null,       // the location feature whose Interact menu is open
-  makeSel: null,
-  openItem: null,
-  improveWith: 0,         // the material the camp drawer's improve buttons use, by its place in their choices         // the pack row opened: its facts and its verbs         // the entry selected in the make drawer: a recipe, or a repair's recipe:target
+  makeSel: null,         // the entry selected in the make drawer: a recipe, or a repair's recipe:target
+  openItem: null,         // the pack row opened: its facts and its verbs
+  improveWith: 0,         // the material the camp drawer's improve buttons use, by its place in their choices
   strikes: [],           // this fire's strikes: true caught, false failed
   lastLog: 0,
 };
@@ -320,8 +320,8 @@ function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, op
 }
 /** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
 const variantChips = vb => `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}</button>`).join('')}</div>`;
-function menuButton(vb, { name, sub, pressed, open }) {
-  return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
+function menuButton(vb, { name, sub, pressed, open, choice = null }) {
+  return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
     ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? `<small>${esc(cap(vb.does))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
@@ -355,7 +355,7 @@ function campSection(t) {
   const improve = t.menu.filter(x => x.kind === 'improve' && x.variants), rest = t.menu.filter(x => !improve.includes(x));
   const mats = improve[0]?.variants ?? [], pick = Math.min(S.improveWith, mats.length - 1);
   return `${improve.length ? `<p class="note">Improve it with:</p><div class="chips">${mats.map((m, i) => `<button class="chip" data-act="improvewith" data-i="${i}" aria-pressed="${i === pick}">${esc(m.label.replace(/^with /, ''))}</button>`).join('')}</div>
-      <div class="menu">${improve.map(x => menuButton({ ...x, refused: x.variants[pick]?.refused ?? x.refused }, { name: x.label, sub: verbTime(x), pressed: false, open: null }).replace(`data-verb="${x.id}"`, `data-verb="${x.id}" data-choice="${pick}"`)).join('')}</div>` : ''}
+      <div class="menu">${improve.map(x => menuButton({ ...x, refused: x.variants[pick]?.refused ?? x.refused }, { name: x.label, sub: verbTime(x), pressed: false, open: null, choice: pick })).join('')}</div>` : ''}
     ${rest.length ? `<div class="menu">${rest.map(x => menuItem(x)).join('')}</div>` : ''}`;
 }
 
@@ -513,7 +513,8 @@ function renderMake(d, v) {
         ${mk.materials.map(m => `<div class="kv">${img('ui/materials')}<span>${esc(m)}</span><span class="v"></span></div>`).join('')}
         ${mk.tools.map(t => `<div class="kv">${img('ui/gear')}<span>A tool for ${esc(t)}</span><span class="v"></span></div>`).join('')}
         ${mk.requires.map(t => `<div class="kv">${img('ui/warning')}<span>Needs ${esc(t)}</span><span class="v"></span></div>`).join('')}
-        <div class="kv">${img('ui/clock')}<span>Work</span><span class="v">${dur(mk.workMinutes)}</span></div></div>`)}`;
+        <div class="kv">${img('ui/clock')}<span>Work</span><span class="v">${dur(mk.workMinutes)}</span></div></div>`)}
+      ${mk.facts?.length ? section(`What ${mk.result.toLowerCase()} is`, `<div class="facts">${mk.facts.map(f => `<div class="fact"><span>${esc(f.label)}</span><span>${esc(f.value)}</span></div>`).join('')}</div>`) : ''}`;
     action = `<div class="row">${sel.refused ? `<p class="note">${esc(cap(sel.refused))}</p>` : `<button class="act" data-verb="${sel.id}">${px(sel.label)} <span class="num">(${dur(mk.workMinutes)})</span></button>`}</div>
       ${sel.variants && !sel.refused ? `<p class="note">Or choose what goes in:</p>${variantChips(sel)}` : ''}`;
   }
@@ -527,7 +528,7 @@ function renderMake(d, v) {
   setHtml($('sideBody'), `${action}${detail}
     ${abandons.length ? section('Unfinished', `<div class="menu">${abandons.map(x => menuItem(x)).join('')}</div>`) : ''}
     ${can.length ? section('You can make', `<div class="menu">${can.map(row).join('')}</div>`) : ''}
-    ${list ? section(can.length ? 'Not yet' : 'Recipes', `<div class="menu">${list}</div>`) : ''}
+    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}
     ${builds.length ? section('Build here', `<div class="menu">${builds.map(x => menuItem(x)).join('')}</div>`) : ''}`);
 }
 
@@ -574,7 +575,7 @@ function renderPack(d, v) {
   // One list of everything carried and worn; a click opens a row: what it is, then what you can do with it.
   const rows = [
     ...p.stacks.map(s => ({ key: `r:${s.resource}`, icon: stackIcon(s.resource), name: s.name, amount: s.amount, kg: s.kg, kind: s.kind, facts: s.facts, verbs: v.packVerbs.filter(x => x.resource === s.resource) })),
-    ...[...p.gear.map(g => ({ g, worn: false })), ...p.worn.map(g => ({ g, worn: true }))].map(({ g, worn }) => ({ key: `g:${g.kind}:${worn}`, icon: 'ui/gear', name: g.name,
+    ...[...p.gear.map(g => ({ g, worn: false })), ...p.worn.map(g => ({ g, worn: true }))].map(({ g, worn }, i) => ({ key: `g:${i}:${g.kind}`, icon: 'ui/gear', name: g.name,
       amount: worn ? `worn${g.slot ? `, ${g.slot.toLowerCase()}` : ''}` : g.conditionPct < 1 ? `${pct(g.conditionPct)} wear left` : '', kg: g.kg, kind: g.category, facts: g.facts,
       verbs: v.packVerbs.filter(x => x.gear === g.kind && (worn ? x.kind === 'takeoff' : x.kind !== 'takeoff')) })),
   ];
