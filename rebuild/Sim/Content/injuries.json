@@ -1,0 +1,22 @@
+// How injuries heal (Body.Heal), by InjuryKind (Injuries.cs).
+//   healDays: calendar days a full-depth injury of the kind takes to heal, for a body living a normal day:
+//     fed, watered, warm, and sleeping eight hours (Body.NormalDayHealingHours). Each tissue's
+//     damage falls at its kind's pace, so a half-depth injury heals in half the time; sleep, a better bed,
+//     hunger and thirst move the pace, not these days.
+//   skinDays: the days skin takes instead, for the kinds whose wound through the skin alone (a shallow one,
+//     Names.Wound) closes sooner than a deep one.
+// Internal harm (starvation, thirst, cold, poison to the organs) has no time in the treatment spec; 6 is a choice.
+{
+ "healDays": {
+  "Cut": 6,
+  "Puncture": 6,
+  "Burn": 6,
+  "Bruise": 3.5,
+  "Fracture": 17.5,
+  "Internal": 6
+ },
+ "skinDays": {
+  "Cut": 2.5,
+  "Puncture": 2.5
+ }
+}

@@ -589,11 +589,12 @@ public class BodyTests
     }
 
     [Fact]
-    public void Heal_MendsTheWorstRegion_IncludingOrgans()
+    public void Heal_MendsAnOrganAtItsKindsPace_WhateverItsToughness()
     {
         var b = Baseline();
         Body.SetCondition(b, OrganOf(b, "Liver"), 0.5);
-        Body.Heal(b, 0.06); // liver toughness 0.6: 0.06 heals 0.1 condition
+        double days = 0.1 * Content.Tables.InjuryHealing.HealDays[InjuryKind.Internal]; // a tenth of its full-depth days
+        Body.Heal(b, days);
         Assert.Equal(0.6, OrganOf(b, "Liver").Condition, 6);
     }
 
