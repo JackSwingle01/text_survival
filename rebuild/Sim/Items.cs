@@ -54,19 +54,21 @@ public sealed record DressingDef(double StanchLevel, double DressedHours, bool S
     double CleanseLevel = 0, double InfectionFactor = 0);
 
 /// A remedy drunk or chewed, acting on the whole body (GLOSSARY, Remedy). SeverityDeltas: taken off effects the body has.
-/// Gives: effects raised to at least this severity. DrinkMl: the water it counts as. DoseKg: one use of a continuous one; a discrete one is a piece.
+/// Gives: effects it leaves, each at a severity for hours. DrinkMl: the water it counts as. DoseKg: one use of a continuous one; a discrete one is a piece.
 public sealed record DraughtDef(double? DoseKg = null, IReadOnlyDictionary<EffectKind, double>? SeverityDeltas = null,
-    IReadOnlyDictionary<EffectKind, double>? Gives = null, double DrinkMl = 0)
+    IReadOnlyDictionary<EffectKind, GivenEffect>? Gives = null, double DrinkMl = 0)
 {
     /// By content: two loads of one file give equal rows.
     public bool Equals(DraughtDef? other) => other is not null && DoseKg == other.DoseKg && DrinkMl == other.DrinkMl
         && Same(SeverityDeltas, other.SeverityDeltas) && Same(Gives, other.Gives);
 
-    static bool Same(IReadOnlyDictionary<EffectKind, double>? a, IReadOnlyDictionary<EffectKind, double>? b) =>
-        (a?.Count ?? 0) == (b?.Count ?? 0) && (a ?? new Dictionary<EffectKind, double>()).All(e => b != null && b.TryGetValue(e.Key, out double v) && v == e.Value);
+    static bool Same<T>(IReadOnlyDictionary<EffectKind, T>? a, IReadOnlyDictionary<EffectKind, T>? b) =>
+        (a?.Count ?? 0) == (b?.Count ?? 0) && (a ?? new Dictionary<EffectKind, T>()).All(e => b != null && b.TryGetValue(e.Key, out var v) && Equals(v, e.Value));
 
     public override int GetHashCode() => HashCode.Combine(DoseKg, DrinkMl, SeverityDeltas?.Count, Gives?.Count);
 }
+
+public sealed record GivenEffect(double Severity, double Hours);
 
 /// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
 /// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.

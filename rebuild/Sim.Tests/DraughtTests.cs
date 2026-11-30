@@ -33,15 +33,18 @@ public class DraughtTests
         Sim.Step(plain, new Wait(P), 1);
         Assert.Equal(1, Effects.Severity(eased.Agent(P).Body, EffectKind.Eased), 2);
 
-        Sim.Step(eased, new Wait(P), 3 * 60);
-        Sim.Step(plain, new Wait(P), 3 * 60);
         var (e, p) = (eased.Agent(P).Body, plain.Agent(P).Body);
-        Assert.Equal(Effects.Severity(p, EffectKind.Pain), Effects.Severity(e, EffectKind.Pain), 9);
-        Assert.True(Effects.Severity(p, EffectKind.Pain) > 0, "pain still runs at hour three");
-        double lost = 1 - Body.Dexterity(p), lostEased = 1 - Body.Dexterity(e);
-        Assert.True(lostEased < lost * 0.7, $"pain takes {lostEased:P1} of dexterity eased against {lost:P1}");
+        foreach (int hours in new[] { 1, 3, 5 })
+        {
+            Sim.Step(eased, new Wait(P), hours == 1 ? 60 : 120);
+            Sim.Step(plain, new Wait(P), hours == 1 ? 60 : 120);
+            Assert.Equal(Effects.Severity(p, EffectKind.Pain), Effects.Severity(e, EffectKind.Pain), 9);
+            Assert.True(Effects.Severity(p, EffectKind.Pain) > 0, $"pain still runs at hour {hours}");
+            double lost = 1 - Body.Dexterity(p), lostEased = 1 - Body.Dexterity(e);
+            Assert.True(lostEased < lost * 0.5, $"hour {hours}: pain takes {lostEased:P1} of dexterity eased against {lost:P1}");
+        }
 
-        Sim.Step(eased, new Wait(P), 3 * 60);
+        Sim.Step(eased, new Wait(P), 60);
         Assert.False(Effects.Has(e, EffectKind.Eased), "Eased ends after six hours");
     }
 
@@ -55,9 +58,11 @@ public class DraughtTests
         var verb = Drink(w, Resource.WillowBark);
         Assert.StartsWith("Chew", verb.Label);
         Assert.Equal(0.07, Items.Have(pack, Resource.WillowBark), 9);
-        Assert.Equal(0.5, Effects.Severity(body, EffectKind.Eased), 2);
-        Sim.Step(w, new Wait(P), 3 * 60 - 1);
-        Assert.False(Effects.Has(body, EffectKind.Eased));
+        Assert.Equal("eased for 3 h at 50%", Names.Remedy(verb.Remedy!));
+        Sim.Step(w, new Wait(P), 3 * 60 - 10);
+        Assert.Equal(0.5, Effects.Severity(body, EffectKind.Eased));
+        Sim.Step(w, new Wait(P), 10);
+        Assert.False(Effects.Has(body, EffectKind.Eased), "gone after three hours");
     }
 
     [Fact]
@@ -84,8 +89,11 @@ public class DraughtTests
         var body = w.Agent(P).Body;
         Effects.Set(body, EffectKind.Pain, 0.5);
         Assert.Single(Draughts(w));
-        Effects.Set(body, EffectKind.Eased, 1);
+        Effects.Give(body, EffectKind.Eased, 1, 6 * 60);
         Assert.Empty(Draughts(w));
+        Effects.Decay(body, 3 * 60 + 1);
+        Effects.Set(body, EffectKind.Pain, 0.5);
+        Assert.Single(Draughts(w)); // less than half its hours left: another cup tops it up
     }
 
     // ---- Chaga and Nourished ----
@@ -114,7 +122,7 @@ public class DraughtTests
         var plain = MakeTests.Noon(out _, tempC: 20);
         foreach (var w in new[] { fed, plain })
             Body.Damage(w.Agent(P).Body, new DamageInfo(0.3, DamageType.Blunt, BodyTarget.LeftArm), Rng.ForSystem(1, "draught"));
-        Effects.Set(fed.Agent(P).Body, EffectKind.Nourished, 1);
+        Effects.Give(fed.Agent(P).Body, EffectKind.Nourished, 1, 6 * 60);
         double before = plain.Agent(P).Body.Regions.Sum(r => r.Condition);
         Assert.Equal(before, fed.Agent(P).Body.Regions.Sum(r => r.Condition), 12);
         Sim.Step(fed, new Wait(P), 3 * 60);
@@ -122,7 +130,7 @@ public class DraughtTests
         double healed = plain.Agent(P).Body.Regions.Sum(r => r.Condition) - before;
         double healedFed = fed.Agent(P).Body.Regions.Sum(r => r.Condition) - before;
         Assert.True(healed > 0);
-        Assert.True(healedFed > healed * 1.03, $"nourished healed {healedFed:F5} against {healed:F5}");
+        Assert.True(healedFed > healed * 1.07, $"nourished healed {healedFed:F5} against {healed:F5}");
     }
 
     // ---- drink, makings, preview ----
@@ -183,7 +191,8 @@ public class DraughtTests
         var (done, wound) = Remedies.Use(body, pack, use);
         Assert.Null(wound);
         Assert.Equal(shown, done);
-        foreach (var c in shown.Changes) Assert.Equal(c.SeverityAfter, Effects.Severity(body, c.Kind), 12);
+        foreach (var c in shown.Changes)
+            Assert.Equal((c.SeverityAfter, c.HoursAfter), (Effects.Severity(body, c.Kind), Effects.HoursLeft(body, c.Kind)));
         Assert.Equal(shown.HydrationMlAfter, body.HydrationMl, 9);
         Assert.NotEmpty(shown.Changes);
     }

@@ -17,7 +17,8 @@ public sealed record RemedyEffect(double BleedingLevelBefore, double BleedingLev
         Changes.Count, HydrationMlBefore, HydrationMlAfter);
 }
 
-public sealed record EffectChange(EffectKind Kind, double SeverityBefore, double SeverityAfter);
+/// HoursAfter: how long a given effect then lasts; 0 for one lowered.
+public sealed record EffectChange(EffectKind Kind, double SeverityBefore, double SeverityAfter, double HoursAfter = 0);
 
 /// GLOSSARY, Remedy and Dressed: a dressing or cleanser goes on one open injury, cutting its bleeding or infection at once;
 /// a draught acts on the whole body.
@@ -31,10 +32,12 @@ public static class Remedies
 
     public static double? DoseKg(Resource remedy) => DressingOf(remedy)?.DoseKg ?? DraughtOf(remedy)?.DoseKg;
 
-    /// A draught helps while an effect it lowers is on the body, or an effect it gives is weaker than it gives and acts on something here.
+    /// A draught helps while an effect it lowers is on the body, or an effect it gives acts on something here and is weaker,
+    /// or has less than half its hours left.
     public static bool Helps(BodyState body, Resource remedy) => DraughtOf(remedy) is { } d
         && (d.SeverityDeltas?.Keys.Any(k => Effects.Has(body, k)) == true
-            || d.Gives?.Any(g => Effects.Severity(body, g.Key) < g.Value && Effects.ActsOn(body, g.Key)) == true);
+            || d.Gives?.Any(g => Effects.ActsOn(body, g.Key)
+                && (Effects.Severity(body, g.Key) < g.Value.Severity || Effects.HoursLeft(body, g.Key) < g.Value.Hours / 2)) == true);
 
     public static RemedyEffect WouldDrink(BodyState body, Resource remedy)
     {
@@ -42,15 +45,10 @@ public static class Remedies
         var changes = new List<EffectChange>();
         foreach (var (kind, delta) in d.SeverityDeltas ?? new Dictionary<EffectKind, double>())
             if (Effects.Severity(body, kind) is var before and > 0) changes.Add(new(kind, before, Math.Max(0, before + delta)));
-        foreach (var (kind, severity) in d.Gives ?? new Dictionary<EffectKind, double>())
-            if (Effects.Severity(body, kind) is var before && before < severity) changes.Add(new(kind, before, severity));
-        double hydration = body.HydrationMl;
-        return new(0, 0, 0)
-        {
-            Changes = changes,
-            HydrationMlBefore = hydration,
-            HydrationMlAfter = Math.Min(Body.MaxHydrationMlOf(body), hydration + d.DrinkMl),
-        };
+        foreach (var (kind, given) in d.Gives ?? new Dictionary<EffectKind, GivenEffect>())
+            changes.Add(new(kind, Effects.Severity(body, kind), Math.Max(Effects.Severity(body, kind), given.Severity),
+                Math.Max(Effects.HoursLeft(body, kind), given.Hours)));
+        return new(0, 0, 0) { Changes = changes, HydrationMlBefore = body.HydrationMl, HydrationMlAfter = Body.HydrationAfter(body, d.DrinkMl) };
     }
 
     /// Drunk rather than chewed: it counts as water.
@@ -126,8 +124,10 @@ public static class Remedies
         {
             var drunk = WouldDrink(body, use.Remedy);
             TakeADose(pack, use.Remedy);
-            foreach (var c in drunk.Changes) Effects.Set(body, c.Kind, c.SeverityAfter);
-            body.HydrationMl = drunk.HydrationMlAfter;
+            foreach (var c in drunk.Changes)
+                if (c.HoursAfter > 0) Effects.Give(body, c.Kind, c.SeverityAfter, c.HoursAfter * 60);
+                else Effects.Set(body, c.Kind, c.SeverityAfter);
+            Body.Drink(body, draught.DrinkMl);
             return (drunk, null);
         }
         var (region, injury) = InjuryOf(body, use) ?? throw new InvalidOperationException("no such injury");

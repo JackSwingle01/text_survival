@@ -56,7 +56,7 @@ public static class Names
     /// "feverish 70% to 40%, nourished for 6 h, 0.3 L of water".
     public static string Remedy(RemedyEffect e) => string.Join(", ", e.Changes.Select(c => c.SeverityAfter < c.SeverityBefore
             ? $"{Of(c.Kind)} {Pct(c.SeverityBefore)} to {Pct(c.SeverityAfter)}"
-            : $"{Of(c.Kind)} for {Hours(c.SeverityAfter / -Effects.SeverityPerHour(c.Kind))}")
+            : $"{Of(c.Kind)} for {Hours(c.HoursAfter)}{(c.SeverityAfter < 1 ? $" at {Pct(c.SeverityAfter)}" : "")}")
         .Concat(new[]
         {
             e.HydrationMlAfter > e.HydrationMlBefore ? $"{Liters((e.HydrationMlAfter - e.HydrationMlBefore) / 1000)} of water" : null,

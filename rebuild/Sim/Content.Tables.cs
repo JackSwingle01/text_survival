@@ -213,7 +213,7 @@ public static partial class Content
                 Draught = d with
                 {
                     SeverityDeltas = d.SeverityDeltas == null ? null : new ReadOnlyDictionary<EffectKind, double>(d.SeverityDeltas.ToDictionary()),
-                    Gives = d.Gives == null ? null : new ReadOnlyDictionary<EffectKind, double>(d.Gives.ToDictionary()),
+                    Gives = d.Gives == null ? null : new ReadOnlyDictionary<EffectKind, GivenEffect>(d.Gives.ToDictionary()),
                 }
             } : r.Value)), new ReadOnlyDictionary<string, GearDef>(items.Gear), ReadOnly(slots),
             new StartingPackDef(ReadOnly(packKg), items.StartingPack.Gear), ReadOnly(campKg), items.StartingClothes,
@@ -680,13 +680,13 @@ public static partial class Content
             if (def.Draught is { } dr)
             {
                 if (def.Category != ResourceCategory.Medicine || def.Dressing != null) yield return $"items.json: {r} is a draught: only a medicine that is no dressing";
-                if (def.Form == ResourceForm.Continuous != dr.DoseKg is > 0) yield return $"items.json: {r}: a continuous draught, and only one, states its doseKg above 0";
+                if ((def.Form == ResourceForm.Continuous) != (dr.DoseKg is > 0)) yield return $"items.json: {r}: a continuous draught, and only one, states its doseKg above 0";
                 if ((dr.SeverityDeltas?.Count ?? 0) + (dr.Gives?.Count ?? 0) == 0) yield return $"items.json: {r} is a draught that changes no effect";
                 foreach (var (kind, delta) in dr.SeverityDeltas ?? new Dictionary<EffectKind, double>())
                     if (delta is >= 0 or < -1) yield return $"items.json: {r} lowers {kind} by severityDelta {delta}: below 0, -1 at most";
-                foreach (var (kind, severity) in dr.Gives ?? new Dictionary<EffectKind, double>())
-                    if (severity is <= 0 or > 1) yield return $"items.json: {r} gives {kind} at {severity}: in (0, 1]";
-                if (dr.DrinkMl < 0) yield return $"items.json: {r} drinkMl {dr.DrinkMl}";
+                foreach (var (kind, given) in dr.Gives ?? new Dictionary<EffectKind, GivenEffect>())
+                    if (given.Severity is <= 0 or > 1 || given.Hours <= 0) yield return $"items.json: {r} gives {kind} at {given.Severity} (in (0, 1]) for {given.Hours} h (above 0)";
+                if (dr.DrinkMl < 0) yield return $"items.json: {r} drinkMl {dr.DrinkMl}: a draught gives water, never takes it";
             }
             if (def.Dressing is { } d)
             {

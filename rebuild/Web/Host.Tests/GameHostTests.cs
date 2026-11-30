@@ -275,7 +275,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var willow = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of willow bark tea"));
         Assert.Equal("eased for 6 h, 0.3 L of water", willow.Does);
         Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.StartsWith("feverish 50% to 20%, nourished for 6 h"));
-        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h");
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h at 50%");
         var after = Run(h, willow);
         Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }

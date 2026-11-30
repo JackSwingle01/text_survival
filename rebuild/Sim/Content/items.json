@@ -85,11 +85,11 @@
   "Amadou": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0.4, "dressedHours": 0, "doseKg": 0.02 } },
   "RoseHip": { "category": "Medicine", "form": "Continuous" },
   // Draughts (Remedies), drunk or chewed in a minute, acting on the whole body: severityDeltas are added at once to
-  // effects the body has; gives raises each effect named to that severity (Eased and Nourished last 6 h at 1);
+  // effects the body has; gives leaves each effect named at least at that severity for at least those hours;
   // drinkMl is the water it counts as. One dose is doseKg of a continuous one, or a piece. Starting values, tuned later.
   "JuniperBerry": { "category": "Medicine", "form": "Continuous", "draught": { "doseKg": 0.02, "severityDeltas": { "Nauseous": -0.3 } } },
-  // Chewed: half the tea's strength, so half its hours.
-  "WillowBark": { "category": "Medicine", "form": "Continuous", "draught": { "doseKg": 0.03, "gives": { "Eased": 0.5 } } },
+  // Chewed: half the tea's strength for half its hours.
+  "WillowBark": { "category": "Medicine", "form": "Continuous", "draught": { "doseKg": 0.03, "gives": { "Eased": { "severity": 0.5, "hours": 3 } } } },
   "PineNeedles": { "category": "Medicine", "form": "Continuous" },
   "PineResin": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0, "cleanseLevel": 0.1, "dressedHours": 0, "doseKg": 0.02 } },
   "Usnea": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0, "cleanseLevel": 0.15, "dressedHours": 0, "doseKg": 0.02 } },
@@ -103,8 +103,8 @@
   "UsneaPoultice": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.15, 1.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.4, "dressedHours": 12 } },
   "ResinSeal": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.15, 1.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.3, "dressedHours": 48 } },
   // Teas: a cup, 0.3 L of water brewed with its medicine. Chaga takes the fever down by 0.3, as juniper does nausea.
-  "WillowBarkTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.4], "draught": { "gives": { "Eased": 1 }, "drinkMl": 300 } },
-  "ChagaTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.5], "draught": { "severityDeltas": { "Fever": -0.3 }, "gives": { "Nourished": 1 }, "drinkMl": 300 } }
+  "WillowBarkTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.4], "draught": { "gives": { "Eased": { "severity": 1, "hours": 6 } }, "drinkMl": 300 } },
+  "ChagaTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.5], "draught": { "severityDeltas": { "Fever": -0.3 }, "gives": { "Nourished": { "severity": 1, "hours": 6 } }, "drinkMl": 300 } }
  },
 
  "gear": {
