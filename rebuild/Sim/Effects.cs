@@ -8,6 +8,7 @@ public enum EffectKind
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
     Asleep, WellFed, Dirty, Nauseous, Fever, Eased, Nourished,
+    Spoiling,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
@@ -32,16 +33,29 @@ public readonly record struct EffectDrive(EffectKind Kind, double Severity, bool
     public static EffectDrive Level(EffectKind kind, double severity) => new(kind, severity, IsLevel: true);
 }
 
+/// A thing's growing effect in a step: how fast it grows for what the thing is (items.json spoilingRateFactor), against
+/// its row's curve and the air's band. One that is not yet held starts from nothing.
+public readonly record struct EffectGrowth(EffectKind Kind, double RateFactor);
+
+/// An effect that grows on a thing by itself (Spoiling): Curve is its rate per hour from each severity up, AirBands the
+/// factor on it for air below each temperature (the last, with no BelowF, for any warmer air).
+public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<AirBand> AirBands);
+
+public readonly record struct GrowthStep(double FromSeverity, double PerHour);
+
+public readonly record struct AirBand(double? BelowF, double Factor);
+
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0, double RestingFadeFactor = 1,
-    IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null)
+    IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null,
+    GrowthDef? Growth = null)
 {
     public required IReadOnlyList<EffectHolder> Holders { get; init; }
 }
 
 /// Nauseous only: effects.json's comment says what each number does.
-public sealed record NauseaDef(double GoingOffDecayLevel, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostLevel, double WaterLostMl,
+public sealed record NauseaDef(double FromSpoilingLevel, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostLevel, double WaterLostMl,
     double RefusesEatingAbove);
 
 public static class Effects
@@ -55,17 +69,22 @@ public static class Effects
     static EffectDef DefOf(IReadOnlyDictionary<EffectKind, EffectDef> defs, EffectKind kind) =>
         defs.TryGetValue(kind, out var def) ? def : throw new KeyNotFoundException($"No definition for effect {kind}");
 
-    /// The one pure effects step (emergent-world-design.md §3.3): the fade over the minutes, then each drive, in order.
-    public static IReadOnlyList<HeldEffect> Next(EffectHolder holder, IReadOnlyList<HeldEffect> effects, IReadOnlyList<EffectDrive> drives, int minutes, bool atRest = false) =>
-        Next(Defs, holder, effects, drives, minutes, atRest);
+    /// The one pure effects step (emergent-world-design.md §3.3): the fade over the minutes, then each growth in the air
+    /// a thing sits in (airF), then each drive, in order.
+    public static IReadOnlyList<HeldEffect> Next(EffectHolder holder, IReadOnlyList<HeldEffect> effects, IReadOnlyList<EffectDrive> drives, int minutes,
+        bool atRest = false, double airF = double.NaN, IReadOnlyList<EffectGrowth>? growths = null) =>
+        Next(Defs, holder, effects, drives, minutes, atRest, airF, growths);
 
     internal static IReadOnlyList<HeldEffect> Next(IReadOnlyDictionary<EffectKind, EffectDef> defs, EffectHolder holder,
-        IReadOnlyList<HeldEffect> effects, IReadOnlyList<EffectDrive> drives, int minutes, bool atRest = false)
+        IReadOnlyList<HeldEffect> effects, IReadOnlyList<EffectDrive> drives, int minutes, bool atRest = false,
+        double airF = double.NaN, IReadOnlyList<EffectGrowth>? growths = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         foreach (var e in effects) Check(defs, holder, e.Kind);
         foreach (var d in drives) Check(defs, holder, d.Kind);
-        var next = new List<HeldEffect>(effects.Count + drives.Count);
+        growths ??= [];
+        foreach (var g in growths) CheckGrowth(defs, holder, g, airF);
+        var next = new List<HeldEffect>(effects.Count + drives.Count + growths.Count);
         if (minutes > 0)
         {
             foreach (var e in effects)
@@ -77,10 +96,55 @@ public static class Effects
                 double? left = e.MinutesLeft - minutes;
                 if (severity > 0 && !(left <= 0)) next.Add(e with { Severity = severity, MinutesLeft = left });
             }
+            foreach (var g in growths) Grow(defs, next, g, airF, minutes);
         }
         else next.AddRange(effects);
         foreach (var d in drives) Drive(defs, next, d);
         return next;
+    }
+
+    static void CheckGrowth(IReadOnlyDictionary<EffectKind, EffectDef> defs, EffectHolder holder, EffectGrowth g, double airF)
+    {
+        Check(defs, holder, g.Kind);
+        if (DefOf(defs, g.Kind).Growth == null) throw new ArgumentException($"Effect {g.Kind} does not grow by itself");
+        if (!(g.RateFactor >= 0)) throw new ArgumentOutOfRangeException(nameof(g), g.RateFactor, "A growth's rate factor is 0 or more");
+        if (double.IsNaN(airF)) throw new ArgumentException("A growth needs the air it grows in", nameof(airF));
+    }
+
+    static void Grow(IReadOnlyDictionary<EffectKind, EffectDef> defs, List<HeldEffect> effects, EffectGrowth g, double airF, int minutes)
+    {
+        int i = effects.FindIndex(e => e.Kind == g.Kind);
+        double now = i < 0 ? 0 : effects[i].Severity;
+        double grown = Grown(DefOf(defs, g.Kind).Growth!, now, airF, g.RateFactor, minutes);
+        if (grown <= 0) return;
+        if (i < 0) effects.Add(new HeldEffect(g.Kind, grown, false));
+        else effects[i] = effects[i] with { Severity = grown };
+    }
+
+    /// Up the curve for the minutes, crossing each step where it lies, so a step split anywhere grows the same.
+    internal static double Grown(GrowthDef growth, double severity, double airF, double rateFactor, int minutes)
+    {
+        double hours = minutes / 60.0 * rateFactor * AirFactor(growth, airF);
+        var curve = growth.Curve;
+        int at = curve.Count - 1;
+        while (at > 0 && curve[at].FromSeverity > severity) at--;
+        while (hours > 0 && severity < 1)
+        {
+            double upTo = at + 1 < curve.Count ? curve[at + 1].FromSeverity : 1;
+            double perHour = curve[at].PerHour, needHours = (upTo - severity) / perHour;
+            if (needHours > hours) return severity + perHour * hours;
+            severity = upTo;
+            hours -= needHours;
+            at++;
+        }
+        return Math.Min(severity, 1);
+    }
+
+    public static double AirFactor(GrowthDef growth, double airF)
+    {
+        foreach (var band in growth.AirBands)
+            if (band.BelowF is not double below || airF < below) return band.Factor;
+        throw new InvalidOperationException("A growth's last air band holds any air");
     }
 
     static void Check(IReadOnlyDictionary<EffectKind, EffectDef> defs, EffectHolder holder, EffectKind kind)
@@ -152,6 +216,9 @@ public static class Effects
     internal static NauseaDef Nausea => DefOf(EffectKind.Nauseous).Nausea!;
 
     public static double SeverityPerHour(EffectKind kind) => DefOf(kind).SeverityPerHour;
+
+    /// The row's growth; content checks every growing kind has one.
+    public static GrowthDef GrowthOf(EffectKind kind) => DefOf(kind).Growth ?? throw new ArgumentException($"Effect {kind} does not grow by itself");
 
     public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity * CoreTempPct(body, e.Kind));
 

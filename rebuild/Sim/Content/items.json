@@ -10,6 +10,8 @@
 //   scentLevel (food only, and every food): what a kilo carried or left out gives off to an animal's nose,
 //   0-1 (Scent). The spec's order, numbers D: raw meat and fish strong, cooked a little less, dried less
 //   again, berries and honey low, nuts and roots near nothing.
+//   spoilingRateFactor: how fast it spoils against raw meat's 1 (effects.json Spoiling), 0 if left out: raw meat, fish
+//   and fat 1, cooked meat and fish slower, berries slow, dried food, nuts, honey and roots never. Starting values.
 //   Which resources burn, and how, is fire.json's; which build shelters is shelters.json's.
 // gear: the authored design, by kind id (old Gear factory methods). An item carries only its kind and
 //   wear. maxDurability is stated on every kind; -1 never wears out. insulation is tenths of a clo over the slot's share of the
@@ -41,17 +43,17 @@
   "BirchFirewood": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
   "OakFirewood": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
   "Peat": { "category": "Fuel", "form": "Continuous" },
-  "CookedMeat": { "category": "Food", "kcalPerKg": 2500, "scentLevel": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
-  // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never the decay's (effects.json Nauseous).
-  "RawMeat": { "category": "Food", "kcalPerKg": 1500, "scentLevel": 0.6, "form": "Discrete", "pieceKg": [0.05, 1], "nauseaChance": 0.03 },
-  "Berries": { "category": "Food", "kcalPerKg": 500, "hydrationMlPerKg": 200, "scentLevel": 0.1, "form": "Continuous" },
+  "CookedMeat": { "category": "Food", "kcalPerKg": 2500, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
+  // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never its Spoiling's (effects.json Nauseous).
+  "RawMeat": { "category": "Food", "kcalPerKg": 1500, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 1], "nauseaChance": 0.03 },
+  "Berries": { "category": "Food", "kcalPerKg": 500, "hydrationMlPerKg": 200, "scentLevel": 0.1, "spoilingRateFactor": 0.25, "form": "Continuous" },
   "Honey": { "category": "Food", "kcalPerKg": 3000, "scentLevel": 0.1, "form": "Continuous" },
   "Nuts": { "category": "Food", "kcalPerKg": 6000, "scentLevel": 0.02, "form": "Continuous" },
   "Roots": { "category": "Food", "kcalPerKg": 400, "hydrationMlPerKg": 100, "scentLevel": 0.02, "form": "Continuous" },
   "DriedMeat": { "category": "Food", "kcalPerKg": 3000, "hydrationMlPerKg": -50, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.02, 1.5] },
   "DriedBerries": { "category": "Food", "kcalPerKg": 2500, "scentLevel": 0.05, "form": "Continuous" },
-  "CookedFish": { "category": "Food", "kcalPerKg": 1400, "scentLevel": 0.5, "form": "Discrete", "pieceKg": [0.05, 2] },
-  "RawFish": { "category": "Food", "kcalPerKg": 1200, "scentLevel": 0.6, "form": "Discrete", "pieceKg": [0.05, 2] },
+  "CookedFish": { "category": "Food", "kcalPerKg": 1400, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 2] },
+  "RawFish": { "category": "Food", "kcalPerKg": 1200, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 2] },
   "DriedFish": { "category": "Food", "kcalPerKg": 2800, "hydrationMlPerKg": -30, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.01, 2] },
   "Water": { "category": "Water", "hydrationMlPerKg": 1000, "form": "Continuous" },
   "Stone": { "category": "Material", "form": "Discrete", "pieceKg": [0.08, 1.5] },
@@ -66,7 +68,7 @@
   "CuredHide": { "category": "Material", "form": "Discrete", "pieceKg": [0.07, 43.2] },
   // A cured hide cut in two or three: the lightest cut in three, the heaviest in two.
   "HideStrip": { "category": "Material", "form": "Discrete", "pieceKg": [0.023, 21.6] },
-  "RawFat": { "category": "Material", "form": "Discrete", "pieceKg": [0.1, 1] },
+  "RawFat": { "category": "Material", "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.1, 1] },
   "Tallow": { "category": "Material", "form": "Continuous" },
   "Charcoal": { "category": "Material", "form": "Continuous" },
   "Rope": { "category": "Material", "form": "Discrete", "pieceKg": [0.1, 0.4] },

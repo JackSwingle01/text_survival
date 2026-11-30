@@ -76,7 +76,8 @@ public static partial class Content
     sealed record EffectRow(IReadOnlyList<EffectHolder> Holders, double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
-        double RestingFadeFactor = 1, Dictionary<string, double>? BodyFunctionsMaskLevels = null, Dictionary<string, double>? CoreTempMaskLevels = null);
+        double RestingFadeFactor = 1, Dictionary<string, double>? BodyFunctionsMaskLevels = null, Dictionary<string, double>? CoreTempMaskLevels = null,
+        GrowthDef? Growth = null);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
     sealed record CacheFileRow(double CapacityKg, IReadOnlyList<Ability> LetsIn, int BreakInMinutes, double ScentPct,
@@ -223,7 +224,7 @@ public static partial class Content
             ReadOnly(effectRows.ToDictionary(e => e.Key, e => new EffectDef(e.Value.SeverityPerHour, e.Value.TreatmentAboveSeverity,
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
                 e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea, e.Value.WaterMlPerHour,
-                e.Value.RestingFadeFactor, ReadOnly(bodyFunctionMasks[e.Key]), ReadOnly(coreTempMasks[e.Key]))
+                e.Value.RestingFadeFactor, ReadOnly(bodyFunctionMasks[e.Key]), ReadOnly(coreTempMasks[e.Key]), e.Value.Growth)
             { Holders = e.Value.Holders.ToList().AsReadOnly() })),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
@@ -678,6 +679,7 @@ public static partial class Content
             if (def.ScentLevel is < 0 or > 1) yield return $"items.json: {r} scentLevel {def.ScentLevel} is not in 0-1";
             if (def.NauseaChance is < 0 or > 1) yield return $"items.json: {r} nauseaChance {def.NauseaChance} is not in 0-1";
             if (def.NauseaChance > 0 && def.Category != ResourceCategory.Food) yield return $"items.json: {r} is not food and has a nauseaChance";
+            if (def.SpoilingRateFactor is not (>= 0 and < double.PositiveInfinity)) yield return $"items.json: {r} spoilingRateFactor {def.SpoilingRateFactor} is not 0 or more";
             if (def.Draught is { } dr)
             {
                 if (def.Category != ResourceCategory.Medicine || def.Dressing != null) yield return $"items.json: {r} is a draught: only a medicine that is no dressing";
@@ -865,6 +867,25 @@ public static partial class Content
         return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";
     }
 
+    static IEnumerable<string> GrowthProblems(EffectRow e)
+    {
+        if (e.Growth is not { } g) yield break;
+        // A body's growing effects are set by the survival tick from its causes; only a thing's grow by themselves.
+        if (e.Holders.Contains(EffectHolder.Body)) yield return "growth: only a row for things grows by itself";
+        if (g.Curve.Count == 0 || g.Curve[0].FromSeverity != 0) yield return "growth: the curve starts at severity 0";
+        for (int i = 0; i < g.Curve.Count; i++)
+        {
+            if (g.Curve[i].PerHour is not (> 0 and < double.PositiveInfinity)) yield return $"growth: curve step {i} perHour {g.Curve[i].PerHour} is not above 0";
+            if (i > 0 && !(g.Curve[i].FromSeverity > g.Curve[i - 1].FromSeverity && g.Curve[i].FromSeverity < 1))
+                yield return $"growth: curve step {i} fromSeverity {g.Curve[i].FromSeverity} does not rise within 0-1";
+        }
+        if (g.AirBands.Count == 0 || g.AirBands[^1].BelowF != null || g.AirBands.Take(g.AirBands.Count - 1).Any(b => b.BelowF == null))
+            yield return "growth: air bands each state belowF but the last, which holds any warmer air";
+        for (int i = 1; i < g.AirBands.Count - 1; i++)
+            if (!(g.AirBands[i].BelowF > g.AirBands[i - 1].BelowF)) yield return $"growth: air band {i} belowF does not rise";
+        foreach (var b in g.AirBands) if (b.Factor is not (>= 0 and < double.PositiveInfinity)) yield return $"growth: air band factor {b.Factor} is not 0 or more";
+    }
+
     static IEnumerable<string> EffectProblems(Dictionary<EffectKind, EffectRow> rows, Dictionary<EffectKind, Dictionary<BodyFunction, double>> functions,
         Dictionary<EffectKind, Dictionary<EffectKind, double>> bodyFunctionMasks, Dictionary<EffectKind, Dictionary<EffectKind, double>> coreTempMasks,
         IReadOnlyDictionary<Resource, ResourceDef> resources)
@@ -897,9 +918,10 @@ public static partial class Content
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
             if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
-            if (e.Nausea is { } n && !(n.GoingOffDecayLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
+            foreach (var problem in GrowthProblems(e)) yield return $"effects.json {k}: {problem}";
+            if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
                 && n.StomachLostLevel is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
-                yield return $"effects.json {k}: nausea {n}: goingOffDecayLevel in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostLevel in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
+                yield return $"effects.json {k}: nausea {n}: fromSpoilingLevel in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostLevel in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
         }
     }
 

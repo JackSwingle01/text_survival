@@ -1,0 +1,40 @@
+# #429: Carried food spoils
+
+Hypothesis:
+- Changes: `Effects.cs` (kernel grows an effect from its row's curve, the air's band and the thing's rate factor; Spoiling
+  kind appended), `effects.json` (Spoiling row: holders Item, curve and bands from `Carcasses.DecayLevel`/`DecayFactor`),
+  `items.json` (`spoilingRateFactor` per food and raw fat), `Items.cs` (per-piece and per-amount effects replace
+  `DecayLevels`; amounts mix by weight, split copies), new `Things.cs` (the minute pass over packs, piles, caches,
+  stations and racks), `Exposure.cs` (Packed cover; standing things keep the fire's air heat apart), `Stations.cs`
+  (a transformation's input carries its effects, results inherit them, continuous results too), `Carcass.cs` (cut meat
+  takes the carcass's decay as Spoiling), `Nausea.cs`, `Names.cs` ("x% spoiled", ranges), `Sim.cs` (`Scheduler.Minute`
+  runs the pass first), the save fixture, GLOSSARY's Decay entry.
+- Affects: cut meat's decay (no longer frozen at cutting), nausea's chance (reads Spoiling, same numbers), the pack line
+  ("going off" becomes "x% spoiled"), dried berries and tallow (carry the input's level), the save format.
+- Stays green: `NauseaTests` (reworded only for the new state, the "keeps its decay hours later" test flips to spoils),
+  `ConservationItemsTests`, `StationTests`, `RackTests`, `StationSteppingTests`, `ActionSequenceTests`, `CarcassTests`,
+  `CacheTests`, `EffectsPropertyTests`, goldens.
+- First red: a new `SpoilingTests` acceptance test (meat carried a day in warm air against hard frost) fails because the
+  carried meat's Spoiling never rises.
+
+Design:
+- Kernel: `Effects.Next` gains `growths` (kind, air °F, rate factor): after the fade, each grows by its row's curve over
+  severity (piecewise rate per hour, integrated across breakpoints so minutes split freely) times the row's air band
+  times the rate factor. Rows with a `growth` must hold only Item.
+- State: `Inventory.PieceEffects` (by resource, per piece, parallel to `Pieces`, null when none) and
+  `Inventory.AmountEffects` (by resource, one set per continuous stack). `Piece(Kg, Effects)`. Primitives are the only
+  writers, as `DecayLevels` was.
+- Stepping: `Things.Minute(world, events)` first in `Scheduler.Minute`; per holder, skip when nothing in it can grow;
+  otherwise one exposure per holder and one kernel call per piece or stack.
+- Air for a thing: surface air plus the fire's warming of the air (`Warmth.AirHeatF`), from `Exposure.At` (Packed),
+  `Exposure.Standing` (piles, racks, fire stations) and `Exposure.InCache` (caches).
+- Out of this ticket (their own tickets): the carcass on the effect (#430), scent rising with rot, NPC eating order,
+  Frozen, Wet, choosing pieces.
+
+Revised (review): reading a fire at the top of the minute throws (`RequireCurrent`) and catching it up before `Stations.Minute` hides its stop → the pass runs after `Stations.Minute`, and catches up only the fires beside a holder that has something to grow (a pit on a pile's tile, a carrier's fires), as the body step does.
+Revised (review): `Items.Without` matches pieces by record equality, which an effects array breaks → `Piece` compares its effects by value.
+Revised (review): continuous amounts taken and re-added by callers (a rack's berries) lose their effects → `Items.Take` hands back the stack's effects to callers that re-add.
+Revised (review): `Next` allocates per call and a year is 525,600 minutes → skip a piece whose rate factor is 0 or whose Spoiling is whole; measure before adding any fast path.
+Revised (review): air passed once per step, not per growth → `Next` takes the thing's air and its rate factor per growing kind.
+Follow-up: meat waiting on a carcass (`Carcass.Pending`) does not step and `PutBack` averages its pieces, and raw fat cut from a carcass starts fresh: the carcass's own ticket (#430).
+Follow-up: a half-made project's materials (`MakeProject.Materials`, in a pack or on a tile) do not step; no ticket lists them as a holder.

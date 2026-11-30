@@ -4,7 +4,7 @@ public enum CoverKind
 {
     Open,
     Sheltered,
-    /// In a carrier's pack: the carrier's exposure under the pack's cover.
+    /// In a carrier's pack: the carrier's air and the fires beside them, no shelter, no ground, and nothing falls on it.
     Packed,
     /// Worn: the wearer's body's exposure.
     Worn,
@@ -28,7 +28,12 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
-public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling);
+/// AirF: the site's air; FireHeatF: a pit's air and radiant heat together, what dries; AirHeatF: the pit's warming of
+/// the air alone, what a thing's air (ThingAirF) adds.
+public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0)
+{
+    public double ThingAirF => AirF + AirHeatF;
+}
 
 /// What the world is doing to a body or thing in one place right now (GLOSSARY: Exposure).
 /// SurfaceAirF: the sky's air with the tile's own cold, what snow and meat feel.
@@ -55,11 +60,15 @@ public sealed record Exposure(
     public Precipitation Precipitation => Sky.Precipitation;
     public double PrecipitationPct => Sky.PrecipitationPct;
 
+    /// The air a thing spoils and freezes in: the surface air and the fires' warming of it, never the sun, a shelter's
+    /// held body heat or radiant heat (spoiling spec, "Exposure for things").
+    public double ThingAirF => SurfaceAirF + Warmth.AirHeatF;
+
     /// contact and wetnessPct: how a body touches the ground and how wet it is; without a contact the ground wets nothing.
     /// Nothing else in the sim combines the sky with the tile, a shelter or a fire for a body (ArchitectureTests).
     public static Exposure At(World world, TileId tile, Cover cover, SurfaceContact? contact = null, double wetnessPct = 0)
     {
-        if (cover.Kind is CoverKind.Packed or CoverKind.Worn or CoverKind.UnderSnow)
+        if (cover.Kind is CoverKind.Worn or CoverKind.UnderSnow)
             throw new NotSupportedException($"Exposure under {cover.Kind} cover comes with effects on things");
         var m = Map.Of(world);
         var sky = Weather.At(world, world.Minute);
@@ -81,7 +90,7 @@ public sealed record Exposure(
             // A roof over someone keeping still, or the sky's own cover, whichever is more.
             OverheadCoverLevel: Math.Max(overhead, cover.Shelter.OverheadLevel),
             SunlightLevel: sky.SunlightLevel * (1 - overhead),
-            GroundWettingPctPerMinute: contact is SurfaceContact c ? Ground.Within(world, tile).ContactWettingRate(c, wetnessPct) : 0);
+            GroundWettingPctPerMinute: contact is SurfaceContact c && cover.Kind != CoverKind.Packed ? Ground.Within(world, tile).ContactWettingRate(c, wetnessPct) : 0);
     }
 
     /// The one wind at a body or thing: regional wind reaching this tile, less a pit's walls and a shelter's.
@@ -124,7 +133,7 @@ public sealed record Exposure(
         var warmth = Fire.WarmthAgainst(fires, airF, 0);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
-            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None);
+            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF);
     }
 
     /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most.

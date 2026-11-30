@@ -595,6 +595,7 @@ public static class Scheduler
         // the clock, before anyone lives the minute, so every way of stepping the world agrees.
         Remains.Hour(world);
         Stations.Minute(world, events);
+        ThingEffects.Minute(world, events);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())

@@ -1,0 +1,208 @@
+using Survival.Tests.Verification;
+
+namespace Survival.Tests;
+
+/// Food keeps spoiling after it is cut, wherever it is (#429; spec 2026-11-30-item-effects.md, "Spoiling"): each piece's
+/// Spoiling steps once a world minute under the air where it is, by the carcass's decay curve and air bands.
+public class SpoilingTests
+{
+    static readonly AgentId P = AgentId.Player;
+
+    static double Spoiling(Piece p) => p.Severity(EffectKind.Spoiling);
+
+    static double Spoiling(Inventory inv, Resource r) => Assert.Single(Items.PiecesOf(inv, r)).Severity(EffectKind.Spoiling);
+
+    /// The carried meat a hare gives when cut fresh, in a pack cleared of everything else.
+    static World WithFreshCut(double tempC, out Inventory pack)
+    {
+        var w = MakeTests.Noon(out pack, tempC);
+        var hare = Carcasses.Create(w, Map.Of(w).Camp, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
+        Carcasses.Cut(hare, 1e6, hasCuttingTool: true, handsImpaired: false, ButcherMode.Careful);
+        var cut = Items.PiecesOf(Carcasses.TakeReady(hare), Resource.RawMeat).ToList();
+        Assert.NotEmpty(cut);
+        Assert.All(cut, p => Assert.Equal(0, Spoiling(p)));
+        Items.AddPiece(pack, Resource.RawMeat, cut[0]);
+        return w;
+    }
+
+    static double F(double c) => c * 9 / 5 + 32;
+
+    [Fact]
+    public void RawMeatCarriedADay_InWarmAir_SpoilsMoreThanInHardFrost_AsTheCarcasssCurveHasIt()
+    {
+        var warm = WithFreshCut(20, out var warmPack);
+        var frost = WithFreshCut(-25, out var frostPack);
+        Sim.Advance(warm, 24 * 60);
+        Sim.Advance(frost, 24 * 60);
+        double inWarm = Spoiling(warmPack, Resource.RawMeat), inFrost = Spoiling(frostPack, Resource.RawMeat);
+        Assert.True(inWarm > inFrost, $"warm {inWarm} against frost {inFrost}");
+        // The reference model: a carcass's decay after the day's hours at the air's factor (today's curve).
+        Assert.Equal(Carcasses.DecayLevel(24 * Carcasses.DecayFactor(F(20))), inWarm, 6);
+        Assert.Equal(Carcasses.DecayLevel(24 * Carcasses.DecayFactor(F(-25))), inFrost, 6);
+    }
+
+    [Fact]
+    public void CookedMeatSpoilsSlowerThanRaw_UnderTheSameAir_AndDriedMeatNever()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 5);
+        Items.AddPiece(pack, Resource.RawMeat, 0.3);
+        Items.AddPiece(pack, Resource.CookedMeat, 0.3);
+        Items.AddPiece(pack, Resource.DriedMeat, 0.3, ThingEffects.Spoiled(0.2));
+        Sim.Advance(w, 12 * 60);
+        double raw = Spoiling(pack, Resource.RawMeat), cooked = Spoiling(pack, Resource.CookedMeat);
+        Assert.True(cooked > 0 && cooked < raw, $"cooked {cooked} against raw {raw}");
+        Assert.Equal(0.2, Spoiling(pack, Resource.DriedMeat));
+    }
+
+    [Fact]
+    public void MeatOnADryingRack_SpoilsWhileItDries_AndTheDriedMeatKeepsThatLevel_AndStops()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 8);
+        var rack = Stations.Build(w, Map.Of(w).Camp);
+        Items.AddPiece(pack, Resource.RawMeat, 0.5);
+        Sim.Step(w, new PutOn(P, "dry_meat", rack), 1);
+        var work = w.Racks[rack].Work;
+        double drying = 0;
+        for (int hour = 0; hour < 10 * 24 && Items.Have(work.Ready, Resource.DriedMeat) == 0; hour++)
+        {
+            Sim.Advance(w, 60);
+            if (work.Working.Count > 0)
+            {
+                double now = Effects.Severity(work.Working[0].InputEffects ?? [], EffectKind.Spoiling);
+                Assert.True(now > drying, $"hour {hour}: {now} after {drying}");
+                drying = now;
+            }
+        }
+        double dried = Spoiling(work.Ready, Resource.DriedMeat);
+        Assert.True(dried >= drying && dried > 0.2, $"dried at {dried}, last seen drying at {drying}");
+        Sim.Advance(w, 24 * 60);
+        Assert.Equal(dried, Spoiling(work.Ready, Resource.DriedMeat));
+    }
+
+    [Fact]
+    public void BerriesDryingOnARack_CarryTheirSpoiling_IntoTheDriedBerries()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 8);
+        var rack = Stations.Build(w, Map.Of(w).Camp);
+        Items.Add(pack, Resource.Berries, 0.3, ThingEffects.Spoiled(0.4));
+        Sim.Step(w, new PutOn(P, "dry_berries", rack), 1);
+        var work = w.Racks[rack].Work;
+        for (int hour = 0; hour < 10 * 24 && Items.Have(work.Ready, Resource.DriedBerries) == 0; hour++) Sim.Advance(w, 60);
+        double dried = Effects.Severity(Items.AmountEffectsOf(work.Ready, Resource.DriedBerries), EffectKind.Spoiling);
+        Assert.True(dried > 0.4, $"{dried}");
+    }
+
+    /// Handed over mid-minute, from the pack to the pile: the minute's one pass stepped it in the pack, and nothing steps
+    /// it again on the pile until the next minute.
+    [Fact]
+    public void APieceHandedOverMidMinute_IsSteppedExactlyOnce()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 20);
+        Items.AddPiece(pack, Resource.RawMeat, 0.3);
+        var minutes = Sim.Step(w, new PutDown(P, Resource.RawMeat, 0.3), 1).MinutesElapsed;
+        Assert.Equal(1, minutes);
+        var pile = w.Tiles[Map.Of(w).Camp].Pile!;
+        Assert.Equal(0, Items.Have(pack, Resource.RawMeat));
+        double oneMinute = Effects.Grown(Effects.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 1);
+        Assert.Equal(oneMinute, Spoiling(pile, Resource.RawMeat), 12);
+        Sim.Advance(w, 1);
+        Assert.Equal(Effects.Grown(Effects.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 2), Spoiling(pile, Resource.RawMeat), 12);
+    }
+
+    [Fact]
+    public void ACachesContents_AndAPile_Spoil_InTheirTilesAir()
+    {
+        var w = MakeTests.Noon(out _, tempC: 20);
+        var camp = Map.Of(w).Camp;
+        var cache = Caches.Place(w, camp, CacheKind.StonePit);
+        Items.AddPiece(w.Caches[cache].Contents, Resource.RawMeat, 0.3);
+        Items.AddPiece(Items.PileAt(w, camp), Resource.RawMeat, 0.3);
+        Sim.Advance(w, 60);
+        double expected = Effects.Grown(Effects.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 60);
+        Assert.Equal(expected, Spoiling(w.Caches[cache].Contents, Resource.RawMeat), 9);
+        Assert.Equal(expected, Spoiling(w.Tiles[camp].Pile!, Resource.RawMeat), 9);
+    }
+
+    /// Packed: the carrier's air, a fire beside them warming it; no sun, shelter or ground.
+    [Fact]
+    public void PackedThings_FeelTheSurfaceAir_WarmedByTheFireBesideTheirCarrier()
+    {
+        var w = MakeTests.Noon(out _, tempC: -10);
+        var tile = w.Agent(P).Tile;
+        var cold = Exposure.At(w, tile, Cover.Packed(P));
+        Assert.Equal(cold.SurfaceAirF, cold.ThingAirF, 9);
+        Assert.Equal(0, cold.GroundWettingPctPerMinute);
+        MakeTests.Burning(w);
+        var byFire = Exposure.At(w, tile, Cover.Packed(P));
+        Assert.True(byFire.ThingAirF > cold.ThingAirF + 1, $"{byFire.ThingAirF} by the fire against {cold.ThingAirF}");
+        Assert.Equal(byFire.SurfaceAirF + byFire.Warmth.AirHeatF, byFire.ThingAirF, 9);
+    }
+
+    [Fact]
+    public void FullySpoiledFood_Stays_WithItsWeightAndFoodValue()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 30);
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.99));
+        Sim.Advance(w, 24 * 60);
+        Assert.Equal(1, Spoiling(pack, Resource.RawMeat));
+        Assert.Equal(0.4, Items.Have(pack, Resource.RawMeat));
+    }
+
+    // ---- the item line ----
+
+    [Fact]
+    public void ThePackLine_ReadsAPercent_ARangeForMixedPieces_AndNothingWhenFresh()
+    {
+        var inv = new Inventory();
+        Items.AddPiece(inv, Resource.RawMeat, 0.3);
+        Items.AddPiece(inv, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.001));
+        Assert.Equal("2 cuts of raw meat", Names.Held(inv, Resource.RawMeat));
+        var one = new Inventory();
+        Items.AddPiece(one, Resource.RawMeat, 0.3, ThingEffects.Spoiled(0.4));
+        Assert.Equal("1 cut of raw meat, 40% spoiled", Names.Held(one, Resource.RawMeat));
+        Items.AddPiece(one, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.05));
+        Items.AddPiece(one, Resource.RawMeat, 0.6, ThingEffects.Spoiled(0.6));
+        Assert.Equal("3 cuts of raw meat, 5–60% spoiled", Names.Held(one, Resource.RawMeat));
+        var berries = new Inventory();
+        Items.Add(berries, Resource.Berries, 0.2, ThingEffects.Spoiled(0.25));
+        Assert.EndsWith(", 25% spoiled", Names.Held(berries, Resource.Berries));
+    }
+
+    // ---- amounts mix by weight ----
+
+    [Fact]
+    public void AnAmountAddedToAStack_MixesInByWeight_AndASplitCopies()
+    {
+        var a = new Inventory();
+        Items.Add(a, Resource.Berries, 0.3, ThingEffects.Spoiled(0.6));
+        Items.Add(a, Resource.Berries, 0.1);
+        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Berries), EffectKind.Spoiling), 12);
+        var b = new Inventory();
+        Items.Move(a, b, Resource.Berries, 0.1);
+        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(b, Resource.Berries), EffectKind.Spoiling), 12);
+        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Berries), EffectKind.Spoiling), 12);
+        Items.MoveAll(a, b, Resource.Berries);
+        Assert.Null(a.AmountEffects);
+    }
+
+    [Fact]
+    public void NauseaReadsAnEatenAmountsSpoiling_AsAPiecesWouldBe()
+    {
+        var eaten = new Inventory();
+        Items.Add(eaten, Resource.Berries, 0.1, ThingEffects.Spoiled(0.8));
+        Assert.Equal(Nausea.Chance(Resource.Berries, 0.8), Nausea.Chance(eaten, Resource.Berries), 12);
+        Assert.True(Nausea.Chance(eaten, Resource.Berries) > 0);
+    }
+
+    [Fact]
+    public void ASavedAndLoadedPack_KeepsEachPiecesSpoiling_AndAnAmounts()
+    {
+        var w = MakeTests.Noon(out var pack);
+        Items.AddPiece(pack, Resource.RawMeat, 0.3, ThingEffects.Spoiled(0.1));
+        Items.AddPiece(pack, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.65));
+        Items.Add(pack, Resource.Berries, 0.2, ThingEffects.Spoiled(0.3));
+        var loaded = Items.Pack(TestWorlds.Load(Save.ToJson(w)), P);
+        Assert.Equal(Items.PiecesOf(pack, Resource.RawMeat), Items.PiecesOf(loaded, Resource.RawMeat));
+        Assert.Equal(Items.AmountEffectsOf(pack, Resource.Berries), Items.AmountEffectsOf(loaded, Resource.Berries));
+    }
+}

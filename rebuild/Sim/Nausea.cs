@@ -1,23 +1,23 @@
 namespace Survival;
 
-/// GLOSSARY, Decay and Nauseous. The numbers are effects.json Nauseous's nausea row and items.json's nauseaChance.
+/// GLOSSARY, Spoiling and Nauseous. The numbers are effects.json Nauseous's nausea row and items.json's nauseaChance.
 public static class Nausea
 {
     static NauseaDef Def => Effects.Nausea;
 
-    public static bool GoingOff(double decay) => decay >= Def.GoingOffDecayLevel;
-
-    /// The decay's chance and raw meat's own, either bringing it on: cooked meat keeps the first.
-    public static double Chance(Resource food, double decay)
+    /// Spoiling's chance and raw meat's own, either bringing it on: cooked meat keeps the first.
+    public static double Chance(Resource food, double spoiling)
     {
-        double fromDecay = GoingOff(decay) ? Def.ChanceAtSpoiled * (decay - Def.GoingOffDecayLevel) / (1 - Def.GoingOffDecayLevel) : 0;
-        return 1 - (1 - fromDecay) * (1 - Items.Resources[food].NauseaChance);
+        double fromSpoiling = spoiling >= Def.FromSpoilingLevel ? Def.ChanceAtSpoiled * (spoiling - Def.FromSpoilingLevel) / (1 - Def.FromSpoilingLevel) : 0;
+        return 1 - (1 - fromSpoiling) * (1 - Items.Resources[food].NauseaChance);
     }
 
+    /// Each piece eaten by its own Spoiling, weighted by its kilos; an amount by its one.
     public static double Chance(Inventory eaten, Resource food)
     {
+        if (!Items.IsDiscrete(food)) return Chance(food, Effects.Severity(Items.AmountEffectsOf(eaten, food), EffectKind.Spoiling));
         var pieces = Items.PiecesOf(eaten, food).ToList();
-        return pieces.Count == 0 ? Chance(food, 0) : pieces.Sum(p => p.Kg * Chance(food, p.DecayLevel)) / pieces.Sum(p => p.Kg);
+        return pieces.Count == 0 ? Chance(food, 0) : pieces.Sum(p => p.Kg * Chance(food, p.Severity(EffectKind.Spoiling))) / pieces.Sum(p => p.Kg);
     }
 
     public static bool TooSickToEat(BodyState body) => Effects.Severity(body, EffectKind.Nauseous) > Def.RefusesEatingAbove;

@@ -96,13 +96,22 @@ public static class Names
     public static string Amount(Resource r, double kg, int pieces) =>
         Items.IsDiscrete(r) ? Pieces(r, pieces) : $"{Measure(r, kg)} {Of(r)}";
 
-    /// "3 cuts of raw meat, 1 going off": as a pack lists it.
+    /// "3 cuts of raw meat, 5–60% spoiled": as a pack lists it, each effect on its things as a percent, or the range
+    /// of its pieces' percents; nothing where every one rounds to 0 (as the body's effects read).
     public static string Held(Inventory inv, Resource r)
     {
-        int pieces = Items.Count(inv, r), off = Items.PiecesOf(inv, r).Count(p => Nausea.GoingOff(p.DecayLevel));
-        string amount = Amount(r, Items.Have(inv, r), pieces);
-        return off == 0 ? amount : off == pieces ? $"{amount}, going off" : $"{amount}, {off} going off";
+        string line = Amount(r, Items.Have(inv, r), Items.Count(inv, r));
+        foreach (var kind in ThingEffectKinds)
+        {
+            var percents = Items.SeveritiesOf(inv, r, kind).Select(s => (int)Math.Round(s * 100)).ToList();
+            if (percents.Count == 0 || percents.Max() == 0) continue;
+            int low = percents.Min(), high = percents.Max();
+            line += low == high ? $", {high}% {Of(kind)}" : $", {low}–{high}% {Of(kind)}";
+        }
+        return line;
     }
+
+    static readonly EffectKind[] ThingEffectKinds = [EffectKind.Spoiling];
 
     public static string Measure(Resource r, double kg) => InLiters(r) ? Liters(kg) : Grams(kg);
 

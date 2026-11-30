@@ -203,8 +203,8 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.HideStrip, 1);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         Making.Begin(w, new Make(P, "mend", "hide_gloves"), []);
-        // A piece of meat half cooked at the fire (Stations), cut from a carcass going off: it keeps its decay (#350).
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, 0.5);
+        // A piece of meat half cooked at the fire (Stations), cut from a carcass going off: it keeps its Spoiling (#350, #429).
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.5));
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         Sim.Step(w, new Wait(P), 6);
         // A curing rack with berries half dried and finished dried meat waiting on it (#187).
@@ -229,10 +229,10 @@ public class SaveFixtureTests
         // The cut festering, with a fever: an injury's infection and the Fever effect (#348).
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel, arm.Injuries[0].Dressed, infectionLevel: 0.6);
         Effects.Set(w.Agent(P).Body, EffectKind.Fever, 0.2);
-        // Two pieces of meat carried, one fresh and one going off, the player sick from a bad meal, and a hare's cut meat
+        // Two pieces of meat carried, one fresh and one spoiled, the player sick from a bad meal, and a hare's cut meat
         // waiting on its carcass with the decay it was cut at (#350).
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, 0.6);
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ThingEffects.Spoiled(0.6));
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
         // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
         Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);

@@ -164,13 +164,12 @@ public class ExposureTests
     }
 
     [Theory]
-    [InlineData(CoverKind.Packed)]
     [InlineData(CoverKind.Worn)]
     [InlineData(CoverKind.UnderSnow)]
     public void CoverForThings_IsNamed_ButNotBuiltYet(CoverKind kind)
     {
         var w = Night(SnowyWind);
-        var cover = kind switch { CoverKind.Packed => Cover.Packed(P), CoverKind.Worn => Cover.Worn(P), _ => Cover.UnderSnow() };
+        var cover = kind == CoverKind.Worn ? Cover.Worn(P) : Cover.UnderSnow();
         Assert.Throws<NotSupportedException>(() => Exposure.At(w, w.Agent(P).Tile, cover));
     }
 

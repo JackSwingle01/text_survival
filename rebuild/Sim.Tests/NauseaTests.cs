@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// Meat keeps the decay of the carcass it was cut from; a bad or raw meal can bring nausea; juniper eases it (#350).
+/// Meat starts at the decay of the carcass it was cut from and spoils on (#429); a bad or raw meal can bring nausea; juniper eases it (#350).
 public class NauseaTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -26,18 +26,18 @@ public class NauseaTests
         var w = MakeTests.Noon(out _);
         var fresh = CutAll(Hare(w, 0));
         Assert.NotEmpty(fresh);
-        Assert.All(fresh, p => Assert.Equal(0, p.DecayLevel));
+        Assert.All(fresh, p => Assert.Equal(0, p.Severity(EffectKind.Spoiling)));
 
         var old = Hare(w, 12);
         double decay = Carcasses.DecayLevel(old);
         Assert.Equal(0.5, decay, 9);
         var cut = CutAll(old);
         Assert.NotEmpty(cut);
-        Assert.All(cut, p => Assert.Equal(decay, p.DecayLevel, 9));
+        Assert.All(cut, p => Assert.Equal(decay, p.Severity(EffectKind.Spoiling), 9));
     }
 
     [Fact]
-    public void ButcheredMeat_KeepsItsDecayInThePack_HoursLater()
+    public void ButcheredMeat_StartsAtItsCarcasssDecay_AndSpoilsOnInThePack()
     {
         var w = MakeTests.Noon(out var pack);
         pack.Gear.Add(Items.Make("flint_knife"));
@@ -45,11 +45,13 @@ public class NauseaTests
         Assert.Equal("butchered", Sim.Step(w, new Butcher(P, c.Id), 120).InterruptedReason);
         var meat = Items.PiecesOf(pack, Resource.RawMeat).ToList();
         Assert.NotEmpty(meat);
-        Assert.All(meat, p => Assert.InRange(p.DecayLevel, 0.5, 0.6)); // the carcass aged a little more under the knife
-        Assert.EndsWith("going off", Names.Held(pack, Resource.RawMeat));
+        Assert.All(meat, p => Assert.InRange(p.Severity(EffectKind.Spoiling), 0.5, 0.6)); // the carcass aged a little more under the knife
+        Assert.Matches(@"\d+(–\d+)?% spoiled$", Names.Held(pack, Resource.RawMeat));
 
         Sim.Step(w, new Wait(P), 6 * 60);
-        Assert.Equal(meat, Items.PiecesOf(pack, Resource.RawMeat).ToList());
+        var later = Items.PiecesOf(pack, Resource.RawMeat).ToList();
+        Assert.Equal(meat.Select(p => p.Kg), later.Select(p => p.Kg));
+        Assert.All(meat.Zip(later), m => Assert.True(m.Second.Severity(EffectKind.Spoiling) > m.First.Severity(EffectKind.Spoiling), "it spoils on in the pack (#429)"));
     }
 
     [Fact]
@@ -61,20 +63,20 @@ public class NauseaTests
         var ready = Carcasses.TakeReady(c);
         Carcasses.PutBack(c, ready); // no room: all of it back
         c.EffectiveHours = 40; // the carcass rots on
-        Assert.All(Items.PiecesOf(Carcasses.TakeReady(c), Resource.RawMeat), p => Assert.Equal(0.5, p.DecayLevel, 9));
+        Assert.All(Items.PiecesOf(Carcasses.TakeReady(c), Resource.RawMeat), p => Assert.Equal(0.5, p.Severity(EffectKind.Spoiling), 9));
     }
 
     [Fact]
     public void PiecesKeepTheirDecay_ThroughEveryMove()
     {
         var a = new Inventory();
-        Items.AddPiece(a, Resource.RawMeat, 0.4, 0.6);
+        Items.AddPiece(a, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.6));
         Items.AddPiece(a, Resource.RawMeat, 0.4);
-        Items.AddPiece(a, Resource.RawMeat, 0.2, 0.3);
+        Items.AddPiece(a, Resource.RawMeat, 0.2, ThingEffects.Spoiled(0.3));
         Items.AddPiece(a, Resource.RawMeat, 0.9);
         var all = Items.PiecesOf(a, Resource.RawMeat).ToList();
         Assert.Equal([0.2, 0.4, 0.4, 0.9], all.Select(p => p.Kg));
-        all = [.. all.OrderBy(p => p.Kg).ThenBy(p => p.DecayLevel)];
+        all = [.. all.OrderBy(p => p.Kg).ThenBy(p => p.Severity(EffectKind.Spoiling))];
 
         var copy = Items.CopyResources(a);
         Assert.Equal(all, Items.PiecesOf(copy, Resource.RawMeat));
@@ -83,19 +85,19 @@ public class NauseaTests
         Items.Move(a, b, Resource.RawMeat, 0.6); // the two lightest
         var moved = Items.PiecesOf(b, Resource.RawMeat).ToList();
         Assert.Equal(2, moved.Count);
-        Assert.Equal(Items.Without(copy, b).DecayLevels, a.DecayLevels);
-        Assert.Equal(all, Items.PiecesOf(a, Resource.RawMeat).Concat(moved).OrderBy(p => p.Kg).ThenBy(p => p.DecayLevel).ToList());
+        Assert.Equal(Items.PiecesOf(Items.Without(copy, b), Resource.RawMeat), Items.PiecesOf(a, Resource.RawMeat));
+        Assert.Equal(all, Items.PiecesOf(a, Resource.RawMeat).Concat(moved).OrderBy(p => p.Kg).ThenBy(p => p.Severity(EffectKind.Spoiling)).ToList());
 
         // A bite off a piece leaves the rest of it as decayed as it was.
         var c = new Inventory();
-        Items.AddPiece(c, Resource.RawMeat, 0.5, 0.7);
+        Items.AddPiece(c, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.7));
         Items.Bite(c, new Inventory(), Resource.RawMeat, 0.2);
-        Assert.Equal(new Piece(0.3, 0.7), Items.PiecesOf(c, Resource.RawMeat).Single().Kg is var kg ? new Piece(Math.Round(kg, 9), 0.7) : default);
+        Assert.Equal(new Piece(0.3, ThingEffects.Spoiled(0.7)), Items.PiecesOf(c, Resource.RawMeat).Single() is var bitten ? bitten with { Kg = Math.Round(bitten.Kg, 9) } : default);
 
         // Taken all, the decay goes with the pieces.
         Items.AddAll(new Inventory(), a);
         Items.MoveAll(a, new Inventory(), Resource.RawMeat);
-        Assert.Null(a.DecayLevels);
+        Assert.Null(a.PieceEffects);
     }
 
     [Fact]
@@ -103,10 +105,10 @@ public class NauseaTests
     {
         var w = MakeTests.Noon(out var pack);
         Items.AddPiece(pack, Resource.RawMeat, 0.3);
-        Items.AddPiece(pack, Resource.RawMeat, 0.5, 0.65);
+        Items.AddPiece(pack, Resource.RawMeat, 0.5, ThingEffects.Spoiled(0.65));
         var loaded = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal(Items.PiecesOf(pack, Resource.RawMeat), Items.PiecesOf(Items.Pack(loaded, P), Resource.RawMeat));
-        Assert.Equal("2 cuts of raw meat, 1 going off", Names.Held(Items.Pack(loaded, P), Resource.RawMeat));
+        Assert.Equal("2 cuts of raw meat, 0–65% spoiled", Names.Held(Items.Pack(loaded, P), Resource.RawMeat));
     }
 
     // ---- the chance ----
@@ -136,7 +138,7 @@ public class NauseaTests
         {
             var body = TestKit.OldBaselineHuman();
             var eaten = new Inventory();
-            Items.AddPiece(eaten, food, 0.3, decay);
+            Items.AddPiece(eaten, food, 0.3, ThingEffects.Spoiled(decay));
             if (Nausea.AfterMeal(body, food, eaten, rng)) sick++;
         }
         return sick;
@@ -157,12 +159,12 @@ public class NauseaTests
     {
         var w = MakeTests.Noon(out var pack);
         MakeTests.Burning(w);
-        Items.AddPiece(pack, Resource.RawMeat, 0.4, 0.7);
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, ThingEffects.Spoiled(0.7));
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         for (int i = 0; i < 600 && !Items.HasResources(Stations.At(w, Fire.PitAt(w, Map.Of(w).Camp)!.Value).Ready); i++) Sim.Advance(w, 1);
         Sim.Step(w, new TakeFinished(P), Stations.HandlingMinutes);
         var cooked = Assert.Single(Items.PiecesOf(pack, Resource.CookedMeat));
-        Assert.Equal(0.7, cooked.DecayLevel);
+        Assert.InRange(cooked.Severity(EffectKind.Spoiling), 0.7, 0.72); // and a little more over the fire and in the pack (#429)
         Assert.Equal(Nausea.Chance(Resource.RawMeat, 0.7), 1 - (1 - Nausea.Chance(Resource.CookedMeat, 0.7)) * 0.97, 12);
         Assert.True(Nausea.Chance(Resource.CookedMeat, 0.7) > 0);
     }
@@ -178,7 +180,7 @@ public class NauseaTests
             w.Rngs[StreamName.Of("eat", P)] = Rng.ForSystem(seed, "eat");
             var body = w.Agent(P).Body;
             body.CaloriesKcal = 1500;
-            Items.AddPiece(pack, Resource.CookedMeat, 0.2, 1.0);
+            Items.AddPiece(pack, Resource.CookedMeat, 0.2, ThingEffects.Spoiled(1.0));
             kcalBefore = body.CaloriesKcal + 0.2 * Items.Resources[Resource.CookedMeat].KcalPerKg;
             waterBefore = body.HydrationMl;
             meal = Sim.Step(w, new Eat(P, Resource.CookedMeat, 0.2), Work.EatMinutes);
