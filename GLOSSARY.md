@@ -77,22 +77,20 @@ _Avoid_: energy, fatigue, rest meter
 **Condition**:
 What a verb sees about a location feature or an item: a fact read from its effects and its place
 (frozen to the ground, buried under snow, occupied), never stored. A blocking condition stands in
-front of the verb and has its own clearing verb; a modifying condition blocks nothing and only
-changes how the verb goes.
+front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
+condition blocks nothing and only changes how the verb goes.
 _Avoid_: tag, flag, status
 
 **Occupied**:
-The blocking condition of a location feature another agent is using right now: wolves feeding on a carcass,
-a bear in a den, another person at a fire.
+The blocking condition of a location feature predators are attending right now: wolves feeding on a
+carcass, a bear in a den.
 _Avoid_: guarded, claimed, owned
 
-**Contest**:
-The clearing verb for an occupied location feature: making a claim on it. The occupant's own mind answers:
-it yields, holds and threatens, or fights.
-_Avoid_: drive off, take, challenge
-
-**Ask**:
-Contest, toward an ally: the same claim, answered by that person's mind and their opinion of you.
+**Light**:
+How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
+for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
+light makes work slower and riskier; only dark, with no flame, stops it.
+_Avoid_: daylight or night as a yes or no, work hours
 
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
@@ -525,6 +523,12 @@ An effect a bad meal brings on: spoiled food, more the further gone, or now and 
 comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
 severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting
+
+**Cough**:
+An effect a long chill brings on: it builds each hour by how hypothermic the body is, spoils sleep (it
+heals and rests less) and costs a little breath, and fades slowly on its own, over a day or more. Pine
+needles, chewed or as tea, leave the body **Soothed**, and a cough fades three times as fast.
+_Avoid_: cold, chest infection, sick
 
 **Dressed**:
 Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as

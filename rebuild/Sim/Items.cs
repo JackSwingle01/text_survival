@@ -14,7 +14,7 @@ public enum Resource
     HideStrip, ScrapedMammothHide, CuredMammothHide,
     FibreWrap, PolyporePoultice, MossBandage, SealedBandage,
     UsneaPoultice, ResinSeal,
-    WillowBarkTea, ChagaTea,
+    WillowBarkTea, ChagaTea, PineNeedleTea,
 }
 
 public enum ResourceCategory { Fuel, Food, Water, Medicine, Material }

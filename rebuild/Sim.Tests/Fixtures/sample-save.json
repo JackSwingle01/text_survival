@@ -707,7 +707,7 @@
             "RawMeat": [
               [
                 {
-                  "Kind": 18,
+                  "Kind": 20,
                   "Severity": 0.0008333333333333334,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
@@ -715,7 +715,7 @@
               ],
               [
                 {
-                  "Kind": 18,
+                  "Kind": 20,
                   "Severity": 0.6004166666666667,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
@@ -726,7 +726,7 @@
           "AmountEffects": {
             "Berries": [
               {
-                "Kind": 18,
+                "Kind": 20,
                 "Severity": 0.30015624999999996,
                 "RequiresTreatment": false,
                 "MinutesLeft": null
@@ -2701,7 +2701,7 @@
           "InputKg": 0.4,
           "InputEffects": [
             {
-              "Kind": 18,
+              "Kind": 20,
               "Severity": 0.5020833333333337,
               "RequiresTreatment": false,
               "MinutesLeft": null
@@ -2739,7 +2739,7 @@
             "InputKg": 0.3,
             "InputEffects": [
               {
-                "Kind": 18,
+                "Kind": 20,
                 "Severity": 0.0003125,
                 "RequiresTreatment": false,
                 "MinutesLeft": null

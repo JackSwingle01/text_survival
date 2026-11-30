@@ -92,7 +92,8 @@
   "JuniperBerry": { "category": "Medicine", "form": "Continuous", "draught": { "doseKg": 0.02, "severityDeltas": { "Nauseous": -0.3 } } },
   // Chewed: half the tea's strength for half its hours.
   "WillowBark": { "category": "Medicine", "form": "Continuous", "draught": { "doseKg": 0.03, "gives": { "Eased": { "severity": 0.5, "hours": 3 } } } },
-  "PineNeedles": { "category": "Medicine", "form": "Continuous" },
+  // Chewed: the tea's soothing for half its hours.
+  "PineNeedles": { "category": "Medicine", "form": "Continuous", "draught": { "doseKg": 0.03, "gives": { "Soothed": { "severity": 1, "hours": 6 } } } },
   "PineResin": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0, "cleanseLevel": 0.1, "dressedHours": 0, "doseKg": 0.02 } },
   "Usnea": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0, "cleanseLevel": 0.15, "dressedHours": 0, "doseKg": 0.02 } },
   "SphagnumMoss": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0.3, "dressedHours": 6, "doseKg": 0.05 } },
@@ -106,7 +107,8 @@
   "ResinSeal": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.15, 1.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.3, "dressedHours": 48 } },
   // Teas: a cup, 0.3 L of water brewed with its medicine. Chaga takes the fever down by 0.3, as juniper does nausea.
   "WillowBarkTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.4], "draught": { "gives": { "Eased": { "severity": 1, "hours": 6 } }, "drinkMl": 300 } },
-  "ChagaTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.5], "draught": { "severityDeltas": { "Fever": -0.3 }, "gives": { "Nourished": { "severity": 1, "hours": 6 } }, "drinkMl": 300 } }
+  "ChagaTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.5], "draught": { "severityDeltas": { "Fever": -0.3 }, "gives": { "Nourished": { "severity": 1, "hours": 6 } }, "drinkMl": 300 } },
+  "PineNeedleTea": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.3, 0.4], "draught": { "gives": { "Soothed": { "severity": 1, "hours": 12 }, "Nourished": { "severity": 1, "hours": 6 } }, "drinkMl": 300 } }
  },
 
  "gear": {

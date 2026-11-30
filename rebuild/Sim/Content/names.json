@@ -47,7 +47,8 @@
   "UsneaPoultice": "usnea poultice|usnea poultices",
   "ResinSeal": "resin seal|resin seals",
   "WillowBarkTea": "cup of willow bark tea|cups of willow bark tea",
-  "ChagaTea": "cup of chaga tea|cups of chaga tea"
+  "ChagaTea": "cup of chaga tea|cups of chaga tea",
+  "PineNeedleTea": "cup of pine needle tea|cups of pine needle tea"
  },
  "Resource": {
   "Tinder": "tinder",
@@ -110,7 +111,8 @@
   "UsneaPoultice": "usnea poultice",
   "ResinSeal": "resin seal",
   "WillowBarkTea": "willow bark tea",
-  "ChagaTea": "chaga tea"
+  "ChagaTea": "chaga tea",
+  "PineNeedleTea": "pine needle tea"
  },
  "ToolType": {
   "Axe": "axe",
@@ -209,6 +211,8 @@
   "Nourished": "nourished",
   "Sore": "sore",
   "Stiff": "stiff",
+  "Cough": "coughing",
+  "Soothed": "soothed",
   "Spoiling": "spoiled"
  },
  "BodyFunction": {
