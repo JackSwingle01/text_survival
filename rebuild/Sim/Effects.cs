@@ -34,7 +34,7 @@ public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSev
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null, NauseaDef? Nausea = null)
 {
-    public IReadOnlyList<EffectHolder> Holders { get; init; } = [EffectHolder.Body];
+    public required IReadOnlyList<EffectHolder> Holders { get; init; }
 }
 
 /// Nauseous only: effects.json's comment says what each number does.

@@ -3,7 +3,7 @@ using Survival;
 namespace Survival.Tests.Verification;
 
 /// One holder of effects under test, so the same laws check every kind: a body through its own calls (Effects.Add, Set
-/// and Decay), a item through the kernel against Gens.ItemDefs.
+/// and Decay), an item through the kernel against Gens.ItemDefs.
 public sealed class TestHolder
 {
     public EffectHolder Kind { get; }

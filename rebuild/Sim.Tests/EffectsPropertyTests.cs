@@ -381,7 +381,8 @@ public class EffectsPropertyTests
         Assert.Contains("Pain", held.Message);
         var driven = Assert.Throws<ArgumentException>(() => Effects.Next(EffectHolder.Item, [], [EffectDrive.Worsen(EffectKind.Hypothermia, 0.2)], 0));
         Assert.Contains("Hypothermia", driven.Message);
-        Assert.Throws<ArgumentException>(() => Effects.Next(Gens.ItemDefs, EffectHolder.Body, [pain], [], 1));
+        var itemsOnly = Content.Tables.Effects.ToDictionary(e => e.Key, e => e.Value with { Holders = [EffectHolder.Item] });
+        Assert.Throws<ArgumentException>(() => Effects.Next(itemsOnly, EffectHolder.Body, [pain], [], 1));
         Assert.Equal(pain, Assert.Single(Effects.Next(EffectHolder.Body, [pain], [], 0)));
     }
 

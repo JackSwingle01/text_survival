@@ -105,10 +105,10 @@ static class Gens
         return h;
     }
 
-    /// Every row of the real table, as it would be on an item: the kernel's laws are checked for an item over every curve
+    /// Every row of the real table, widened to items as well (a row the loader takes): the kernel's laws are checked for an item over every curve
     /// the table holds, though no row applies to items yet.
     public static readonly IReadOnlyDictionary<EffectKind, EffectDef> ItemDefs =
-        Content.Tables.Effects.ToDictionary(e => e.Key, e => e.Value with { Holders = [EffectHolder.Item] });
+        Content.Tables.Effects.ToDictionary(e => e.Key, e => e.Value with { Holders = [EffectHolder.Body, EffectHolder.Item] });
 
     /// Effects held as the kernel takes them, written directly: severities from 0 (which only a stray write leaves) to 1,
     /// each kind at most once, in any order.
@@ -119,7 +119,6 @@ static class Gens
     public static readonly Gen<EffectDrive[]> Drives =
         Gen.Select(Kind, RawSeverity, Gen.Bool, (k, s, l) => new EffectDrive(k, s, l)).Array[0, 6];
 
-    // ---- the body the survival step reads ----
     // ---- the body the survival step reads ----
 
     /// What the survival step reads off a body, kept to states a living person passes through.

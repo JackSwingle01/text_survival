@@ -505,7 +505,7 @@ public static partial class Body
             Bleeding.Clot(body, 1);
             Recover(body, 60);
         }
-        Effects.Step(body, d.Effects, 0);
+        Effects.Step(body, d.Effects, minutes: 0);
 
         d.CoreTempDeltaF += Effects.CoreTempFPerHour(body) / 60;
         double bleedMl = woundsLived ? 0 : Bleeding.MlPerHour(body) / 60;
