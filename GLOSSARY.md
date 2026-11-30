@@ -124,8 +124,9 @@ Worked out each time, never stored.
 _Avoid_: unprotected, unguarded
 
 **Scent**:
-What a source gives off to an animal's nose: a strength (per food, for blood, bleeding and Dirty, for a
-carcass, and for a body, read from its weight and its species' base scent) scaled by a cache's scent
+What a source gives off to an animal's nose: a strength (per food; for Bloody and Dirty; for a carcass;
+for Bleeding, read from how fast the body bleeds; for a body, read from its weight and its species' base
+scent) scaled by a cache's scent
 multiplier, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
 with no cap. Piles and caches are found only by scent or by standing on their tile.
