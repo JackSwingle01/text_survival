@@ -47,7 +47,7 @@ public class StationFeedingTests
         var rack = Rack(w, tile, Meat, Meat, Meat);
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
         Assert.False(Senses.Now(w, wolf).Sees(w, tile));
-        Fauna.Decide(w, wolf, []);
+        Fauna.Decide(w, wolf);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Pile && s.Tile == tile) == true);
         if (!downwind) return;
@@ -105,13 +105,13 @@ public class StationFeedingTests
         var w = Strip();
         var tile = T(20);
         var pit = new FireId(w.NextFireId++);
-        w.Fires[pit] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute };
+        w.Fires[pit] = new FireState { Tile = tile};
         var ready = new Inventory();
         Items.AddPiece(ready, Resource.CookedMeat, 1);
         w.Stations[pit] = new StationState { Ready = ready };
         var wolf = Hungry(w, Species.Wolf, T(32), hunger: 0.85);
         Assert.False(Senses.Now(w, wolf).Sees(w, tile));
-        Fauna.Decide(w, wolf, []);
+        Fauna.Decide(w, wolf);
         Assert.Equal(tile, Fauna.MindOf(wolf).Plan?.At);
         Sim.Advance(w, 240);
         Assert.True(Items.Have(w.Stations[pit].Ready, Resource.CookedMeat) < 1, "the wolf found the cooked meat and did not eat it");
@@ -133,7 +133,7 @@ public class StationFeedingTests
             Assert.Contains(Sim.Advance(w, 1), e => e is TransformationFinished { Made: Resource.DriedMeat });
         }
         var wolf = Hungry(w, Species.Wolf, T(30), hunger: 0.85);
-        Fauna.Decide(w, wolf, []);
+        Fauna.Decide(w, wolf);
         Assert.Equal(!dried, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Pile && s.Tile == tile) == true);
     }
 

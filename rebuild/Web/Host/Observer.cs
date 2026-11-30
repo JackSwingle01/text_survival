@@ -49,14 +49,11 @@ public sealed class Observer
     ObserverViewDto ViewOf(World w) => new(w.Minute, ViewBuilder.ClockOf(w, Weather.At(w, w.Minute)),
         Actors(), Places(), [.. _log.TakeLast(LogShown)]);
 
-    /// Runs the world on for this many minutes with nobody acting for the player (Sim.Advance), then
-    /// brings every pit up to the clock: a fire lives only when someone near it catches it up, and
-    /// here nobody may be.
+    /// Runs the world on for this many minutes with nobody acting for the player (Sim.Advance).
     public string Advance(int minutes)
     {
         var w = W;
         var events = Sim.Advance(w, minutes);
-        Fire.CatchUpAll(w, events);
         foreach (var e in events)
             if (Journal.Files(e) && Narration.Of(w, e) is { } line) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, Words.Log(line)));
         if (_log.Count > MaxLog) _log.RemoveRange(0, _log.Count - MaxLog);

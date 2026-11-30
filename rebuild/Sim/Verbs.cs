@@ -87,8 +87,6 @@ public static class Verbs
         var agent = world.Agent(who);
         var m = Map.Of(world);
         var pack = Items.PackOf(agent);
-        RequireFiresCurrent(world, agent);
-
         var features = new List<LocationFeatureVerbs>();
         foreach (var t in LocationFeatures.At(world, agent.Tile))
             if (Seen(world, who, t))
@@ -199,14 +197,6 @@ public static class Verbs
         var tool = Fire.Starters.FirstOrDefault(t => Items.Tool(pack, t) != null, ToolType.HandDrill);
         var tinder = Fire.TinderToStrike(pack, TinderKg);
         return new StartFire(who, tool, tinder, TinderKg, Items.WouldMoveKg(pack, Resource.Stick, KindlingKg), pit);
-    }
-
-    /// A list read off stale fires would be wrong about light, heat and the pit: fail, never guess.
-    static void RequireFiresCurrent(World world, Agent agent)
-    {
-        foreach (var (id, f) in world.Fires)
-            if ((f.CarriedBy == agent.Id || f.CarriedBy == null && f.Tile == agent.Tile) && f.LastUpdatedMinute != world.Minute && (Fire.IsActive(f) || f.HasEmbers))
-                throw new InvalidOperationException($"Fire {id.Value} is at minute {f.LastUpdatedMinute}, world at {world.Minute}: catch it up first");
     }
 
     static bool Seen(World world, AgentId who, LocationFeature t) => t.Kind switch

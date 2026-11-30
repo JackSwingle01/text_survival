@@ -23,7 +23,7 @@ public class SkillsTests
     static FireId LightPit(World w)
     {
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = w.Minute, BurningKg = { [Resource.BirchBranch] = 5 } };
+        w.Fires[id] = new FireState { Tile = Map.Of(w).Camp, BurningKg = { [Resource.BirchBranch] = 5 } };
         return id;
     }
 
@@ -138,28 +138,18 @@ public class SkillsTests
     {
         for (int seed = 0; seed < 60; seed++)
         {
-            string? Run(bool look)
-            {
-                var w = TestWorlds.Bare(3);
-                var tile = w.Agent(P).Tile;
-                TestKit.Give(Items.Pack(w, P), Resource.Tinder, 1);
-                TestKit.Give(Items.Pack(w, P), Resource.Stick, 1);
-                var pit = new FireId(w.NextFireId++);
-                w.Fires[pit] = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, UnburnedKg = { [Resource.PineBranch] = 3 } };
-                w.Rngs[StreamName.Of("fire", P)] = Rng.ForSystem(seed, "ignition trial");
-                if (!Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 0.3), 1).Events.Any(e => e is FireLit)) return null;
-                Assert.Equal(Skills.FireSuccessXp, Xp(w, Skill.Firecraft));
-                for (int i = 0; i < 30; i++)
-                {
-                    Sim.Step(w, new Wait(P), 1);
-                    if (look) Fire.CatchUp(w, pit, []);
-                }
-                Assert.True(w.Fires[pit].BurningKg.ContainsKey(Resource.PineBranch), "the pine should have caught");
-                Assert.Equal(Skills.FireSuccessXp, Xp(w, Skill.Firecraft)); // once
-                return Save.ToJson(w);
-            }
-            if (Run(look: false) is not string unseen) continue;
-            Assert.Equal(unseen, Run(look: true));
+            var w = TestWorlds.Bare(3);
+            var tile = w.Agent(P).Tile;
+            TestKit.Give(Items.Pack(w, P), Resource.Tinder, 1);
+            TestKit.Give(Items.Pack(w, P), Resource.Stick, 1);
+            var pit = new FireId(w.NextFireId++);
+            w.Fires[pit] = new FireState { Tile = tile, UnburnedKg = { [Resource.PineBranch] = 3 } };
+            w.Rngs[StreamName.Of("fire", P)] = Rng.ForSystem(seed, "ignition trial");
+            if (!Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 0.3), 1).Events.Any(e => e is FireLit)) continue;
+            Assert.Equal(Skills.FireSuccessXp, Xp(w, Skill.Firecraft));
+            Sim.Step(w, new Wait(P), 30);
+            Assert.True(w.Fires[pit].BurningKg.ContainsKey(Resource.PineBranch), "the pine should have caught");
+            Assert.Equal(Skills.FireSuccessXp, Xp(w, Skill.Firecraft)); // once
             return;
         }
         Assert.Fail("no seed lit the fire");

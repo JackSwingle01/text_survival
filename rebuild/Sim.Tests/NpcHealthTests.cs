@@ -28,7 +28,7 @@ public class NpcHealthTests
 
     static FireState Burning(World w, TileId tile, Resource fuel, double kg)
     {
-        var pit = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var pit = new FireState { Tile = tile, Pit = PitType.Open };
         w.Fires[new FireId(w.NextFireId++)] = pit;
         Fire.AddFuel(pit, fuel, kg);
         Fire.IgniteAll(pit);
@@ -83,7 +83,7 @@ public class NpcHealthTests
     {
         var (w, npc) = Alone(5);
         npc.Tile = AwayFromCamp(w);
-        Memories.Observe(w, npc, []);
+        Memories.Observe(w, npc);
         Cut(npc, extraBleeding: 0.6);
 
         var (act, _) = Npc.Decide(w, npc, []);

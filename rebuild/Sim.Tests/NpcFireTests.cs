@@ -19,7 +19,7 @@ public class NpcFireTests(ITestOutputHelper output)
 
     static FireState Pit(World w, TileId tile)
     {
-        var pit = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var pit = new FireState { Tile = tile, Pit = PitType.Open };
         w.Fires[new FireId(w.NextFireId++)] = pit;
         return pit;
     }

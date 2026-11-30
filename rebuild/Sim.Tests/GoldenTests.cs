@@ -38,7 +38,7 @@ public class GoldenTests
     [Theory, MemberData(nameof(FireTrajectory))]
     public void Fire_MatchesOldTrajectory(int minute, double tempF, double burningKg, double unburnedKg, double charcoalKg, string phase)
     {
-        var f = new FireState { Tile = new TileId(0, 0), LastUpdatedMinute = 0, Pit = PitType.Stone };
+        var f = new FireState { Tile = new TileId(0, 0), Pit = PitType.Stone };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -115,7 +115,7 @@ public class GoldenTests
         const double OldExposedF = 11.814825831857966, WarmedAirF = 23.446292304447, EffectiveF = 80.74295357905072;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);
-        var f = new FireState { Tile = Map.Of(world).Camp, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var f = new FireState { Tile = Map.Of(world).Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -123,7 +123,6 @@ public class GoldenTests
         var events = new List<WorldEvent>();
         for (int m = 1; m <= 30; m++) Fire.Tick(f, new FireId(0), m, events);
         world.Fires[new FireId(world.NextFireId++)] = f;
-        world.Minute = f.LastUpdatedMinute;
 
         // An exposed tile: FeltAirF's defaults. (The camp tile's own air is the next test.)
         var w = Fire.WarmthFor(world, AgentId.Player);
@@ -154,7 +153,7 @@ public class GoldenTests
         var pass = m.PassStageIndex.Single(kv => Map.PassStages[kv.Value].Name == "The Pass Proper").Key;
         Assert.Equal(OldPassProperAirF, Exposure.OpenAirF(world, pass, sky), Digits);
 
-        var f = new FireState { Tile = m.Camp, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var f = new FireState { Tile = m.Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -162,7 +161,6 @@ public class GoldenTests
         var events = new List<WorldEvent>();
         for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
         world.Fires[new FireId(world.NextFireId++)] = f;
-        world.Minute = f.LastUpdatedMinute;
         var ctx = Sim.Surroundings(world, world.Agent(AgentId.Player), new Wait(AgentId.Player), []);
         Assert.Equal(CampWarmedAirF, ctx.AirTempF, Digits);
         Assert.Equal(CampEffectiveF, ctx.AirTempF + ctx.FireBonusF, Digits);

@@ -106,8 +106,7 @@ public class ObserverTests
         Assert.Contains(person.Lines, l => l.StartsWith("Warmth"));
     }
 
-    /// Fires live on the clock only when someone near them catches them up: with nobody there the
-    /// observer must, or the map would show yesterday's fire (and Verbs' names would throw reading it).
+    /// Fires burn on the clock whoever is near: with nobody there the map still shows the fire as it is.
     [Fact]
     public void A_fire_nobody_tends_burns_down_on_the_map()
     {
@@ -115,13 +114,12 @@ public class ObserverTests
         o.New(Seed);
         var w = o.World;
         var tile = Survival.Map.Of(w).Camp;
-        var pit = new FireState { Tile = tile, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var pit = new FireState { Tile = tile, Pit = PitType.Open };
         Fire.AddFuel(pit, Resource.Stick, 1);
         Fire.IgniteAll(pit);
         w.Fires[new FireId(w.NextFireId++)] = pit;
         Assert.True(View(o.View()).Places.Single(p => p.X == tile.X && p.Y == tile.Y).FireHoursLeft > 0);
         var v = View(o.Advance(12 * 60));
-        Assert.Equal(w.Minute, pit.LastUpdatedMinute);
         Assert.Null(v.Places.Single(p => p.X == tile.X && p.Y == tile.Y).FireHoursLeft);
         Assert.Contains(Tile(o.Inspect(tile.X, tile.Y)).Features, f => f.Kind == "fire");
     }

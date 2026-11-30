@@ -31,7 +31,7 @@ public class ForecastTests
     static FireId PitWith(World w, Resource fuel, double burningKg)
     {
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = Camp(w), LastUpdatedMinute = w.Minute, BurningKg = { [fuel] = burningKg } };
+        w.Fires[id] = new FireState { Tile = Camp(w), BurningKg = { [fuel] = burningKg } };
         return id;
     }
 
@@ -109,7 +109,7 @@ public class ForecastTests
         {
             var (log, kindlingKg, logKg, state) = c;
             var fuel = new[] { Resource.Stick, Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Bone }[log];
-            var f = new FireState { Tile = new TileId(0, 0), LastUpdatedMinute = 0 };
+            var f = new FireState { Tile = new TileId(0, 0)};
             long minute = 0;
             if (state < 2)
             {
@@ -163,7 +163,7 @@ public class ForecastTests
         var pit = w.Fires[PitWith(w, Resource.BirchBranch, 3)];
         var oak = Fuel((Resource.OakBranch, 4));
         Assert.True(FireHours(pit, oak, starter: null) > Fire.HoursItWillBurn(pit));
-        var embersOnly = new FireState { Tile = Camp(w), LastUpdatedMinute = w.Minute };
+        var embersOnly = new FireState { Tile = Camp(w)};
         Assert.Equal(0, FireHours(embersOnly, oak, starter: null));
     }
 
@@ -174,13 +174,13 @@ public class ForecastTests
         var ask = new FireAsk(null, PitType.Open, Fuel((Resource.BirchBark, 0.1), (Resource.Stick, 4.7), (Resource.OakBranch, 8)), ToolType.FireStriker, 8);
         var forecast = Fire.Forecast(ask);
         Assert.Equal((int)Math.Round(forecast.Hours * 60), FireForecastTests.Stepped(ask, forecast));
-        var burning = new FireState { Tile = default, LastUpdatedMinute = 0, BurningKg = { [Resource.PineBranch] = 2 } };
+        var burning = new FireState { Tile = default, BurningKg = { [Resource.PineBranch] = 2 } };
         var fed = new FireAsk(burning, PitType.Open, Fuel((Resource.Stick, 2), (Resource.Bone, 3)), null, 8);
         var fedForecast = Fire.Forecast(fed);
         Assert.Equal((int)Math.Round(fedForecast.Hours * 60), FireForecastTests.Stepped(fed with { Pit = Clone(burning) }, fedForecast));
     }
 
-    static FireState Clone(FireState f) => new() { Tile = f.Tile, LastUpdatedMinute = f.LastUpdatedMinute, Pit = f.Pit, BurningKg = new(f.BurningKg), UnburnedKg = new(f.UnburnedKg) };
+    static FireState Clone(FireState f) => new() { Tile = f.Tile, Pit = f.Pit, BurningKg = new(f.BurningKg), UnburnedKg = new(f.UnburnedKg) };
 
     /// A piece of tinder goes into the pit whole, so a strike is held to the pit's room as a top-up is (#142 review).
     [Fact]
@@ -189,7 +189,7 @@ public class ForecastTests
         var w = WithStriker();
         double max = Fire.MaxFuelKg(PitType.Open);
         var id = new FireId(w.NextFireId++);
-        var pit = w.Fires[id] = new FireState { Tile = Camp(w), LastUpdatedMinute = w.Minute, UnburnedKg = { [Resource.BirchBranch] = max - 0.2 } };
+        var pit = w.Fires[id] = new FireState { Tile = Camp(w), UnburnedKg = { [Resource.BirchBranch] = max - 0.2 } };
         for (int i = 0; i < 20; i++) Items.AddPiece(Items.Pack(w, P), Resource.Chaga, 0.15);
         // Two pieces are asked for and only one fits: the strike spends one.
         var strike = new StartFire(P, ToolType.FireStriker, Resource.Chaga, 0.3, 0);
@@ -204,7 +204,7 @@ public class ForecastTests
         Assert.Null(missed);
         Assert.True(Fire.TotalKg(pit) <= max + 1e-9, $"the pit holds {Fire.TotalKg(pit)} kg of {max}");
         // With room for less than the lightest piece, the strike is refused before any tinder is spent.
-        var full = w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = new TileId(Camp(w).X + 1, Camp(w).Y), LastUpdatedMinute = w.Minute, UnburnedKg = { [Resource.BirchBranch] = max - 0.05 } };
+        var full = w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = new TileId(Camp(w).X + 1, Camp(w).Y), UnburnedKg = { [Resource.BirchBranch] = max - 0.05 } };
         Me(w).Tile = full.Tile;
         var refused = Sim.Refusal(w, strike);
         Assert.StartsWith("the fire has no room for a whole ", refused?.Reason);
@@ -248,7 +248,7 @@ public class ForecastTests
             w.Minute = Clock(startMinute % 1440);
             if (pitKg > 0.05) PitWith(w, Resource.Stick, pitKg);
             if (torchMinutes > 0)
-                w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = Camp(w), LastUpdatedMinute = w.Minute, CarriedBy = P, TorchMinutesLeft = torchMinutes };
+                w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = Camp(w), CarriedBy = P, TorchMinutesLeft = torchMinutes };
             int forecast = Work.MinutesUntilTooDark(w, Me(w));
             if (forecast > 8 * 60) return; // a day's work: the body, not the light, ends it
             var gather = new Gather(P, 0);

@@ -15,20 +15,20 @@ public static partial class Fauna
         BehaviorOf(herd.Species) == HerdBehavior.Opportunist && !Flies(herd.Species) && PredatorAt(world, tile);
 
     /// A scavenger's rules: off a held kill; an opportunist's carrion, and on the look clock to an attractor, perching there.
-    static (Activity, int)? Scavenge(World world, Agent herd, HerdMind mind, List<WorldEvent> events)
+    static (Activity, int)? Scavenge(World world, Agent herd, HerdMind mind)
     {
-        if (HeldKill(world, herd)) return KeepOff(world, herd, mind, events);
+        if (HeldKill(world, herd)) return KeepOff(world, herd, mind);
         if (BehaviorOf(herd.Species) != HerdBehavior.Opportunist) return null;
         if (CanFeed(world, herd)) return (new Feed(herd.Id), 1);
         if (world.Minute % CarrionLookEveryMinutes != 0 || Attractor(world, herd) is not TileId goal) return null;
         return goal == herd.Tile ? Wait(herd) : TowardNearest(world, herd, [goal]);
     }
 
-    static (Activity, int) KeepOff(World world, Agent herd, HerdMind mind, List<WorldEvent> events)
+    static (Activity, int) KeepOff(World world, Agent herd, HerdMind mind)
     {
         if (Flies(herd.Species)) return Wait(herd);
         StartFleeing(world, mind, herd.Tile);
-        return Flee(world, herd, mind, events);
+        return Flee(world, herd, mind);
     }
 
     /// A scavenger (an opportunist, a hyena) at meat a predator of another kind is on gives the kill up to it.

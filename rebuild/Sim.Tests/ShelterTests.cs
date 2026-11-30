@@ -31,7 +31,7 @@ public class ShelterTests
 
     static void LightCampFire(World w)
     {
-        var f = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var f = new FireState { Tile = Map.Of(w).Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -39,7 +39,6 @@ public class ShelterTests
         var events = new List<WorldEvent>();
         for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
         w.Fires[new FireId(w.NextFireId++)] = f;
-        w.Minute = f.LastUpdatedMinute;
     }
 
     // ---- the old temperature step ----

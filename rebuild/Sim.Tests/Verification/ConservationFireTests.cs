@@ -22,7 +22,7 @@ public class ConservationFireTests
 
     public sealed record Addition(int AtMinute, int Fuel, double Kg);
 
-    public sealed record FireScene(int Pit, double[] BurningKg, double[] UnburnedKg, Addition[] Additions, int Minutes, int[] Chunks);
+    public sealed record FireScene(int Pit, double[] BurningKg, double[] UnburnedKg, Addition[] Additions, int Minutes);
 
     static Gen<double[]> Mix(int zeroWeight) =>
         Gen.Frequency((zeroWeight, Gen.Const(0.0)), (1, Gen.Double[0.001, 4])).Array[FuelKinds.Length];
@@ -30,12 +30,12 @@ public class ConservationFireTests
     static readonly Gen<FireScene> Scenes = Gen.Select(
         Gen.Int[0, 2], Mix(3), Mix(4),
         Gen.Select(Gen.Int[0, 600], Gen.Int[0, FuelKinds.Length - 1], Gen.Double[0.001, 6], (m, f, kg) => new Addition(m, f, kg)).Array[0, 12],
-        Gen.Int[1, 900], Gen.Int[1, 120].Array[1, 30],
-        (pit, b, u, adds, min, chunks) => new FireScene(pit, b, u, adds, min, chunks));
+        Gen.Int[1, 900],
+        (pit, b, u, adds, min) => new FireScene(pit, b, u, adds, min));
 
-    static FireState Light(FireScene s, TileId tile, long minute)
+    static FireState Light(FireScene s, TileId tile)
     {
-        var f = new FireState { Tile = tile, LastUpdatedMinute = minute, Pit = (PitType)s.Pit };
+        var f = new FireState { Tile = tile, Pit = (PitType)s.Pit };
         for (int i = 0; i < FuelKinds.Length; i++)
         {
             if (s.BurningKg[i] > 0) f.BurningKg[FuelKinds[i]] = s.BurningKg[i];
@@ -95,7 +95,7 @@ public class ConservationFireTests
 
     static void Ledger(FireScene s)
     {
-        var f = Light(s, default, 0);
+        var f = Light(s, default);
         var t = new Tally { Added = Fire.TotalKg(f) };
         var adds = s.Additions.OrderBy(a => a.AtMinute).ToList();
         for (long m = 1; m <= s.Minutes; m++)
@@ -116,51 +116,6 @@ public class ConservationFireTests
     [Trait("Category", TestCategories.Slow)]
     public void Fire_FuelAdded_IsOnThePitOrBurned_Many() => Scenes.Check(Ledger, iter: 5000);
 
-    static readonly ThreadLocal<World> FireWorld = new(() => Bare(5));
-
-    /// The world catches a pit up whenever someone looks (Fire.CatchUp): looking every minute, every
-    /// so often, or once at the end leaves the same fire.
-    static void Granularity(FireScene s)
-    {
-        string Run(IEnumerable<int> chunks)
-        {
-            var w = FireWorld.Value!; // a pit needs no more of the world than its clock
-            w.Fires.Clear();
-            w.Minute = 0;
-            var id = new FireId(w.NextFireId++);
-            w.Fires[id] = Light(s, Camp(w), 0);
-            var adds = s.Additions.OrderBy(a => a.AtMinute).ToList();
-            void AddAt(long minute)
-            {
-                foreach (var a in adds.Where(a => a.AtMinute == minute))
-                    if (w.Fires.TryGetValue(id, out var pit)) Fire.AddFuel(pit, FuelKinds[a.Fuel], a.Kg);
-            }
-            AddAt(0);
-            long at = 0;
-            using var steps = chunks.GetEnumerator();
-            while (at < s.Minutes)
-            {
-                long next = Math.Min(s.Minutes, at + (steps.MoveNext() ? steps.Current : s.Minutes));
-                // A log goes on at its minute, however often anyone looks.
-                if (adds.FirstOrDefault(a => a.AtMinute > at && a.AtMinute < next) is { } early) next = early.AtMinute;
-                w.Minute = next;
-                if (w.Fires.ContainsKey(id)) Fire.CatchUp(w, id, []);
-                AddAt(next);
-                at = next;
-            }
-            var f = w.Fires[id];
-            return $"{Show(Snapshot(f))} | burned {f.BurnedSinceLitKg:R} | charcoal {f.CharcoalKg:R} | embers {f.HasEmbers} {f.EmberHoursRemaining:R}";
-        }
-        Assert.Equal(Run(Enumerable.Repeat(1, s.Minutes)), Run(s.Chunks));
-    }
-
-    [Fact]
-    public void Fire_CatchUp_IsTheSameAtAnyGranularity() => Scenes.Check(Granularity, iter: 60);
-
-    [Fact]
-    [Trait("Category", TestCategories.Slow)]
-    public void Fire_CatchUp_IsTheSameAtAnyGranularity_Many() => Scenes.Check(Granularity, iter: 2000);
-
     // ---- more fuel never shortens the burn ----
 
     public sealed record MoreScene(FireScene Base, int Fuel, double Kg);
@@ -171,7 +126,6 @@ public class ConservationFireTests
     static FireState Copy(FireState f) => new()
     {
         Tile = f.Tile,
-        LastUpdatedMinute = f.LastUpdatedMinute,
         Pit = f.Pit,
         UnburnedKg = new(f.UnburnedKg),
         BurningKg = new(f.BurningKg),
@@ -207,7 +161,7 @@ public class ConservationFireTests
 
     static void MoreFuel(MoreScene s, double warmKeptPct)
     {
-        var f = Light(s.Base, default, 0);
+        var f = Light(s.Base, default);
         if (!Fire.IsActive(f)) return; // a cold pit: added fuel only waits for a light
         var more = Copy(f);
         var fuel = FuelKinds[s.Fuel];
@@ -230,7 +184,7 @@ public class ConservationFireTests
     [Fact]
     public void Fire_TinderOnOak_LeavesTheOakItsTime()
     {
-        var oak = new FireState { Tile = default, LastUpdatedMinute = 0, Pit = PitType.Open, BurningKg = { [Resource.OakBranch] = 2 } };
+        var oak = new FireState { Tile = default, Pit = PitType.Open, BurningKg = { [Resource.OakBranch] = 2 } };
         var withTinder = Copy(oak);
         Fire.AddFuel(withTinder, Resource.Tinder, 0.5);
         var (alone, _) = Burn(oak);
@@ -247,7 +201,7 @@ public class ConservationFireTests
 
     static FireState Burning(int pit, IEnumerable<KeyValuePair<Resource, double>> kg)
     {
-        var f = new FireState { Tile = default, LastUpdatedMinute = 0, Pit = (PitType)pit };
+        var f = new FireState { Tile = default, Pit = (PitType)pit };
         foreach (var (r, m) in kg) if (m > 0) f.BurningKg[r] = m;
         return f;
     }
@@ -298,7 +252,7 @@ public class ConservationFireTests
     /// behind (CsCheck seed 9E0gmYdnroU5, Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many).
     [Fact]
     public void Fire_AGramMore_AcrossASizeBand_NeverShortensTheBurn() =>
-        MoreFuel(new MoreScene(new FireScene(1, [.. FuelKinds.Select(r => r == Resource.Amadou ? 5.0 : 0)], new double[FuelKinds.Length], [], 1, [1]),
+        MoreFuel(new MoreScene(new FireScene(1, [.. FuelKinds.Select(r => r == Resource.Amadou ? 5.0 : 0)], new double[FuelKinds.Length], [], 1),
             Array.IndexOf(FuelKinds, Resource.Amadou), 0.0011233327397750922), 1.0);
 
     /// 3 g more pine on 2 kg of it in a stone pit stayed warm 145 min against 146 without it: the
@@ -307,7 +261,7 @@ public class ConservationFireTests
     /// Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many).
     [Fact]
     public void Fire_AGramMore_OfOneFuel_LeavesTheEmbersTheirTime() =>
-        MoreFuel(new MoreScene(new FireScene(2, [.. FuelKinds.Select(r => r == Resource.PineBranch ? 2.0 : 0)], new double[FuelKinds.Length], [], 1, [1]),
+        MoreFuel(new MoreScene(new FireScene(2, [.. FuelKinds.Select(r => r == Resource.PineBranch ? 2.0 : 0)], new double[FuelKinds.Length], [], 1),
             Array.IndexOf(FuelKinds, Resource.PineBranch), 0.0033670508448069274), 1.0);
 
     /// One minute of a mix with nothing waiting: what each fuel lost, or null where a stack burned out
@@ -361,7 +315,7 @@ public class ConservationFireTests
     /// More of the one fuel already burning, nothing waiting: never shorter at all.
     static readonly Gen<MoreScene> SameFuel = Gen.Select(Gen.Int[0, 2], Gen.Int[0, FuelKinds.Length - 1], Gen.Double[0.05, 8], Gen.Double[0.001, 6],
         (pit, fuel, kg, more) => new MoreScene(
-            new FireScene(pit, [.. FuelKinds.Select((_, i) => i == fuel ? kg : 0.0)], new double[FuelKinds.Length], [], 1, [1]), fuel, more));
+            new FireScene(pit, [.. FuelKinds.Select((_, i) => i == fuel ? kg : 0.0)], new double[FuelKinds.Length], [], 1), fuel, more));
 
     [Fact]
     public void Fire_MoreOfTheSameFuel_NeverShortensTheBurn() => SameFuel.Check(s => MoreFuel(s, 1.0), iter: 300);

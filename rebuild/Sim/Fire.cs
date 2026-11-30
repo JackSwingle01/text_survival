@@ -37,7 +37,6 @@ public sealed record DeterrenceProps(double FireFear, double TorchIntensityPct, 
 public sealed class FireState
 {
     public required TileId Tile { get; set; }
-    public required long LastUpdatedMinute { get; set; }
     public PitType Pit { get; set; }
     // Two masses: fuel waiting to catch, and fuel burning. Sorted, so the sums add up in one order however
     // the fuels came and went (see World.Tiles).
@@ -185,32 +184,15 @@ public static class Fire
     public static List<Flame> FlamesOn(World world, TileId tile)
     {
         var flames = new List<Flame>();
-        foreach (var (id, f) in world.Fires)
+        foreach (var f in world.Fires.Values)
         {
             if (!OnTile(world, f, tile)) continue;
-            RequireCurrent(world, id, f);
             if (IntensityPct(f) is double pct and > 0) flames.Add(new Flame(f.CarriedBy, pct));
         }
         return flames;
     }
 
-    /// Every pit in the world brought up to the clock. A pit lives only when someone near it catches it
-    /// up (CatchUpAround, CatchUpOn); a world watched with nobody in it (Observer mode) needs them all
-    /// current to show them. Path-independent, like every catch-up: it changes no outcome.
-    public static void CatchUpAll(World world, List<WorldEvent> events)
-    {
-        foreach (var (id, f) in world.Fires.ToList())
-            if (f.CarriedBy == null) CatchUp(world, id, events); // a torch goes with its carrier
-    }
-
-    /// FlamesOn requires this first.
-    public static void CatchUpOn(World world, TileId tile, List<WorldEvent> events)
-    {
-        foreach (var (id, f) in world.Fires.ToList())
-            if (OnTile(world, f, tile)) CatchUp(world, id, events);
-    }
-
-    /// A torch's own Tile is only as fresh as its last catch-up, so it is placed by its living carrier.
+    /// A torch's own Tile is set at the start of each minute it burns, so it is placed by its living carrier.
     static bool OnTile(World world, FireState f, TileId tile) =>
         f.CarriedBy is AgentId carrier ? world.Agents.TryGetValue(carrier, out var a) && a.Tile == tile && Sim.IsAlive(a) : f.Tile == tile;
 
@@ -226,22 +208,22 @@ public static class Fire
     public static Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
         Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
 
-    /// Walls keep wind off only while the pit burns. All caught up.
+    /// Walls keep wind off only while the pit burns.
     internal readonly record struct FiresAround(List<FireState> Pits, double TorchHeatF, double WallsLevel);
 
     internal static FiresAround Around(World world, TileId tile, AgentId? holder)
     {
         double torchHeatF = 0;
         var pits = new List<FireState>();
-        foreach (var (id, f) in world.Fires)
+        foreach (var f in world.Fires.Values)
         {
-            if (holder != null && f.CarriedBy == holder) { RequireCurrent(world, id, f); torchHeatF += HeatOutputF(f, 0); }
-            else if (f.CarriedBy == null && f.Tile == tile) { RequireCurrent(world, id, f); pits.Add(f); }
+            if (holder != null && f.CarriedBy == holder) torchHeatF += HeatOutputF(f, 0);
+            else if (f.CarriedBy == null && f.Tile == tile) pits.Add(f);
         }
         return Of(pits, torchHeatF);
     }
 
-    /// pit: as it is at the minute asked about (a forecast's copy, or caught up); no torch.
+    /// pit: as it is at the minute asked about (a forecast's copy, or the pit now); no torch.
     internal static FiresAround Beside(FireState? pit) => Of(pit == null ? [] : [pit], 0);
 
     static FiresAround Of(List<FireState> pits, double torchHeatF)
@@ -266,17 +248,15 @@ public static class Fire
     {
         var tile = world.Agent(who).Tile;
         bool lit = false;
-        foreach (var (id, f) in world.Fires)
+        foreach (var f in world.Fires.Values)
         {
             if (f.CarriedBy != who && (f.CarriedBy != null || f.Tile != tile)) continue;
-            RequireCurrent(world, id, f);
             lit |= IsActive(f);
         }
         return lit;
     }
 
     /// Here, beside HasLight, so work and fire both read it without depending on each other.
-    /// Fires around the agent must be caught up.
     public static AbilityContext AbilityContextFor(World world, Agent agent) =>
         new(Items.EncumbrancePct(agent), Weather.DarknessLevel(world, agent.Tile), HasLight(world, agent.Id));
 
@@ -287,20 +267,7 @@ public static class Fire
         return null;
     }
 
-    /// The pit on a tile as it is now. It must have been caught up, as anything read off a fire must be.
-    public static FireState? CurrentPitAt(World world, TileId tile)
-    {
-        if (PitAt(world, tile) is not FireId id) return null;
-        var f = world.Fires[id];
-        RequireCurrent(world, id, f);
-        return f;
-    }
-
-    internal static void RequireCurrent(World world, FireId id, FireState f)
-    {
-        if (f.LastUpdatedMinute != world.Minute)
-            throw new InvalidOperationException($"Fire {id.Value} is at minute {f.LastUpdatedMinute}, world at {world.Minute}: catch it up first");
-    }
+    public static FireState? CurrentPitAt(World world, TileId tile) => PitAt(world, tile) is FireId id ? world.Fires[id] : null;
 
     public static bool CanAddFuel(FireState f, Resource fuel) =>
         TotalKg(f) < MaxFuelKg(f.Pit) && CatchTemperatureF(f) >= Props[fuel].MinFireTempF;
@@ -348,33 +315,35 @@ public static class Fire
         return kg;
     }
 
-    /// A minute at a time, emitting what happened when it happened.
-    public static void CatchUp(World world, FireId id, List<WorldEvent> events)
+    /// Every fire burns this minute, at its start, before anyone reads one: each pit, and each torch whose carrier is
+    /// alive in the world. Returns the pits whose last ember died this minute.
+    public static HashSet<FireId> Minute(World world, List<WorldEvent> events)
     {
-        var f = world.Fires[id];
-        if (f.CarriedBy is AgentId carrier) f.Tile = world.Agent(carrier).Tile;
-        while (f.LastUpdatedMinute < world.Minute)
+        var wentOut = new HashSet<FireId>();
+        foreach (var (id, f) in world.Fires.ToList())
         {
-            if (!IsActive(f) && !f.HasEmbers) { f.LastUpdatedMinute = world.Minute; break; } // cold: nothing to do
-            f.LastUpdatedMinute++;
-            Tick(f, id, f.LastUpdatedMinute, events);
+            if (f.CarriedBy is AgentId carrier)
+            {
+                if (!world.Agents.TryGetValue(carrier, out var a) || !Sim.InTheWorld(world, a)) continue; // PutOutDroppedTorches' to remove
+                f.Tile = a.Tile;
+                Tick(f, id, world.Minute, events);
+                if (f.TorchMinutesLeft <= 0) world.Fires.Remove(id); // a spent torch is ash
+            }
+            else if (IsActive(f) || f.HasEmbers)
+            {
+                Tick(f, id, world.Minute, events);
+                if (!IsActive(f) && !f.HasEmbers) wentOut.Add(id);
+            }
         }
-        if (f.CarriedBy != null && f.TorchMinutesLeft <= 0) world.Fires.Remove(id); // a spent torch is ash
+        return wentOut;
     }
 
-    /// Torches whose carrier died or left go out where they fell (Remains.Hour); nothing else would ever catch them up.
+    /// Torches whose carrier died or left go out where they fell (Remains.Hour); Minute no longer burns them.
     internal static void PutOutDroppedTorches(World world)
     {
         foreach (var (id, f) in world.Fires.ToList())
             if (f.CarriedBy is AgentId carrier && !(world.Agents.TryGetValue(carrier, out var a) && Sim.IsAlive(a)))
                 world.Fires.Remove(id);
-    }
-
-    public static void CatchUpAround(World world, Agent agent, List<WorldEvent> events)
-    {
-        foreach (var (id, f) in world.Fires.ToList())
-            if (f.CarriedBy == agent.Id || (f.CarriedBy == null && f.Tile == agent.Tile))
-                CatchUp(world, id, events);
     }
 
     public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events)
@@ -495,7 +464,7 @@ public static class Fire
     public static double StartChancePct(ToolType tool, Resource tinder, int skillLevel = 0, double dexterityPct = 1.0) =>
         StartOdds(tool, tinder, skillLevel, dexterityPct).TotalPct;
 
-    /// Fires around the agent must be caught up (the light they work by).
+    /// Read in the light they work by.
     public static Odds StartOdds(World world, Agent agent, ToolType tool, Resource tinder)
     {
         var body = agent.Body;
@@ -504,7 +473,7 @@ public static class Fire
             dexterityPct: Body.Dexterity(body, context), handsWhy: string.Join(", ", Body.DexterityCosts(body, context)));
     }
 
-    /// Checked before any time passes, so a refusal costs nothing. Fires around the agent must be caught up.
+    /// Checked before any time passes, so a refusal costs nothing.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var tile = world.Agent(activity.Who).Tile;
@@ -605,7 +574,6 @@ public static class Fire
         var id = PitAt(world, tile) ?? NewFire(world, new FireState
         {
             Tile = tile,
-            LastUpdatedMinute = world.Minute,
             Pit = a.Pit,
             Cause = new Cause(a.Who, $"lit by {Cause.Describe(world, a.Who)} with a {Items.Def(tool).Name.ToLowerInvariant()}"),
         });
@@ -672,7 +640,7 @@ public static class Fire
     }
 
     /// Decided at the action that makes the fire sure to take a log (a strike onto logs, a log onto a strike),
-    /// never by the catch-up that sees the log take, which runs whenever someone looks.
+    /// never by the minute that sees the log take.
     static void PayLighter(World world, FireState f, List<WorldEvent> events)
     {
         if (f.LitBy is not AgentId lighter || !SureToTakeFuelNeedingHeat(f)) return;
@@ -682,7 +650,7 @@ public static class Fire
     }
 
     /// Burns a copy forward. The burn has no weather or dice and later fuel only helps, so the answer at the
-    /// action is the answer the catch-up will find.
+    /// action is the answer the minutes will find.
     static bool SureToTakeFuelNeedingHeat(FireState f)
     {
         static bool LogBurning(FireState x) => x.BurningKg.Keys.Any(r => Props[r].MinFireTempF > 0);
@@ -724,27 +692,25 @@ public static class Fire
         var copy = BurnCopy(f);
         while (IsActive(copy) || copy.HasEmbers)
         {
-            copy.LastUpdatedMinute++;
-            Tick(copy, default, copy.LastUpdatedMinute, []);
+            Tick(copy, default, 0, []);
             yield return copy;
         }
     }
 
-    /// A forecast: the minutes of light to work by here (HasLight) if nobody tends it. Fires around who must be caught up.
+    /// A forecast: the minutes of light to work by here (HasLight) if nobody tends it.
     public static int MinutesOfLightLeft(World world, AgentId who)
     {
         var tile = world.Agent(who).Tile;
         int minutes = 0;
-        foreach (var (id, f) in world.Fires)
+        foreach (var f in world.Fires.Values)
         {
             if (f.CarriedBy != who && (f.CarriedBy != null || f.Tile != tile)) continue;
-            RequireCurrent(world, id, f);
             if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(f));
         }
         return minutes;
     }
 
-    /// A forecast of a single strike now, assuming nobody adds fuel; fires around the agent caught up. What fuel
+    /// A forecast of a single strike now, assuming nobody adds fuel. What fuel
     /// then does is Forecast's.
     public sealed record LightForecast(double StrikePct, double FlameHours);
 
@@ -759,7 +725,7 @@ public static class Fire
     static FireState IfLit(World world, StartFire a)
     {
         var tile = world.Agent(a.Who).Tile;
-        var lit = PitAt(world, tile) is FireId id ? BurnCopy(world.Fires[id]) : new FireState { Tile = tile, LastUpdatedMinute = world.Minute, Pit = a.Pit };
+        var lit = PitAt(world, tile) is FireId id ? BurnCopy(world.Fires[id]) : new FireState { Tile = tile, Pit = a.Pit };
         var pack = Items.CopyResources(Items.Pack(world, a.Who));
         Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit)), a.KindlingKg);
         return lit;
@@ -861,7 +827,7 @@ public static class Fire
     static Burned Burn(FireState? pit, PitType newPit, Inventory fuel, FireStrike? strike, double stopAtHours = double.PositiveInfinity, Resource? mustTake = null)
     {
         var offer = Items.CopyResources(fuel);
-        var f = pit != null ? BurnCopy(pit) : new FireState { Tile = default, LastUpdatedMinute = 0, Pit = newPit };
+        var f = pit != null ? BurnCopy(pit) : new FireState { Tile = default, Pit = newPit };
         FuelToAdd? first = null;
         if (strike != null) Kindle(f, offer, strike.Tinder, TakeTinder(offer, strike.Tinder, strike.TinderKg, RoomKg(f)), strike.KindlingKg);
         else first = Tend(f, offer);
@@ -872,8 +838,7 @@ public static class Fire
             if (minutes >= stopAtHours * 60 && (mustTake is not Resource m || Items.Have(offer, m) <= DustKg && !f.UnburnedKg.ContainsKey(m))) break;
             minutes++;
             least = Math.Min(least, HeatOutputF(f, ambientF: 0));
-            f.LastUpdatedMinute++;
-            Tick(f, default, f.LastUpdatedMinute, []);
+            Tick(f, default, 0, []);
             reached = Math.Max(reached, CatchTemperatureF(f));
             Tend(f, offer);
         }
@@ -910,7 +875,6 @@ public static class Fire
     static FireState BurnCopy(FireState f) => new()
     {
         Tile = f.Tile,
-        LastUpdatedMinute = f.LastUpdatedMinute,
         Pit = f.Pit,
         UnburnedKg = new(f.UnburnedKg),
         BurningKg = new(f.BurningKg),
@@ -929,7 +893,7 @@ public static class Fire
         pack.Gear.Remove(torch);
         foreach (var (old, f) in world.Fires.ToList())
             if (f.CarriedBy == a.Who) world.Fires.Remove(old);
-        var id = NewFire(world, new FireState { Tile = tile, LastUpdatedMinute = world.Minute, CarriedBy = a.Who, TorchMinutesLeft = Items.Def(torch).BurnMinutes });
+        var id = NewFire(world, new FireState { Tile = tile, CarriedBy = a.Who, TorchMinutesLeft = Items.Def(torch).BurnMinutes });
         events.Add(new FireLit(world.Minute, id, tile, a.Who));
         return null;
     }
@@ -960,7 +924,6 @@ public static class Fire
         else NewFire(world, new FireState
         {
             Tile = agent.Tile,
-            LastUpdatedMinute = world.Minute,
             Pit = dug,
             Cause = new Cause(agent.Id, $"dug by {Cause.Describe(world, agent.Id)}"),
         });

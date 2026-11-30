@@ -23,7 +23,7 @@ public class StationSteppingTests
     {
         var w = ConservationWorlds.Bare(-5);
         var camp = Map.Of(w).Camp;
-        var f = new FireState { Tile = camp, LastUpdatedMinute = w.Minute };
+        var f = new FireState { Tile = camp};
         if (s.BirchKg > 0.01) f.BurningKg[Resource.BirchFirewood] = s.BirchKg;
         if (s.PineKg > 0.01) f.UnburnedKg[Resource.PineFirewood] = s.PineKg;
         w.Fires[new FireId(w.NextFireId++)] = f;
@@ -53,7 +53,7 @@ public class StationSteppingTests
     {
         var w = ConservationWorlds.Bare(-5);
         var camp = Map.Of(w).Camp;
-        var f = new FireState { Tile = camp, LastUpdatedMinute = w.Minute };
+        var f = new FireState { Tile = camp};
         if (s.BirchKg > 0.01) f.BurningKg[Resource.BirchFirewood] = s.BirchKg;
         if (s.PineKg > 0.01) f.UnburnedKg[Resource.PineFirewood] = s.PineKg;
         w.Fires[new FireId(w.NextFireId++)] = f;
