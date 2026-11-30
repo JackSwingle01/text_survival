@@ -254,6 +254,7 @@ button { font: inherit; color: inherit; }
 .t-light.warn .lbar i { background: var(--ochre); }
 .lbar b.dusk { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--ember); opacity: .8; } /* the light that is left once dusk falls */
 .t-light.warn .num { color: var(--ochre); }
+.feels-btn { display: flex; align-items: center; gap: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .t-feels .num { font-size: 24px; }
 .top .muted { font-size: 16px; }
 

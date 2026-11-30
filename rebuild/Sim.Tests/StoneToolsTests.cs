@@ -49,7 +49,8 @@ public class StoneToolsTests
     [InlineData("flint_knife", "flint_knife", Capability.Striking, 25, new[] { Capability.Cutting })]
     [InlineData("obsidian_knife", "obsidian_knife", Capability.Striking, 20, new[] { Capability.Cutting })]
     [InlineData("bone_knife", "bone_knife", Capability.Striking, 15, new[] { Capability.Cutting })]
-    [InlineData("ground_stone_axe", "ground_stone_axe", Capability.Striking, 240, new Capability[0])]
+    // rebuild: wind counted once (#444): 240 → 241: the hands cool by the new wind curve, and dexterity paces the work.
+    [InlineData("ground_stone_axe", "ground_stone_axe", Capability.Striking, 241, new Capability[0])]
     [InlineData("flint_axe", "flint_axe", Capability.Striking, 30, new[] { Capability.Cutting })]
     [InlineData("bone_shovel", "bone_shovel", Capability.Striking, 20, new[] { Capability.Digging })]
     [InlineData("bone_needle", "bone_needle", Capability.Cutting, 20, new[] { Capability.Sewing })]
@@ -112,7 +113,7 @@ public class StoneToolsTests
         Assert.Equal(100, Sim.Step(split, new Make(P, "ground_stone_axe"), 100).MinutesElapsed);
         Assert.Equal(100, Assert.Single(Items.Pack(split, P).Projects!).MinutesDone, 9);
         split = TestWorlds.Load(Save.ToJson(split));
-        Assert.Equal(140, Sim.Step(split, new Make(P, "ground_stone_axe"), Verbs.UntilDoneMinutes).MinutesElapsed);
+        Assert.Equal(141, Sim.Step(split, new Make(P, "ground_stone_axe"), Verbs.UntilDoneMinutes).MinutesElapsed); // #444: was 140
 
         Assert.Equal(whole.Minute, split.Minute);
         Assert.Equal(Save.ToJson(whole), Save.ToJson(split));
@@ -147,7 +148,7 @@ public class StoneToolsTests
         }
         var stone = Fell("ground_stone_axe");
         var flint = Fell("flint_axe");
-        Assert.Equal(120, stone.Minutes);
+        Assert.Equal(121, stone.Minutes);
         Assert.True(flint.Minutes < stone.Minutes, $"flint {flint.Minutes} min, ground stone {stone.Minutes} min");
         Assert.True(flint.ConditionLostPerHour > stone.ConditionLostPerHour, $"flint {flint.ConditionLostPerHour:P1}/h, ground stone {stone.ConditionLostPerHour:P1}/h");
 

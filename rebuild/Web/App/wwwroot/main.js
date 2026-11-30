@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { icon, img, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml } from './util.js';
+import { icon, img, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -201,8 +201,7 @@ function renderTop() {
       left ? `Dusk from ${clock(c.duskFromMinute)} · dark at ${clock(c.darkFromMinute)}` : `Light at ${clock(c.lightFromMinute)}`])}>
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, left / span) * 100}%"></i><b class="dusk" style="width:${(c.darkFromMinute - c.duskFromMinute) / span * 100}%"></b></span>
       <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
-    <div class="t-feels" ${tip('Feels like', f.terms.map((t, i) => i === 0 ? `${t.name} ${deg(t.deltaF)}` : `${t.deltaF > 0 ? 'g:' : 'b:'}${t.name} ${signed(Math.round(t.deltaF), '°')}`))}>
-      ${img('ui/temperature')}<span class="num" style="color:${f.totalF < 20 ? 'var(--frost)' : 'var(--bone)'}">${deg(f.totalF)}</span><span class="muted">feels like</span></div>`);
+    <div class="t-feels">${feltButton(f)}</div>`);
 }
 
 /** Weather.LightPhaseAt, as the light chip says it. */
@@ -278,8 +277,8 @@ document.addEventListener('click', e => {
     if (o.startsWith('feature:')) { S.openFeature = +o.slice(8); return openDrawer({ kind: 'here' }); }
     if (o.startsWith('time:')) return S.drawer?.kind === 'time' && S.drawer.verbKind === o.slice(5) ? closeDrawer() : openDrawer({ kind: 'time', verbKind: o.slice(5) });
     if (o.startsWith('recipe:')) { S.makeSel = o.slice(7); return renderDrawer(); }
-    if (S.drawer?.kind === o) return closeDrawer();
-    return openDrawer({ kind: o });
+    const next = drawerAfter(S.drawer, o);
+    return next ? openDrawer(next) : closeDrawer();
   }
   const act = b.dataset.act;
   if (act === 'close') closeDrawer();
@@ -338,7 +337,7 @@ function renderDrawer() {
   const d = S.drawer, v = S.view;
   $('drawer').hidden = !d || !!v.combat;
   if (!d || v.combat) return;
-  ({ here: renderHere, fire: renderFire, place: renderPlace, make: renderMake, body: renderBody, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
+  ({ here: renderHere, fire: renderFire, place: renderPlace, make: renderMake, body: renderBody, feels: renderFeels, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
 }
 
 function fireBlock(v) {
@@ -526,10 +525,15 @@ function renderBody(d, v) {
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
     ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus">${img('ui/blood')}<span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
-    ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span><span class="muted">air ${deg(f.terms[0].deltaF)}</span></div>
-      <div class="factors">${f.terms.slice(1).map(t => `<div class="kv ${t.deltaF > 0 ? 'plus' : 'minus'}">${img(t.name === 'Fire' ? 'ui/fire' : t.name === 'Torch' ? 'ui/torch' : 'ui/wind')}<span>${esc(t.name)}</span><span class="v">${signed(Math.round(t.deltaF), '°')}</span></div>`).join('')}</div>`)}
+    ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span></div><div class="factors">${feelsShares(f)}</div>`)}
     ${section('Wearing', v.pack.worn.map(gr => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothingClo} clo`)}
     ${b.skills.length ? section('Skills', b.skills.map(s => `<div class="kv">${img('ui/confirm')}<span>${esc(s.name)}</span><span class="v">${s.level}</span></div>`).join('')) : ''}`);
+}
+
+/** The felt air's shares, opened from its number in the top strip. */
+function renderFeels(d, v) {
+  head('ui/temperature', 'Feels like', `<span class="cost num">${deg(v.feels.totalF)}</span>`);
+  setHtml($('sideBody'), section('What makes it', `<div class="factors">${feelsShares(v.feels)}</div>`));
 }
 
 function renderPack(d, v) {

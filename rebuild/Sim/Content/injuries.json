@@ -13,7 +13,8 @@
   "Burn": 6,
   "Bruise": 3.5,
   "Fracture": 17.5,
-  "Internal": 6
+  "Internal": 6,
+  "Frostbite": 10
  },
  "skinDays": {
   "Cut": 2.5,

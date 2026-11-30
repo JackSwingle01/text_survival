@@ -24,14 +24,24 @@ public class VerbsTests
     }
 
     [Fact]
-    public void AtCamp_TheTileVerbs_AreWaitRestSleep_AndAWalkEachWay()
+    public void AtCamp_TheTileVerbs_AreWaitSleep_AndAWalkEachWay()
     {
         var w = Camp(out _);
         var here = Verbs.At(w, P);
-        Assert.Equal(new Activity[] { new Wait(P), new Rest(P), new Sleep(P) },
+        Assert.Equal(new Activity[] { new Wait(P), new Sleep(P) },
             here.Tile.Where(v => v.Activity is Wait or Rest or Sleep).Select(v => v.Activity));
         Assert.Equal(new[] { Direction.North, Direction.East, Direction.South, Direction.West },
             here.Walk.Where(v => ((Travel)v.Activity).Pace == Pace.Quick).Select(v => ((Travel)v.Activity).Dir));
+    }
+
+    /// A wait is for a fire to build or meat to cook: ten minutes, standing. Rest is for animals and NPCs,
+    /// never offered (it burns the same and repays no sleep, and lies on wet ground).
+    [Fact]
+    public void Wait_IsTenMinutes_AndNoVerbAnywhereRests()
+    {
+        var here = Verbs.At(Camp(out _), P);
+        Assert.Equal(10, here.Tile.Single(v => v.Activity is Wait).Minutes);
+        Assert.DoesNotContain(here.All, v => v.Activity is Rest);
     }
 
     /// Every verb listed, run on a copy of the world, is refused exactly when it says it is, with
@@ -185,7 +195,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         var id = new FireId(w.NextFireId++);
-        w.Fires[id] = new FireState { Tile = camp, LastUpdatedMinute = w.Minute };
+        w.Fires[id] = new FireState { Tile = camp };
         w.Fires[id].BurningKg[Resource.BirchFirewood] = 5;
         var station = new StationState();
         Items.Add(station.Ready, Resource.Water, 1.5);
@@ -418,7 +428,7 @@ public class VerbsTests
         var w = Camp(out var camp);
         Agents.SpawnGroup(w, Species.Wolf, camp, 2);
         Npc.Spawn(w, camp);
-        var pit = new FireState { Tile = camp, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var pit = new FireState { Tile = camp, Pit = PitType.Open };
         Fire.AddFuel(pit, Resource.Stick, 1);
         Fire.IgniteAll(pit);
         w.Fires[new FireId(w.NextFireId++)] = pit;

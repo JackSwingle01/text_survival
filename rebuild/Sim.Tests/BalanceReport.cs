@@ -18,6 +18,8 @@ public class BalanceReport(ITestOutputHelper output)
         output.WriteLine(ReferenceBodies.Timelines());
         output.WriteLine("");
         output.WriteLine(ReferenceBodies.Starvation());
+        output.WriteLine("");
+        output.WriteLine(ReferenceBodies.Wind());
     }
 }
 
@@ -36,6 +38,14 @@ public class BalanceReportTests
     {
         var lines = ReferenceBodies.Timelines().Split('\n');
         foreach (var title in ReferenceBodies.TimelineTitles) Assert.Single(lines, l => l == title);
+    }
+
+    [Fact]
+    public void Wind_PrintsEveryCase()
+    {
+        var lines = ReferenceBodies.Wind().Split('\n');
+        foreach (var (name, _, _, _, _) in ReferenceBodies.WindCases)
+            Assert.Equal(2, lines.Count(l => l.StartsWith(name + " ", StringComparison.Ordinal)));
     }
 
     /// Two bodies starved to death a minute at a time: a long run.
@@ -188,6 +198,61 @@ public static class ReferenceBodies
     {
         var s = Measure(Species.Human, body);
         return $"{day,4}  {body.FatKg,6:0.00}  {body.MuscleKg,9:0.00}  {s.StrengthPct,8:0.00}  {s.SpeedPct,5:0.00}  {s.DexterityPct,9:0.00}  {s.PerceptionPct,10:0.00}  {s.VisionPct,6:0.00}  {s.Vitality,8:0.00}  {Deprivations.Severity(body, Deprivation.Hungry),6:0.00}  {(Body.IsAlive(body) ? "yes" : "no"),5}";
+    }
+
+    /// Wind cases (#444): the starting player (BaselineHuman, its clothes) at night, its air from the sky as the
+    /// sim makes it (01:00, no sun), under a shelter's step where it has one. Body wind, mph, at the body; the shelter is the camp
+    /// overhang's insulation with a wall cutting 80% of the wind. A sleeper burns at Sim's sleeping rate.
+    public static readonly IReadOnlyList<(string Name, double SkyMph, double BodyWindShare, double ShelterInsulation, bool Asleep)> WindCases =
+    [
+        ("still", 0, 1, 0, false),
+        ("open 9 mph", 9, 1, 0, false),
+        ("open 22 mph", 22, 1, 0, false),
+        ("open 45 mph", 45, 1, 0, false),
+        ("camp tile 22 mph", 22, 0.4, 0, false),
+        ("wind gap 22 mph", 22, 2.5, 0, false),
+        ("sheltered 22 mph", 22, 0.2, 0.55, false),
+        ("asleep sheltered 22", 22, 0.2, 0.55, true),
+    ];
+
+    /// Each wind case at 32 °F and 0 °F: the air the body gets, its sensible loss against the same body in still open
+    /// air, and the hours its core takes to fall to 95 °F (">24" if it never does in a day).
+    public static string Wind()
+    {
+        var lines = new List<string> { "wind: the starting player at night; loss is against still open air at the same temperature",
+            "case                    sky F  body mph   air F  loss x  hours to 95" };
+        foreach (double skyF in new[] { 32.0, 0.0 })
+        {
+            double stillLoss = 0;
+            foreach (var (name, mph, share, insulation, asleep) in WindCases)
+            {
+                var body = BodyState.BaselineHuman();
+                var sky = new WeatherSample(960, WeatherCondition.Cloudy, (skyF - 32) * 5 / 9, mph / Weather.MaxWindMph, 0, 1, WindDirection.North);
+                double wind = sky.WindLevel * share;
+                double airF = Exposure.ShelterStep(Exposure.WeatheredAirF(sky), sky, insulation, wind, 0).AirF;
+                var ctx = new SurvivalContext
+                {
+                    AirTempF = airF,
+                    WindLevel = wind,
+                    ClothingClo = body.ClothingClo,
+                    ClothingWeightKg = body.ClothingWeightKg,
+                    IsSleeping = asleep,
+                    ActivityFactor = asleep ? 0.5 : 1.0,
+                };
+                double loss = Body.CalculateHeatBalance(body, ctx).SensibleLossKcalPerHour;
+                if (name == "still") stillLoss = loss;
+                int minute = 0;
+                for (; minute < 24 * 60 && body.CoreTempF > 95; minute++)
+                {
+                    var d = Body.ProcessTemperature(body, ctx, 1);
+                    body.CoreTempF += d.CoreTempDeltaF;
+                    body.ClothingHeatBufferPct += d.ClothingHeatBufferDeltaPct;
+                }
+                string hours = body.CoreTempF > 95 ? ">24" : (minute / 60.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                lines.Add(FormattableString.Invariant($"{name,-22} {skyF,6:0}  {wind * Weather.MaxWindMph,8:0.0}  {airF,6:0.0}  {loss / stillLoss,6:0.00}  {hours,11}"));
+            }
+        }
+        return string.Join("\n", lines);
     }
 
     /// The player's body as World.New makes it: autumn fat, the stores three quarters full.

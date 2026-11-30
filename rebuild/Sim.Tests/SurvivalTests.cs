@@ -375,7 +375,10 @@ public class SurvivalTests
         int minutes = MinutesToDeath(b, ctx, 2 * 1440, body => { if (crossed == null && body.CoreTempF < 95) crossed = minute; minute++; });
         Assert.True(minutes > 0, "lived two days naked in the cold");
         Assert.Equal("the cold", Body.CauseOfDeath(b).What);
-        Assert.InRange(b.CoreTempF, 74, 86);
+        // rebuild: wind counted once (#444): naked in the Wind Gap's 2.5 the re-fitted convection is fiercer than the old
+        // (whose air in play also held a wind chill this context leaves out), so the core falls past 74 before the heart
+        // stops (73.9). 72 is the floor now.
+        Assert.InRange(b.CoreTempF, 72, 86);
         Assert.InRange((minutes - crossed!.Value) / 60.0, 0.5, 8);
     }
 
@@ -650,7 +653,7 @@ public class SurvivalTests
     }
 
     [Fact]
-    public void BitterCold_Naked_ShiversThenHypothermiaThenFrostbite()
+    public void BitterCold_Naked_ShiversThenHypothermiaThenSevere()
     {
         var b = Baseline();
         var ctx = Room() with { AirTempF = -40 };
@@ -660,7 +663,6 @@ public class SurvivalTests
         Assert.True(Effects.Has(b, EffectKind.Hypothermia), $"Core {b.CoreTempF:F2}F");
         Live(b, ctx, 120);
         Assert.True(b.CoreTempF < Body.SevereHypothermiaThresholdF, $"Core {b.CoreTempF:F2}F");
-        Assert.Single(b.Effects, e => e.Kind == EffectKind.Frostbite);
     }
 
     [Fact]
@@ -893,15 +895,12 @@ public class SurvivalTests
     /// No remedy clears Frostbite, so it keeps no floor (#348; decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
     /// Old (pinned here): it needed treatment and stopped at a 5% floor for good.
     [Fact]
-    public void Effects_DecayAndClear_FrostbiteToo()
+    public void Effects_DecayAndClear()
     {
         var b = Baseline();
         Effects.Add(b, EffectKind.Pain, 0.15);         // -0.15/hr
-        Effects.Add(b, EffectKind.Frostbite, 0.06);    // -0.02/hr
         Effects.Decay(b, 60);
         Assert.False(Effects.Has(b, EffectKind.Pain));
-        Effects.Decay(b, 600);
-        Assert.False(Effects.Has(b, EffectKind.Frostbite));
     }
 
     /// Body review A5 and decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no treatment
@@ -955,7 +954,7 @@ public class SurvivalTests
     public void EveryEffectKind_HasADefinition()
     {
         var b = Baseline();
-        foreach (var kind in Enum.GetValues<EffectKind>()) Effects.Add(b, kind, 0.5);
+        foreach (var kind in Enum.GetValues<EffectKind>().Where(k => Content.Tables.Effects[k].Holders.Contains(EffectHolder.Body))) Effects.Add(b, kind, 0.5);
         Effects.Decay(b, 1);
         Body.Vitality(b, Species.Human); // reads every faculty, so every row's capacity deltas
     }

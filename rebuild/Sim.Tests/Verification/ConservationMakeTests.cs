@@ -63,7 +63,7 @@ public class ConservationMakeTests
             }
         if (s.Fire)
         {
-            var f = new FireState { Tile = Camp(w), LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+            var f = new FireState { Tile = Camp(w), Pit = PitType.Open };
             Survival.Fire.AddFuel(f, Resource.BirchBark, 0.05);
             Survival.Fire.AddFuel(f, Resource.Stick, 1.0);
             Survival.Fire.IgniteAll(f);

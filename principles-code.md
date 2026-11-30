@@ -49,8 +49,8 @@ can't fix it, a system is missing, and that is a design question, not balance.
 **Deep modules; pull complexity down**
 
 A module hides a lot behind a small interface, and takes the hard work on itself rather than handing
-it to callers. Callers read a body's faculties and never see the tiers beneath them; a fire catches
-up when it is read, so no caller schedules it. Hidden details are details you can change tomorrow.
+it to callers. Callers read a body's faculties and never see the tiers beneath them; a fire burns on the
+world's minute, so no caller schedules it. Hidden details are details you can change tomorrow.
 
 **Different layer, different abstraction**
 

@@ -181,7 +181,7 @@ public class MakeTests
 
     internal static void Burning(World w, double kindlingKg = 1.0, double birchKg = 10)
     {
-        var f = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = w.Minute, Pit = PitType.Open };
+        var f = new FireState { Tile = Map.Of(w).Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, kindlingKg);
         Fire.IgniteAll(f);

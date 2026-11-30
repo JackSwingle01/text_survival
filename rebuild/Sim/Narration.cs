@@ -24,6 +24,7 @@ public static class Narration
             EffectStarted x => x.Who == me,
             EffectEnded x => x.Who == me,
             BleedingStarted x => x.Who == me,
+            Frostbitten x => x.Who == me,
             BleedingStopped x => x.Who == me,
             DeprivationStarted x => x.Who == me,
             DeprivationEnded x => x.Who == me,
@@ -75,9 +76,12 @@ public static class Narration
         {
             // Grime builds from the first minute and comes back the minute after a wash: the wash is told instead.
             EffectStarted { Kind: EffectKind.Dirty } or EffectEnded { Kind: EffectKind.Dirty } => null,
+            // Soreness starts with any walk and stiffness with any night, and both fade by themselves: the conditions show them.
+            EffectStarted { Kind: EffectKind.Sore or EffectKind.Stiff } or EffectEnded { Kind: EffectKind.Sore or EffectKind.Stiff } => null,
             EffectStarted x => ($"{Is(x.Who)} {Names.Of(x.Kind)}.", x.Kind == EffectKind.Sweating ? Tone.Plain : Effects.IsBenign(x.Kind) ? Tone.Good : Tone.Bad),
             EffectEnded x => ($"{Is(x.Who)} no longer {Names.Of(x.Kind)}.", Effects.IsBenign(x.Kind) ? Tone.Plain : Tone.Good),
             BleedingStarted x => ($"{Is(x.Who)} bleeding.", Tone.Bad),
+            Frostbitten x => ($"The {Names.Digits(x.Site)} of {(Me(x.Who) ? "your" : Who(x.Who) + "'s")} {Names.Where(x.Region, x.Site)} are frostbitten.", Tone.Bad),
             BleedingStopped x => ($"{Is(x.Who)} no longer bleeding.", Tone.Good),
             DeprivationStarted x => ($"{Is(x.Who)} {Names.Of(x.Kind)}.", Tone.Bad),
             DeprivationEnded x => ($"{Is(x.Who)} no longer {Names.Of(x.Kind)}.", Tone.Good),

@@ -139,6 +139,17 @@ public class SaveFixtureTests
     /// Set to regenerate the fixture from SampleWorld (after a format change).
     const string UpdateVariable = "SURVIVAL_UPDATE_SAVE_FIXTURE";
 
+    /// #349: Frostbite left the effects, and every later kind's number moved down one; a fixture saved before then would
+    /// load its Wet as Hyperthermia's old number, so it is regenerated, and holds no number that names nothing.
+    [Fact]
+    public void TheFixture_HoldsOnlyEffectKindsThatExist()
+    {
+        var world = Save.WorldFromJson(File.ReadAllText(FixturePath()));
+        var kinds = world.Agents.Values.SelectMany(a => a.Body.Effects).Select(e => e.Kind).ToList();
+        Assert.NotEmpty(kinds);
+        Assert.All(kinds, k => Assert.True(Enum.IsDefined(k), $"effect kind {(int)k}"));
+    }
+
     static string FixturePath()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -149,7 +160,7 @@ public class SaveFixtureTests
 
     /// A small world with a bit of most of what a save holds: a fire burning, a pile, a shelter and
     /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory, explored and remembered ground, rng
-    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat going off in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous player and an NPC asleep. Not World.New: its two dozen herds would make the fixture half a megabyte.
+    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat spoiled in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous, sore player and an NPC asleep and stiff. Not World.New: its two dozen herds would make the fixture half a megabyte.
     internal static World SampleWorld()
     {
         var map = Map.Generate(17);
@@ -192,8 +203,8 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.HideStrip, 1);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         Making.Begin(w, new Make(P, "mend", "hide_gloves"), []);
-        // A piece of meat half cooked at the fire (Stations), cut from a carcass going off: it keeps its decay (#350).
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, 0.5);
+        // A piece of meat half cooked at the fire (Stations), cut from a rotting carcass: it keeps its Spoiling (#350, #429).
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.5));
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         Sim.Step(w, new Wait(P), 6);
         // A curing rack with berries half dried and finished dried meat waiting on it (#187).
@@ -207,6 +218,9 @@ public class SaveFixtureTests
         w.Agent(npc).Body.SleepDebtMinutes = 48 * 60;
         Effects.Set(w.Agent(npc).Body, EffectKind.Asleep, 40 / 90.0);
         Effects.Set(w.Agent(P).Body, EffectKind.Dirty, 0.3);
+        // A day's chopping behind the player, and a night on bare ground in the NPC (#447).
+        Effects.Set(w.Agent(P).Body, EffectKind.Sore, 0.15);
+        Effects.Set(w.Agent(npc).Body, EffectKind.Stiff, 0.45);
         // A cut on the arm and a starving heart: a blow's injury with its site, and internal harm with none (#343).
         var hurt = Rng.ForSystem(3, "sample-injury");
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm), hurt);
@@ -218,10 +232,11 @@ public class SaveFixtureTests
         // The cut festering, with a fever: an injury's infection and the Fever effect (#348).
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel, arm.Injuries[0].Dressed, infectionLevel: 0.6);
         Effects.Set(w.Agent(P).Body, EffectKind.Fever, 0.2);
-        // Two pieces of meat carried, one fresh and one going off, the player sick from a bad meal, and a hare's cut meat
+        // Two pieces of meat carried, one fresh and one spoiled, the player sick from a bad meal, and a hare's cut meat
         // waiting on its carcass with the decay it was cut at (#350).
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, 0.6);
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ItemEffects.SpoilingAt(0.6));
+        Items.Add(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling (#429)
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
         // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
         Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);
@@ -232,7 +247,7 @@ public class SaveFixtureTests
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
-        Memories.Glance(w, w.Agent(P), []);
+        Memories.Glance(w, w.Agent(P));
         Sim.Step(w, new Wait(P), 2);
         // A caribou on its way to water, the wolf it sensed kept in mind (Fauna.Needs): a stored plan and a sighting.
         var den = new TileId(camp.X + 12, camp.Y);

@@ -20,7 +20,7 @@
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 0.40582141375796965,
+          "MinutesWorked": 0.30452049551717053,
           "Felled": 0,
           "ClearedMinute": 0,
           "Trunk": [
@@ -88,7 +88,7 @@
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 5.988227676719746,
+          "MinutesWorked": 5.968303668685218,
           "Felled": 0,
           "ClearedMinute": 0
         }
@@ -111,7 +111,7 @@
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 0.560715757144381,
+          "MinutesWorked": 0.5055207017656409,
           "Felled": 0,
           "ClearedMinute": 0,
           "Trunk": [
@@ -552,7 +552,7 @@
           "StructuralKg": 34,
           "FatKg": 8.398298720057722,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.6324389794511,
+          "CoreTempF": 98.60099166357213,
           "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 205,
           "HydrationMl": 2747.996111111082,
@@ -560,43 +560,49 @@
           "ClothingHeatBufferPct": 1,
           "Effects": [
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 0.3001333333333333,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 9,
+              "Kind": 16,
+              "Severity": 0.14983333333333335,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
+              "Kind": 8,
               "Severity": 0.6966666666666665,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 7,
+              "Kind": 6,
               "Severity": 0.5950000000000001,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 14,
+              "Kind": 13,
               "Severity": 0.20333333333333337,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 13,
+              "Kind": 12,
               "Severity": 0.3933333333333333,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 15,
+              "Kind": 14,
               "Severity": 1,
               "RequiresTreatment": false,
               "MinutesLeft": 178
             },
             {
-              "Kind": 11,
+              "Kind": 10,
               "Severity": 1,
               "RequiresTreatment": false,
               "MinutesLeft": null
@@ -632,7 +638,8 @@
         "Pack": {
           "Amounts": {
             "Tinder": 0.18000000000000002,
-            "BirchBark": 0.95
+            "BirchBark": 0.95,
+            "Berries": 0.2
           },
           "Pieces": {
             "Stick": [
@@ -696,10 +703,34 @@
               0.4
             ]
           },
-          "DecayLevels": {
+          "PieceEffects": {
             "RawMeat": [
-              0,
-              0.6
+              [
+                {
+                  "Kind": 20,
+                  "Severity": 0.0008333333333333334,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": 20,
+                  "Severity": 0.6004166666666667,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
+            ]
+          },
+          "AmountEffects": {
+            "Berries": [
+              {
+                "Kind": 20,
+                "Severity": 0.30015624999999996,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
             ]
           },
           "Gear": [
@@ -1261,28 +1292,40 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.35320594732117,
+          "CoreTempF": 98.11004035194102,
           "CaloriesKcal": 1213.9038866666701,
           "SleepDebtMinutes": 2840.1875,
           "HydrationMl": 2749.3055555555266,
           "MinutesWithoutHunger": 145,
-          "ClothingHeatBufferPct": 0.07048923377344556,
+          "ClothingHeatBufferPct": 0,
           "Effects": [
             {
-              "Kind": 5,
+              "Kind": 16,
+              "Severity": 0.02068333333333339,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
+              "Kind": 4,
               "Severity": 0.12586949634976285,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 12,
+              "Kind": 11,
               "Severity": 0.009666666666666634,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 10,
+              "Kind": 9,
               "Severity": 0.4222222222222222,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
+              "Kind": 17,
+              "Severity": 0.45249999999999996,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -2551,7 +2594,6 @@
   "Fires": {
     "0": {
       "Tile": "7,42",
-      "LastUpdatedMinute": 145,
       "Pit": 0,
       "UnburnedKg": {},
       "BurningKg": {
@@ -2657,7 +2699,14 @@
           "Recipe": "cook_meat",
           "Input": 14,
           "InputKg": 0.4,
-          "InputDecayLevel": 0.5,
+          "InputEffects": [
+            {
+              "Kind": 20,
+              "Severity": 0.5020833333333337,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            }
+          ],
           "SetBy": 0,
           "DonePct": 0.5883735706236852
         }
@@ -2688,6 +2737,14 @@
             "Recipe": "dry_berries",
             "Input": 20,
             "InputKg": 0.3,
+            "InputEffects": [
+              {
+                "Kind": 20,
+                "Severity": 0.0003125,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ],
             "SetBy": 0,
             "DonePct": 0
           }

@@ -78,11 +78,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                 }
             }
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
-            if (Weather.MinuteOfDay(w.Minute) == 2 * 60)
-            {
-                Fire.CatchUpOn(w, agent.Tile, []);
-                if (!Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
-            }
+            if (Weather.MinuteOfDay(w.Minute) == 2 * 60 && !Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
             var nowCamp = Memories.CampOf(w, agent);
             if (nowCamp != camp) { campMoves++; camp = nowCamp; }
         }

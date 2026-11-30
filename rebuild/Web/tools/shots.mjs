@@ -108,23 +108,29 @@ const STATES = {
   make: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`] },
   made: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`, page.run(`v.make?.recipe === 'staff'`), page.idle] },
   body: { steps: [page.open('body')] },
+  feels: { steps: [`(document.querySelector('[data-open="feels"]').click(), true)`] },
+  frostbite: { scenario: 'frostbite', steps: [page.open('body')] },
   pack: { scenario: 'supplied', steps: [page.open('pack')] },
   log: { steps: [page.run(`v.kind === 'wait'`), page.idle, page.open('log')] },
   save: { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`] },
   receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle,
-    page.run(`v.kind === 'wait'`), page.idle, page.run(`v.kind === 'wait'`), page.idle,
+    ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
   fight: { scenario: 'fight', steps: [] },
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
   dead: { scenario: 'dead', steps: [] },
   'nauseous-pack': { scenario: 'nauseous', steps: [page.open('pack')] },
-  // The same pack scrolled to what it carries: the meat's line says how much is going off.
+  // The same pack scrolled to what it carries: the meat's line says how spoiled it is.
   'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
   // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
   'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
   'teas-body': { scenario: 'teas', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of willow')`), page.idle, page.open('body')] },
+  'sore-body': { scenario: 'sore', steps: [page.open('body')] },
+  // Coughing after a long chill, with pine needle tea and pine needles carried (#352), then the body soothed by the tea.
+  'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
+  'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
@@ -331,11 +337,11 @@ try {
       let t0 = t(); let v = await c.view(); const view = t() - t0;
       const wait = v.tile.find(x => x.kind === 'wait');
       await c.act({ verb: wait.id });
-      t0 = t(); v = await c.act({ advance: 60 }); const hour = t() - t0;
+      t0 = t(); v = await c.act({ advance: wait.minutes }); const waited = t() - t0;
       window.ui.S.view = v; window.ui.render();
-      return { view: Math.round(view), waitHour: Math.round(hour) };
+      return { view: Math.round(view), wait: Math.round(waited) };
     })()`);
-    console.log(`  worker round trip: view ${ms.view} ms, an hour's wait ${ms.waitHour} ms`);
+    console.log(`  worker round trip: view ${ms.view} ms, a wait ${ms.wait} ms`);
     if (replaying) {
       // Finish the timing's wait first: the host saves only between jobs.
       await cdp.evaluate(`window.ui.client.act({ stop: true }).then(() => true)`);

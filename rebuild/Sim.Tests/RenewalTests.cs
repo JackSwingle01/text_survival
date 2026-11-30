@@ -292,7 +292,7 @@ public class RenewalTests
         var camp = Map.Of(w).Camp;
         var npc = Npc.Spawn(w, camp);
         var torch = new FireId(w.NextFireId++);
-        w.Fires[torch] = new FireState { Tile = camp, LastUpdatedMinute = w.Minute, CarriedBy = npc, TorchMinutesLeft = 600 };
+        w.Fires[torch] = new FireState { Tile = camp, CarriedBy = npc, TorchMinutesLeft = 600 };
         w.Agent(npc).Body.BloodPct = 0;
         Body.MarkDead(w.Agent(npc).Body, w.Minute, new Cause(null, "the cold"));
         Sim.Advance(w, 61);
@@ -300,7 +300,7 @@ public class RenewalTests
 
         var gone = Npc.Spawn(w, camp); // carried off the map: an agent that has left the world
         var second = new FireId(w.NextFireId++);
-        w.Fires[second] = new FireState { Tile = camp, LastUpdatedMinute = w.Minute, CarriedBy = gone, TorchMinutesLeft = 600 };
+        w.Fires[second] = new FireState { Tile = camp, CarriedBy = gone, TorchMinutesLeft = 600 };
         Agents.Remove(w, gone);
         Sim.Advance(w, 61);
         Assert.False(w.Fires.ContainsKey(second));

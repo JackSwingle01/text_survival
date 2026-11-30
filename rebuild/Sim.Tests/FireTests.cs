@@ -8,7 +8,7 @@ public class FireTests
 
     static FireState Lit(double kg = 0, Resource? fuel = null, PitType pit = PitType.Open)
     {
-        var f = new FireState { Tile = new TileId(0, 0), LastUpdatedMinute = 0, Pit = pit };
+        var f = new FireState { Tile = new TileId(0, 0), Pit = pit };
         if (kg > 0 && fuel is Resource type) { Fire.AddFuel(f, type, kg); Fire.IgniteAll(f); }
         return f;
     }
@@ -16,7 +16,7 @@ public class FireTests
     static List<WorldEvent> Burn(FireState f, int minutes)
     {
         var events = new List<WorldEvent>();
-        for (int i = 0; i < minutes; i++) Fire.Tick(f, new FireId(0), ++f.LastUpdatedMinute, events);
+        for (int i = 1; i <= minutes; i++) Fire.Tick(f, new FireId(0), i, events);
         return events;
     }
 
@@ -229,7 +229,7 @@ public class FireTests
     {
         var world = TestWorlds.Bare(1);
         TestKit.Supply(world);
-        var pit = new FireState { Tile = Map.Of(world).Camp, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var pit = new FireState { Tile = Map.Of(world).Camp, Pit = PitType.Open };
         Fire.AddFuel(pit, Resource.Stick, Fire.MaxFuelKg(PitType.Open) - 0.03); // cold, and nearly full
         world.Fires[new FireId(world.NextFireId++)] = pit;
         var pack = Items.Pack(world, P);
@@ -267,21 +267,19 @@ public class FireTests
     }
 
     [Fact]
-    public void UnattendedFire_CatchesUpLazily_WithEventsAtTheRightMinute()
+    public void UnattendedFire_BurnsOutWhileNobodyIsNear_WithEventsInTheMinuteTheyHappen()
     {
         var world = LitCamp();
         var id = Fire.PitAt(world, Map.Of(world).Camp)!.Value;
-        world.Agent(P).Tile = new TileId(0, 0); // walk away; Step no longer touches the fire
-        Sim.Step(world, new Wait(P), 180);
-        Assert.True(world.Fires[id].LastUpdatedMinute < world.Minute);
-        world.Agent(P).Tile = Map.Of(world).Camp; // back, but nothing has caught the fire up
-        Assert.Throws<InvalidOperationException>(() => Fire.WarmthFor(world, P));
+        int burns = Fire.MinutesItWillBurn(world.Fires[id]);
+        long lit = world.Minute;
+        world.Agent(P).Tile = new TileId(0, 0); // walk away: nobody is near the fire
 
-        var events = new List<WorldEvent>();
-        Fire.CatchUp(world, id, events);
-        Assert.Equal(world.Minute, world.Fires[id].LastUpdatedMinute);
-        var embers = Assert.IsType<FireBurnedToEmbers>(events[0]);
-        var died = Assert.IsType<FireDied>(events[1]);
+        var events = Sim.Step(world, new Wait(P), 180).Events;
+
+        var embers = Assert.Single(events.OfType<FireBurnedToEmbers>());
+        var died = Assert.Single(events.OfType<FireDied>());
+        Assert.Equal(lit + burns, embers.Minute);
         Assert.True(embers.Minute < died.Minute && died.Minute < world.Minute);
         Assert.Equal(FirePhase.Cold, Fire.Phase(world.Fires[id]));
     }

@@ -312,7 +312,7 @@ public class ContentTests
     [InlineData("forage.json", "\"Rocky\": [", "\"Rocky\": [ null,", "forage.json.Rocky[0] is null")]
     [InlineData("items.json", "\"startingClothes\": [", "\"startingClothes\": [ null,", "items.json.startingClothes[0] is null")]
     [InlineData("discoveries.json", "\"Water\": [ \"frozen_puddle\"", "\"Water\": [ null, \"frozen_puddle\"", "discoveries.json.detailDraws.Water[0] is null")]
-    [InlineData("effects.json", "\"Sweating\": { \"severityPerHour\": -2, \"treatmentAboveSeverity\": null }", "\"Sweating\": null", "effects.json.Sweating is null")]
+    [InlineData("effects.json", "\"Sweating\": { \"severityPerHour\": -2, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"] }", "\"Sweating\": null", "effects.json.Sweating is null")]
     [InlineData("discoveries.json", "\"shuffle\": [", "\"shuffle\": [ null,", "discoveries.json.finds.MedicineBundle.items[1].shuffle[0] is null")]
     public void Loader_RefusesANullElement_InEveryFile(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
@@ -324,6 +324,7 @@ public class ContentTests
     [InlineData("species.json", "\"sprintSeconds\": 40, \"runCostJPerKgM\": 3.3", "\"sprintSeconds\": 0, \"runCostJPerKgM\": 3.3", "sprintSeconds and runCostJPerKgM above 0")]
     [InlineData("species.json", "\"topSpeedMps\": 14, \"enduranceSpeedMps\": 8", "\"topSpeedMps\": 7, \"enduranceSpeedMps\": 8", "a top speed above an endurance speed")]
     [InlineData("species.json", "\"autumnFatPct\": { \"min\": 0.15", "\"autumnFatPct\": { \"min\": 0.05", "a range from the build's fat up")]
+    [InlineData("effects.json", "\"Pain\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": null,", "\"Pain\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": 1.5,", "is not in 0-1")]
     [InlineData("effects.json", "\"treatmentAboveSeverity\": null, \"coreTempFPerHour\": 2.0", "\"treatmentAboveSeverity\": 1.5, \"coreTempFPerHour\": 2.0", "is not in 0-1")]
     [InlineData("effects.json", "\"waterMlPerHour\": -40", "\"waterMlPerHour\": 40", "waterMlPerHour 40 gives water")]
     [InlineData("items.json", "\"cleanseLevel\": 0.4,", "\"cleanseLevel\": 1.4,", "UsneaPoultice dressing cleanseLevel 1.4")]

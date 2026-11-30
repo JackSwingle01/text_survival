@@ -73,7 +73,6 @@ public class StepRulesTests
         PlacePit(embers, new FireState
         {
             Tile = Map.Of(embers).Camp,
-            LastUpdatedMinute = 0,
             HasEmbers = true,
             EmberDurationHours = 2,
             EmberHoursRemaining = 2,
@@ -94,7 +93,7 @@ public class StepRulesTests
     {
         var none = TestWorlds.Bare(1);
         var pit = TestWorlds.Bare(1);
-        PlacePit(pit, new FireState { Tile = Map.Of(pit).Camp, LastUpdatedMinute = 0, Pit = PitType.Stone });
+        PlacePit(pit, new FireState { Tile = Map.Of(pit).Camp, Pit = PitType.Stone });
         Sim.Step(none, new Rest(P), 120);
         Sim.Step(pit, new Rest(P), 120);
         Assert.Equal(none.Agent(P).Body.CoreTempF, pit.Agent(P).Body.CoreTempF, 12);
@@ -124,7 +123,7 @@ public class StepRulesTests
         {
             var w = TestWorlds.Bare(1);
             w.Agent(P).Body.CoreTempF = 99.5; // above the sweating threshold
-            if (torch) PlacePit(w, new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = 0, CarriedBy = P, TorchMinutesLeft = Items.GearKinds["torch"].BurnMinutes });
+            if (torch) PlacePit(w, new FireState { Tile = Map.Of(w).Camp, CarriedBy = P, TorchMinutesLeft = Items.GearKinds["torch"].BurnMinutes });
             Sim.Step(w, new Rest(P), 1);
             return w;
         }
@@ -171,18 +170,6 @@ public class StepRulesTests
         var r = Sim.Step(world, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 1.0), 1);
         Assert.Equal("the fire is full", r.InterruptedReason);
         Assert.DoesNotContain(r.Events, e => e is FireLit);
-    }
-
-    // ---- 8. HasLight refuses to read a stale fire ----
-
-    [Fact]
-    public void HasLight_ThrowsOnAFireNotCaughtUp()
-    {
-        var world = LitCamp();
-        world.Agent(P).Tile = new TileId(0, 0);
-        Sim.Step(world, new Wait(P), 30);
-        world.Agent(P).Tile = Map.Of(world).Camp; // back, but nothing has caught the fire up
-        Assert.Throws<InvalidOperationException>(() => Fire.HasLight(world, P));
     }
 
     // ---- 5 and 10. effects and healing ----

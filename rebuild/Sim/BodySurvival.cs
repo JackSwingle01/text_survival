@@ -12,6 +12,8 @@ public sealed record SurvivalContext
     /// A carried torch's heat, °F. Not withheld when sweating: you cannot step back from a torch in your hand.
     public double TorchHeatF { get; init; }
     public double ClothingClo { get; init; }
+    public double HandsClo { get; init; }
+    public double FeetClo { get; init; }
     public double ClothingWeightKg { get; init; }
     /// Resin-sealed gear: keeps rain and wind out, and sweat vapour in.
     public double WaterproofingLevel { get; init; }
@@ -19,6 +21,8 @@ public sealed record SurvivalContext
     public Precipitation Precipitation { get; init; }
     public double PrecipitationPct { get; init; }
     public double GroundWettingPctPerMinute { get; init; }
+    public SurfaceContact Contact { get; init; }
+    /// The bedding's ground protection: 0 standing and on bare ground.
     public double GroundProtectionLevel { get; init; }
     public double BeddingQualityPct { get; init; } = NoBeddingQualityPct;
     public const double NoBeddingQualityPct = 0.3;
@@ -32,7 +36,8 @@ public sealed class SurvivalDelta
     public double CoreTempDeltaF, CaloriesDeltaKcal, HydrationDeltaMl, SleepDebtDeltaMinutes, ClothingHeatBufferDeltaPct;
     public double FatBurnedKg, MuscleBurnedKg, BloodHealedPct;
     public double HealDays;
-    public List<(EffectKind Kind, double Severity)> Effects { get; } = [];
+    public double FrostbiteHandsLevel, FrostbiteFeetLevel;
+    public List<EffectDrive> Effects { get; } = [];
     public List<DamageInfo> Damage { get; } = [];
 }
 
@@ -111,21 +116,38 @@ public static partial class Body
     static double FireF(BodyState body, SurvivalContext ctx) =>
         ctx.FireBonusF * Math.Clamp((SweatingThresholdF - body.CoreTempF) / (SweatingThresholdF - BaseCoreTempF), 0, 1) + ctx.TorchHeatF;
 
-    internal static double ConvectiveCoefficient(SurvivalContext ctx) => 5.0 * (1.0 + ConvectiveWind(ctx.WindLevel) * 2.0);
+    /// Wind is counted once, here and in the clothing, never in the air (fit: WindTests). From ISO 9920's still air.
+    internal static double ConvectiveCoefficient(SurvivalContext ctx) =>
+        StillAirConvective * (1.0 + 3.5 * Math.Max(0, Math.Sqrt(ctx.WindLevel) - Math.Sqrt(StillWindLevel)));
 
-    /// Linear up to a 45 mph gale (1); past it the square root, as real convection grows: a 2.5 storm strips ~1.4x a gale's heat, not 2x.
-    internal static double ConvectiveWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
+    const double StillAirConvective = 5.0;
+    const double StillWindLevel = 0.15 * 2.23694 / Weather.MaxWindMph;
+
+    /// Wind through clothing: linear up to a 45 mph gale (1), past it the square root.
+    internal static double ClothingWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
 
     /// In series, as real resistances add: doubling clothing never halves heat loss. 1 clo is comfortable resting at 21C.
     public static double TotalThermalResistance(BodyState body, SurvivalContext ctx)
     {
-        double wetness = Effects.Severity(body, EffectKind.Wet);
-        double clo = ctx.ClothingClo * Math.Clamp(1 - wetness * 0.7, 0.1, 1.0); // soaked layers lose their air
-        double sealedLevel = Math.Clamp(ctx.WaterproofingLevel, 0, 1);
-        // Wind pushes through the unsealed on the same curve (ConvectiveWind) as it strips the boundary layer.
-        clo *= Math.Clamp(1 - ConvectiveWind(ctx.WindLevel) * (1 - sealedLevel) * 0.4, 0.2, 1.0);
         double naturalClo = Math.Clamp(ColdResistance(body), 0, 1) * 1.5;
-        return (clo + naturalClo) * M2KPerWattPerClo + 1.0 / ConvectiveCoefficient(ctx);
+        return (WornClo(body, ctx, ctx.ClothingClo) + naturalClo) * M2KPerWattPerClo + 1.0 / ConvectiveCoefficient(ctx);
+    }
+
+    static double WornClo(BodyState body, SurvivalContext ctx, double clo)
+    {
+        double wetness = Effects.Severity(body, EffectKind.Wet);
+        clo *= Math.Clamp(1 - wetness * 0.7, 0.1, 1.0); // soaked layers lose their air
+        double sealedLevel = Math.Clamp(ctx.WaterproofingLevel, 0, 1);
+        return clo * (1 - Math.Min(MaxWindCutLevel, ClothingWind(ctx.WindLevel) * (1 - sealedLevel) * 0.5));
+    }
+
+    const double MaxWindCutLevel = 0.65;
+
+    /// How much colder the wind makes this body feel: the still air taking the same heat, less the air it gets.
+    public static double WindFeltF(BodyState body, SurvivalContext ctx)
+    {
+        double skinF = SkinTemperatureF(body.CoreTempF), airF = ctx.AirTempF + FireF(body, ctx);
+        return -(skinF - airF) * (TotalThermalResistance(body, ctx with { WindLevel = 0 }) / TotalThermalResistance(body, ctx) - 1);
     }
 
     static double InsulationPct(BodyState body, SurvivalContext ctx) =>
@@ -199,12 +221,20 @@ public static partial class Body
 
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
-        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping) * minutes;
+        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body)) * minutes;
         d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
+        if (body.Kind == BodyKind.Human)
+        {
+            d.FrostbiteHandsLevel = FrostbiteLevelPerHour(body, ctx, ctx.HandsClo) / 60 * minutes;
+            d.FrostbiteFeetLevel = FrostbiteLevelPerHour(body, ctx, ctx.FeetClo) / 60 * minutes;
+            ProcessSore(body, ctx, minutes, d);
+            ProcessStiff(body, ctx, minutes, d);
+        }
         ProcessWetness(body, ctx, minutes, d);
         ProcessBloody(body, ctx, minutes, d);
+        ProcessCough(body, minutes, d);
         ProcessDirty(body, ctx, minutes, d);
 
         double calories = body.CaloriesKcal + d.CaloriesDeltaKcal;
@@ -249,15 +279,13 @@ public static partial class Body
 
         double core = startCoreF;
         if (core < ShiveringThresholdF)
-            d.Effects.Add((EffectKind.Shivering, Math.Clamp((ShiveringThresholdF - core) / 5.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Shivering, Math.Clamp((ShiveringThresholdF - core) / 5.0, 0.01, 1.0)));
         if (core < HypothermiaThresholdF)
-            d.Effects.Add((EffectKind.Hypothermia, Math.Clamp((HypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
-        if (core < SevereHypothermiaThresholdF)
-            d.Effects.Add((EffectKind.Frostbite, Math.Clamp((SevereHypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Hypothermia, Math.Clamp((HypothermiaThresholdF - core) / 10.0, 0.01, 1.0)));
         if (core > HyperthermiaThresholdF)
-            d.Effects.Add((EffectKind.Hyperthermia, Math.Clamp((core - HyperthermiaThresholdF) / 10.0, 0.01, 1.0)));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Hyperthermia, Math.Clamp((core - HyperthermiaThresholdF) / 10.0, 0.01, 1.0)));
         if (sweatSeverity > 0.01)
-            d.Effects.Add((EffectKind.Sweating, sweatSeverity));
+            d.Effects.Add(EffectDrive.Worsen(EffectKind.Sweating, sweatSeverity));
     }
 
     static void ProcessTemperatureMinute(BodyState body, SurvivalContext ctx, SurvivalDelta d)
@@ -339,7 +367,7 @@ public static partial class Body
 
         double wetness = Effects.Severity(body, EffectKind.Wet);
         double next = Math.Clamp(wetness + perMinute * minutes - DryingPctPerHour(body, ctx) / 60.0 * minutes, 0, 1);
-        d.Effects.Add((EffectKind.Wet, next)); // Set: zero dries you off
+        d.Effects.Add(EffectDrive.Level(EffectKind.Wet, next));
     }
 
     /// No floor: documentation/decisions/2026-11-21-no-effect-needs-a-missing-treatment.md.
@@ -350,21 +378,61 @@ public static partial class Body
         // Drying in proportion runs out to nothing only slowly; the last smear dries at a steady rate.
         double dryingPerHour = Math.Max(bloody * BloodyDryingPctPerHour, BloodyLastSmearDryingPerHour) * (FireF(body, ctx) > 0 ? 2 : 1);
         // Always set, however faint: gated at a threshold, it would restart from zero every minute and never build up.
-        d.Effects.Add((EffectKind.Bloody, Math.Clamp(bloody + (BloodyPerBleedingHour * bleeding - dryingPerHour) / 60.0 * minutes, 0, 1)));
+        d.Effects.Add(EffectDrive.Level(EffectKind.Bloody, Math.Clamp(bloody + (BloodyPerBleedingHour * bleeding - dryingPerHour) / 60.0 * minutes, 0, 1)));
     }
 
     /// Per hour: gained from a full bleed; share dried; least dried. Butchering's 0.5 is gone in ~5 hours, 2.5 by a fire.
     const double BloodyPerBleedingHour = 0.15, BloodyDryingPctPerHour = 1.0, BloodyLastSmearDryingPerHour = 0.01;
 
+    /// Always set, however faint, as Bloody is. No floor: decisions/2026-11-21-no-effect-needs-a-missing-treatment.md.
+    static void ProcessCough(BodyState body, int minutes, SurvivalDelta d)
+    {
+        double cough = Effects.Severity(body, EffectKind.Cough), chill = Effects.Severity(body, EffectKind.Hypothermia);
+        if (cough <= 0 && chill <= 0) return;
+        double fadePerHour = CoughFadePerHour * Effects.FadeFactor(body, EffectKind.Cough);
+        d.Effects.Add(EffectDrive.Level(EffectKind.Cough, Math.Clamp(cough + (CoughPerHypothermiaHour * chill - fadePerHour) / 60.0 * minutes, 0, 1)));
+    }
+
+    /// Per hour. Four hours at Hypothermia 0.2 is a cough of about 0.7, gone in a day and a half. Starting values.
+    const double CoughPerHypothermiaHour = 1.0, CoughFadePerHour = 0.02;
+
+    public static double CoughSleepPct(BodyState body) => 1 - CoughSleepLevel * Effects.Severity(body, EffectKind.Cough);
+
+    const double CoughSleepLevel = 0.5;
+
     /// Never fades: washing is the only way off.
     static void ProcessDirty(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
         double perHour = DirtyPerHour + Sweat(body, ctx).ProducedMlPerHour / 1000 * DirtyPerSweatLiter;
-        d.Effects.Add((EffectKind.Dirty, Math.Clamp(Effects.Severity(body, EffectKind.Dirty) + perHour / 60.0 * minutes, 0, 1)));
+        Drift(body, EffectKind.Dirty, perHour, minutes, d);
     }
+
+    static void Drift(BodyState body, EffectKind kind, double perHour, int minutes, SurvivalDelta d) =>
+        d.Effects.Add(EffectDrive.Level(kind, Math.Clamp(Effects.Severity(body, kind) + perHour / 60.0 * minutes, 0, 1)));
 
     /// Fully dirty in about ten days of living unwashed; a hard hour's half litre of sweat adds half a day's.
     const double DirtyPerHour = 0.004, DirtyPerSweatLiter = 0.1;
+
+    static void ProcessSore(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
+    {
+        double buildPerHour = SorePerActivityHour * Math.Max(0, ctx.ActivityFactor - 1);
+        double fadePerHour = ctx.IsSleeping ? SoreFadePerSleepingHour : SoreFadePerAwakeHour;
+        Drift(body, EffectKind.Sore, buildPerHour - fadePerHour, minutes, d);
+    }
+
+    /// Per hour: gained per activity level above idle (walking +1%, chopping +1.6%); faded awake; faded asleep (8 hours clear 48%).
+    const double SorePerActivityHour = 0.02, SoreFadePerAwakeHour = 0.005, SoreFadePerSleepingHour = 0.06;
+
+    static void ProcessStiff(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
+    {
+        double perHour = !ctx.IsSleeping ? -StiffFadePerAwakeHour
+            : ctx.Contact == SurfaceContact.RestingOnGround ? StiffPerGroundSleepingHour * (1 - ctx.GroundProtectionLevel)
+            : 0;
+        Drift(body, EffectKind.Stiff, perHour, minutes, d);
+    }
+
+    /// Per hour: gained asleep on bare ground (8 hours give 60%); faded awake.
+    const double StiffPerGroundSleepingHour = 0.075, StiffFadePerAwakeHour = 0.6;
 
     public static void Wash(BodyState body)
     {
@@ -470,12 +538,13 @@ public static partial class Body
         return lowest;
     }
 
-    /// Up to sixtyfold waking healing, by sleep quality: how tired, how good the bed, how dry.
+    /// Up to sixtyfold waking healing, by sleep quality: how tired, how good the bed, how dry, how clear the chest.
     static double SleepHealingFactor(BodyState body, SurvivalContext ctx)
     {
         double quality = (ShallowSleepQualityPct + (1 - ShallowSleepQualityPct) * SleepDebt.TiredSeverity(Person, body.SleepDebtMinutes)) * ctx.BeddingQualityPct;
         double wetness = Effects.Severity(body, EffectKind.Wet);
         if (wetness > 0.2) quality *= 1 - wetness * 0.5;
+        quality *= CoughSleepPct(body);
         return SleepHealingPerHour / BaseHealingPerHour * quality;
     }
 
@@ -493,6 +562,7 @@ public static partial class Body
         body.MuscleKg = Math.Max(0, body.MuscleKg - d.MuscleBurnedKg);
         body.BloodPct = Math.Min(1.0, body.BloodPct + d.BloodHealedPct);
         foreach (var hit in d.Damage) Damage(body, hit, rng);
+        if (d.FrostbiteHandsLevel > 0 || d.FrostbiteFeetLevel > 0) Frostbite(body, d.FrostbiteHandsLevel, d.FrostbiteFeetLevel);
         if (d.HealDays > 0) Heal(body, d.HealDays);
     }
 
@@ -509,11 +579,7 @@ public static partial class Body
             Recover(body, 60);
         }
         Infection.Step(body, 1);
-        foreach (var (kind, severity) in d.Effects)
-        {
-            if (kind is EffectKind.Wet or EffectKind.Bloody or EffectKind.Dirty) Effects.Set(body, kind, severity);
-            else Effects.Add(body, kind, severity);
-        }
+        Effects.Step(body, d.Effects, minutes: 0);
 
         d.CoreTempDeltaF += Effects.CoreTempFPerHour(body) / 60;
         double bleedMl = woundsLived ? 0 : Bleeding.MlPerHour(body) / 60;
@@ -566,6 +632,8 @@ public static partial class Body
         if (bleedMl > 0) Damage(body, Bleed(body, bleedMl), rng);
     }
 
+    static IEnumerable<Region> OpenFrostbite(BodyState body) => body.Regions.Where(r => r.FrostbiteInjury is { IsOpen: true });
+
     public const string FellAsleep = "fell asleep";
 
     public static string? Tick(World world, Agent agent, SurvivalContext ctx, List<WorldEvent> events)
@@ -574,6 +642,7 @@ public static partial class Body
         if (!IsAlive(body)) throw new InvalidOperationException($"{agent.Id} is dead and cannot act");
         var kindsBefore = body.Effects.Select(e => e.Kind).ToList();
         bool bledBefore = Bleeding.IsBleeding(body);
+        var bittenBefore = OpenFrostbite(body).ToList();
         double debtBefore = body.SleepDebtMinutes;
 
         Update(body, ctx, world.Rng("body", agent.Id), woundsLived: world.Minute <= body.WoundsLivedThroughMinute);
@@ -585,6 +654,8 @@ public static partial class Body
         foreach (var k in kindsBefore.Except(kindsAfter)) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
         if (!bledBefore && bleeds) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
         foreach (var k in kindsAfter.Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
+        foreach (var r in OpenFrostbite(body).Except(bittenBefore))
+            events.Add(new Frostbitten(world.Minute, agent.Id, agent.Tile, r.Name, r.FrostbiteInjury!.Site!.Value));
 
         if (!IsAlive(body))
         {

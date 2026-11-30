@@ -38,7 +38,7 @@ public class GoldenTests
     [Theory, MemberData(nameof(FireTrajectory))]
     public void Fire_MatchesOldTrajectory(int minute, double tempF, double burningKg, double unburnedKg, double charcoalKg, string phase)
     {
-        var f = new FireState { Tile = new TileId(0, 0), LastUpdatedMinute = 0, Pit = PitType.Stone };
+        var f = new FireState { Tile = new TileId(0, 0), Pit = PitType.Stone };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -62,18 +62,24 @@ public class GoldenTests
     public static readonly TheoryData<string, double[], bool, double[]> ProcessCases = new()
     {
         // inputs: air °F, wind level, fire bonus °F, clo, clothing kg, core °F, wetness, buffer, activity
+        // rebuild: wind counted once (#444): with no wind chill in the air, the wind's convection and its push
+        // through clothing are re-fitted (WindTests), so each case in wind loses more through the skin than the old
+        // body did. Old → new: cold still buffer -0.002842431173303718 → -0.0037304187803896944; cold windy wet core
+        // -0.08163594656564706 → -0.10595655616856976; fire core 0.006476081815057685 → 0.004363822618970226, buffer
+        // 0.05716905191153173 → 0.0571758982369591; asleep by fire buffer 0.05537288381732882 → 0.05513098534061815;
+        // hypothermic core -0.10163625859982049 → -0.13463513754967263. Still air (sweating) is the old body's.
         { "cold still", [14, 0.15, 0, 2.0, 3.0, 98.6, 0, 0.3, 1.0], false,
-            [0, -1.7361111111111112, -1.2131944444444445, -0.002842431173303718, 0] },
+            [0, -1.7361111111111112, -1.2131944444444445, -0.0037304187803896944, 0] },
         { "cold windy wet", [0, 0.6, 0, 1.0, 3.0, 97.5, 0.6, 0.0, 1.0], false,
-            [-0.08163594656564706, -1.7361111111111112, -1.2131944444444445, 0, 0.6] },
+            [-0.10595655616856976, -1.7361111111111112, -1.2131944444444445, 0, 0.6] },
         { "fire", [14, 0.1, 50, 2.0, 3.0, 98.0, 0.4, 0.2, 1.0], false,
-            [0.006476081815057685, -1.7361111111111112, -1.2131944444444445, 0.05716905191153173, 0.374389367816092] },
+            [0.004363822618970226, -1.7361111111111112, -1.2131944444444445, 0.0571758982369591, 0.374389367816092] },
         { "asleep by fire", [14, 0.1, 50, 2.0, 3.0, 98.0, 0, 0.5, 0.5], true,
-            [0, -1.2152777777777777, -0.6065972222222222, 0.05537288381732882, 0] },
+            [0, -1.2152777777777777, -0.6065972222222222, 0.05513098534061815, 0] },
         { "sweating", [80, 0, 0, 3.0, 3.0, 100.2, 0.1, 0.9, 1.8], false,
             [-0.012851099448932833, -6.736111111111123, -2.1837500000000003, 0, 0.09335344827586207] },
         { "hypothermic", [-20, 0.5, 0, 0.5, 1.0, 93.0, 0.2, 0.0, 1.0], false,
-            [-0.10163625859982049, -1.7361111111111112, -1.2131944444444445, 0, 0.2] },
+            [-0.13463513754967263, -1.7361111111111112, -1.2131944444444445, 0, 0.2] },
     };
 
     [Theory, MemberData(nameof(ProcessCases))]
@@ -112,10 +118,13 @@ public class GoldenTests
         // rebuild: shared burn (2026-11-21): the bark and kindling go first, so a little more birch is left
         // at minute 30. Old → new: warmed 23.338787015679152 → 23.446292304447, effective 80.10868677678457
         // → 80.74295357905072 (the exposed air does not involve the fire).
-        const double OldExposedF = 11.814825831857966, WarmedAirF = 23.446292304447, EffectiveF = 80.74295357905072;
+        // rebuild: wind counted once (#444): the exposed air holds no wind chill, and the fire warms it from there (its
+        // constants unchanged). Old → new: exposed 11.814825831857966 → 21.742819253992693, warmed 23.446292304447 →
+        // 33.22736122787278, effective 80.74295357905072 → 89.80027169639317.
+        const double ExposedF = 21.742819253992693, WarmedAirF = 33.22736122787278, EffectiveF = 89.80027169639317;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);
-        var f = new FireState { Tile = Map.Of(world).Camp, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var f = new FireState { Tile = Map.Of(world).Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -123,13 +132,12 @@ public class GoldenTests
         var events = new List<WorldEvent>();
         for (int m = 1; m <= 30; m++) Fire.Tick(f, new FireId(0), m, events);
         world.Fires[new FireId(world.NextFireId++)] = f;
-        world.Minute = f.LastUpdatedMinute;
 
-        // An exposed tile: FeltAirF's defaults. (The camp tile's own air is the next test.)
+        // An exposed tile: WeatheredAirF's defaults. (The camp tile's own air is the next test.)
         var w = Fire.WarmthFor(world, AgentId.Player);
         var sky = Weather.At(world, world.Minute);
-        double airF = Exposure.FeltAirF(sky, Exposure.WindAt(sky, 1, w.WindProtectionLevel, 0));
-        Assert.Equal(OldExposedF, airF, Digits);
+        double airF = Exposure.WeatheredAirF(sky);
+        Assert.Equal(ExposedF, airF, Digits);
         double warmedF = airF + Fire.HeatOutputF(f, airF) * 0.4; // open air carries 60% of the heat away
         Assert.Equal(WarmedAirF, warmedF, Digits);
         Assert.Equal(EffectiveF, warmedF + 2.0 * Fire.HeatOutputF(f, warmedF), Digits);
@@ -141,7 +149,9 @@ public class GoldenTests
     [Fact]
     public void EffectiveHeatAtTheCampTile_MatchesOld()
     {
-        const double OldCampAirF = 19.419973477794883, OldPassProperAirF = -11.959482811492297;
+        // rebuild: wind counted once (#444): the Pass Proper's air holds no wind chill. Old → new: -11.959482811492297 →
+        // 6.7428192539926934. Camp's wind (under 3 mph) was below the old chill's, so camp is still the old air.
+        const double OldCampAirF = 19.419973477794883, PassProperAirF = 6.7428192539926934;
         // rebuild: shared burn (2026-11-21), as above. Old → new: warmed 30.831756883269172 → 30.93889127534193,
         // effective 87.04904100027493 → 87.68113722097718 (the open air does not involve the fire).
         const double CampWarmedAirF = 30.93889127534193, CampEffectiveF = 87.68113722097718;
@@ -152,9 +162,9 @@ public class GoldenTests
         var sky = Weather.At(world, 0);
         Assert.Equal(OldCampAirF, Exposure.OpenAirF(world, m.Camp, sky), Digits);
         var pass = m.PassStageIndex.Single(kv => Map.PassStages[kv.Value].Name == "The Pass Proper").Key;
-        Assert.Equal(OldPassProperAirF, Exposure.OpenAirF(world, pass, sky), Digits);
+        Assert.Equal(PassProperAirF, Exposure.OpenAirF(world, pass, sky), Digits);
 
-        var f = new FireState { Tile = m.Camp, LastUpdatedMinute = 0, Pit = PitType.Open };
+        var f = new FireState { Tile = m.Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
         Fire.AddFuel(f, Resource.Stick, 1.0);
         Fire.IgniteAll(f);
@@ -162,7 +172,6 @@ public class GoldenTests
         var events = new List<WorldEvent>();
         for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
         world.Fires[new FireId(world.NextFireId++)] = f;
-        world.Minute = f.LastUpdatedMinute;
         var ctx = Sim.Surroundings(world, world.Agent(AgentId.Player), new Wait(AgentId.Player), []);
         Assert.Equal(CampWarmedAirF, ctx.AirTempF, Digits);
         Assert.Equal(CampEffectiveF, ctx.AirTempF + ctx.FireBonusF, Digits);

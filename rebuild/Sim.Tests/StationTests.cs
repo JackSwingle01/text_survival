@@ -20,7 +20,7 @@ public class StationTests
     static FireId Pit(World w, double birchKg, PitType pit = PitType.Open)
     {
         var id = new FireId(w.NextFireId++);
-        var f = new FireState { Tile = Map.Of(w).Camp, LastUpdatedMinute = w.Minute, Pit = pit };
+        var f = new FireState { Tile = Map.Of(w).Camp, Pit = pit };
         if (birchKg > 0) f.BurningKg[Resource.BirchFirewood] = birchKg;
         w.Fires[id] = f;
         return id;

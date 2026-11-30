@@ -30,9 +30,7 @@ public static class Names
 
     public static string Wound(Region region, Injury injury)
     {
-        string where = injury.Site is InjurySite site and not InjurySite.Whole
-            ? region.Name.Replace(region.IsArm ? "Arm" : "Leg", Of(site)).ToLowerInvariant()
-            : region.Name.ToLowerInvariant();
+        string where = Where(region.Name, injury.Site);
         bool deep = injury.Damage.Keys.Any(t => t != region.Skin.Name);
         string kind = Of(injury.Kind);
         return injury.Kind switch
@@ -40,9 +38,16 @@ public static class Names
             InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn => $"a {(deep ? "deep" : "shallow")} {kind} on the {where}",
             InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
             InjuryKind.Fracture => $"a {kind} of the {where}",
+            InjuryKind.Frostbite => $"{(deep ? "deeply " : "")}frostbitten {Digits(injury.Site)} on the {where}",
             _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
         };
     }
+
+    public static string Where(string region, InjurySite? site) => (site is InjurySite s and not InjurySite.Whole
+        ? region.Replace(region.Contains("Arm") ? "Arm" : "Leg", Of(s))
+        : region).ToLowerInvariant();
+
+    public static string Digits(InjurySite? site) => site == InjurySite.Foot ? "toes" : "fingers";
 
     /// Every injury on the body, as the body screen lists them, each dressed one with the hours its dressing has left.
     public static IEnumerable<string> Injuries(BodyState body) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)
@@ -91,13 +96,23 @@ public static class Names
     public static string Amount(Resource r, double kg, int pieces) =>
         Items.IsDiscrete(r) ? Pieces(r, pieces) : $"{Measure(r, kg)} {Of(r)}";
 
-    /// "3 cuts of raw meat, 1 going off": as a pack lists it.
+    /// "3 cuts of raw meat, 5–60% spoiled": each item effect as a percent, or its pieces' range; nothing all at 0.
     public static string Held(Inventory inv, Resource r)
     {
-        int pieces = Items.Count(inv, r), off = Items.PiecesOf(inv, r).Count(p => Nausea.GoingOff(p.DecayLevel));
-        string amount = Amount(r, Items.Have(inv, r), pieces);
-        return off == 0 ? amount : off == pieces ? $"{amount}, going off" : $"{amount}, {off} going off";
+        string line = Amount(r, Items.Have(inv, r), Items.Count(inv, r));
+        foreach (var kind in ItemEffectKinds)
+        {
+            var percents = Items.SeveritiesOf(inv, r, kind).Select(s => (int)Math.Round(s * 100)).ToList();
+            if (percents.Count == 0 || percents.Max() == 0) continue;
+            int low = percents.Min(), high = percents.Max();
+            line += low == high ? $", {high}% {Of(kind)}" : $", {low}–{high}% {Of(kind)}";
+        }
+        return line;
     }
+
+    // Lazy: Content loads its tables through Names, so Names cannot read them as it starts.
+    static EffectKind[] ItemEffectKinds => itemEffectKinds ??= [.. Content.Tables.Effects.Where(e => e.Value.Holders.Contains(EffectHolder.Item)).Select(e => e.Key).Order()];
+    static EffectKind[]? itemEffectKinds;
 
     public static string Measure(Resource r, double kg) => InLiters(r) ? Liters(kg) : Grams(kg);
 

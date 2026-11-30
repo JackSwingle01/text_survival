@@ -207,7 +207,7 @@ public static class Carcasses
     }
 
     /// Each clock hour ages at the tile's air at the top of that hour, so how often anyone looks cannot change how fast it rots.
-    /// Surface air, not what a person feels: wind chill does not keep meat, nor does a fire on the tile.
+    /// Surface air, not what a person feels: a fire on the tile does not keep meat.
     public static void CatchUp(World world, TileId tile, Carcass c)
     {
         if (c.LastUpdatedMinute >= world.Minute) return;
@@ -328,17 +328,17 @@ public static class Carcasses
                 continue;
             }
             var def = Items.Resources[r];
-            double decay = r == Resource.RawMeat ? c.PendingMeatDecayLevel : 0;
+            var effects = ItemEffects.SpoilingAt(r == Resource.RawMeat ? c.PendingMeatDecayLevel : 0);
             double left = kg;
             while (left >= 2 * def.MaxPieceKg)
             {
-                Items.AddPiece(ready, r, def.MaxPieceKg, decay);
+                Items.AddPiece(ready, r, def.MaxPieceKg, effects);
                 left -= def.MaxPieceKg;
             }
             if (c.Remaining.GetValueOrDefault(r) < 0.01)
             {
                 int n = (int)Math.Ceiling(left / def.MaxPieceKg - 1e-9);
-                if (left >= def.MinPieceKg) for (int i = 0; i < n; i++) Items.AddPiece(ready, r, left / n, decay);
+                if (left >= def.MinPieceKg) for (int i = 0; i < n; i++) Items.AddPiece(ready, r, left / n, effects);
                 else c.YieldKg[r] -= left;
                 left = 0;
             }
@@ -351,7 +351,7 @@ public static class Carcasses
     /// Already yielded: the next session carries them without cutting or scaling them again. Waiting meat does not rot further.
     public static void PutBack(Carcass c, Inventory leftovers)
     {
-        foreach (var (r, kg) in Items.Totals(leftovers)) AddPending(c, r, kg, Items.MeanDecayLevel(leftovers, r));
+        foreach (var (r, kg) in Items.Totals(leftovers)) AddPending(c, r, kg, Effects.Severity(Items.MixedEffects(leftovers, r), EffectKind.Spoiling));
     }
 
     static double MinimumKg(Resource r) => Items.Resources[r].Discrete ? Items.Resources[r].MinPieceKg : r switch

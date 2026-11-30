@@ -349,7 +349,7 @@ public static class Making
         return null;
     }
 
-    /// Checked to start and every minute of the work. Fires around the agent must be caught up.
+    /// Checked to start and every minute of the work.
     public static Refusal? Unmet(World world, Agent agent, Recipe r)
     {
         var tile = agent.Tile;
@@ -396,7 +396,6 @@ public static class Making
     }
 
 
-    /// Fires around the agent must be caught up.
     public static MakeOdds Odds(World world, Agent agent, Recipe r)
     {
         var context = Fire.AbilityContextFor(world, agent);
@@ -467,7 +466,7 @@ public static class Making
                     var lost = new SortedDictionary<Resource, double>();
                     foreach (var (res, kg) in p.Materials.Amounts)
                     {
-                        Items.Add(back, res, kg * AbandonReclaimPct);
+                        Items.Add(back, res, kg * AbandonReclaimPct, Items.AmountEffectsOf(p.Materials, res));
                         lost[res] = kg - kg * AbandonReclaimPct;
                     }
                     // Whole pieces: the lightest of the share not reclaimed are lost.
@@ -505,8 +504,8 @@ public static class Making
             foreach (var res in input.Continuous())
             {
                 if (kgLeft <= 0) break;
-                double took = Items.Take(pack, res, kgLeft);
-                Items.Add(into, res, took);
+                double took = Items.Take(pack, res, kgLeft, out var effects);
+                Items.Add(into, res, took, effects);
                 kgLeft -= took;
             }
         }
@@ -626,7 +625,7 @@ public static class Making
                 {
                     pieces -= Items.MovePieces(materials, part, res, pieces).Count;
                 }
-                else Items.Add(part, res, Items.Take(materials, res, Items.Have(materials, res) * amount));
+                else Items.Add(part, res, Items.Take(materials, res, Items.Have(materials, res) * amount, out var partEffects), partEffects);
                 double kg = Items.Have(part, res);
                 if (kg <= 0) continue;
                 if (waste) { spent[res] = spent.GetValueOrDefault(res) + kg; wastedKg += kg; }
