@@ -4,7 +4,7 @@ namespace Survival;
 
 /// The kinds of cache (GLOSSARY "Cache"): its row is in Content/shelters.json caches.
 [JsonConverter(typeof(JsonStringEnumConverter<CacheKind>))]
-public enum CacheKind { BuriedInSnow, IceCrevasse, RockCleft }
+public enum CacheKind { BuriedInSnow, IceCrevasse, RockCleft, TreeHung, StonePit }
 
 public sealed record CacheRow(double CapacityKg, Ability LetsIn, int BreakInMinutes, double ScentPct, ShelterCover Cover, double? BuryDepthM);
 
@@ -20,7 +20,7 @@ public sealed class CacheState
     public Cause? Cause { get; init; }
 }
 
-/// Caches on tiles: the found ones placed with the world, and food buried in snow.
+/// Caches on tiles: the found ones placed with the world, food buried in snow, and the ones built through Make.
 public static class Caches
 {
     public static CacheRow Row(CacheKind kind) => Content.Tables.Caches[kind];
