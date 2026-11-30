@@ -552,7 +552,7 @@
           "StructuralKg": 34,
           "FatKg": 8.398298720057722,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.63904175059007,
+          "CoreTempF": 98.63576811963732,
           "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 205,
           "HydrationMl": 2747.996111111082,
@@ -566,7 +566,7 @@
             },
             {
               "Kind": 9,
-              "Severity": 0.6983333333333333,
+              "Severity": 0.6966666666666665,
               "RequiresTreatment": false
             },
             {
@@ -582,6 +582,11 @@
             {
               "Kind": 13,
               "Severity": 0.3933333333333333,
+              "RequiresTreatment": false
+            },
+            {
+              "Kind": 15,
+              "Severity": 0.49444444333333337,
               "RequiresTreatment": false
             },
             {
@@ -679,6 +684,9 @@
             ],
             "SealedBandage": [
               0.3
+            ],
+            "ChagaTea": [
+              0.4
             ]
           },
           "DecayLevels": {

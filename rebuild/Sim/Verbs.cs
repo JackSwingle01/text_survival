@@ -128,8 +128,8 @@ public static class Verbs
                     foreach (var (region, i) in Remedies.Targets(agent.Body, r))
                         carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
             foreach (var (r, kg) in Items.Totals(pack))
-                if (Remedies.HasADose(pack, r) && Remedies.Eases(agent.Body, r))
-                    carried.Add(($"Chew {Names.Dose(r)}", new UseRemedy(who, r), Work.EaseMinutes));
+                if (Remedies.HasADose(pack, r) && Remedies.Helps(agent.Body, r))
+                    carried.Add(($"{(Remedies.IsDrunk(r) ? "Drink" : "Chew")} {Names.Dose(r)}", new UseRemedy(who, r), Work.DraughtMinutes));
             foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0)
                 {

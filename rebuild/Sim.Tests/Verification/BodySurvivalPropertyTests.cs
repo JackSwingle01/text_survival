@@ -327,6 +327,7 @@ public class BodySurvivalPropertyTests
         ("BeddingQualityPct", (c, u) => c with { BeddingQualityPct = u }),
         ("ActivityFactor", (c, u) => c with { ActivityFactor = 0.5 + 1.5 * u }),
         ("IsSleeping", (c, u) => c with { IsSleeping = !c.IsSleeping }),
+        ("IsRestingByFire", (c, u) => c with { IsRestingByFire = !c.IsRestingByFire }),
     ];
 
     /// Inputs the body may ignore, each with why.
@@ -345,7 +346,7 @@ public class BodySurvivalPropertyTests
 
     /// Everything one minute does to a body, as text two runs can be compared by: the delta Process
     /// reports, and what Update leaves on every tissue (sleep healing is applied only there, and a
-    /// region's own condition, the worst of its layers, hides healing that went to a better layer).
+    /// region's own condition, the worst of its layers, hides healing that went to a better layer) and its effects (their fading).
     static string Outcome(Gens.BodyInput input, SurvivalContext ctx)
     {
         var d = Body.Process(input.Build(), ctx, 1, Gens.Rng());
@@ -355,7 +356,8 @@ public class BodySurvivalPropertyTests
             d.ClothingHeatBufferDeltaPct, d.FatBurnedKg, d.MuscleBurnedKg, d.BloodHealedPct, d.HealDays,
             .. b.Regions.SelectMany(r => r.Layers.Select(l => l.Condition).Concat(r.Organs.Select(o => o.Condition)))];
         return string.Join(",", numbers.Select(x => x.ToString("R")))
-            + "|" + string.Join(";", d.Effects.Select(e => $"{e.Kind}:{e.Severity:R}"));
+            + "|" + string.Join(";", d.Effects.Select(e => $"{e.Kind}:{e.Severity:R}"))
+            + "|" + string.Join(";", b.Effects.Select(e => $"{e.Kind}:{e.Severity:R}"));
     }
 
     /// The test that catches an input wired in and never read (heavy snow that did not wet, bedding

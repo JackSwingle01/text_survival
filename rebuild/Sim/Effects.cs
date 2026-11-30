@@ -7,7 +7,7 @@ public enum EffectKind
     Wet, Bloody,
     Pain, Dazed, Shock,
     // Appended: saves write the kind as its number.
-    Asleep, WellFed, Dirty, Nauseous, Fever,
+    Asleep, WellFed, Dirty, Nauseous, Fever, Eased, Nourished,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
@@ -21,7 +21,8 @@ public sealed class BodyEffect
 
 public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
-    double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0);
+    double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0, double RestingFadeFactor = 1,
+    IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null);
 
 /// Nauseous only: effects.json's comment says what each number does.
 public sealed record NauseaDef(double GoingOffDecayLevel, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostLevel, double WaterLostMl,
@@ -77,12 +78,14 @@ public static class Effects
         }
     }
 
-    public static void Decay(BodyState body, int minutes)
+    public static void Decay(BodyState body, int minutes, bool atRest = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         foreach (var e in body.Effects)
         {
-            e.Severity = Math.Clamp(e.Severity + DefOf(e.Kind).SeverityPerHour / 60 * minutes, TreatmentFloor(e), 1);
+            var def = DefOf(e.Kind);
+            double perHour = def.SeverityPerHour * (atRest ? def.RestingFadeFactor : 1);
+            e.Severity = Math.Clamp(e.Severity + perHour / 60 * minutes, TreatmentFloor(e), 1);
         }
         body.Effects.RemoveAll(e => e.Severity <= 0);
     }
@@ -96,7 +99,30 @@ public static class Effects
 
     static double TreatmentFloor(BodyEffect e) => e.RequiresTreatment ? Math.Min(TreatmentFloorPct, e.Severity) : 0;
 
-    public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity);
+    public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity * CoreTempPct(body, e.Kind));
+
+    /// What is left of an effect's body-function losses under the effects that mask them (Eased on Pain).
+    internal static double BodyFunctionsPct(BodyState body, EffectKind kind) => MaskedPct(body, kind, masksCoreTemp: false);
+
+    static double CoreTempPct(BodyState body, EffectKind kind) => MaskedPct(body, kind, masksCoreTemp: true);
+
+    static double MaskedPct(BodyState body, EffectKind kind, bool masksCoreTemp)
+    {
+        double masked = 0;
+        foreach (var m in body.Effects)
+            if ((masksCoreTemp ? DefOf(m.Kind).CoreTempMaskLevels : DefOf(m.Kind).BodyFunctionsMaskLevels) is { } levels && levels.TryGetValue(kind, out double level))
+                masked += level * m.Severity;
+        return Math.Max(0, 1 - masked);
+    }
+
+    public static bool Helps(EffectKind kind) => DefOf(kind) is { HealingDelta: > 0 } or { BodyFunctionsMaskLevels.Count: > 0 } or { CoreTempMaskLevels.Count: > 0 };
+
+    internal static bool ActsOn(BodyState body, EffectKind kind)
+    {
+        var def = DefOf(kind);
+        return def.BodyFunctionsMaskLevels?.Keys.Any(k => Has(body, k)) == true || def.CoreTempMaskLevels?.Keys.Any(k => Has(body, k)) == true
+            || def.HealingDelta > 0 && !Body.IsWhole(body);
+    }
 
     public static double MetabolicHeatFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).MetabolicHeatDelta * e.Severity);
 

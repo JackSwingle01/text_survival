@@ -14,6 +14,7 @@ public enum Resource
     HideStrip, ScrapedMammothHide, CuredMammothHide,
     FibreWrap, PolyporePoultice, MossBandage, SealedBandage,
     UsneaPoultice, ResinSeal,
+    WillowBarkTea, ChagaTea,
 }
 
 public enum ResourceCategory { Fuel, Food, Water, Medicine, Material }
@@ -37,7 +38,7 @@ public enum ResourceForm { Discrete, Continuous }
 /// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
-    double NauseaChance = 0, EasingDef? Eases = null)
+    double NauseaChance = 0, DraughtDef? Draught = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -52,7 +53,20 @@ public readonly record struct PieceRange(double Min, double Max);
 public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null,
     double CleanseLevel = 0, double InfectionFactor = 0);
 
-public sealed record EasingDef(EffectKind Effect, double SeverityDelta, double DoseKg);
+/// A remedy drunk or chewed, acting on the whole body (GLOSSARY, Remedy). SeverityDeltas: taken off effects the body has.
+/// Gives: effects raised to at least this severity. DrinkMl: the water it counts as. DoseKg: one use of a continuous one; a discrete one is a piece.
+public sealed record DraughtDef(double? DoseKg = null, IReadOnlyDictionary<EffectKind, double>? SeverityDeltas = null,
+    IReadOnlyDictionary<EffectKind, double>? Gives = null, double DrinkMl = 0)
+{
+    /// By content: two loads of one file give equal rows.
+    public bool Equals(DraughtDef? other) => other is not null && DoseKg == other.DoseKg && DrinkMl == other.DrinkMl
+        && Same(SeverityDeltas, other.SeverityDeltas) && Same(Gives, other.Gives);
+
+    static bool Same(IReadOnlyDictionary<EffectKind, double>? a, IReadOnlyDictionary<EffectKind, double>? b) =>
+        (a?.Count ?? 0) == (b?.Count ?? 0) && (a ?? new Dictionary<EffectKind, double>()).All(e => b != null && b.TryGetValue(e.Key, out double v) && v == e.Value);
+
+    public override int GetHashCode() => HashCode.Combine(DoseKg, DrinkMl, SeverityDeltas?.Count, Gives?.Count);
+}
 
 /// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
 /// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.

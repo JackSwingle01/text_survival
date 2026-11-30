@@ -24,6 +24,7 @@ public sealed record SurvivalContext
     public const double NoBeddingQualityPct = 0.3;
     public double ActivityFactor { get; init; } = 1.0;
     public bool IsSleeping { get; init; }
+    public bool IsRestingByFire { get; init; }
 }
 
 public sealed class SurvivalDelta
@@ -432,7 +433,7 @@ public static partial class Body
     /// Nothing heals, asleep or awake, while dying of the cold, thirst or starvation, or a naked sleeper at -40 °F would live the night.
     static void ProcessRegeneration(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
-        bool healed = body.Regions.All(r => r.Condition >= 1.0 && r.Organs.All(o => o.Condition >= 1.0));
+        bool healed = IsWhole(body);
         bool bloodFull = body.BloodPct >= 1.0;
         if (healed && bloodFull) return;
         double pace = HealingPace(body);
@@ -453,6 +454,8 @@ public static partial class Body
 
     static double HealingPace(BodyState body) => LethalRates(body, Species.Human) != (0, 0, 0) ? 0
         : Deprivations.HealingPct(body) * TissueReads.Digestion(body) * Effects.HealingFactor(body);
+
+    internal static bool IsWhole(BodyState body) => body.Regions.All(r => r.Condition >= 1.0 && r.Organs.All(o => o.Condition >= 1.0));
 
     /// A forecast, healing awake as now and nothing else changing; bleeding that never stops is followed for a day.
     public static double LowestBloodPct(BodyState body)
@@ -501,7 +504,7 @@ public static partial class Body
         // Fade first, then this minute's levels: a level set this minute reads as the step computed it.
         if (!woundsLived)
         {
-            Effects.Decay(body, 1);
+            Effects.Decay(body, 1, ctx.IsSleeping || ctx.IsRestingByFire);
             Bleeding.Clot(body, 1);
             Recover(body, 60);
         }

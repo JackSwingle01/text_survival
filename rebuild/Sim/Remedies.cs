@@ -1,30 +1,60 @@
 namespace Survival;
 
-/// What one use of a remedy does, as the use screen shows it and the use applies; an easing remedy's is Eased alone.
+/// What one use of a remedy does, as the use screen shows it and the use applies; a draught's is its Changes and the water it gives.
 public sealed record RemedyEffect(double BleedingLevelBefore, double BleedingLevelAfter, double DressedHours,
-    double InfectionLevelBefore = 0, double InfectionLevelAfter = 0, EasedEffect? Eased = null);
+    double InfectionLevelBefore = 0, double InfectionLevelAfter = 0)
+{
+    public IReadOnlyList<EffectChange> Changes { get; init; } = [];
+    public double HydrationMlBefore { get; init; }
+    public double HydrationMlAfter { get; init; }
 
-public sealed record EasedEffect(EffectKind Kind, double SeverityBefore, double SeverityAfter);
+    public bool Equals(RemedyEffect? other) => other is not null && BleedingLevelBefore == other.BleedingLevelBefore
+        && BleedingLevelAfter == other.BleedingLevelAfter && DressedHours == other.DressedHours && InfectionLevelBefore == other.InfectionLevelBefore
+        && InfectionLevelAfter == other.InfectionLevelAfter && Changes.SequenceEqual(other.Changes)
+        && HydrationMlBefore == other.HydrationMlBefore && HydrationMlAfter == other.HydrationMlAfter;
 
-/// GLOSSARY, Remedy and Dressed: a dressing or cleanser goes on one open injury, cutting its bleeding or infection at once.
+    public override int GetHashCode() => HashCode.Combine(BleedingLevelBefore, BleedingLevelAfter, DressedHours, InfectionLevelBefore, InfectionLevelAfter,
+        Changes.Count, HydrationMlBefore, HydrationMlAfter);
+}
+
+public sealed record EffectChange(EffectKind Kind, double SeverityBefore, double SeverityAfter);
+
+/// GLOSSARY, Remedy and Dressed: a dressing or cleanser goes on one open injury, cutting its bleeding or infection at once;
+/// a draught acts on the whole body.
 public static class Remedies
 {
     const double SoakedWearFactor = 2;
 
     public static DressingDef? DressingOf(Resource remedy) => Items.Resources[remedy].Dressing;
 
-    public static EasingDef? EasingOf(Resource remedy) => Items.Resources[remedy].Eases;
+    public static DraughtDef? DraughtOf(Resource remedy) => Items.Resources[remedy].Draught;
 
-    public static double? DoseKg(Resource remedy) => DressingOf(remedy)?.DoseKg ?? EasingOf(remedy)?.DoseKg;
+    public static double? DoseKg(Resource remedy) => DressingOf(remedy)?.DoseKg ?? DraughtOf(remedy)?.DoseKg;
 
-    public static bool Eases(BodyState body, Resource remedy) => EasingOf(remedy) is { } e && Effects.Has(body, e.Effect);
+    /// A draught helps while an effect it lowers is on the body, or an effect it gives is weaker than it gives and acts on something here.
+    public static bool Helps(BodyState body, Resource remedy) => DraughtOf(remedy) is { } d
+        && (d.SeverityDeltas?.Keys.Any(k => Effects.Has(body, k)) == true
+            || d.Gives?.Any(g => Effects.Severity(body, g.Key) < g.Value && Effects.ActsOn(body, g.Key)) == true);
 
-    public static RemedyEffect WouldEase(BodyState body, Resource remedy)
+    public static RemedyEffect WouldDrink(BodyState body, Resource remedy)
     {
-        var e = EasingOf(remedy) ?? throw new ArgumentException($"{remedy} eases nothing", nameof(remedy));
-        double before = Effects.Severity(body, e.Effect);
-        return new(0, 0, 0, Eased: new EasedEffect(e.Effect, before, Math.Max(0, before + e.SeverityDelta)));
+        var d = DraughtOf(remedy) ?? throw new ArgumentException($"{remedy} is no draught", nameof(remedy));
+        var changes = new List<EffectChange>();
+        foreach (var (kind, delta) in d.SeverityDeltas ?? new Dictionary<EffectKind, double>())
+            if (Effects.Severity(body, kind) is var before and > 0) changes.Add(new(kind, before, Math.Max(0, before + delta)));
+        foreach (var (kind, severity) in d.Gives ?? new Dictionary<EffectKind, double>())
+            if (Effects.Severity(body, kind) is var before && before < severity) changes.Add(new(kind, before, severity));
+        double hydration = body.HydrationMl;
+        return new(0, 0, 0)
+        {
+            Changes = changes,
+            HydrationMlBefore = hydration,
+            HydrationMlAfter = Math.Min(Body.MaxHydrationMlOf(body), hydration + d.DrinkMl),
+        };
     }
+
+    /// Drunk rather than chewed: it counts as water.
+    public static bool IsDrunk(Resource remedy) => DraughtOf(remedy) is { DrinkMl: > 0 };
 
     /// Not amadou: it stanches and leaves no dressing on.
     public static bool LeavesDressed(Resource remedy) => DressingOf(remedy) is { DressedHours: > 0 };
@@ -66,47 +96,53 @@ public static class Remedies
         def.DressedHours > 0 ? new Dressed(remedy, def.DressedHours * 60) : injury.Dressed;
 
     public static RemedyEffect? Would(BodyState body, UseRemedy use) =>
-        use.Region == null ? EasingOf(use.Remedy) != null ? WouldEase(body, use.Remedy) : null
+        use.Region == null ? DraughtOf(use.Remedy) != null ? WouldDrink(body, use.Remedy) : null
         : InjuryOf(body, use) is { } target ? Would(body, use.Remedy, target.Injury) : null;
 
     public static Refusal? Refusal(BodyState body, Inventory pack, UseRemedy use)
     {
         var def = DressingOf(use.Remedy);
-        var ease = EasingOf(use.Remedy);
-        if (def == null && ease == null) return new($"{Names.Cap(Names.Of(use.Remedy))} is no remedy");
+        var draught = DraughtOf(use.Remedy);
+        if (def == null && draught == null) return new($"{Names.Cap(Names.Of(use.Remedy))} is no remedy");
         if (!HasADose(pack, use.Remedy))
             return new($"no {Names.Of(use.Remedy)} to use", new MissingResource(use.Remedy, Items.IsDiscrete(use.Remedy) ? 0 : DoseKg(use.Remedy)!.Value - Items.Have(pack, use.Remedy)));
-        if (ease != null)
+        if (draught != null)
             return use.Region != null ? new($"{Names.Cap(Names.Of(use.Remedy))} goes on no wound")
-                : Effects.Has(body, ease.Effect) ? null : new($"not {Names.Of(ease.Effect)}");
+                : Helps(body, use.Remedy) ? null : new($"nothing for {Names.Of(use.Remedy)} to help");
         if (InjuryOf(body, use) is not { } target) return new("no such injury");
         if (!target.Injury.IsOpen) return new($"{Names.Wound(target.Region, target.Injury)} takes no dressing");
         if (Helps(def!, target.Injury)) return null;
         return new($"{Names.Wound(target.Region, target.Injury)} {(def!.CleanseLevel > 0 ? "is not infected" : "has stopped bleeding")}");
     }
 
-    public static bool HasADose(Inventory pack, Resource remedy) => (DressingOf(remedy) != null || EasingOf(remedy) != null) && (Items.IsDiscrete(remedy)
+    public static bool HasADose(Inventory pack, Resource remedy) => (DressingOf(remedy) != null || DraughtOf(remedy) != null) && (Items.IsDiscrete(remedy)
         ? Items.Count(pack, remedy) > 0
         : Items.Have(pack, remedy) >= DoseKg(remedy)!.Value - Items.SliverKg);
 
-    /// Takes one dose from the pack and puts Would's outcome on the injury, or on the effect it eases. Refusal must have allowed it.
+    /// Takes one dose from the pack and puts Would's outcome on the injury, or on the body for a draught. Refusal must have allowed it.
     internal static (RemedyEffect Effect, string? Wound) Use(BodyState body, Inventory pack, UseRemedy use)
     {
-        if (EasingOf(use.Remedy) is { } ease)
+        if (DraughtOf(use.Remedy) is { } draught)
         {
-            var eased = WouldEase(body, use.Remedy);
-            Items.Take(pack, use.Remedy, ease.DoseKg);
-            Effects.Set(body, ease.Effect, eased.Eased!.SeverityAfter);
-            return (eased, null);
+            var drunk = WouldDrink(body, use.Remedy);
+            TakeADose(pack, use.Remedy);
+            foreach (var c in drunk.Changes) Effects.Set(body, c.Kind, c.SeverityAfter);
+            body.HydrationMl = drunk.HydrationMlAfter;
+            return (drunk, null);
         }
         var (region, injury) = InjuryOf(body, use) ?? throw new InvalidOperationException("no such injury");
         string wound = Names.Wound(region, injury);
         var def = DressingOf(use.Remedy)!;
         var effect = Would(body, use.Remedy, injury);
-        if (Items.IsDiscrete(use.Remedy)) Items.TakePieces(pack, use.Remedy, 1);
-        else Items.Take(pack, use.Remedy, def.DoseKg!.Value);
+        TakeADose(pack, use.Remedy);
         region.Dress(injury, effect.BleedingLevelAfter, DressedBy(use.Remedy, def, injury), effect.InfectionLevelAfter);
         return (effect, wound);
+    }
+
+    static void TakeADose(Inventory pack, Resource remedy)
+    {
+        if (Items.IsDiscrete(remedy)) Items.TakePieces(pack, remedy, 1);
+        else Items.Take(pack, remedy, DoseKg(remedy)!.Value);
     }
 
     static (Region Region, Injury Injury)? InjuryOf(BodyState body, UseRemedy use) =>

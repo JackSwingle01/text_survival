@@ -217,19 +217,19 @@ public class NauseaTests
         var (w, body) = SickAfterAMeal(out var pack, out _, out _, out _);
         TestKit.Give(pack, Resource.JuniperBerry, 0.05);
         var verb = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is UseRemedy);
-        Assert.Equal((1, Work.EaseMinutes), (verb.Minutes, 1));
+        Assert.Equal((1, Work.DraughtMinutes), (verb.Minutes, 1));
         Assert.Null(verb.Refused);
-        var shown = verb.Remedy!.Eased!;
+        var shown = Assert.Single(verb.Remedy!.Changes);
         double before = Effects.Severity(body, EffectKind.Nauseous);
         Assert.Equal((EffectKind.Nauseous, before, before - 0.3), (shown.Kind, shown.SeverityBefore, shown.SeverityAfter));
 
         var step = Sim.Step(w, verb.Activity, verb.Minutes);
-        Assert.Equal((Work.Eased, 1), (step.InterruptedReason, step.MinutesElapsed));
+        Assert.Equal((Work.Chewed, 1), (step.InterruptedReason, step.MinutesElapsed));
         Assert.Equal(verb.Remedy, Assert.Single(step.Events.OfType<UsedRemedy>()).Effect);
         // The minute's own fading after the dose.
         Assert.Equal(shown.SeverityAfter + Effects.SeverityPerHour(EffectKind.Nauseous) / 60, Effects.Severity(body, EffectKind.Nauseous), 9);
         Assert.Equal(0.03, Items.Have(pack, Resource.JuniperBerry), 9);
-        Assert.Contains("nauseous", Names.Remedy(verb.Remedy));
+        Assert.Contains("nauseous", Names.Remedy(verb.Remedy!));
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class NauseaTests
         var w = MakeTests.Noon(out var pack);
         TestKit.Give(pack, Resource.JuniperBerry, 0.05);
         Assert.DoesNotContain(Verbs.At(w, P).Pack, v => v.Activity is UseRemedy);
-        Assert.Equal("not nauseous", Sim.Refusal(w, new UseRemedy(P, Resource.JuniperBerry))?.Reason);
+        Assert.Equal("nothing for juniper berry to help", Sim.Refusal(w, new UseRemedy(P, Resource.JuniperBerry))?.Reason);
     }
 
     [Fact]

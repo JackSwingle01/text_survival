@@ -720,7 +720,11 @@ public class MakeTests
             .Concat(Content.Locations.SelectMany(l => l.All).OfType<SiteForage>().SelectMany(f => f.Items).Select(i => i.Resource))
             .Concat(Content.Locations.SelectMany(l => l.All).OfType<SiteStock>().SelectMany(f => f.Items ?? []).Select(i => i.Resource))
             .Concat(Content.Loot.Values.SelectMany(Rolled))
+            .Append(Resource.Water) // snow melted at the fire (melt_snow, a station recipe with no input)
             .ToHashSet();
+        // Gear no recipe makes comes from the loot: the waterskin a tea is brewed in.
+        var lootGear = Content.Loot.Values.SelectMany(RolledGear).ToHashSet();
+        static IEnumerable<string> RolledGear(IEnumerable<LootRoll> rolls) => rolls.SelectMany(l => (l.Gear ?? []).Concat(RolledGear(l.Of ?? [])));
         static IEnumerable<Resource> Rolled(IEnumerable<LootRoll> rolls) =>
             rolls.SelectMany(l => (l.Resource is Resource r ? [r] : Enumerable.Empty<Resource>()).Concat(Rolled(l.Of ?? [])));
         Burning(w);
@@ -801,6 +805,8 @@ public class MakeTests
                 foreach (var cap in r.Tools.Where(c => !pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c))).ToList())
                     if (Recipes.All.FirstOrDefault(x => made.Contains(x.Id) && x.Result.Gear is string k && Items.GearKinds[k].Capabilities.Contains(cap)) is Recipe maker
                         && !MakeOne(maker, depth + 1, uses)) return false;
+                    else if (!Recipes.All.Any(x => x.Result.Gear is string k && Items.GearKinds[k].Capabilities.Contains(cap))
+                        && lootGear.FirstOrDefault(k => Items.GearKinds[k].Capabilities.Contains(cap)) is string found) pack.Gear.Add(Items.Make(found));
                 if (Sim.Refusal(w, new Make(P, r.Id)) != null) return false;
                 var step = Sim.Step(w, new Make(P, r.Id), 30);
                 Assert.True(step.InterruptedReason is Making.MadeIt or Making.Spoiled or null, $"{r.Id}: {step.InterruptedReason}");

@@ -262,6 +262,24 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does));
     }
 
+    /// In pain and feverish: each tea and the willow bark are offered with what they would do, and drinking one eases (#351).
+    [Fact]
+    public void A_player_in_pain_with_a_fever_is_offered_teas_and_willow_bark_and_drinking_one_eases()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "teas"));
+        var remedies = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(3, remedies.Count);
+        Assert.All(remedies, r => Assert.Equal(1, r.Minutes));
+        var willow = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of willow bark tea"));
+        Assert.Equal("eased for 6 h, 0.3 L of water", willow.Does);
+        Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.StartsWith("feverish 50% to 20%, nourished for 6 h"));
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h");
+        var after = Run(h, willow);
+        Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
+    }
+
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
     /// exactly as one step of an hour does (Sim: the world moves with the clock however steps are chunked).
     [Fact]
