@@ -213,13 +213,12 @@ public static class Weather
 
     const double LastLightDimLevel = 0.5;
 
-    /// A forecast: minutes until the evening's light first falls short of full sight (0 once it has).
-    public static int MinutesUntilDusk(World world, long minute)
+    /// A forecast: the minute this day's evening light first falls short of full sight, still to come or already past.
+    public static long DuskAt(World world, long minute)
     {
         long day = minute - MinuteOfDay(minute);
-        long soonest = day + (long)Math.Floor(Crossing(minute, FullSightLightLevel / (1 - CloudDarkeningLevel), rising: false));
-        for (long m = Math.Max(minute, soonest); ; m++)
-            if (DimLevel(world, m) > 0) return (int)(m - minute);
+        for (long m = day + (long)Math.Floor(Crossing(minute, FullSightLightLevel / (1 - CloudDarkeningLevel), rising: false)); ; m++)
+            if (DimLevel(world, m) > 0) return m;
     }
 
     // Everything the sky does at a tile to a body or thing is Exposure's (Exposure.cs).

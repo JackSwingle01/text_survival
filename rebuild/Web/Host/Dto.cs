@@ -39,7 +39,7 @@ public sealed record ViewDto(
 
 /// Day is the run's day number; MinuteOfDay 0-1439. DaylightLevel is the open sky's light, 0-1 (Weather.DaylightLevel).
 /// LightAtMinute and DarkAtMinute are the minutes of day the sky next comes light and next goes dark (Weather.IsDark);
-/// DaylightLeftMinutes counts down to the dark, 0 in it. DuskFromMinute is when the evening's light first dims (Weather.MinutesUntilDusk);
+/// DaylightLeftMinutes counts down to the dark, 0 in it. DuskFromMinute is when this evening's light first dims, to come or past (Weather.DuskAt);
 /// Light is Weather.LightPhaseAt's word and DimLevel how dim the sky is for eyes and hands (Weather.DimLevel).
 public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sky, double AirF, double WindMph, string WindDirection,
     double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel);

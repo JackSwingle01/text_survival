@@ -65,11 +65,12 @@ public class WeatherTests
         long noon = 3 * 60; // world minute 0 is 09:00
         Assert.Equal(0, Weather.DimLevel(w, noon));
         Assert.Equal(LightPhase.Day, Weather.LightPhaseAt(w, noon));
-        long dusk = noon + Weather.MinutesUntilDusk(w, noon);
+        long dusk = Weather.DuskAt(w, noon);
         Assert.Equal(0, Weather.DimLevel(w, dusk - 1));
         Assert.True(Weather.DimLevel(w, dusk) > 0);
         Assert.Equal(LightPhase.Dusk, Weather.LightPhaseAt(w, dusk));
         Assert.True(Weather.MinutesUntilDark(w, dusk) > 0); // dusk is still light
+        Assert.Equal(dusk, Weather.DuskAt(w, dusk + 10));
         long dark = dusk + Weather.MinutesUntilDark(w, dusk);
         Assert.Equal(LightPhase.LastLight, Weather.LightPhaseAt(w, dark - 1));
         Assert.Equal(LightPhase.Night, Weather.LightPhaseAt(w, dark));
