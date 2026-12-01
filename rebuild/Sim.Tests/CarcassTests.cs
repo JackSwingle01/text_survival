@@ -163,7 +163,7 @@ public class CarcassTests
         Sim.Advance(w, 10 * 60);
         Assert.Equal(10.0 * CarcassRot.Factor(37.4), c.EffectiveHours, 9);
         Assert.Equal(1.0, CarcassRot.Factor(37.4));
-        Assert.False(Carcasses.IsFrozen(w, c));
+        Assert.Equal(0, Carcasses.Frozen(c));
     }
 
     // ---- through Sim.Step ----
@@ -222,13 +222,12 @@ public class CarcassTests
         (World, Carcass) Session(bool frozen)
         {
             var (w, c) = Make("Caribou");
-            // Decay reads the air every hour, so a frozen carcass needs frozen air to stay frozen.
+            // A frozen carcass needs frozen air to stay frozen.
             if (frozen) w.FixedWeather = Mild with { TemperatureC = -20 };
             Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
             Items.Pack(w, P).Gear.Add(Items.Make("large_bag"));
             w.Minute = 3 * 60;
-            c.LastKnownTempF = frozen ? 5 : 41;
-            Assert.Equal(frozen, Carcasses.IsFrozen(w, c));
+            if (frozen) Carcasses.FreezeThrough(c);
             return (w, c);
         }
         var (fw, frozenC) = Session(true);
@@ -340,16 +339,15 @@ public class CarcassTests
         else Assert.True(c.Pending.Values.Sum() > 1); // all cut; what would not fit waits on the carcass
     }
 
-    /// The carcass is caught up before its frozen state slows the minute (old order read the air it
-    /// felt an hour ago for the first minute of the step).
+    /// A carcass frozen through slows the first minute's work by the whole of Frozen's butchering factor.
     [Fact]
-    public void AFreshlyFrozenCarcass_SlowsTheFirstMinuteToo()
+    public void AFrozenCarcass_SlowsTheFirstMinuteToo()
     {
         var (w, c) = Make("Caribou");
         w.FixedWeather = Mild with { TemperatureC = -20 };
         BigPack(w);
         w.Minute = 3 * 60;
-        c.LastKnownTempF = 41; // the last air it felt was warm; the hours since have been freezing
+        Carcasses.FreezeThrough(c);
         Sim.Step(w, new Butcher(P, c.Id), 1);
         Assert.Equal(1 / 1.5, c.SetupMinutes, 4); // a minute's soreness takes a little off
     }

@@ -215,7 +215,8 @@
   "Stiff": "stiff",
   "Cough": "coughing",
   "Soothed": "soothed",
-  "Spoiling": "spoiled"
+  "Spoiling": "spoiled",
+  "Frozen": "frozen"
  },
  "BodyFunction": {
   "Moving": "moving",

@@ -65,7 +65,7 @@ public static class Tags
             LocationFeatureKind.Pool => OfPool(world, new PoolId(t.Tile, t.Index)),
             LocationFeatureKind.Pile => OfInventory(state!.Pile!) | OwnedBy(world, state.PileCause, viewer),
             LocationFeatureKind.Fire => OwnedBy(world, world.Fires[new FireId(t.Index)].Cause, viewer),
-            LocationFeatureKind.Shelter => OfShelter(world, t.Tile, Shelters.Peek(world, t.Tile)!, viewer),
+            LocationFeatureKind.Shelter => OfShelter(world, t.Tile, Shelters.At(world, t.Tile)!, viewer),
             LocationFeatureKind.Track => t.TrailDirection != null ? Tag.None // a desire path is a way, not a location feature to act on
                 : Tracks.Read(world, t.Tile).First(s => (int)s.Maker == t.Index).FreshnessPct >= FreshPrintsPct ? Tag.Fresh : Tag.None,
             LocationFeatureKind.Sign => Tag.None,
@@ -98,7 +98,7 @@ public static class Tags
         // It stands for its herd (LocationFeatures.At).
         var bodies = Fauna.HerdOf(world, a).Select(k => k.Body).ToList();
         if (bodies.Any(b => Body.IsAlive(b) && Combat.WoundLevel(b) > WoundedLevel)) tags |= Tag.Wounded;
-        if (bodies.Any(b => Effects.Severity(b, EffectKind.Bloody) > 0) || Items.PackOf(a) is { } pack && Items.Totals(pack).Any(s => s.Kg > 0 && Scent.OfFood(s.Resource) >= Scent.ScentSourceLevel))
+        if (bodies.Any(b => Effects.Severity(b, EffectKind.Bloody) > 0) || Items.PackOf(a) is { } pack && Items.Totals(pack).Any(s => s.Kg > 0 && Scent.OfStack(pack, s.Resource) >= Scent.ScentSourceLevel))
             tags |= Tag.ScentSource;
         var enc = Combat.EncounterOf(world, a.Id);
         if (viewer is AgentId v && v != a.Id && enc != null && Combat.EncounterOf(world, v) == enc)
@@ -167,7 +167,7 @@ public static class Tags
         LocationFeatureKind.Pool => null,
         LocationFeatureKind.Pile => world.Tiles.GetValueOrDefault(t.Tile)?.PileCause?.Who,
         LocationFeatureKind.Fire => world.Fires.GetValueOrDefault(new FireId(t.Index))?.Cause?.Who,
-        LocationFeatureKind.Shelter => Shelters.Peek(world, t.Tile)?.Cause?.Who,
+        LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)?.Cause?.Who,
         LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Cause?.Who,
         LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack => null,
         LocationFeatureKind.Sign => null,
@@ -222,7 +222,7 @@ public static class Tags
             if (kg <= 0) continue;
             if (Items.Resources[r].Category == ResourceCategory.Food) tags |= Tag.Edible;
             if (Fire.IsFuel(r)) tags |= Tag.Burnable;
-            if (Scent.OfFood(r) >= Scent.ScentSourceLevel) tags |= Tag.ScentSource;
+            if (Scent.OfStack(inv, r) >= Scent.ScentSourceLevel) tags |= Tag.ScentSource;
         }
         return tags;
     }
