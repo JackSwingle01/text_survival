@@ -36,7 +36,7 @@ it matters.
 ui/
 ├── always/                         # on screen at all times; only what changes most turns
 │   ├── clock                       # 1:05 PM  (hover → day, season, weather)
-│   ├── daylight-left               # short bar; amber in the last hour
+│   ├── daylight-left               # short bar; amber from dusk (Weather.LightPhaseAt), says Dawn or Dusk while dim
 │   ├── feels-like                  # one number (hover → breakdown)
 │   ├── vitals/                     # bars, no numbers; colour shifts when low
 │   │   ├── warmth
@@ -170,6 +170,10 @@ keeps the player in the part still showing. In landscape the dock is a column on
 drawer a panel on the map's right. A finger has no hover: a tap on something that only has a tip (the
 clock, the light, a vital) shows it, and the next tap only puts it away. `tools/shots.mjs --phone`
 checks all of this at 390 × 664, 402 × 714, 844 × 390 and 932 × 430.
+
+On a wide screen the verbs keep one row that scrolls sideways behind a fade, so the dock never changes
+height. An open drawer moves the camera only as far as keeps the player's tile clear of it. The map zooms
+in steps with the wheel or a pinch.
 
 ---
 

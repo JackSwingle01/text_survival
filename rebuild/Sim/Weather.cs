@@ -50,6 +50,9 @@ public readonly record struct WeatherSample(
         ? PrecipitationPct * 0.010 / 60 : 0;
 }
 
+/// Where the light to work by stands (Weather.LightPhaseAt): the day, dawn's first hour, dusk, its last hour, night.
+public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
+
 /// Weather is a pure function of (seed, minute): any minute answers the same whenever or in
 /// whatever order it is asked, and nothing about the weather is saved.
 public static class Weather
@@ -144,18 +147,30 @@ public static class Weather
         return byTime * (1 - cloudCoverPct * 0.9) * (1 - conditionReduction);
     }
 
-    /// By the hour, whatever the season; caves are always dark.
-    public static double DarknessLevel(World world, TileId tile)
+    public static double DarknessLevel(World world, TileId tile) =>
+        Map.Of(world).CaveAt(tile) == Cave.Floor ? 1.0 : DimLevel(world.Minute);
+
+    /// Read off IsNight's window, so the light the screen counts down and the light eyes and hands work by are one clock.
+    public static double DimLevel(long minute) => LightPhaseAt(minute) switch
     {
-        if (Map.Of(world).CaveAt(tile) == Cave.Floor || IsNight(world.Minute)) return 1.0;
-        return (MinuteOfDay(world.Minute) / 60) switch
-        {
-            < 6 => 0.5,
-            < 17 => 0.0,
-            < 20 => 0.2,
-            _ => 0.6,
-        };
+        LightPhase.Night => 1.0,
+        LightPhase.Dawn => DawnDimLevel,
+        LightPhase.LastLight => LastLightDimLevel,
+        LightPhase.Dusk => DuskDimLevel,
+        _ => 0.0,
+    };
+
+    public static LightPhase LightPhaseAt(long minute)
+    {
+        if (IsNight(minute)) return LightPhase.Night;
+        int sinceLight = MinuteOfDay(minute) - LightFromHour * 60, toDark = LightLeftMinutes(minute);
+        if (sinceLight < 60) return LightPhase.Dawn;
+        if (toDark <= 60) return LightPhase.LastLight;
+        return MinuteOfDay(minute) >= DuskFromMinute ? LightPhase.Dusk : LightPhase.Day;
     }
+
+    public const int DuskHours = 4, DuskFromMinute = (DarkFromHour - DuskHours) * 60;
+    const double DawnDimLevel = 0.5, DuskDimLevel = 0.2, LastLightDimLevel = 0.6;
 
     // Everything the sky does at a tile to a body or thing is Exposure's (Exposure.cs).
 

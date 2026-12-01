@@ -17,6 +17,10 @@ export function createMap(canvas, state, { onHover, onClick }) {
   let visible = new Set(), visibleFor = null;
   // A drag pans the view off the player by `pan` cells; it snaps back when the player moves.
   let pan = { x: 0, y: 0 }, panFor = null, drag = null, dragged = false;
+  // The wheel or a pinch steps the zoom; the world is drawn at CELL and scaled, so the art keeps its pixels.
+  const ZOOMS = [0.5, 0.75, 1, 1.5, 2];
+  let zoomIndex = ZOOMS.indexOf(1), pinch = null;
+  const touches = new Map();
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -57,16 +61,19 @@ export function createMap(canvas, state, { onHover, onClick }) {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
+    const z = ZOOMS[zoomIndex], vw = w / z, vh = h / z;
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
+    const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
     if (panFor !== standing) { pan = { x: 0, y: 0 }; panFor = standing; }
-    const aim = cameraTarget(S.drawPos, S.coverPx, TS), tx = aim.x + pan.x, ty = aim.y + pan.y;
+    const aim = cameraTarget(S.drawPos, cover, TS, { w: vw, h: vh }), tx = aim.x + pan.x, ty = aim.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
     cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
-    const ox = Math.round(w / 2 - cam.x * TS), oy = Math.round(h / 2 - cam.y * TS);
+    const ox = Math.round(vw / 2 - cam.x * TS), oy = Math.round(vh / 2 - cam.y * TS);
     const x0 = Math.max(0, Math.floor(-ox / TS)), y0 = Math.max(0, Math.floor(-oy / TS));
-    const x1 = Math.min(W - 1, Math.ceil((w - ox) / TS)), y1 = Math.min(H - 1, Math.ceil((h - oy) / TS));
+    const x1 = Math.min(W - 1, Math.ceil((vw - ox) / TS)), y1 = Math.min(H - 1, Math.ceil((vh - oy) / TS));
     const at = (x, y) => [ox + x * TS, oy + y * TS];
-    frame.ox = ox; frame.oy = oy; frame.TS = TS;
+    frame.ox = ox * z; frame.oy = oy * z; frame.TS = TS * z;
 
     // ground: only what is known is drawn at all
     ground.see(m);
@@ -141,11 +148,11 @@ export function createMap(canvas, state, { onHover, onClick }) {
     if (S.selected) { const [px, py] = at(S.selected.x, S.selected.y); brackets(px, py, '#ffc93c'); }
     if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
 
-    // the light: night by the clock, a warm dusk
-    const mod = S.displayMinuteOfDay ?? v.clock.minuteOfDay, rise = v.clock.lightFromMinute, set = v.clock.darkFromMinute;
-    const night = mod < rise - 60 || mod > set + 60 ? 0.6 : mod < rise ? 0.6 * (rise - mod) / 60 : mod > set ? 0.6 * (mod - set) / 60 : 0;
-    if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
-    if (mod > set - 90 && mod < set + 30) { ctx.fillStyle = `rgba(140,80,50,${0.12 * (1 - Math.abs(mod - (set - 30)) / 60)})`; ctx.fillRect(0, 0, w, h); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
+    // the light: as dim as eyes and hands find it (Weather.DimLevel), warm at dusk
+    const dim = v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
+    if (dim > 0) { ctx.fillStyle = `rgba(14,22,40,${0.6 * dim})`; ctx.fillRect(0, 0, w, h); }
+    if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
     if (!reduce && /snow|blizzard|whiteout/i.test(v.clock.sky)) {
       ctx.fillStyle = 'rgba(240,246,248,.75)';
       const heavy = /heavy|blizzard|whiteout/i.test(v.clock.sky);
@@ -164,21 +171,38 @@ export function createMap(canvas, state, { onHover, onClick }) {
     return m && x >= 0 && y >= 0 && x < m.width && y < m.height ? { x, y } : null;
   };
   // Dragging pans (by finger or mouse); a press that moves under 6 px is a tap, and picks the tile.
-  canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; dragged = false; });
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const zoomBy = step => { zoomIndex = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex + step)); };
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { pinch = spread(); drag = null; dragged = true; return; }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; dragged = false;
+  });
   canvas.addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch != null && touches.size === 2) {
+      const d = spread();
+      if (d > pinch * 1.35) { zoomBy(1); pinch = d; } else if (d < pinch / 1.35) { zoomBy(-1); pinch = d; }
+      return;
+    }
     if (drag && drag.id === e.pointerId) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 6) return;
       if (!drag.moved) { drag.moved = true; canvas.setPointerCapture(e.pointerId); hover = null; onHover(null); }
-      pan.x -= dx / TS; pan.y -= dy / TS;
-      if (cam) { cam.x -= dx / TS; cam.y -= dy / TS; } // the ground follows the finger, no easing
+      const cell = TS * ZOOMS[zoomIndex];
+      pan.x -= dx / cell; pan.y -= dy / cell;
+      if (cam) { cam.x -= dx / cell; cam.y -= dy / cell; } // the ground follows the finger, no easing
       drag.x = e.clientX; drag.y = e.clientY;
       return;
     }
     if (e.pointerType !== 'mouse') return;
     hover = tileAt(e); onHover(hover, e);
   });
-  const endDrag = e => { if (drag && drag.id === e.pointerId) { dragged = drag.moved; drag = null; } };
+  const endDrag = e => {
+    touches.delete(e.pointerId); if (touches.size < 2) pinch = null;
+    if (drag && drag.id === e.pointerId) { dragged = drag.moved; drag = null; }
+  };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('mouseleave', () => { hover = null; onHover(null); });

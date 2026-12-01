@@ -184,7 +184,7 @@ public static class Sim
         Traversal.Arrived, Traversal.CrossedThePassReason,
         Work.Ate, Work.Dressed, Work.Chewed, Work.Drank, Work.WashedReason, Work.TreeCutUp, Work.ButcheredReason, Work.WalkedAbout,
         Shelters.BuiltReason, Shelters.Packed, Shelters.AsGoodAsItGets,
-        Making.MadeIt, Making.Spoiled,
+        Making.MadeIt, Making.Failed,
         Fire.DidNotCatch, // the strike was made and failed: the attempt is over
         FullyRestedReason, EncounterOver,
     ];

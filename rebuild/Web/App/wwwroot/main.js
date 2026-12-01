@@ -82,6 +82,7 @@ async function playClock(from, to, ms, job) {
     S.displayMinute = from + (to - from) * k;
     if (job) placeWalker(job, k);
     renderTop();
+    if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
   }
@@ -194,18 +195,23 @@ function renderTop() {
   const [hm, ap] = clock(mod).split(' ');
   const left = Math.max(0, c.daylightLeftMinutes - (shownMinute - v.minute));
   const span = c.darkFromMinute - c.lightFromMinute;
+  const dim = c.dimLevel; // Weather.DimLevel: the light eyes and hands work by
   const f = v.feels;
   const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky,
     `m:Light at ${clock(c.lightFromMinute)} · dark at ${clock(c.darkFromMinute)}`];
   setHtml($('top'), `
     <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
       <span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span></div>
-    <div class="t-light ${left && left <= 60 ? 'warn' : ''}" ${tip('Daylight', [left ? `Dark at ${clock(c.darkFromMinute)}` : `Light at ${clock(c.lightFromMinute)}`])}>
-      ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, left / span) * 100}%"></i></span>
-      <span class="num">${left ? `${dur(left)} light` : 'Night'}</span></div>
+    <div class="t-light ${left && (left <= 60 || dim > 0) ? 'warn' : ''}" ${tip(LIGHT_WORD[c.light] ?? 'Daylight', [
+      ...(dim > 0 && left ? ['b:Dim light: you see less and your hands fumble without a flame'] : []),
+      left ? `Dusk from ${clock(c.duskFromMinute)} · dark at ${clock(c.darkFromMinute)}` : `Light at ${clock(c.lightFromMinute)}`])}>
+      ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, left / span) * 100}%"></i><b class="dusk" style="width:${(c.darkFromMinute - c.duskFromMinute) / span * 100}%"></b></span>
+      <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
     <div class="t-feels">${feltButton(f)}</div>`);
 }
 
+/** Weather.LightPhaseAt, as the light chip says it. */
+const LIGHT_WORD = { dawn: 'Dawn', dusk: 'Dusk', lastlight: 'Dusk', night: 'Night' };
 const PRIORITY_CLASS = { none: '', want: '', need: 'low', critical: 'crit' };
 const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'], vitality: ['Vitality', 'ui/vitality'] };
 function renderStatus() {
@@ -415,7 +421,13 @@ function renderFire(d, v) {
     ${tend.length ? section('Tend', `<div class="menu">${tend.map(x => menuItem(x)).join('')}</div>`) : ''}
     ${camp.map(t => section(cap(t.name), campSection(t))).join('')}
     ${striking ? `${light.odds ? '' : `<p class="note">${esc(cap(light.refused ?? 'No fire-starting tool in the pack.'))}</p>`}
-      ${light.uses ? `<p class="note">Each strike uses ${esc(light.uses.slice(0, -1).join(' and '))}, with the ${esc(light.uses.at(-1))}.</p>` : ''}` : ''}`);
+      ${light.uses ? `<p class="note">${strikeUses(light.uses)}</p>` : ''}` : ''}`);
+}
+
+/** A strike's uses are [tinder, kindling?, tool]: the tinder goes each strike, the sticks only when it catches (Fire.Kindle). */
+function strikeUses(uses) {
+  const [tinder, ...rest] = uses, tool = rest.pop(), kindling = rest[0];
+  return `Each strike uses ${esc(tinder)}, with the ${esc(tool)}.${kindling ? ` If it catches, ${esc(kindling)} go on as kindling.` : ''}`;
 }
 
 // ---------------------------------------------------------------- the trip card
@@ -560,7 +572,7 @@ function renderBody(d, v) {
     ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}<span class="why"> ${esc(a.lines.join(' · '))}</span></span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
-    ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus"><span></span><span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
+    ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus">${img('ui/blood')}<span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span></div><div class="factors">${feelsShares(f)}</div>`)}
     ${section('Wearing', v.pack.worn.map(gr => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothingClo} clo`)}
     ${b.skills.length ? section('Skills', b.skills.map(s => `<div class="kv">${img('ui/confirm')}<span>${esc(s.name)}</span><span class="v">${s.level}</span></div>`).join('')) : ''}`);
@@ -653,10 +665,10 @@ function renderForage(d, v) {
     ${ended ? `<p class="note">${finds.length ? `${job.outcome === 'stopped' ? 'Stopped' : 'Done'}: ${(job.foundKg ?? 0).toFixed(2)} kg${full ? ', what fit is in your pack and the rest is on the ground' : ' is in your pack'}.` : 'Nothing found this time.'} Search again, or close.</p>` : ''}
     <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item ${x.category}">${img(stackIcon(x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
+      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
-      <p class="ground">${f.quality ? `Resources look <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
+      <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
     <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${running ? 'disabled' : ''} ${tip(cap(x.focus), [x.hint])}><img class="ico" src="${src(FOCUS_ICON[x.focus] ?? 'ui/foraging')}" alt="">${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
       <p class="note">${esc(focus.hint)}</p></div>
