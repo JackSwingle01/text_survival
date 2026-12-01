@@ -164,7 +164,24 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Where(w => !w.Careful).Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
-        Assert.Equal(4, v.Vitals.Count);
+        Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
+    }
+
+    /// A verb with a choice lists its variants; the chosen one is what runs, and an index it lacks is refused.
+    [Fact]
+    public void A_variant_is_chosen_by_index_and_runs_as_chosen()
+    {
+        var h = new GameHost();
+        var v = Parse(h.NewGame(Seed));
+        var put = v.PackVerbs.First(x => x.Label.StartsWith("Put down") && x.Variants is { Count: > 1 });
+        var stack = v.Pack.Stacks.Single(s => s.Resource == put.Resource);
+        Assert.Throws<ArgumentException>(() => h.Act($$"""{"verb":"{{put.Id}}","choice":99}"""));
+        var after = Parse(h.Act($$"""{"verb":"{{put.Id}}","choice":0}"""));
+        for (int i = 0; after.Job is { Finished: false } && i < 50; i++) after = Parse(h.Act("""{"advance":5}"""));
+        var left = after.Pack.Stacks.SingleOrDefault(s => s.Resource == stack.Resource);
+        Assert.NotNull(left);
+        Assert.True(left.Kg < stack.Kg);
+        Assert.NotEmpty(left.Facts);
     }
 
     [Fact]
@@ -288,14 +305,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Injuries, i => i.Contains(", infected 2", StringComparison.Ordinal));
     }
 
-    /// Meat going off reads so in the pack; too sick, eating is refused; juniper is offered with what it would do (#350).
+    /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do (#350).
     [Fact]
     public void A_nauseous_player_sees_meat_going_off_cannot_eat_and_is_offered_juniper()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var v = Parse(Scenarios.Apply(h, "nauseous"));
-        Assert.Contains(v.Pack.Stacks, s => s.Amount == "2 cuts of raw meat, 1 going off");
+        Assert.Contains(v.Pack.Stacks, s => s.Amount == "2 cuts of raw meat, 5–60% spoiled");
         Assert.Contains(v.Body.Effects, e => e.Name == "Nauseous");
         Assert.Contains(v.PackVerbs, x => x.Kind == "eat" && x.Refused == "too sick to eat");
         var juniper = Assert.Single(v.PackVerbs, x => x.Kind == "remedy");
@@ -318,6 +335,22 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h at 50%");
         var after = Run(h, willow);
         Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
+    }
+
+    /// Coughing: the pine needle tea and the chewed needles are offered with what they would do, and the tea soothes (#352).
+    [Fact]
+    public void A_coughing_player_is_offered_pine_needles_and_their_tea_and_drinking_it_soothes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "cough"));
+        var remedies = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
+        Assert.Equal(2, remedies.Count);
+        var tea = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of pine needle tea"));
+        Assert.StartsWith("soothed for 12 h, nourished for 6 h", tea.Does);
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g pine needles" && r.Does == "soothed for 6 h");
+        var after = Run(h, tea);
+        Assert.Contains(after.Body.Effects, e => e.Name == "Soothed");
     }
 
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world

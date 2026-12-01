@@ -76,6 +76,15 @@ public class CrossingPaceTests
         return weak;
     }
 
+    /// Walking at the floor too, with legs enough that a crossing's soreness does not stop them (#447).
+    static BodyState Limping()
+    {
+        var limping = BodyState.BaselineHuman();
+        SetLayers(limping, "Left Leg", 0);
+        SetLayers(limping, "Right Leg", 0.2);
+        return limping;
+    }
+
     static readonly Terrain[] Open = Enum.GetValues<Terrain>().Where(t => t.IsPassable()).ToArray();
 
     static readonly Gen<WeatherSample> AnySky =
@@ -200,7 +209,7 @@ public class CrossingPaceTests
     [Fact]
     public void TheForecast_IsTheSteppedTime_ForABodyThatDoesNotChange_HoweverSteppedOrSaved()
     {
-        foreach (var body in new Func<BodyState>[] { () => BodyState.BaselineHuman(), Weak })
+        foreach (var body in new Func<BodyState>[] { () => BodyState.BaselineHuman(), Limping })
             foreach (var ground in new[] { Terrain.Plain, Terrain.Hills, Terrain.Rock })
                 foreach (var pace in new[] { Pace.Quick, Pace.Careful })
                 {

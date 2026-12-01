@@ -12,7 +12,7 @@ public sealed record CombatRoundView(int Round, IReadOnlyList<FighterView> Fight
 /// The body numbers are null once the body is gone (a herd member removed when it died).
 public sealed record FighterView(int Index, AgentId Agent, int Member, int Team, Species Species,
     Cell Position, FighterState State, CombatAction? Action, int? Target, double? Resolve,
-    double? Boldness, double? Vitality, double? BloodPct, double? SprintReservePct, double? WoundLevel);
+    double? Boldness, double? Fitness, double? BloodPct, double? SprintReservePct, double? WoundLevel);
 
 public static partial class Combat
 {
@@ -44,7 +44,7 @@ public static partial class Combat
             return new FighterView(i, u.Agent, u.Member, u.Team, species, u.Position,
                 body == null ? FighterState.Down : StateOf(world, u), u.RoundAction, u.RoundTarget,
                 targetReads ? Resolve(world, enc, u, target!) : null, reads ? UnitBoldness(world, enc, u) : null,
-                body == null ? null : Body.Vitality(body, species), body?.BloodPct, body == null ? null : Body.SprintReservePct(body),
+                body == null ? null : Body.Fitness(body, species), body?.BloodPct, body == null ? null : Body.SprintReservePct(body),
                 body == null ? null : WoundLevel(body));
         }).ToList();
         foreach (var u in enc.Units) (u.RoundAction, u.RoundTarget) = (null, null);

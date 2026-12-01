@@ -284,4 +284,21 @@ public class ItemsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Items.AddPiece(inv, Resource.MammothHide, 3.1));
         Assert.Equal(1, Items.Count(inv, Resource.MammothHide));
     }
+
+    /// An item's card is read from the systems that own its numbers, as label and value lines; nothing hand-written.
+    [Fact]
+    public void Facts_ReadWhatAnItemIsFromItsData()
+    {
+        var axe = Items.Facts(Items.Make("flint_axe")).ToDictionary(f => f.Label, f => f.Value);
+        Assert.Contains("cutting", axe["Good for"]);
+        Assert.Equal("×1.5", axe["Chopping"]);
+        Assert.Contains("Thrown", axe.Keys);
+
+        var bark = Items.Facts(Resource.BirchBark).Select(f => f.Label).ToList();
+        Assert.Contains("Tinder", bark);
+        Assert.Contains("Burns", bark);
+
+        var wrap = Items.Facts(Resource.FibreWrap).Select(f => f.Label).ToList();
+        Assert.Contains("Stops bleeding", wrap);
+    }
 }

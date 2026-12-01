@@ -435,7 +435,7 @@ public static class Making
                         pack.Gear.Remove(tent);
                         p.Materials.Gear.Add(tent);
                     }
-                    TakeMaterials(pack, r, p.Materials);
+                    TakeMaterials(pack, r, p.Materials, m.Prefer);
                     world.Projects[agent.Tile] = p;
                     break;
                 }
@@ -452,7 +452,7 @@ public static class Making
                         pack.Gear.Remove(g);
                         p.Materials.Gear.Add(g);
                     }
-                    TakeMaterials(pack, r, p.Materials);
+                    TakeMaterials(pack, r, p.Materials, m.Prefer);
                     (pack.Projects ??= []).Add(p);
                     break;
                 }
@@ -466,7 +466,7 @@ public static class Making
                     var lost = new SortedDictionary<Resource, double>();
                     foreach (var (res, kg) in p.Materials.Amounts)
                     {
-                        Items.Add(back, res, kg * AbandonReclaimPct);
+                        Items.Add(back, res, kg * AbandonReclaimPct, Items.AmountEffectsOf(p.Materials, res));
                         lost[res] = kg - kg * AbandonReclaimPct;
                     }
                     // Whole pieces: the lightest of the share not reclaimed are lost.
@@ -486,26 +486,35 @@ public static class Making
     }
 
     /// Each input from one form: the first alternative's if there is enough of it, else the other's.
-    static void TakeMaterials(Inventory pack, Recipe r, Inventory into)
+    /// For the first input that may be any of several, the ones held in enough to cover it alone: what a maker can
+    /// choose between (Make.Prefer), so the one chosen is the one taken. Empty where there is no choice.
+    public static IReadOnlyList<Resource> Alternatives(Inventory pack, Recipe r) =>
+        r.Materials.Select(i => i.AnyOf.Where(x => Covers(pack, i, x)).ToList()).FirstOrDefault(alone => alone.Count > 1) ?? [];
+
+    static bool Covers(Inventory pack, MaterialInput m, Resource r) =>
+        Items.IsDiscrete(r) ? Items.Count(pack, r) >= m.Count : Items.Have(pack, r) >= m.Kg - 1e-9;
+
+    static void TakeMaterials(Inventory pack, Recipe r, Inventory into, Resource? prefer)
     {
         foreach (var input in r.Materials)
         {
+            IEnumerable<Resource> First(IEnumerable<Resource> any) => any.OrderBy(x => x == prefer ? 0 : 1);
             bool discrete = Items.IsDiscrete(input.AnyOf[0]) ? Enough(pack, input, true) : !Enough(pack, input, false);
             if (discrete)
             {
                 int left = input.Count;
-                foreach (var res in input.Discrete())
+                foreach (var res in First(input.Discrete()))
                 {
                     left -= Items.MovePieces(pack, into, res, left).Count;
                 }
                 continue;
             }
             double kgLeft = input.Kg;
-            foreach (var res in input.Continuous())
+            foreach (var res in First(input.Continuous()))
             {
                 if (kgLeft <= 0) break;
-                double took = Items.Take(pack, res, kgLeft);
-                Items.Add(into, res, took);
+                double took = Items.Take(pack, res, kgLeft, out var effects);
+                Items.Add(into, res, took, effects);
                 kgLeft -= took;
             }
         }
@@ -625,7 +634,7 @@ public static class Making
                 {
                     pieces -= Items.MovePieces(materials, part, res, pieces).Count;
                 }
-                else Items.Add(part, res, Items.Take(materials, res, Items.Have(materials, res) * amount));
+                else Items.Add(part, res, Items.Take(materials, res, Items.Have(materials, res) * amount, out var partEffects), partEffects);
                 double kg = Items.Have(part, res);
                 if (kg <= 0) continue;
                 if (waste) { spent[res] = spent.GetValueOrDefault(res) + kg; wastedKg += kg; }

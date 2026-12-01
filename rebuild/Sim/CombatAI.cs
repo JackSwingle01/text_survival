@@ -27,7 +27,7 @@ public static partial class Combat
     const double ClosenessScorePerM = 0.02, SwitchGainScore = 0.1;
     const int WanderM = 2;
 
-    public static double Threat(World world, CombatUnit u) => StatsOf(world, u).Threat * Body.Vitality(BodyOf(world, u), SpeciesOf(world, u));
+    public static double Threat(World world, CombatUnit u) => StatsOf(world, u).Threat * Body.Fitness(BodyOf(world, u), SpeciesOf(world, u));
 
     public static double UnitBoldness(World world, Encounter enc, CombatUnit u) =>
         Courage(SpeciesOf(world, u), u.BoldnessModifier, BodyOf(world, u)) + AllyBonus(world, enc, u);
@@ -35,7 +35,7 @@ public static partial class Combat
     static double Courage(Species species, double boldnessModifier, BodyState body) =>
         SpeciesTable.Of(species).Boldness + boldnessModifier - HealthPenalty(body, species);
 
-    public static double HealthPenalty(BodyState body, Species species) => (1 - Body.Vitality(body, species)) + 0.5 * (1 - body.BloodPct);
+    public static double HealthPenalty(BodyState body, Species species) => (1 - Body.Fitness(body, species)) + 0.5 * (1 - body.BloodPct);
 
     // Could scale by its opinion of each ally; nothing writes opinions yet.
     static double Cohesion(World world, CombatUnit u) => StatsOf(world, u).Cohesion;
@@ -112,8 +112,8 @@ public static partial class Combat
         world.Rng("combat", shouter.Agent).NextDouble() < IntimidationChance(world, target, shouter) ? 0.3 : 0.05;
 
     public static double IntimidationChance(World world, CombatUnit target, CombatUnit shouter) =>
-        0.3 + Body.Vitality(BodyOf(world, shouter), SpeciesOf(world, shouter)) * 0.2
-        + (Body.Vitality(BodyOf(world, target), SpeciesOf(world, target)) < 0.5 ? 0.15 : 0);
+        0.3 + Body.Fitness(BodyOf(world, shouter), SpeciesOf(world, shouter)) * 0.2
+        + (Body.Fitness(BodyOf(world, target), SpeciesOf(world, target)) < 0.5 ? 0.15 : 0);
 
     public static FighterState StateOf(World world, CombatUnit u) =>
         !u.InField ? (Alive(world, u) ? FighterState.Gone : FighterState.Down)
@@ -224,7 +224,7 @@ public static partial class Combat
         var them = SpeciesTable.Of(threat.Species);
         var living = Combat.Side(world, threat).Where(Sim.IsAlive).Select(a => a.Body).ToList();
         if (living.Count == 0) throw new ArgumentException($"{threat.Id} has nobody alive to stand against");
-        double worst = living.Max(m => them.Threat * Body.Vitality(m, threat.Species));
+        double worst = living.Max(m => them.Threat * Body.Fitness(m, threat.Species));
         // No allies or morale before the fight, and fire deters no person.
         double resolve = Courage(world.Agent(me.Agent).Species, me.BoldnessDelta, world.Agent(me.Agent).Members[me.Member])
             - PerceivedThreat(worst, distanceM);
@@ -242,10 +242,10 @@ public static partial class Combat
         double delta = BoldnessToward(world, animal, target) - 0.5;
         int lead = Enumerable.Range(0, living.Count).MaxBy(i => Courage(animal.Species, delta, living[i]));
         double nerve = Courage(animal.Species, delta, living[lead])
-            + AllyBonus(stats.Cohesion, living.Where((_, i) => i != lead).Select(m => stats.Threat * Body.Vitality(m, animal.Species)));
+            + AllyBonus(stats.Cohesion, living.Where((_, i) => i != lead).Select(m => stats.Threat * Body.Fitness(m, animal.Species)));
         double deterrence = FireDeterrence(stats, Fire.FlamesOn(world, target.Tile).Select(f => (f.IntensityPct, 0.0)));
-        double threat = SpeciesTable.Of(target.Species).Threat * Body.Vitality(body, target.Species);
-        double pressure = OtherPressureFactor * others.Sum(p => SpeciesTable.Of(p.Species).Threat * Body.Vitality(p.Body, p.Species));
+        double threat = SpeciesTable.Of(target.Species).Threat * Body.Fitness(body, target.Species);
+        double pressure = OtherPressureFactor * others.Sum(p => SpeciesTable.Of(p.Species).Threat * Body.Fitness(p.Body, p.Species));
         return nerve - deterrence - PerceivedThreat(threat, 0) - pressure;
     }
 

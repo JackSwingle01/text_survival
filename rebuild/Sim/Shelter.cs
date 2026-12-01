@@ -69,6 +69,13 @@ public sealed record ShelterTakenDown(long Minute, AgentId Who, TileId Tile, str
 
 public static class Shelters
 {
+    /// A material as a shelter takes it: how well it insulates and keeps out the wet.
+    public static IEnumerable<Fact> Facts(Resource r)
+    {
+        if (!Materials.TryGetValue(r, out var m) || !m.Shelter) yield break;
+        yield return new("Builds shelter", $"insulates {Names.Pct(m.Insulating)}, keeps out wet {Names.Pct(m.Waterproof)}");
+    }
+
     public static readonly IReadOnlyDictionary<ShelterKind, ShelterKindProps> Kinds = Content.Tables.ShelterKinds;
 
     // The camp is not a content site yet, so its shelter and bedding are code (see rebuild-deferred.md).

@@ -111,3 +111,17 @@ function morphElement(have, w) {
   for (const a of w.attributes) if (have.getAttribute(a.name) !== a.value) have.setAttribute(a.name, a.value);
   morphChildren(have, w);
 }
+
+/** The felt-air number in the top strip: a button, no hover tip, whose tap opens its shares (feelsShares). */
+export const feltButton = f => `<button class="feels-btn" data-open="feels" aria-label="Feels like ${deg(f.totalF)}: why">
+  ${img('ui/temperature')}<span class="num" style="color:${f.totalF < 20 ? 'var(--frost)' : 'var(--bone)'}">${deg(f.totalF)}</span><span class="muted">feels like</span></button>`;
+
+const SHARE_ICON = { Air: 'ui/temperature', Place: 'ui/location', Wind: 'ui/wind', Sun: 'ui/sun', Rain: 'ui/water', Snow: 'ui/water',
+  Shelter: 'ui/shelter', Fire: 'ui/fire', Torch: 'ui/torch', Bedding: 'ui/energy' };
+/** The felt air's shares as rows: the sky's air as it is, then each share signed, green where it warms and
+ *  red where it cools, as the old hover tip coloured them. */
+export const feelsShares = f => f.terms.map((t, i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
+  <span class="v">${i === 0 ? deg(t.deltaF) : signed(Math.round(t.deltaF), '°')}</span></div>`).join('');
+
+/** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
+export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };

@@ -14,7 +14,7 @@ public enum Resource
     HideStrip, ScrapedMammothHide, CuredMammothHide,
     FibreWrap, PolyporePoultice, MossBandage, SealedBandage,
     UsneaPoultice, ResinSeal,
-    WillowBarkTea, ChagaTea,
+    WillowBarkTea, ChagaTea, PineNeedleTea,
 }
 
 public enum ResourceCategory { Fuel, Food, Water, Medicine, Material }
@@ -38,7 +38,7 @@ public enum ResourceForm { Discrete, Continuous }
 /// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
-    double NauseaChance = 0, DraughtDef? Draught = null)
+    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -123,19 +123,76 @@ public sealed class Inventory
     public SortedDictionary<Resource, double> Amounts { get; init; } = [];
     /// Discrete: each piece's kilos, lightest first, never an empty list. Both are changed only through Items.
     public SortedDictionary<Resource, List<double>> Pieces { get; init; } = [];
-    /// Each piece's decay (GLOSSARY) at its index in Pieces, kept only for a resource with some; null for none.
+    /// Each piece's effects (GLOSSARY: Effect) at its index in Pieces, kept only for a resource with some; null for none.
+    /// Each array is replaced, never changed, so copies may share it.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public SortedDictionary<Resource, List<double>>? DecayLevels { get; set; }
+    public SortedDictionary<Resource, List<HeldEffect[]>>? PieceEffects { get; set; }
+    /// Each continuous amount's effects, mixed by weight as amounts join it; kept only for an amount with some; null for none.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<Resource, HeldEffect[]>? AmountEffects { get; set; }
     public List<Gear> Gear { get; init; } = [];
     /// One per recipe, and per target of a repair; null when there are none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MakeProject>? Projects { get; set; }
 }
 
-public readonly record struct Piece(double Kg, double DecayLevel = 0);
+/// A piece as it moves: its kilos and its effects, which go wherever it goes.
+public readonly record struct Piece(double Kg, HeldEffect[]? Effects = null)
+{
+    readonly HeldEffect[]? effects = Effects;
+
+    /// Never null, even on a default Piece.
+    public HeldEffect[] Effects { get => effects ?? []; init => effects = value; }
+
+    public double Severity(EffectKind kind) => Survival.Effects.Severity(Effects, kind);
+
+    public bool Equals(Piece other) => Kg == other.Kg && Effects.AsSpan().SequenceEqual(other.Effects);
+
+    public override int GetHashCode() => HashCode.Combine(Kg, Effects.Length);
+}
+
+/// One line of what an item is, for a screen: a label and its value (Items.Facts).
+public sealed record Fact(string Label, string Value);
 
 public static class Items
 {
+    /// What a resource is, read from the systems that own each number: food and water here, burning (Fire), building
+    /// (Shelters), treating (Remedies). Nothing written by hand.
+    public static IReadOnlyList<Fact> Facts(Resource r)
+    {
+        var def = Resources[r];
+        var facts = new List<Fact> { new("Kind", Names.Title(def.Category)) };
+        if (def.PieceKg is { } piece) facts.Add(new("A piece", piece.Min == piece.Max ? Names.Kg(piece.Min) : $"{Names.Kg(piece.Min)} to {Names.Kg(piece.Max)}"));
+        if (def.KcalPerKg > 0) facts.Add(new("Food", $"{def.KcalPerKg:0} kcal a kg"));
+        if (def.HydrationMlPerKg > 0) facts.Add(new("Water", $"{def.HydrationMlPerKg:0} ml a kg"));
+        if (def.NauseaChance > 0) facts.Add(new("Turns the stomach", Names.Pct(def.NauseaChance)));
+        facts.AddRange(Fire.Facts(r));
+        facts.AddRange(Shelters.Facts(r));
+        facts.AddRange(Remedies.Facts(r));
+        return facts;
+    }
+
+    /// What a piece of gear is and does: its weight and wear, what it is for, as a weapon, as clothing.
+    public static IReadOnlyList<Fact> Facts(Gear g)
+    {
+        var def = Def(g);
+        var facts = new List<Fact> { new("Weight", Names.Kg(WeightKg(g))) };
+        if (g.MaxDurability > 0) facts.Add(new("Wear", $"{Math.Max(0, g.Durability)} of {g.MaxDurability} uses left"));
+        if (def.Capabilities.Count > 0) facts.Add(new("Good for", string.Join(", ", def.Capabilities.Select(c => Names.Of(c)))));
+        if (def.ChopFactor is double chop) facts.Add(new("Chopping", $"×{chop:0.##}"));
+        if (def.Weapon is { } w)
+        {
+            facts.Add(new("Blow", $"{w.Damage:0.##}, reach {w.ReachM:0.#} m"));
+            if (w.BlockChance > 0) facts.Add(new("Blocks", Names.Pct(w.BlockChance)));
+            if (w.Thrown is { } t) facts.Add(new("Thrown", $"to {t.RangeM:0} m, hits {Names.Pct(t.Accuracy)}"));
+        }
+        if (def.Insulation > 0) facts.Add(new("Warmth", $"{CloValue(g):0.##} clo"));
+        if (def.WaterproofLevel > 0) facts.Add(new("Keeps out wet", Names.Pct(def.WaterproofLevel)));
+        if (def.CapacityBonusKg > 0) facts.Add(new("Carries", $"+{Names.Kg(def.CapacityBonusKg)}"));
+        if (def.BurnMinutes > 0) facts.Add(new("Burns", Names.Hours(def.BurnMinutes / 60)));
+        return facts;
+    }
+
     public const double BaseCapacityKg = 15;
     const double CloPerInsulationPoint = 10.0;
 
@@ -214,13 +271,60 @@ public static class Items
     /// No resources and no gear (projects aside).
     public static bool IsEmpty(Inventory inv) => !HasResources(inv) && inv.Gear.Count == 0;
 
-    /// A continuous amount. A discrete resource comes in pieces (AddPiece).
-    public static void Add(Inventory inv, Resource r, double kg)
+    /// A continuous amount, with its effects mixed into what is held by weight. A discrete resource comes in pieces (AddPiece).
+    public static void Add(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (IsDiscrete(r)) throw new InvalidOperationException($"{r} is discrete: add it piece by piece");
         if (kg < 0 || double.IsNaN(kg)) throw new ArgumentOutOfRangeException(nameof(kg), kg, $"Cannot add {kg} kg of {r}");
+        CheckEffects(effects ?? []);
         if (kg == 0) return;
-        inv.Amounts[r] = inv.Amounts.GetValueOrDefault(r) + kg;
+        double have = inv.Amounts.GetValueOrDefault(r);
+        inv.Amounts[r] = have + kg;
+        SetAmountEffects(inv, r, ItemEffects.Mix(AmountEffectsOf(inv, r), have, effects ?? [], kg));
+    }
+
+    /// A continuous amount's effects; empty for none.
+    public static HeldEffect[] AmountEffectsOf(Inventory inv, Resource r) => inv.AmountEffects?.GetValueOrDefault(r) ?? [];
+
+    internal static void SetAmountEffects(Inventory inv, Resource r, HeldEffect[] effects)
+    {
+        if (effects.Length > 0 && inv.Amounts.ContainsKey(r)) (inv.AmountEffects ??= [])[r] = effects;
+        else if (inv.AmountEffects?.Remove(r) == true && inv.AmountEffects.Count == 0) inv.AmountEffects = null;
+    }
+
+    /// The minute's step over every piece and amount held (ItemEffects.Minute): next gives a thing's effects after it,
+    /// or null where nothing changes.
+    internal static void StepEffects(Inventory inv, Func<Resource, HeldEffect[], HeldEffect[]?> next)
+    {
+        foreach (var (r, pieces) in inv.Pieces)
+        {
+            var all = inv.PieceEffects?.GetValueOrDefault(r);
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                if (next(r, all?[i] ?? []) is not { } stepped) continue;
+                if (all == null)
+                {
+                    if (stepped.Length == 0) continue;
+                    (inv.PieceEffects ??= [])[r] = all = [.. Enumerable.Repeat(Array.Empty<HeldEffect>(), pieces.Count)];
+                }
+                all[i] = stepped;
+            }
+            DropEmptyEffects(inv, r);
+        }
+        foreach (var r in inv.Amounts.Keys)
+            if (next(r, AmountEffectsOf(inv, r)) is { } stepped) SetAmountEffects(inv, r, stepped);
+    }
+
+    static void DropEmptyEffects(Inventory inv, Resource r)
+    {
+        if (inv.PieceEffects?.GetValueOrDefault(r) is { } all && all.TrueForAll(e => e.Length == 0)) inv.PieceEffects.Remove(r);
+        if (inv.PieceEffects is { Count: 0 }) inv.PieceEffects = null;
+    }
+
+    static void CheckEffects(HeldEffect[] effects)
+    {
+        foreach (var e in effects)
+            if (!(e.Severity is > 0 and <= 1)) throw new ArgumentOutOfRangeException(nameof(effects), e.Severity, $"A held {e.Kind} runs above 0 to 1");
     }
 
     const double RangeSlackKg = 1e-9;
@@ -228,43 +332,51 @@ public static class Items
     public static bool InRange(Resource r, double kg) =>
         Resources[r] is { Discrete: true } d && kg >= d.MinPieceKg - RangeSlackKg && kg <= d.MaxPieceKg + RangeSlackKg;
 
-    public static void AddPiece(Inventory inv, Resource r, double kg, double decay = 0)
+    public static void AddPiece(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (!IsDiscrete(r)) throw new InvalidOperationException($"{r} is continuous: it has no pieces");
         if (!InRange(r, kg)) throw new ArgumentOutOfRangeException(nameof(kg), kg, $"A piece of {r} weighs {Resources[r].MinPieceKg}-{Resources[r].MaxPieceKg} kg");
-        if (decay < 0 || decay > 1 || double.IsNaN(decay)) throw new ArgumentOutOfRangeException(nameof(decay), decay, "Decay runs from 0 to 1");
+        effects ??= [];
+        CheckEffects(effects);
         if (!inv.Pieces.TryGetValue(r, out var pieces)) inv.Pieces[r] = pieces = [];
         int at = pieces.BinarySearch(kg);
         at = at < 0 ? ~at : at;
-        var decays = inv.DecayLevels?.GetValueOrDefault(r);
-        if (decays == null && decay > 0) (inv.DecayLevels ??= [])[r] = decays = [.. Enumerable.Repeat(0.0, pieces.Count)];
+        var all = inv.PieceEffects?.GetValueOrDefault(r);
+        if (all == null && effects.Length > 0) (inv.PieceEffects ??= [])[r] = all = [.. Enumerable.Repeat(Array.Empty<HeldEffect>(), pieces.Count)];
         pieces.Insert(at, kg);
-        decays?.Insert(at, decay);
+        all?.Insert(at, effects);
     }
 
-    public static void AddPiece(Inventory inv, Resource r, Piece piece) => AddPiece(inv, r, piece.Kg, piece.DecayLevel);
+    public static void AddPiece(Inventory inv, Resource r, Piece piece) => AddPiece(inv, r, piece.Kg, piece.Effects);
 
     public static IEnumerable<Piece> PiecesOf(Inventory inv, Resource r)
     {
         if (!inv.Pieces.TryGetValue(r, out var pieces)) yield break;
-        var decays = inv.DecayLevels?.GetValueOrDefault(r);
-        for (int i = 0; i < pieces.Count; i++) yield return new(pieces[i], decays?[i] ?? 0);
+        var all = inv.PieceEffects?.GetValueOrDefault(r);
+        for (int i = 0; i < pieces.Count; i++) yield return new(pieces[i], all?[i]);
     }
 
-    public static double MeanDecayLevel(Inventory inv, Resource r) =>
-        PiecesOf(inv, r).ToList() is { Count: > 0 } all ? all.Sum(p => p.Kg * p.DecayLevel) / all.Sum(p => p.Kg) : 0;
+    /// Each piece's severity of an effect, or a continuous amount's as one; empty when none of r is held.
+    public static IEnumerable<double> SeveritiesOf(Inventory inv, Resource r, EffectKind kind) =>
+        IsDiscrete(r) ? PiecesOf(inv, r).Select(p => p.Severity(kind))
+        : inv.Amounts.ContainsKey(r) ? [Effects.Severity(AmountEffectsOf(inv, r), kind)] : [];
+
+    /// The pieces' effects mixed by weight, as one amount of them would hold.
+    public static HeldEffect[] MixedEffects(Inventory inv, Resource r) =>
+        IsDiscrete(r)
+            ? PiecesOf(inv, r).Aggregate((Kg: 0.0, Effects: Array.Empty<HeldEffect>()), (all, p) => (all.Kg + p.Kg, ItemEffects.Mix(all.Effects, all.Kg, p.Effects, p.Kg))).Effects
+            : AmountEffectsOf(inv, r);
 
     /// The one way pieces leave an inventory.
     static List<Piece> RemovePieces(Inventory inv, Resource r, int at, int n)
     {
         var pieces = inv.Pieces[r];
-        var decays = inv.DecayLevels?.GetValueOrDefault(r);
-        var taken = Enumerable.Range(at, n).Select(i => new Piece(pieces[i], decays?[i] ?? 0)).ToList();
+        var all = inv.PieceEffects?.GetValueOrDefault(r);
+        var taken = Enumerable.Range(at, n).Select(i => new Piece(pieces[i], all?[i])).ToList();
         pieces.RemoveRange(at, n);
-        decays?.RemoveRange(at, n);
+        all?.RemoveRange(at, n);
         if (pieces.Count == 0) inv.Pieces.Remove(r);
-        if (decays != null && decays.TrueForAll(d => d == 0)) inv.DecayLevels!.Remove(r);
-        if (inv.DecayLevels is { Count: 0 }) inv.DecayLevels = null;
+        DropEmptyEffects(inv, r);
         return taken;
     }
 
@@ -302,13 +414,22 @@ public static class Items
     public const double SliverKg = 1e-9;
 
     /// A continuous amount: returns what was taken; a sliver left behind is taken too, so it may exceed kg by up to SliverKg.
-    public static double Take(Inventory inv, Resource r, double kg)
+    public static double Take(Inventory inv, Resource r, double kg) => Take(inv, r, kg, out _);
+
+    /// Take, handing back the taken amount's effects (the stack's, split off with it) for whatever it joins next.
+    public static double Take(Inventory inv, Resource r, double kg, out HeldEffect[] effects)
     {
         if (IsDiscrete(r)) throw new InvalidOperationException($"{r} is discrete: take it by the piece");
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot take a negative amount");
         double have = inv.Amounts.GetValueOrDefault(r);
         double taken = Math.Min(have, kg);
-        if (have - taken <= SliverKg) { inv.Amounts.Remove(r); return have; }
+        effects = AmountEffectsOf(inv, r);
+        if (have - taken <= SliverKg)
+        {
+            inv.Amounts.Remove(r);
+            SetAmountEffects(inv, r, []);
+            return have;
+        }
         inv.Amounts[r] = have - taken;
         return taken;
     }
@@ -335,8 +456,8 @@ public static class Items
         {
             double amount = Math.Min(kg, Math.Max(0, limitKg));
             if (amount <= 0 || Have(from, r) <= 0) return 0;
-            double taken = Take(from, r, amount);
-            Add(to, r, taken);
+            double taken = Take(from, r, amount, out var effects);
+            Add(to, r, taken, effects);
             return taken;
         }
         if (kg <= 0 || !from.Pieces.TryGetValue(r, out var pieces)) return 0;
@@ -362,7 +483,7 @@ public static class Items
     {
         var copy = new Inventory();
         if (from.Pieces.ContainsKey(r)) AddPieces(copy, r, PiecesOf(from, r));
-        else if (from.Amounts.TryGetValue(r, out var amount)) copy.Amounts[r] = amount;
+        else if (from.Amounts.TryGetValue(r, out var amount)) Add(copy, r, amount, AmountEffectsOf(from, r));
         var moved = new Inventory();
         Move(copy, moved, r, kg, limitKg);
         return moved;
@@ -381,7 +502,7 @@ public static class Items
 
     public static void AddAll(Inventory to, Inventory from)
     {
-        foreach (var (r, kg) in from.Amounts.OrderBy(kv => kv.Key)) Add(to, r, kg);
+        foreach (var (r, kg) in from.Amounts.OrderBy(kv => kv.Key)) Add(to, r, kg, AmountEffectsOf(from, r));
         foreach (var r in from.Pieces.Keys.ToList()) AddPieces(to, r, PiecesOf(from, r).ToList());
         to.Gear.AddRange(from.Gear);
         // A dead person's half-made spear lies on their pile.
@@ -392,7 +513,8 @@ public static class Items
     {
         Amounts = new SortedDictionary<Resource, double>(inv.Amounts),
         Pieces = new SortedDictionary<Resource, List<double>>(inv.Pieces.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
-        DecayLevels = inv.DecayLevels == null ? null : new SortedDictionary<Resource, List<double>>(inv.DecayLevels.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
+        PieceEffects = inv.PieceEffects == null ? null : new SortedDictionary<Resource, List<HeldEffect[]>>(inv.PieceEffects.ToDictionary(kv => kv.Key, kv => kv.Value.ToList())),
+        AmountEffects = inv.AmountEffects == null ? null : new SortedDictionary<Resource, HeldEffect[]>(inv.AmountEffects),
     };
 
     public static Gear? Tool(Inventory inv, ToolType type) =>
@@ -525,7 +647,7 @@ public static class Items
         if (kg - moved <= RangeSlackKg || !from.Pieces.ContainsKey(r)) return moved;
         var piece = TakeLightest(from, r, 1)[0];
         double bite = kg - moved;
-        if (InRange(r, piece.Kg - bite)) AddPiece(from, r, piece.Kg - bite, piece.DecayLevel);
+        if (InRange(r, piece.Kg - bite)) AddPiece(from, r, piece.Kg - bite, piece.Effects);
         else bite = piece.Kg;
         return moved + bite;
     }

@@ -46,7 +46,7 @@ public class CombatGoldenTests
 
     // ---- species bodies (exact) ----
 
-    // weight kg, strength, speed, vitality, combat allowance m, average blow (before luck)
+    // weight kg, strength, speed, fitness, combat allowance m, average blow (before luck)
     // The blow column moved to the damage unit (decision 2026-11-21-damage-is-measured-in-tissue-condition):
     //   Wolf 0.45 → 1.86, Bear 0.6 → 3.22, CaveBear 0.8 → 2.1, SaberTooth 0.9 → 2.4, Hyena 0.4 → 0.9, Caribou 0.25 → 0.6,
     //   Megaloceros 0.5 → 1.2, Bison 0.55 → 1.5, Mammoth 1.2 → 3.5, Hare 0.02 → 0.05, Fox 0.12 → 0.25, Human 0.15 → 0.05.
@@ -80,7 +80,7 @@ public class CombatGoldenTests
     };
 
     [Theory, MemberData(nameof(SpeciesBodies))]
-    public void SpeciesBodies_AreAsMeasured(Species species, double weightKg, double strength, double speed, double vitality, int allowance, double blow)
+    public void SpeciesBodies_AreAsMeasured(Species species, double weightKg, double strength, double speed, double fitness, int allowance, double blow)
     {
         var (w, t) = Field();
         var id = Herd(w, species, 1, t);
@@ -91,7 +91,7 @@ public class CombatGoldenTests
         Assert.Equal(weightKg, body.WeightKg, Digits);
         Assert.Equal(strength, Body.Strength(body), Digits);
         Assert.Equal(speed, Body.Speed(body), Digits);
-        Assert.Equal(vitality, Body.Vitality(body, species), Digits);
+        Assert.Equal(fitness, Body.Fitness(body, species), Digits);
         Assert.Equal(allowance, Combat.Allowance(w, unit));
         Assert.Equal(blow, Combat.AverageBlow(w, unit).Amount, Digits);
     }

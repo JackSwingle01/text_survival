@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -73,12 +73,12 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Sick from a bad meal, with meat fresh and going off in the pack and juniper to chew (#350).
+            // Sick from a bad meal, with meat nearly fresh and well spoiled in the pack and juniper to chew (#350, #429).
             case "nauseous":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
-                    Items.AddPiece(pack, Resource.RawMeat, 0.4);
-                    Items.AddPiece(pack, Resource.RawMeat, 0.5, 0.6);
+                    Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.05));
+                    Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
                     Items.Add(pack, Resource.JuniperBerry, 0.04);
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
                     break;
@@ -92,6 +92,19 @@ public static class Scenarios
                     Items.Add(pack, Resource.WillowBark, 0.06);
                     Effects.Set(p.Body, EffectKind.Pain, 0.6);
                     Effects.Set(p.Body, EffectKind.Fever, 0.5);
+                    break;
+                }
+            // Sore from days of chopping and stiff from a night on bare ground (#447).
+            case "sore":
+                Effects.Set(p.Body, EffectKind.Sore, 0.4);
+                Effects.Set(p.Body, EffectKind.Stiff, 0.5);
+                break;
+            case "cough":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPiece(pack, Resource.PineNeedleTea, 0.36);
+                    Items.Add(pack, Resource.PineNeedles, 0.06);
+                    Effects.Set(p.Body, EffectKind.Cough, 0.5);
                     break;
                 }
             case "won":

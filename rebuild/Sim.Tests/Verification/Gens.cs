@@ -55,7 +55,11 @@ static class Gens
 
     // ---- effect state ----
 
-    public static readonly Gen<EffectKind> Kind = Gen.Enum<EffectKind>();
+    static readonly EffectKind[] BodyKinds = [.. Enum.GetValues<EffectKind>().Where(k => Content.Tables.Effects[k].Holders.Contains(EffectHolder.Body))];
+
+    /// The kinds a body holds, which the holder laws step through both a body and an item; a thing's own (Spoiling) grows
+    /// by its row's curve, checked apart (EffectsPropertyTests, growth).
+    public static readonly Gen<EffectKind> Kind = Gen.Int[0, BodyKinds.Length - 1].Select(i => BodyKinds[i]);
 
     /// A stored severity: what an effect can hold, 0 excluded (zero removes it).
     public static readonly Gen<double> Severity = Gen.Double[1e-6, 1.0];
@@ -105,8 +109,8 @@ static class Gens
         return h;
     }
 
-    /// Every row of the real table, widened to items as well (a row the loader takes): the kernel's laws are checked for an item over every curve
-    /// the table holds, though no row applies to items yet.
+    /// Every row of the real table, widened to items as well (a row the loader takes): the kernel's laws are checked for an item over every
+    /// fade the table holds.
     public static readonly IReadOnlyDictionary<EffectKind, EffectDef> ItemDefs =
         Content.Tables.Effects.ToDictionary(e => e.Key, e => e.Value with { Holders = [EffectHolder.Body, EffectHolder.Item] });
 
@@ -191,6 +195,8 @@ static class Gens
             // Weather reports no intensity when nothing falls.
             PrecipitationPct = precip == Precipitation.None ? 0 : pct,
             GroundWettingPctPerMinute = ground,
+            // Sleep lies down (Sim.HoldOf); awake, the body stands.
+            Contact = asleep ? SurfaceContact.RestingOnGround : SurfaceContact.Walking,
             GroundProtectionLevel = bed,
             BeddingQualityPct = quality,
             ActivityFactor = asleep ? 0.5 : activity,

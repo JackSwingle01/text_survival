@@ -77,22 +77,20 @@ _Avoid_: energy, fatigue, rest meter
 **Condition**:
 What a verb sees about a location feature or an item: a fact read from its effects and its place
 (frozen to the ground, buried under snow, occupied), never stored. A blocking condition stands in
-front of the verb and has its own clearing verb; a modifying condition blocks nothing and only
-changes how the verb goes.
+front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
+condition blocks nothing and only changes how the verb goes.
 _Avoid_: tag, flag, status
 
 **Occupied**:
-The blocking condition of a location feature another agent is using right now: wolves feeding on a carcass,
-a bear in a den, another person at a fire.
+The blocking condition of a location feature predators are attending right now: wolves feeding on a
+carcass, a bear in a den.
 _Avoid_: guarded, claimed, owned
 
-**Contest**:
-The clearing verb for an occupied location feature: making a claim on it. The occupant's own mind answers:
-it yields, holds and threatens, or fights.
-_Avoid_: drive off, take, challenge
-
-**Ask**:
-Contest, toward an ally: the same claim, answered by that person's mind and their opinion of you.
+**Light**:
+How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
+for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
+light makes work slower and riskier; only dark, with no flame, stops it.
+_Avoid_: daylight or night as a yes or no, work hours
 
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
@@ -125,6 +123,16 @@ _Avoid_: scent level (that is a source's strength)
 An effect on a body that builds with time, sweat and carcass work and only adds to its scent. It does
 not fade on its own; washing removes it, with Bloody.
 _Avoid_: sweaty, grimy, unwashed
+
+**Sore**:
+An effect on a person that builds with hard work (an activity level above idle), fades slowly awake and fast
+asleep, and costs a little moving and manipulation.
+_Avoid_: aching, tired muscles
+
+**Stiff**:
+An effect on a person that builds asleep on the ground, less on bedding by its ground protection, and fades
+within an hour or two awake. It costs a little moving.
+_Avoid_: cramped, sore (that is hard work's)
 
 **Exposed**:
 Of food: reachable by a given animal, because it lies in a pile, sits at a station (a fire or a rack, working or
@@ -168,10 +176,16 @@ One unit of a discrete resource, with its own weight and its own effects: one cu
 the next is fresh.
 
 **Decay**:
-How far a carcass, and the meat cut from it, has rotted: 0 fresh to 1 spoiled. A piece of meat keeps the
-decay its carcass had when it was cut, in a pack, on a pile and through cooking; it rots no further.
-Meat past a set decay is **going off**, and a meal of it can bring nausea.
-_Avoid_: spoilage, freshness, rot level
+How far a carcass has rotted: 0 fresh to 1 spoiled. Meat cut from it starts with that much **Spoiling**.
+_Avoid_: freshness, rot level
+
+**Spoiling**:
+The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece and each continuous stack. It
+rises every minute in a pack, on a pile, in a cache or at a station (not yet while cut meat waits on its
+carcass), faster in warmer air and by the food's own rate (dried food never),
+and goes with the food through cooking, drying and every move. Fully spoiled food stays, and a meal of
+food past a set Spoiling can bring nausea. Read as "40% spoiled".
+_Avoid_: spoilage, going off
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
@@ -452,15 +466,19 @@ _Avoid_: incapacitated, knocked out, downed
 What a body can do right now, from its capacities and its build: strength, speed, dexterity,
 perception, vision. Faculties are all that anything outside a body reads of it: a verb is refused when the
 faculty it needs is at zero, and slowed by how far that faculty is below whole. Vision is how far a
-body sees, from its eyes and its consciousness; no verb needs it, and vitality leaves it out.
+body sees, from its eyes and its consciousness; no verb needs it, and fitness leaves it out.
 _Avoid_: ability (that is what a species can get at), stat (that is a need), attribute, skill
 
 **Vitality**:
-One overall read of what a body can do right now, taken from its faculties but vision against a fresh
-body of its kind. Nothing inside a body reads it; it is for whoever is
-looking at the body. Whether a body is alive is a separate matter, read from its heart, lungs and
-brain alone.
-_Avoid_: health, hit points, condition
+How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
+alone (effects disable but never kill). At zero the body is dead. It is the player's health bar.
+_Avoid_: health (in code and rules; the bar's label is fine), hit points, condition
+
+**Fitness**:
+One overall read of what a body can do right now, taken from its faculties but vision against a fresh body of its
+kind. Nothing inside a body reads it; it is for whoever is looking at the body: a fight's threat and courage, a
+hunter singling out the weakest.
+_Avoid_: vitality (that is how near death), condition
 
 **Injury**:
 One hurt on a body, where it landed (a region, and a site within it such as a hand): its kind (cut,
@@ -505,10 +523,16 @@ every infection is back below 0.5. It never kills by itself; heat and thirst do.
 _Avoid_: illness (the wider class: cough, nausea)
 
 **Nauseous**:
-An effect a bad meal brings on: meat going off, more the further gone, or now and then raw meat. When it
+An effect a bad meal brings on: spoiled food, more the further gone, or now and then raw meat. When it
 comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
 severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting
+
+**Cough**:
+An effect a long chill brings on: it builds each hour by how hypothermic the body is, spoils sleep (it
+heals and rests less) and costs a little breath, and fades slowly on its own, over a day or more. Pine
+needles, chewed or as tea, leave the body **Soothed**, and a cough fades three times as fast.
+_Avoid_: cold, chest infection, sick
 
 **Dressed**:
 Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as

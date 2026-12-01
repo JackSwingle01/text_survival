@@ -477,18 +477,19 @@ public static class Sim
             IsSleeping = hold.Sleeping,
             IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
+            Contact = hold.Contact,
             GroundProtectionLevel = hold.Contact == SurfaceContact.RestingOnGround ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
         };
     }
 
     /// What the person feels doing this here, now: the air their body lives by this minute (Surroundings'
-    /// air, fire and torch heat) as still air, as its terms - the air (with the place's own cold), the wind
-    /// and the sky, the shelter (when the activity keeps them still in it), the fire, a torch, bedding asleep.
-    /// The wind's part is this body's (Body.WindFeltF): its clothes and skin, not an index.
-    /// Terms that change nothing are left out; the rest add up to FeltF exactly. Reads only:
-    /// the shelter is looked at (Shelters.CoverNow), and every air comes from Exposure.At. Fires
-    /// around the person must be caught up (they are after any step).
+    /// air, fire and torch heat) as still air, as its shares in this order: the sky's air, the place's own
+    /// cold, the wind, the sun, rain or snow (named by what falls), the shelter (when the activity keeps them
+    /// still in it), the fire, a torch, bedding asleep. The wind's share is this body's (Body.WindFeltF): its
+    /// clothes and skin, not an index. Each is an exact difference: shares that change nothing are left out
+    /// and the rest add up to FeltF. Reads only: the shelter is looked at (Shelters.CoverNow), and every air
+    /// comes from Exposure.At. Fires around the person must be caught up (they are after any step).
     public static Feeling Feels(World world, AgentId who, Activity activity)
     {
         var agent = world.Agent(who);
@@ -498,12 +499,14 @@ public static class Sim
         // No ground contact: how wet the ground makes you is not felt air, and reading it would observe
         // (catch up and store) the tile's ground.
         var e = Exposure.At(world, agent.Tile, Cover.In(cover, who));
-        double openBeforeFireF = cover == default ? e.AirBeforeFireF : Exposure.At(world, agent.Tile, Cover.Open(who)).AirBeforeFireF;
-        double windF = Body.WindFeltF(agent.Body, Forecast(world, agent, activity, agent.Tile));
+        double openBeforeFireF = e.SurfaceAirF + e.SunF + e.FallingF;
         var all = new (string Factor, double DeltaF)[]
         {
-            ("Air", e.SurfaceAirF),
-            (windF != 0 ? "Wind and sky" : "Sky", openBeforeFireF - e.SurfaceAirF + windF),
+            ("Air", e.Sky.TemperatureF),
+            ("Place", e.PlaceF),
+            ("Wind", Body.WindFeltF(agent.Body, Forecast(world, agent, activity, agent.Tile))),
+            ("Sun", e.SunF),
+            (FallingName(e.Sky), e.FallingF),
             ("Shelter", e.AirBeforeFireF - openBeforeFireF),
             ("Fire", e.Warmth.AirHeatF + FireBonusF(e.Warmth, hold)),
             ("Torch", e.Warmth.TorchHeatF),
@@ -512,6 +515,14 @@ public static class Sim
         double felt = all.Sum(t => t.DeltaF);
         return new Feeling(felt, [.. all.Where((t, i) => i == 0 || t.DeltaF != 0)], e);
     }
+
+    /// What falls, by its phase; a damp sky that is neither rain nor snow (cloud, a whiteout's drift) by the air.
+    static string FallingName(WeatherSample sky) => sky.Precipitation switch
+    {
+        Precipitation.Rain => "Rain",
+        Precipitation.Snow or Precipitation.Blizzard => "Snow",
+        _ => sky.TemperatureC > Weather.RainAboveC ? "Rain" : "Snow",
+    };
 
     /// A forecast: the core after living these legs in turn, each an activity on a tile for some minutes, if the sky,
     /// the fires and how wet the person is stay as they are now. Reads only, as Feels does; the ground's wetting is left
@@ -588,6 +599,7 @@ public static class Scheduler
         Shelters.Melt(world, events);
         var wentOut = Fire.Minute(world, events);
         Stations.Minute(world, wentOut, events);
+        ItemEffects.Minute(world);
         Fauna.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())

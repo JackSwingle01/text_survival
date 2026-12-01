@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter } from '../App/wwwroot/util.js';
 
 test('a receipt closes on Escape, Space or Enter, and any other key closes it and acts', () => {
   for (const k of ['Escape', ' ', 'Enter']) assert.equal(veilKey('receipt', k), 'close', k);
@@ -68,4 +68,26 @@ test('on a short map a trip card goes to an edge, over neither the player nor it
   assert.equal(over(north), false, JSON.stringify(p));
   assert.ok(p.left >= 8 && p.left + card.w <= area.w - 8 && p.top >= area.top + 8 && p.top + card.h <= area.h - 8, JSON.stringify(p));
   assert.equal(p.side, 'bottom'); // above the tile there is no room, below it the player, so the map's bottom edge
+});
+
+const FEELS = { totalF: -12, terms: [{ name: 'Air', deltaF: 5 }, { name: 'Place', deltaF: -6 }, { name: 'Wind', deltaF: -14.4 }, { name: 'Sun', deltaF: 3.4 }] };
+
+test('a tap on the felt-air number opens its shares in a popup, and a second tap closes it', () => {
+  const button = feltButton(FEELS);
+  assert.match(button, /−12°F|-12°F/);
+  assert.doesNotMatch(button, /data-tip/, 'no hover tip');
+  const open = /data-open="([^"]+)"/.exec(button)[1];
+  const drawer = drawerAfter(null, open);
+  assert.deepEqual(drawer, { kind: 'feels' });
+  assert.deepEqual(drawerAfter({ kind: 'body' }, open), { kind: 'feels' });
+  assert.equal(drawerAfter(drawer, open), null);
+});
+
+test('the popup lists the air, then each share signed and coloured by which way it moves the felt air', () => {
+  const rows = feelsShares(FEELS).split('</div>').filter(r => r.includes('kv'));
+  assert.equal(rows.length, 4);
+  assert.match(rows[0], /Air[\s\S]*5°F/);
+  assert.match(rows[1], /class="kv minus"[\s\S]*Place[\s\S]*−6°/);
+  assert.match(rows[2], /class="kv minus"[\s\S]*Wind[\s\S]*−14°/);
+  assert.match(rows[3], /class="kv plus"[\s\S]*Sun[\s\S]*\+3°/);
 });

@@ -4,7 +4,7 @@
 // holders: the kinds of holder it applies to (Body, Item); the effects kernel refuses it on any other. Body-only fields
 //   (treatment, core temperature, body functions, heat, healing, well fed, nausea) belong to rows with Body.
 // severityPerHour: how fast it drifts on its own: negative fades, 0 holds. Nothing grows by this field:
-//   what grows (Wet, Bloody, Dirty) is set by the survival tick.
+//   what grows (Wet, Bloody, Dirty, Sore, Stiff) is set by the survival tick.
 // treatmentAboveSeverity: an effect that starts above this severity needs treatment, and then fades
 //   only to a floor; 0 means any of it does; null, stated, never needs treatment.
 // coreTempFPerHour: what it does to the body each hour at full severity.
@@ -13,8 +13,13 @@
 // hungerFreeHours: Well fed only: it holds once this long has passed without hunger, and ends the minute hunger returns.
 // waterMlPerHour: water it takes from the body each hour at full severity (0 or less).
 // restingFadeFactor: how many times faster it fades asleep, or resting by a burning fire (1 if left out).
+// fadeFactors: by effect, how many times faster it fades while this holds at full severity (only Cough's, which the
+//   survival tick fades, reads it).
 // bodyFunctionsMaskLevels, coreTempMaskLevels: by effect, the share of that effect's body-function losses or core heat
 //   it takes away at full severity; scaled by its severity.
+// growth: an effect that grows on a thing by itself (Item rows only). curve: its rate per hour from each severity up;
+//   airBands: the factor on that rate for air below each temperature (°F), the last band, with no belowF, for warmer air.
+//   The thing's own factor is its item's (items.json spoilingRateFactor).
 // A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
 //   the load check refuses one that none clears.
 // Hunger, thirst and tiredness are not here: they are read from the body's stores (Deprivations).
@@ -49,12 +54,30 @@
  "Shock": { "severityPerHour": -0.05, "restingFadeFactor": 2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.4, "Blood": -0.3, "Moving": -0.2 }, "holders": ["Body"] },
  // Sick from bad or raw meat (Nausea): it comes on with a meal, empties part of the stomach and some water, refuses eating
  // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper lowers it.
- // A meal's chance: 0 below goingOffDecayLevel, rising in a line to chanceAtSpoiled at decay 1; raw meat adds its own (items.json
+ // A meal's chance: 0 below fromSpoilingLevel, rising in a line to chanceAtSpoiled at Spoiling 1; raw meat adds its own (items.json
  // nauseaChance). Starting values, tuned later (treatment spec, "Nausea").
  "Nauseous": { "severityPerHour": -0.2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.3 },
-  "nausea": { "goingOffDecayLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5 }, "holders": ["Body"] },
+  "nausea": { "fromSpoilingLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5 }, "holders": ["Body"] },
  // From a draught (items.json), which says how strong and for how long: they hold, then end. Eased masks pain (it
  // still runs its course) and half a fever's heat; Nourished heals faster, on top of Well fed.
  "Eased": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctionsMaskLevels": { "Pain": 0.8 }, "coreTempMaskLevels": { "Fever": 0.5 }, "holders": ["Body"] },
- "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10, "holders": ["Body"] }
+ "Nourished": { "severityPerHour": 0, "treatmentAboveSeverity": null, "healingDelta": 0.10, "holders": ["Body"] },
+ // Severity IS the soreness of hard work, and the stiffness of a night on the ground; the survival tick builds and fades
+ // both (Body.ProcessSore, Body.ProcessStiff). People only. Starting values, tuned in the balance pass.
+ "Sore": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3, "Manipulation": -0.1 }, "holders": ["Body"] },
+ "Stiff": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3 }, "holders": ["Body"] },
+ // Severity IS the cough; the survival tick builds it from hypothermia, as Bloody follows bleeding, and owns its slow
+ // fade (Body.ProcessCough). It spoils sleep (Body.CoughSleepPct) and costs a little breath. Pine needles soothe it.
+ "Cough": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Breath": -0.1 }, "holders": ["Body"] },
+ // From pine needles, chewed or brewed (items.json): a cough fades three times as fast.
+ "Soothed": { "severityPerHour": 0, "treatmentAboveSeverity": null, "fadeFactors": { "Cough": 3 }, "holders": ["Body"] },
+ // Food rotting, wherever it is (spoiling spec, 2026-11-30-item-effects.md): fast for the first hours, then slower, and
+ // faster the warmer the surface air. The curve and bands are the carcass's decay (Carcasses.DecayLevel, DecayFactor),
+ // so a cut keeps on as its carcass would have. Starting values.
+ "Spoiling": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
+  "growth": {
+   "curve": [ { "fromSeverity": 0, "perHour": 0.05 }, { "fromSeverity": 0.2, "perHour": 0.0375 }, { "fromSeverity": 0.5, "perHour": 0.025 },
+    { "fromSeverity": 0.8, "perHour": 0.02 } ],
+   "airBands": [ { "belowF": 0, "factor": 0.1 }, { "belowF": 15, "factor": 0.25 }, { "belowF": 32, "factor": 0.5 }, { "belowF": 50, "factor": 1.0 },
+    { "factor": 2.0 } ] } }
 }
