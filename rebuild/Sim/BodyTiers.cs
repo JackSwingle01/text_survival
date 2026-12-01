@@ -2,7 +2,7 @@ namespace Survival;
 
 // Each tier reads only those below (BodyTierTests); Body's faculties, fitness and life are the interface over them.
 
-public readonly record struct AbilityContext(double EncumbrancePct = 0, double DarknessLevel = 0, bool HasLightSource = false);
+public readonly record struct AbilityContext(double EncumbrancePct = 0, double DarknessLevel = 0);
 
 internal static class TissueReads
 {
@@ -316,7 +316,7 @@ internal static class Faculties
         var unscaled = Capacities.Unscaled(body, out var feed);
         var c = Capacities.Scaled(unscaled, feed);
         var why = new List<CrippledBy>();
-        double darkness = context.HasLightSource ? 0 : context.DarknessLevel;
+        double darkness = context.DarknessLevel;
         if (c.Hearing <= 0 && c.Sight * (1 - darkness) <= 0) why.Add(CrippledBy.BlindAndDeaf);
         AddOut(why, unscaled, feed);
         return why;
@@ -327,7 +327,7 @@ internal static class Faculties
     /// Sight and hearing are half each, so the healthy perceive half as much in pitch dark; a foggy head takes from both.
     static double Perception(in Capacities c, AbilityContext context)
     {
-        double darkness = context.HasLightSource ? 0 : context.DarknessLevel;
+        double darkness = context.DarknessLevel;
         double perceived = c.Sight * 0.5 * (1 - darkness) + c.Hearing * 0.5;
         return perceived * c.Consciousness;
     }
@@ -352,7 +352,7 @@ internal static class Faculties
     /// Fine motor control: a foggy head fumbles, you can't see your hands in the dark, wet hands slip.
     static double Dexterity(in Capacities c, AbilityContext context, double wetSeverity)
     {
-        double darknessPenalty = context.HasLightSource ? 0 : context.DarknessLevel * 0.5;
+        double darknessPenalty = context.DarknessLevel * 0.5;
         double wetnessPenalty = Math.Max(0, (wetSeverity - 0.3) * 0.3);
         return c.Manipulation * (0.5 + 0.5 * c.Consciousness) * (1 - darknessPenalty) * (1 - wetnessPenalty);
     }
@@ -392,7 +392,7 @@ internal static class Faculties
     /// Dim light reads as the screen's light chip words it ("Dim light"); no light at all is dark.
     static void AddLightCost(List<string> costs, AbilityContext context)
     {
-        if (!context.HasLightSource && context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dim light");
+        if (context.DarknessLevel > 0) costs.Add(context.DarknessLevel >= 1 ? "dark" : "dim light");
     }
 
     /// The effects on this body now that take from any of these functions, by name.

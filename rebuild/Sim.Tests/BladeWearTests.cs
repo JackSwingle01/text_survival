@@ -229,7 +229,7 @@ public class BladeWearTests
         Cases.Check(c =>
         {
             var (w, npc, knife) = WithNpc(c.KnifeUses, c.Stone);
-            if (c.Night) while (Weather.IsDaytime(w.Minute)) w.Minute += 30;
+            if (c.Night) while (!Weather.IsDarkOut(w, w.Minute)) w.Minute += 30;
             npc.Body.HydrationMl = c.HydrationPct * Body.MaxHydrationMl;
             var a = Decides(w, npc);
             var why = $"{c}: chose {a}";

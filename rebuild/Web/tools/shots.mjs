@@ -144,6 +144,8 @@ const STATES = {
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
+  dusk: { scenario: 'dusk', steps: [] },
+  nightfire: { scenario: 'nightfire', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
   // Mid-January, walked away from camp and the game saved and loaded: the ground behind, out of

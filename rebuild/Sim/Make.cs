@@ -592,13 +592,14 @@ public static class Making
         return Shelters.BuiltReason;
     }
 
-    /// Something carried slows by dexterity, something placed by speed and dexterity (Work.TimeFactor), and by frozen
-    /// ground (FrozenGroundFactor). Read every minute, so how the work is split into steps cannot change when it finishes.
+    /// Something carried slows by dexterity, something placed by speed and dexterity (Work.TimeFactor), work that needs light
+    /// by dim light (Work.LightTimeFactor), and by frozen ground (FrozenGroundFactor). Read every minute, so how the work is split into steps cannot change when it finishes.
     public static double WorkPerMinute(World world, Agent agent, Inventory pack, Recipe r)
     {
         double work = 1.0;
         foreach (var cap in r.Faster) if (ToolFor(pack, cap) != null) work *= r.FasterFactor;
         if (r.FrozenGroundFactor > 1) work /= 1 + (r.FrozenGroundFactor - 1) * Ground.Within(world, agent.Tile).GroundFrozenLevel;
+        if (r.Requires.Contains(Requirement.Light)) work /= Work.LightTimeFactor(world, agent.Tile);
         return work / (r.Result.Placed ? Work.BuildTimeFactor(agent) : Work.TimeFactor(agent, Faculty.Dexterity));
     }
 

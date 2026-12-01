@@ -138,12 +138,12 @@ public static class Priorities
     public static double Rank(Priority priority, double place) => priority == Priority.None ? 0 : (int)priority * 10 - place;
 
     /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
-    public static StatPriorities OfBody(BodyState body, SpeciesStats species, double targetFatKg, long minute, Func<Stat, bool>? seeingTo = null)
+    public static StatPriorities OfBody(BodyState body, SpeciesStats species, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)
     {
         bool seeing(Stat s) => seeingTo?.Invoke(s) ?? false;
         return new StatPriorities(
             CorePriority(body.CoreTempF, seeing(Stat.Warmth)),
-            WaterPriority(body.HydrationPct, seeing(Stat.Water), Weather.LightLeftMinutes(minute) / 60.0),
+            WaterPriority(body.HydrationPct, seeing(Stat.Water), Weather.MinutesUntilDark(world, world.Minute) / 60.0),
             FoodPriority(body, targetFatKg, seeing(Stat.Food)),
             RestPriority(species, body.SleepDebtMinutes, seeing(Stat.Rest)),
             DirtyPriority(Effects.Severity(body, EffectKind.Dirty)),
@@ -153,6 +153,6 @@ public static class Priorities
     public static StatPriorities Of(World world, AgentId who)
     {
         var agent = world.Agent(who);
-        return OfBody(agent.Body, SpeciesTable.Of(agent.Species), Body.BaselineFatPct * agent.Body.WeightKg, world.Minute);
+        return OfBody(agent.Body, SpeciesTable.Of(agent.Species), Body.BaselineFatPct * agent.Body.WeightKg, world);
     }
 }

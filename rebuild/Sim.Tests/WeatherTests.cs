@@ -48,27 +48,35 @@ public class WeatherTests
     {
         for (int h = 0; h < 24; h++)
         {
-            double expected = h >= sunrise && h < sunset && h >= 6 && h < 18 ? SineAtHalfHours[h - 6] : 0;
+            double expected = h >= 6 && h < 18 ? SineAtHalfHours[h - 6] * Weather.SunLevel(midnight + h * 60 + 30) : 0;
             Assert.Equal(expected, Weather.Sunlight(midnight + h * 60 + 30, WeatherCondition.Clear, 0), Digits);
         }
-        Assert.Equal(sunrise, Weather.SunriseHour(midnight));
-        Assert.Equal(sunset, Weather.SunsetHour(midnight));
+        Assert.Equal(0.5, Weather.SunLevel(midnight + sunrise * 60), Digits);
+        Assert.Equal(0.5, Weather.SunLevel(midnight + sunset * 60), Digits);
     }
 
-    /// Dimming is read off the same light window the screen counts down: full light between the first hour and dusk,
-    /// dim from DuskHours before dark, dark from the minute the light is gone.
+    /// Dimming is read off the same light level work reads: full sight through the day, dim from the forecast's dusk
+    /// while still light, dark when the sky is.
     [Fact]
-    public void DimLevel_FollowsTheLightWindow()
+    public void DimLevel_FollowsTheLight()
     {
-        long At(int hour) => hour * 60 - 9 * 60; // world minute 0 is 09:00
-        long dusk = At(0) + Weather.DuskFromMinute;
-        Assert.Equal(0, Weather.DimLevel(dusk - 1));
-        Assert.Equal(LightPhase.Dusk, Weather.LightPhaseAt(dusk));
-        Assert.True(Weather.DimLevel(dusk) > 0);
-        Assert.True(Weather.LightLeftMinutes(dusk) > 0); // dusk is still light
-        Assert.Equal(LightPhase.Dawn, Weather.LightPhaseAt(At(Weather.LightFromHour)));
-        Assert.Equal(1, Weather.DimLevel(At(Weather.DarkFromHour)));
-        Assert.Equal(0, Weather.DimLevel(At(12)));
+        var w = TestWorlds.FreshPlayer(TestWorlds.Bare(17));
+        w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, 5, 0.1, 0, 0, WindDirection.North);
+        long noon = 3 * 60; // world minute 0 is 09:00
+        Assert.Equal(0, Weather.DimLevel(w, noon));
+        Assert.Equal(LightPhase.Day, Weather.LightPhaseAt(w, noon));
+        long dusk = Weather.DuskAt(w, noon);
+        Assert.Equal(0, Weather.DimLevel(w, dusk - 1));
+        Assert.True(Weather.DimLevel(w, dusk) > 0);
+        Assert.Equal(LightPhase.Dusk, Weather.LightPhaseAt(w, dusk));
+        Assert.True(Weather.MinutesUntilDark(w, dusk) > 0); // dusk is still light
+        Assert.Equal(dusk, Weather.DuskAt(w, dusk + 10));
+        long dark = dusk + Weather.MinutesUntilDark(w, dusk);
+        Assert.Equal(LightPhase.LastLight, Weather.LightPhaseAt(w, dark - 1));
+        Assert.Equal(LightPhase.Night, Weather.LightPhaseAt(w, dark));
+        long light = dark + Weather.MinutesUntilDaylight(w, dark);
+        Assert.Equal(LightPhase.Dawn, Weather.LightPhaseAt(w, light));
+        Assert.True(Weather.DimLevel(w, light) > 0);
     }
 
     [Fact]
