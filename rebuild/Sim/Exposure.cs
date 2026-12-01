@@ -23,8 +23,7 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
-/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct: how hard what falls on it
-/// falls, under the tile's canopy. SoakPerMinute: what the ground it lies on wets it by.
+/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct is under the tile's canopy.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
     double FallingPct = 0, double SoakPerMinute = 0)
 {

@@ -73,7 +73,6 @@ public static class ItemEffects
         return next;
     }
 
-    /// A carcass: ages by the air alone (nothing wets it here).
     internal static HeldEffect[] Next(Resource r, HeldEffect[] effects, double airF)
     {
         double factor = Items.Resources[r].SpoilingRateFactor;

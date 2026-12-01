@@ -28,3 +28,5 @@ Revised (review): nothing tested that wet fuel catches slower → WetTests.AWetL
 Follow-up: no test buries a wettable thing in a snow cache and thaws it (story 44); the slush route is untested end to end. Needs a helper that builds slush on a tile.
 Follow-up: a station's finish forecast ignores the stall while a wet hide dries on the rack, so "ready at" reads early until it is dry.
 Follow-up: rack curing speed (Stations.DryingFactor) is still its own rule beside Wetness.DryingPerHour; progress is not wetness, but the spec's "one drying rule" may want them joined.
+Revised (review): the NPC's forecast judges tinder mixed with the pile's, but its strike reads the pack's alone, so damp pack tinder beside dry pile tinder refused with Lack.DryMaterial and the NPC gave up → a too-wet refusal takes the pile's tinder, as a missing one does (Npc.TinderTooWet); NpcFireTests.DampTinderInThePack_DryTinderOnThePile_ItStrikes.
+Revised: the comment ratchet after merging main (Exposure.cs, ItemEffects.cs at 11%) → a restating carcass comment and a field note cut.

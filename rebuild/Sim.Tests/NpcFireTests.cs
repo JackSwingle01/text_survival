@@ -98,6 +98,26 @@ public class NpcFireTests(ITestOutputHelper output)
         Assert.True(Fire.CurrentPitAt(w, camp) is { } pit && Fire.IsActive(pit), "no fire burns at camp at the end");
     }
 
+    /// The forecast mixes pack and pile, so the pile's dry tinder makes the pack's damp tinder light: it takes it and strikes.
+    [Fact]
+    public void DampTinderInThePack_DryTinderOnThePile_ItStrikes()
+    {
+        var (w, npc) = Alone(-10);
+        var camp = Map.Of(w).Camp;
+        Pit(w, camp);
+        var pack = MindOf(npc).Pack;
+        Items.Add(pack, Resource.Tinder, 0.06, [new HeldEffect(EffectKind.Wet, 0.5, false)]);
+        TestKit.Give(pack, Resource.Stick, 4.7);
+        TestKit.Give(pack, Resource.Water, 2);
+        var pile = Items.PileAt(w, camp);
+        Items.Add(pile, Resource.Tinder, 0.1);
+        TestKit.Give(pile, Resource.OakBranch, 16);
+        npc.Body.CoreTempF = 96.0;
+        Assert.Equal(Resource.Tinder, ForecastAtCamp(w, npc, 8).Strike?.Tinder);
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 10);
+        Assert.Contains(log, e => Struck(e, npc.Id));
+    }
+
     // ---- each use of the fire: the forecast names a missing fuel, and it goes for it ----
 
     /// No forage anywhere near, and a pile it remembers two tiles east holding the fuel: the only source of it.
