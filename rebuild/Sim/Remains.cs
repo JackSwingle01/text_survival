@@ -3,10 +3,8 @@ namespace Survival;
 /// Flesh, bones, gone; a dead person is a body, a skeleton, then scattered bones (emergent-world-design §5).
 public enum RemainsStage { Flesh, Skeletal, Bones, Gone }
 
-/// Stage is derived, so a read changes nothing. World changes are settled only at the top of each
-/// clock hour (Hour), which every minute lived passes through, so they happen at the same minute however
-/// the clock is stepped and whoever looks.
-/// Cold all but stops the clock (DecayFactor 0.1 below 0 °F).
+/// Stage reads the hours stepped each minute (ItemEffects.Minute); world changes settle only at the top of each clock
+/// hour (Hour), so they happen at the same minute however the clock is stepped and whoever looks.
 // A grave (not built yet) is exempt: Hour skips it once burial exists.
 public static class Remains
 {
@@ -20,13 +18,14 @@ public static class Remains
 
     public static double SkeletalHours(double bodyKg) => SkeletalHours70Kg * Math.Cbrt(Math.Max(1, bodyKg) / 70);
 
-    public static double EffectiveHours(World world, TileId tile, long fromMinute, long toMinute)
+    /// A minute's rot, by Spoiling's air bands, so a carcass and the meat cut from it age alike.
+    public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
+
+    internal static void Minute(World world)
     {
-        if (toMinute <= fromMinute) return 0;
-        double delta = Map.TemperatureDeltaF(Map.Of(world), tile);
-        var cache = world.DecayCache ??= [];
-        if (!cache.TryGetValue(delta, out var timeline)) cache[delta] = timeline = new DecayTimeline(delta, Ground.HistoryStartMinute(world));
-        return timeline.Between(world, fromMinute, toMinute);
+        foreach (var dead in world.Agents.Values)
+            if (dead.Mind is PersonMind && dead.Body.DiedMinute != null)
+                dead.Body.EffectiveHoursDead += HoursPerMinute(ItemEffects.StandingAirF(world, dead.Tile));
     }
 
     /// Eating speeds the rot; cutting does not, because the flesh left rots no faster for what a butcher took.
@@ -38,7 +37,7 @@ public static class Remains
 
     public static RemainsStage StageOf(World world, TileId tile, Carcass c)
     {
-        double hours = Carcasses.EffectiveHoursNow(world, tile, c);
+        double hours = c.EffectiveHours;
         if (hours >= GoneHours) return RemainsStage.Gone;
         double left = FleshLeftPct(c);
         if (left <= 0 || !Carcasses.HasSoftTissue(c) || hours >= SkeletalHours(c.BodyWeightKg) * Math.Max(StrippedFloorPct, left))
@@ -52,12 +51,9 @@ public static class Remains
     /// By the carcass ledger's rule (Carcasses.Create).
     public static double FleshKg(BodyState body) => body.MuscleKg * 0.65 + body.FatKg * 0.6;
 
-    public static double HoursDead(World world, Agent dead) =>
-        dead.Body.DiedMinute is long died ? EffectiveHours(world, dead.Tile, died, world.Minute) : 0;
-
     public static RemainsStage StageOf(World world, Agent dead)
     {
-        double hours = HoursDead(world, dead);
+        double hours = dead.Body.EffectiveHoursDead;
         double skeletal = SkeletalHours(dead.Body.WeightKg) * Math.Max(StrippedFloorPct, 1 - dead.Body.PickedKg / Math.Max(1e-9, FleshKg(dead.Body)));
         if (hours >= skeletal + ScatterHours) return RemainsStage.Bones;
         return hours >= skeletal ? RemainsStage.Skeletal : RemainsStage.Flesh;
@@ -96,7 +92,7 @@ public static class Remains
         var body = dead.Body;
         var cause = body.DeathCause ?? new Cause(null, "its injuries");
         var bones = Carcasses.Bones(world, dead.Tile, "Human", body.WeightKg, (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25,
-            body.DiedMinute ?? world.Minute, cause, HoursDead(world, dead));
+            body.DiedMinute ?? world.Minute, cause, body.EffectiveHoursDead);
         var kit = new Inventory();
         if (dead.Mind is PersonMind person) Items.AddAll(kit, person.Pack);
         kit.Gear.AddRange(body.Worn);
@@ -104,34 +100,4 @@ public static class Remains
             Items.AddAll(Items.PileAt(world, dead.Tile, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, beside {bones.Animal.ToLowerInvariant()} bones")), kit);
         Agents.Remove(world, dead.Id);
     }
-}
-
-/// Prefix sums of rot over clock hours for one tile's air, sampled at the top of each hour as
-/// Carcasses.CatchUp samples it. Pure derived data, rebuilt from the seed after a load.
-internal sealed class DecayTimeline(double deltaF, long historyStartMinute)
-{
-    readonly long firstHour = FloorHour(historyStartMinute);
-    // before[i]: effective hours over clock hours [firstHour, firstHour + i); factors[i]: hour firstHour + i's.
-    readonly List<double> before = [0];
-    readonly List<double> factors = [];
-
-    static long FloorHour(long minute) => minute >= 0 ? minute / 60 : -((-minute + 59) / 60);
-
-    public double Between(World world, long from, long to) => At(world, to) - At(world, from);
-
-    double At(World world, long minute)
-    {
-        long hour = FloorHour(minute);
-        int i = checked((int)(hour - firstHour));
-        if (i < 0) throw new ArgumentOutOfRangeException(nameof(minute), minute, "Rot starts with the weather's history");
-        while (factors.Count <= i)
-        {
-            double tempF = Exposure.SiteAirF(Weather.At(world, (firstHour + factors.Count) * 60), deltaF);
-            factors.Add(Carcasses.DecayFactor(tempF));
-            before.Add(before[^1] + factors[^1]);
-        }
-        return before[i] + (minute - hour * 60) / 60.0 * factors[i];
-    }
-
-    public static double TempF(World world, long minute, double deltaF) => Exposure.SiteAirF(Weather.At(world, FloorHour(minute) * 60), deltaF);
 }

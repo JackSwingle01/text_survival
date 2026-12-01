@@ -48,9 +48,16 @@
           "Animal": "Hare",
           "BodyWeightKg": 2,
           "DiedMinute": 143,
-          "EffectiveHours": 0,
-          "LastUpdatedMinute": 143,
-          "LastKnownTempF": 32,
+          "EffectiveHours": 0.016666666666666666,
+          "LastKnownTempF": 24.594992839514763,
+          "Effects": [
+            {
+              "Kind": 20,
+              "Severity": 0.250625,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            }
+          ],
           "Remaining": {
             "RawMeat": 0.7150000000000001,
             "RawFat": 0.132,
@@ -66,8 +73,7 @@
           "YieldKg": {},
           "Pending": {
             "RawMeat": 0.04
-          },
-          "PendingMeatDecayLevel": 0.25
+          }
         }
       ]
     },

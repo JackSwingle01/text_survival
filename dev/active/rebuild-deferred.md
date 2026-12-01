@@ -294,8 +294,8 @@ that are settled (a stone weighs 0.3 kg, no leap years, Rng modulo bias) are not
 
 ## Exposure (build step 4, first slice)
 
-- `Exposure.cs` - only bodies read `Exposure.At`; `Packed`, `Worn` and `UnderSnow` cover are
-  named and throw until things get effects. A body's wind is not capped at a gale (Wind Gap is 1.5, 67 mph, as the
+- `Exposure.cs` - only bodies and packs read `Exposure.At`; `Worn` cover is named and throws until worn gear
+  gets effects. A thing under snow reads `Exposure.UnderSnowF`, not `At`. A body's wind is not capped at a gale (Wind Gap is 1.5, 67 mph, as the
   chill already read it); the ground's still is (`SurfaceWeather.WindLevel`).
 - `Travel.cs` (`Begin`), `Npc.cs` (`Me.Sky`), `Remains.cs` - read `Weather.At` directly for planning (crossing pace,
   the NPC's forecast, rot's hourly air), each listed by member in `ArchitectureTests.ExposureRules`. Upgrade: an
