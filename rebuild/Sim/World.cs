@@ -85,6 +85,17 @@ public sealed class World
 
     public static World New(int seed) => New(seed, null);
 
+    /// A run as the player starts it, with one other at the camp; both look around again, each knowing the other is
+    /// there. World.New is the bare world tests, benches and the observer build on.
+    public static World Start(int seed)
+    {
+        var world = New(seed);
+        var companion = Npc.Companion(world);
+        Memories.Glance(world, world.Agents[AgentId.Player]);
+        Memories.Glance(world, world.Agent(companion));
+        return world;
+    }
+
     /// beforeAnimals: run on the laid land before any animal is placed on it (the haul report's herds on old forage).
     internal static World New(int seed, Action<World>? beforeAnimals)
     {

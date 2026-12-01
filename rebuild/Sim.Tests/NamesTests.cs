@@ -69,6 +69,16 @@ public class NamesTests
         Assert.Contains("names.json Resource: no words for BirchBark", Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
     }
 
+    [Fact]
+    public void ALoaderRefuses_NoPeople()
+    {
+        var files = Content.EmbeddedFiles();
+        var people = Regex.Match(files["names.json"], "\"People\": \\{[^}]*\\}").Value;
+        Assert.NotEmpty(people);
+        files["names.json"] = files["names.json"].Replace(people, "\"People\": {}", StringComparison.Ordinal);
+        Assert.Contains("names.json: no People", Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
+    }
+
     /// Every odds sheet Verbs.At offers at a stocked camp - the strike, each recipe's outcomes - names
     /// its base and every factor in words.
     [Fact]

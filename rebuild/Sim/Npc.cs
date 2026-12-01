@@ -63,6 +63,13 @@ public static class Npc
 
     // ---- spawning ----
 
+    /// The one who made it through the crossing with the player: a person at the player's camp, living from its fire and pile.
+    public static AgentId Companion(World world)
+    {
+        var camp = Map.Of(world).Camp;
+        return Spawn(world, camp, camp);
+    }
+
     public static AgentId Spawn(World world, TileId tile, TileId? camp = null)
     {
         var id = new AgentId(world.NextAgentId++);
