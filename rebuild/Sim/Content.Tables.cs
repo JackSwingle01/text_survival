@@ -180,6 +180,7 @@ public static partial class Content
         var detailDraws = Keyed<Terrain, IReadOnlyList<string>>(discoveries.DetailDraws, "discoveries.json detailDraws", problems);
         var pieceWords = PieceWordTable(nameRows, items.Resources, problems);
         var names = NameTable(nameRows, problems);
+        var personNames = PersonNames(nameRows, problems);
         var luck = Keyed<LuckTier, string>(foraging.Luck, "foraging.json luck", problems);
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
@@ -247,7 +248,7 @@ public static partial class Content
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
-            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), PersonNames(nameRows, problems),
+            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
             new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)));
     }
