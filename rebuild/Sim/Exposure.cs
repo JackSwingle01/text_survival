@@ -25,7 +25,7 @@ public readonly record struct SurfaceWeather(
 
 /// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct is under the tile's canopy.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
-    double FallingPct = 0, double SoakPerMinute = 0)
+    double InsulationLevel = 0, double FallingPct = 0, double SoakPerMinute = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -123,7 +123,7 @@ public sealed record Exposure(
         bool falls = FallsOn(Surface(world, tile, minute), shelter.OverheadLevel);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
-            falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
+            falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF, shelter.InsulationLevel,
             FallingPct: falls ? sky.PrecipitationPct * (1 - Map.OverheadCover(m, tile)) : 0,
             SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0);
     }
@@ -177,11 +177,13 @@ public sealed record Exposure(
 
     public static double OpenWindLevel(GeneratedMap m, TileId tile, WeatherSample s) => WindAt(s, Map.WindFactor(m, tile), 0, 0);
 
+    public const double MaxInsulationLevel = 0.9;
+
     /// Body heat keeps a good shelter at 40 F. The insulation left also keeps a fire's heat in (Fire.WarmthAgainst).
     public static (double AirF, double InsulationLevel) ShelterStep(double airF, WeatherSample s, double insulationLevel,
         double windLevel, double overheadCoverLevel)
     {
-        double ins = Math.Clamp(insulationLevel, 0, 0.9);
+        double ins = Math.Clamp(insulationLevel, 0, MaxInsulationLevel);
         ins *= 1 - s.PrecipitationPct * (1 - overheadCoverLevel) * 0.3;
         ins *= 1 - windLevel * 0.3;
         return (airF + Math.Max(0, 40 - airF) * ins, ins);

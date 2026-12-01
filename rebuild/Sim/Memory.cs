@@ -323,7 +323,7 @@ public static class Memories
             if (t == agent.Tile) continue;
             bool trees = Pools.HasStandingTrees(world, t), water = m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t), den = dens.Contains(t);
             FirePhase? fire = pits.TryGetValue(t, out var pit) ? Fire.Phase(world.Fires[pit]) : null;
-            string? shelter = Shelters.Peek(world, t)?.Name;
+            string? shelter = Shelters.At(world, t)?.Name;
             var mem = memory.Places.GetValueOrDefault(t);
             if (mem == null && !trees && !water && !den && fire == null && shelter == null) continue;
             if (mem == null) memory.Places[t] = mem = new TileMemory();
@@ -416,7 +416,7 @@ public static class Memories
         if (state?.Pile is { } st)
             foreach (var (r, kg) in Items.Totals(st))
                 if (Math.Round(kg / PilePrecisionKg) > 0) (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
-        string? shelter = Shelters.Peek(world, tile)?.Name;
+        string? shelter = Shelters.At(world, tile)?.Name;
 
         var happened = new List<WorldEvent>();
         var changes = new List<Change>();

@@ -2,11 +2,13 @@
 // effect) is "hypothermic". Lower case; the words that use them capitalise a sentence's start (Names.Cap).
 // One row for every value of each enum listed here, no more (Names.Tables): a value added in code
 // without its words fails at load. Gear and recipes are named in items.json and recipes.json.
+// People is not an enum's table: the names a person may be called, in key order, one picked by their birth (Npc.Name).
 // EffectKind and Deprivation read after "You are" ("You are shivering", "You are in pain", "You are hungry").
 // Requirement reads after "needs" ("needs a fire burning"). Capability names the tool by what it does
 // ("the cutting tool"). The fight's own names (actions, range, a fighter's state) join when the
 // combat round's rework settles them.
 {
+ "People": { "1": "Grog", "2": "Ubik", "3": "Olar", "4": "Tesk", "5": "Vela", "6": "Marn", "7": "Sura", "8": "Dorn", "9": "Hesk", "10": "Ilva", "11": "Rok", "12": "Anu" },
  // A discrete resource's piece, one and many: "1 stone", "3 stones" (Names.Pieces).
  "Pieces": {
   "Chaga": "chaga|chagas",
@@ -213,7 +215,8 @@
   "Stiff": "stiff",
   "Cough": "coughing",
   "Soothed": "soothed",
-  "Spoiling": "spoiled"
+  "Spoiling": "spoiled",
+  "Frozen": "frozen"
  },
  "BodyFunction": {
   "Moving": "moving",

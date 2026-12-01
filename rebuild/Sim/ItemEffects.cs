@@ -12,6 +12,13 @@ public static class ItemEffects
 
     public static HeldEffect[] SpoilingAt(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
 
+    public static FreezingDef Freezing => Content.Tables.Effects[EffectKind.Frozen].Freezing!;
+
+    internal readonly record struct ItemAir(double AirF, double InsulationLevel)
+    {
+        public static ItemAir Of(StandingExposure e) => new(e.ItemAirF, e.InsulationLevel);
+    }
+
     /// After the fires and stations step and before anyone lives the minute (Scheduler.Minute), so a thing handed over or
     /// finished this minute is stepped exactly once. A holder reads where it is only when something in it may change.
     internal static void Minute(World world)
@@ -29,22 +36,24 @@ public static class ItemEffects
             Step(rack.Work, () => Standing(world, rack.Tile, onGround: false));
         foreach (var tile in Carcasses.TilesWith(world))
         {
-            double airF = StandingAirF(world, tile);
-            foreach (var c in world.Tiles[tile].Carcasses!) Carcasses.Step(c, airF);
+            var air = StandingAir(world, tile);
+            foreach (var c in world.Tiles[tile].Carcasses!) Carcasses.Step(c, air);
         }
     }
 
     static StandingExposure Standing(World world, TileId tile, bool onGround) =>
         Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true), onGround);
 
-    internal static double StandingAirF(World world, TileId tile) => Standing(world, tile, onGround: false).ItemAirF;
+    internal static double StandingAirF(World world, TileId tile) => StandingAir(world, tile).AirF;
+
+    internal static ItemAir StandingAir(World world, TileId tile) => ItemAir.Of(Standing(world, tile, onGround: false));
 
     /// packed: nothing wets it, so a dry thing reads nothing of where it is.
     static void Step(Inventory inv, Func<StandingExposure> where, bool packed = false)
     {
         StandingExposure? here = null;
         StandingExposure Here() => here ??= where();
-        Items.StepEffects(inv, (r, effects) => Next(r, effects, Here, packed));
+        Items.StepEffects(inv, (r, kg, effects) => NextWhere(r, kg, effects, Here, packed));
     }
 
     static void Step(StationState s, Func<StandingExposure> where)
@@ -53,34 +62,59 @@ public static class ItemEffects
         StandingExposure Here() => here ??= where();
         Step(s.Ready, Here);
         foreach (var t in s.Working)
-            if (Next(t.Input, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
+            if (NextWhere(t.Input, t.InputKg, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
     }
 
-    static HeldEffect[]? Next(Resource r, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)
+    static HeldEffect[]? NextWhere(Resource r, double kg, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)
     {
         var def = Items.Resources[r];
         bool spoils = def.SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1;
         bool fades = effects.Any(e => Effects.SeverityPerHour(e.Kind) != 0);
         double wet = Effects.Severity(effects, EffectKind.Wet);
         bool wets = def.GetsWet && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
-        if (!spoils && !fades && !wets) return null;
+        if (!def.Freezes && !spoils && !fades && !wets) return null;
         var here = where();
-        var growths = spoils ? [new EffectGrowth(EffectKind.Spoiling, def.SpoilingRateFactor)] : NoGrowth;
         var drives = wets ? [EffectDrive.Level(EffectKind.Wet, Wetness.ItemNext(wet, here, 1))] : NoDrive;
-        var next = Effects.Next(EffectHolder.Item, effects, drives, 1, airF: here.ItemAirF, growths: growths).ToArray();
-        // In kind order, so two things holding the same effects hold them alike, however they came by them.
+        return Next(effects, Growths(r, kg, here.InsulationLevel), here.ItemAirF, drives);
+    }
+
+    internal static HeldEffect[] Next(Resource r, double kg, HeldEffect[] effects, ItemAir air) =>
+        Next(effects, Growths(r, kg, air.InsulationLevel), air.AirF);
+
+    /// Frozen is slower by the cube root of the weight and by insulation.
+    internal static EffectGrowth[] Growths(Resource r, double kg, double insulationLevel, bool spoils = true)
+    {
+        var def = Items.Resources[r];
+        var growths = new List<EffectGrowth>(2);
+        if (spoils && def.SpoilingRateFactor > 0) growths.Add(new(EffectKind.Spoiling, def.SpoilingRateFactor));
+        if (def.Freezes)
+            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Cbrt(Math.Max(kg, 1e-3) / Freezing.AtKg)));
+        return growths.Count == 0 ? NoGrowth : [.. growths];
+    }
+
+    internal static HeldEffect[] Next(HeldEffect[] effects, EffectGrowth[] growths, double airF, EffectDrive[]? drives = null)
+    {
+        var next = Effects.Next(EffectHolder.Item, effects, drives ?? NoDrive, 1, airF: airF, growths: growths).ToArray();
         if (next.Length > 1) Array.Sort(next, (a, b) => a.Kind.CompareTo(b.Kind));
         return next;
     }
 
-    internal static HeldEffect[] Next(Resource r, HeldEffect[] effects, double airF)
+    /// Frozen is kept only if the made thing freezes too and no heat made it.
+    public static HeldEffect[]? MadeFrom(HeldEffect[]? input, Resource made, bool heated) =>
+        input == null || (Items.Resources[made].Freezes && !heated) ? input : EffectsOrNull(input.Where(e => e.Kind != EffectKind.Frozen));
+
+    public static HeldEffect[] CutFrom(HeldEffect[] carcass, Resource r)
     {
-        double factor = Items.Resources[r].SpoilingRateFactor;
-        var growths = factor > 0 ? [new EffectGrowth(EffectKind.Spoiling, factor)] : NoGrowth;
-        var next = Effects.Next(EffectHolder.Item, effects, [], 1, airF: airF, growths: growths).ToArray();
-        if (next.Length > 1) Array.Sort(next, (a, b) => a.Kind.CompareTo(b.Kind));
-        return next;
+        var def = Items.Resources[r];
+        return [.. carcass.Where(e => e.Kind == EffectKind.Spoiling && def.SpoilingRateFactor > 0 || e.Kind == EffectKind.Frozen && def.Freezes)];
     }
+
+    /// A frozen thing's work, slower by how frozen it is, up to the factor when frozen through.
+    public static double FrozenSlowing(double factor, double frozen) => 1 + (factor - 1) * frozen;
+
+    public static double FrozenKg(IEnumerable<Piece> pieces) => pieces.Sum(p => p.Kg * p.Severity(EffectKind.Frozen));
+
+    internal static HeldEffect[]? EffectsOrNull(IEnumerable<HeldEffect> effects) => effects.ToArray() is { Length: > 0 } a ? a : null;
 
     /// Joined by weight: an effect one lacks counts as none in its kilos.
     public static HeldEffect[] Mix(HeldEffect[] a, double aKg, HeldEffect[] b, double bKg)
