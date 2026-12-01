@@ -20,3 +20,11 @@ Revised: dropped whys the code already shows (ShelterStep's "never cools a warm 
 flame as catch temperature, the ulp in Weighted, band-by-band billing, the deferred Firecraft pay).
 Checked: `CommentHygieneTests` and `ArchitectureTests` pass (22); fast suite 2647 passed, 2 skipped; the ratchet's
 remaining command prints neither file.
+
+Review (mp:code-review, two axes): Spec found nothing blocking. Standards found a dangling "asks the same" on
+DryRoofLevel, the local wanting a `Factor` name, FuelProps' "would" lost, FireForecast's "also" leaning on a
+deleted case, and Warmth's torch/pit notes lost.
+Revised: fixed all five (`coldSunFactor`; Fire now 9.7%, 80 of 822). Kept out the `Exposure.At` "nothing else
+combines the sky with the tile" and `SiteAirF` "one place" pointers: Exposure sits at its limit (15 of 159), and
+`ArchitectureTests` still enforces that rule, so the pointer is all that is lost.
+Checked: CommentHygiene, Fire and Exposure tests pass (234).

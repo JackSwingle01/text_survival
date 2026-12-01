@@ -5,7 +5,8 @@ public enum PitType { Open, Mound, Stone }
 /// Derived from FireState, never stored.
 public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Dying, Embers }
 
-/// A class: the reader builds a struct row from its parameterless constructor, taking a missing field as 0.
+/// A class, not a struct: the reader builds a struct row from its parameterless constructor and would take a
+/// missing field as 0.
 public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, double MinFireTempF, double IgnitionBonusPct);
 
 /// Pit null: none yet, and NewPit is the type it would have.
@@ -21,7 +22,8 @@ public readonly record struct FuelToAdd(Resource Fuel, double Kg);
 
 public sealed record FireStrike(Resource Tinder, double TinderKg, double KindlingKg);
 
-/// LeastHeatF is against 0 °F air. Missing is empty also when nothing could help (a cold pit too full to strike, >200 kg).
+/// StrikePct is 1 when the pit burns or glows. LeastHeatF is against 0 °F air.
+/// Missing is empty when the hours reach those wanted or nothing could help (a cold pit too full to strike, >200 kg).
 public sealed record FireForecast(double StrikePct, double Hours, double LeastHeatF, IReadOnlyList<FireNeed> Missing, FuelToAdd? Next, FireStrike? Strike);
 
 public sealed record PitProps(int Room, double MaxFuelKg, double WindProtectionLevel, double FuelEfficiencyFactor);
@@ -201,8 +203,9 @@ public static class Fire
     static bool OnTile(World world, FireState f, TileId tile) =>
         f.CarriedBy is AgentId carrier ? world.Agents.TryGetValue(carrier, out var a) && a.Tile == tile && Sim.IsAlive(a) : f.Tile == tile;
 
-    /// PitHeatF is before activity proximity. ShelterHeatF, the heat a shelter holds in beyond the open air's share, is
-    /// withheld with the radiant heat as someone warms to a sweat, since they can step out of hot air.
+    /// PitHeatF is flames' radiant heat, before activity proximity; TorchHeatF warms only the carrier. ShelterHeatF,
+    /// the heat a shelter holds in beyond the open air's share, is withheld with the radiant heat as someone warms to a
+    /// sweat, since they can step out of hot air.
     public readonly record struct Warmth(double AirHeatF, double PitHeatF, double TorchHeatF, double WindProtectionLevel, double ShelterHeatF = 0);
 
     const double OpenAirHeatPct = 0.4;

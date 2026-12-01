@@ -103,7 +103,7 @@ public sealed record Exposure(
             RainfallMPerMinute: s.RainfallMPerMinute * exposure);
     }
 
-    /// Make's Dry requirement asks the same.
+    /// A roof this good keeps rain and snow off; Make's Dry requirement asks the same.
     public const double DryRoofLevel = 0.5;
 
     public static bool FallsOn(SurfaceWeather s, double roofLevel) => s.SnowfallWeMPerMinute + s.RainfallMPerMinute > 0 && roofLevel < DryRoofLevel;
@@ -152,8 +152,8 @@ public sealed record Exposure(
     {
         double t = SiteAirF(s, temperatureDeltaF);
         double exposure = 1 - overheadCoverLevel;
-        double feltMoreInTheCold = Math.Clamp((50 - t) / 30, 0.5, 1);
-        double sunF = s.SunlightLevel * exposure * 15 * feltMoreInTheCold;
+        double coldSunFactor = Math.Clamp((50 - t) / 30, 0.5, 1);
+        double sunF = s.SunlightLevel * exposure * 15 * coldSunFactor;
         return (sunF, -s.PrecipitationPct * exposure * 5);
     }
 
