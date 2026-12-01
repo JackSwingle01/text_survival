@@ -305,8 +305,7 @@ public static class Items
     }
 
     /// The minute's step over every piece and amount held (ItemEffects.Minute): next gives a thing's effects after it,
-    /// or null where nothing changes.
-    /// next: a thing's effects stepped, from its resource, kilos and effects; null where nothing changes.
+    /// from its resource, kilos and effects, or null where nothing changes.
     internal static void StepEffects(Inventory inv, Func<Resource, double, HeldEffect[], HeldEffect[]?> next)
     {
         foreach (var (r, pieces) in inv.Pieces)

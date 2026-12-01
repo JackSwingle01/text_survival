@@ -196,13 +196,16 @@ public sealed record Exposure(
 
     public static double OpenWindLevel(GeneratedMap m, TileId tile, WeatherSample s) => WindAt(s, Map.WindFactor(m, tile), 0, 0);
 
+    /// No insulation keeps the air out entirely.
+    public const double MaxInsulationLevel = 0.9;
+
     /// Holds the air toward a 40 F floor (what body heat keeps a good shelter at) by insulation (capped at 0.9), less up
     /// to 30% each for precipitation reaching the tile and wind at the body. Never cools a warm day. Returns the
     /// insulation left, which also keeps a fire's heat in (Fire.WarmthAgainst).
     public static (double AirF, double InsulationLevel) ShelterStep(double airF, WeatherSample s, double insulationLevel,
         double windLevel, double overheadCoverLevel)
     {
-        double ins = Math.Clamp(insulationLevel, 0, 0.9);
+        double ins = Math.Clamp(insulationLevel, 0, MaxInsulationLevel);
         ins *= 1 - s.PrecipitationPct * (1 - overheadCoverLevel) * 0.3;
         ins *= 1 - windLevel * 0.3;
         return (airF + Math.Max(0, 40 - airF) * ins, ins);

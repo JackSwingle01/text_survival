@@ -186,6 +186,21 @@ public class FrozenTests
         Assert.All(Items.PiecesOf(ready, Resource.Hide), p => Assert.Equal(0, p.Severity(EffectKind.Frozen)));
     }
 
+    /// Cut but not yet taken, a carcass's meat is the carcass's weight: it freezes as a thing of that weight would.
+    [Fact]
+    public void ACutCarcasssWaitingMeat_FreezesAsAPieceOfItsWeight()
+    {
+        var w = MakeTests.Noon(out _, -10);
+        var camp = Map.Of(w).Camp;
+        var hare = Carcasses.Create(w, camp, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
+        Carcasses.Cut(hare, 1e6, hasCuttingTool: true, handsImpaired: false, ButcherMode.Careful);
+        double kg = Carcasses.TotalRemainingKg(hare) + hare.Pending.Values.Sum();
+        Assert.True(kg > 0.5, $"{kg} kg waiting");
+        Sim.Advance(w, 20);
+        double insulation = Shelters.CoverNow(w, camp, stationary: true).InsulationLevel;
+        Assert.Equal(CarcassRot.FrozenPerHour(14, kg, insulation) * 20 / 60, Carcasses.Frozen(hare), 9);
+    }
+
     [Fact]
     public void ASavedAndLoadedFrozenPiece_AndCarcass_KeepTheirFrozen()
     {

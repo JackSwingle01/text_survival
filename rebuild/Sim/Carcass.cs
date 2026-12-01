@@ -165,7 +165,7 @@ public static class Carcasses
     /// disagree. Its staging hours, like its Spoiling, stand still while frozen.
     internal static void Step(Carcass c, ItemEffects.ItemAir air)
     {
-        var growths = ItemEffects.Growths(Resource.RawMeat, TotalRemainingKg(c), air.InsulationLevel, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
+        var growths = ItemEffects.Growths(Resource.RawMeat, TotalRemainingKg(c) + c.Pending.Values.Sum(), air.InsulationLevel, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
         c.EffectiveHours += Remains.HoursPerMinute(air.AirF) * (1 - Effects.MeanSeverity(c.Effects, EffectKind.Frozen, growths, air.AirF, 1));
         c.Effects = ItemEffects.Next(c.Effects, growths, air.AirF);
     }
@@ -175,7 +175,7 @@ public static class Carcasses
     public static void FreezeThrough(Carcass c) =>
         c.Effects = [.. c.Effects.Where(e => e.Kind != EffectKind.Frozen).Append(new HeldEffect(EffectKind.Frozen, 1, false)).OrderBy(e => e.Kind)];
 
-    public static double FrozenTimeFactor(Carcass c) => 1 + (ItemEffects.Freezing.ButcherFactor - 1) * Frozen(c);
+    public static double FrozenTimeFactor(Carcass c) => ItemEffects.FrozenSlowing(ItemEffects.Freezing.ButcherFactor, Frozen(c));
 
     public static double RawHours(World world, Carcass c) => (world.Minute - c.DiedMinute) / 60.0;
 

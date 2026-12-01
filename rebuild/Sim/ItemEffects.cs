@@ -13,9 +13,6 @@ public static class ItemEffects
 
     public static FreezingDef Freezing => Content.Tables.Effects[EffectKind.Frozen].Freezing!;
 
-    /// As a shelter's (Exposure.ShelterStep): no insulation holds the air out entirely.
-    const double MaxInsulationLevel = 0.9;
-
     internal readonly record struct ItemAir(double AirF, double InsulationLevel)
     {
         public static ItemAir Of(StandingExposure e) => new(e.ItemAirF, e.InsulationLevel);
@@ -81,7 +78,7 @@ public static class ItemEffects
         var growths = new List<EffectGrowth>(2);
         if (spoils && def.SpoilingRateFactor > 0) growths.Add(new(EffectKind.Spoiling, def.SpoilingRateFactor));
         if (def.Freezes)
-            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, MaxInsulationLevel)) / Math.Cbrt(Math.Max(kg, 1e-3) / Freezing.AtKg)));
+            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Cbrt(Math.Max(kg, 1e-3) / Freezing.AtKg)));
         return growths.Count == 0 ? NoGrowth : [.. growths];
     }
 
@@ -103,9 +100,12 @@ public static class ItemEffects
         return [.. carcass.Where(e => e.Kind == EffectKind.Spoiling && def.SpoilingRateFactor > 0 || e.Kind == EffectKind.Frozen && def.Freezes)];
     }
 
+    /// A frozen thing's work, slower by how frozen it is, up to the factor when frozen through.
+    public static double FrozenSlowing(double factor, double frozen) => 1 + (factor - 1) * frozen;
+
     public static double FrozenKg(IEnumerable<Piece> pieces) => pieces.Sum(p => p.Kg * p.Severity(EffectKind.Frozen));
 
-    static HeldEffect[]? EffectsOrNull(IEnumerable<HeldEffect> effects) => effects.ToArray() is { Length: > 0 } a ? a : null;
+    internal static HeldEffect[]? EffectsOrNull(IEnumerable<HeldEffect> effects) => effects.ToArray() is { Length: > 0 } a ? a : null;
 
     /// Joined by weight: an effect one lacks counts as none in its kilos.
     public static HeldEffect[] Mix(HeldEffect[] a, double aKg, HeldEffect[] b, double bKg)

@@ -331,7 +331,7 @@ public static class Stations
                     Piece piece = Items.IsDiscrete(input) && (a.Pieces is { } chosen ? Items.Move(pack, taken, input, chosen.Pieces[0].Kg, chosen: new([chosen.Pieces[0]])) > 0
                             : Items.MovePieces(pack, taken, input, 1).Count == 1)
                         ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
-                    s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputEffects = EffectsOrNull(piece.Effects),
+                    s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputEffects = ItemEffects.EffectsOrNull(piece.Effects),
                         WorkFactor = WorkFactorOf(r, piece.Effects), SetBy = agent.Id });
                     break;
                 }
@@ -367,12 +367,11 @@ public static class Stations
         else Items.Add(inv, r, kg, effects);
     }
 
-    static HeldEffect[]? EffectsOrNull(HeldEffect[] effects) => effects.Length == 0 ? null : effects;
 
     /// A frozen piece cooks slower by how frozen it is when put on: the fire thaws it first. Null for the recipe's own time.
     static double? WorkFactorOf(Recipe r, HeldEffect[] effects) =>
         r.Driver == StationDriver.Heat && Effects.Severity(effects, EffectKind.Frozen) is > 0 and var frozen
-            ? 1 + (ItemEffects.Freezing.CookFactor - 1) * frozen : null;
+            ? ItemEffects.FrozenSlowing(ItemEffects.Freezing.CookFactor, frozen) : null;
 
     static Transformation? Piece(StationState s, TakeBack a) => s.Working.FirstOrDefault(t => t.Input == a.Input && t.InputKg == a.Kg);
 
