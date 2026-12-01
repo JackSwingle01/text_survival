@@ -325,7 +325,7 @@ public static class Stations
                     var r = Recipes.Get(a.Recipe);
                     var input = InputOf(r);
                     var taken = new Inventory();
-                    Piece piece = Items.IsDiscrete(input) && (a.Pieces is { } chosen ? Items.Move(pack, taken, input, chosen.SumKg(), chosen: new([chosen.Pieces[0]])) > 0
+                    Piece piece = Items.IsDiscrete(input) && (a.Pieces is { } chosen ? Items.Move(pack, taken, input, chosen.Pieces[0].Kg, chosen: new([chosen.Pieces[0]])) > 0
                             : Items.MovePieces(pack, taken, input, 1).Count == 1)
                         ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
                     s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputEffects = EffectsOrNull(piece.Effects), SetBy = agent.Id });

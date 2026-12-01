@@ -216,15 +216,15 @@ public static class Verbs
         var from = a is PickUp { From: var f } ? f is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile) : pack;
         List<(string, Activity)>? ways = a switch
         {
-            Eat e => [.. PieceChoices(pack!, e.Food).Select(x => (x.Label, (Activity)(e with { Kg = x.Pieces.SumKg(), Pieces = x.Pieces })))],
+            Eat e => Each(PieceChoices(pack!, e.Food), c => e with { Kg = c.SumKg(), Pieces = c }),
             PutDown p => [.. Portions(pack!, p.Resource).Select(x => (x.Label, (Activity)(p with { Kg = x.Kg }))),
-                .. PieceChoices(pack!, p.Resource).Select(x => (x.Label, (Activity)(p with { Kg = x.Pieces.SumKg(), Pieces = x.Pieces })))],
+                .. Each(PieceChoices(pack!, p.Resource), c => p with { Kg = c.SumKg(), Pieces = c })],
             Bury b => [.. Portions(pack!, b.Resource).Select(x => (x.Label, (Activity)(b with { Kg = x.Kg }))),
-                .. PieceChoices(pack!, b.Resource).Select(x => (x.Label, (Activity)(b with { Kg = x.Pieces.SumKg(), Pieces = x.Pieces })))],
+                .. Each(PieceChoices(pack!, b.Resource), c => b with { Kg = c.SumKg(), Pieces = c })],
             PickUp u => [.. Portions(from!, u.Resource).Select(x => (x.Label, (Activity)(u with { Kg = x.Kg }))),
-                .. PieceChoices(from!, u.Resource).Select(x => (x.Label, (Activity)(u with { Kg = x.Pieces.SumKg(), Pieces = x.Pieces })))],
-            PutOn o when pack != null && !Stations.FromNothing(o.Recipe) => [.. PieceChoices(pack, Stations.InputOf(Recipes.Get(o.Recipe)))
-                .Select(x => (x.Label, (Activity)(o with { Pieces = x.Pieces })))],
+                .. Each(PieceChoices(from!, u.Resource), c => u with { Kg = c.SumKg(), Pieces = c })],
+            PutOn o when pack != null && !Stations.FromNothing(o.Recipe) =>
+                Each(PieceChoices(pack, Stations.InputOf(Recipes.Get(o.Recipe))), c => o with { Pieces = c }),
             ImproveShelter i => ShelterMaterials(Items.Totals(pack!).Select(x => x.Resource))
                 .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r }))).ToList(),
             Make m when pack != null => Making.Alternatives(pack, Recipes.Get(m.Recipe))
@@ -254,17 +254,20 @@ public static class Verbs
     const int MostPieceChoices = 8;
 
     /// Each piece, to choose it by (#436), when what a person can see of the pieces differs (their effects): the most
-    /// spoiled first, and of more than MostPieceChoices, the most and the least spoiled. Pieces that read the same are one.
+    /// affected first, and of more than MostPieceChoices, the most and the least affected. Pieces that read the same are one.
     static IEnumerable<(string Label, ChosenPieces Pieces)> PieceChoices(Inventory inv, Resource r)
     {
         if (!Items.IsDiscrete(r)) return [];
         var pieces = Items.PiecesOf(inv, r).ToList();
-        if (pieces.Select(p => Names.OnePiece(r, p)).Distinct().Count() < 2 || pieces.All(p => p.Effects.Length == 0)) return [];
+        if (pieces.All(p => p.Effects.Length == 0)) return [];
         var shown = pieces.OrderByDescending(p => p.Effects.Select(e => e.Severity).DefaultIfEmpty(0).Max()).ThenBy(p => p.Kg)
-            .DistinctBy(p => Names.OnePiece(r, p)).ToList();
-        if (shown.Count > MostPieceChoices) shown = [.. shown.Take(MostPieceChoices / 2), .. shown.TakeLast(MostPieceChoices / 2)];
-        return shown.Select(p => (Names.OnePiece(r, p), new ChosenPieces([p])));
+            .Select(p => (Label: Names.OnePiece(r, p), Pieces: new ChosenPieces([p]))).DistinctBy(x => x.Label).ToList();
+        if (shown.Count < 2) return [];
+        return shown.Count > MostPieceChoices ? [.. shown.Take(MostPieceChoices / 2), .. shown.TakeLast(MostPieceChoices / 2)] : shown;
     }
+
+    static List<(string, Activity)> Each(IEnumerable<(string Label, ChosenPieces Pieces)> choices, Func<ChosenPieces, Activity> with) =>
+        [.. choices.Select(x => (x.Label, with(x.Pieces)))];
 
     static double Portion(BodyState body, Resource food, double haveKg) =>
         Math.Min(haveKg, Math.Max(Body.CaloriesCapacityKcal(body) - body.CaloriesKcal, MealKcal) / Items.Resources[food].KcalPerKg);

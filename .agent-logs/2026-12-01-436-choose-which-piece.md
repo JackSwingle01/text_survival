@@ -16,3 +16,9 @@ Revised: pieces are offered one by one only where their labels differ and some p
 Revised: the save fixture needs no regeneration: `SaveFixtureTests` stay green, since no sample activity names pieces and a null field is the only change; `PieceChoiceTests.AnEatWithNamedPieces_KeepsThemThroughASave` covers the round trip.
 Revised: the CLI's choice is generic: `verbs` lists each verb's ways and `do N K` does the Kth, rather than a piece argument on `eat`.
 Follow-up: adding fuel (`AddFuel`) and the tinder a fire start takes still move lightest first; the ticket's list leaves them out. Once wet fuel lands (#435) a person may want to choose the dry stick.
+Revised (review): the verbs repeated one projection from a piece choice to an activity four times → one `Each` helper.
+Revised (review): a chosen piece not held moved nothing silently (`?? []`) → `Items.MoveChosen` throws; every act is refused first when a named piece is gone.
+Revised (review): the station put-on passed every named piece's kilos to a move of the first → it passes that piece's own.
+Revised (review): the review asked for the save fixture to cover `ChosenPieces` → not extended: only a person's activity names pieces, a person's activity is never in a save (`Agent.Doing` is null for the player), and NPCs never name them; the round-trip test covers the type.
+Follow-up: the page offers one piece per chip; caching several chosen pieces at once (story 51's "pieces") takes one action per piece. A multi-select would let a person name several in one move; the Sim already takes them.
+Follow-up: pieces with no effects (sticks of different weights) are not offered one by one, and of more than 8 different pieces the middle ones are not offered; decide whether either matters once wet fuel (#435) and frozen pieces land.

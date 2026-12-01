@@ -517,7 +517,7 @@ public static class Items
     {
         var fits = new List<int>();
         double load = 0;
-        foreach (int i in Match(from, r, chosen) ?? [])
+        foreach (int i in Match(from, r, chosen) ?? throw new InvalidOperationException($"A chosen piece of {r} is not held: refuse it first"))
         {
             if (load + from.Pieces[r][i] > limitKg + RangeSlackKg) break;
             load += from.Pieces[r][i];
