@@ -163,14 +163,11 @@ public class ExposureTests
         Assert.Equal(0.6 * 1.2, e.FireDryingWindLevel, Digits);
     }
 
-    [Theory]
-    [InlineData(CoverKind.Worn)]
-    [InlineData(CoverKind.UnderSnow)]
-    public void CoverForThings_IsNamed_ButNotBuiltYet(CoverKind kind)
+    [Fact]
+    public void WornCover_IsNamed_ButNotBuiltYet()
     {
         var w = Night(SnowyWind);
-        var cover = kind == CoverKind.Worn ? Cover.Worn(P) : Cover.UnderSnow();
-        Assert.Throws<NotSupportedException>(() => Exposure.At(w, w.Agent(P).Tile, cover));
+        Assert.Throws<NotSupportedException>(() => Exposure.At(w, w.Agent(P).Tile, Cover.Worn(P)));
     }
 
     // ---- where the wind factor is exactly 1, nothing changed ----
