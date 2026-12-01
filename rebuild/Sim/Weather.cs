@@ -50,11 +50,11 @@ public readonly record struct WeatherSample(
         ? PrecipitationPct * 0.010 / 60 : 0;
 }
 
-/// Weather is a pure function of (seed, minute): any minute answers the same whenever or in
-/// whatever order it is asked, and nothing about the weather is saved.
 /// Where the light to work by stands (Weather.LightPhaseAt): the day, dawn's first hour, dusk, its last hour, night.
 public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
 
+/// Weather is a pure function of (seed, minute): any minute answers the same whenever or in
+/// whatever order it is asked, and nothing about the weather is saved.
 public static class Weather
 {
     public const double MaxWindMph = 45.0;
