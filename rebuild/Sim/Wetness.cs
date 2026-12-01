@@ -5,6 +5,7 @@ public static class Wetness
 {
     public static readonly WetDef Def = Content.Tables.Effects[EffectKind.Wet].Wet!;
 
+    /// Latent heat: a soak (2000 ml) takes ~1160 kcal to dry, half a day of resting metabolism; a fire supplies it in an hour.
     public const double MlPerFullSoak = 2000;
     public const double EvaporativeKcalPerMl = 0.58;
     /// The floor (winter air takes water off as vapour) at freezing, halving each FloorHalvingF colder. Starting values.
@@ -40,13 +41,13 @@ public static class Wetness
 
     public static double Of(Inventory inv, Resource r) => Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Wet);
 
-    public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelow;
+    public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
 
-    public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelow;
+    public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelowLevel;
 
-    public static double HeatFactor(double wet) => 1 - Def.FuelHeatLostSoaked * wet;
+    public static double HeatFactor(double wet) => 1 - Def.FuelHeatLostSoakedPct * wet;
 
-    public static double CatchFactor(double wet) => 1 - Def.FuelCatchLostSoaked * wet;
+    public static double CatchFactor(double wet) => 1 - Def.FuelCatchLostSoakedPct * wet;
 }
 
-public sealed record WetDef(double TinderLightsBelow, double WorkedBelow, double FuelHeatLostSoaked, double FuelCatchLostSoaked);
+public sealed record WetDef(double TinderLightsBelowLevel, double WorkedBelowLevel, double FuelHeatLostSoakedPct, double FuelCatchLostSoakedPct);

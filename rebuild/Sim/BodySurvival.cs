@@ -98,8 +98,6 @@ public static partial class Body
     const double ThermalMassFPerKg = 2.0;
     public static double ClothingHeatStoredF(BodyState body) => body.ClothingHeatBufferPct * body.ClothingWeightKg * ThermalMassFPerKg;
     const double MaxSweatMlPerHour = 1000;
-    const double MlPerFullSoak = Wetness.MlPerFullSoak;
-    const double EvaporativeKcalPerMl = Wetness.EvaporativeKcalPerMl;
     const double ConstrictedGradientF = 14.0; // skin near 29C: the winter state
     const double DilatedGradientF = 2.8;      // skin near 35C: flushed, shedding heat
     const double M2KPerWattPerClo = 0.155;
@@ -184,7 +182,7 @@ public static partial class Body
 
     readonly record struct SweatResponse(double Severity, double ProducedMlPerHour, double EvaporatedMlPerHour)
     {
-        public double CoolingKcalPerHour => EvaporatedMlPerHour * EvaporativeKcalPerMl;
+        public double CoolingKcalPerHour => EvaporatedMlPerHour * Wetness.EvaporativeKcalPerMl;
         public double SoakedMlPerHour => ProducedMlPerHour - EvaporatedMlPerHour;
     }
 
@@ -343,7 +341,7 @@ public static partial class Body
         perMinute += Wetness.FallingPerMinute(ctx.Precipitation, ctx.PrecipitationPct) * exposedPct * keptOutLevel;
 
         // Sweat that could not evaporate: work hard, soak your layers, stop, and freeze in them.
-        perMinute += Sweat(body, ctx).SoakedMlPerHour / 60.0 / MlPerFullSoak;
+        perMinute += Sweat(body, ctx).SoakedMlPerHour / 60.0 / Wetness.MlPerFullSoak;
 
         // The ground: a roof does not drain the puddle you are standing in.
         perMinute += ctx.GroundWettingPctPerMinute * (1 - ctx.GroundProtectionLevel) * keptOutLevel;

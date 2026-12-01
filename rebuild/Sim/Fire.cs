@@ -540,7 +540,7 @@ public static class Fire
                 if (Items.Have(pack, a.Tinder) < a.TinderKg - 1e-9)
                     return new($"not enough {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg - Items.Have(pack, a.Tinder)));
                 if (Wetness.TooWetToLight(Wetness.Of(pack, a.Tinder)))
-                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelow, Wetness.Of(pack, a.Tinder)));
+                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, Wetness.Of(pack, a.Tinder)));
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -604,8 +604,7 @@ public static class Fire
         double chance = StartOdds(world, agent, a.Tool, a.Tinder).TotalPct;
         // A discrete tinder (chaga) is spent in whole pieces, no more than the pit has room for.
         double roomKg = PitAt(world, tile) is FireId there ? RoomKg(world.Fires[there]) : MaxFuelKg(a.Pit);
-        double tinderWet = Wetness.Of(pack, a.Tinder);
-        double tinderKg = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg);
+        var tinder = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg);
         var tool = Items.Tool(pack, a.Tool)!;
         Items.Use(tool);
         if (world.Rng("fire", a.Who).NextDouble() >= chance)
@@ -621,7 +620,7 @@ public static class Fire
             Cause = new Cause(a.Who, $"lit by {Cause.Describe(world, a.Who)} with a {Items.Def(tool).Name.ToLowerInvariant()}"),
         });
         var f = world.Fires[id];
-        Kindle(f, pack, a.Tinder, tinderKg, tinderWet, a.KindlingKg);
+        Kindle(f, pack, a.Tinder, tinder, a.KindlingKg);
         events.Add(new FireLit(world.Minute, id, tile, a.Who));
         // A catching strike pays a miss's worth now, the rest when the fire takes wood (PayLighter), so tinder with no fuel to follow cannot farm levels.
         Skills.Award(world, agent, Skill.Firecraft, Skills.FireFailureXp, events);
@@ -632,18 +631,24 @@ public static class Fire
 
     /// A caught strike: the tinder already taken from the pack, then up to kindlingKg of sticks, and all of it alight.
     /// What the pit has no room for stays in the pack, as Feed does; a piece of tinder goes in whole.
-    static void Kindle(FireState f, Inventory pack, Resource tinder, double tinderKg, double tinderWet, double kindlingKg)
+    static void Kindle(FireState f, Inventory pack, Resource tinder, TakenTinder taken, double kindlingKg)
     {
-        double tinderIn = AddFuel(f, tinder, tinderKg, tinderWet);
-        if (Items.IsDiscrete(tinder)) f.UnburnedKg[tinder] = f.UnburnedKg.GetValueOrDefault(tinder) + tinderKg - tinderIn;
-        else Items.Add(pack, tinder, tinderKg - tinderIn, tinderWet > 0 ? [new HeldEffect(EffectKind.Wet, tinderWet, false)] : null);
+        double tinderIn = AddFuel(f, tinder, taken.Kg, taken.WetLevel);
+        if (Items.IsDiscrete(tinder)) f.UnburnedKg[tinder] = f.UnburnedKg.GetValueOrDefault(tinder) + taken.Kg - tinderIn;
+        else Items.Add(pack, tinder, taken.Kg - tinderIn, taken.WetLevel > 0 ? [new HeldEffect(EffectKind.Wet, taken.WetLevel, false)] : null);
         if (kindlingKg > 0) PutOn(f, pack, Resource.Stick, kindlingKg);
         IgniteAll(f);
     }
 
     /// The tinder a strike spends, whether or not it catches: whole pieces of a discrete one, no more than the pit has room for.
-    static double TakeTinder(Inventory pack, Resource tinder, double kg, double roomKg) =>
-        Items.Move(pack, new Inventory(), tinder, kg, Items.IsDiscrete(tinder) ? roomKg : double.PositiveInfinity);
+    static TakenTinder TakeTinder(Inventory pack, Resource tinder, double kg, double roomKg)
+    {
+        var taken = new Inventory();
+        double moved = Items.Move(pack, taken, tinder, kg, Items.IsDiscrete(tinder) ? roomKg : double.PositiveInfinity);
+        return new(moved, Wetness.Of(taken, tinder));
+    }
+
+    readonly record struct TakenTinder(double Kg, double WetLevel);
 
     /// At most what the pack holds goes on, and what the pit has no room for stays in the pack.
     static string? Feed(World world, AddFuel a, List<WorldEvent> events)
@@ -771,8 +776,7 @@ public static class Fire
         var tile = world.Agent(a.Who).Tile;
         var lit = PitAt(world, tile) is FireId id ? BurnCopy(world.Fires[id]) : new FireState { Tile = tile, Pit = a.Pit };
         var pack = Items.CopyResources(Items.Pack(world, a.Who));
-        double tinderWet = Wetness.Of(pack, a.Tinder);
-        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit)), tinderWet, a.KindlingKg);
+        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit)), a.KindlingKg);
         return lit;
     }
 
@@ -876,11 +880,7 @@ public static class Fire
         var offer = Items.CopyResources(fuel);
         var f = pit != null ? BurnCopy(pit) : new FireState { Tile = default, Pit = newPit };
         FuelToAdd? first = null;
-        if (strike != null)
-        {
-            double tinderWet = Wetness.Of(offer, strike.Tinder);
-            Kindle(f, offer, strike.Tinder, TakeTinder(offer, strike.Tinder, strike.TinderKg, RoomKg(f)), tinderWet, strike.KindlingKg);
-        }
+        if (strike != null) Kindle(f, offer, strike.Tinder, TakeTinder(offer, strike.Tinder, strike.TinderKg, RoomKg(f)), strike.KindlingKg);
         else first = Tend(f, offer);
         int minutes = 0;
         double least = double.PositiveInfinity, reached = CatchTemperatureF(f);

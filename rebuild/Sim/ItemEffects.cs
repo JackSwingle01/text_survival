@@ -15,7 +15,7 @@ public static class ItemEffects
     {
         foreach (var agent in world.Agents.Values)
             if (agent.Mind is PersonMind person)
-                Step(person.Pack, () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed);
+                Step(person.Pack, () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed, packed: true);
         foreach (var tile in Items.PileTilesOf(world))
             if (world.Tiles[tile].Pile is { } pile) Step(pile, () => Standing(world, tile, onGround: true));
         foreach (var c in world.Caches.Values)
@@ -29,11 +29,12 @@ public static class ItemEffects
     static StandingExposure Standing(World world, TileId tile, bool onGround) =>
         Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true), onGround);
 
-    static void Step(Inventory inv, Func<StandingExposure> where)
+    /// packed: nothing wets it, so a dry thing reads nothing of where it is.
+    static void Step(Inventory inv, Func<StandingExposure> where, bool packed = false)
     {
         StandingExposure? here = null;
         StandingExposure Here() => here ??= where();
-        Items.StepEffects(inv, (r, effects) => Next(r, effects, Here));
+        Items.StepEffects(inv, (r, effects) => Next(r, effects, Here, packed));
     }
 
     static void Step(StationState s, Func<StandingExposure> where)
@@ -45,14 +46,13 @@ public static class ItemEffects
             if (Next(t.Input, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
     }
 
-    /// Null when nothing on it changes this minute: it neither spoils, fades, nor is wet or wetted.
-    static HeldEffect[]? Next(Resource r, HeldEffect[] effects, Func<StandingExposure> where)
+    static HeldEffect[]? Next(Resource r, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)
     {
         var def = Items.Resources[r];
         bool spoils = def.SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1;
         bool fades = effects.Any(e => Effects.SeverityPerHour(e.Kind) != 0);
         double wet = Effects.Severity(effects, EffectKind.Wet);
-        bool wets = def.GetsWet && (wet > 0 || Wetness.ItemWettingPerMinute(where()) > 0);
+        bool wets = def.GetsWet && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
         if (!spoils && !fades && !wets) return null;
         var here = where();
         var growths = spoils ? [new EffectGrowth(EffectKind.Spoiling, def.SpoilingRateFactor)] : NoGrowth;

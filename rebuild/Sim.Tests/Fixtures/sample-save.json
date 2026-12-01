@@ -552,7 +552,7 @@
           "StructuralKg": 34,
           "FatKg": 8.398298720057722,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.60099166357213,
+          "CoreTempF": 98.60099166425509,
           "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 205,
           "HydrationMl": 2747.996111111082,
@@ -638,7 +638,7 @@
         "Pack": {
           "Amounts": {
             "Tinder": 0.18000000000000002,
-            "BirchBark": 0.95,
+            "BirchBark": 1,
             "Berries": 0.2
           },
           "Pieces": {
@@ -724,6 +724,14 @@
             ]
           },
           "AmountEffects": {
+            "BirchBark": [
+              {
+                "Kind": 4,
+                "Severity": 0.020000000000000004,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ],
             "Berries": [
               {
                 "Kind": 20,
@@ -1292,7 +1300,7 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.11004035194102,
+          "CoreTempF": 98.14922372704098,
           "CaloriesKcal": 1213.9038866666701,
           "SleepDebtMinutes": 2840.1875,
           "HydrationMl": 2749.3055555555266,
@@ -1307,7 +1315,7 @@
             },
             {
               "Kind": 4,
-              "Severity": 0.12586949634976285,
+              "Severity": 0.11027441397578497,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -2595,10 +2603,15 @@
     "0": {
       "Tile": "7,42",
       "Pit": 0,
-      "UnburnedKg": {},
+      "UnburnedKg": {
+        "PineBranch": 1
+      },
       "BurningKg": {
         "Stick": 0.06492226655044496,
         "BirchBranch": 0.5032749517275076
+      },
+      "WetLevel": {
+        "PineBranch": 0.6
       },
       "HasEmbers": false,
       "EmberDurationHours": 0,

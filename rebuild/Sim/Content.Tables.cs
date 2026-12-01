@@ -926,7 +926,7 @@ public static partial class Content
             if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
             foreach (var problem in GrowthProblems(e)) yield return $"effects.json {k}: {problem}";
             if ((k == EffectKind.Wet) != (e.Wet != null)) yield return $"effects.json {k}: Wet, and only Wet, states wet";
-            if (e.Wet is { } wet && new[] { wet.TinderLightsBelow, wet.WorkedBelow, wet.FuelHeatLostSoaked, wet.FuelCatchLostSoaked }.Any(v => v is not (> 0 and <= 1)))
+            if (e.Wet is { } wet && new[] { wet.TinderLightsBelowLevel, wet.WorkedBelowLevel, wet.FuelHeatLostSoakedPct, wet.FuelCatchLostSoakedPct }.Any(v => v is not (> 0 and <= 1)))
                 yield return $"effects.json {k}: wet {wet}: each level and share in (0, 1]";
             if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
                 && n.StomachLostLevel is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))

@@ -352,7 +352,7 @@ public static class Making
                 .Concat(m.Continuous().Where(x => Items.Have(pack, x) > 0).Select(x => (Resource: x, Wet: Wetness.Of(pack, x))))
                 .FirstOrDefault(x => Wetness.TooWetToWork(x.Wet));
             if (wet.Wet > 0)
-                return new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelow, wet.Wet));
+                return new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet));
         }
         return null;
     }

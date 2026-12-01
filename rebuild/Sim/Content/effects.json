@@ -34,12 +34,12 @@
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null, "holders": ["Body"] },
  // Severity IS the stored wetness; the survival tick sets it on a body, the item step on a thing (items.json getsWet),
- // both by one drying rule (Wetness). On a thing (item effects spec, "Wet"), starting values: tinderLightsBelow, tinder
- // this wet or wetter takes no spark; workedBelow, a hide this wet or wetter is not scraped and does not cure;
- // fuelHeatLostSoaked and fuelCatchLostSoaked, the share of a fuel's flame heat and of its catching speed lost soaked
+ // both by one drying rule (Wetness). On a thing (item effects spec, "Wet"), starting values: tinderLightsBelowLevel, tinder
+ // this wet or wetter takes no spark; workedBelowLevel, a hide this wet or wetter is not scraped and does not cure;
+ // fuelHeatLostSoakedPct and fuelCatchLostSoakedPct, the share of a fuel's flame heat and of its catching speed lost soaked
  // through, in proportion below that. Weight never changes.
  "Wet": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": -1.0, "holders": ["Body", "Item"],
-  "wet": { "tinderLightsBelow": 0.3, "workedBelow": 0.2, "fuelHeatLostSoaked": 0.5, "fuelCatchLostSoaked": 0.75 } },
+  "wet": { "tinderLightsBelowLevel": 0.3, "workedBelowLevel": 0.2, "fuelHeatLostSoakedPct": 0.5, "fuelCatchLostSoakedPct": 0.75 } },
  // Severity IS the blood on you; the survival tick sets it and owns drying (it dries on its own, faster by a fire:
  // decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
  "Bloody": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Body"] },

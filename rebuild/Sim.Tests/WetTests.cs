@@ -184,6 +184,23 @@ public class WetTests
     }
 
     [Fact]
+    public void AWetLog_CatchesSlower_ThanADryOne()
+    {
+        double CaughtKg(double wet)
+        {
+            var w = Under(WeatherCondition.Cloudy, tempC: -5);
+            MakeTests.Burning(w, birchKg: 3);
+            var f = w.Fires[Fire.PitAt(w, Camp(w))!.Value];
+            Sim.Advance(w, 15);
+            Fire.AddFuel(f, Resource.OakFirewood, 3, wet);
+            Sim.Advance(w, 5);
+            return f.BurningKg.GetValueOrDefault(Resource.OakFirewood);
+        }
+        double dry = CaughtKg(0), wet = CaughtKg(1);
+        Assert.True(dry > 0 && wet < dry, $"wet {wet} against dry {dry}");
+    }
+
+    [Fact]
     public void AWetHide_CantBeScraped_UntilItDries()
     {
         var w = Under(WeatherCondition.Cloudy, tempC: 10);
