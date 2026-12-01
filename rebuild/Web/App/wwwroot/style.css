@@ -287,8 +287,10 @@ button { font: inherit; color: inherit; }
 .stale { font-size: 14px; color: var(--bone-3); padding: 4px 8px; background: var(--ink-3); clip-path: var(--notch-s); }
 
 /* ---------- dock: verbs, where you are, sheets ---------- */
-/* the verbs wrap in their own box, so the place and the sheets always keep theirs */
-.dock .verbs { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto; min-width: 0; }
+/* the verbs keep one row in their own box (it scrolls sideways when full), so the dock never changes height */
+.dock .verbs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; flex: 1 1 auto; min-width: 0;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); } /* the fade says there is more to scroll */
+.dock .verbs::-webkit-scrollbar { display: none; }
 .where-btn { display: grid; text-align: right; background: none; border: 0; cursor: pointer; padding: 2px 6px; flex: none; }
 .where-btn b { font: 500 18px/1.1 var(--f-pixel); }
 .where-btn small { color: var(--bone-3); font-size: 14px; }
@@ -414,8 +416,8 @@ button { font: inherit; color: inherit; }
 .found { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; min-height: 52px; align-content: start; }
 .found .item { display: grid; grid-template-columns: 20px 1fr; gap: 2px 6px; align-items: center; padding: 6px 8px; background: var(--ink-2); clip-path: var(--notch-s); font-size: 16px; }
 .found .item .n { grid-column: 2; font: 600 16px/1 var(--f-num); color: var(--bone-2); font-variant-numeric: tabular-nums; }
-.found .item.fuel { box-shadow: inset 3px 0 0 var(--ember); } .found .item.food { box-shadow: inset 3px 0 0 var(--lichen); }
-.found .item.medicine { box-shadow: inset 3px 0 0 var(--frost); } .found .item.material { box-shadow: inset 3px 0 0 var(--bone-3); }
+.found .item.cat-fuel { box-shadow: inset 3px 0 0 var(--ember); } .found .item.cat-food { box-shadow: inset 3px 0 0 var(--lichen); }
+.found .item.cat-medicine { box-shadow: inset 3px 0 0 var(--frost); } .found .item.cat-material { box-shadow: inset 3px 0 0 var(--bone-3); }
 .found .item.rare { grid-column: 1 / -1; background: #2c2210; box-shadow: inset 0 0 0 2px var(--ochre); color: var(--ochre); }
 .mood { font: 500 14px/1 var(--f-pixel); padding: 4px 7px; letter-spacing: .04em; clip-path: var(--notch-s); }
 .mood.good { background: #33300f; color: var(--ochre); } .mood.thin { background: #2a2f33; color: var(--frost); } .mood.wait { background: var(--ink-3); color: var(--bone-3); }

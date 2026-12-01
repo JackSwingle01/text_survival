@@ -554,7 +554,7 @@ public class StationTests
         var verb = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "wooden_spear" });
         Assert.True(verb.Allowed, verb.Refused?.Reason);
         var step = Sim.Step(w, verb.Activity, Verbs.UntilDoneMinutes);
-        Assert.Contains(step.Reason, new[] { Making.MadeIt, Making.Spoiled });
+        Assert.Contains(step.Reason, new[] { Making.MadeIt, Making.Failed });
         Assert.Equal(Recipes.Get("wooden_spear").Minutes, step.MinutesElapsed);
     }
 
