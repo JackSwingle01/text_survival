@@ -377,7 +377,7 @@ public static class Work
     {
         var c = world.Caches[id];
         int had = Items.Count(pack, r);
-        double moved = Items.Move(pack, c.Contents, r, kg, Caches.RoomKg(c), chosen);
+        double moved = Items.Move(pack, c.Contents, r, kg, Caches.RoomKg(c), chosen: chosen);
         if (moved > 0) events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, r, moved, had - Items.Count(pack, r)));
     }
 
@@ -492,7 +492,8 @@ public static class Work
             case Eat e:
                 {
                     var eaten = new Inventory();
-                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, chosen: e.Pieces); // a cut of meat is eaten whole
+                    // A cut of meat is eaten whole; the player's pieces are theirs to choose, an NPC's follow the eating order.
+                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Mind is NpcMind ? Nausea.EatingOrder : null, chosen: e.Pieces);
                     var def = Items.Resources[e.Food];
                     double kcal = kg * def.KcalPerKg;
                     Body.Eat(body, kcal);
