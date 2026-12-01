@@ -53,7 +53,7 @@ public static class ItemEffects
     {
         StandingExposure? here = null;
         StandingExposure Here() => here ??= where();
-        Items.StepEffects(inv, (r, kg, effects) => NextWhere(r, kg, effects, Here, packed));
+        Items.StepEffects(inv, (r, kg, effects) => Next(r, kg, effects, Here, packed));
     }
 
     static void Step(StationState s, Func<StandingExposure> where)
@@ -62,10 +62,10 @@ public static class ItemEffects
         StandingExposure Here() => here ??= where();
         Step(s.Ready, Here);
         foreach (var t in s.Working)
-            if (NextWhere(t.Input, t.InputKg, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
+            if (Next(t.Input, t.InputKg, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
     }
 
-    static HeldEffect[]? NextWhere(Resource r, double kg, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)
+    static HeldEffect[]? Next(Resource r, double kg, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)
     {
         var def = Items.Resources[r];
         bool spoils = def.SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1;
@@ -74,12 +74,10 @@ public static class ItemEffects
         bool wets = def.GetsWet && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
         if (!def.Freezes && !spoils && !fades && !wets) return null;
         var here = where();
+        var growths = Growths(r, kg, here.InsulationLevel);
         var drives = wets ? [EffectDrive.Level(EffectKind.Wet, Wetness.ItemNext(wet, here, 1))] : NoDrive;
-        return Next(effects, Growths(r, kg, here.InsulationLevel), here.ItemAirF, drives);
+        return Next(effects, growths, here.ItemAirF, drives);
     }
-
-    internal static HeldEffect[] Next(Resource r, double kg, HeldEffect[] effects, ItemAir air) =>
-        Next(effects, Growths(r, kg, air.InsulationLevel), air.AirF);
 
     /// Frozen is slower by the cube root of the weight and by insulation.
     internal static EffectGrowth[] Growths(Resource r, double kg, double insulationLevel, bool spoils = true)

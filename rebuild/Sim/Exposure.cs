@@ -25,7 +25,7 @@ public readonly record struct SurfaceWeather(
 
 /// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct is under the tile's canopy.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
-    double InsulationLevel = 0, double FallingPct = 0, double SoakPerMinute = 0)
+    double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -54,9 +54,8 @@ public sealed record Exposure(
     /// No sun, held body heat or radiant heat (item effects spec, "Exposure for things").
     public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
 
-    /// Nothing falls on a pack's contents and no ground wets them, fording included.
+    /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included.
     public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, Warmth.AirHeatF);
-
     public static Exposure At(World world, TileId tile, Cover cover, SurfaceContact? contact = null, double wetnessPct = 0)
     {
         if (cover.Kind is CoverKind.Worn)
@@ -123,9 +122,10 @@ public sealed record Exposure(
         bool falls = FallsOn(Surface(world, tile, minute), shelter.OverheadLevel);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
-            falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF, shelter.InsulationLevel,
+            falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
             FallingPct: falls ? sky.PrecipitationPct * (1 - Map.OverheadCover(m, tile)) : 0,
-            SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0);
+            SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0,
+            InsulationLevel: shelter.InsulationLevel);
     }
 
     public static StandingExposure InCache(World world, CacheState c, long minute)
