@@ -918,6 +918,31 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(new[] { "caribou", "hare", "human", "wolf" }, v.Map.Tracks.Select(t => t.Maker).Distinct().Order());
     }
 
+    /// The dusk scenario opens in a winter evening with the light going, not yet dark.
+    [Fact]
+    public void The_dusk_scenario_opens_with_the_light_going()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "dusk"));
+        Assert.Equal(16 * 60 + 30, v.Clock.MinuteOfDay);
+        Assert.InRange(v.Clock.DaylightLevel, 0.05, 0.9);
+        Assert.InRange(v.Clock.DaylightLeftMinutes, 1, 30);
+        Assert.False(Work.TooDarkToWork(h.World, h.World.Agent(AgentId.Player)));
+    }
+
+    /// The night-fire scenario opens in the dark beside a fire: the sky shows night, and the fire lights the work.
+    [Fact]
+    public void The_nightfire_scenario_opens_dark_beside_a_fire_that_lights_the_work()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "nightfire"));
+        Assert.Equal(0, v.Clock.DaylightLevel);
+        Assert.Equal(0, v.Clock.DaylightLeftMinutes);
+        Assert.Null(Sim.Refusal(h.World, new Make(AgentId.Player, "crude_edge")));
+    }
+
     /// The winter scenario opens in mid-January on snow.
     [Fact]
     public void The_winter_scenario_opens_on_snow()

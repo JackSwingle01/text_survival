@@ -133,6 +133,8 @@ const STATES = {
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
+  dusk: { scenario: 'dusk', steps: [] },
+  nightfire: { scenario: 'nightfire', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
   // Mid-January, walked away from camp and the game saved and loaded: the ground behind, out of

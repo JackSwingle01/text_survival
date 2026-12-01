@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "dusk", "nightfire"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -114,6 +114,24 @@ public static class Scenarios
             case "winter":
                 {
                     ToWinter(w);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // A winter evening, the light going: 16:30 on 15 January.
+            case "dusk":
+                {
+                    ToWinter(w);
+                    w.Minute += 7 * 60 + 29;
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // A winter night beside a fire burning on the player's tile: dark sky, light to work by.
+            case "nightfire":
+                {
+                    ToWinter(w);
+                    w.Minute += 10 * 60;
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, BurningKg = { [Resource.BirchBranch] = 0.5 }, UnburnedKg = { [Resource.OakBranch] = 1.5 } };
+                    Items.AddPieces(Items.Pack(w, AgentId.Player), Resource.Stone, [0.3]);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
