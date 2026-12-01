@@ -26,7 +26,6 @@ public class LazyCatchUpTests
         ["EdgeTrodden.Minute"] = new("prints: a trodden edge's settling, worked out on read"),
         ["TileTrodden.Minute"] = new("prints: a trodden tile's settling, worked out on read"),
         ["World.TracksSweptHour"] = new("prints: the hourly sweep that drops faded ones"),
-        ["Carcass.LastUpdatedMinute"] = new("carcass rot, caught up from the sky before a read", GoingBy: 430),
         ["ShelterState.MeltedToHour"] = new("snow-shelter melt, settled on read", GoingBy: 438),
     };
 
@@ -36,7 +35,6 @@ public class LazyCatchUpTests
     {
         ["World.Minute"] = "the world's clock itself",
         ["WeatherSample.Minute"] = "the minute a sample of the sky is for",
-        ["DecayTimeline.firstHour"] = "where a table derived from the seed's sky starts",
         ["BodyState.DiedMinute"] = "when it died",
         ["BodyState.WoundsLivedThroughMinute"] = "the last minute a body lived, so no minute is lived twice",
         ["Carcass.DiedMinute"] = "when it died",

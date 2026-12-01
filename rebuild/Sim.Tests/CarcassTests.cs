@@ -28,7 +28,7 @@ public class CarcassTests
         var body = BodyState.Create(BodyKind.Quadruped, kg, fat / kg, muscle / kg);
         var special = animal == "Mammoth" ? new Dictionary<Resource, double> { [Resource.Ivory] = 4, [Resource.MammothHide] = 15 } : null;
         var c = Carcasses.Create(w, Map.Of(w).Camp, animal, body, 0, bird, mega, special: special);
-        c.EffectiveHours = effectiveHours;
+        CarcassRot.Age(c, effectiveHours);
         return (w, c);
     }
 
@@ -144,24 +144,10 @@ public class CarcassTests
             [(60, 3, 6, 0.275), (40, 10, 16, 0.6), (20, 10, 21, 0.725), (10, 20, 26, 0.84), (-5, 40, 30, 0.92)];
         foreach (var (tempF, hours, eff, level) in steps)
         {
-            h += hours * Carcasses.DecayFactor(tempF);
+            h += hours * CarcassRot.Factor(tempF);
             Assert.Equal(eff, h, 9);
-            Assert.Equal(level, Carcasses.DecayLevel(h), 9);
+            Assert.Equal(level, CarcassRot.Level(h), 9);
         }
-    }
-
-    [Fact]
-    public void Decay_CatchesUpLazily_AndHowOftenYouLookChangesNothing()
-    {
-        var (a, ca) = Make("Caribou");
-        var (b, cb) = Make("Caribou");
-        a.Minute = b.Minute = 0;
-        for (int m = 0; m < 2000; m += 37) { b.Minute = m; Carcasses.CatchUp(b, Map.Of(b).Camp, cb); }
-        a.Minute = b.Minute = 2000;
-        Carcasses.CatchUp(a, Map.Of(a).Camp, ca);
-        Carcasses.CatchUp(b, Map.Of(b).Camp, cb);
-        Assert.Equal(ca.EffectiveHours, cb.EffectiveHours, 12);
-        Assert.Equal(2000 / 60.0 * Carcasses.DecayFactor(Exposure.Surface(a, Map.Of(a).Camp, 0).AirTemperatureF), ca.EffectiveHours, 9);
     }
 
     /// old game: decay read the air a person feels, wind chill included, so a gale over a thaw kept
@@ -174,31 +160,10 @@ public class CarcassTests
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 3, 0.6, 0, 0.9, WindDirection.North); // 37.4 °F, a 27 mph wind
         var tile = Map.Of(w).Camp;
         var c = Carcasses.Create(w, tile, "Caribou", BodyState.Create(BodyKind.Quadruped, 124, 0.15, 0.6), 0);
-        w.Minute = 10 * 60;
-        Carcasses.CatchUp(w, tile, c);
-        Assert.Equal(10.0 * Carcasses.DecayFactor(37.4), c.EffectiveHours, 9);
-        Assert.Equal(1.0, Carcasses.DecayFactor(37.4));
+        Sim.Advance(w, 10 * 60);
+        Assert.Equal(10.0 * CarcassRot.Factor(37.4), c.EffectiveHours, 9);
+        Assert.Equal(1.0, CarcassRot.Factor(37.4));
         Assert.False(Carcasses.IsFrozen(w, c));
-    }
-
-    /// The same with the seed's own weather, which changes within the hour: each hour is read at
-    /// the top of the hour, not at whatever minute someone last looked.
-    [Theory, InlineData(17), InlineData(3), InlineData(9), InlineData(21)]
-    public void Decay_InRealWeather_DoesNotDependOnHowOftenYouLook(int seed)
-    {
-        var a = TestWorlds.Bare(seed);
-        var b = TestWorlds.Bare(seed);
-        var tile = Map.Of(a).Camp;
-        var body = BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6);
-        var once = Carcasses.Create(a, tile, "Caribou", body, 0);
-        var often = Carcasses.Create(b, tile, "Caribou", body, 0);
-        const long End = 14 * 1440;
-        for (long m = 0; m < End; m += 37) { b.Minute = m; Carcasses.CatchUp(b, tile, often); }
-        a.Minute = b.Minute = End;
-        Carcasses.CatchUp(a, tile, once);
-        Carcasses.CatchUp(b, tile, often);
-        Assert.Equal(once.EffectiveHours, often.EffectiveHours, 9);
-        Assert.Equal(once.LastKnownTempF, often.LastKnownTempF);
     }
 
     // ---- through Sim.Step ----
@@ -213,7 +178,7 @@ public class CarcassTests
         Assert.Contains(r.Events, e => e is Butchered { Finished: true });
         // All of it, less the decay at the camp's air when each minute's cut came off: the setup
         // takes the first 30 minutes, the cutting the last 4 (decay costs meat only).
-        double Meat(int minute) => 0.6703585854625697 * (1 - 0.8 * Carcasses.DecayLevel(minute / 60.0 * Carcasses.DecayFactor(Exposure.OpenAirF(w, Map.Of(w).Camp, Mild))));
+        double Meat(int minute) => 0.6703585854625697 * (1 - 0.8 * CarcassRot.Level(minute / 60.0 * CarcassRot.Factor(Exposure.OpenAirF(w, Map.Of(w).Camp, Mild))));
         Assert.InRange(Items.Have(Items.Pack(w, P), Resource.RawMeat), Meat(34), Meat(30));
         Assert.Null(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Carcasses); // the emptied list goes, so the tile can clean up
         Assert.True(Effects.Severity(w.Agent(P).Body, EffectKind.Bloody) > 0);
@@ -262,7 +227,6 @@ public class CarcassTests
             Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
             Items.Pack(w, P).Gear.Add(Items.Make("large_bag"));
             w.Minute = 3 * 60;
-            c.LastUpdatedMinute = w.Minute; // decayed to now; frozen is the last air it felt
             c.LastKnownTempF = frozen ? 5 : 41;
             Assert.Equal(frozen, Carcasses.IsFrozen(w, c));
             return (w, c);

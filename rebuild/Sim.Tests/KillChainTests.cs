@@ -262,7 +262,7 @@ public class KillChainTests
         Sim.Advance(frost, days * 1440);
         Assert.Equal(RemainsStage.Bones, StageAt(thaw, Map.Of(thaw).Camp, a.Id));
         Assert.Equal(RemainsStage.Flesh, StageAt(frost, Map.Of(frost).Camp, b.Id));
-        Assert.True(Carcasses.EffectiveHoursNow(frost, Map.Of(frost).Camp, b) < Carcasses.EffectiveHoursNow(thaw, Map.Of(thaw).Camp, a) / 5);
+        Assert.True(b.EffectiveHours < a.EffectiveHours / 5);
     }
 
     /// Scavengers speed it: a carcass stripped of its meat goes to bones far sooner than a whole one.
