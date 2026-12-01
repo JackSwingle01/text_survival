@@ -1,11 +1,14 @@
 namespace Survival;
 
-/// Every piece and amount a pack, pile, cache or station holds steps once a world minute through the one kernel
-/// (Effects.Next), in the air, weather and ground where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
+/// Every piece and amount a pack, pile, cache or station holds, and every carcass, steps once a world minute through the
+/// one kernel (Effects.Next), in the air, weather and ground where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
 public static class ItemEffects
 {
     static readonly EffectGrowth[] NoGrowth = [];
     static readonly EffectDrive[] NoDrive = [];
+
+    /// Spoiling's curve and air bands (effects.json): a carcass's staging hours age by the same bands.
+    internal static GrowthDef SpoilingGrowth => Content.Tables.Effects[EffectKind.Spoiling].Growth!;
 
     public static HeldEffect[] SpoilingAt(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
 
@@ -24,10 +27,17 @@ public static class ItemEffects
             Step(s, () => Standing(world, world.Fires[id].Tile, onGround: false));
         foreach (var rack in world.Racks.Values)
             Step(rack.Work, () => Standing(world, rack.Tile, onGround: false));
+        foreach (var tile in Carcasses.TilesWith(world))
+        {
+            double airF = StandingAirF(world, tile);
+            foreach (var c in world.Tiles[tile].Carcasses!) Carcasses.Step(c, airF);
+        }
     }
 
     static StandingExposure Standing(World world, TileId tile, bool onGround) =>
         Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true), onGround);
+
+    internal static double StandingAirF(World world, TileId tile) => Standing(world, tile, onGround: false).ItemAirF;
 
     /// packed: nothing wets it, so a dry thing reads nothing of where it is.
     static void Step(Inventory inv, Func<StandingExposure> where, bool packed = false)
@@ -59,6 +69,16 @@ public static class ItemEffects
         var drives = wets ? [EffectDrive.Level(EffectKind.Wet, Wetness.ItemNext(wet, here, 1))] : NoDrive;
         var next = Effects.Next(EffectHolder.Item, effects, drives, 1, airF: here.ItemAirF, growths: growths).ToArray();
         // In kind order, so two things holding the same effects hold them alike, however they came by them.
+        if (next.Length > 1) Array.Sort(next, (a, b) => a.Kind.CompareTo(b.Kind));
+        return next;
+    }
+
+    /// A carcass: ages by the air alone (nothing wets it here).
+    internal static HeldEffect[] Next(Resource r, HeldEffect[] effects, double airF)
+    {
+        double factor = Items.Resources[r].SpoilingRateFactor;
+        var growths = factor > 0 ? [new EffectGrowth(EffectKind.Spoiling, factor)] : NoGrowth;
+        var next = Effects.Next(EffectHolder.Item, effects, [], 1, airF: airF, growths: growths).ToArray();
         if (next.Length > 1) Array.Sort(next, (a, b) => a.Kind.CompareTo(b.Kind));
         return next;
     }

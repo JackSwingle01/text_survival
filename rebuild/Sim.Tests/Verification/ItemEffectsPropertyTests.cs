@@ -56,7 +56,7 @@ public class ItemEffectsPropertyTests
         Gen.Select(Air, Gen.Int[0, 6000]).Check(t =>
         {
             var (air, minutes) = t;
-            Near(Carcasses.DecayLevel(minutes / 60.0 * Carcasses.DecayFactor(air)), Effects.Grown(Spoiling, 0, air, 1, minutes));
+            Near(Survival.Tests.CarcassRot.Level(minutes / 60.0 * Survival.Tests.CarcassRot.Factor(air)), Effects.Grown(Spoiling, 0, air, 1, minutes));
         });
     }
 

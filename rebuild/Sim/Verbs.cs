@@ -411,9 +411,15 @@ public static class Verbs
         return menu;
     }
 
-    /// Today only the access gates in force (Access.Blocker); modifying conditions (wet, spoiled) arrive with the effects kernel.
-    static List<Condition> Conditions(World world, AgentId who, LocationFeature t) =>
-        Access.Blocker(world, who, t) is { Gate: not Access.Gate.None } b ? [new Condition(ConditionName(b.Gate), Blocking: true)] : [];
+    /// The access gate in force (Access.Blocker), then what a carcass's effects say of it ("40% spoiled").
+    static List<Condition> Conditions(World world, AgentId who, LocationFeature t)
+    {
+        var conditions = new List<Condition>();
+        if (Access.Blocker(world, who, t) is { Gate: not Access.Gate.None } b) conditions.Add(new Condition(ConditionName(b.Gate), Blocking: true));
+        if (t.Kind == LocationFeatureKind.Carcass && Carcasses.Find(world, t.Tile, t.Index) is { } c && Carcasses.HasSoftTissue(c))
+            conditions.AddRange(Names.EffectsOf(c.Effects).Select(name => new Condition(name, Blocking: false)));
+        return conditions;
+    }
 
     static string ConditionName(Access.Gate gate) => gate switch
     {

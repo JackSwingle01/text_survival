@@ -137,6 +137,8 @@ const STATES = {
   // Coughing after a long chill, with pine needle tea and pine needles carried (#352), then the body soothed by the tea.
   'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
+  // A hare dead eight hours beside the player (#430): the carcass's line reads "35% spoiled".
+  carcass: { scenario: 'carcass', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.

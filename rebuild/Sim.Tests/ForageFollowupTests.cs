@@ -140,7 +140,7 @@ public class ForageFollowupTests
         {
             w.Tiles[Camp(w)].Carcasses!.Add(c);
             Assert.True(Carcasses.IsFrozen(w, c), $"{c.Animal} laid at {c.LastKnownTempF:0} F");
-            Assert.True(Carcasses.DecayLevelNow(w, Camp(w), c) < 0.05);
+            Assert.True(CarcassRot.Spoiling(c) < 0.05);
             w.Tiles[Camp(w)].Carcasses!.Clear();
         }
     }

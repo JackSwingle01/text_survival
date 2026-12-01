@@ -269,7 +269,7 @@ public class SkillsTests
             var w = Mild17();
             SetLevel(w, P, Skill.Butchering, level);
             var c = Carcasses.Create(w, Map.Of(w).Camp, "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.4), 0);
-            c.EffectiveHours = effectiveHours;
+            CarcassRot.Age(c, effectiveHours);
             Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
             Sim.Step(w, new Butcher(P, c.Id), 600);
             return Items.Have(Items.Pack(w, P), Resource.RawMeat);
