@@ -40,7 +40,7 @@ public class ExposureTests
     static SurvivalContext Waiting(World w, TileId at)
     {
         w.Agent(P).Tile = at;
-        return Sim.Surroundings(w, w.Agent(P), new Wait(P), []);
+        return Sim.Surroundings(w, w.Agent(P), new Wait(P));
     }
 
     // ---- the body's wind follows the tile (fails on the old wiring: every tile gave the sky's 0.6) ----
@@ -138,7 +138,7 @@ public class ExposureTests
         var tile = WindGap(w);
         w.Agent(P).Tile = tile;
         var e = Exposure.At(w, tile, Cover.Open(P), SurfaceContact.Walking, 0);
-        var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P), []);
+        var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         Assert.Equal(e.AirF, ctx.AirTempF);
         Assert.Equal(e.WindLevel, ctx.WindLevel);
         Assert.Equal(e.FireDryingWindLevel, ctx.FireDryingWindLevel);
@@ -211,7 +211,7 @@ public class ExposureTests
             for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
             w.Fires[new FireId(w.NextFireId++)] = f;
         }
-        var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P), []);
+        var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         Assert.Equal(airF, ctx.AirTempF);
         Assert.Equal(wind, ctx.WindLevel);
         Assert.Equal(dryingWind, ctx.FireDryingWindLevel);

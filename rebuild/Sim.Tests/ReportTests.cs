@@ -50,7 +50,7 @@ public class ReportTests
         Assert.Equal(finds.Count, d.Regions.Sum(r => r.Total));
     }
 
-    /// The report only reads: snow melt is caught up on copies, so the save
+    /// The report only reads: what is owed is caught up on copies, so the save
     /// is the same byte for byte before and after every report.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
@@ -59,43 +59,14 @@ public class ReportTests
         var w = SharedLived.Copy();
         var m = Map.Of(w);
         var tile = Map.Step(m.Camp, Direction.East);
-        if (Shelters.At(w, tile, []) == null) Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-        Sim.Advance(w, 5 * 60); // hours of melt owed, unsettled
+        if (Shelters.At(w, tile) == null) Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
+        Sim.Advance(w, 5 * 60); // hours of weather passed, unsettled
         string before = Save.ToJson(w);
         var finds = Report.Finds(w);
         Report.DumpText(w, finds);
         Report.DistributionText(w, Report.Distribution(w, finds));
         Report.DumpText(w);
         Assert.Equal(before, Save.ToJson(w));
-    }
-
-    /// A snow shelter thawed to nothing is gone from the report and from the shelter floor, though
-    /// the world settles that only when something next looks.
-    [Fact]
-    public void A_melted_snow_shelter_is_not_reported()
-    {
-        World Thawed(bool shelter, out TileId tile)
-        {
-            var w = TestWorlds.New(17);
-            w.FixedWeather = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
-            var m = Map.Of(w);
-            tile = (from x in Enumerable.Range(0, m.Width)
-                    from y in Enumerable.Range(0, m.Height)
-                    let t = new TileId(x, y)
-                    where m.TerrainAt(t) == Terrain.Plain && Manhattan(t, m.Camp) > 30 && m.CaveAt(t) == Cave.None && m.StageAt(t) == null && m.SiteAt(t) == null
-                    select t).First();
-            if (shelter) Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter));
-            w.Minute = 3 * 1440;
-            return w;
-        }
-        static int Manhattan(TileId a, TileId b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
-        var w = Thawed(true, out var tile);
-        Assert.True(w.Shelters.ContainsKey(tile)); // not yet settled
-        var finds = Report.Finds(w);
-        Assert.DoesNotContain(finds, f => f.Tile == tile && f.Kind == "shelter");
-        RegionRow Region(World x) => Report.Distribution(x).Regions.Single(r => r.X == tile.X / Report.RegionTiles && r.Y == tile.Y / Report.RegionTiles);
-        Assert.Equal(Region(Thawed(false, out _)).Shelter, Region(w).Shelter);
-        Assert.True(w.Shelters.ContainsKey(tile)); // and the report settled nothing
     }
 
     /// The fuel floor is a sum of hours of fire, so it fails where wood is thin (open steppe, bare

@@ -917,7 +917,7 @@ public static class Pools
                 events.Add(new PoolDiscovered(world.Minute, agent.Id, id, pools[i].Name));
                 switch (pools[i])
                 {
-                    case ShelterFind find: Shelters.Found(world, id, find, events); break;
+                    case ShelterFind find: Shelters.Found(world, id, find); break;
                     case CarcassFind find: LayCarcass(world, id, find); break;
                     case PileFind find: LayPile(world, id, find); break;
                 }

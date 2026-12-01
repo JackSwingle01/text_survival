@@ -217,10 +217,10 @@ public class DraughtTests
     {
         var w = MakeTests.Noon(out _);
         var me = w.Agent(P);
-        Assert.False(Sim.Surroundings(w, me, new Rest(P), []).IsRestingByFire);
+        Assert.False(Sim.Surroundings(w, me, new Rest(P)).IsRestingByFire);
         MakeTests.Burning(w);
-        Assert.True(Sim.Surroundings(w, me, new Rest(P), []).IsRestingByFire);
-        Assert.True(Sim.Surroundings(w, me, new Wait(P), []).IsRestingByFire);
-        Assert.False(Sim.Surroundings(w, me, new Make(P, "fibre_wrap"), []).IsRestingByFire);
+        Assert.True(Sim.Surroundings(w, me, new Rest(P)).IsRestingByFire);
+        Assert.True(Sim.Surroundings(w, me, new Wait(P)).IsRestingByFire);
+        Assert.False(Sim.Surroundings(w, me, new Make(P, "fibre_wrap")).IsRestingByFire);
     }
 }

@@ -317,11 +317,11 @@ public class WeatherTests
         world.FixedWeather = Sky(0, -10, 0.5, 0, 0.3, WeatherCondition.Clear);
         world.Minute = 960; // Jul 2 01:00: no sun
         Shelters.Remove(world, Map.Of(world).Camp); // the open camp tile; its overhang is ShelterTests'
-        var ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P), []);
+        var ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P));
         Assert.Equal(14, ctx.AirTempF, Digits);
         Assert.Equal(0.5 * 0.4, ctx.WindLevel, Digits);
         world.Agent(P).Tile = TileOf(Map.Of(world), Terrain.Plain);
-        ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P), []);
+        ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P));
         Assert.Equal(14, ctx.AirTempF, Digits);
         // Rebuild: tile wind reaches the body (decision 2026-11-21). Old: the body's convective wind was the regional
         // 0.5, the tile's factor reaching only the chill.
@@ -345,9 +345,9 @@ public class WeatherTests
         world.FixedWeather = Sky(0, -10, 0.5, 0.3, 0.8, WeatherCondition.Cloudy);
         var m = Map.Of(world);
         var pass = m.PassStageIndex.Single(kv => Map.PassStages[kv.Value].Name == "The Pass Proper").Key;
-        double campF = Sim.Surroundings(world, world.Agent(P), new Wait(P), []).AirTempF;
+        double campF = Sim.Surroundings(world, world.Agent(P), new Wait(P)).AirTempF;
         world.Agent(P).Tile = pass;
-        double passF = Sim.Surroundings(world, world.Agent(P), new Wait(P), []).AirTempF;
+        double passF = Sim.Surroundings(world, world.Agent(P), new Wait(P)).AirTempF;
         // -15 °F of its own in the air; its wind (twice the sky's, against camp's 0.4) is in the body's heat loss.
         Assert.Equal(Exposure.WeatheredAirF(Weather.At(world, 0), 0, -15), passF, Digits);
         Assert.True(passF < campF - 12, $"pass {passF:F1} F vs camp {campF:F1} F");
@@ -366,7 +366,7 @@ public class WeatherTests
             var w = TestWorlds.Bare(17);
             w.FixedWeather = world.FixedWeather;
             w.Agent(P).Tile = at;
-            Assert.Equal(Map.OverheadCover(m, at), Sim.Surroundings(w, w.Agent(P), new Wait(P), []).OverheadCoverLevel);
+            Assert.Equal(Map.OverheadCover(m, at), Sim.Surroundings(w, w.Agent(P), new Wait(P)).OverheadCoverLevel);
             Sim.Step(w, new Wait(P), 60);
             return Effects.Severity(w.Agent(P).Body, EffectKind.Wet);
         }
@@ -402,7 +402,7 @@ public class WeatherTests
     {
         var world = TestWorlds.Bare(1);
         world.FixedWeather = Sky(0, 0, 0.2, 0.6, 1, cond); // 0 °C: either phase can fall, so the condition decides
-        var ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P), []);
+        var ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P));
         Assert.Equal(expected, ctx.Precipitation);
         Assert.Equal(0.6, ctx.PrecipitationPct);
     }
