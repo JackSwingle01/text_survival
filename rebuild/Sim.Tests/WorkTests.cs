@@ -299,7 +299,7 @@ public class WorkTests
     }
 
     /// Darkness is checked every minute of the work, not only when it begins: one long step from
-    /// 20:30 stops at 21:00 as half-hour steps do (old: a long session chopped on into the night).
+    /// 20:30 stops at the dark, 20:41 on a July evening under this cloud, as short steps do (old: a long session chopped on into the night).
     [Fact]
     public void ChoppingIntoTheNight_StopsAtDark_HoweverTheStepsAreCut()
     {
@@ -312,7 +312,7 @@ public class WorkTests
         }
         var one = Start();
         var r = Sim.Step(one, new Gather(P, 0), 300);
-        Assert.Equal(("too dark to work", 30), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("too dark to work", 11), (r.InterruptedReason, r.MinutesElapsed));
         foreach (int chunk in new[] { 1, 7, 30 })
         {
             var w = Start();
@@ -323,7 +323,7 @@ public class WorkTests
                 var q = Sim.Step(w, new Gather(P, 0), chunk);
                 (minutes, last) = (minutes + q.MinutesElapsed, q.InterruptedReason);
             }
-            Assert.Equal(("too dark to work", 30), (last, minutes));
+            Assert.Equal(("too dark to work", 11), (last, minutes));
             Assert.Equal(Save.ToJson(one), Save.ToJson(w));
         }
     }

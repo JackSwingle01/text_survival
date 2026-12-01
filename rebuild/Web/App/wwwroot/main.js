@@ -192,16 +192,15 @@ function renderTop() {
   const mod = c.minuteOfDay + (shownMinute - v.minute);
   const [hm, ap] = clock(mod).split(' ');
   const left = Math.max(0, c.daylightLeftMinutes - (shownMinute - v.minute));
-  const span = c.darkFromMinute - c.lightFromMinute;
   const f = v.feels;
   const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky,
-    `m:Light at ${clock(c.lightFromMinute)} · dark at ${clock(c.darkFromMinute)}`];
+    `m:Light at ${clock(c.lightAtMinute)} · dark at ${clock(c.darkAtMinute)}`];
   setHtml($('top'), `
     <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
       <span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span></div>
-    <div class="t-light ${left && left <= 60 ? 'warn' : ''}" ${tip('Daylight', [left ? `Dark at ${clock(c.darkFromMinute)}` : `Light at ${clock(c.lightFromMinute)}`])}>
-      ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, left / span) * 100}%"></i></span>
-      <span class="num">${left ? `${dur(left)} light` : 'Night'}</span></div>
+    <div class="t-light ${left && left <= 60 ? 'warn' : ''}" ${tip('Daylight', [left ? `Dark at ${clock(c.darkAtMinute)}` : `Light at ${clock(c.lightAtMinute)}`])}>
+      ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, c.daylightLevel) * 100}%"></i></span>
+      <span class="num">${left ? `${dur(left)} light` : 'Dark'}</span></div>
     <div class="t-feels">${feltButton(f)}</div>`);
 }
 

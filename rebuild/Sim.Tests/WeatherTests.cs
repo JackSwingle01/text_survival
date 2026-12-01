@@ -48,11 +48,11 @@ public class WeatherTests
     {
         for (int h = 0; h < 24; h++)
         {
-            double expected = h >= sunrise && h < sunset && h >= 6 && h < 18 ? SineAtHalfHours[h - 6] : 0;
+            double expected = h >= 6 && h < 18 ? SineAtHalfHours[h - 6] * Weather.SunLevel(midnight + h * 60 + 30) : 0;
             Assert.Equal(expected, Weather.Sunlight(midnight + h * 60 + 30, WeatherCondition.Clear, 0), Digits);
         }
-        Assert.Equal(sunrise, Weather.SunriseHour(midnight));
-        Assert.Equal(sunset, Weather.SunsetHour(midnight));
+        Assert.Equal(0.5, Weather.SunLevel(midnight + sunrise * 60), Digits);
+        Assert.Equal(0.5, Weather.SunLevel(midnight + sunset * 60), Digits);
     }
 
     [Fact]
@@ -68,22 +68,20 @@ public class WeatherTests
         Assert.Equal(Season.Spring, Weather.SeasonAt((365 - 182 + 80) * 1440L)); // Mar 21
     }
 
-    /// Twilight is the 3 h either side of the light coming (05:00) and going (21:00), to the minute:
-    /// the same width before as after.
+    /// Twilight is the 3 h either side of a clear sky's light coming and going (Weather.IsDark), to the minute: the same
+    /// width before as after. On July 2 the light comes at 03:17 and goes at 20:43.
     [Theory]
-    [InlineData(1, 59, false)]
-    [InlineData(2, 0, false)]
-    [InlineData(2, 1, true)]
-    [InlineData(5, 0, true)]
-    [InlineData(7, 59, true)]
-    [InlineData(8, 0, false)]
+    [InlineData(0, 17, false)]
+    [InlineData(0, 18, true)]
+    [InlineData(3, 17, true)]
+    [InlineData(6, 17, true)]
+    [InlineData(6, 18, false)]
     [InlineData(12, 0, false)]
-    [InlineData(17, 59, false)]
-    [InlineData(18, 0, false)]
-    [InlineData(18, 1, true)]
-    [InlineData(21, 0, true)]
-    [InlineData(23, 59, true)]
-    [InlineData(0, 0, false)]
+    [InlineData(17, 42, false)]
+    [InlineData(17, 43, true)]
+    [InlineData(20, 43, true)]
+    [InlineData(23, 42, true)]
+    [InlineData(23, 43, false)]
     public void Twilight_IsEvenAroundTheLightChanges(int hour, int minute, bool twilight)
     {
         long at = 1440 + hour * 60 + minute - Weather.MinuteOfDay(0); // that clock time on day 2

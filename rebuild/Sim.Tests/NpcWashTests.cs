@@ -28,7 +28,7 @@ public class NpcWashTests(ITestOutputHelper output)
         TestKit.Give(pile, Resource.Stick, 30);
         TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.5);
         Assert.True(Sim.Refusal(w, new Wash(npc.Id)) != null, "the camp tile has washing water");
-        Assert.True(Weather.IsDaytime(w.Minute));
+        Assert.True(!Weather.IsDark(Weather.DaylightLevel(w, w.Minute)));
         return (w, npc);
     }
 

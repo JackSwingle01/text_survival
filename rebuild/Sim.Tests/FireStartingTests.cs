@@ -22,7 +22,7 @@ public class FireStartingTests
     public void TheStrikeALight_IsPairedInTheDark_WithNoTool()
     {
         var w = Night(out var pack);
-        Assert.True(Weather.DarknessLevel(w, w.Agent(P).Tile) > 0.5);
+        Assert.True(Weather.IsDark(Weather.LightLevel(w, w.Agent(P).Tile)));
         var r = Recipes.Get("fire_striker");
         Assert.Empty(r.Tools);
         Assert.Equal(5, r.Minutes);

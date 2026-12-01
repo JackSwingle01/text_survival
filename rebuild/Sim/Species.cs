@@ -5,7 +5,7 @@ public enum Species { Human, Wolf, Bear, CaveBear, SaberTooth, Hyena, Caribou, M
 /// Who an animal takes for kin: any of its species (Open), or only those it is familiar with (Closed).
 public enum Group { Open, Closed }
 
-/// The hours a species is about: by day, at dawn and dusk (Weather.IsTwilight), or by night.
+/// The hours a species is about: by day, at dawn and dusk (Weather.IsTwilight, about the light coming and going), or by night.
 public enum ActivityPattern { Diurnal, Crepuscular, Nocturnal }
 
 [Flags]

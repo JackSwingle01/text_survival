@@ -318,7 +318,7 @@ public class FacultiesTests
             Gen.Select(Gen.Enum<Species>(), Gen.Enum<Sex>(), MostlyWhole.Array[48], Gen.Double[0, 1]),
             Gen.Select(Gens.Kind, Gens.Severity).Array[0, 6],
             Gen.Select(Gen.Double[0, 3], Gen.Double[0, 2]),
-            Gen.Select(Gen.Double[0, 5], Gen.Double[0, 1], Gen.Bool))
+            Gen.Select(Gen.Double[0, 5], Gen.Double[0, 1]))
         .Select((who, effects, build, around) =>
         {
             var (species, sex, conditions, blood) = who;
@@ -329,7 +329,7 @@ public class FacultiesTests
             foreach (var (kind, severity) in effects) Effects.Set(b, kind, severity);
             b.FatKg *= build.Item1;
             b.MuscleKg *= build.Item2;
-            return (b, new AbilityContext(around.Item1, around.Item2, around.Item3));
+            return (b, new AbilityContext(around.Item1, around.Item2));
         });
 
     [Fact]

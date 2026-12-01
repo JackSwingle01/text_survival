@@ -43,7 +43,7 @@ public class NpcFireTests(ITestOutputHelper output)
 
     static void Nightfall(World w)
     {
-        while (Weather.IsDaytime(w.Minute)) w.Minute += 30;
+        while (!Weather.IsDark(Weather.DaylightLevel(w, w.Minute))) w.Minute += 30;
     }
 
     static bool Struck(WorldEvent e, AgentId who) => e is FireLit l && l.By == who || e is FireStartFailed f && f.Who == who;
@@ -147,7 +147,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(MindOf(npc).Pack, Resource.Stick, 0.5);
         TestKit.Give(MindOf(npc).Pack, Resource.Water, 2);
         var at = RememberedPileEast(w, npc, Resource.Stick, 20);
-        Assert.False(Weather.IsDaytime(w.Minute));
+        Assert.False(!Weather.IsDark(Weather.DaylightLevel(w, w.Minute)));
         StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 8), Stat.Warmth);
     }
 
@@ -202,7 +202,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(MindOf(npc).Pack, Resource.Stick, 0.2);
         var at = RememberedPileEast(w, npc, Resource.Stick, 20);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
-        Assert.True(Weather.IsDaytime(w.Minute));
+        Assert.True(!Weather.IsDark(Weather.DaylightLevel(w, w.Minute)));
         StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 1), Stat.Water);
     }
 

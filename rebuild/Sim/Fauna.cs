@@ -526,11 +526,11 @@ public static partial class Fauna
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
 
-    /// In its species' active hours (species.json activity), read through the one night rule.
+    /// In its species' active hours (species.json activity), read from the open sky's light (in a den too: it wakes to the day outside).
     public static bool ActiveNow(World world, Species s) => SpeciesTable.Of(s).Activity switch
     {
-        ActivityPattern.Diurnal => !Weather.IsNight(world.Minute),
-        ActivityPattern.Nocturnal => Weather.IsNight(world.Minute),
+        ActivityPattern.Diurnal => !Weather.IsDark(Weather.DaylightLevel(world, world.Minute)),
+        ActivityPattern.Nocturnal => Weather.IsDark(Weather.DaylightLevel(world, world.Minute)),
         _ => Weather.IsTwilight(world.Minute),
     };
 

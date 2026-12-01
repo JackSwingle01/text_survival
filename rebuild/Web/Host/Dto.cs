@@ -37,10 +37,11 @@ public sealed record ViewDto(
     string Outcome,
     string? DeathCause);
 
-/// Day is the run's day number; MinuteOfDay 0-1439. LightFromMinute and DarkFromMinute bound the light
-/// to work by (Weather.IsNight); DaylightLeftMinutes counts down to it, 0 at night.
+/// Day is the run's day number; MinuteOfDay 0-1439. DaylightLevel is the open sky's light, 0-1 (Weather.DaylightLevel).
+/// LightAtMinute and DarkAtMinute are the minutes of day the sky next comes light and next goes dark (Weather.IsDark);
+/// DaylightLeftMinutes counts down to the dark, 0 in it.
 public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sky, double AirF, double WindMph, string WindDirection,
-    int LightFromMinute, int DarkFromMinute, int DaylightLeftMinutes);
+    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes);
 
 /// What the air feels like on the player: the base air, then each thing that moves it, summing to TotalF.
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);

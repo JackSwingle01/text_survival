@@ -290,11 +290,19 @@ public static class Npc
             };
         }
 
-        double HoursToSunrise() => HoursUntil(Weather.SunriseHour(world.Minute));
+        bool DarkOut => Weather.IsDark(Weather.DaylightLevel(world, world.Minute));
 
-        double TonightHours() => Weather.IsDaytime(world.Minute) ? HoursToSunrise() - HoursUntil(Weather.SunsetHour(world.Minute)) : HoursToSunrise();
+        /// Hours until the next dawn's light, through the coming night if it is still day.
+        double HoursToSunrise() => (Weather.MinutesUntilDark(world, world.Minute) + TonightMinutes()) / 60.0;
 
-        double HoursUntil(int hourOfDay) => (hourOfDay * 60 - Weather.MinuteOfDay(world.Minute) + 1440) % 1440 / 60.0;
+        /// The coming night's length, or what is left of this one.
+        double TonightHours() => TonightMinutes() / 60.0;
+
+        int TonightMinutes()
+        {
+            long dusk = world.Minute + Weather.MinutesUntilDark(world, world.Minute);
+            return Weather.MinutesUntilDaylight(world, dusk);
+        }
 
         readonly Dictionary<(TileId, double), (FireForecast Forecast, bool Lit)> forecasts = [];
 
@@ -380,7 +388,7 @@ public static class Npc
             var (forecast, lit) = SiteForecast(site, hoursWanted);
             // A fire burning while it fetches by night: an hour out must bring more than an hour of fire.
             double shortHours = Math.Max(hoursWanted - RememberedLeftAt(site) - forecast.Hours, 1.0 / 60);
-            bool burnsMeanwhile = lit && !Weather.IsDaytime(world.Minute);
+            bool burnsMeanwhile = lit && DarkOut;
             var reqs = new List<Req>();
             foreach (var need in forecast.Missing)
                 switch (need.Kind)
@@ -431,7 +439,7 @@ public static class Npc
         Next? AtFire(Tree plan, Priority priority)
         {
             if (!AtCamp) return null;
-            bool wanted = Cold || !Weather.IsDaytime(world.Minute);
+            bool wanted = Cold || DarkOut;
             if (wanted && Light(HoursWanted(priority)) is { } light) return light;
             if (wanted && Tend(HoursWanted(priority)) is { } tend) return tend;
             if (BurningHere && Cold) return new(new Rest(Id), StintMinutes, StintMinutes);
@@ -528,7 +536,7 @@ public static class Npc
 
         Pursuit ForRest(Priority priority)
         {
-            if (priority == Priority.Want && Weather.IsDaytime(world.Minute)) return default;
+            if (priority == Priority.Want && !DarkOut) return default;
             if (!AtCamp)
             {
                 double walk = ToSite(Camp).MinutesTo(Here, double.PositiveInfinity);
@@ -1080,7 +1088,7 @@ public static class Npc
         {
             if (!AtCamp) return WalkTo(Camp) ?? WashBeforeIdling() ?? new(new Rest(Id), StintMinutes, StintMinutes);
             if (StopMelting() is { } stop) return stop;
-            if (!Weather.IsDaytime(world.Minute))
+            if (DarkOut)
             {
                 if (LightOrTend(HoursToSunrise()) is { } fire) return fire;
                 if (WashBeforeIdling() is { } nightWash) return nightWash;
@@ -1123,7 +1131,7 @@ public static class Npc
         /// By day, to the nearest seen tile beside unseen ground that it would come back from.
         Next? Explore()
         {
-            if (!Weather.IsDaytime(world.Minute)) return null;
+            if (DarkOut) return null;
             var routes = FromHere();
             var edge = routes.Minutes.Keys.Where(t => t != Here && MapGen.Neighbors(t).Any(n => map.InBounds(n) && !(memory.Explored?.Contains(n) ?? false) && Map.Blocked(map, t, n) == null))
                 .OrderBy(t => routes.Minutes[t]).ThenBy(t => t).Where(t => Survives(t, 0, new Wait(Id), Camp)).Cast<TileId?>().FirstOrDefault();

@@ -59,11 +59,7 @@ public static class Work
 
     public const string Ate = "ate", Dressed = "dressed", Chewed = "chewed", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
 
-    public static bool TooDarkToWork(World world, Agent agent)
-    {
-        bool dark = Map.IsDark(Map.Of(world), agent.Tile) || Weather.IsNight(world.Minute);
-        return dark && !Fire.HasLight(world, agent.Id);
-    }
+    public static bool TooDarkToWork(World world, Agent agent) => Weather.IsDark(Weather.LightLevel(world, agent.Tile));
 
     /// A forecast: minutes until TooDarkToWork here, if nobody tends the light.
     public static int MinutesUntilTooDark(World world, Agent agent) =>
@@ -77,7 +73,7 @@ public static class Work
     }
 
     static int LightLeft(World world, TileId tile, int litMinutes, int startInMinutes) =>
-        Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.LightLeftMinutes(world.Minute + startInMinutes + litMinutes);
+        Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.MinutesUntilDark(world, world.Minute + startInMinutes + litMinutes);
 
     /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, Gather g, int minutes)
@@ -113,7 +109,7 @@ public static class Work
         if (Items.PackOf(agent) is not { } pack || ToolRefusal(def, pack) != null || PieceRefusal(world, id, agent, pack) != null)
             return new SortedDictionary<Resource, double>();
         if (NeedsLight(world, def, g)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
-        double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), Weather.DarknessLevel(world, id.Tile), false));
+        double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, id.Tile, world.Minute + startInMinutes))));
         return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity, []); // a place out of sight shows no clues
     }
 
@@ -166,20 +162,24 @@ public static class Work
     };
 
     /// Work that needs to see: everything but foraging, which can be done by feel.
-    static bool NeedsLight(World world, Agent agent, Activity activity) => activity switch
+    static bool NeedsLight(World world, Agent agent, Activity activity) => NeedsLight(world, agent.Tile, activity);
+
+    static bool NeedsLight(World world, TileId tile, Activity activity) => activity switch
     {
         Butcher => true,
-        Gather g => NeedsLight(world, Pools.Def(world, new PoolId(agent.Tile, g.Pool)), g),
+        Gather g => NeedsLight(world, Pools.Def(world, new PoolId(tile, g.Pool)), g),
         _ => false,
     };
 
     static bool NeedsLight(World world, PoolDef def, Gather g) => def is not ForagePool;
 
-    /// The body's slowing, a frozen carcass +50% (CutMinute catches it up first): read every minute, so splitting the work cannot change it.
+    /// The body's slowing, dim light's (work that needs to see), a frozen carcass +50% (CutMinute catches it up first): read every minute,
+    /// so splitting the work cannot change it.
     static double ImpairmentFactor(World world, Agent agent, Activity activity) => ImpairmentFactor(world, agent, agent.Tile, activity);
 
     static double ImpairmentFactor(World world, Agent agent, TileId tile, Activity activity) =>
         BodyTimeFactor(world, agent, tile, activity)
+        * (NeedsLight(world, tile, activity) ? LightTimeFactor(world, tile) : 1.0)
         * (activity is Butcher b && Carcasses.IsFrozen(world, Carcasses.Find(world, agent.Tile, b.Carcass)!) ? 1.5 : 1.0);
 
     /// Times the whole-body time, one to two; the body alone, so a forecast of work elsewhere can read it.
@@ -196,6 +196,10 @@ public static class Work
         ImproveShelter => BuildTimeFactor(agent),
         _ => 1.0,
     };
+
+    /// Dim light slows work that needs to see by the body's own curve (TimeFactor), what is seen standing for the share:
+    /// nearly twice as long at the edge of dark. A modifying condition; only the dark refuses.
+    public static double LightTimeFactor(World world, TileId tile) => TimeFactor(Weather.SeeingPct(Weather.LightLevel(world, tile)));
 
     public static double BuildTimeFactor(Agent agent) => TimeFactor(agent, Faculty.Speed, Faculty.Dexterity);
 
