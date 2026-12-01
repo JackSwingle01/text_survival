@@ -36,9 +36,10 @@ public class SpoilingTests
         Sim.Advance(frost, 24 * 60);
         double inWarm = Spoiling(warmPack, Resource.RawMeat), inFrost = Spoiling(frostPack, Resource.RawMeat);
         Assert.True(inWarm > inFrost, $"warm {inWarm} against frost {inFrost}");
-        // The reference model: a carcass's decay after the day's hours at the air's factor (today's curve).
+        // The reference model: a carcass's decay after the day's hours at the air's factor (today's curve); in hard frost
+        // the cut freezes through within the hour, and frozen meat holds (#434).
         Assert.Equal(CarcassRot.Level(24 * CarcassRot.Factor(F(20))), inWarm, 6);
-        Assert.Equal(CarcassRot.Level(24 * CarcassRot.Factor(F(-25))), inFrost, 6);
+        Assert.Equal(CarcassRot.Level(CarcassRot.SteadyHours(F(-25), Assert.Single(Items.PiecesOf(frostPack, Resource.RawMeat)).Kg, 24)), inFrost, 6);
     }
 
     [Fact]

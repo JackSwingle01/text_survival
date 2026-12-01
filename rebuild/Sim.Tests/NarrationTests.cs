@@ -41,7 +41,7 @@ public class NarrationTests
         Assert.Null(Narration.ForPlayer(w, new FireDied(0, new FireId(0), far)));
         Assert.Null(Narration.ForPlayer(w, new PlanRefused(0, npc, camp, "Eat", "no food")));
         // Told at camp (a receipt), another's doing reads in the third person.
-        Assert.Equal("A person lights a fire.", Narration.Of(w, new FireLit(0, new FireId(0), camp, npc))!.Text);
+        Assert.Equal($"{Names.Person(w, npc)} lights a fire.", Narration.Of(w, new FireLit(0, new FireId(0), camp, npc))!.Text);
     }
 
     /// Every event a real day at camp and on the trail produces for the player is narrated, and every

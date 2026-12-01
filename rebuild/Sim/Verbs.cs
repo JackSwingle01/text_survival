@@ -124,7 +124,10 @@ public static class Verbs
         {
             foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0 && Items.Resources[r].Category == ResourceCategory.Food)
-                    carried.Add(($"Eat {Names.Of(r)}", new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg))), Work.EatMinutes));
+                {
+                    var eat = new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg)));
+                    carried.Add(($"Eat {Names.Of(r)}", eat, Work.EatMinutesFor(pack, eat)));
+                }
             // By remedy, then by injury, the worst it acts on first: only what would help.
             foreach (var (r, kg) in Items.Totals(pack))
                 if (Remedies.HasADose(pack, r))
@@ -298,7 +301,7 @@ public static class Verbs
         LocationFeatureKind.Carcass => Carcasses.Find(world, t.Tile, t.Index)!.Animal,
         LocationFeatureKind.Pile => "pile",
         LocationFeatureKind.Fire => $"fire ({Names.Of(Fire.Phase(world.Fires[new FireId(t.Index)]))})",
-        LocationFeatureKind.Shelter => Shelters.Peek(world, t.Tile)!.Name,
+        LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)!.Name,
         LocationFeatureKind.Track => t.TrailDirection is Direction dir ? $"{Names.Of(Tracks.TierOf(world, t.Tile, Map.Step(t.Tile, dir)))} {Names.Of(dir)}"
             : $"{Names.Of((Species)t.Index)} prints",
         LocationFeatureKind.Trodden => "trodden ground",
@@ -404,7 +407,7 @@ public static class Verbs
 
     static List<(string, Activity, int)> ShelterVerbs(World world, AgentId who, LocationFeature t, IReadOnlyDictionary<Resource, double> have)
     {
-        var s = Shelters.Peek(world, t.Tile)!;
+        var s = Shelters.At(world, t.Tile)!;
         var menu = new List<(string, Activity, int)>();
         var materials = ShelterMaterials(have.Keys).ToList();
         if (materials.Count > 0)

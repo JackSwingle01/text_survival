@@ -82,6 +82,9 @@ public static class Names
 
     public static string A(string words) => ("aeiou".Contains(char.ToLowerInvariant(words[0])) ? "an " : "a ") + words;
 
+    public static string Person(World world, AgentId who) =>
+        Content.Tables.PersonNames[world.Birth("name", who).NextInt(Content.Tables.PersonNames.Count)];
+
     public static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
     public static string Lower(string s) => s.ToLowerInvariant();

@@ -10,7 +10,7 @@ if (commandArgs.Count >= 2 && commandArgs[0] == "--seed")
     commandArgs.RemoveRange(0, 2);
 }
 
-var world = World.New(seed);
+var world = World.Start(seed);
 bool interactive = commandArgs.Count == 0 && !Console.IsInputRedirected;
 IEnumerable<string> commands = commandArgs.Count > 0 ? commandArgs : ReadStdin();
 
@@ -58,7 +58,12 @@ foreach (string line in commands)
             case "gather" or "harvest" or "chop" or "salvage": Run(new Gather(AgentId.Player, int.Parse(parts[1])), parts.Length > 2 ? int.Parse(parts[2]) : 240); break;
             case "drink": Run(new Drink(AgentId.Player), Work.DrinkMinutes); break;
             case "wash": Run(new Wash(AgentId.Player), Work.WashMinutes); break;
-            case "eat": Run(new Eat(AgentId.Player, Enum.Parse<Resource>(parts[1], ignoreCase: true), Kg(parts)), Work.EatMinutes); break;
+            case "eat":
+                {
+                    var eat = new Eat(AgentId.Player, Enum.Parse<Resource>(parts[1], ignoreCase: true), Kg(parts));
+                    Run(eat, Work.EatMinutesFor(Items.Pack(world, AgentId.Player), eat));
+                    break;
+                }
             case "butcher":
                 Run(new Butcher(AgentId.Player, int.Parse(parts[1]), parts.Length > 2 ? Enum.Parse<ButcherMode>(parts[2], ignoreCase: true) : null), 24 * 60); break;
             case "putdown": Run(new PutDown(AgentId.Player, Enum.Parse<Resource>(parts[1], ignoreCase: true), Kg(parts)), 1); break;

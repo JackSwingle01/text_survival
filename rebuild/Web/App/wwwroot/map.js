@@ -134,7 +134,8 @@ export function createMap(canvas, state, { onHover, onClick }) {
       if (!onScreen(s.x, s.y)) continue;
       const [px, py] = at(s.x, s.y), now_ = s.minute === v.minute && inSight(s.x, s.y);
       sprite(s.species, px + TS / 2 - sp / 2, py + TS / 2 - sp / 2, sp, now_ ? 1 : 0.55);
-      if (!now_) label(`${s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''} · ${ago(v.minute - s.minute)}`, px + TS / 2, py - 6, '#cf6f4c');
+      if (!now_) label(`${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''} · ${ago(v.minute - s.minute)}`, px + TS / 2, py - 6, '#cf6f4c');
+      else if (s.name) label(s.name, px + TS / 2, py - 6);
       else if (s.count > 1) label(`×${s.count}`, px + TS - 10, py + 10);
     }
     for (const n of m.named) if (onScreen(n.x, n.y)) { const [px, py] = at(n.x, n.y); label(n.name, px + TS / 2, py + TS + 8); }

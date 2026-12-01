@@ -2,7 +2,14 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce } from '../App/wwwroot/util.js';
+
+test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
+  assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
+  assert.equal(startsAtOnce(new URLSearchParams('scenario=fight')), true);
+  assert.equal(startsAtOnce(new URLSearchParams('log=1')), false);
+  assert.equal(startsAtOnce(new URLSearchParams('')), false);
+});
 
 test('a receipt closes on Escape, Space or Enter, and any other key closes it and acts', () => {
   for (const k of ['Escape', ' ', 'Enter']) assert.equal(veilKey('receipt', k), 'close', k);

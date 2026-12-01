@@ -37,6 +37,21 @@ public class NpcTests(ITestOutputHelper output)
 
     // ---- the ladder ----
 
+    /// A run starts with one other at the camp, named by their birth; the bare world has no one.
+    [Fact]
+    public void ARunStartsWithACompanionAtTheCamp_NamedTheSameAfterASave()
+    {
+        var w = World.Start(17);
+        var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
+        Assert.Equal(Map.Of(w).Camp, companion.Tile);
+        string name = Names.Person(w, companion.Id);
+        Assert.Contains(name, Content.Tables.PersonNames);
+        Assert.Equal(name, Names.Person(TestWorlds.Load(Save.ToJson(w)), companion.Id));
+        Assert.Equal(name, Cause.Describe(w, companion.Id));
+        Assert.Contains(companion.Id, ((PersonMind)w.Agent(AgentId.Player).Mind!).Memory.Sightings.Keys); // seen from the first minute
+        Assert.DoesNotContain(TestWorlds.New(17).Agents.Values, a => a.Mind is NpcMind);
+    }
+
     /// Freezing beside a fire that is burning low, and parched with nothing to drink: warmth comes first, so it feeds
     /// the fire before it sees to water.
     /// A pile of firewood at camp (a new run's) once had the NPC take one wood and put the other down, minute after minute,

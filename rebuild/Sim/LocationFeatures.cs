@@ -19,7 +19,7 @@ public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelte
 ///   never names the next one. A pile set down by hand in a test has no id: NoId.
 /// - Fire: the FireId of a pit. Carried torches are not on a tile and are not location features.
 /// - Rack, Cache: its RackId, its CacheId.
-/// - Shelter: ShelterState.Id, never reused; ShelterState.Unplaced for a find shown before it stands.
+/// - Shelter: ShelterState.Id, never reused.
 /// - Track: (int)Species for that species' prints; TrailIndexBase + (int)Direction for the desire
 ///   path along an edge, named from its west or north end (Trail makes the canonical form).
 /// - Trodden: 0, the tile's snow packed by time spent on it (Tracks.TroddenAt), while it reads as trodden ground.
@@ -64,7 +64,7 @@ public readonly record struct Cause(
     {
         if (who == AgentId.Player) return "the player";
         if (!world.Agents.TryGetValue(who, out var a)) return "someone";
-        if (a.Mind is PersonMind) return "a person";
+        if (a.Mind is PersonMind) return Names.Person(world, who);
         string species = a.Species.ToString().ToLowerInvariant();
         if (Fauna.HerdOf(world, a).Count <= 1) return $"a {species}";
         return Fauna.BehaviorOf(a.Species) == HerdBehavior.Prey ? $"a {species} herd" : $"a {species} pack";
@@ -142,7 +142,7 @@ public static class LocationFeatures
         state.Pile is { } s && !Items.IsEmpty(s) ? new(LocationFeatureKind.Pile, tile, state.PileId ?? LocationFeature.NoId) : null;
 
     public static LocationFeature? ShelterAt(World world, TileId tile) =>
-        Shelters.Peek(world, tile) is { } s ? new(LocationFeatureKind.Shelter, tile, s.Id) : null;
+        Shelters.At(world, tile) is { } s ? new(LocationFeatureKind.Shelter, tile, s.Id) : null;
 
     static bool IsTrodden(World world, TileId tile) => Ground.Within(world, tile).TroddenLevel >= Tracks.TroddenTileAt;
 

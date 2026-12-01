@@ -144,7 +144,7 @@ _Avoid_: unprotected, unguarded
 What a source gives off to an animal's nose: a strength (per food; for Bloody and Dirty; for a carcass;
 for Bleeding, read from how fast the body bleeds; for a body, read from its weight and its species' base
 scent) scaled by a cache's scent
-multiplier, carried further downwind than upwind and read through the species' sense of smell. An
+multiplier and, for food and a carcass, raised by its Spoiling, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
 with no cap. So do a herd's members: a nose reads a tile's scent per species, and where it smells a herd
 it has every member. Piles and caches are found only by scent or by standing on their tile.
@@ -179,9 +179,16 @@ the next is fresh.
 The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece, each continuous stack and each
 carcass. It rises every minute in a pack, on a pile, in a cache, at a station or on the carcass, faster in
 warmer air and by the food's own rate (dried food never), and goes with the food through cutting, cooking,
-drying and every move. Fully spoiled food stays, and a meal of food past a set Spoiling can bring nausea.
+drying and every move. Fully spoiled food stays and smells stronger, and a person's meal of food past a set
+Spoiling can bring nausea; an animal's never does.
 Read as "40% spoiled".
 _Avoid_: spoilage, going off, decay (a carcass's rot is its Spoiling)
+
+**Frozen**:
+The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
+carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
+freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
+Frozen meat is slower to eat, butcher and cook, never refused. Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small

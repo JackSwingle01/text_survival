@@ -43,6 +43,7 @@ internal sealed record ContentTables(
     IReadOnlyList<Recipe> MakeRecipes,
     IReadOnlyDictionary<Enum, string> Names,
     IReadOnlyDictionary<Resource, IReadOnlyList<string>> PieceWords,
+    IReadOnlyList<string> PersonNames,
     ForagingTables Foraging,
     InjuryHealing InjuryHealing);
 
@@ -78,7 +79,7 @@ public static partial class Content
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
         double RestingFadeFactor = 1, Dictionary<string, double>? BodyFunctionsMaskLevels = null, Dictionary<string, double>? CoreTempMaskLevels = null,
-        Dictionary<string, double>? FadeFactors = null, GrowthDef? Growth = null);
+        Dictionary<string, double>? FadeFactors = null, GrowthDef? Growth = null, FreezingDef? Freezing = null, double ScentPerSpoiling = 0);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
     sealed record CacheFileRow(double CapacityKg, IReadOnlyList<Ability> LetsIn, int BreakInMinutes, double ScentPct,
@@ -179,6 +180,7 @@ public static partial class Content
         var detailDraws = Keyed<Terrain, IReadOnlyList<string>>(discoveries.DetailDraws, "discoveries.json detailDraws", problems);
         var pieceWords = PieceWordTable(nameRows, items.Resources, problems);
         var names = NameTable(nameRows, problems);
+        var personNames = PersonNames(nameRows, problems);
         var luck = Keyed<LuckTier, string>(foraging.Luck, "foraging.json luck", problems);
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
@@ -229,7 +231,7 @@ public static partial class Content
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
                 e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea, e.Value.WaterMlPerHour,
                 e.Value.RestingFadeFactor, ReadOnly(bodyFunctionMasks[e.Key]), ReadOnly(coreTempMasks[e.Key]),
-                ReadOnly(fadeFactors[e.Key]), e.Value.Growth)
+                ReadOnly(fadeFactors[e.Key]), e.Value.Growth, e.Value.Freezing, e.Value.ScentPerSpoiling)
             { Holders = e.Value.Holders.ToList().AsReadOnly() })),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
@@ -246,7 +248,7 @@ public static partial class Content
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
-            makeRecipes, ReadOnly(names), ReadOnly(pieceWords),
+            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
             new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)));
     }
@@ -312,7 +314,15 @@ public static partial class Content
         if (f.Clues.Count(c => c.Kind == ClueKind.Resource && c.When == ClueWhen.Always) != 1) yield return "foraging.json clues: exactly one generic (Always) resource clue";
     }
 
-    const string PiecesTable = "Pieces";
+    const string PiecesTable = "Pieces", PeopleTable = "People";
+
+    /// names.json People: what a person may be called, each picked by their birth (Npc.Name).
+    static IReadOnlyList<string> PersonNames(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
+    {
+        var names = (rows.GetValueOrDefault(PeopleTable)?.OrderBy(x => int.Parse(x.Key)).Select(x => x.Value).ToList() ?? []).AsReadOnly();
+        if (names.Count == 0) problems.Add("names.json: no People");
+        return names;
+    }
 
     /// names.json Pieces: "one|many" for every discrete resource, and for nothing else.
     static Dictionary<Resource, IReadOnlyList<string>> PieceWordTable(Dictionary<string, Dictionary<string, string>> rows,
@@ -338,7 +348,7 @@ public static partial class Content
     static Dictionary<Enum, string> NameTable(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
     {
         var table = new Dictionary<Enum, string>();
-        foreach (var name in rows.Keys.Where(n => n != PiecesTable))
+        foreach (var name in rows.Keys.Where(n => n != PiecesTable && n != PeopleTable))
             if (!Survival.Names.Tables.Any(t => t.Name == name)) problems.Add($"names.json: {name} is not a table of names (Names.Tables)");
         foreach (var type in Survival.Names.Tables)
         {
@@ -928,6 +938,14 @@ public static partial class Content
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
             if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
             foreach (var problem in GrowthProblems(e)) yield return $"effects.json {k}: {problem}";
+            if (e.Growth?.HeldBy is EffectKind by && rows.GetValueOrDefault(by)?.Freezing == null)
+                yield return $"effects.json {k}: heldBy {by}: only an effect that freezes holds a growth";
+            if ((k == EffectKind.Frozen) != (e.Freezing != null)) yield return $"effects.json {k}: Frozen, and only Frozen, states freezing";
+            if (e.Freezing is { } fr && (e.Holders.Contains(EffectHolder.Body) || e.Growth != null || !(fr.HoursThrough > 0 && fr.AtKg > 0 && fr.AtDeltaF > 0
+                && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1)))
+                yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more";
+            if (e.ScentPerSpoiling != 0 && !(e.ScentPerSpoiling > 0 && e.ScentPerSpoiling < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
+                yield return $"effects.json {k}: scentPerSpoiling {e.ScentPerSpoiling} above 0, and only on a row for things";
             if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
                 && n.StomachLostLevel is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
                 yield return $"effects.json {k}: nausea {n}: fromSpoilingLevel in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostLevel in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";
