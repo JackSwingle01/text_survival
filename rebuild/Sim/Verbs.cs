@@ -213,12 +213,18 @@ public static class Verbs
     static IReadOnlyList<Variant>? VariantsOf(World world, Agent agent, Activity a)
     {
         var pack = Items.PackOf(agent);
+        var from = a is PickUp { From: var f } ? f is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile) : pack;
         List<(string, Activity)>? ways = a switch
         {
-            PutDown p => Portions(pack!, p.Resource).Select(x => (x.Label, (Activity)(p with { Kg = x.Kg }))).ToList(),
-            Bury b => Portions(pack!, b.Resource).Select(x => (x.Label, (Activity)(b with { Kg = x.Kg }))).ToList(),
-            PickUp u => Portions(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile), u.Resource)
-                .Select(x => (x.Label, (Activity)(u with { Kg = x.Kg }))).ToList(),
+            Eat e => Each(PieceChoices(pack!, e.Food), c => e with { Kg = c.SumKg(), Pieces = c }),
+            PutDown p => [.. Portions(pack!, p.Resource).Select(x => (x.Label, (Activity)(p with { Kg = x.Kg }))),
+                .. Each(PieceChoices(pack!, p.Resource), c => p with { Kg = c.SumKg(), Pieces = c })],
+            Bury b => [.. Portions(pack!, b.Resource).Select(x => (x.Label, (Activity)(b with { Kg = x.Kg }))),
+                .. Each(PieceChoices(pack!, b.Resource), c => b with { Kg = c.SumKg(), Pieces = c })],
+            PickUp u => [.. Portions(from!, u.Resource).Select(x => (x.Label, (Activity)(u with { Kg = x.Kg }))),
+                .. Each(PieceChoices(from!, u.Resource), c => u with { Kg = c.SumKg(), Pieces = c })],
+            PutOn o when pack != null && !Stations.FromNothing(o.Recipe) =>
+                Each(PieceChoices(pack, Stations.InputOf(Recipes.Get(o.Recipe))), c => o with { Pieces = c }),
             ImproveShelter i => ShelterMaterials(Items.Totals(pack!).Select(x => x.Resource))
                 .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r }))).ToList(),
             Make m when pack != null => Making.Alternatives(pack, Recipes.Get(m.Recipe))
@@ -244,6 +250,24 @@ public static class Verbs
         foreach (var share in AmountShares) yield return (Names.Amount(r, kg * share, 0), kg * share);
         yield return ($"all {Names.Amount(r, kg, 0)}", kg);
     }
+
+    const int MostPieceChoices = 8;
+
+    /// Each piece, to choose it by (#436), when what a person can see of the pieces differs (their effects): the most
+    /// affected first, and of more than MostPieceChoices, the most and the least affected. Pieces that read the same are one.
+    static IEnumerable<(string Label, ChosenPieces Pieces)> PieceChoices(Inventory inv, Resource r)
+    {
+        if (!Items.IsDiscrete(r)) return [];
+        var pieces = Items.PiecesOf(inv, r).ToList();
+        if (pieces.All(p => p.Effects.Length == 0)) return [];
+        var shown = pieces.OrderByDescending(p => p.Effects.Select(e => e.Severity).DefaultIfEmpty(0).Max()).ThenBy(p => p.Kg)
+            .Select(p => (Label: Names.OnePiece(r, p), Pieces: new ChosenPieces([p]))).DistinctBy(x => x.Label).ToList();
+        if (shown.Count < 2) return [];
+        return shown.Count > MostPieceChoices ? [.. shown.Take(MostPieceChoices / 2), .. shown.TakeLast(MostPieceChoices / 2)] : shown;
+    }
+
+    static List<(string, Activity)> Each(IEnumerable<(string Label, ChosenPieces Pieces)> choices, Func<ChosenPieces, Activity> with) =>
+        [.. choices.Select(x => (x.Label, with(x.Pieces)))];
 
     static double Portion(BodyState body, Resource food, double haveKg) =>
         Math.Min(haveKg, Math.Max(Body.CaloriesCapacityKcal(body) - body.CaloriesKcal, MealKcal) / Items.Resources[food].KcalPerKg);
@@ -390,9 +414,15 @@ public static class Verbs
         return menu;
     }
 
-    /// Today only the access gates in force (Access.Blocker); modifying conditions (wet, spoiled) arrive with the effects kernel.
-    static List<Condition> Conditions(World world, AgentId who, LocationFeature t) =>
-        Access.Blocker(world, who, t) is { Gate: not Access.Gate.None } b ? [new Condition(ConditionName(b.Gate), Blocking: true)] : [];
+    /// The access gate in force (Access.Blocker), then what a carcass's effects say of it ("40% spoiled").
+    static List<Condition> Conditions(World world, AgentId who, LocationFeature t)
+    {
+        var conditions = new List<Condition>();
+        if (Access.Blocker(world, who, t) is { Gate: not Access.Gate.None } b) conditions.Add(new Condition(ConditionName(b.Gate), Blocking: true));
+        if (t.Kind == LocationFeatureKind.Carcass && Carcasses.Find(world, t.Tile, t.Index) is { } c && Carcasses.HasSoftTissue(c))
+            conditions.AddRange(Names.EffectsOf(c.Effects).Select(name => new Condition(name, Blocking: false)));
+        return conditions;
+    }
 
     static string ConditionName(Access.Gate gate) => gate switch
     {

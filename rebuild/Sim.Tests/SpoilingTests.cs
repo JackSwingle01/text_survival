@@ -37,8 +37,8 @@ public class SpoilingTests
         double inWarm = Spoiling(warmPack, Resource.RawMeat), inFrost = Spoiling(frostPack, Resource.RawMeat);
         Assert.True(inWarm > inFrost, $"warm {inWarm} against frost {inFrost}");
         // The reference model: a carcass's decay after the day's hours at the air's factor (today's curve).
-        Assert.Equal(Carcasses.DecayLevel(24 * Carcasses.DecayFactor(F(20))), inWarm, 6);
-        Assert.Equal(Carcasses.DecayLevel(24 * Carcasses.DecayFactor(F(-25))), inFrost, 6);
+        Assert.Equal(CarcassRot.Level(24 * CarcassRot.Factor(F(20))), inWarm, 6);
+        Assert.Equal(CarcassRot.Level(24 * CarcassRot.Factor(F(-25))), inFrost, 6);
     }
 
     [Fact]

@@ -240,8 +240,8 @@ public class ConservationButcheringTests
             Animal = species.ToString(),
             BodyWeightKg = body.WeightKg,
             DiedMinute = 0,
-            LastUpdatedMinute = 0,
             EffectiveHours = s.EffectiveHours,
+            Effects = ItemEffects.SpoilingAt(CarcassRot.Level(s.EffectiveHours)),
             Remaining = new(ledger),
             FleshAtDeathKg = ledger[Resource.RawMeat] + ledger[Resource.RawFat],
         };
