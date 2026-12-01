@@ -385,9 +385,7 @@ public static class Fire
         }
         if (BurningKg(f) > 0)
         {
-            Dry(f);
-            Catch(f);
-            Consume(f);
+            BurningMinute(f);
             if (BurningKg(f) <= 0) ToEmbers(f, id, minute, events);
         }
         else if (f.HasEmbers)
@@ -406,6 +404,16 @@ public static class Fire
                 events.Add(new FireDied(minute, id, f.Tile));
             }
         }
+    }
+
+    /// The fire's minute and every forecast's. True when stopOnceCaught holds between catching and burning, which it skips.
+    static bool BurningMinute(FireState f, Func<FireState, bool>? stopOnceCaught = null)
+    {
+        Dry(f);
+        Catch(f);
+        if (stopOnceCaught?.Invoke(f) == true) return true;
+        Consume(f);
+        return false;
     }
 
     static void Catch(FireState f)
@@ -683,8 +691,7 @@ public static class Fire
             Skills.Award(world, who, Skill.Firecraft, Skills.FireSuccessXp - Skills.FireFailureXp, events);
     }
 
-    /// Burns a copy forward. The burn has no weather or dice and later fuel only helps, so the answer at the
-    /// action is the answer the minutes will find.
+    /// Burns a copy forward: the burn has no weather or dice and later fuel only helps, so the answer at the action holds.
     static bool SureToTakeFuelNeedingHeat(FireState f)
     {
         static bool LogBurning(FireState x) => x.BurningKg.Keys.Any(r => Props[r].MinFireTempF > 0);
@@ -692,11 +699,7 @@ public static class Fire
         if (!f.UnburnedKg.Keys.Any(r => Props[r].MinFireTempF > 0)) return false;
         var copy = BurnCopy(f);
         while (BurningKg(copy) > 0)
-        {
-            Catch(copy);
-            if (LogBurning(copy)) return true;
-            Consume(copy);
-        }
+            if (BurningMinute(copy, LogBurning)) return true;
         return false;
     }
 
@@ -712,8 +715,7 @@ public static class Fire
         int minutes = 0;
         while (BurningKg(copy) > 0)
         {
-            Catch(copy);
-            Consume(copy);
+            BurningMinute(copy);
             minutes++;
         }
         return minutes;
