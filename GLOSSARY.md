@@ -462,15 +462,19 @@ _Avoid_: incapacitated, knocked out, downed
 What a body can do right now, from its capacities and its build: strength, speed, dexterity,
 perception, vision. Faculties are all that anything outside a body reads of it: a verb is refused when the
 faculty it needs is at zero, and slowed by how far that faculty is below whole. Vision is how far a
-body sees, from its eyes and its consciousness; no verb needs it, and vitality leaves it out.
+body sees, from its eyes and its consciousness; no verb needs it, and fitness leaves it out.
 _Avoid_: ability (that is what a species can get at), stat (that is a need), attribute, skill
 
 **Vitality**:
-One overall read of what a body can do right now, taken from its faculties but vision against a fresh
-body of its kind. Nothing inside a body reads it; it is for whoever is
-looking at the body. Whether a body is alive is a separate matter, read from its heart, lungs and
-brain alone.
-_Avoid_: health, hit points, condition
+How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
+alone (effects disable but never kill). At zero the body is dead. It is the player's health bar.
+_Avoid_: health (in code and rules; the bar's label is fine), hit points, condition
+
+**Fitness**:
+One overall read of what a body can do right now, taken from its faculties but vision against a fresh body of its
+kind. Nothing inside a body reads it; it is for whoever is looking at the body: a fight's threat and courage, a
+hunter singling out the weakest.
+_Avoid_: vitality (that is how near death), condition
 
 **Injury**:
 One hurt on a body, where it landed (a region, and a site within it such as a hand): its kind (cut,

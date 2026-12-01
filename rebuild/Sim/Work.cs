@@ -391,6 +391,9 @@ public static class Work
     }
 
     /// Water a person can drink here: open water (HasOpenWater) or an unfrozen pond standing on the tile.
+    /// A wash takes off dirt and blood: it helps only while there is some.
+    public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
+
     public static bool CanDrinkHere(World world, TileId tile) =>
         HasOpenWater(world, tile) || Ground.Underfoot(world, tile).DrinkableWaterM >= MinStandingWaterM;
 

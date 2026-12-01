@@ -151,8 +151,48 @@ public readonly record struct Piece(double Kg, HeldEffect[]? Effects = null)
     public override int GetHashCode() => HashCode.Combine(Kg, Effects.Length);
 }
 
+/// One line of what an item is, for a screen: a label and its value (Items.Facts).
+public sealed record Fact(string Label, string Value);
+
 public static class Items
 {
+    /// What a resource is, read from the systems that own each number: food and water here, burning (Fire), building
+    /// (Shelters), treating (Remedies). Nothing written by hand.
+    public static IReadOnlyList<Fact> Facts(Resource r)
+    {
+        var def = Resources[r];
+        var facts = new List<Fact> { new("Kind", Names.Title(def.Category)) };
+        if (def.PieceKg is { } piece) facts.Add(new("A piece", piece.Min == piece.Max ? Names.Kg(piece.Min) : $"{Names.Kg(piece.Min)} to {Names.Kg(piece.Max)}"));
+        if (def.KcalPerKg > 0) facts.Add(new("Food", $"{def.KcalPerKg:0} kcal a kg"));
+        if (def.HydrationMlPerKg > 0) facts.Add(new("Water", $"{def.HydrationMlPerKg:0} ml a kg"));
+        if (def.NauseaChance > 0) facts.Add(new("Turns the stomach", Names.Pct(def.NauseaChance)));
+        facts.AddRange(Fire.Facts(r));
+        facts.AddRange(Shelters.Facts(r));
+        facts.AddRange(Remedies.Facts(r));
+        return facts;
+    }
+
+    /// What a piece of gear is and does: its weight and wear, what it is for, as a weapon, as clothing.
+    public static IReadOnlyList<Fact> Facts(Gear g)
+    {
+        var def = Def(g);
+        var facts = new List<Fact> { new("Weight", Names.Kg(WeightKg(g))) };
+        if (g.MaxDurability > 0) facts.Add(new("Wear", $"{Math.Max(0, g.Durability)} of {g.MaxDurability} uses left"));
+        if (def.Capabilities.Count > 0) facts.Add(new("Good for", string.Join(", ", def.Capabilities.Select(c => Names.Of(c)))));
+        if (def.ChopFactor is double chop) facts.Add(new("Chopping", $"×{chop:0.##}"));
+        if (def.Weapon is { } w)
+        {
+            facts.Add(new("Blow", $"{w.Damage:0.##}, reach {w.ReachM:0.#} m"));
+            if (w.BlockChance > 0) facts.Add(new("Blocks", Names.Pct(w.BlockChance)));
+            if (w.Thrown is { } t) facts.Add(new("Thrown", $"to {t.RangeM:0} m, hits {Names.Pct(t.Accuracy)}"));
+        }
+        if (def.Insulation > 0) facts.Add(new("Warmth", $"{CloValue(g):0.##} clo"));
+        if (def.WaterproofLevel > 0) facts.Add(new("Keeps out wet", Names.Pct(def.WaterproofLevel)));
+        if (def.CapacityBonusKg > 0) facts.Add(new("Carries", $"+{Names.Kg(def.CapacityBonusKg)}"));
+        if (def.BurnMinutes > 0) facts.Add(new("Burns", Names.Hours(def.BurnMinutes / 60)));
+        return facts;
+    }
+
     public const double BaseCapacityKg = 15;
     const double CloPerInsulationPoint = 10.0;
 

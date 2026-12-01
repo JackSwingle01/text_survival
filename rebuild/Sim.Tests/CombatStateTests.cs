@@ -327,8 +327,8 @@ public class CombatStateTests
         var body = BodyState.BaselineHuman();
         Assert.Equal(0, Combat.HealthPenalty(body, Species.Human), 9);
         body.BloodPct = 0.8;
-        // 0.5 x the blood lost, and what the circulation it costs (0.6) takes from the faculties: about 0.4 of vitality.
-        Assert.Equal(0.5 * 0.2 + (1 - Body.Vitality(body, Species.Human)), Combat.HealthPenalty(body, Species.Human), 9);
+        // 0.5 x the blood lost, and what the circulation it costs (0.6) takes from the faculties: about 0.4 of fitness.
+        Assert.Equal(0.5 * 0.2 + (1 - Body.Fitness(body, Species.Human)), Combat.HealthPenalty(body, Species.Human), 9);
         Assert.True(Combat.HealthPenalty(body, Species.Human) > 0.4);
     }
 

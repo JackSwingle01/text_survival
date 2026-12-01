@@ -339,10 +339,11 @@ public static partial class Body
     public static IReadOnlyList<string> DexterityCosts(BodyState body, AbilityContext context = default) => Faculties.DexterityCosts(body, context);
     public static double Perception(BodyState body, AbilityContext context = default) => Faculties.Perception(body, context);
     public static double Vision(BodyState body) => Faculties.Vision(body);
-    public static double Vitality(BodyState body, Species species) => Survival.Vitality.Of(body, species);
-    public static double Share(BodyState body, Species species, Faculty faculty) => Survival.Vitality.Share(body, species, faculty);
+    public static double Fitness(BodyState body, Species species) => Survival.Fitness.Of(body, species);
+    public static double Share(BodyState body, Species species, Faculty faculty) => Survival.Fitness.Share(body, species, faculty);
     public static bool IsAlive(BodyState body) => Alive.Is(body);
-    public static double TissueVitality(BodyState body) => Alive.TissueVitality(body);
+    public static double Vitality(BodyState body) => Alive.Vitality(body);
+    public static (BodyFunction Function, double Pct) VitalityLimit(BodyState body) => Alive.Limit(body);
 
     /// The cause counts only if no damage already named one (Body.Damage).
     public static void MarkDead(BodyState body, long minute, Cause cause)
