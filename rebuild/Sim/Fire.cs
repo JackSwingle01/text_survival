@@ -5,12 +5,11 @@ public enum PitType { Open, Mound, Stone }
 /// Derived from FireState, never stored.
 public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Dying, Embers }
 
-/// One row of Content/fire.json fuels, temperatures in °F. A class, not a struct:
-/// the reader builds a struct row from its parameterless constructor and would take a missing field as 0.
+/// A class, not a struct: the reader builds a struct row from its parameterless constructor and would take a
+/// missing field as 0.
 public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, double MinFireTempF, double IgnitionBonusPct);
 
-/// What a fire forecast is asked (Fire.Forecast): the pit as it is now (null: none yet) and the type a new one would
-/// have, the fuel on offer (pieces included), the starter a strike would use (null: none), and the hours wanted.
+/// Pit null: none yet, and NewPit is the type it would have.
 public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0);
 
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
@@ -21,10 +20,9 @@ public sealed record FireNeed(FireNeedKind Kind, IReadOnlyList<Resource> AnyOf, 
 
 public readonly record struct FuelToAdd(Resource Fuel, double Kg);
 
-/// The strike a fire forecast assumes for a cold pit: TinderKg of Tinder and up to KindlingKg of sticks.
 public sealed record FireStrike(Resource Tinder, double TinderKg, double KindlingKg);
 
-/// StrikePct is 1 when the pit burns or glows. LeastHeatF: the least Fire.HeatOutputF over the hours, against 0 °F air.
+/// StrikePct is 1 when the pit burns or glows. LeastHeatF is against 0 °F air.
 /// Missing is empty when the hours reach those wanted or nothing could help (a cold pit too full to strike, >200 kg).
 public sealed record FireForecast(double StrikePct, double Hours, double LeastHeatF, IReadOnlyList<FireNeed> Missing, FuelToAdd? Next, FireStrike? Strike);
 
@@ -38,8 +36,7 @@ public sealed class FireState
 {
     public required TileId Tile { get; set; }
     public PitType Pit { get; set; }
-    // Two masses: fuel waiting to catch, and fuel burning. Sorted, so the sums add up in one order however
-    // the fuels came and went (see World.Tiles).
+    // Sorted, so the sums add up in one order however the fuels came and went (see World.Tiles).
     public SortedDictionary<Resource, double> UnburnedKg { get; init; } = [];
     public SortedDictionary<Resource, double> BurningKg { get; init; } = [];
     /// Each fuel's wetness (effects.json Wet), waiting and burning alike, mixed by weight as it goes on; null while it is all dry.
@@ -105,7 +102,6 @@ public static class Fire
         return FirePhase.Dying;
     }
 
-    /// Whether a fire seen in this phase is burning (IsActive, for a pit): flames, not embers.
     public static bool Burns(FirePhase? phase) => phase is not (null or FirePhase.Cold or FirePhase.Embers);
 
     /// Combustion temperature, not heat felt.
@@ -141,7 +137,7 @@ public static class Fire
     static double EmberTemperatureF(FireState f)
     {
         if (f.EmberDurationHours <= 0) return Math.Max(200, f.EmberStartTempF * 0.3);
-        return f.EmberStartTempF * Math.Sqrt(f.EmberHoursRemaining / f.EmberDurationHours); // cools slowly, then faster
+        return f.EmberStartTempF * Math.Sqrt(f.EmberHoursRemaining / f.EmberDurationHours);
     }
 
     /// From the lowest fuel up, so equal values average exactly: an ulp can tip a whole ember minute.
@@ -215,15 +211,13 @@ public static class Fire
     static bool OnTile(World world, FireState f, TileId tile) =>
         f.CarriedBy is AgentId carrier ? world.Agents.TryGetValue(carrier, out var a) && a.Tile == tile && Sim.IsAlive(a) : f.Tile == tile;
 
-    /// What fire does for one agent, in °F. AirHeatF warms the tile's air (embers included), damped because open air
-    /// carries heat away. PitHeatF is flames' radiant heat felt against that warmed air, before activity proximity.
-    /// TorchHeatF warms only the carrier. ShelterHeatF is the heat a shelter holds in beyond the open air's share;
-    /// withheld with the radiant heat as someone warms to a sweat, since they can step out of hot air.
+    /// PitHeatF is flames' radiant heat, before activity proximity; TorchHeatF warms only the carrier. ShelterHeatF,
+    /// the heat a shelter holds in beyond the open air's share, is withheld with the radiant heat as someone warms to a
+    /// sweat, since they can step out of hot air.
     public readonly record struct Warmth(double AirHeatF, double PitHeatF, double TorchHeatF, double WindProtectionLevel, double ShelterHeatF = 0);
 
     const double OpenAirHeatPct = 0.4;
 
-    /// cover: the shelter around someone keeping still; its insulation keeps the fire's heat in.
     public static Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
         Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
 
@@ -242,7 +236,6 @@ public static class Fire
         return Of(pits, torchHeatF);
     }
 
-    /// pit: as it is at the minute asked about (a forecast's copy, or the pit now); no torch.
     internal static FiresAround Beside(FireState? pit) => Of(pit == null ? [] : [pit], 0);
 
     static FiresAround Of(List<FireState> pits, double torchHeatF)
@@ -251,7 +244,6 @@ public static class Fire
         return new FiresAround(pits, torchHeatF, burning.Count == 0 ? 0 : burning.Max(f => WindProtectionLevel(f.Pit)));
     }
 
-    /// Felt against the air as weather and shelter leave it.
     internal static Warmth WarmthAgainst(FiresAround fires, double ambientF, double insulation)
     {
         // Open air carries 60% of the heat away; a shelter's insulation keeps more of it in.
@@ -353,8 +345,7 @@ public static class Fire
         return kg;
     }
 
-    /// Every fire burns this minute, at its start, before anyone reads one: each pit, and each torch whose carrier is
-    /// alive in the world. Returns the pits whose last ember died this minute.
+    /// At the minute's start, before anyone reads a fire. Returns the pits whose last ember died this minute.
     public static HashSet<FireId> Minute(World world, List<WorldEvent> events)
     {
         var wentOut = new HashSet<FireId>();
@@ -365,7 +356,7 @@ public static class Fire
                 if (!world.Agents.TryGetValue(carrier, out var a) || !Sim.InTheWorld(world, a)) continue; // PutOutDroppedTorches' to remove
                 f.Tile = a.Tile;
                 Tick(f, id, world.Minute, events);
-                if (f.TorchMinutesLeft <= 0) world.Fires.Remove(id); // a spent torch is ash
+                if (f.TorchMinutesLeft <= 0) world.Fires.Remove(id);
             }
             else if (IsActive(f) || f.HasEmbers)
             {
@@ -433,8 +424,7 @@ public static class Fire
         }
     }
 
-    /// Shares the minute's burn (BurnRateKgPerHour) among fuels by table rate times mass, read at the start of the
-    /// minute: a fast fuel goes first, so tinder does not drag an oak log down with it. A last gram burns with its stack.
+    /// Shared by table rate times mass, so a fast fuel goes first and tinder does not drag an oak log down with it.
     static void Consume(FireState f)
     {
         double burning = BurningKg(f);
@@ -453,8 +443,7 @@ public static class Fire
         }
     }
 
-    /// A minute crossing a size band burns at the bigger band's rate only until the edge, then the smaller's:
-    /// billing it all at the bigger rate let a fire with a gram more fuel go out a minute sooner.
+    /// Billed band by band across a size edge, so a gram more fuel never puts a fire out a minute sooner.
     static double MinuteBurnKg(double burningKg, double meanRateKgPerHour, double efficiency)
     {
         double kg = burningKg, minutes = 1.0, burned = 0;
@@ -484,7 +473,6 @@ public static class Fire
         events.Add(new FireBurnedToEmbers(minute, id, f.Tile));
     }
 
-    /// Odds as terms: tool base, skill, tinder, up to -50% clumsy hands (a foggy head among them); clamped 5-95%.
     /// handsWhy names what is costing dexterity, for the sheet.
     public static Odds StartOdds(ToolType tool, Resource tinder, int skillLevel = 0, double dexterityPct = 1.0, string handsWhy = "")
     {
@@ -629,8 +617,7 @@ public static class Fire
         return null;
     }
 
-    /// A caught strike: the tinder already taken from the pack, then up to kindlingKg of sticks, and all of it alight.
-    /// What the pit has no room for stays in the pack, as Feed does; a piece of tinder goes in whole.
+    /// The tinder is already out of the pack. What the pit has no room for stays in the pack, as Feed does.
     static void Kindle(FireState f, Inventory pack, Resource tinder, TakenTinder taken, double kindlingKg)
     {
         double tinderIn = AddFuel(f, tinder, taken.Kg, taken.WetLevel);
@@ -666,8 +653,7 @@ public static class Fire
         return null;
     }
 
-    /// Returns what left the pack; a sliver Items.Take takes with the rest goes on the fire, never nowhere. A discrete
-    /// fuel goes on in whole pieces (Items.Move), as many as fit the pit's room.
+    /// Returns what left the pack; a sliver Items.Take takes with the rest goes on the fire, never nowhere.
     static double PutOn(FireState f, Inventory pack, Resource fuel, double kg)
     {
         if (Items.IsDiscrete(fuel))
@@ -688,8 +674,7 @@ public static class Fire
         return taken;
     }
 
-    /// Decided at the action that makes the fire sure to take a log (a strike onto logs, a log onto a strike),
-    /// never by the minute that sees the log take.
+    /// Decided at the action that makes the fire sure to take a log, never by the minute that sees the log take.
     static void PayLighter(World world, FireState f, List<WorldEvent> events)
     {
         if (f.LitBy is not AgentId lighter || !SureToTakeFuelNeedingHeat(f)) return;
@@ -759,8 +744,7 @@ public static class Fire
         return minutes;
     }
 
-    /// A forecast of a single strike now, assuming nobody adds fuel. What fuel
-    /// then does is Forecast's.
+    /// Assumes nobody adds fuel; what fuel then does is Forecast's.
     public sealed record LightForecast(double StrikePct, double FlameHours);
 
     public static LightForecast ForecastLight(World world, StartFire a)

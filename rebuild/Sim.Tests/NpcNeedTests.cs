@@ -96,6 +96,36 @@ public class NpcNeedTests(ITestOutputHelper output)
         Assert.DoesNotContain(log, e => e is NeedStuck);
     }
 
+    // ---- the trip budget ----
+
+    /// Setting out from camp for berries two tiles east, with no water there, and water waiting on the camp pile:
+    /// it takes water for the walk before it leaves.
+    [Fact]
+    public void SettingOutAwayFromWater_ItTakesWaterFromCamp()
+    {
+        var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
+        var camp = MindOf(npc).Camp;
+        var pack = MindOf(npc).Pack;
+        TestKit.Remove(pack, Resource.Water);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, 3);
+        long start = w.Minute;
+        do Live(w, npc, 1); while (npc.Tile == camp && w.Minute < start + 120);
+        Assert.NotEqual(camp, npc.Tile);
+        Assert.True(Items.Have(pack, Resource.Water) >= Work.MaxDrinkLiters, $"{Items.Have(pack, Resource.Water):0.00} L carried");
+    }
+
+    /// With no water to be had at camp it goes without, rather than waiting on water it cannot get.
+    [Fact]
+    public void SettingOutWithNoWaterAtCamp_ItGoesWithout()
+    {
+        var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
+        var camp = MindOf(npc).Camp;
+        TestKit.Remove(MindOf(npc).Pack, Resource.Water);
+        long start = w.Minute;
+        do Live(w, npc, 1); while (npc.Tile == camp && w.Minute < start + 120);
+        Assert.NotEqual(camp, npc.Tile);
+    }
+
     // ---- no need is stuck, and a dropped Need says why ----
 
     public enum PitKind { None, Cold, Glowing, Burning }
