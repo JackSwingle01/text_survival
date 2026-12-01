@@ -78,7 +78,7 @@ public static partial class Content
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
         double RestingFadeFactor = 1, Dictionary<string, double>? BodyFunctionsMaskLevels = null, Dictionary<string, double>? CoreTempMaskLevels = null,
-        Dictionary<string, double>? FadeFactors = null, GrowthDef? Growth = null, double ScentFactor = 0);
+        Dictionary<string, double>? FadeFactors = null, GrowthDef? Growth = null, double ScentPerSpoiling = 0);
     sealed record SheltersFile(Dictionary<string, ShelterKindProps> Kinds, Dictionary<string, ShelterDef> Tents,
         Dictionary<string, ShelterMaterial> Materials, Dictionary<string, BeddingProps> Beddings, Dictionary<string, CacheFileRow> Caches);
     sealed record CacheFileRow(double CapacityKg, IReadOnlyList<Ability> LetsIn, int BreakInMinutes, double ScentPct,
@@ -229,7 +229,7 @@ public static partial class Content
                 e.Value.CoreTempFPerHour, effectFunctions[e.Key].Select(f => (f.Key, f.Value)).ToList().AsReadOnly(),
                 e.Value.MetabolicHeatDelta, e.Value.HealingDelta, e.Value.HungerFreeHours, e.Value.Nausea, e.Value.WaterMlPerHour,
                 e.Value.RestingFadeFactor, ReadOnly(bodyFunctionMasks[e.Key]), ReadOnly(coreTempMasks[e.Key]),
-                ReadOnly(fadeFactors[e.Key]), e.Value.Growth, e.Value.ScentFactor)
+                ReadOnly(fadeFactors[e.Key]), e.Value.Growth, e.Value.ScentPerSpoiling)
             { Holders = e.Value.Holders.ToList().AsReadOnly() })),
             ReadOnly(kinds), new ReadOnlyDictionary<string, ShelterDef>(shelters.Tents), ReadOnly(materials),
             ReadOnly(beddings),
@@ -928,8 +928,8 @@ public static partial class Content
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
             if ((k == EffectKind.Nauseous) != (e.Nausea != null)) yield return $"effects.json {k}: Nauseous, and only Nauseous, states nausea";
             foreach (var problem in GrowthProblems(e)) yield return $"effects.json {k}: {problem}";
-            if (e.ScentFactor != 0 && !(e.ScentFactor > 0 && e.ScentFactor < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
-                yield return $"effects.json {k}: scentFactor {e.ScentFactor} is above 0, on a row for things only";
+            if (e.ScentPerSpoiling != 0 && !(e.ScentPerSpoiling > 0 && e.ScentPerSpoiling < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
+                yield return $"effects.json {k}: scentPerSpoiling {e.ScentPerSpoiling} above 0, and only on a row for things";
             if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
                 && n.StomachLostLevel is >= 0 and <= 1 && n.WaterLostMl >= 0 && n.RefusesEatingAbove is >= 0 and < 1))
                 yield return $"effects.json {k}: nausea {n}: fromSpoilingLevel in (0, 1), chanceAtSpoiled, onsetSeverity and stomachLostLevel in 0-1, waterLostMl 0 or more, refusesEatingAbove in 0-1";

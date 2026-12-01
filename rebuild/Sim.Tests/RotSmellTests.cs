@@ -64,7 +64,7 @@ public class RotSmellTests
     }
 
     [Fact]
-    public void AWolf_EatingSpoiledMeat_GetsNoNauseous()
+    public void AWolf_EatingSpoiledMeat_IsNeverNauseous()
     {
         var w = PlannerTests.Strip(Calm);
         PileOfMeat(w, T(20), 1);
