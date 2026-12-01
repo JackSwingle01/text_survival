@@ -106,6 +106,27 @@ public class ObserverTests
         Assert.Contains(person.Lines, l => l.StartsWith("Warmth"));
     }
 
+    /// The panel shows the priorities the NPC's mind decided on: warmth by the camp's fire forecast (no fire tonight), not
+    /// by the body's core alone, which reads it as fine.
+    [Fact]
+    public void Inspect_shows_the_priorities_an_npc_decided_on()
+    {
+        var o = new Observer();
+        o.New(Seed);
+        var camp = Survival.Map.Of(o.World).Camp;
+        o.Spawn("npc", camp.X, camp.Y);
+        var npc = o.World.Agents.Values.Single(a => a.Mind is NpcMind);
+        Survival.Sim.Advance(o.World, 1);
+        var decided = ((NpcMind)npc.Mind).LastDecision!;
+        var person = Tile(o.Inspect(npc.Tile.X, npc.Tile.Y)).Actors.Single(a => a.Id == npc.Id.Value);
+        foreach (var stat in new[] { Stat.Warmth, Stat.Food, Stat.Water, Stat.Rest })
+        {
+            var priority = decided.Ranked.FirstOrDefault(x => x.Stat == stat).Priority;
+            Assert.Contains(person.Lines, l => l.StartsWith($"{stat}: {Words.Of(priority)}"));
+        }
+        Assert.Contains(decided.Ranked, x => x.Stat == Stat.Warmth);
+    }
+
     /// Fires burn on the clock whoever is near: with nobody there the map still shows the fire as it is.
     [Fact]
     public void A_fire_nobody_tends_burns_down_on_the_map()

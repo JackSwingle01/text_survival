@@ -98,7 +98,7 @@ public static class Tags
         // It stands for its herd (LocationFeatures.At).
         var bodies = Fauna.HerdOf(world, a).Select(k => k.Body).ToList();
         if (bodies.Any(b => Body.IsAlive(b) && Combat.WoundLevel(b) > WoundedLevel)) tags |= Tag.Wounded;
-        if (bodies.Any(b => Effects.Severity(b, EffectKind.Bloody) > 0) || Items.PackOf(a) is { } pack && Items.Totals(pack).Any(s => s.Kg > 0 && Scent.OfFood(s.Resource) >= Scent.ScentSourceLevel))
+        if (bodies.Any(b => Effects.Severity(b, EffectKind.Bloody) > 0) || Items.PackOf(a) is { } pack && Items.Totals(pack).Any(s => s.Kg > 0 && Scent.OfStack(pack, s.Resource) >= Scent.ScentSourceLevel))
             tags |= Tag.ScentSource;
         var enc = Combat.EncounterOf(world, a.Id);
         if (viewer is AgentId v && v != a.Id && enc != null && Combat.EncounterOf(world, v) == enc)
@@ -222,7 +222,7 @@ public static class Tags
             if (kg <= 0) continue;
             if (Items.Resources[r].Category == ResourceCategory.Food) tags |= Tag.Edible;
             if (Fire.IsFuel(r)) tags |= Tag.Burnable;
-            if (Scent.OfFood(r) >= Scent.ScentSourceLevel) tags |= Tag.ScentSource;
+            if (Scent.OfStack(inv, r) >= Scent.ScentSourceLevel) tags |= Tag.ScentSource;
         }
         return tags;
     }
