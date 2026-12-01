@@ -279,7 +279,8 @@ public static class Work
                 if (e.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), e.Kg, "Eat a positive amount");
                 if (Items.Resources[e.Food].Category != ResourceCategory.Food) return new($"{Names.Cap(Names.Of(e.Food))} is not food");
                 if (Nausea.TooSickToEat(agent.Body)) return new(Nausea.TooSick);
-                return Items.Have(pack, e.Food) > 0 ? null : new($"no {Names.Of(e.Food)} to eat", new MissingResource(e.Food, e.Kg));
+                if (Items.Have(pack, e.Food) <= 0) return new($"no {Names.Of(e.Food)} to eat", new MissingResource(e.Food, e.Kg));
+                return NotHeld(pack, e.Food, e.Pieces, "your pack");
             case UseRemedy u:
                 return Remedies.Refusal(agent.Body, pack, u);
             case Drink d:
@@ -296,7 +297,8 @@ public static class Work
                 if (Access.Refusal(world, agent.Id, putIn) is { } putInBarred) return putInBarred;
                 if (Caches.RoomKg(world.Caches[into]) <= 0) return new($"the {Names.Of(world.Caches[into].Kind)} is full");
                 if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put in", new MissingResource(s.Resource, s.Kg));
-                return CacheRoomRefusal(pack, s.Resource, Caches.RoomKg(world.Caches[into]), $"the {Names.Of(world.Caches[into].Kind)}");
+                return NotHeld(pack, s.Resource, s.Pieces, "your pack")
+                    ?? CacheRoomRefusal(pack, s.Resource, s.Pieces, Caches.RoomKg(world.Caches[into]), $"the {Names.Of(world.Caches[into].Kind)}");
             case Bury b:
                 if (b.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), b.Kg, "Bury a positive amount");
                 if (Items.Resources[b.Resource].Category != ResourceCategory.Food) return new("only food is buried in the snow");
@@ -307,7 +309,7 @@ public static class Work
                     : Caches.Row(CacheKind.BuriedInSnow).CapacityKg;
                 if (snowRoom <= 0) return new("the snow cache here is full");
                 if (Items.Have(pack, b.Resource) <= 0) return new($"no {Names.Of(b.Resource)} to bury", new MissingResource(b.Resource, b.Kg));
-                return CacheRoomRefusal(pack, b.Resource, snowRoom, "the snow cache here");
+                return NotHeld(pack, b.Resource, b.Pieces, "your pack") ?? CacheRoomRefusal(pack, b.Resource, b.Pieces, snowRoom, "the snow cache here");
             case RepairCache r:
                 if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
                 if (!world.Caches[r.Cache].TornOpen) return new("it is not torn open");
@@ -316,17 +318,20 @@ public static class Work
                 if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), u.Kg, "Take a positive amount");
                 if (CacheHere(world, agent, from) is not { } takeFrom) return new("no such cache here");
                 if (Items.Have(world.Caches[from].Contents, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the {Names.Of(world.Caches[from].Kind)}");
-                return Access.Refusal(world, agent.Id, takeFrom) ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, agent, pack);
+                return Access.Refusal(world, agent.Id, takeFrom) ?? NotHeld(world.Caches[from].Contents, u.Resource, u.Pieces, $"the {Names.Of(world.Caches[from].Kind)}")
+                    ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, u.Pieces, agent, pack);
             case PutDown s:
                 if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put down a positive amount");
                 // Putting down, on a pile already here or the first thing that makes one: one gate.
                 if (Access.PutDownRefusal(world, agent.Id, agent.Tile) is { } pileBarred) return pileBarred;
-                return Items.Have(pack, s.Resource) > 0 ? null : new($"no {Names.Of(s.Resource)} to put down", new MissingResource(s.Resource, s.Kg));
+                if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put down", new MissingResource(s.Resource, s.Kg));
+                return NotHeld(pack, s.Resource, s.Pieces, "your pack");
             case PickUp u:
                 if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), u.Kg, "Take a positive amount");
                 var pile = world.Tiles.GetValueOrDefault(agent.Tile)?.Pile;
                 if (pile == null || Items.Have(pile, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the pile here");
-                return Access.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? PackRoomRefusal(pile, u.Resource, agent, pack);
+                return Access.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? NotHeld(pile, u.Resource, u.Pieces, "the pile here")
+                    ?? PackRoomRefusal(pile, u.Resource, u.Pieces, agent, pack);
             case Wear w:
                 var gear = pack.Gear.FirstOrDefault(x => x.Kind == w.Gear);
                 if (gear == null) return new($"no {(Items.GearKinds.ContainsKey(w.Gear) ? Names.GearWords(w.Gear) : w.Gear)} in your pack", new MissingGear(w.Gear));
@@ -350,25 +355,29 @@ public static class Work
         Caches.Find(world, id)?.Tile == agent.Tile ? new LocationFeature(LocationFeatureKind.Cache, agent.Tile, id.Value) : null;
 
     /// A take from a pile or cache into the pack: a full pack, or a least piece too big for what room is left, refuses.
-    static Refusal? PackRoomRefusal(Inventory from, Resource r, Agent agent, Inventory pack)
+    static Refusal? PackRoomRefusal(Inventory from, Resource r, ChosenPieces? chosen, Agent agent, Inventory pack)
     {
         double room = Items.CapacityKg(pack) - Items.CarriedKg(agent);
         if (room <= 0) return new("your pack is full", new MissingState(Lack.PackRoomKg, Have: room));
-        return Items.LightestKg(from, r) is double pieceKg && pieceKg > room + 1e-9
+        return Items.LightestKg(from, r, chosen) is double pieceKg && pieceKg > room + 1e-9
             ? new($"no room in your pack for a whole {Names.PieceWord(r)}", new MissingState(Lack.PackRoomKg, pieceKg, room))
             : null;
     }
 
     /// A put-in or bury moves whole pieces only (Items.Move), so a least piece too big for the cache's room refuses.
-    static Refusal? CacheRoomRefusal(Inventory pack, Resource r, double roomKg, string cache) =>
-        Items.LightestKg(pack, r) is double pieceKg && pieceKg > roomKg + 1e-9 ? new($"no room in {cache} for a whole {Names.PieceWord(r)}") : null;
+    static Refusal? CacheRoomRefusal(Inventory pack, Resource r, ChosenPieces? chosen, double roomKg, string cache) =>
+        Items.LightestKg(pack, r, chosen) is double pieceKg && pieceKg > roomKg + 1e-9 ? new($"no room in {cache} for a whole {Names.PieceWord(r)}") : null;
+
+    /// A piece a person named that is not where they would take it from: eaten, moved or never there.
+    static Refusal? NotHeld(Inventory inv, Resource r, ChosenPieces? chosen, string where) =>
+        Items.Holds(inv, r, chosen) ? null : new($"that {Names.PieceWord(r)} is no longer in {where}");
 
     /// Up to the cache's room; what does not fit stays in the pack.
-    static void PutIn(World world, Agent agent, Inventory pack, Resource r, double kg, CacheId id, List<WorldEvent> events)
+    static void PutIn(World world, Agent agent, Inventory pack, Resource r, double kg, ChosenPieces? chosen, CacheId id, List<WorldEvent> events)
     {
         var c = world.Caches[id];
         int had = Items.Count(pack, r);
-        double moved = Items.Move(pack, c.Contents, r, kg, Caches.RoomKg(c));
+        double moved = Items.Move(pack, c.Contents, r, kg, Caches.RoomKg(c), chosen: chosen);
         if (moved > 0) events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, r, moved, had - Items.Count(pack, r)));
     }
 
@@ -483,8 +492,8 @@ public static class Work
             case Eat e:
                 {
                     var eaten = new Inventory();
-                    // A cut of meat is eaten whole; the player's lightest first stays until pieces can be named.
-                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Mind is NpcMind ? Nausea.EatingOrder : null);
+                    // A cut of meat is eaten whole; the player's pieces are theirs to choose, an NPC's follow the eating order.
+                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Mind is NpcMind ? Nausea.EatingOrder : null, chosen: e.Pieces);
                     var def = Items.Resources[e.Food];
                     double kcal = kg * def.KcalPerKg;
                     Body.Eat(body, kcal);
@@ -513,24 +522,24 @@ public static class Work
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
             case PutDown { Into: CacheId into } s:
-                PutIn(world, agent, pack, s.Resource, s.Kg, into, events);
+                PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
                 return new WorkSession { Activity = activity };
             case PutDown s:
                 {
                     int had = Items.Count(pack, s.Resource);
-                    double kg = Items.Move(pack, Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")), s.Resource, s.Kg);
+                    double kg = Items.Move(pack, Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")), s.Resource, s.Kg, chosen: s.Pieces);
                     events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, s.Resource, kg, had - Items.Count(pack, s.Resource)));
                     return new WorkSession { Activity = activity };
                 }
             case PickUp u:
                 {
-                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.CapacityKg(pack) - Items.CarriedKg(agent));
+                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.CapacityKg(pack) - Items.CarriedKg(agent), u.Pieces);
                     return new WorkSession { Activity = activity };
                 }
             case Bury b:
                 {
                     var id = Caches.BuriedAt(world, agent.Tile) ?? Caches.Place(world, agent.Tile, CacheKind.BuriedInSnow, new Cause(agent.Id, $"buried by {Cause.Describe(world, agent.Id)}"));
-                    PutIn(world, agent, pack, b.Resource, b.Kg, id, events);
+                    PutIn(world, agent, pack, b.Resource, b.Kg, b.Pieces, id, events);
                     return new WorkSession { Activity = activity };
                 }
             case RepairCache r:

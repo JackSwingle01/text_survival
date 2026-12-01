@@ -43,10 +43,12 @@ foreach (string line in commands)
             case "do":
                 {
                     var verb = Numbered(Verbs.At(world, AgentId.Player))[int.Parse(parts[1]) - 1];
+                    // `do N K`: the verb's Kth way (how much, which piece, which material), as `verbs` lists them.
+                    var activity = parts.Length > 2 ? verb.Variants![int.Parse(parts[2]) - 1].Activity : verb.Activity;
                     if (verb.Odds != null) PrintOdds(verb.Odds);
                     foreach (var o in verb.Outcomes?.Outcomes ?? []) { Console.WriteLine($"  {o.Outcome.Words}"); PrintOdds(o.Odds); }
                     if (verb.Risk is { } risk) PrintOdds(risk);
-                    Run(verb.Activity, verb.Minutes);
+                    Run(activity, verb.Minutes);
                     break;
                 }
             case "charcoal": Run(new GatherCharcoal(AgentId.Player), 1); break;
@@ -80,7 +82,7 @@ foreach (string line in commands)
                 Console.WriteLine($"Loaded {Path(parts)}");
                 break;
             default:
-                Console.WriteLine("Commands: verbs, do N, wait N, rest N, sleep N, fire, fuel KIND KG, torch, charcoal, n/s/e/w [careful], go DIR [careful], " +
+                Console.WriteLine("Commands: verbs, do N [K], wait N, rest N, sleep N, fire, fuel KIND KG, torch, charcoal, n/s/e/w [careful], go DIR [careful], " +
                                   "look, inv, forage [MIN] [FOCUS], gather POOL [MIN], drink, wash, eat KIND [KG], " +
                                   "butcher ID [MODE], putdown KIND [KG], take KIND [KG], wear GEAR, takeoff GEAR, status, save [file], load [file], quit");
                 continue;
@@ -126,17 +128,23 @@ static List<Verb> Numbered(Here here) => [.. here.All];
 static void PrintVerbs(Here here)
 {
     int n = 0;
+    // Each way to do a verb, for `do N K`.
+    static void Ways(Verb v)
+    {
+        int k = 0;
+        foreach (var x in v.Variants ?? []) Console.WriteLine($"          {++k}) {x.Label}{(x.Refused != null ? $" (refused: {x.Refused})" : "")}");
+    }
     string Line(Verb v) => $"{++n,3}. {v.Label}{(v.Refused != null ? $" (refused: {v.Refused})" : "")}{(v.Odds != null ? $" [{v.Odds.TotalPct:P0}]" : "")}{(v.Trip != null ? $" [{v.Trip.TotalMinutes} min]" : "")}{(v.Remedy is { } does ? $" [{Names.Remedy(does)}, {v.Minutes} min]" : "")}";
     foreach (var t in here.LocationFeatures)
     {
         string conditions = t.Conditions.Count > 0 ? $" ({string.Join(", ", t.Conditions.Select(c => c.Name))})" : "";
         string shown = t.Action?.Label ?? (t.Interact ? "Interact" : "nothing to do");
         Console.WriteLine($"  [{t.Name}{conditions}] - {shown}");
-        foreach (var v in t.Menu) Console.WriteLine($"     {Line(v)}");
+        foreach (var v in t.Menu) { Console.WriteLine($"     {Line(v)}"); Ways(v); }
     }
     foreach (var v in here.Walk.Concat(here.Tile)) Console.WriteLine($"  {Line(v)}{(v.Risk is { TotalPct: > 0 } risk ? $" [{risk.TotalPct:P1} injury risk]" : "")}");
     Console.WriteLine("  [pack]");
-    foreach (var v in here.Pack) Console.WriteLine($"     {Line(v)}");
+    foreach (var v in here.Pack) { Console.WriteLine($"     {Line(v)}"); Ways(v); }
     Console.WriteLine("  [make]");
     foreach (var v in here.Make)
     {

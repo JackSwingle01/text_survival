@@ -151,6 +151,18 @@ public readonly record struct Piece(double Kg, HeldEffect[]? Effects = null)
     public override int GetHashCode() => HashCode.Combine(Kg, Effects.Length);
 }
 
+/// The pieces a person names to eat, move or put on a station (#436), as they saw them; null on an activity is the lightest first. Matched to what is held when the move is made
+/// (Items.Move): each by its kilos, the nearest in its effects, which step on every minute. Equal when the pieces are,
+/// so the same choice is the same work (Sim.Step's held work).
+public sealed record ChosenPieces(IReadOnlyList<Piece> Pieces)
+{
+    public bool Equals(ChosenPieces? other) => other is not null && Pieces.SequenceEqual(other.Pieces);
+
+    public override int GetHashCode() => Pieces.Aggregate(Pieces.Count, HashCode.Combine);
+
+    public double SumKg() => Pieces.Sum(p => p.Kg);
+}
+
 /// One line of what an item is, for a screen: a label and its value (Items.Facts).
 public sealed record Fact(string Label, string Value);
 
@@ -439,6 +451,36 @@ public static class Items
     static List<Piece> TakeLightest(Inventory inv, Resource r, int n) =>
         !inv.Pieces.TryGetValue(r, out var pieces) || n <= 0 ? [] : RemovePieces(inv, r, 0, Math.Min(n, pieces.Count));
 
+    /// The held pieces of r that chosen names, as indexes, lightest first; null when one of them is not held. Each named
+    /// piece is a held one of its very kilos, the nearest in its effects, and no held piece is matched twice.
+    static List<int>? Match(Inventory inv, Resource r, ChosenPieces chosen)
+    {
+        var held = PiecesOf(inv, r).ToList();
+        var matched = new List<int>();
+        foreach (var named in chosen.Pieces)
+        {
+            int best = -1;
+            double nearest = double.PositiveInfinity;
+            for (int i = 0; i < held.Count; i++)
+                if (!matched.Contains(i) && Math.Abs(held[i].Kg - named.Kg) <= RangeSlackKg && EffectsApart(held[i], named) < nearest)
+                    (best, nearest) = (i, EffectsApart(held[i], named));
+            if (best < 0) return null;
+            matched.Add(best);
+        }
+        matched.Sort();
+        return matched;
+    }
+
+    static double EffectsApart(Piece a, Piece b) =>
+        a.Effects.Select(e => e.Kind).Union(b.Effects.Select(e => e.Kind)).Sum(k => Math.Abs(a.Severity(k) - b.Severity(k)));
+
+    /// Whether every piece chosen names is held; true when none is named.
+    public static bool Holds(Inventory inv, Resource r, ChosenPieces? chosen) => chosen == null || Match(inv, r, chosen) != null;
+
+    /// The lightest piece a move would start from: of those chosen names, or of all held when none is named.
+    public static double? LightestKg(Inventory inv, Resource r, ChosenPieces? chosen) =>
+        chosen == null ? LightestKg(inv, r) : Match(inv, r, chosen) is [int first, ..] ? inv.Pieces[r][first] : null;
+
     public static (int Count, double Kg) MovePieces(Inventory from, Inventory to, Resource r, int n)
     {
         var moved = TakeLightest(from, r, n);
@@ -449,9 +491,11 @@ public static class Items
     /// The one rule for taking by weight. A continuous amount moves min(kg, limitKg, held). A discrete one moves
     /// whole pieces, lightest first or in the order given: always the first if it fits limitKg (so asking for less
     /// than a piece gives one piece), then more while the load stays within both kg and limitKg. Returns the kilos moved.
+    /// Chosen pieces (a person's choice) move instead, lightest first while they fit limitKg; kg is then theirs.
     public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
-        Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null)
+        Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)
     {
+        if (chosen != null && IsDiscrete(r)) return MoveChosen(from, to, r, chosen, limitKg);
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot move a negative amount");
         if (!IsDiscrete(r))
         {
@@ -472,6 +516,22 @@ public static class Items
         else
             foreach (var p in ordered.Take(n))
                 AddPiece(to, r, RemovePieces(from, r, PiecesOf(from, r).ToList().IndexOf(p), 1)[0]);
+        return load;
+    }
+
+    static double MoveChosen(Inventory from, Inventory to, Resource r, ChosenPieces chosen, double limitKg)
+    {
+        var fits = new List<int>();
+        double load = 0;
+        foreach (int i in Match(from, r, chosen) ?? throw new InvalidOperationException($"A chosen piece of {r} is not held: refuse it first"))
+        {
+            if (load + from.Pieces[r][i] > limitKg + RangeSlackKg) break;
+            load += from.Pieces[r][i];
+            fits.Add(i);
+        }
+        // Highest index first, so each removal leaves the next one's index where it was.
+        var moved = Enumerable.Reverse(fits).Select(i => RemovePieces(from, r, i, 1)[0]).ToList();
+        AddPieces(to, r, moved);
         return load;
     }
 
@@ -616,10 +676,10 @@ public static class Items
         world.PileTiles ??= [.. world.Tiles.Where(t => t.Value.Pile != null).Select(t => t.Key)];
 
     /// The one way anything leaves a pile or a cache (from), for people and animals alike, raising PickedUp with who took it.
-    /// Into a pack (into): Move's rule, within limitKg. Into a mouth (into null): kg torn off the lightest pieces, what would
+    /// Into a pack (into): Move's rule, within limitKg, the chosen pieces when a person names them. Into a mouth (into null): kg torn off the lightest pieces, what would
     /// be left under a least piece going too, then (a pile) off the tile's stations (Stations.Eat). Taken: not at the taker's own camp.
     public static double TakeFrom(World world, AgentId who, CacheId? from, Resource r, double kg, List<WorldEvent> events,
-        Inventory? into = null, double limitKg = double.PositiveInfinity)
+        Inventory? into = null, double limitKg = double.PositiveInfinity, ChosenPieces? chosen = null)
     {
         var taker = world.Agent(who);
         var tile = taker.Tile;
@@ -631,7 +691,7 @@ public static class Items
         {
             var to = into ?? new Inventory();
             int had = Count(pile, r);
-            moved = into == null && IsDiscrete(r) ? Bite(pile, to, r, kg) : Move(pile, to, r, kg, into == null ? kg : limitKg);
+            moved = into == null && IsDiscrete(r) ? Bite(pile, to, r, kg) : Move(pile, to, r, kg, into == null ? kg : limitKg, chosen: into == null ? null : chosen);
             int pieces = Math.Max(0, had - Count(pile, r));
             if (from is CacheId emptied) Caches.Tidy(world, emptied);
             else TidyPile(world, tile);

@@ -75,6 +75,8 @@ public sealed record Pieces(IReadOnlyList<int> Count, IReadOnlyList<double>? Kg 
 public sealed record EdgeRow(int TraversalMinutes, bool Blocking);
 /// The days of the year (Weather.DayOfYear) lakes and rivers freeze over and break up (Content/terrain.json).
 public sealed record WaterIce(int FreezeDay, int ThawDay);
+/// What a thing buried in snow feels: the air drawn toward SteadyF, wholly at FullDepthM of snow (Exposure.UnderSnowF).
+public sealed record UnderSnowAir(double SteadyF, double FullDepthM);
 
 public static class TerrainProps
 {
