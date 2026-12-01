@@ -140,7 +140,8 @@ public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, P
 /// What the place must have for the work to start, and to go on: a closed list. Wet or cold hands
 /// and impairment never block; they slow the work and worsen the odds. Tent: one carried, to start. MoundPit: a
 /// mound fire pit here, its fire out. Trees: a standing tree on the tile.
-public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees }
+/// DryMaterials: what it takes is dry enough to work (Wetness.TooWetToWork), checked before it is taken.
+public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials }
 
 /// Count pieces of the discrete alternatives (any piece of the kind will do), or Kg of the continuous ones, taken in
 /// the order listed: the first alternative's form is tried first.
@@ -277,6 +278,7 @@ public static class Making
                     bool begun = ProjectFor(pack, r.Id, m.Target) != null;
                     if (!begun && TargetRefusal(agent, pack, r, m.Target) is { } target) return target;
                     if (!begun && MissingMaterial(pack, r) is { } material) return material;
+                    if (!begun && WetMaterial(pack, r) is { } wet) return wet;
                     return MissingTool(pack, r, begun) ?? Unmet(world, agent, r);
                 }
             case Abandon a:
@@ -337,6 +339,21 @@ public static class Making
             }
         foreach (var (kind, n) in r.Items.GroupBy(k => k).Select(g => (g.Key, g.Count())))
             if (pack.Gear.Count(g => g.Kind == kind) < n) return new($"you need a {Items.GearKinds[kind].Name.ToLowerInvariant()}", new MissingGear(kind));
+        return null;
+    }
+
+    /// The pieces it would take, lightest first as TakeMaterials takes them, and any amount, each dry enough to work.
+    static Refusal? WetMaterial(Inventory pack, Recipe r)
+    {
+        if (!r.Requires.Contains(Requirement.DryMaterials)) return null;
+        foreach (var m in r.Materials)
+        {
+            var wet = m.Discrete().SelectMany(x => Items.PiecesOf(pack, x).Select(p => (Resource: x, Wet: p.Severity(EffectKind.Wet)))).Take(m.Count)
+                .Concat(m.Continuous().Where(x => Items.Have(pack, x) > 0).Select(x => (Resource: x, Wet: Wetness.Of(pack, x))))
+                .FirstOrDefault(x => Wetness.TooWetToWork(x.Wet));
+            if (wet.Wet > 0)
+                return new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet));
+        }
         return null;
     }
 

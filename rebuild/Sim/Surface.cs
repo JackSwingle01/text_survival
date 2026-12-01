@@ -80,21 +80,25 @@ public readonly record struct Surface(
     /// Per minute, before clothing or bedding. Each contact has a ceiling; frozen ground has no liquid to give.
     public double ContactWettingRate(SurfaceContact contact, double currentWetnessPct)
     {
-        double pond = Math.Clamp(StandingLiquidM / 0.15, 0, 1); // ankle-deep is as wet as walking gets
-        double slush = SlushLevel * 0.3;
-        double damp = DampnessLevel * 0.05;
-        double source = Math.Clamp(pond + slush + damp, 0, 1);
+        double source = Math.Clamp(PondAndSlush + DampnessLevel * 0.05, 0, 1);
         if (source <= 0) return 0;
 
         double rate = contact switch
         {
             SurfaceContact.Walking => 0.12,
-            SurfaceContact.RestingOnGround => 0.10,
+            SurfaceContact.RestingOnGround => RestingWettingRate,
             SurfaceContact.WorkingOnGround => 0.06,
             _ => throw new ArgumentOutOfRangeException(nameof(contact), contact, null),
         };
         return currentWetnessPct >= ContactCeiling(contact) ? 0 : source * rate;
     }
+
+    double PondAndSlush => Math.Clamp(StandingLiquidM / 0.15, 0, 1) + SlushLevel * 0.3;
+
+    /// A thing lying here, as a body resting with no ceiling; damp soil does not soak it.
+    public double LyingWettingRate => Math.Clamp(PondAndSlush, 0, 1) * RestingWettingRate;
+
+    const double RestingWettingRate = 0.10;
 
     double ContactCeiling(SurfaceContact contact) => contact switch
     {

@@ -399,8 +399,9 @@ public static class Npc
                 }
             if (!lit && forecast.Strike != null && Here == site && StrikeHere(forecast) is { } strike && Sim.Refusal(world, strike) is { } refused)
             {
-                if (refused.Missing is not MissingResource m) return Impossible("a strike it may make");
-                if (!(PileHere is { } pile && Items.Have(pile, forecast.Strike.Tinder) > DustKg)) reqs.Add(Of(m));
+                bool onPile = PileHere is { } pile && Items.Have(pile, forecast.Strike.Tinder) > DustKg;
+                if (!(refused.Missing is MissingResource || onPile && TinderTooWet(refused))) return Impossible("a strike it may make");
+                if (!onPile && refused.Missing is MissingResource m) reqs.Add(Of(m));
             }
             if (!lit && forecast.Strike == null && forecast.Missing.Count == 0) return Impossible("room to strike a fire");
             return Build(site, reqs);
@@ -449,8 +450,11 @@ public static class Npc
             var refused = Sim.Refusal(world, strike);
             if (refused == null) return new(strike, 1, 1);
             var tinder = forecast.Strike!.Tinder;
-            return refused.Missing is MissingResource && PileHere is { } pile && Items.Have(pile, tinder) > DustKg ? Take(tinder, Items.Have(pile, tinder), []) : null;
+            return (refused.Missing is MissingResource || TinderTooWet(refused)) && PileHere is { } pile && Items.Have(pile, tinder) > DustKg ? Take(tinder, Items.Have(pile, tinder), []) : null;
         }
+
+        /// The forecast judged the tinder mixed with the pile's, and the pile's taken into the pack wets or dries it by weight.
+        static bool TinderTooWet(Refusal refused) => refused.Missing is MissingState { Lack: Lack.DryMaterial };
 
         /// A lit fire here short of the hours wanted: the fire forecast's Next goes on, from the pack or picked up off the pile.
         Next? Tend(double hoursWanted)
