@@ -285,6 +285,19 @@ public class FireTests
     }
 
     [Fact]
+    public void WetFuel_DriesInTheForecast_AsInTheBurn()
+    {
+        var f = Lit(3.0, Resource.Stick);
+        Burn(f, 10);
+        Assert.True(Fire.AddFuel(f, Resource.OakBranch, 3.0, wetLevel: 0.8) > 0);
+        int burns = Fire.MinutesItWillBurn(f);
+
+        var embers = Assert.Single(Burn(f, burns + 60).OfType<FireBurnedToEmbers>());
+
+        Assert.Equal(burns, embers.Minute);
+    }
+
+    [Fact]
     public void Torch_LightsFromFire_WarmsItsCarrier_AndBurnsOutInAnHour()
     {
         var world = LitCamp();
