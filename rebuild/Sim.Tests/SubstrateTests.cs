@@ -284,7 +284,7 @@ public class SubstrateTests
         Assert.False(Tags.Of(w, t, wolves).HasFlag(Tag.Occupied), "a pack does not guard its kill against itself");
         Assert.True(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "a pack on the player's kill holds it against the player too");
 
-        w.Minute += 3 * 24 * 60; // days later, in the cold or not, it is no longer fresh
+        CarcassRot.Age(c, 3 * 24 * 0.25); // three days in a hard frost: no longer fresh
         Assert.False(Tags.Of(w, t).HasFlag(Tag.Fresh));
     }
 

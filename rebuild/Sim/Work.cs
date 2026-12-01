@@ -697,12 +697,11 @@ public static class Work
             events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Items.Describe(s.Dropped)));
     }
 
-    /// Cuts at this minute's decay and hands; what is ready goes in the pack now, the rest waits on the carcass.
+    /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.
     static string? CutMinute(World world, Agent agent, Butcher b, WorkSession s, List<WorldEvent> events)
     {
         // Old bones can weather away under the knife (Remains.Hour settles them before this minute).
         if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return "there's nothing left to butcher";
-        Carcasses.CatchUp(world, agent.Tile, c); // before anything reads whether it is frozen
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
         var props = Carcasses.ModeProps(mode);

@@ -116,6 +116,13 @@ public static class Names
         return words;
     }
 
+    /// "40% spoiled" for each item effect a single thing holds, in kind order; nothing at 0.
+    public static IEnumerable<string> EffectsOf(IReadOnlyList<HeldEffect> effects)
+    {
+        foreach (var kind in ItemEffectKinds)
+            if ((int)Math.Round(Effects.Severity(effects, kind) * 100) is var p and > 0) yield return $"{p}% {Of(kind)}";
+    }
+
     // Lazy: Content loads its tables through Names, so Names cannot read them as it starts.
     static EffectKind[] ItemEffectKinds => itemEffectKinds ??= [.. Content.Tables.Effects.Where(e => e.Value.Holders.Contains(EffectHolder.Item)).Select(e => e.Key).Order()];
     static EffectKind[]? itemEffectKinds;

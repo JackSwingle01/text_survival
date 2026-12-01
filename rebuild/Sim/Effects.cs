@@ -51,7 +51,7 @@ public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSev
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0, double RestingFadeFactor = 1,
     IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null,
-    IReadOnlyDictionary<EffectKind, double>? FadeFactors = null, GrowthDef? Growth = null)
+    IReadOnlyDictionary<EffectKind, double>? FadeFactors = null, GrowthDef? Growth = null, double ScentPerSpoiling = 0)
 {
     public required IReadOnlyList<EffectHolder> Holders { get; init; }
 }

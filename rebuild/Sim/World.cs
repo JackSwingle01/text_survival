@@ -14,16 +14,14 @@ public sealed class World
         {
             if (Minute != 0 && !Nullable.Equals(field, value))
                 throw new InvalidOperationException($"FixedWeather changed at minute {Minute}: the sky is pinned before the clock starts");
-            if (!Nullable.Equals(field, value)) (DecayCache, GroundCache, SurfaceCache) = (null, null, null);
+            if (!Nullable.Equals(field, value)) (GroundCache, SurfaceCache) = (null, null);
             field = value;
         }
     }
     public long Minute { get; set; }
     internal WeatherTimeline? WeatherCache;
     /// Owned by Tracks.
-    internal SkyTimeline? ErosionCache, WeatheringCache;
-    /// Owned by Tracks.
-    internal SkyTimeline? SnowfallCache;
+    internal SkyTimeline? ErosionCache, WeatheringCache, SnowfallCache;
     internal GeneratedMap? GeneratedMap;
     // Sorted: a Dictionary's order after Remove-then-Add differs from freshly loaded, so a loaded save would diverge.
     public SortedDictionary<TileId, TileState> Tiles { get; init; } = []; // only tiles that differ from generation
@@ -67,7 +65,6 @@ public sealed class World
     internal Dictionary<TileId, IReadOnlyList<PoolDef>>? PoolCache;
     /// The access conditions in force; tests switch on the unwired ones to show every refusal asks Access.
     internal Access.Gate AccessGates = Access.Wired;
-    internal Dictionary<double, DecayTimeline>? DecayCache;
     /// Read by the food chain bench (IntakeSinkTests); null in play, never saved.
     internal IIntakeSink? Intake;
     internal Dictionary<GroundClass, GroundState>? GroundCache;

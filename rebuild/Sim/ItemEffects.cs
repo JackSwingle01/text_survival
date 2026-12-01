@@ -1,10 +1,13 @@
 namespace Survival;
 
-/// Every piece and amount a pack, pile, cache or station holds steps once a world minute through the one kernel
-/// (Effects.Next), in the air where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
+/// Every piece and amount a pack, pile, cache or station holds, and every carcass, steps once a world minute through the
+/// one kernel (Effects.Next), in the air where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
 public static class ItemEffects
 {
     static readonly EffectGrowth[] NoGrowth = [];
+
+    /// Spoiling's curve and air bands (effects.json): a carcass's staging hours age by the same bands.
+    internal static GrowthDef SpoilingGrowth => Content.Tables.Effects[EffectKind.Spoiling].Growth!;
 
     public static HeldEffect[] SpoilingAt(double level) => level > 0 ? [new(EffectKind.Spoiling, level, false)] : [];
 
@@ -23,9 +26,14 @@ public static class ItemEffects
             Step(s, () => StandingAirF(world, world.Fires[id].Tile));
         foreach (var rack in world.Racks.Values)
             Step(rack.Work, () => StandingAirF(world, rack.Tile));
+        foreach (var tile in Carcasses.TilesWith(world))
+        {
+            double airF = StandingAirF(world, tile);
+            foreach (var c in world.Tiles[tile].Carcasses!) Carcasses.Step(c, airF);
+        }
     }
 
-    static double StandingAirF(World world, TileId tile) =>
+    internal static double StandingAirF(World world, TileId tile) =>
         Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true)).ItemAirF;
 
     static void Step(Inventory inv, Func<double> air)
@@ -50,7 +58,7 @@ public static class ItemEffects
         return false;
     }
 
-    static HeldEffect[] Next(Resource r, HeldEffect[] effects, double airF)
+    internal static HeldEffect[] Next(Resource r, HeldEffect[] effects, double airF)
     {
         double factor = Items.Resources[r].SpoilingRateFactor;
         var growths = factor > 0 ? [new EffectGrowth(EffectKind.Spoiling, factor)] : NoGrowth;
