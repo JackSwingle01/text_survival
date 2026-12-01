@@ -93,6 +93,7 @@ const PHONE_LAYOUT = `(() => {
 const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land'], [932, 430, '-land-max']];
 
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
+const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
@@ -124,6 +125,9 @@ const STATES = {
   // The same pack scrolled to what it carries: the meat's line says how spoiled it is.
   'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
+  // Three cuts of meat, the meat's row opened: Eat and each move offer each cut by how spoiled it is (#436), then the 60% cut eaten.
+  'cuts-pack': { scenario: 'cuts', steps: [MEAT_OPEN] },
+  'cuts-eaten': { scenario: 'cuts', steps: [MEAT_OPEN, `([...document.querySelectorAll('.vchips .chip')].find(b => b.textContent.includes('60% spoiled')).click(), true)`, page.idle, MEAT_OPEN] },
   // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
   'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
   'teas-body': { scenario: 'teas', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of willow')`), page.idle, page.open('body')] },
