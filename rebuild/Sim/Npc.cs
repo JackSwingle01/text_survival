@@ -12,7 +12,7 @@ public sealed partial record NpcMind
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
     public long TargetFatMinute { get; set; }
-    [JsonIgnore] internal NpcDecision? LastDecision { get; set; }
+    [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
 }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
@@ -167,8 +167,8 @@ public static class Npc
         RouteMap? fromHere;
         readonly Dictionary<TileId, RouteMap> toSite = [];
         readonly Dictionary<(PoolId, ForageFocus, int), IReadOnlyDictionary<Resource, double>> expected = [];
-        Dictionary<Stat, Priority>? priorities;
-        Dictionary<Stat, Priority> PrioritiesNow => priorities ??= Priorities();
+        StatPriorities? priorities;
+        StatPriorities PrioritiesNow => priorities ??= Priorities();
 
         // ---- the decision ----
 
@@ -187,7 +187,7 @@ public static class Npc
             foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
                 if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
             // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
-            if (PrioritiesNow.Values.All(p => p < Priority.Need) && BladeToSharpen() is { } edge)
+            if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
@@ -232,6 +232,8 @@ public static class Npc
         /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
         Next Chose(Next next, Stat? serves, string? reason)
         {
+            if (serves is not (null or Stat.Water) && mind.Plan is { } plan && WaterForTrip(next, plan) is { } water)
+                (next, mind.Plan) = (water, plan with { StartedMinute = world.Minute });
             foreach (var (stat, priority) in ranked.TakeWhile(x => x.Stat != serves).Where(x => x.Priority >= Priority.Need && !dropped.Contains(x.Stat)))
                 Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
             mind.LastDecision = new NpcDecision(world.Minute, serves, ranked);
@@ -241,7 +243,7 @@ public static class Npc
         /// The interrupts: a worse priority, the time budget run out, the walk to camp turned dangerous, the plan done.
         public string? Interrupt(NpcPlan plan)
         {
-            if (PrioritiesNow.Any(t => t.Key != plan.Stat && t.Value > plan.Priority && (t.Key != Stat.Health || ForHealth(t.Value).Step != null))) return "a worse priority";
+            if (Ladder.Any(s => s != plan.Stat && PrioritiesNow[s] > plan.Priority && (s != Stat.Health || ForHealth(PrioritiesNow[s]).Step != null))) return "a worse priority";
             if (world.Minute - plan.StartedMinute > plan.BudgetMinutes) return "the time budget";
             if (!AtCamp && plan.Stat != Stat.Warmth && CorePriority(CoreAtCampF(), false) == Priority.Critical) return "the way to camp";
             return PrioritiesNow[plan.Stat] < plan.Priority ? "done" : null;
@@ -257,7 +259,7 @@ public static class Npc
                 : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
-            Stat.Health => PrioritiesNow.Values.Max() <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
+            Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
             _ => null,
         };
 
@@ -274,19 +276,12 @@ public static class Npc
 
         // ---- the ladder ----
 
-        Dictionary<Stat, Priority> Priorities()
+        StatPriorities Priorities()
         {
             bool seeing(Stat s) => mind.Plan?.Stat == s;
-            double waterToHandL = Work.CanDrinkHere(world, Here) ? double.PositiveInfinity
-                : Items.Have(pack, Resource.Water) + (PileHere is { } s ? Items.Have(s, Resource.Water) : 0) + (StationHere is { } st ? Items.Have(st.Ready, Resource.Water) : 0);
-            return new()
+            return Survival.Priorities.OfBody(Body, Stats, mind.TargetFatKg, world, seeing) with
             {
-                [Stat.Warmth] = WarmthPriority(CoreAtCampF(), seeing(Stat.Warmth), RememberedLeftAt(Camp) + ForecastAt(Camp, 0).Hours, TonightHours() - NightSlackHours),
-                [Stat.Water] = WaterPriority(Body.HydrationPct, seeing(Stat.Water), waterToHandL, (1440 - Weather.MinuteOfDay(world.Minute)) / 60.0),
-                [Stat.Rest] = RestPriority(Stats, Body.SleepDebtMinutes, seeing(Stat.Rest)),
-                [Stat.Food] = FoodPriority(Body, mind.TargetFatKg, seeing(Stat.Food), foodToHand: false),
-                [Stat.Dirty] = DirtyPriority(Effects.Severity(Body, EffectKind.Dirty)),
-                [Stat.Health] = HealthPriority(Body),
+                Warmth = WarmthPriority(CoreAtCampF(), seeing(Stat.Warmth), RememberedLeftAt(Camp) + ForecastAt(Camp, 0).Hours, TonightHours() - NightSlackHours),
             };
         }
 
@@ -524,6 +519,19 @@ public static class Npc
             return plan.At is TileId t && t != Here ? t : null;
         }
 
+        /// Setting out from camp, away from water: the plan's budget of water, at least a draught, from camp or a fire already burning.
+        Next? WaterForTrip(Next step, NpcPlan plan)
+        {
+            if (!AtCamp || step.Activity is not Travel || plan.At is TileId to && memory.Places.GetValueOrDefault(to)?.Water == true) return null;
+            double shortL = TripWaterL(plan) - Items.Have(pack, Resource.Water);
+            if (shortL <= DustKg) return null;
+            if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);
+            if (StationHere is { } st && TakeWater(st) is { } take) return take;
+            return BurningHere && PrioritiesNow.Worst < Priority.Critical ? MeltHere() : null;
+        }
+
+        double TripWaterL(NpcPlan plan) => Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.BudgetMinutes / 1000);
+
         TileId? Kept(Stat stat) => mind.Plan is { At: TileId at } p && p.Stat == stat && at != Here ? at : null;
 
         /// Minutes alone (no kcal earning rate), no herd, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
@@ -576,7 +584,7 @@ public static class Npc
             if (TreatFromPack() is { } treat) return treat;
             if (priority == Priority.Critical)
             {
-                if (PrioritiesNow.Any(t => t.Key != Stat.Health && t.Value == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
+                if (Ladder.Any(s => s != Stat.Health && PrioritiesNow[s] == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
                 if (AtCamp) return BurningHere && SleepHere() is { } mend ? mend : Pursuit.Lacking("a dressing, or a fire to mend asleep by");
                 if (Bleeding.IsBleeding(Body) && WalkTo(Camp) is { } home) return home with { ForecastMinutes = FromHere().MinutesTo(Camp, double.PositiveInfinity), At = Camp };
                 return Pursuit.Lacking("a dressing, away from camp");

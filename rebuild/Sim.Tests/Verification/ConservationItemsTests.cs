@@ -139,7 +139,7 @@ public class ConservationItemsTests
             if (!inWorld && c.Pending.Count > 0)
             {
                 // Gone with its carcass: only bones weathering away may take cut pieces with them.
-                double hours = c.EffectiveHours + Remains.EffectiveHours(w, before.CarcassTile[c], c.LastUpdatedMinute, w.Minute);
+                double hours = c.EffectiveHours;
                 if (hours < Remains.GoneHours - 1)
                     notes.Add($"carcass {c.Id} left the world at {hours:0.#} effective hours with {Show(c.Pending)} pending");
                 foreach (var (r, kg) in c.Pending) AddTo(d, r, -kg);

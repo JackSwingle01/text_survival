@@ -9,7 +9,7 @@ public class NpcWashTests(ITestOutputHelper output)
 {
     static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
-    /// Warm, by day, at camp: water and a winter's fire on the pile, rested, fed, and no food it knows of, so food's
+    /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of, so food's
     /// Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp tile, nor carried water.
     static (World World, Agent Npc) Calm()
     {
@@ -23,7 +23,7 @@ public class NpcWashTests(ITestOutputHelper output)
             for (int dy = -13; dy <= 13; dy++)
                 if (Map.Of(w).InBounds(new TileId(camp.X + dx, camp.Y + dy))) w.PoolCache[new TileId(camp.X + dx, camp.Y + dy)] = [];
         var pile = Items.PileAt(w, camp);
-        TestKit.Give(pile, Resource.Water, 4);
+        npc.Body.HydrationMl = Body.MaxHydrationMl;
         TestKit.Give(pile, Resource.OakBranch, 60);
         TestKit.Give(pile, Resource.Stick, 30);
         TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.5);
@@ -80,7 +80,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         SnowOn(w, npc.Tile);
         Dirty(npc, 0.7);
-        Items.Take(Items.PileAt(w, npc.Tile), Resource.Water, double.MaxValue);
+        npc.Body.HydrationMl = 0.55 * Body.MaxHydrationMl; // the day's loss would take it to Need: water at Want
         var water = EastOfCamp(w, 2);
         Memories.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var (a, _) = Npc.Decide(w, npc, []);
@@ -135,6 +135,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Dirty(npc, 0.7);
         Assert.IsType<Travel>(Npc.Decide(w, npc, []).Activity);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl; // water at Need
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");

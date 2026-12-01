@@ -18,6 +18,15 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Health => Health,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
+
+    public Priority Worst
+    {
+        get
+        {
+            var self = this;
+            return Priorities.Ladder.Max(s => self[s]);
+        }
+    }
 }
 
 /// seeingTo is the caller's hysteresis: the NPC holds a stat at Need until it is back over its satisfied line,
@@ -66,22 +75,22 @@ public static class Priorities
         : coreF < WarmNeedCoreF || seeingTo && coreF < WarmAgainCoreF ? Priority.Need
         : Priority.None;
 
-    public static Priority WaterPriority(double hydrationPct, bool seeingTo, double toHandL, double hoursLeftToday)
+    /// A Want while the day's loss still to come (the light left) would take it to Need: none at night, so no sleeper wakes to top up.
+    public static Priority WaterPriority(double hydrationPct, bool seeingTo, double lightLeftHours)
     {
         if (hydrationPct <= WaterCriticalPct) return Priority.Critical;
         if (hydrationPct < WaterNeedPct || seeingTo && hydrationPct < WaterAgainPct) return Priority.Need;
-        double dayLossPct = Body.BaseWaterLossMlPerDay * hoursLeftToday / 24 / Body.MaxHydrationMl;
-        if (toHandL < 0.1 && hydrationPct - dayLossPct <= WaterCriticalPct) return Priority.Need;
-        return toHandL < Body.BaseWaterLossMlPerDay / 1000 ? Priority.Want : Priority.None;
+        double dayLossPct = Body.BaseWaterLossMlPerDay * lightLeftHours / 24 / Body.MaxHydrationMl;
+        return hydrationPct - dayLossPct < WaterNeedPct ? Priority.Want : Priority.None;
     }
 
     /// Fat under the floor is Need, not Critical: at the floor a person holds weeks of reserve.
-    public static Priority FoodPriority(BodyState body, double targetFatKg, bool seeingTo, bool foodToHand)
+    public static Priority FoodPriority(BodyState body, double targetFatKg, bool seeingTo)
     {
         if (Starving(body, Species.Human)) return Priority.Critical;
         double shortfallKg = targetFatKg - body.FatKg;
         if (body.FatKg < FatFloorKg(body) || shortfallKg >= WantedShortfallKg || seeingTo && shortfallKg > SatisfiedShortfallKg) return Priority.Need;
-        return Deprivations.Has(body, Deprivation.Hungry) && !foodToHand ? Priority.Need : Priority.Want;
+        return Deprivations.Has(body, Deprivation.Hungry) ? Priority.Need : Priority.Want;
     }
 
     public const double AnimalFedPct = 0.8;
@@ -122,27 +131,28 @@ public static class Priorities
         return top;
     }
 
-    /// A worse priority, or the same one higher in the hierarchy.
     public static bool Outranks(Stat stat, Priority priority, Stat than, Priority thanPriority) => priority > thanPriority
         || priority == thanPriority && Array.IndexOf(Ladder, stat) < Array.IndexOf(Ladder, than);
 
     /// None ranks nowhere; place is the stat's position in the hierarchy (a fraction falls between two stats).
     public static double Rank(Priority priority, double place) => priority == Priority.None ? 0 : (int)priority * 10 - place;
 
-    /// With no hysteresis: the fire's fuel is its own alert, so warmth reads the core alone.
+    /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
+    public static StatPriorities OfBody(BodyState body, SpeciesStats species, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)
+    {
+        bool seeing(Stat s) => seeingTo?.Invoke(s) ?? false;
+        return new StatPriorities(
+            CorePriority(body.CoreTempF, seeing(Stat.Warmth)),
+            WaterPriority(body.HydrationPct, seeing(Stat.Water), Weather.MinutesUntilDark(world, world.Minute) / 60.0),
+            FoodPriority(body, targetFatKg, seeing(Stat.Food)),
+            RestPriority(species, body.SleepDebtMinutes, seeing(Stat.Rest)),
+            DirtyPriority(Effects.Severity(body, EffectKind.Dirty)),
+            HealthPriority(body));
+    }
+
     public static StatPriorities Of(World world, AgentId who)
     {
         var agent = world.Agent(who);
-        var body = agent.Body;
-        var pack = Items.PackOf(agent);
-        double waterL = Work.CanDrinkHere(world, agent.Tile) ? double.PositiveInfinity : pack != null ? Items.Have(pack, Resource.Water) : 0;
-        bool food = pack != null && Items.Totals(pack).Any(x => x.Kg > 0 && Items.Resources[x.Resource].Category == ResourceCategory.Food
-            && x.Resource is not (Resource.RawMeat or Resource.RawFish));
-        double hoursLeftToday = (1440 - Weather.MinuteOfDay(world.Minute)) / 60.0;
-        return new StatPriorities(
-            CorePriority(body.CoreTempF, seeingTo: false),
-            WaterPriority(body.HydrationPct, seeingTo: false, waterL, hoursLeftToday),
-            FoodPriority(body, Body.BaselineFatPct * body.WeightKg, seeingTo: false, food),
-            RestPriority(SpeciesTable.Of(agent.Species), body.SleepDebtMinutes, seeingTo: false));
+        return OfBody(agent.Body, SpeciesTable.Of(agent.Species), Body.BaselineFatPct * agent.Body.WeightKg, world);
     }
 }

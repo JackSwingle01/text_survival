@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "dusk", "nightfire"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "carcass", "dusk", "nightfire"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -83,6 +83,15 @@ public static class Scenarios
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
                     break;
                 }
+            // Three cuts of meat, fresh, middling and well spoiled: the pack offers each to eat or move (#436).
+            case "cuts":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPiece(pack, Resource.RawMeat, 0.3, ItemEffects.SpoilingAt(0.05));
+                    Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.3));
+                    Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
+                    break;
+                }
             // In pain and feverish, with a cup of each tea and willow bark to chew (#351).
             case "teas":
                 {
@@ -105,6 +114,14 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.PineNeedleTea, 0.36);
                     Items.Add(pack, Resource.PineNeedles, 0.06);
                     Effects.Set(p.Body, EffectKind.Cough, 0.5);
+                    break;
+                }
+            // A hare dead eight hours at a thaw on the player's tile: its line says how spoiled it is (#430).
+            case "carcass":
+                {
+                    var hare = Carcasses.Create(w, p.Tile, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
+                    hare.EffectiveHours = 8;
+                    hare.Effects = ItemEffects.SpoilingAt(0.35);
                     break;
                 }
             case "won":
