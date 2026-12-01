@@ -124,7 +124,10 @@ public static class Verbs
         {
             foreach (var (r, kg) in Items.Totals(pack))
                 if (kg > 0 && Items.Resources[r].Category == ResourceCategory.Food)
-                    carried.Add(($"Eat {Names.Of(r)}", new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg))), Work.EatMinutes));
+                {
+                    var eat = new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg)));
+                    carried.Add(($"Eat {Names.Of(r)}", eat, Work.EatMinutesFor(pack, eat)));
+                }
             // By remedy, then by injury, the worst it acts on first: only what would help.
             foreach (var (r, kg) in Items.Totals(pack))
                 if (Remedies.HasADose(pack, r))
