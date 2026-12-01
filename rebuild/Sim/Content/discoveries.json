@@ -141,7 +141,7 @@
   //   FireOrigin: nothing beyond the tinder.
   // FrozenSmallGame was a feature, not an event: the old 50/50 hare or ptarmigan is a hare (no ptarmigan yet).
   "FrozenSmallGame": { "name": "Frozen Hare", "found": ["You discover something interesting: Frozen Hare."],
-   "carcass": { "animals": [ { "animal": "Hare", "weight": 1 } ], "harvestedPct": [0, 0] } },
+   "carcass": { "animals": [ { "animal": "Hare", "weight": 1 } ], "harvestedPct": [0, 0], "frozen": true } },
   "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over but not empty."],
    "work": "Salvage", "minutes": 15, "outcomes": [
    { "weight": 0.40, "line": "No scavengers in sight. You claim the scraps.", "loot": ["BasicMeat"] },

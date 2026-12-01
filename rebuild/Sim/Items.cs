@@ -38,7 +38,7 @@ public enum ResourceForm { Discrete, Continuous }
 /// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
-    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false)
+    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -305,15 +305,15 @@ public static class Items
     }
 
     /// The minute's step over every piece and amount held (ItemEffects.Minute): next gives a thing's effects after it,
-    /// or null where nothing changes.
-    internal static void StepEffects(Inventory inv, Func<Resource, HeldEffect[], HeldEffect[]?> next)
+    /// from its resource, kilos and effects, or null where nothing changes.
+    internal static void StepEffects(Inventory inv, Func<Resource, double, HeldEffect[], HeldEffect[]?> next)
     {
         foreach (var (r, pieces) in inv.Pieces)
         {
             var all = inv.PieceEffects?.GetValueOrDefault(r);
             for (int i = 0; i < pieces.Count; i++)
             {
-                if (next(r, all?[i] ?? []) is not { } stepped) continue;
+                if (next(r, pieces[i], all?[i] ?? []) is not { } stepped) continue;
                 if (all == null)
                 {
                     if (stepped.Length == 0) continue;
@@ -323,8 +323,8 @@ public static class Items
             }
             DropEmptyEffects(inv, r);
         }
-        foreach (var r in inv.Amounts.Keys)
-            if (next(r, AmountEffectsOf(inv, r)) is { } stepped) SetAmountEffects(inv, r, stepped);
+        foreach (var (r, kg) in inv.Amounts)
+            if (next(r, kg, AmountEffectsOf(inv, r)) is { } stepped) SetAmountEffects(inv, r, stepped);
     }
 
     static void DropEmptyEffects(Inventory inv, Resource r)

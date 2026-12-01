@@ -15,6 +15,9 @@ public sealed class Transformation
     /// undo rot. Null for none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public HeldEffect[]? InputEffects { get; set; }
+    /// Times the recipe's time, set when it is put on: a frozen piece cooks slower (Stations.WorkFactorOf). Null is 1.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? WorkFactor { get; init; }
     public required AgentId SetBy { get; init; }
     public double DonePct { get; set; }
 }
@@ -151,21 +154,21 @@ public static class Stations
 
     /// GLOSSARY: Forecast. A piece done this far, by the fire's own forecast of its burn; null if it goes cold first.
     /// The same for everyone. The minute now has already been worked.
-    public static long? FinishMinute(World world, FireId pit, Recipe r, double donePct)
+    public static long? FinishMinute(World world, FireId pit, Recipe r, double donePct, double workFactor = 1)
     {
         if (r.Station != StationKind.Fire) throw new ArgumentException($"{r.Id} is not worked at a fire", nameof(r));
         long minute = world.Minute;
         foreach (var ahead in Fire.Ahead(world.Fires[pit]))
         {
             minute++;
-            if (Advance(ref donePct, HeatRatePct(ahead), r)) return minute;
+            if (Advance(ref donePct, HeatRatePct(ahead) / workFactor, r)) return minute;
         }
         return null;
     }
 
     /// GLOSSARY: Forecast. On a rack under the sky and shelter as they are now, beside the pit as its own forecast burns
     /// it down; null if it will not finish. The minute now has already been worked.
-    static long? RackFinishMinute(World world, TileId tile, Recipe r, double donePct)
+    static long? RackFinishMinute(World world, TileId tile, Recipe r, double donePct, double workFactor)
     {
         if (r.Station != StationKind.Rack) throw new ArgumentException($"{r.Id} is not worked on a rack", nameof(r));
         var shelter = Shelters.CoverNow(world, tile, stationary: true);
@@ -182,15 +185,15 @@ public static class Stations
             if (burning) pit = ahead!.Current; // the last copy stays: the cold pit the real minute reads
             double rate = DryingFactor(Exposure.Standing(world, tile, world.Minute, pit, shelter));
             if (!burning && rate <= 0) return null; // nothing left to change
-            if (Advance(ref donePct, rate, r)) return minute;
+            if (Advance(ref donePct, rate / workFactor, r)) return minute;
         }
     }
 
     static long? Forecast(World world, Site site, Transformation t) => site.Pit is FireId pit
-        ? FinishMinute(world, pit, Recipes.Get(t.Recipe), t.DonePct)
-        : RackFinishMinute(world, site.Feature.Tile, Recipes.Get(t.Recipe), t.DonePct);
+        ? FinishMinute(world, pit, Recipes.Get(t.Recipe), t.DonePct, t.WorkFactor ?? 1)
+        : RackFinishMinute(world, site.Feature.Tile, Recipes.Get(t.Recipe), t.DonePct, t.WorkFactor ?? 1);
 
-    public static long? Forecast(World world, FireId pit, Transformation t) => FinishMinute(world, pit, Recipes.Get(t.Recipe), t.DonePct);
+    public static long? Forecast(World world, FireId pit, Transformation t) => FinishMinute(world, pit, Recipes.Get(t.Recipe), t.DonePct, t.WorkFactor ?? 1);
 
     public static long? Forecast(World world, FireId pit, Ongoing o)
     {
@@ -328,7 +331,15 @@ public static class Stations
                     Piece piece = Items.IsDiscrete(input) && (a.Pieces is { } chosen ? Items.Move(pack, taken, input, chosen.Pieces[0].Kg, chosen: new([chosen.Pieces[0]])) > 0
                             : Items.MovePieces(pack, taken, input, 1).Count == 1)
                         ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
-                    s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputEffects = EffectsOrNull(piece.Effects), SetBy = agent.Id });
+                    s.Working.Add(new Transformation
+                    {
+                        Recipe = a.Recipe,
+                        Input = input,
+                        InputKg = piece.Kg,
+                        InputEffects = ItemEffects.EffectsOrNull(piece.Effects),
+                        WorkFactor = WorkFactorOf(r, piece.Effects),
+                        SetBy = agent.Id
+                    });
                     break;
                 }
             case TakeFinished:
@@ -363,7 +374,11 @@ public static class Stations
         else Items.Add(inv, r, kg, effects);
     }
 
-    static HeldEffect[]? EffectsOrNull(HeldEffect[] effects) => effects.Length == 0 ? null : effects;
+
+    /// A frozen piece cooks slower by how frozen it is when put on: the fire thaws it first. Null for the recipe's own time.
+    static double? WorkFactorOf(Recipe r, HeldEffect[] effects) =>
+        r.Driver == StationDriver.Heat && Effects.Severity(effects, EffectKind.Frozen) is > 0 and var frozen
+            ? ItemEffects.FrozenSlowing(ItemEffects.Freezing.CookFactor, frozen) : null;
 
     static Transformation? Piece(StationState s, TakeBack a) => s.Working.FirstOrDefault(t => t.Input == a.Input && t.InputKg == a.Kg);
 
@@ -430,7 +445,7 @@ public static class Stations
                 bool whole = Items.IsDiscrete(r) ? !Items.InRange(r, left) : left <= Items.SliverKg;
                 moved += whole ? t.InputKg : bite;
                 if (whole) s.Working.RemoveAt(i--);
-                else s.Working[i] = new Transformation { Recipe = t.Recipe, Input = r, InputKg = left, InputEffects = t.InputEffects, SetBy = t.SetBy, DonePct = t.DonePct };
+                else s.Working[i] = new Transformation { Recipe = t.Recipe, Input = r, InputKg = left, InputEffects = t.InputEffects, WorkFactor = t.WorkFactor, SetBy = t.SetBy, DonePct = t.DonePct };
             }
             if (moved <= 0) continue;
             took.Add((KindOf(feature), moved));
@@ -461,11 +476,11 @@ public static class Stations
         }
         foreach (var (id, rack) in world.Racks)
             if (rack.Work.Working.Count > 0)
-                Work(world, rack.Work, new LocationFeature(LocationFeatureKind.Rack, rack.Tile, id.Value), DryingFactor(RackExposure(world, rack.Tile, events)), events);
+                Work(world, rack.Work, new LocationFeature(LocationFeatureKind.Rack, rack.Tile, id.Value), DryingFactor(RackExposure(world, rack.Tile)), events);
     }
 
-    static StandingExposure RackExposure(World world, TileId tile, List<WorldEvent> events) =>
-        Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverFor(world, tile, stationary: true, events));
+    static StandingExposure RackExposure(World world, TileId tile) =>
+        Exposure.Standing(world, tile, world.Minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true));
 
     static void Work(World world, StationState s, LocationFeature at, double rate, List<WorldEvent> events)
     {
@@ -475,13 +490,13 @@ public static class Stations
             // A hide too wet to work dries where it is before it cures (Wetness.TooWetToWork).
             if (Wetness.TooWetToWork(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet))) continue;
             double done = t.DonePct;
-            bool finished = Advance(ref done, rate, r);
+            bool finished = Advance(ref done, rate / (t.WorkFactor ?? 1), r);
             t.DonePct = done;
             if (!finished) continue;
             s.Working.Remove(t);
             var made = r.Result.Resource!.Value;
             double kg = t.InputKg * r.Result.SharePct;
-            AddByForm(s.Ready, made, kg, t.InputEffects);
+            AddByForm(s.Ready, made, kg, ItemEffects.MadeFrom(t.InputEffects, made, heated: r.Driver == StationDriver.Heat));
             if (!Items.IsDiscrete(made)) s.ReadyAmounts++;
             events.Add(new TransformationFinished(world.Minute, at.Tile, at, t.SetBy, t.Recipe, made, kg));
             bool cooked = r.Driver == StationDriver.Heat && Items.Resources[made].Category == ResourceCategory.Food;

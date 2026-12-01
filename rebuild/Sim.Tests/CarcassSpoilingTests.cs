@@ -8,20 +8,23 @@ public class CarcassSpoilingTests
 
     static double F(double c) => c * 9 / 5 + 32;
 
+    /// The camp's shelter, which a carcass lying in it is under.
+    static double Insulation(World w, TileId tile) => Shelters.CoverNow(w, tile, stationary: true).InsulationLevel;
+
     static Carcass Hare(World w) =>
         Carcasses.Create(w, Map.Of(w).Camp, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
 
-    /// Each of the air's bands: hard frost, frost, below freezing, a thaw, warm.
+    /// Each of the air's bands: hard frost, frost, below freezing (each freezing it, which holds the rot), a thaw, warm.
     [Theory, InlineData(-25), InlineData(-12), InlineData(-5), InlineData(5), InlineData(15)]
     public void UnderSteadyAir_ACarcasssSpoilingAndHours_AreTheReferenceCurve(double tempC)
     {
         var w = KillChainTests.Bare(tempC);
         var c = KillChainTests.Caribou(w, Map.Of(w).Camp);
         const int Hours = 30;
+        double expected = CarcassRot.SteadyHours(F(tempC), Carcasses.TotalRemainingKg(c), Hours, Insulation(w, Map.Of(w).Camp));
         Sim.Advance(w, Hours * 60);
-        double factor = CarcassRot.Factor(F(tempC));
-        Assert.Equal(Hours * factor, c.EffectiveHours, 6);
-        Assert.Equal(CarcassRot.Level(Hours * factor), CarcassRot.Spoiling(c), 6);
+        Assert.Equal(expected, c.EffectiveHours, 6);
+        Assert.Equal(CarcassRot.Level(expected), CarcassRot.Spoiling(c), 6);
     }
 
     [Fact]
@@ -84,6 +87,7 @@ public class CarcassSpoilingTests
 
     /// The seed's own weather, which changes within the hour: stepped minute by minute, a carcass's hours stay within two
     /// warm hours or a percent of the old clock's, which read each clock hour's air at its top, and its Spoiling with them.
+    /// The clock's hours stand still by how frozen the carcass is, Frozen moving each minute by the hour's air.
     [Theory, InlineData(17), InlineData(3)]
     [Trait("Category", TestCategories.LongRun)]
     public void InRealWeather_HoursAndSpoiling_MatchTheHourlyReference(int seed)
@@ -91,12 +95,18 @@ public class CarcassSpoilingTests
         var w = TestWorlds.Bare(seed);
         var tile = Map.Of(w).Camp;
         var c = Carcasses.Create(w, tile, "Caribou", BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6), w.Minute);
-        double delta = Map.TemperatureDeltaF(Map.Of(w), tile), reference = 0;
+        double delta = Map.TemperatureDeltaF(Map.Of(w), tile), reference = 0, frozen = 0, kg = Carcasses.TotalRemainingKg(c), insulation = Insulation(w, tile);
         foreach (int days in new[] { 1, 9 })
         {
             long from = w.Minute;
             Sim.Advance(w, days * 1440);
-            for (long m = from; m < w.Minute; m++) reference += CarcassRot.Factor(Exposure.SiteAirF(Weather.At(w, m / 60 * 60), delta)) / 60;
+            for (long m = from; m < w.Minute; m++)
+            {
+                double airF = Exposure.SiteAirF(Weather.At(w, m / 60 * 60), delta);
+                double next = Math.Clamp(frozen + CarcassRot.FrozenPerHour(airF, kg, insulation) / 60, 0, 1);
+                reference += CarcassRot.Factor(airF) * (1 - (frozen + next) / 2) / 60;
+                frozen = next;
+            }
             double slack = Math.Max(2 * CarcassRot.Factor(100), reference * 0.01);
             Assert.InRange(c.EffectiveHours, reference - slack, reference + slack);
             Assert.Equal(CarcassRot.Level(reference), CarcassRot.Spoiling(c), 0.1);

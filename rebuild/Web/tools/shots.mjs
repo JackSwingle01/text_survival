@@ -139,6 +139,9 @@ const STATES = {
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
   // A hare dead eight hours beside the player (#430): the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
+  // Mid-January (#434): the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
+  'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
+  'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.

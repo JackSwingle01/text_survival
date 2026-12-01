@@ -35,7 +35,7 @@ public sealed record ShelterFind(ShelterDef Shelter, double RevealAtHours, doubl
 
 /// A dead animal, nothing to gather from the pool itself: finding it lays the carcass on the tile (Pools.Search).
 public sealed record CarcassFind(string Name, Species Animal, double HarvestedPct, double RevealAtHours, IReadOnlyList<string>? Found = null,
-    double PlacementHeightM = 0.4) : PoolDef(Name);
+    double PlacementHeightM = 0.4, bool Frozen = false) : PoolDef(Name);
 
 /// Something somebody hid: finding it puts what it holds on the tile as a pile (Pools.Search).
 public sealed record PileFind(string Name, IReadOnlyList<StockItem> Items, IReadOnlyList<Gear> Gear, double RevealAtHours, IReadOnlyList<string>? Found = null,
@@ -57,7 +57,7 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
 /// how many it picks), told by Line after the find's found line.
 public sealed record FindOutcome(double Weight, string Line, IReadOnlyList<string> Loot, double Scale = 1);
 
-public sealed record CarcassRow(IReadOnlyList<AnimalWeight> Animals, IReadOnlyList<double> HarvestedPct);
+public sealed record CarcassRow(IReadOnlyList<AnimalWeight> Animals, IReadOnlyList<double> HarvestedPct, bool Frozen = false);
 public sealed record AnimalWeight(Species Animal, double Weight);
 
 /// One item of a find, rolled in order. Only a harvest's items state RespawnHoursPerUnit (0 never regrows).
@@ -371,7 +371,7 @@ public static class Pools
             double pick = rng.NextDouble() * c.Animals.Sum(a => a.Weight);
             var animal = c.Animals[^1].Animal;
             foreach (var a in c.Animals) { if ((pick -= a.Weight) < 0) { animal = a.Animal; break; } }
-            return new CarcassFind(d.Name, animal, Uniform(rng, c.HarvestedPct[0], c.HarvestedPct[1]), revealAtHours, d.Found);
+            return new CarcassFind(d.Name, animal, Uniform(rng, c.HarvestedPct[0], c.HarvestedPct[1]), revealAtHours, d.Found, Frozen: c.Frozen);
         }
         if (d.Outcomes != null)
         {
@@ -917,7 +917,7 @@ public static class Pools
                 events.Add(new PoolDiscovered(world.Minute, agent.Id, id, pools[i].Name));
                 switch (pools[i])
                 {
-                    case ShelterFind find: Shelters.Found(world, id, find, events); break;
+                    case ShelterFind find: Shelters.Found(world, id, find); break;
                     case CarcassFind find: LayCarcass(world, id, find); break;
                     case PileFind find: LayPile(world, id, find); break;
                 }
@@ -931,7 +931,8 @@ public static class Pools
     {
         if (FoundByAnyoneElse(world, id)) return;
         var body = SpeciesTable.NewBody(find.Animal, Rng.ForSystem(world.Seed, $"carcass find {id}"));
-        Combat.LeaveCarcass(world, id.Tile, find.Animal, body, new Cause(null, FoundDead), find.HarvestedPct);
+        var c = Combat.LeaveCarcass(world, id.Tile, find.Animal, body, new Cause(null, FoundDead), find.HarvestedPct);
+        if (find.Frozen) Carcasses.FreezeThrough(c);
     }
 
     static void LayPile(World world, PoolId id, PileFind find)

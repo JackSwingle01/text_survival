@@ -139,7 +139,7 @@ public class ForageFollowupTests
         foreach (var c in laid)
         {
             w.Tiles[Camp(w)].Carcasses!.Add(c);
-            Assert.True(Carcasses.IsFrozen(w, c), $"{c.Animal} laid at {c.LastKnownTempF:0} F");
+            Assert.Equal(1, Carcasses.Frozen(c));
             Assert.True(CarcassRot.Spoiling(c) < 0.05);
             w.Tiles[Camp(w)].Carcasses!.Clear();
         }

@@ -18,7 +18,7 @@ public class FeelsTests
 
     static double BodyGets(World w, Activity a)
     {
-        var s = Sim.Surroundings(w, w.Agent(P), a, []);
+        var s = Sim.Surroundings(w, w.Agent(P), a);
         return s.AirTempF + s.FireBonusF + s.TorchHeatF;
     }
 
@@ -26,7 +26,7 @@ public class FeelsTests
     static void LosesTheSameInStillAir(World w, Activity a, double feltF)
     {
         var body = w.Agent(P).Body;
-        var here = Sim.Surroundings(w, w.Agent(P), a, []);
+        var here = Sim.Surroundings(w, w.Agent(P), a);
         var still = here with { AirTempF = feltF, WindLevel = 0, FireBonusF = 0, TorchHeatF = 0 };
         Assert.Equal(Body.CalculateHeatBalance(body, here).SensibleLossKcalPerHour, Body.CalculateHeatBalance(body, still).SensibleLossKcalPerHour, 6);
     }

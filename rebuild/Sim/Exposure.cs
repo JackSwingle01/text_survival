@@ -25,8 +25,9 @@ public readonly record struct SurfaceWeather(
 
 /// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct: how hard what falls on it
 /// falls, under the tile's canopy. SoakPerMinute: what the ground it lies on wets it by.
+/// InsulationLevel: the shelter's, which slows a frozen thing's freezing.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
-    double FallingPct = 0, double SoakPerMinute = 0)
+    double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -125,7 +126,8 @@ public sealed record Exposure(
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
             falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
             FallingPct: falls ? sky.PrecipitationPct * (1 - Map.OverheadCover(m, tile)) : 0,
-            SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0);
+            SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0,
+            InsulationLevel: shelter.InsulationLevel);
     }
 
     public static StandingExposure InCache(World world, CacheState c, long minute)
@@ -177,11 +179,13 @@ public sealed record Exposure(
 
     public static double OpenWindLevel(GeneratedMap m, TileId tile, WeatherSample s) => WindAt(s, Map.WindFactor(m, tile), 0, 0);
 
+    public const double MaxInsulationLevel = 0.9;
+
     /// Body heat keeps a good shelter at 40 F. The insulation left also keeps a fire's heat in (Fire.WarmthAgainst).
     public static (double AirF, double InsulationLevel) ShelterStep(double airF, WeatherSample s, double insulationLevel,
         double windLevel, double overheadCoverLevel)
     {
-        double ins = Math.Clamp(insulationLevel, 0, 0.9);
+        double ins = Math.Clamp(insulationLevel, 0, MaxInsulationLevel);
         ins *= 1 - s.PrecipitationPct * (1 - overheadCoverLevel) * 0.3;
         ins *= 1 - windLevel * 0.3;
         return (airF + Math.Max(0, 40 - airF) * ins, ins);

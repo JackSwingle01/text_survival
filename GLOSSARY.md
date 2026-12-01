@@ -184,6 +184,12 @@ Spoiling can bring nausea; an animal's never does.
 Read as "40% spoiled".
 _Avoid_: spoilage, going off, decay (a carcass's rot is its Spoiling)
 
+**Frozen**:
+The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
+carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
+freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
+Frozen meat is slower to eat, butcher and cook, never refused. Read as "60% frozen".
+
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
 tool.
