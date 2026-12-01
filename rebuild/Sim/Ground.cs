@@ -81,7 +81,7 @@ public static class Ground
     public const int StepMinutes = 15;
 
     const double IceExpansion = 1000.0 / 917.0;
-    const double FreezingPointF = 32;
+    public const double FreezingPointF = 32;
     /// Depths below this are rounding error, not state.
     const double NegligibleM = 1e-9;
     /// Fresh snow is about a tenth the density of ice; wind-packed old snow nearer 0.6.

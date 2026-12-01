@@ -290,6 +290,7 @@ public static class Stations
                         && (Items.IsDiscrete(input) ? Items.Count(pack, input) == 0 : Items.Have(pack, input) <= Items.SliverKg))
                         return new($"no {Names.Of(input)} to put on", Items.IsDiscrete(input)
                             ? new MissingResource([input], Items.Resources[input].MinPieceKg, 1) : new MissingResource([input], InputCapKg(r), 0));
+                    if (!FromNothing(r) && !Items.Holds(pack, InputOf(r), a.Pieces)) return new($"that {Names.PieceWord(InputOf(r))} is no longer in your pack");
                     if (Used(s) >= site.Room)
                         return new($"the {word} has room for {site.Room}, and all of it is taken", new MissingState(Lack.StationRoom, site.Room + 1, Used(s)));
                     if (s.Ongoing.Any(o => o.Recipe == a.Recipe)) return new($"the {word} is already set to {Lower(a.Recipe)}");
@@ -324,7 +325,8 @@ public static class Stations
                     var r = Recipes.Get(a.Recipe);
                     var input = InputOf(r);
                     var taken = new Inventory();
-                    Piece piece = Items.IsDiscrete(input) && Items.MovePieces(pack, taken, input, 1).Count == 1
+                    Piece piece = Items.IsDiscrete(input) && (a.Pieces is { } chosen ? Items.Move(pack, taken, input, chosen.Pieces[0].Kg, chosen: new([chosen.Pieces[0]])) > 0
+                            : Items.MovePieces(pack, taken, input, 1).Count == 1)
                         ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
                     s.Working.Add(new Transformation { Recipe = a.Recipe, Input = input, InputKg = piece.Kg, InputEffects = EffectsOrNull(piece.Effects), SetBy = agent.Id });
                     break;

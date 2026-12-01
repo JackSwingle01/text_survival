@@ -46,7 +46,7 @@ public static class Tags
     /// How far an occupant holds its ground around what it occupies, in tiles (0: its own tile).
     public const int OccupantRadiusTiles = 0;
     /// Decay under 0.2 is the first four effective hours.
-    public const double FreshDecayLevel = 0.2;
+    public const double FreshSpoilingLevel = 0.2;
     public const double FreshPrintsPct = 0.5;
     public const double DepletedForagePct = 0.5;
     /// Matches the aftermath's threshold for a trail to follow.
@@ -124,7 +124,7 @@ public static class Tags
         tags |= Tag.ScentSource;
         if (Carcasses.MeatKg(c) > 0) tags |= Tag.Edible;
         if (!Carcasses.AllCut(c)) tags |= Tag.Harvestable;
-        if (Carcasses.DecayLevelNow(world, tile, c) < FreshDecayLevel) tags |= Tag.Fresh;
+        if (Carcasses.Spoiling(c) < FreshSpoilingLevel) tags |= Tag.Fresh;
         // Ravens circling flesh: findable from far off (emergent-world-design §4).
         if (Fauna.RavensAt(world, tile) != null) tags |= Tag.Beacon;
         // Contested: another predator herd or a person (the viewer included) is there too.

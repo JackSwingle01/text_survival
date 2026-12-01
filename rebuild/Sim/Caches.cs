@@ -57,6 +57,9 @@ public static class Caches
     public static bool Uncovered(World world, CacheState c) =>
         Row(c.Kind).BuryDepthM is double depth && Ground.Underfoot(world, c.Tile).SnowDepthM < depth;
 
+    public static double? SnowOverM(World world, CacheState c) =>
+        IsBuried(c.Kind) && !Uncovered(world, c) ? Ground.Underfoot(world, c.Tile).SnowDepthM : null;
+
     public static bool Open(World world, CacheState c) => c.TornOpen || Uncovered(world, c);
 
     /// Minutes the agent must spend breaking in before it eats: none with hands or into an open cache.

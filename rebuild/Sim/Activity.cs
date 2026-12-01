@@ -52,15 +52,15 @@ public sealed record GatherCharcoal(AgentId Who) : Activity(Who);
 public sealed record Gather(AgentId Who, int Pool, ForageFocus Focus = ForageFocus.General) : Activity(Who);
 /// A carcass keeps the mode it was first butchered in.
 public sealed record Butcher(AgentId Who, int Carcass, ButcherMode? Mode = null) : Activity(Who);
-public sealed record Eat(AgentId Who, Resource Food, double Kg) : Activity(Who);
+public sealed record Eat(AgentId Who, Resource Food, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
 /// Injury: its index among the region's injuries, read when the use begins (it takes effect then, as eating does).
 public sealed record UseRemedy(AgentId Who, Resource Remedy, string? Region = null, int Injury = -1) : Activity(Who);
 public sealed record Drink(AgentId Who, double Liters = Work.MaxDrinkLiters) : Activity(Who);
 public sealed record Wash(AgentId Who) : Activity(Who);
 public sealed record WalkAbout(AgentId Who) : Activity(Who);
-public sealed record PutDown(AgentId Who, Resource Resource, double Kg, CacheId? Into = null) : Activity(Who);
-public sealed record PickUp(AgentId Who, Resource Resource, double Kg, CacheId? From = null) : Activity(Who);
-public sealed record Bury(AgentId Who, Resource Resource, double Kg) : Activity(Who);
+public sealed record PutDown(AgentId Who, Resource Resource, double Kg, CacheId? Into = null, ChosenPieces? Pieces = null) : Activity(Who);
+public sealed record PickUp(AgentId Who, Resource Resource, double Kg, CacheId? From = null, ChosenPieces? Pieces = null) : Activity(Who);
+public sealed record Bury(AgentId Who, Resource Resource, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record RepairCache(AgentId Who, CacheId Cache) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
@@ -79,7 +79,7 @@ public sealed record Make(AgentId Who, string Recipe, string? Target = null, Res
 public sealed record Abandon(AgentId Who, string Recipe, string? Target = null) : Activity(Who);
 
 /// At a station here: Rack names a rack, null the fire. TakeBack names the very thing put on: its input and kilos; StopWork, a recipe with no input.
-public sealed record PutOn(AgentId Who, string Recipe, RackId? Rack = null) : Activity(Who);
+public sealed record PutOn(AgentId Who, string Recipe, RackId? Rack = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(Who);
 public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Rack = null) : Activity(Who);
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);

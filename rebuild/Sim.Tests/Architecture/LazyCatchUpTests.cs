@@ -26,7 +26,6 @@ public class LazyCatchUpTests
         ["EdgeTrodden.Minute"] = new("prints: a trodden edge's settling, worked out on read"),
         ["TileTrodden.Minute"] = new("prints: a trodden tile's settling, worked out on read"),
         ["World.TracksSweptHour"] = new("prints: the hourly sweep that drops faded ones"),
-        ["Carcass.LastUpdatedMinute"] = new("carcass rot, caught up from the sky before a read", GoingBy: 430),
     };
 
     /// Stored clocks that are not catch-ups: when something happened, or a timer that is a fixed function of
@@ -35,7 +34,6 @@ public class LazyCatchUpTests
     {
         ["World.Minute"] = "the world's clock itself",
         ["WeatherSample.Minute"] = "the minute a sample of the sky is for",
-        ["DecayTimeline.firstHour"] = "where a table derived from the seed's sky starts",
         ["BodyState.DiedMinute"] = "when it died",
         ["BodyState.WoundsLivedThroughMinute"] = "the last minute a body lived, so no minute is lived twice",
         ["Carcass.DiedMinute"] = "when it died",
@@ -125,9 +123,10 @@ public class LazyCatchUpTests
     [Fact]
     public void AGoingCatchUpThatIsGone_MustLeaveTheList()
     {
-        var problems = Problems(StoredClocks().Where(c => c != "Carcass.LastUpdatedMinute"), CatchUps, NotCatchUps);
+        var catchUps = new Dictionary<string, CatchUp>(CatchUps) { ["Gone.Minute"] = new("a going catch-up", GoingBy: 1) };
+        var problems = Problems(StoredClocks(), catchUps, NotCatchUps);
 
-        Assert.Equal(["Carcass.LastUpdatedMinute is fixed: take it off LazyCatchUpTests.CatchUps"], problems);
+        Assert.Equal(["Gone.Minute is fixed: take it off LazyCatchUpTests.CatchUps"], problems);
     }
 
     [Fact]
