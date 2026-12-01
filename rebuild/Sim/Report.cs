@@ -101,13 +101,13 @@ public static class Report
                                 Invariant($"{tr.Name}: {ts.Felled} felled{(Pools.HasTrees(w, id) ? "" : ", cleared")}"));
                             break;
                         // By the find's pool, not its name: a find can be called what the shelter in its way is.
-                        case ShelterFind sf when w.WaitingShelters.GetValueOrDefault(t, -1) == i && Shelters.Peek(w, t)?.FromFind != i:
+                        case ShelterFind sf when w.WaitingShelters.GetValueOrDefault(t, -1) == i && Shelters.At(w, t)?.FromFind != i:
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), found, waiting for the tile");
                             break;
                         case ShelterFind sf when !FoundByAnyone(w, id):
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), hidden");
                             break;
-                        case ShelterFind sf when Shelters.Peek(w, t) is { } other && other.FromFind != i:
+                        case ShelterFind sf when Shelters.At(w, t) is { } other && other.FromFind != i:
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), found, the {other.Name} stands in its place");
                             break;
                         case ShelterFind: break; // found: standing, the shelter's own row says so
@@ -160,7 +160,7 @@ public static class Report
                     Add(t, "fire pit", FindCategory.Structure, age, Invariant($"{f.Pit} pit, {Fire.Phase(f)}, charcoal {f.CharcoalKg:0.0} kg"), sign.Cause);
                     break;
                 case SignKind.Shelter:
-                    var s = Shelters.Peek(w, t)!; // melted as of now, on a copy: a thawed snow shelter is gone
+                    var s = Shelters.At(w, t)!;
                     Add(t, "shelter", FindCategory.Structure, age, Invariant($"{s.Name} ({s.Kind}), quality {Shelters.Quality(s):P0}"), sign.Cause);
                     break;
                 case SignKind.Prints:
@@ -229,7 +229,7 @@ public static class Report
                     SiteCache x => Invariant($"cache: {x.Name}, holds {Caches.Row(x.Cache).CapacityKg:0} kg"),
                     _ => throw new InvalidOperationException($"Look has no line for {f.GetType().Name}"),
                 });
-        if (Shelters.Peek(w, p.Tile) is { } shelter) lines.Add($"shelter: {shelter.Name}");
+        if (Shelters.At(w, p.Tile) is { } shelter) lines.Add($"shelter: {shelter.Name}");
         var pools = Pools.At(w, p.Tile);
         for (int i = 0; i < pools.Count; i++)
         {
@@ -282,7 +282,7 @@ public static class Report
                         var fuel = FuelFireHoursPerWorkHour(w, t);
                         fuelHours += fuel.ByHand;
                         felledHours += fuel.WithAxe;
-                        shelter |= Shelters.Peek(w, t) != null || m.CaveAt(t) != Cave.None || pools.Any(p => p is ShelterFind);
+                        shelter |= Shelters.At(w, t) != null || m.CaveAt(t) != Cave.None || pools.Any(p => p is ShelterFind);
                     }
                 if (passable == 0) continue;
                 regions.Add(new RegionRow(rx, ry, passable, Enumerable.Range(0, cats).Select(c => counts[rx, ry, c]).ToArray(), water,

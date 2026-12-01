@@ -17,8 +17,6 @@ public sealed record ShelterDef(string Name, ShelterKind Kind,
 /// A shelter standing on a tile. Levels are 0-1. Owned by Shelters.
 public sealed class ShelterState
 {
-    /// Id of a find shown by Peek before it stands.
-    public const int Unplaced = -1;
     /// Its own id, never reused (World.NextShelterId): a ref held to it never points at a later one.
     public required int Id { get; init; }
     public required string Name { get; init; }
@@ -35,9 +33,9 @@ public sealed class ShelterState
     /// Built from pieces: those pieces, given back whole when it is taken down to build over it (Shelters.TakeDown).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Inventory? Materials { get; init; }
-    /// Snow only: clock hours before this one are already melted.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public long? MeltedToHour { get; set; }
+    /// Snow only: it stood when this clock hour began, so the hour's melt comes at its end (Shelters.Melt).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MeltsThisHour { get; set; }
     /// A find standing: the index of its pool on this tile (Pools.At), which is what it is, whatever it is called.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? FromFind { get; init; }
@@ -103,7 +101,7 @@ public static class Shelters
     /// A tent comes down when packed and snow melts; everything else stands for good.
     static bool IsTemporary(ShelterState s) => s.Tent != null || Kinds[s.Kind].IsSnow;
 
-    /// id: the shelter's own (World.NextShelterId), or Unplaced for one shown before it stands.
+    /// id: the shelter's own (World.NextShelterId).
     static ShelterState New(World world, ShelterDef def, Gear? tent, Cause cause, int? fromFind, int id, Inventory? materials = null)
     {
         var k = Kinds[def.Kind];
@@ -123,7 +121,7 @@ public static class Shelters
             InsulationCap = def.InsulationCap ?? k.InsulationCap,
             OverheadCap = def.OverheadCap ?? k.OverheadCap,
             WindCap = def.WindCap ?? k.WindCap,
-            MeltedToHour = k.IsSnow ? (world.Minute + 59) / 60 : null,
+            MeltsThisHour = k.IsSnow && world.Minute % 60 == 0,
         };
         foreach (var stat in Enum.GetValues<ShelterStat>())
             if (Level(s, stat) > Cap(s, stat) + 1e-9)
@@ -131,43 +129,7 @@ public static class Shelters
         return s;
     }
 
-    /// Settles any melting owed, so it writes to the world: reads that must not (refusals, reports)
-    /// use Peek. A snow shelter that melted unseen is reported at the hour it went.
-    public static ShelterState? At(World world, TileId tile, List<WorldEvent> events)
-    {
-        if (!world.Shelters.TryGetValue(tile, out var s)) return null;
-        if (Melt(world, tile, s) is not long goneHour) return s;
-        world.Shelters.Remove(tile);
-        events.Add(new ShelterCollapsed(goneHour * 60, tile, s.Name));
-        return StandWaiting(world, tile);
-    }
-
-    /// At without writing: a snow shelter is melted on a copy, and a find waiting for the tile is shown
-    /// as it would stand. Callers must not change what it returns.
-    public static ShelterState? Peek(World world, TileId tile)
-    {
-        if (!world.Shelters.TryGetValue(tile, out var s)) return null;
-        if (s.MeltedToHour == null) return s;
-        var copy = new ShelterState
-        {
-            Id = s.Id,
-            Name = s.Name,
-            Kind = s.Kind,
-            Tent = s.Tent,
-            Materials = s.Materials,
-            MeltedToHour = s.MeltedToHour,
-            FromFind = s.FromFind,
-            Cause = s.Cause,
-            InsulationLevel = s.InsulationLevel,
-            OverheadLevel = s.OverheadLevel,
-            WindLevel = s.WindLevel,
-            InsulationCap = s.InsulationCap,
-            OverheadCap = s.OverheadCap,
-            WindCap = s.WindCap,
-        };
-        if (Melt(world, tile, copy) == null) return copy;
-        return Waiting(world, tile) is var (def, index) ? New(world, def, null, NaturalCause, index, ShelterState.Unplaced) : null;
-    }
+    public static ShelterState? At(World world, TileId tile) => world.Shelters.GetValueOrDefault(tile);
 
     public static ShelterState? Remove(World world, TileId tile)
     {
@@ -192,9 +154,9 @@ public static class Shelters
     /// built, the find waits (World.WaitingShelters) and stands once the tile is free. A half-built
     /// frame is finished, never stranded; finished, it stands for good, and so does a natural shelter:
     /// behind one the find is only discovered. Repeat finds and repeat discoverers add nothing.
-    public static void Found(World world, PoolId id, ShelterFind find, List<WorldEvent> events)
+    public static void Found(World world, PoolId id, ShelterFind find)
     {
-        var standing = At(world, id.Tile, events);
+        var standing = At(world, id.Tile);
         if (standing?.FromFind == id.Index) return;
         bool building = BuildingShelter(world, id.Tile);
         if (standing == null && !building) Place(world, id.Tile, find.Shelter, null, NaturalCause, id.Index);
@@ -208,24 +170,18 @@ public static class Shelters
         world.WaitingShelters.TryGetValue(tile, out int index) && !BuildingShelter(world, tile)
             ? (((ShelterFind)Pools.At(world, tile)[index]).Shelter, index) : null;
 
-    static ShelterState? StandWaiting(World world, TileId tile)
+    static void StandWaiting(World world, TileId tile)
     {
-        if (Waiting(world, tile) is not var (def, index)) return null;
+        if (Waiting(world, tile) is not var (def, index)) return;
         world.WaitingShelters.Remove(tile);
-        return Place(world, tile, def, null, NaturalCause, index);
+        Place(world, tile, def, null, NaturalCause, index);
     }
 
     public static double Quality(ShelterState s) => (s.InsulationLevel + s.OverheadLevel + s.WindLevel) / 3.0;
     public static bool IsDestroyed(ShelterState s) => Quality(s) <= 0.05;
 
-    public static ShelterCover CoverFor(World world, TileId tile, bool stationary, List<WorldEvent> events) =>
-        stationary && At(world, tile, events) is { } s ? CoverOf(s) : default;
-
-    /// CoverFor read through Peek: a snow shelter that has melted gives nothing.
     public static ShelterCover CoverNow(World world, TileId tile, bool stationary) =>
-        stationary && Peek(world, tile) is { } s ? CoverOf(s) : default;
-
-    static ShelterCover CoverOf(ShelterState s) => new(s.InsulationLevel, s.OverheadLevel, s.WindLevel);
+        stationary && At(world, tile) is { } s ? new(s.InsulationLevel, s.OverheadLevel, s.WindLevel) : default;
 
     public static void Damage(ShelterState s, double amount)
     {
@@ -270,24 +226,26 @@ public static class Shelters
         return gain;
     }
 
-    // Whole clock hours at the tile's open air at the top of each hour, so how often anyone looks
-    // cannot change how fast it goes. The rate is invented: about a day at 35 °F, an afternoon at 50 °F. A fire inside does not melt it.
+    // Invented: about a day at 35 °F, an afternoon at 50 °F. A fire inside does not melt it.
     const double MeltPerHourPerF = 0.01;
 
-    /// What a body feels does not melt snow, hence Exposure.Surface. Returns the hour it
-    /// was gone by (the caller removes it), null while it stands.
-    static long? Melt(World world, TileId tile, ShelterState s)
+    /// Before anyone lives the minute, so every reader sees the shelter as it is. Wind chill is felt by a
+    /// body, it does not melt snow, hence Exposure.Surface.
+    public static void Melt(World world, List<WorldEvent> events)
     {
-        if (s.MeltedToHour is not long hour) return null;
-        long now = world.Minute / 60;
-        for (; hour < now; hour++)
+        if (world.Minute % 60 != 0) return;
+        foreach (var (tile, s) in world.Shelters.Where(kv => Kinds[kv.Value.Kind].IsSnow).ToList())
         {
-            double airF = Exposure.Surface(world, tile, hour * 60).AirTemperatureF;
+            bool stoodAllHour = s.MeltsThisHour;
+            s.MeltsThisHour = true;
+            if (!stoodAllHour) continue;
+            double airF = Exposure.Surface(world, tile, world.Minute - 60).AirTemperatureF;
             if (airF > 32) Damage(s, MeltPerHourPerF * (airF - 32));
-            if (IsDestroyed(s)) return hour + 1;
+            if (!IsDestroyed(s)) continue;
+            world.Shelters.Remove(tile);
+            events.Add(new ShelterCollapsed(world.Minute, tile, s.Name));
+            StandWaiting(world, tile);
         }
-        s.MeltedToHour = hour;
-        return null;
     }
 
     public static readonly IReadOnlyDictionary<Resource, ShelterMaterial> Materials = Content.Tables.ShelterMaterials;
@@ -325,7 +283,7 @@ public static class Shelters
             case ImproveShelter i:
                 {
                     if (Work.TooDarkToWork(world, agent)) return Work.Dark;
-                    if (Peek(world, tile) is not { } s || IsDestroyed(s)) return new("there's no shelter here to improve", new MissingState(Lack.Shelter));
+                    if (At(world, tile) is not { } s || IsDestroyed(s)) return new("there's no shelter here to improve", new MissingState(Lack.Shelter));
                     if (Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred) return barred;
                     if (!ShelterMaterials.Contains(i.Material)) return new($"{Names.Cap(Names.Of(i.Material))} is no use on a shelter");
                     if (Items.Have(pack, i.Material) <= 0 && !IsWorking(s, i))
@@ -334,7 +292,7 @@ public static class Shelters
                     return null;
                 }
             case PackTent:
-                if (Peek(world, tile)?.Tent == null) return new("there's no tent to pack up here");
+                if (At(world, tile)?.Tent == null) return new("there's no tent to pack up here");
                 return Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value);
             default: throw new NotSupportedException(activity.GetType().Name);
         }
@@ -367,7 +325,7 @@ public static class Shelters
             case ImproveShelter i:
                 {
                     if (Work.TooDarkToWork(world, agent)) return Work.TooDark;
-                    if (At(world, tile, events) is not { } s) return "the shelter is gone";
+                    if (At(world, tile) is not { } s) return "the shelter is gone";
                     var pack = Items.Pack(world, agent.Id);
                     double pieces = 1.0 / 10 / Work.BodyTimeFactor(world, agent, tile, i);
                     if (!Items.IsDiscrete(i.Material)) pieces = Items.Take(pack, i.Material, Materials[i.Material].PieceKg * pieces) / Materials[i.Material].PieceKg;

@@ -388,7 +388,7 @@ public static class Sim
     static string? LivePersonsBody(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         var body = agent.Body;
-        var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity, events), events);
+        var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
         return interrupt;
     }
@@ -448,12 +448,11 @@ public static class Sim
     static Activity AsLived(Agent agent, Activity activity) => Body.IsAsleep(agent.Body) ? new Sleep(agent.Id) : activity;
 
     /// What the world and this activity do to the agent's body this minute.
-    /// Events take a snow shelter melting away under someone keeping still (Shelters.At).
-    internal static SurvivalContext Surroundings(World world, Agent agent, Activity activity, List<WorldEvent> events)
+    internal static SurvivalContext Surroundings(World world, Agent agent, Activity activity)
     {
         activity = AsLived(agent, activity);
         var hold = HoldOf(world, agent.Tile, activity);
-        var cover = Shelters.CoverFor(world, agent.Tile, hold.Stationary, events);
+        var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
         var bedding = Shelters.BeddingAt(world, agent.Tile);
         var exposure = Exposure.At(world, agent.Tile, Cover.In(cover, agent.Id), hold.Contact, Effects.Severity(agent.Body, EffectKind.Wet));
         var warmth = exposure.Warmth;
@@ -594,8 +593,9 @@ public static class Scheduler
     /// An agent made this minute (a wounded animal splitting off) starts on the next one.
     public static void Minute(World world, AgentId? actor, List<WorldEvent> events)
     {
-        // What lies dead goes on rotting, fires burn, and herds renew toward what their land carries: settled
-        // on the clock, before anyone lives the minute, so every way of stepping the world agrees.
+        // What lies dead goes on rotting, snow shelters melt, fires burn, and herds renew toward what their land
+        // carries: settled on the clock, before anyone lives the minute, so every way of stepping the world agrees.
+        Shelters.Melt(world, events);
         var wentOut = Fire.Minute(world, events);
         Stations.Minute(world, wentOut, events);
         ItemEffects.Minute(world);
