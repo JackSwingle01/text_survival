@@ -42,7 +42,7 @@ static class LightTable
                 var w = TestWorlds.Bare(17);
                 w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, 5, 0.1, 0, cloud, WindDirection.North);
                 var tile = Map.Of(w).Camp;
-                var light = Enumerable.Range(0, 1440).Where(m => !Weather.IsDark(Weather.DaylightLevel(w, midnight + m))).ToList();
+                var light = Enumerable.Range(0, 1440).Where(m => !Weather.IsDarkOut(w, midnight + m)).ToList();
                 string span = $"{light.First() / 60:00}:{light.First() % 60:00}-{(light.Last() + 1) / 60:00}:{(light.Last() + 1) % 60:00}";
                 sb.Append($"{name,-7}{sky,-9}{span,-14}");
                 foreach (int h in Hours)

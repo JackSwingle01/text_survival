@@ -33,7 +33,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         for (int i = 0; i < 6 && Alive(w) && w.Agent(P).Body.CoreTempF < 98.0; i++) { TendFire(w); S(w, new Rest(P), 30); }
         // Days run short of 24 h, so some start in the dark, when felling is refused: it waits for
         // light by the fire, fed as through the evening.
-        for (int i = 0; i < 5 && Alive(w) && Weather.IsDark(Weather.DaylightLevel(w, w.Minute)); i++) { TendFire(w); S(w, new Rest(P), 120); }
+        for (int i = 0; i < 5 && Alive(w) && Weather.IsDarkOut(w, w.Minute); i++) { TendFire(w); S(w, new Rest(P), 120); }
         Drink(w, t);
         // A foul morning with wood at camp is spent by the fire: one cold excursion below 95F core is
         // enough to kill (hypothermia works on the brain). With the wood short it goes to the trees

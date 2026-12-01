@@ -168,10 +168,10 @@ public class LightTests
             {
                 long now = midnight + m;
                 int untilDark = Weather.MinutesUntilDark(w, now), untilLight = Weather.MinutesUntilDaylight(w, now);
-                Assert.True(Weather.IsDark(Weather.DaylightLevel(w, now + untilDark)));
-                Assert.True(untilDark == 0 || !Weather.IsDark(Weather.DaylightLevel(w, now + untilDark - 1)));
-                Assert.False(Weather.IsDark(Weather.DaylightLevel(w, now + untilLight)));
-                Assert.True(untilLight == 0 || Weather.IsDark(Weather.DaylightLevel(w, now + untilLight - 1)));
+                Assert.True(Weather.IsDarkOut(w, now + untilDark));
+                Assert.True(untilDark == 0 || !Weather.IsDarkOut(w, now + untilDark - 1));
+                Assert.False(Weather.IsDarkOut(w, now + untilLight));
+                Assert.True(untilLight == 0 || Weather.IsDarkOut(w, now + untilLight - 1));
             }
     }
 }

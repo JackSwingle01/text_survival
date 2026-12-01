@@ -162,8 +162,6 @@ public static class Work
     };
 
     /// Work that needs to see: everything but foraging, which can be done by feel.
-    static bool NeedsLight(World world, Agent agent, Activity activity) => NeedsLight(world, agent.Tile, activity);
-
     static bool NeedsLight(World world, TileId tile, Activity activity) => activity switch
     {
         Butcher => true,
@@ -250,7 +248,7 @@ public static class Work
                     if (!Pools.Knows(world, agent.Id, id)) return new("nothing like that here"); // a hidden pool names nothing yet
                     if (Access.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Pool, agent.Tile, g.Pool)) is { } barred) return barred;
                     var def = pools[g.Pool];
-                    if (NeedsLight(world, agent, activity) && TooDarkToWork(world, agent)) return Dark;
+                    if (NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent)) return Dark;
                     return def switch
                     {
                         TreePool when !Pools.HasTrees(world, id) => new("all the trees here have been felled"),
@@ -275,7 +273,7 @@ public static class Work
                     if (Carcasses.AllCut(c, blade) && c.Pending.Count == 0) return new(NeedsABlade, new MissingCapability(Capability.Cutting));
                     if (Carcasses.AllCut(c, blade) && Items.CarriedKg(agent) >= Items.CapacityKg(pack))
                         return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.CapacityKg(pack) - Items.CarriedKg(agent)));
-                    return NeedsLight(world, agent, activity) && TooDarkToWork(world, agent) ? Dark : null;
+                    return NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent) ? Dark : null;
                 }
             case WalkAbout:
                 return Pools.ForageAt(world, agent.Tile) == null ? new("nothing to forage here") : null;
@@ -572,7 +570,7 @@ public static class Work
     {
         s.Minutes++;
         if (WorkMinute(world, agent, s, events) is string done) return done;
-        return NeedsLight(world, agent, s.Activity) && TooDarkToWork(world, agent) ? TooDark : null;
+        return NeedsLight(world, agent.Tile, s.Activity) && TooDarkToWork(world, agent) ? TooDark : null;
     }
 
     static string? WorkMinute(World world, Agent agent, WorkSession s, List<WorldEvent> events)

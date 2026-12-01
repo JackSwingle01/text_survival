@@ -529,8 +529,8 @@ public static partial class Fauna
     /// In its species' active hours (species.json activity), read from the open sky's light (in a den too: it wakes to the day outside).
     public static bool ActiveNow(World world, Species s) => SpeciesTable.Of(s).Activity switch
     {
-        ActivityPattern.Diurnal => !Weather.IsDark(Weather.DaylightLevel(world, world.Minute)),
-        ActivityPattern.Nocturnal => Weather.IsDark(Weather.DaylightLevel(world, world.Minute)),
+        ActivityPattern.Diurnal => !Weather.IsDarkOut(world, world.Minute),
+        ActivityPattern.Nocturnal => Weather.IsDarkOut(world, world.Minute),
         _ => Weather.IsTwilight(world.Minute),
     };
 

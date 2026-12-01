@@ -349,7 +349,7 @@ public class WhereThingsGoTests
     /// from the clock, and dark is Weather.IsDark, not a level held against a number.
     static readonly Regex LightMadeOrJudged = new(
         @"\bdouble\s+\w*(?:Light|Dark|Daylight)\w*Level\s*\(" +
-        @"|\b\w*(?:LightLevel|DaylightLevel|SunLevel)\((?:[^()]|\([^()]*\))*\)\s*(?:<=?|>=?)");
+        @"|\b\w*(?:LightLevel|DaylightLevel|SunLevel|SeeingPct)\((?:[^()]|\([^()]*\))*\)\s*(?:<=?|>=?)");
 
     [Fact]
     public void LightHasOneSource()

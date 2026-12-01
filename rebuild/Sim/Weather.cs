@@ -101,7 +101,7 @@ public static class Weather
 
     public const int SunRampMinutes = 60;
     /// An overcast noon is still light to work by.
-    public const double CloudDarkeningPct = 0.3;
+    public const double CloudDarkeningLevel = 0.3;
     public const double FlameLightLevel = 0.6;
     const double DarkBelowLevel = 0.05;
     /// Eyes adapt: from half the day's light up, a person sees as well as at noon (an overcast day, firelight).
@@ -113,6 +113,17 @@ public static class Weather
     /// The one definition of dark: too little light to see by, so work stops.
     public static bool IsDark(double lightLevel) => lightLevel < DarkBelowLevel;
 
+    /// Dark under the open sky, whatever burns: night, as animals and plans read it.
+    public static bool IsDarkOut(World world, long minute) => IsDark(DaylightLevel(world, minute));
+
+    /// A forecast: the next minutes the open sky comes light and goes dark (one of them may be now).
+    public static (long LightAt, long DarkAt) NextLightAndDark(World world, long minute)
+    {
+        int left = MinutesUntilDark(world, minute);
+        long lightAt = minute + left + MinutesUntilDaylight(world, minute + left);
+        return (lightAt, left > 0 ? minute + left : lightAt + MinutesUntilDark(world, lightAt));
+    }
+
     /// 0-1 under a clear sky. The seasons change at midnight, where every season is dark, so the light never jumps.
     public static double SunLevel(long minute)
     {
@@ -122,7 +133,7 @@ public static class Weather
 
     static double Ramp(double t) => t <= 0 ? 0 : t >= 1 ? 1 : (1 - Math.Cos(Math.PI * t)) / 2;
 
-    public static double DaylightLevel(World world, long minute) => SunLevel(minute) * (1 - CloudDarkeningPct * At(world, minute).CloudCoverPct);
+    public static double DaylightLevel(World world, long minute) => SunLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);
 
     public static double SkyLightLevel(World world, TileId tile, long minute) =>
         Map.IsDark(Map.Of(world), tile) ? 0 : DaylightLevel(world, minute);
@@ -139,7 +150,7 @@ public static class Weather
     {
         if (IsDark(DaylightLevel(world, minute))) return 0;
         long day = minute - MinuteOfDay(minute);
-        long soonest = day + (long)Math.Floor(Crossing(minute, DarkBelowLevel / (1 - CloudDarkeningPct), rising: false));
+        long soonest = day + (long)Math.Floor(Crossing(minute, DarkBelowLevel / (1 - CloudDarkeningLevel), rising: false));
         for (long m = Math.Max(minute, soonest); ; m++)
             if (IsDark(DaylightLevel(world, m))) return (int)(m - minute);
     }
