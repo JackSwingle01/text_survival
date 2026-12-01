@@ -74,7 +74,9 @@
  // Food rotting, wherever it is (spoiling spec, 2026-11-30-item-effects.md): fast for the first hours, then slower, and
  // faster the warmer the surface air. The curve and bands are the carcass's decay (Carcasses.DecayLevel, DecayFactor),
  // so a cut keeps on as its carcass would have. Starting values.
- "Spoiling": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
+ // scentFactor k: a thing gives off x(1 + k x Spoiling), its level x√ of that (Scent.SpoilingFactor): fully rotten at 3 gives off four
+ // times as much and is smelled twice as far. A starting value.
+ "Spoiling": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"], "scentFactor": 3,
   "growth": {
    "curve": [ { "fromSeverity": 0, "perHour": 0.05 }, { "fromSeverity": 0.2, "perHour": 0.0375 }, { "fromSeverity": 0.5, "perHour": 0.025 },
     { "fromSeverity": 0.8, "perHour": 0.02 } ],

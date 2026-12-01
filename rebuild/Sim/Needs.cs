@@ -476,7 +476,7 @@ public static partial class Fauna
         if (!prey)
         {
             mind.Sightings?.RemoveAll(s => s.Carcass is int id && senses.Sees(world, s.Tile) && !HasMeat(world, s.Tile, id));
-            double reach = Math.Max(senses.SightBudgetTiles, Scent.ReachTiles(1, senses.SmellFactor, 2));
+            double reach = Math.Max(senses.SightBudgetTiles, Scent.ReachTiles(Scent.FullyRottenLevel, senses.SmellFactor, 2));
             foreach (var t in Carcasses.TilesWith(world))
             {
                 if (MapGen.Manhattan(t, animal.Tile) > reach) continue;
@@ -544,7 +544,7 @@ public static partial class Fauna
     static bool SensePiles(World world, Agent animal, HerdMind mind, Senses senses)
     {
         mind.Sightings?.RemoveAll(s => s.Pile && senses.Sees(world, s.Tile) && !EatsFrom(StoreContents(world, s.Tile, null), animal));
-        double reach = Scent.ReachTiles(1, senses.SmellFactor, 2);
+        double reach = Scent.ReachTiles(Scent.FullyRottenLevel, senses.SmellFactor, 2);
         bool found = false;
         foreach (var t in Items.PileTilesOf(world).Concat(Stations.FoodTiles(world)))
         {
@@ -562,7 +562,7 @@ public static partial class Fauna
     {
         mind.Sightings?.RemoveAll(s => s.Cache is CacheId id && (Caches.Find(world, id) is not { } c
             || !Access.GetsInto(world, animal.Id, Feature(id, c)) || senses.Sees(world, c.Tile) && !EatsFrom(c.Contents, animal)));
-        double reach = Scent.ReachTiles(1, senses.SmellFactor, 2);
+        double reach = Scent.ReachTiles(Scent.FullyRottenLevel, senses.SmellFactor, 2);
         bool found = false;
         foreach (var (id, c) in world.Caches)
         {

@@ -45,6 +45,11 @@ public static class Scent
 
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
 
+    public static double SpoilingFactor(double spoiling) =>
+        Math.Sqrt(1 + Content.Tables.Effects[EffectKind.Spoiling].ScentFactor * spoiling);
+
+    public static double FullyRottenLevel => SpoilingFactor(1);
+
     /// A 400 kg moose, scented 2.4 km downwind (Mech 1966, R); reach goes as √(given off), and that as mass^0.75.
     public const double ReferenceBodyKg = 400, ReferenceBodyLevel = 0.46, BodyScentExponent = 0.375;
 
@@ -73,7 +78,8 @@ public static class Scent
     {
         double food = 0;
         foreach (var (r, kg) in Items.Totals(inv))
-            if (kg > 0) food = Math.Max(food, OfFood(r) * Math.Min(1, kg));
+            if (kg > 0 && OfFood(r) is > 0 and var level)
+                food = Math.Max(food, level * Math.Min(1, kg) * SpoilingFactor(Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Spoiling)));
         return food;
     }
 

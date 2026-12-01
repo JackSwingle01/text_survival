@@ -180,7 +180,7 @@ public static class Carcasses
     {
         double h = RawHours(world, c);
         double baseScent = h < 2 ? 0.8 : h < 6 ? 0.6 : h < 12 ? 0.4 : h < 24 ? 0.2 : 0.1;
-        return Math.Min(1.0, baseScent + c.ScentBonus);
+        return Math.Min(1.0, baseScent + c.ScentBonus) * Survival.Scent.SpoilingFactor(Spoiling(c));
     }
 
     /// In careful kilograms, as a butcher would cut: the ledger's scale cannot change how long a carcass feeds a pack.
