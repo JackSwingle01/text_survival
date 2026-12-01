@@ -285,11 +285,9 @@ public static class Npc
             };
         }
 
-
         /// Hours until the sky is next light enough to see by, through the coming night if it is still day.
         double HoursToDaylight() => (Weather.MinutesUntilDark(world, world.Minute) + TonightMinutes()) / 60.0;
 
-        /// The coming night's length, or what is left of this one.
         double TonightHours() => TonightMinutes() / 60.0;
 
         int TonightMinutes()
@@ -429,7 +427,6 @@ public static class Npc
             return campCost is not double stay || bestCost < SiteMoveFactor * stay - SiteMoveMinutes ? best.Tile : Camp;
         }
 
-        /// A fire is wanted now when the body is cold, or at night: lit, fed, and the core warmed beside it.
         Next? AtFire(Tree plan, Priority priority)
         {
             if (!AtCamp) return null;
@@ -1116,7 +1113,6 @@ public static class Npc
             return routes;
         }
 
-        /// Over ground it has seen (Trip.Routes), as its MemoryView allows.
         RouteMap Routes(TileId? into) => Trip.Routes(world, Id, into: into, refused: n => !View.InRange(n) || View.Threat(n));
 
         Next? WalkTo(TileId target)
@@ -1135,7 +1131,6 @@ public static class Npc
             return go != null ? new(go, Verbs.UntilDoneMinutes, Trip.Time(world, Id, dir, go.Pace).TotalMinutes) : null;
         }
 
-        /// By day, to the nearest seen tile beside unseen ground that it would come back from.
         Next? Explore()
         {
             if (Weather.IsDarkOut(world, world.Minute)) return null;
