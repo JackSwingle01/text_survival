@@ -2,7 +2,8 @@
 // EffectKind has one row. Loaded once by Content; ContentTests checks every name in here resolves.
 //
 // holders: the kinds of holder it applies to (Body, Item); the effects kernel refuses it on any other. Body-only fields
-//   (treatment, core temperature, body functions, heat, healing, well fed, nausea) belong to rows with Body.
+//   (treatment, core temperature, body functions, heat, healing, well fed, nausea) belong to rows with Body; core
+//   temperature on a row that also holds things is read only on a body.
 // severityPerHour: how fast it drifts on its own: negative fades, 0 holds. Nothing grows by this field:
 //   what grows (Wet, Bloody, Dirty, Sore, Stiff) is set by the survival tick.
 // treatmentAboveSeverity: an effect that starts above this severity needs treatment, and then fades
@@ -32,8 +33,13 @@
  "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.5, "Moving": -0.3, "Blood": -0.2 }, "holders": ["Body"] },
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null, "holders": ["Body"] },
- // Severity IS the stored wetness; the survival tick sets it directly and owns drying.
- "Wet": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": -1.0, "holders": ["Body"] },
+ // Severity IS the stored wetness; the survival tick sets it on a body, the item step on a thing (items.json getsWet),
+ // both by one drying rule (Wetness). On a thing (item effects spec, "Wet"), starting values: tinderLightsBelowLevel, tinder
+ // this wet or wetter takes no spark; workedBelowLevel, a hide this wet or wetter is not scraped and does not cure;
+ // fuelHeatLostSoakedPct and fuelCatchLostSoakedPct, the share of a fuel's flame heat and of its catching speed lost soaked
+ // through, in proportion below that. Weight never changes.
+ "Wet": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": -1.0, "holders": ["Body", "Item"],
+  "wet": { "tinderLightsBelowLevel": 0.3, "workedBelowLevel": 0.2, "fuelHeatLostSoakedPct": 0.5, "fuelCatchLostSoakedPct": 0.75 } },
  // Severity IS the blood on you; the survival tick sets it and owns drying (it dries on its own, faster by a fire:
  // decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
  "Bloody": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Body"] },

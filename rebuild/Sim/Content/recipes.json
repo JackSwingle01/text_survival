@@ -12,6 +12,7 @@
 //     that speed the work when carried (optional), each by fasterFactor (optional, 1.5 if not given);
 //   requires: what the place must have to start and to go on (Light, Fire, Frost, Shelter, Dry,
 //     NoShelter, MoundPit: a mound fire pit here, Trees: a standing tree here); Tent is a tent carried, checked to start, and the tent goes into the work;
+//     DryMaterials, what it takes is dry enough to work (effects.json Wet workedBelow), checked to start;
 //   minutes: the work for someone whole, warm and dry; frozenGroundFactor (optional, placed results): how many times
 //     slower in ground frozen through, in proportion to the share of its water frozen;
 //   result: { "gear": kind } for one piece, weighing what items.json says, never more than its lightest possible
@@ -130,13 +131,13 @@
   "outcomes": ["fail:waste_material:PlantFiber:0.5=.08", "succeed:save_material:PlantFiber:0.33=.10"] },
  // Old scrape-hide, now needing a blade (old bug, §3.7).
  "scrape_hide": { "name": "Scrape a hide", "category": "Processing",
-  "inputs": [ { "of": "Hide", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 30,
+  "inputs": [ { "of": "Hide", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light", "DryMaterials"], "minutes": 30,
   "result": { "resource": "ScrapedHide", "count": 1, "sharePct": 0.8 },
   "outcomes": ["fail=.05", "succeed:injury:LeftArm|RightArm:0.03=.02"] },
  // A scraped hide is cured on a curing rack (cure_hide), and nowhere else.
  // A mammoth hide is scraped and cured like any hide.
  "scrape_mammoth_hide": { "name": "Scrape a mammoth hide", "category": "Processing",
-  "inputs": [ { "of": "MammothHide", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 30,
+  "inputs": [ { "of": "MammothHide", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light", "DryMaterials"], "minutes": 30,
   "result": { "resource": "ScrapedMammothHide", "count": 1, "sharePct": 0.8 },
   "outcomes": ["fail=.05", "succeed:injury:LeftArm|RightArm:0.03=.02"] },
  // A cured hide cut whole into strips for small garments and mending: two, and half the time a third.

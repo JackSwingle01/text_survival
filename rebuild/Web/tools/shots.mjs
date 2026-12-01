@@ -125,6 +125,8 @@ const STATES = {
   // The same pack scrolled to what it carries: the meat's line says how spoiled it is.
   'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
+  // Wet tinder, sticks and a hide carried (#435): each line says how wet.
+  'wet-pack': { scenario: 'wet', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   // Three cuts of meat, the meat's row opened: Eat and each move offer each cut by how spoiled it is (#436), then the 60% cut eaten.
   'cuts-pack': { scenario: 'cuts', steps: [MEAT_OPEN] },
   'cuts-eaten': { scenario: 'cuts', steps: [MEAT_OPEN, `([...document.querySelectorAll('.vchips .chip')].find(b => b.textContent.includes('60% spoiled')).click(), true)`, page.idle, MEAT_OPEN] },

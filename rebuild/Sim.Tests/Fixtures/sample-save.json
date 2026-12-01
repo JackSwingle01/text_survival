@@ -48,17 +48,17 @@
           "Animal": "Hare",
           "BodyWeightKg": 2,
           "DiedMinute": 142,
-          "EffectiveHours": 0.006620696772880198,
+          "EffectiveHours": 0.006621136597923509,
           "Effects": [
             {
               "Kind": 20,
-              "Severity": 0.250248276128983,
+              "Severity": 0.25024829262242215,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": 21,
-              "Severity": 0.6055163872543764,
+              "Severity": 0.605463608249179,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -541,7 +541,7 @@
           "StructuralKg": 34,
           "FatKg": 8.398448660894662,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.60120968385854,
+          "CoreTempF": 98.60120968454117,
           "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 204,
           "HydrationMl": 2749.7322222221933,
@@ -627,7 +627,7 @@
         "Pack": {
           "Amounts": {
             "Tinder": 0.18000000000000002,
-            "BirchBark": 0.95,
+            "BirchBark": 1,
             "Berries": 0.2
           },
           "Pieces": {
@@ -744,6 +744,14 @@
             ]
           },
           "AmountEffects": {
+            "BirchBark": [
+              {
+                "Kind": 4,
+                "Severity": 0.020000000000000004,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ],
             "Berries": [
               {
                 "Kind": 20,
@@ -1312,12 +1320,12 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.27408621685328,
+          "CoreTempF": 98.30744388933088,
           "CaloriesKcal": 1226.2575122222265,
           "SleepDebtMinutes": 2840.1875,
           "HydrationMl": 2751.041666666638,
           "MinutesWithoutHunger": 144,
-          "ClothingHeatBufferPct": 0.37808560474452885,
+          "ClothingHeatBufferPct": 0.37792885585718766,
           "Effects": [
             {
               "Kind": 16,
@@ -1333,7 +1341,7 @@
             },
             {
               "Kind": 4,
-              "Severity": 0.03791320439848961,
+              "Severity": 0.035025777630752444,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -2590,10 +2598,15 @@
     "0": {
       "Tile": "7,42",
       "Pit": 0,
-      "UnburnedKg": {},
+      "UnburnedKg": {
+        "PineBranch": 1
+      },
       "BurningKg": {
         "Stick": 0.06752963226568548,
         "BirchBranch": 0.5152105322983632
+      },
+      "WetLevel": {
+        "PineBranch": 0.6
       },
       "HasEmbers": false,
       "EmberDurationHours": 0,

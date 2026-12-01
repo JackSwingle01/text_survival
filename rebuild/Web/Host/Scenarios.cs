@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "carcass", "frozen", "dusk", "nightfire"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -81,6 +81,16 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
                     Items.Add(pack, Resource.JuniperBerry, 0.04);
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
+                    break;
+                }
+            // Tinder, sticks and a hide come in out of the rain at different wetness (#435): the pack says how wet.
+            case "wet":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.Add(pack, Resource.Tinder, 0.05, [new(EffectKind.Wet, 0.6, false)]);
+                    Items.AddPiece(pack, Resource.Stick, 0.3, [new(EffectKind.Wet, 0.15, false)]);
+                    Items.AddPiece(pack, Resource.Stick, 0.4, [new(EffectKind.Wet, 0.7, false)]);
+                    Items.AddPiece(pack, Resource.Hide, 1.5, [new(EffectKind.Wet, 0.4, false)]);
                     break;
                 }
             // Three cuts of meat, fresh, middling and well spoiled: the pack offers each to eat or move (#436).

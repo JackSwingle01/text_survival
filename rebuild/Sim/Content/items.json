@@ -12,6 +12,8 @@
 //   again, berries and honey low, nuts and roots near nothing.
 //   spoilingRateFactor: how fast it spoils against raw meat's 1 (effects.json Spoiling), 0 if left out: raw meat, fish
 //   and fat 1, cooked meat and fish slower, berries slow, dried food, nuts, honey and roots never. Starting values.
+//   getsWet: rain, wet snow and wet ground wet it, and it dries (effects.json Wet): tinder, birch bark, resin tinder,
+//   sticks, branches, firewood, peat and hides. False if left out.
 //   freezes: raw and cooked meat and fish freeze in the cold and thaw in the warm (effects.json Frozen); false if left out.
 //   Which resources burn, and how, is fire.json's; which build shelters is shelters.json's.
 // gear: the authored design, by kind id (old Gear factory methods). An item carries only its kind and
@@ -33,17 +35,17 @@
 //   listed piece by piece: a discrete resource's pieces as listed, a continuous one's summed in order.
 {
  "resources": {
-  "Tinder": { "category": "Fuel", "form": "Continuous" },
-  "BirchBark": { "category": "Fuel", "form": "Continuous" },
-  "ResinTinder": { "category": "Fuel", "form": "Continuous" },
-  "Stick": { "category": "Fuel", "form": "Discrete", "pieceKg": [0.05, 1] },
-  "PineBranch": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchBranch": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakBranch": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
-  "PineFirewood": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchFirewood": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakFirewood": { "category": "Fuel", "form": "Discrete", "pieceKg": [1, 4.4] },
-  "Peat": { "category": "Fuel", "form": "Continuous" },
+  "Tinder": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
+  "BirchBark": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
+  "ResinTinder": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
+  "Stick": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [0.05, 1] },
+  "PineBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "PineFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "Peat": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
   "CookedMeat": { "category": "Food", "freezes": true, "kcalPerKg": 2500, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
   // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never its Spoiling's (effects.json Nauseous).
   "RawMeat": { "category": "Food", "freezes": true, "kcalPerKg": 1500, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 1], "nauseaChance": 0.03 },
@@ -59,24 +61,24 @@
   "Water": { "category": "Water", "hydrationMlPerKg": 1000, "form": "Continuous" },
   "Stone": { "category": "Material", "form": "Discrete", "pieceKg": [0.08, 1.5] },
   "Bone": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 1.5] },
-  "Hide": { "category": "Material", "form": "Discrete", "pieceKg": [0.1, 60] },
+  "Hide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [0.1, 60] },
   "PlantFiber": { "category": "Material", "form": "Continuous" },
   "Sinew": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 0.4] },
   "Obsidian": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 0.4] },
   "Flint": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 0.4] },
   "Pyrite": { "category": "Material", "form": "Discrete", "pieceKg": [0.02, 0.15] },
-  "ScrapedHide": { "category": "Material", "form": "Discrete", "pieceKg": [0.08, 48] },
-  "CuredHide": { "category": "Material", "form": "Discrete", "pieceKg": [0.07, 43.2] },
+  "ScrapedHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [0.08, 48] },
+  "CuredHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [0.07, 43.2] },
   // A cured hide cut in two or three: the lightest cut in three, the heaviest in two.
-  "HideStrip": { "category": "Material", "form": "Discrete", "pieceKg": [0.023, 21.6] },
+  "HideStrip": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [0.023, 21.6] },
   "RawFat": { "category": "Material", "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.1, 1] },
   "Tallow": { "category": "Material", "form": "Continuous" },
   "Charcoal": { "category": "Material", "form": "Continuous" },
   "Rope": { "category": "Material", "form": "Discrete", "pieceKg": [0.1, 0.4] },
   "Ivory": { "category": "Material", "form": "Discrete", "pieceKg": [0.5, 2] },
-  "MammothHide": { "category": "Material", "form": "Discrete", "pieceKg": [1.5, 3] },
-  "ScrapedMammothHide": { "category": "Material", "form": "Discrete", "pieceKg": [1.2, 2.4] },
-  "CuredMammothHide": { "category": "Material", "form": "Discrete", "pieceKg": [1.08, 2.16] },
+  "MammothHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [1.5, 3] },
+  "ScrapedMammothHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [1.2, 2.4] },
+  "CuredMammothHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [1.08, 2.16] },
   "Feather": { "category": "Material", "form": "Continuous" },
   "BirchPolypore": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2] },
   "Chaga": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2] },

@@ -846,16 +846,19 @@ public class SurvivalTests
         Assert.Equal(0.2 + 0.01 + 0.004 - drying, wet.Severity, 9);
     }
 
+    /// The floor (#435): below freezing with no fire, wet clothes still dry, slowly; a fire dries them far faster.
     [Fact]
-    public void WetClothes_FreezeBelowZero_OnlyAFireDriesThem()
+    public void WetClothes_BelowFreezing_DrySlowly_AndAFireDriesThemFaster()
     {
         var b = Baseline();
         Effects.Set(b, EffectKind.Wet, 0.5);
         Live(b, new SurvivalContext { AirTempF = 20, WindLevel = 0.5 }, 60);
-        Assert.Equal(0.5, Effects.Severity(b, EffectKind.Wet), 9);
+        double cold = 0.5 - Effects.Severity(b, EffectKind.Wet);
+        Assert.InRange(cold, 1e-4, 0.05);
 
         Live(b, new SurvivalContext { AirTempF = 20, FireBonusF = 20 }, 60);
-        Assert.True(Effects.Severity(b, EffectKind.Wet) < 0.5);
+        double byFire = 0.5 - cold - Effects.Severity(b, EffectKind.Wet);
+        Assert.True(byFire > 5 * cold, $"by the fire {byFire} against {cold} in the cold");
     }
 
     [Fact]

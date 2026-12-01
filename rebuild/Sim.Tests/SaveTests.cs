@@ -268,6 +268,9 @@ public class SaveFixtureTests
         TestKit.GivePieces(w.Caches[buried].Contents, Resource.RawMeat, 2);
         Caches.BreakIn(w.Caches[buried]);
         Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings!.Add(new Sensed(null, new TileId(camp.X + 1, camp.Y), w.Minute, Cache: buried));
+        // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
+        Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
+        Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
         return w;
     }
 
