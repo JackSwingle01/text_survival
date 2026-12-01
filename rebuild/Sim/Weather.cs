@@ -154,14 +154,14 @@ public static class Weather
             if (!IsDark(DaylightLevel(world, m))) return (int)(m - minute);
     }
 
-    /// Within TwilightHours of a clear sky's light coming or going (IsDark).
+    /// Dawn and dusk: within TwilightHours of 05:00 and 21:00 whatever the season, to the minute. #103 moves them onto the light.
     public static bool IsTwilight(long minute)
     {
         int minuteOfDay = MinuteOfDay(minute);
-        return Math.Abs(minuteOfDay - Crossing(minute, DarkBelowLevel, rising: true)) < TwilightHours * 60
-            || Math.Abs(minuteOfDay - Crossing(minute, DarkBelowLevel, rising: false)) < TwilightHours * 60;
+        return Math.Abs(minuteOfDay - TwilightDawnHour * 60) < TwilightHours * 60 || Math.Abs(minuteOfDay - TwilightDuskHour * 60) < TwilightHours * 60;
     }
 
+    const int TwilightDawnHour = 5, TwilightDuskHour = 21;
     public const int TwilightHours = 3;
 
     static double Crossing(long minute, double sunLevel, bool rising)

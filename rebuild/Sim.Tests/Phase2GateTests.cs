@@ -33,7 +33,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         for (int i = 0; i < 6 && Alive(w) && w.Agent(P).Body.CoreTempF < 98.0; i++) { TendFire(w); S(w, new Rest(P), 30); }
         // Days run short of 24 h, so some start in the dark, when felling is refused: it waits for
         // light by the fire, fed as through the evening.
-        for (int i = 0; i < 5 && Alive(w) && Weather.MinuteOfDay(w.Minute) / 60 is < 5 or >= 21; i++) { TendFire(w); S(w, new Rest(P), 120); }
+        for (int i = 0; i < 5 && Alive(w) && Weather.IsDark(Weather.DaylightLevel(w, w.Minute)); i++) { TendFire(w); S(w, new Rest(P), 120); }
         Drink(w, t);
         // A foul morning with wood at camp is spent by the fire: one cold excursion below 95F core is
         // enough to kill (hypothermia works on the brain). With the wood short it goes to the trees
@@ -133,8 +133,8 @@ public class Phase2GateTests(ITestOutputHelper output)
     const double ReserveWoodKg = 80;
     /// Below this, sitting a storm out ends at a dead fire: better to go for wood.
     const double LowWoodKg = 30;
-    /// Felling needs light (Work.TooDarkToWork: night is before 05:00 and from 21:00), and a tree takes a while.
-    static bool Daylight(World w) => Weather.MinuteOfDay(w.Minute) / 60 is >= 5 and < 19;
+    /// Felling needs light (Work.TooDarkToWork), and a tree takes a while: two hours of light left at least.
+    static bool Daylight(World w) => Weather.MinutesUntilDark(w, w.Minute) >= 120;
 
     static bool Foul(World w) => Weather.At(w, w.Minute) is var sky && (sky.Precipitation != Precipitation.None || sky.TemperatureC < -8);
     static double Wet(World w) => Effects.Severity(w.Agent(P).Body, EffectKind.Wet);
