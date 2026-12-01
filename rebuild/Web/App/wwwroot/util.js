@@ -54,11 +54,20 @@ export function paceMs(minutes, kind) {
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
 }
 
-/** Where the map's camera looks, in cells, so the player at `pos` sits in the middle of the part of the
- *  map that nothing covers. `coverPx` is how far in from the map's top, right and bottom edges the drawer
- *  and the status strip reach; `cellPx` is a cell's width. */
-export function cameraTarget(pos, coverPx, cellPx) {
-  return { x: pos.x + 0.5 + coverPx.right / 2 / cellPx, y: pos.y + 0.5 + (coverPx.bottom - coverPx.top) / 2 / cellPx };
+/** Where the map's camera looks, in cells. With no `view` it centres the player at `pos`; with the map's size
+ *  in CSS px it moves off the player only as far as keeps the player's tile (and `marginCells` around it) clear of
+ *  what covers the map, so opening a drawer leaves the map where it is unless the drawer would hide you.
+ *  `coverPx` is how far in from the map's top, right and bottom edges the drawer and the status strip reach;
+ *  `cellPx` is a cell's width. Where the uncovered part is too small for the margin, the player is centred in it. */
+export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2) {
+  const cx = pos.x + 0.5, cy = pos.y + 0.5;
+  if (!view) return { x: cx + coverPx.right / 2 / cellPx, y: cy + (coverPx.bottom - coverPx.top) / 2 / cellPx };
+  const m = marginCells * cellPx;
+  // How far the camera moves (px) so the player, drawn at the middle less that, lies in [lo, hi].
+  const shift = (mid, lo, hi) => lo > hi ? mid - (lo + hi) / 2 : mid - Math.min(hi, Math.max(lo, mid));
+  const dx = shift(view.w / 2, m, view.w - coverPx.right - m);
+  const dy = shift(view.h / 2, coverPx.top + m, view.h - coverPx.bottom - m);
+  return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
 /** The words of an odds line (an Odds as one line under its buttons): the base, unless `base` is false,

@@ -684,16 +684,19 @@ public static class Work
     }
 
     /// A minute of foraging against an unhindered search: eyes and light (no better than whole), axe and shovel +10% each, then practice.
-    public static Odds ForageYield(Agent agent, Inventory pack, double perceptionPct) =>
+    public static Odds ForageYield(Agent agent, Inventory pack, double perceptionPct, string eyesWhy = "") =>
         new("Search", 1.0, Odds.Moving(
-            OddsTerm.Scale("Eyes", Math.Min(perceptionPct, 1.0)),
+            OddsTerm.Scale(eyesWhy.Length > 0 ? $"Eyes ({eyesWhy})" : "Eyes", Math.Min(perceptionPct, 1.0)),
             OddsTerm.Scale("Axe", Items.Tool(pack, ToolType.Axe) != null ? 1.10 : 1.0),
             OddsTerm.Scale("Shovel", Items.Tool(pack, ToolType.Shovel) != null ? 1.10 : 1.0),
             OddsTerm.Scale("Foraging", Skills.ForageYieldFactor(Skills.Level(agent, Skill.Foraging)))), MinPct: 0, MaxPct: double.MaxValue);
 
-    public static Odds ForageYield(World world, Agent agent) =>
-        ForageYield(agent, Items.PackOf(agent) ?? throw new InvalidOperationException($"{agent.Id} carries nothing"),
-            Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent)));
+    public static Odds ForageYield(World world, Agent agent)
+    {
+        var context = Fire.AbilityContextFor(world, agent);
+        return ForageYield(agent, Items.PackOf(agent) ?? throw new InvalidOperationException($"{agent.Id} carries nothing"),
+            Body.Perception(agent.Body, context), string.Join(", ", Body.PerceptionCosts(agent.Body, context)));
+    }
 
     public static void End(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {

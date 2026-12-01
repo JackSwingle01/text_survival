@@ -55,6 +55,29 @@ public class WeatherTests
         Assert.Equal(0.5, Weather.SunLevel(midnight + sunset * 60), Digits);
     }
 
+    /// Dimming is read off the same light level work reads: full sight through the day, dim from the forecast's dusk
+    /// while still light, dark when the sky is.
+    [Fact]
+    public void DimLevel_FollowsTheLight()
+    {
+        var w = TestWorlds.FreshPlayer(TestWorlds.Bare(17));
+        w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, 5, 0.1, 0, 0, WindDirection.North);
+        long noon = 3 * 60; // world minute 0 is 09:00
+        Assert.Equal(0, Weather.DimLevel(w, noon));
+        Assert.Equal(LightPhase.Day, Weather.LightPhaseAt(w, noon));
+        long dusk = noon + Weather.MinutesUntilDusk(w, noon);
+        Assert.Equal(0, Weather.DimLevel(w, dusk - 1));
+        Assert.True(Weather.DimLevel(w, dusk) > 0);
+        Assert.Equal(LightPhase.Dusk, Weather.LightPhaseAt(w, dusk));
+        Assert.True(Weather.MinutesUntilDark(w, dusk) > 0); // dusk is still light
+        long dark = dusk + Weather.MinutesUntilDark(w, dusk);
+        Assert.Equal(LightPhase.LastLight, Weather.LightPhaseAt(w, dark - 1));
+        Assert.Equal(LightPhase.Night, Weather.LightPhaseAt(w, dark));
+        long light = dark + Weather.MinutesUntilDaylight(w, dark);
+        Assert.Equal(LightPhase.Dawn, Weather.LightPhaseAt(w, light));
+        Assert.True(Weather.DimLevel(w, light) > 0);
+    }
+
     [Fact]
     public void Calendar_StartsJulyFirstAtNine()
     {

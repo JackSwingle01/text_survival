@@ -121,11 +121,11 @@ public sealed class Observer
         return lines;
     }
 
-    /// An NPC's as its mind last decided (unranked: none; not yet decided, as after a load: "—"); the player's as the page reads them.
+    /// An NPC's as its mind last decided (unranked: none; not yet decided, as after a load: "undecided"); the player's as the page reads them.
     string PriorityOf(Agent a, Stat stat)
     {
         if (a.Mind is not NpcMind n) return Words.Of(Priorities.Of(W, a.Id)[stat]);
-        return n.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "—";
+        return n.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "undecided";
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";

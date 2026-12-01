@@ -50,6 +50,8 @@ public readonly record struct WeatherSample(
         ? PrecipitationPct * 0.010 / 60 : 0;
 }
 
+public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
+
 /// Weather is a pure function of (seed, minute): any minute answers the same whenever or in
 /// whatever order it is asked, and nothing about the weather is saved.
 public static class Weather
@@ -75,7 +77,6 @@ public static class Weather
 
     const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60, DaysPerYear = 365; // no leap years
     /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
-    /// World minute 0 is July 1, 09:00.
     public const long PreRollMinutes = 30 * 1440L;
     /// Relative to game start: the whole pre-roll is inside it.
     const int GracePeriodMinutes = 7 * 1440;
@@ -196,6 +197,29 @@ public static class Weather
             _ => 0.0,
         };
         return byTime * (1 - cloudCoverPct * 0.9) * (1 - conditionReduction);
+    }
+
+    /// How dim the open sky is for eyes and hands: 0 in full sight, 1 in the dark. What the light chip and the map show.
+    public static double DimLevel(World world, long minute) => 1 - SeeingPct(DaylightLevel(world, minute));
+
+    public static LightPhase LightPhaseAt(World world, long minute)
+    {
+        double dim = DimLevel(world, minute);
+        if (IsDarkOut(world, minute)) return LightPhase.Night;
+        if (dim <= 0) return LightPhase.Day;
+        if (MinuteOfDay(minute) < 12 * 60) return LightPhase.Dawn;
+        return dim < LastLightDimLevel ? LightPhase.Dusk : LightPhase.LastLight;
+    }
+
+    const double LastLightDimLevel = 0.5;
+
+    /// A forecast: minutes until the evening's light first falls short of full sight (0 once it has).
+    public static int MinutesUntilDusk(World world, long minute)
+    {
+        long day = minute - MinuteOfDay(minute);
+        long soonest = day + (long)Math.Floor(Crossing(minute, FullSightLightLevel / (1 - CloudDarkeningLevel), rising: false));
+        for (long m = Math.Max(minute, soonest); ; m++)
+            if (DimLevel(world, m) > 0) return (int)(m - minute);
     }
 
     // Everything the sky does at a tile to a body or thing is Exposure's (Exposure.cs).

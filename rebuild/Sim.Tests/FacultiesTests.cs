@@ -45,6 +45,35 @@ public class FacultiesTests
         Assert.DoesNotContain("foggy head", Body.DexterityCosts(Whole()));
     }
 
+    /// Clumsy hands are named by what makes them so: a hurt arm, or each effect that takes manipulation.
+    [Fact]
+    public void DexterityCosts_NameWhatMakesTheHandsClumsy()
+    {
+        var cut = Whole();
+        Destroy(cut, "Right Arm");
+        Assert.Contains("hurt hands", Body.DexterityCosts(cut));
+        Assert.DoesNotContain("shivering", Body.DexterityCosts(cut));
+
+        var cold = Whole();
+        Effects.Add(cold, EffectKind.Shivering, 0.8);
+        Assert.Contains("shivering", Body.DexterityCosts(cold));
+        Assert.DoesNotContain("hurt hands", Body.DexterityCosts(cold));
+        Assert.Empty(Body.DexterityCosts(Whole()));
+    }
+
+    /// Dull eyes are named by what dulls them: the dark, pain, a foggy head; a whole body in daylight names nothing.
+    [Fact]
+    public void PerceptionCosts_NameWhatDullsTheEyes()
+    {
+        Assert.Empty(Body.PerceptionCosts(Whole()));
+        Assert.Contains("dim light", Body.PerceptionCosts(Whole(), new AbilityContext(DarknessLevel: 0.2)));
+        Assert.Contains("dark", Body.PerceptionCosts(Whole(), new AbilityContext(DarknessLevel: 1)));
+        var sore = Whole();
+        Effects.Add(sore, EffectKind.Pain, 0.6);
+        Assert.Contains("in pain", Body.PerceptionCosts(sore));
+        Assert.Contains("foggy head", Body.PerceptionCosts(BlowToTheHead()));
+    }
+
     /// Fitness is read with no surroundings, so the dark and a full pack, which cost speed, perception and
     /// dexterity, do not reach it.
     [Fact]
