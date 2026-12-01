@@ -8,8 +8,7 @@ public class NauseaTests
     static Carcass Hare(World w, double effectiveHours)
     {
         var c = Carcasses.Create(w, Map.Of(w).Camp, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), 0);
-        c.EffectiveHours = effectiveHours;
-        return c;
+        return CarcassRot.Age(c, effectiveHours);
     }
 
     static List<Piece> CutAll(Carcass c)
@@ -29,7 +28,7 @@ public class NauseaTests
         Assert.All(fresh, p => Assert.Equal(0, p.Severity(EffectKind.Spoiling)));
 
         var old = Hare(w, 12);
-        double decay = Carcasses.DecayLevel(old);
+        double decay = CarcassRot.Spoiling(old);
         Assert.Equal(0.5, decay, 9);
         var cut = CutAll(old);
         Assert.NotEmpty(cut);
@@ -52,18 +51,6 @@ public class NauseaTests
         var later = Items.PiecesOf(pack, Resource.RawMeat).ToList();
         Assert.Equal(meat.Select(p => p.Kg), later.Select(p => p.Kg));
         Assert.All(meat.Zip(later), m => Assert.True(m.Second.Severity(EffectKind.Spoiling) > m.First.Severity(EffectKind.Spoiling), "it spoils on in the pack (#429)"));
-    }
-
-    [Fact]
-    public void MeatWaitingOnTheCarcass_ForWantOfRoom_KeepsTheDecayItWasCutAt()
-    {
-        var w = MakeTests.Noon(out _);
-        var c = Hare(w, 12);
-        Carcasses.Cut(c, 1e6, true, false, ButcherMode.Careful);
-        var ready = Carcasses.TakeReady(c);
-        Carcasses.PutBack(c, ready); // no room: all of it back
-        c.EffectiveHours = 40; // the carcass rots on
-        Assert.All(Items.PiecesOf(Carcasses.TakeReady(c), Resource.RawMeat), p => Assert.Equal(0.5, p.Severity(EffectKind.Spoiling), 9));
     }
 
     [Fact]

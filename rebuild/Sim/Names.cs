@@ -101,17 +101,29 @@ public static class Names
         Items.IsDiscrete(r) ? Pieces(r, pieces) : $"{Measure(r, kg)} {Of(r)}";
 
     /// "3 cuts of raw meat, 5–60% spoiled": each item effect as a percent, or its pieces' range; nothing all at 0.
-    public static string Held(Inventory inv, Resource r)
+    public static string Held(Inventory inv, Resource r) =>
+        Amount(r, Items.Have(inv, r), Items.Count(inv, r)) + EffectsWords(kind => Items.SeveritiesOf(inv, r, kind));
+
+    public static string OnePiece(Resource r, Piece p) => $"the {Kg(p.Kg)} {PieceWord(r)}" + EffectsWords(kind => [p.Severity(kind)]);
+
+    static string EffectsWords(Func<EffectKind, IEnumerable<double>> severities)
     {
-        string line = Amount(r, Items.Have(inv, r), Items.Count(inv, r));
+        string words = "";
         foreach (var kind in ItemEffectKinds)
         {
-            var percents = Items.SeveritiesOf(inv, r, kind).Select(s => (int)Math.Round(s * 100)).ToList();
+            var percents = severities(kind).Select(s => (int)Math.Round(s * 100)).ToList();
             if (percents.Count == 0 || percents.Max() == 0) continue;
             int low = percents.Min(), high = percents.Max();
-            line += low == high ? $", {high}% {Of(kind)}" : $", {low}–{high}% {Of(kind)}";
+            words += low == high ? $", {high}% {Of(kind)}" : $", {low}–{high}% {Of(kind)}";
         }
-        return line;
+        return words;
+    }
+
+    /// "40% spoiled" for each item effect a single thing holds, in kind order; nothing at 0.
+    public static IEnumerable<string> EffectsOf(IReadOnlyList<HeldEffect> effects)
+    {
+        foreach (var kind in ItemEffectKinds)
+            if ((int)Math.Round(Effects.Severity(effects, kind) * 100) is var p and > 0) yield return $"{p}% {Of(kind)}";
     }
 
     // Lazy: Content loads its tables through Names, so Names cannot read them as it starts.

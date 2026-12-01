@@ -36,6 +36,7 @@ internal sealed record ContentTables(
     Felling Felling,
     Footing Footing,
     WaterIce WaterIce,
+    UnderSnowAir UnderSnow,
     IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> Forage,
     DiscoveryTables Discoveries,
     IReadOnlyDictionary<string, IReadOnlyList<Accident>> Accidents,
@@ -85,7 +86,8 @@ public static partial class Content
         double Insulation, double Overhead, double Wind, double? BuryDepthM = null);
     sealed record ButcherFile(double TimeFactor, double ScentIncrease, double BloodySeverity, Dictionary<string, double> YieldFactors);
     sealed record TerrainFile(Dictionary<string, TerrainRow> Terrains, Dictionary<string, CaveRow> Caves,
-        Dictionary<string, SubstrateProfile> Substrates, Dictionary<string, EdgeRow> Edges, FellingFile Felling, Footing Footing, WaterIce WaterIce);
+        Dictionary<string, SubstrateProfile> Substrates, Dictionary<string, EdgeRow> Edges, FellingFile Felling, Footing Footing, WaterIce WaterIce,
+        UnderSnowAir UnderSnow);
     sealed record FellingFile(Pieces Firewood, Dictionary<string, double> FirewoodKg, double FirewoodKgSpreadPct, Dictionary<string, double> MixedWood,
         Pieces Sticks, Pieces Tinder);
     sealed record DiscoveriesFile(Dictionary<string, FindDef> Finds, Dictionary<string, FindDef> Details,
@@ -240,6 +242,7 @@ public static partial class Content
                 mixedWood.Select(m => (m.Key, m.Value)).ToList().AsReadOnly(), terrain.Felling.Sticks, terrain.Felling.Tinder),
             terrain.Footing,
             terrain.WaterIce,
+            terrain.UnderSnow,
             new ReadOnlyDictionary<string, IReadOnlyList<ForageItem>>(forage),
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
@@ -1029,6 +1032,8 @@ public static partial class Content
             yield return "terrain.json waterIce: thawDay and freezeDay are days of the year, thawDay first";
         if (f.Footing is not { InjuryExponent: > 0, InjuryDivisor: >= 1, CarefulRiskFraction: >= 0 and <= 1, PaceMattersAbovePct: >= 0 and < 1 })
             yield return "terrain.json footing: out of range";
+        if (f.UnderSnow is not { SteadyF: <= Survival.Ground.FreezingPointF, FullDepthM: > 0 })
+            yield return "terrain.json underSnow: steadyF is at most freezing, fullDepthM above 0";
     }
 
     /// A named place may be windier than any terrain (the Wind Gap funnels it).

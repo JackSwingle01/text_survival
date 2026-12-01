@@ -83,20 +83,16 @@ public class ArchitectureTests
              ("Ground.cs", "ClassOf", "the ground class key")]),
         (@"\bMap\.TemperatureDeltaF\(", "reads a tile's own cold",
             [("Map.cs", "TemperatureDeltaF", "its definition"),
-             ("Ground.cs", "ClassOf", "the ground class key"),
-             ("Remains.cs", "EffectiveHours", "a key handed on to Exposure.SiteAirF"),
-             ("Carcass.cs", "CatchUp", "a key handed on to Exposure.SiteAirF")]),
+             ("Ground.cs", "ClassOf", "the ground class key")]),
         (@"\.TemperatureF\s*[-+]", "adds to the sky's air", []),
         (@"[-+]\s*[\w.]*\.TemperatureF\b(?!\s*\()", "adds to the sky's air", []),
         (@"\.WindMph\b", "reads the wind in mph", []),
         (@"\(1 - [^()]*(WindProtectionLevel|WallsLevel|\.WindLevel)\)", "cuts a wind by walls or shelter", []),
         (@"(?i)\.WindLevel\s*\*[^;]*(WindFactor|tileWind)|(WindFactor|tileWind)\w*\s*(\([^)]*\))?\s*\*[^;]*\.WindLevel\b",
             "scales the sky's wind by a tile's", []),
-        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt|OpenAirF)\(", "calls exposure's parts directly",
-            [("Remains.cs", "At", "rot's hourly air: the sky's air with the tile's cold, nothing more"),
-             ("Remains.cs", "TempF", "the same, for one hour")]),
-        // Planning reads of the sky are allowed where listed: they ask what the weather will do to a walk or a
-        // rot, through Exposure, and routing them through Exposure.At would build a whole exposure per question.
+        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt|OpenAirF)\(", "calls exposure's parts directly", []),
+        // Planning reads of the sky are allowed where listed: they ask what the weather will do to a walk,
+        // through Exposure, and routing them through Exposure.At would build a whole exposure per question.
         (@"\bWeather\.At\(", "reads the sky directly",
             [("Travel.cs", "Begin", "a crossing's injury risk against the sky"),
              ("Trip.cs", "Time", "the same crossing previewed before it starts, against the same sky"),
@@ -107,9 +103,7 @@ public class ArchitectureTests
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Memory.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
              ("Scent.cs", "Now", "which way scent carries: the wind's heading, nothing about warmth"),
-             ("Clues.cs", "Place", "what a forager notices: wind, rain and hard frost as signs on the ground, nothing about warmth"),
-             ("Remains.cs", "At", "rot's hourly air, through Exposure.SiteAirF"),
-             ("Remains.cs", "TempF", "the same, for one hour")]),
+             ("Clues.cs", "Place", "what a forager notices: wind, rain and hard frost as signs on the ground, nothing about warmth")]),
     ];
 
     /// A member declaration: modifiers, a type (a tuple included), a name, its parameters. Not a statement or a call.
@@ -159,10 +153,10 @@ public class ArchitectureTests
     {
         string[] lines = ["    static double Forecast(World world, TileId tile)", "    {", body, "    }"];
         Assert.NotEmpty(ExposureViolations("Npc.cs", lines));
-        // Allowed in Remains.At, which reads rot's hourly sky; not in another member of the same file.
-        string[] remains = ["    double At(World world, long minute)", "    {", "        var sky = Weather.At(world, minute);", "    }",
-                            "    static double Other(World world)", "    {", "        var sky = Weather.At(world, 0);", "    }"];
-        Assert.Equal(["Remains.cs:7 (Other) reads the sky directly: var sky = Weather.At(world, 0);"], ExposureViolations("Remains.cs", remains));
+        // Allowed in Scent.Now, which reads the wind's heading; not in another member of the same file.
+        string[] scent = ["    static double Now(World world, long minute)", "    {", "        var sky = Weather.At(world, minute);", "    }",
+                          "    static double Other(World world)", "    {", "        var sky = Weather.At(world, 0);", "    }"];
+        Assert.Equal(["Scent.cs:7 (Other) reads the sky directly: var sky = Weather.At(world, 0);"], ExposureViolations("Scent.cs", scent));
     }
 
     // ---- world events: every one names its tile, and every one can be filed ----

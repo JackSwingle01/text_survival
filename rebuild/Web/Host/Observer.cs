@@ -109,17 +109,23 @@ public sealed class Observer
             return lines;
         }
         var b = a.Body;
-        var priorities = Priorities.Of(w, a.Id);
-        lines.Add($"Warmth: {Words.Of(priorities.Warmth)} · body {b.CoreTempF:0.0}°F");
-        lines.Add($"Food: {Words.Of(priorities.Food)} · {b.CaloriesKcal:0} kcal · fat {b.FatKg:0.0} kg");
-        lines.Add($"Water: {Words.Of(priorities.Water)} · {b.HydrationPct:P0}");
-        lines.Add($"Rest: {Words.Of(priorities.Rest)} · {ViewBuilder.Rested(b):P0}");
+        lines.Add($"Warmth: {PriorityOf(a, Stat.Warmth)} · body {b.CoreTempF:0.0}°F");
+        lines.Add($"Food: {PriorityOf(a, Stat.Food)} · {b.CaloriesKcal:0} kcal · fat {b.FatKg:0.0} kg");
+        lines.Add($"Water: {PriorityOf(a, Stat.Water)} · {b.HydrationPct:P0}");
+        lines.Add($"Rest: {PriorityOf(a, Stat.Rest)} · {ViewBuilder.Rested(b):P0}");
         foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {severity:P0}");
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {e.Severity:P0}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {bleeding:P0}");
         lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg");
         if (a.Mind is NpcMind n) lines.Add($"Camp: {n.Camp.X},{n.Camp.Y}");
         return lines;
+    }
+
+    /// An NPC's as its mind last decided (unranked: none; not yet decided, as after a load: "—"); the player's as the page reads them.
+    string PriorityOf(Agent a, Stat stat)
+    {
+        if (a.Mind is not NpcMind n) return Words.Of(Priorities.Of(W, a.Id)[stat]);
+        return n.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "—";
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";

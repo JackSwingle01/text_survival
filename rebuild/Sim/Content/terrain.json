@@ -90,6 +90,11 @@
  // Alaska and the Yukon run about so today, and the ice age valley is colder than either.
  "waterIce": { "freezeDay": 288, "thawDay": 135 },
 
+ // D (judged). Snow insulates what is buried in it and melts before it warms past freezing, so a snow pit holds
+ // its contents a little below 32 F whatever the air does (28 F), steadier the deeper it lies: a metre of snow
+ // damps the day's swings almost wholly.
+ "underSnow": { "steadyF": 28, "fullDepthM": 1 },
+
  "edges": {
   "River": { "traversalMinutes": 4, "blocking": false },
   "Cliff": { "traversalMinutes": 0, "blocking": true },
