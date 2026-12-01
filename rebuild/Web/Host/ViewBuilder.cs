@@ -180,11 +180,12 @@ sealed class ViewBuilder(World world, int gen)
     /// The clock and sky: the same for the player's view and the observer's.
     public static ClockDto ClockOf(World world, WeatherSample sky)
     {
-        int mod = Weather.MinuteOfDay(world.Minute);
-        return new ClockDto(Weather.DayNumber(world.Minute), mod, Names.Title(Weather.SeasonAt(world.Minute)), Names.Title(sky.Condition),
+        long now = world.Minute;
+        var (lightAt, darkAt) = Weather.NextLightAndDark(world, now);
+        return new ClockDto(Weather.DayNumber(now), Weather.MinuteOfDay(now), Names.Title(Weather.SeasonAt(now)), Names.Title(sky.Condition),
             Math.Round(sky.TemperatureF, 1), Math.Round(sky.WindMph, 1), Names.Of(sky.WindDirection),
-            Weather.LightFromHour * 60, Weather.DarkFromHour * 60, Weather.LightLeftMinutes(world.Minute),
-            Weather.DuskFromMinute, Words.Code(Weather.LightPhaseAt(world.Minute)), Weather.DimLevel(world.Minute));
+            Math.Round(Weather.DaylightLevel(world, now), 3), Weather.MinuteOfDay(lightAt), Weather.MinuteOfDay(darkAt), Weather.MinutesUntilDark(world, now),
+            Weather.MinuteOfDay(Weather.DuskAt(world, now)), Words.Code(Weather.LightPhaseAt(world, now)), Math.Round(Weather.DimLevel(world, now), 3));
     }
 
     public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);

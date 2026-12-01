@@ -20,6 +20,41 @@ public class BalanceReport(ITestOutputHelper output)
         output.WriteLine(ReferenceBodies.Starvation());
         output.WriteLine("");
         output.WriteLine(ReferenceBodies.Wind());
+        output.WriteLine("");
+        output.WriteLine(LightTable.Print());
+    }
+}
+
+/// Light by season and sky (Weather.LightLevel): the minutes work is light enough to do without a flame, and at each hour the
+/// level, what is seen by it (Weather.SeeingPct) and how much longer work that needs light takes (Work.LightTimeFactor).
+static class LightTable
+{
+    static readonly (string Name, long Midnight)[] Days = [("Jan 15", 198 * 1440 - 540), ("Apr 15", 288 * 1440 - 540), ("Jul 2", 900)];
+    static readonly int[] Hours = [3, 4, 5, 6, 7, 8, 12, 16, 17, 18, 19, 20, 21];
+
+    public static string Print()
+    {
+        var sb = new System.Text.StringBuilder("Light: level / seen / work time, by the hour (a flame: level " + Weather.FlameLightLevel + ")\n");
+        sb.Append($"{"day",-7}{"sky",-9}{"work light",-14}" + string.Join("", Hours.Select(h => $"{h:00}:00".PadRight(16))) + "\n");
+        foreach (var (name, midnight) in Days)
+            foreach (var (sky, cloud) in new[] { ("clear", 0.0), ("overcast", 1.0) })
+            {
+                var w = TestWorlds.Bare(17);
+                w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, 5, 0.1, 0, cloud, WindDirection.North);
+                var tile = Map.Of(w).Camp;
+                var light = Enumerable.Range(0, 1440).Where(m => !Weather.IsDarkOut(w, midnight + m)).ToList();
+                string span = $"{light.First() / 60:00}:{light.First() % 60:00}-{(light.Last() + 1) / 60:00}:{(light.Last() + 1) % 60:00}";
+                sb.Append($"{name,-7}{sky,-9}{span,-14}");
+                foreach (int h in Hours)
+                {
+                    w.Minute = midnight + h * 60;
+                    double level = Weather.LightLevel(w, tile);
+                    string cell = Weather.IsDark(level) ? "dark" : $"{level:0.00}/{Weather.SeeingPct(level):0.00}/x{Work.LightTimeFactor(w, tile):0.00}";
+                    sb.Append(cell.PadRight(16));
+                }
+                sb.Append('\n');
+            }
+        return sb.ToString();
     }
 }
 

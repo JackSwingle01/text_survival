@@ -149,9 +149,9 @@ export function createMap(canvas, state, { onHover, onClick }) {
     if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light: as dim as eyes and hands find it (Weather.DimLevel), warm at dusk
-    const dim = v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
-    if (dim > 0) { ctx.fillStyle = `rgba(14,22,40,${0.6 * dim})`; ctx.fillRect(0, 0, w, h); }
+    // the light: as dim as eyes and hands find it (Weather.DimLevel), warm at dusk (Weather.LightPhaseAt)
+    const night = 0.6 * v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
+    if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
     if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
     if (!reduce && /snow|blizzard|whiteout/i.test(v.clock.sky)) {
       ctx.fillStyle = 'rgba(240,246,248,.75)';

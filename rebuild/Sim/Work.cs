@@ -51,9 +51,7 @@ public static class Work
         Items.Move(Items.CopyResources(pack), eaten, e.Food, e.Kg, chosen: e.Pieces);
         return EatMinutesOf(eaten, e.Food);
     }
-    /// Putting a dressing on a wound.
     public const int DressMinutes = 5;
-    /// Drinking or chewing a draught.
     public const int DraughtMinutes = 1;
     public const int WashMinutes = 5;
     public const double WashLiters = 0.5;
@@ -73,11 +71,7 @@ public static class Work
 
     public const string Ate = "ate", Dressed = "dressed", Chewed = "chewed", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
 
-    public static bool TooDarkToWork(World world, Agent agent)
-    {
-        bool dark = Map.IsDark(Map.Of(world), agent.Tile) || Weather.IsNight(world.Minute);
-        return dark && !Fire.HasLight(world, agent.Id);
-    }
+    public static bool TooDarkToWork(World world, Agent agent) => Weather.IsDark(Weather.LightLevel(world, agent.Tile));
 
     /// A forecast: minutes until TooDarkToWork here, if nobody tends the light.
     public static int MinutesUntilTooDark(World world, Agent agent) =>
@@ -91,7 +85,7 @@ public static class Work
     }
 
     static int LightLeft(World world, TileId tile, int litMinutes, int startInMinutes) =>
-        Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.LightLeftMinutes(world.Minute + startInMinutes + litMinutes);
+        Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.MinutesUntilDark(world, world.Minute + startInMinutes + litMinutes);
 
     /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, Gather g, int minutes)
@@ -127,7 +121,7 @@ public static class Work
         if (Items.PackOf(agent) is not { } pack || ToolRefusal(def, pack) != null || PieceRefusal(world, id, agent, pack) != null)
             return new SortedDictionary<Resource, double>();
         if (NeedsLight(world, def, g)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
-        double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), Weather.DarknessLevel(world, id.Tile), false));
+        double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, id.Tile, world.Minute + startInMinutes))));
         return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity, []); // a place out of sight shows no clues
     }
 
@@ -162,7 +156,6 @@ public static class Work
     static double FocusFactor(Resource r, ForageFocus focus) =>
         focus == ForageFocus.General || InFocus(r, focus) ? 1 : OffFocusKeepPct + OffFocusKeepSpreadPct / 2;
 
-    /// Whether a focus is looking for this resource. General looks for nothing in particular.
     public static bool InFocus(Resource r, ForageFocus focus) => focus != ForageFocus.General && Items.Resources[r].Category == FocusCategory(focus);
 
     const double OffFocusKeepPct = 0.4, OffFocusKeepSpreadPct = 0.2;
@@ -180,20 +173,22 @@ public static class Work
     };
 
     /// Work that needs to see: everything but foraging, which can be done by feel.
-    static bool NeedsLight(World world, Agent agent, Activity activity) => activity switch
+    static bool NeedsLight(World world, TileId tile, Activity activity) => activity switch
     {
         Butcher => true,
-        Gather g => NeedsLight(world, Pools.Def(world, new PoolId(agent.Tile, g.Pool)), g),
+        Gather g => NeedsLight(world, Pools.Def(world, new PoolId(tile, g.Pool)), g),
         _ => false,
     };
 
     static bool NeedsLight(World world, PoolDef def, Gather g) => def is not ForagePool;
 
-    /// The body's slowing, and a frozen carcass's: read every minute, so splitting the work cannot change it.
+    /// The body's slowing, dim light's (work that needs to see), and a frozen carcass's: read every minute,
+    /// so splitting the work cannot change it.
     static double ImpairmentFactor(World world, Agent agent, Activity activity) => ImpairmentFactor(world, agent, agent.Tile, activity);
 
     static double ImpairmentFactor(World world, Agent agent, TileId tile, Activity activity) =>
         BodyTimeFactor(world, agent, tile, activity)
+        * (NeedsLight(world, tile, activity) ? LightTimeFactor(world, tile) : 1.0)
         * (activity is Butcher b ? Carcasses.FrozenTimeFactor(Carcasses.Find(world, agent.Tile, b.Carcass)!) : 1.0);
 
     /// Times the whole-body time, one to two; the body alone, so a forecast of work elsewhere can read it.
@@ -210,6 +205,10 @@ public static class Work
         ImproveShelter => BuildTimeFactor(agent),
         _ => 1.0,
     };
+
+    /// Dim light slows work that needs to see by the body's own curve (TimeFactor), what is seen standing for the share:
+    /// nearly twice as long at the edge of dark. A modifying condition; only the dark refuses.
+    public static double LightTimeFactor(World world, TileId tile) => TimeFactor(Weather.SeeingPct(Weather.LightLevel(world, tile)));
 
     public static double BuildTimeFactor(Agent agent) => TimeFactor(agent, Faculty.Speed, Faculty.Dexterity);
 
@@ -243,7 +242,6 @@ public static class Work
         _ => [],
     };
 
-    /// Why this work cannot start, or null.
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
@@ -260,7 +258,7 @@ public static class Work
                     if (!Pools.Knows(world, agent.Id, id)) return new("nothing like that here"); // a hidden pool names nothing yet
                     if (Access.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Pool, agent.Tile, g.Pool)) is { } barred) return barred;
                     var def = pools[g.Pool];
-                    if (NeedsLight(world, agent, activity) && TooDarkToWork(world, agent)) return Dark;
+                    if (NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent)) return Dark;
                     return def switch
                     {
                         TreePool when !Pools.HasTrees(world, id) => new("all the trees here have been felled"),
@@ -285,7 +283,7 @@ public static class Work
                     if (Carcasses.AllCut(c, blade) && c.Pending.Count == 0) return new(NeedsABlade, new MissingCapability(Capability.Cutting));
                     if (Carcasses.AllCut(c, blade) && Items.CarriedKg(agent) >= Items.CapacityKg(pack))
                         return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.CapacityKg(pack) - Items.CarriedKg(agent)));
-                    return NeedsLight(world, agent, activity) && TooDarkToWork(world, agent) ? Dark : null;
+                    return NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent) ? Dark : null;
                 }
             case WalkAbout:
                 return Pools.ForageAt(world, agent.Tile) == null ? new("nothing to forage here") : null;
@@ -594,7 +592,7 @@ public static class Work
     {
         s.Minutes++;
         if (WorkMinute(world, agent, s, events) is string done) return done;
-        return NeedsLight(world, agent, s.Activity) && TooDarkToWork(world, agent) ? TooDark : null;
+        return NeedsLight(world, agent.Tile, s.Activity) && TooDarkToWork(world, agent) ? TooDark : null;
     }
 
     static string? WorkMinute(World world, Agent agent, WorkSession s, List<WorldEvent> events)

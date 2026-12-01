@@ -338,7 +338,35 @@ public class WhereThingsGoTests
     {
         var hits = SimCode().Where(f => f.File != "Weather.cs").SelectMany(f => Hits(f.File, f.Code, ClockHourNight));
         AssertNone(CountRatchet(hits, ClockHourNights, nameof(ClockHourNights), "clock-hour night windows",
-            $"Read the light from Weather (Weather.IsDaytime, or a light read added there), not a clock hour ({Guide}, Rule inside a system)"));
+            $"Read the light from Weather (Weather.LightLevel or DaylightLevel, dark by Weather.IsDark), not a clock hour ({Guide}, Rule inside a system)"));
+    }
+
+    /// Night and day as a yes or no, and the fixed work hours, are gone (#466): light is a level (GLOSSARY.md, Light).
+    static readonly Regex YesOrNoNight = new(
+        @"\b(?:IsNight|IsDaytime|IsDay|LightFromHour|DarkFromHour|LightLeftMinutes|lightFromMinute|darkFromMinute|LightFromMinute|DarkFromMinute|SunriseHour|SunsetHour|DarkBelowLevel)\b");
+
+    /// Light has one source: only Weather says how light it is, and what dark is. Elsewhere a level is read, never made
+    /// from the clock, and dark is Weather.IsDark, not a level held against a number.
+    static readonly Regex LightMadeOrJudged = new(
+        @"\bdouble\s+\w*(?:Light|Dark|Daylight)\w*Level\s*\(" +
+        @"|\b\w*(?:LightLevel|DaylightLevel|SunLevel|SeeingPct)\((?:[^()]|\([^()]*\))*\)\s*(?:<=?|>=?)");
+
+    [Fact]
+    public void LightHasOneSource()
+    {
+        char sep = Path.DirectorySeparatorChar;
+        var code = Directory.EnumerateFiles(RebuildDir, "*", SearchOption.AllDirectories)
+            .Where(f => Path.GetExtension(f) is ".cs" or ".js" or ".mjs"
+                && !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}") && !f.Contains($"{sep}node_modules{sep}")
+                && Path.GetFileName(f) is not ("Weather.cs" or "WhereThingsGoTests.cs"))
+            .Select(f => (File: Path.GetRelativePath(RebuildDir, f), Code: CodeOf(f)))
+            .ToList();
+        var problems = code.SelectMany(f => Hits(f.File, f.Code, YesOrNoNight))
+            .Select(h => $"{h.File}:{h.Line}: {h.Text}. Night is no switch: read Weather's light level ({Guide}, Rule inside a system)")
+            .Concat(code.Where(f => f.File.StartsWith("Sim" + sep) || f.File.StartsWith("Web" + sep)).SelectMany(f => Hits(f.File, f.Code, LightMadeOrJudged))
+                .Select(h => $"{h.File}:{h.Line}: {h.Text}. Light is Weather's: read its level, and dark by Weather.IsDark"))
+            .ToList();
+        AssertNone(problems);
     }
 
     // ---- OnlyFire_EstimatesBurnTime ----

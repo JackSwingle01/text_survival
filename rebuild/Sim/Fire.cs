@@ -254,7 +254,15 @@ public static class Fire
         return new Warmth(airHeatF, pitHeatF, fires.TorchHeatF, fires.WallsLevel, shelterHeatF);
     }
 
-    /// Light enough to work by: flames on the tile, or a lit torch in hand. Embers are not light.
+    /// A burning pit on the tile, or a lit torch carried there: its light is Weather.LightLevel's. Embers are not light.
+    public static bool FlameOn(World world, TileId tile)
+    {
+        foreach (var f in world.Fires.Values)
+            if (OnTile(world, f, tile) && IsActive(f)) return true;
+        return false;
+    }
+
+    /// A flame to light a torch from: flames on the tile, or a lit torch in hand.
     public static bool HasLight(World world, AgentId who)
     {
         var tile = world.Agent(who).Tile;
@@ -267,9 +275,9 @@ public static class Fire
         return lit;
     }
 
-    /// Here, beside HasLight, so work and fire both read it without depending on each other.
+    /// Here, so work and fire both read it without depending on each other.
     public static AbilityContext AbilityContextFor(World world, Agent agent) =>
-        new(Items.EncumbrancePct(agent), Weather.DarknessLevel(world, agent.Tile), HasLight(world, agent.Id));
+        new(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.LightLevel(world, agent.Tile)));
 
     public static FireId? PitAt(World world, TileId tile)
     {
@@ -733,7 +741,7 @@ public static class Fire
         }
     }
 
-    /// A forecast: the minutes of light to work by here (HasLight) if nobody tends it.
+    /// A forecast: the minutes a flame lights the work here (a pit here or a torch in hand) if nobody tends it.
     public static int MinutesOfLightLeft(World world, AgentId who)
     {
         var tile = world.Agent(who).Tile;

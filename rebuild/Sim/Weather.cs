@@ -50,7 +50,6 @@ public readonly record struct WeatherSample(
         ? PrecipitationPct * 0.010 / 60 : 0;
 }
 
-/// Where the light to work by stands (Weather.LightPhaseAt): the day, dawn's first hour, dusk, its last hour, night.
 public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
 
 /// Weather is a pure function of (seed, minute): any minute answers the same whenever or in
@@ -78,7 +77,6 @@ public static class Weather
 
     const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60, DaysPerYear = 365; // no leap years
     /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
-    /// World minute 0 is July 1, 09:00.
     public const long PreRollMinutes = 30 * 1440L;
     /// Relative to game start: the whole pre-roll is inside it.
     const int GracePeriodMinutes = 7 * 1440;
@@ -97,44 +95,98 @@ public static class Weather
         _ => Season.Winter,
     };
 
-    public static int SunriseHour(long minute) => SeasonAt(minute) switch { Season.Winter => 8, Season.Summer => 4, _ => 6 };
-    public static int SunsetHour(long minute) => SeasonAt(minute) switch { Season.Winter => 16, Season.Summer => 20, _ => 18 };
+    static int SunriseHour(long minute) => SeasonAt(minute) switch { Season.Winter => 8, Season.Summer => 4, _ => 6 };
+    static int SunsetHour(long minute) => SeasonAt(minute) switch { Season.Winter => 16, Season.Summer => 20, _ => 18 };
 
-    /// The light to work by: before LightFromHour and from DarkFromHour it is too dark without a flame,
-    /// whatever the season. Work, an animal's active hours, people's plans and the page's daylight all read it.
-    public const int LightFromHour = 5, DarkFromHour = 21;
+    // ---- light: the one source of how much there is to see and work by ----
 
-    public static bool IsNight(long minute)
+    public const int SunRampMinutes = 60;
+    /// An overcast noon is still light to work by.
+    public const double CloudDarkeningLevel = 0.3;
+    public const double FlameLightLevel = 0.6;
+    const double DarkBelowLevel = 0.05;
+    /// Eyes adapt: from half the day's light up, a person sees as well as at noon (an overcast day, firelight).
+    const double FullSightLightLevel = 0.5;
+
+    /// 0-1, how much of what there is to see is seen in this light: falls smoothly from FullSightLightLevel to none in the dark.
+    public static double SeeingPct(double lightLevel) => Math.Min(1, lightLevel / FullSightLightLevel);
+
+    /// The one definition of dark: too little light to see by, so work stops.
+    public static bool IsDark(double lightLevel) => lightLevel < DarkBelowLevel;
+
+    /// Dark under the open sky, whatever burns: night, as animals and plans read it.
+    public static bool IsDarkOut(World world, long minute) => IsDark(DaylightLevel(world, minute));
+
+    /// A forecast: the next minutes the open sky comes light and goes dark (one of them may be now).
+    public static (long LightAt, long DarkAt) NextLightAndDark(World world, long minute)
     {
-        int hour = MinuteOfDay(minute) / 60;
-        return hour < LightFromHour || hour >= DarkFromHour;
+        int left = MinutesUntilDark(world, minute);
+        long lightAt = minute + left + MinutesUntilDaylight(world, minute + left);
+        return (lightAt, left > 0 ? minute + left : lightAt + MinutesUntilDark(world, lightAt));
     }
 
-    /// Dawn and dusk: within TwilightHours of the light coming or going (IsNight's hours), to the minute.
+    /// 0-1 under a clear sky. The seasons change at midnight, where every season is dark, so the light never jumps.
+    public static double SunLevel(long minute)
+    {
+        double m = MinuteOfDay(minute), rise = SunriseHour(minute) * 60, set = SunsetHour(minute) * 60;
+        return Ramp((m - rise + SunRampMinutes) / (2.0 * SunRampMinutes)) * (1 - Ramp((m - set + SunRampMinutes) / (2.0 * SunRampMinutes)));
+    }
+
+    static double Ramp(double t) => t <= 0 ? 0 : t >= 1 ? 1 : (1 - Math.Cos(Math.PI * t)) / 2;
+
+    public static double DaylightLevel(World world, long minute) => SunLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);
+
+    public static double SkyLightLevel(World world, TileId tile, long minute) =>
+        Map.IsDark(Map.Of(world), tile) ? 0 : DaylightLevel(world, minute);
+
+    /// Now only: a later minute's flames are the fire's forecast.
+    public static double LightLevel(World world, TileId tile)
+    {
+        double sky = SkyLightLevel(world, tile, world.Minute);
+        return Fire.FlameOn(world, tile) ? 1 - (1 - sky) * (1 - FlameLightLevel) : sky;
+    }
+
+    /// A forecast, reading the weather as it will be.
+    public static int MinutesUntilDark(World world, long minute)
+    {
+        if (IsDark(DaylightLevel(world, minute))) return 0;
+        long day = minute - MinuteOfDay(minute);
+        long soonest = day + (long)Math.Floor(Crossing(minute, DarkBelowLevel / (1 - CloudDarkeningLevel), rising: false));
+        for (long m = Math.Max(minute, soonest); ; m++)
+            if (IsDark(DaylightLevel(world, m))) return (int)(m - minute);
+    }
+
+    public static int MinutesUntilDaylight(World world, long minute)
+    {
+        if (!IsDark(DaylightLevel(world, minute))) return 0;
+        long day = minute - MinuteOfDay(minute);
+        if (MinuteOfDay(minute) >= SunsetHour(minute) * 60) day += 1440;
+        long soonest = day + (long)Math.Floor(Crossing(day, DarkBelowLevel, rising: true));
+        for (long m = Math.Max(minute, soonest); ; m++)
+            if (!IsDark(DaylightLevel(world, m))) return (int)(m - minute);
+    }
+
+    /// Dawn and dusk: within TwilightHours of 05:00 and 21:00 whatever the season, to the minute. #103 moves them onto the light.
     public static bool IsTwilight(long minute)
     {
         int minuteOfDay = MinuteOfDay(minute);
-        return Math.Abs(minuteOfDay - LightFromHour * 60) < TwilightHours * 60
-            || Math.Abs(minuteOfDay - DarkFromHour * 60) < TwilightHours * 60;
+        return Math.Abs(minuteOfDay - TwilightDawnHour * 60) < TwilightHours * 60 || Math.Abs(minuteOfDay - TwilightDuskHour * 60) < TwilightHours * 60;
     }
 
+    const int TwilightDawnHour = 5, TwilightDuskHour = 21;
     public const int TwilightHours = 3;
 
-    /// Minutes until IsNight; 0 at night.
-    public static int LightLeftMinutes(long minute) => IsNight(minute) ? 0 : DarkFromHour * 60 - MinuteOfDay(minute);
-
-    public static bool IsDaytime(long minute)
+    static double Crossing(long minute, double sunLevel, bool rising)
     {
-        int hour = MinuteOfDay(minute) / 60;
-        return hour >= SunriseHour(minute) && hour < SunsetHour(minute);
+        double into = Math.Acos(1 - 2 * Math.Min(1, sunLevel)) / Math.PI * 2 * SunRampMinutes;
+        return rising ? SunriseHour(minute) * 60 - SunRampMinutes + into : SunsetHour(minute) * 60 + SunRampMinutes - into;
     }
 
-    /// 0-1 sunlight on open ground. The sine is anchored at 06:00-18:00 whatever the season.
+    /// 0-1 sunlight's warmth on open ground. The sine is anchored at 06:00-18:00 whatever the season.
     public static double Sunlight(long minute, WeatherCondition condition, double cloudCoverPct)
     {
-        if (!IsDaytime(minute)) return 0;
         double angle = (MinuteOfDay(minute) - 6 * 60) / (12.0 * 60) * Math.PI;
-        double byTime = Math.Max(0, Math.Sin(angle));
+        double byTime = Math.Max(0, Math.Sin(angle)) * SunLevel(minute);
         double conditionReduction = condition switch
         {
             WeatherCondition.Misty => 0.6,
@@ -147,30 +199,27 @@ public static class Weather
         return byTime * (1 - cloudCoverPct * 0.9) * (1 - conditionReduction);
     }
 
-    public static double DarknessLevel(World world, TileId tile) =>
-        Map.Of(world).CaveAt(tile) == Cave.Floor ? 1.0 : DimLevel(world.Minute);
+    /// How dim the open sky is for eyes and hands: 0 in full sight, 1 in the dark. What the light chip and the map show.
+    public static double DimLevel(World world, long minute) => 1 - SeeingPct(DaylightLevel(world, minute));
 
-    /// Read off IsNight's window, so the light the screen counts down and the light eyes and hands work by are one clock.
-    public static double DimLevel(long minute) => LightPhaseAt(minute) switch
+    public static LightPhase LightPhaseAt(World world, long minute)
     {
-        LightPhase.Night => 1.0,
-        LightPhase.Dawn => DawnDimLevel,
-        LightPhase.LastLight => LastLightDimLevel,
-        LightPhase.Dusk => DuskDimLevel,
-        _ => 0.0,
-    };
-
-    public static LightPhase LightPhaseAt(long minute)
-    {
-        if (IsNight(minute)) return LightPhase.Night;
-        int sinceLight = MinuteOfDay(minute) - LightFromHour * 60, toDark = LightLeftMinutes(minute);
-        if (sinceLight < 60) return LightPhase.Dawn;
-        if (toDark <= 60) return LightPhase.LastLight;
-        return MinuteOfDay(minute) >= DuskFromMinute ? LightPhase.Dusk : LightPhase.Day;
+        double dim = DimLevel(world, minute);
+        if (IsDarkOut(world, minute)) return LightPhase.Night;
+        if (dim <= 0) return LightPhase.Day;
+        if (MinuteOfDay(minute) < 12 * 60) return LightPhase.Dawn;
+        return dim < LastLightDimLevel ? LightPhase.Dusk : LightPhase.LastLight;
     }
 
-    public const int DuskHours = 4, DuskFromMinute = (DarkFromHour - DuskHours) * 60;
-    const double DawnDimLevel = 0.5, DuskDimLevel = 0.2, LastLightDimLevel = 0.6;
+    const double LastLightDimLevel = 0.5;
+
+    /// A forecast: the minute this day's evening light first falls short of full sight, still to come or already past.
+    public static long DuskAt(World world, long minute)
+    {
+        long day = minute - MinuteOfDay(minute);
+        for (long m = day + (long)Math.Floor(Crossing(minute, FullSightLightLevel / (1 - CloudDarkeningLevel), rising: false)); ; m++)
+            if (DimLevel(world, m) > 0) return m;
+    }
 
     // Everything the sky does at a tile to a body or thing is Exposure's (Exposure.cs).
 

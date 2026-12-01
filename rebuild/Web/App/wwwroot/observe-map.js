@@ -133,9 +133,8 @@ export function createObserverMap(canvas, get) {
     box(S.hover, 'rgba(234,223,200,.7)');
     box(S.selected, '#ffc93c');
 
-    // the light: night by the clock
-    const c = V.clock, mod = c.minuteOfDay, rise = c.lightFromMinute, set = c.darkFromMinute;
-    const night = mod < rise - 60 || mod > set + 60 ? 0.45 : mod < rise ? 0.45 * (rise - mod) / 60 : mod > set ? 0.45 * (mod - set) / 60 : 0;
+    // the light: as dim as eyes find it (Weather.DimLevel)
+    const night = 0.45 * V.clock.dimLevel;
     if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
   }
   requestAnimationFrame(frame);

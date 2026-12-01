@@ -414,12 +414,12 @@ public class BodyTests
         }
         double dark = Body.Perception(b, new AbilityContext(DarknessLevel: 1.0));
         Assert.Equal(0.5, dark, 2); // full darkness: hearing's half
-        Assert.Equal(Body.Perception(b), Body.Perception(b, new AbilityContext(DarknessLevel: 1.0, HasLightSource: true)), 9);
+        Assert.Equal(Body.Perception(b), Body.Perception(b, new AbilityContext(DarknessLevel: 0)), 9);
         Body.SetCondition(b, OrganOf(b, "Left Ear"), 0);
         Body.SetCondition(b, OrganOf(b, "Right Ear"), 0);
         double deafInDark = Body.Perception(b, new AbilityContext(DarknessLevel: 1.0));
         Assert.True(deafInDark < dark);
-        Assert.True(Body.Perception(b, new AbilityContext(DarknessLevel: 1.0, HasLightSource: true)) > deafInDark);
+        Assert.True(Body.Perception(b, new AbilityContext(DarknessLevel: 0)) > deafInDark);
     }
 
     [Fact]
