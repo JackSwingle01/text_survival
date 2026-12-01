@@ -203,8 +203,9 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.HideStrip, 1);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         Making.Begin(w, new Make(P, "mend", "hide_gloves"), []);
-        // A piece of meat half cooked at the fire (Stations), cut from a rotting carcass: it keeps its Spoiling (#350, #429).
-        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.5));
+        // A piece of meat half cooked at the fire (Stations), cut from a rotting carcass: it keeps its Spoiling (#350, #429);
+        // put on part frozen, it cooks slower (#434).
+        Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, [new(EffectKind.Spoiling, 0.5, false), new(EffectKind.Frozen, 0.4, false)]);
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         Sim.Step(w, new Wait(P), 6);
         // A curing rack with berries half dried and finished dried meat waiting on it (#187).
@@ -237,13 +238,14 @@ public class SaveFixtureTests
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ItemEffects.SpoilingAt(0.6));
         Items.Add(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling (#429)
+        Items.AddPiece(Items.Pack(w, P), Resource.RawFish, 0.5, [new(EffectKind.Frozen, 0.8, false)]); // a frozen fish (#434)
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
         // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
         Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);
         TestKit.GivePieces(Items.Pack(w, P), Resource.ChagaTea, 1);
         var hare = Carcasses.Create(w, new TileId(camp.X - 1, camp.Y), "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute);
         hare.Pending[Resource.RawMeat] = 0.04;
-        hare.Effects = ItemEffects.SpoilingAt(0.25);
+        hare.Effects = [new(EffectKind.Spoiling, 0.25, false), new(EffectKind.Frozen, 0.6, false)];
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);

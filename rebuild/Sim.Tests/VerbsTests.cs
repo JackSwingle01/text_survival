@@ -410,7 +410,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         var m = Map.Of(w);
-        var open = Enumerable.Range(1, 30).Select(r => new TileId(camp.X + r, camp.Y)).First(t => m.TerrainAt(t).IsPassable() && Shelters.Peek(w, t) == null);
+        var open = Enumerable.Range(1, 30).Select(r => new TileId(camp.X + r, camp.Y)).First(t => m.TerrainAt(t).IsPassable() && Shelters.At(w, t) == null);
         w.Agent(P).Tile = open;
         Items.Pack(w, P).Gear.Add(Items.Make("hide_tent"));
         Sim.Step(w, new Wait(P), 1);

@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "carcass", "dusk", "nightfire"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "carcass", "frozen", "dusk", "nightfire"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -122,6 +122,17 @@ public static class Scenarios
                     var hare = Carcasses.Create(w, p.Tile, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
                     hare.EffectiveHours = 8;
                     hare.Effects = ItemEffects.SpoilingAt(0.35);
+                    break;
+                }
+            // Mid-January: a hare part frozen on the player's tile, and two cuts carried, one frozen through (#434).
+            case "frozen":
+                {
+                    ToWinter(w);
+                    var hare = Carcasses.Create(w, p.Tile, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
+                    hare.Effects = [new(EffectKind.Spoiling, 0.1, false), new(EffectKind.Frozen, 0.6, false)];
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPiece(pack, Resource.RawMeat, 0.4, [new(EffectKind.Frozen, 1, false)]);
+                    Items.AddPiece(pack, Resource.RawMeat, 0.3, [new(EffectKind.Spoiling, 0.05, false), new(EffectKind.Frozen, 0.3, false)]);
                     break;
                 }
             case "won":

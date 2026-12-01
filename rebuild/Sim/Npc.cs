@@ -774,8 +774,12 @@ public static class Npc
             return ReadyFood(pack, cookable: true) is Resource rawFood ? Eat(rawFood) : null;
         }
 
-        Next Eat(Resource food) =>
-            new(new Eat(Id, food, Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg)), Work.EatMinutes, Work.EatMinutes);
+        Next Eat(Resource food)
+        {
+            var eat = new Eat(Id, food, Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg));
+            int minutes = Work.EatMinutesFor(pack, eat);
+            return new(eat, minutes, minutes);
+        }
 
         Resource? ReadyFood(Inventory inv, bool cookable) => Items.KgByResource(inv).Where(x => x.Value > DustKg && FoodResources.Contains(x.Key) && (cookable || !Cookable(x.Key)))
             .Select(x => x.Key).OrderByDescending(r => Items.Resources[r].KcalPerKg).ThenBy(r => r).Cast<Resource?>().FirstOrDefault();
@@ -986,7 +990,7 @@ public static class Npc
                         yield return new Leaf(Via.Butcher, t, c.Id, req, Math.Min(want, Carcasses.MeatKg(c) * req.PerKg(Resource.RawMeat)),
                             Math.Min(Carcasses.MeatKg(c), want / req.PerKg(Resource.RawMeat)),
                             (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
-                                * Work.BodyTimeFactor(world, agent, t, new Butcher(Id, c.Id))));
+                                * Work.BodyTimeFactor(world, agent, t, new Butcher(Id, c.Id)) * Carcasses.FrozenTimeFactor(c)));
         }
 
         IReadOnlyDictionary<Resource, double> Expected(PoolId id, ForageFocus focus, int minutes, int startIn, TileMemory? seen)

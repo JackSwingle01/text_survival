@@ -82,6 +82,45 @@ public class ItemEffectsPropertyTests
         Assert.Throws<ArgumentException>(() => Effects.Next(EffectHolder.Item, [], [], 1, growths: [new(EffectKind.Spoiling, 1)]));
     }
 
+    // ---- Frozen, and the Spoiling it holds (#434) ----
+
+    static IReadOnlyList<HeldEffect> Held(double spoiling, double frozen) =>
+        [.. new HeldEffect[] { new(EffectKind.Spoiling, spoiling, false), new(EffectKind.Frozen, frozen, false) }.Where(e => e.Severity > 0)];
+
+    static IReadOnlyList<HeldEffect> Step(IReadOnlyList<HeldEffect> held, double air, double rate, int minutes) =>
+        Effects.Next(EffectHolder.Item, held, [], minutes, airF: air, growths: [new(EffectKind.Spoiling, 1), new(EffectKind.Frozen, rate)]);
+
+    /// Frozen moving in its line and Spoiling held by it: two steps are one, both stay in 0-1, Frozen rises in cold air and
+    /// falls in warm, and Spoiling grows no faster than it would unfrozen.
+    [Fact]
+    public void FrozenAndTheSpoilingItHolds_TimeSplit_StayInBounds_AndMoveTheWayTheAirSays()
+    {
+        Gen.Select(From, From, Air, Gen.Double[0.05, 3], Gen.Int[0, 1500], Gen.Int[0, 1500]).Check(t =>
+        {
+            var (spoiling, frozen, air, rate, a, b) = t;
+            var held = Held(spoiling, frozen);
+            var whole = Step(held, air, rate, a + b);
+            var split = Step(Step(held, air, rate, a), air, rate, b);
+            Near(Effects.Severity(whole, EffectKind.Spoiling), Effects.Severity(split, EffectKind.Spoiling));
+            Near(Effects.Severity(whole, EffectKind.Frozen), Effects.Severity(split, EffectKind.Frozen));
+            double nowFrozen = Effects.Severity(whole, EffectKind.Frozen), nowSpoiling = Effects.Severity(whole, EffectKind.Spoiling);
+            Assert.InRange(nowFrozen, 0, 1);
+            Assert.InRange(nowSpoiling, spoiling, Effects.Grown(Spoiling, spoiling, air, 1, a + b) + 1e-12);
+            if (air < 32) Assert.True(nowFrozen >= frozen);
+            if (air > 32) Assert.True(nowFrozen <= frozen);
+        });
+    }
+
+    [Fact]
+    public void FrozenThrough_InColdAir_HoldsSpoilingStill()
+    {
+        Gen.Select(From, Gen.Double[-60, 31.9], Gen.Double[0.05, 3], Gen.Int[0, 3000]).Check(t =>
+        {
+            var (spoiling, air, rate, minutes) = t;
+            Near(spoiling, Effects.Severity(Step(Held(spoiling, 1), air, rate, minutes), EffectKind.Spoiling));
+        });
+    }
+
     // ---- a piece's effects go where it goes ----
 
     enum MoveKind { Move, MovePieces, Bite, MoveAll, AddAllCopy, Take, Without }

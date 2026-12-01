@@ -74,10 +74,20 @@
  // Food rotting, wherever it is (spoiling spec, 2026-11-30-item-effects.md): fast for the first hours, then slower, and
  // faster the warmer the surface air. The curve and bands are the carcass's decay (Carcasses.DecayLevel, DecayFactor),
  // so a cut keeps on as its carcass would have. Starting values.
- "Spoiling": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
+ // scentPerSpoiling k: a thing gives off x(1 + k x Spoiling), its level x√ of that (Scent.SpoilingFactor): fully rotten at 3 gives off four
+ // times as much and is smelled twice as far. A starting value.
+ "Spoiling": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"], "scentPerSpoiling": 3,
   "growth": {
    "curve": [ { "fromSeverity": 0, "perHour": 0.05 }, { "fromSeverity": 0.2, "perHour": 0.0375 }, { "fromSeverity": 0.5, "perHour": 0.025 },
     { "fromSeverity": 0.8, "perHour": 0.02 } ],
    "airBands": [ { "belowF": 0, "factor": 0.1 }, { "belowF": 15, "factor": 0.25 }, { "belowF": 32, "factor": 0.5 }, { "belowF": 50, "factor": 1.0 },
-    { "factor": 2.0 } ] } }
+    { "factor": 2.0 } ],
+   "heldBy": "Frozen" } },
+ // Meat, fish and carcasses freezing in the cold and thawing in the warm (Frozen spec, 2026-11-30-item-effects.md): a
+ // half-kilo cut freezes through in an hour at 0 F (32 F from freezing), a heavier thing slower by the cube root of its
+ // weight, and a holder's insulation slows it (ItemEffects). Frozen meat is slower to eat (minutes a frozen kilo) and
+ // costs the body the heat to thaw and warm it (about 70% water: 0.7 × 80 to melt, plus warming to 37 C); it is half as
+ // slow again to butcher and twice as slow to cook. Starting values.
+ "Frozen": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
+  "freezing": { "hoursThrough": 1, "atKg": 0.5, "atDeltaF": 32, "eatMinutesPerKg": 20, "eatKcalPerKg": 85, "butcherFactor": 1.5, "cookFactor": 2 } }
 }

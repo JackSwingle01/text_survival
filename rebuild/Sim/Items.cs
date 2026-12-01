@@ -38,7 +38,7 @@ public enum ResourceForm { Discrete, Continuous }
 /// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
-    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0)
+    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool Freezes = false)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -305,15 +305,15 @@ public static class Items
     }
 
     /// The minute's step over every piece and amount held (ItemEffects.Minute): next gives a thing's effects after it,
-    /// or null where nothing changes.
-    internal static void StepEffects(Inventory inv, Func<Resource, HeldEffect[], HeldEffect[]?> next)
+    /// from its resource, kilos and effects, or null where nothing changes.
+    internal static void StepEffects(Inventory inv, Func<Resource, double, HeldEffect[], HeldEffect[]?> next)
     {
         foreach (var (r, pieces) in inv.Pieces)
         {
             var all = inv.PieceEffects?.GetValueOrDefault(r);
             for (int i = 0; i < pieces.Count; i++)
             {
-                if (next(r, all?[i] ?? []) is not { } stepped) continue;
+                if (next(r, pieces[i], all?[i] ?? []) is not { } stepped) continue;
                 if (all == null)
                 {
                     if (stepped.Length == 0) continue;
@@ -323,8 +323,8 @@ public static class Items
             }
             DropEmptyEffects(inv, r);
         }
-        foreach (var r in inv.Amounts.Keys)
-            if (next(r, AmountEffectsOf(inv, r)) is { } stepped) SetAmountEffects(inv, r, stepped);
+        foreach (var (r, kg) in inv.Amounts)
+            if (next(r, kg, AmountEffectsOf(inv, r)) is { } stepped) SetAmountEffects(inv, r, stepped);
     }
 
     static void DropEmptyEffects(Inventory inv, Resource r)
@@ -489,10 +489,11 @@ public static class Items
     }
 
     /// The one rule for taking by weight. A continuous amount moves min(kg, limitKg, held). A discrete one moves
-    /// whole pieces, lightest first: always the lightest if it fits limitKg (so asking for less than a piece
-    /// gives one piece), then more while the load stays within both kg and limitKg. Returns the kilos moved.
+    /// whole pieces, lightest first or in the order given: always the first if it fits limitKg (so asking for less
+    /// than a piece gives one piece), then more while the load stays within both kg and limitKg. Returns the kilos moved.
     /// Chosen pieces (a person's choice) move instead, lightest first while they fit limitKg; kg is then theirs.
-    public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity, ChosenPieces? chosen = null)
+    public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
+        Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)
     {
         if (chosen != null && IsDiscrete(r)) return MoveChosen(from, to, r, chosen, limitKg);
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot move a negative amount");
@@ -505,11 +506,16 @@ public static class Items
             return taken;
         }
         if (kg <= 0 || !from.Pieces.TryGetValue(r, out var pieces)) return 0;
+        var ordered = order == null ? null : order(PiecesOf(from, r)).ToList();
+        double KgAt(int i) => ordered?[i].Kg ?? pieces[i];
         int n = 0;
         double load = 0;
-        while (n < pieces.Count && load + pieces[n] <= limitKg + RangeSlackKg && (n == 0 || load + pieces[n] <= kg + RangeSlackKg))
-            load += pieces[n++];
-        MovePieces(from, to, r, n);
+        while (n < pieces.Count && load + KgAt(n) <= limitKg + RangeSlackKg && (n == 0 || load + KgAt(n) <= kg + RangeSlackKg))
+            load += KgAt(n++);
+        if (ordered == null) MovePieces(from, to, r, n);
+        else
+            foreach (var p in ordered.Take(n))
+                AddPiece(to, r, RemovePieces(from, r, PiecesOf(from, r).ToList().IndexOf(p), 1)[0]);
         return load;
     }
 
@@ -685,7 +691,7 @@ public static class Items
         {
             var to = into ?? new Inventory();
             int had = Count(pile, r);
-            moved = into == null && IsDiscrete(r) ? Bite(pile, to, r, kg) : Move(pile, to, r, kg, into == null ? kg : limitKg, into == null ? null : chosen);
+            moved = into == null && IsDiscrete(r) ? Bite(pile, to, r, kg) : Move(pile, to, r, kg, into == null ? kg : limitKg, chosen: into == null ? null : chosen);
             int pieces = Math.Max(0, had - Count(pile, r));
             if (from is CacheId emptied) Caches.Tidy(world, emptied);
             else TidyPile(world, tile);
