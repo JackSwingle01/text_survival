@@ -40,6 +40,15 @@ test('the camera centres the player in the part of the map nothing covers', () =
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 96, right: 0, bottom: 384 }, 48), { x: 10.5, y: 23.5 });
 });
 
+test('given the map size, the camera moves off the player only as far as keeps it clear of the drawer', () => {
+  // 1200 x 800 px, a 480 px drawer on the right: the player in the middle (600) is already clear of it (720 - 96).
+  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 1200, h: 800 }), { x: 10.5, y: 20.5 });
+  // 800 px wide: the clear part ends at 800 - 480 - 96 = 224 px, so the camera moves 400 - 224 = 176 px right.
+  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 800, h: 800 }), { x: 10.5 + 176 / 48, y: 20.5 });
+  // Too little room for the margin: the player is centred in what is uncovered, as without the size.
+  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 560, h: 800 }), { x: 15.5, y: 20.5 });
+});
+
 test('an odds line names only what moves it, each as the whole percent shown', () => {
   // A fall on rock at seed 17: ground 2%, light snow +0.9%, bad legs +0.04%.
   const fall = { base: 'Ground', basePct: 0.02, totalPct: 0.029,

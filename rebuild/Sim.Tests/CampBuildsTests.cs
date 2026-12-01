@@ -272,7 +272,7 @@ public class CampBuildsTests
             var r = Sim.Step(w, new Make(P, recipe), 60);
             minutes += r.MinutesElapsed;
             if (r.Events.OfType<Made>().Any(e => e.Succeeded)) return minutes;
-            Assert.True(r.InterruptedReason is null or Making.Spoiled, $"{recipe}: {r.InterruptedReason}");
+            Assert.True(r.InterruptedReason is null or Making.Failed, $"{recipe}: {r.InterruptedReason}");
             var body = w.Agent(P).Body;
             (body.SleepDebtMinutes, body.HydrationMl) = (0, Body.MaxHydrationMl);
         }

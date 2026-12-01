@@ -225,7 +225,7 @@ public static class Making
     public const double AbandonReclaimPct = 0.8;
     public const double FasterToolFactor = 1.5;
 
-    public const string MadeIt = "made", Spoiled = "spoiled";
+    public const string MadeIt = "made", Failed = "failed";
 
     public static bool Handles(Activity a) => a is Make or Abandon;
 
@@ -709,7 +709,7 @@ public static class Making
         }
         Items.Receive(world, agent, gained, events);
         events.Add(new Made(world.Minute, agent.Id, agent.Tile, r.Id, outcome?.Text, succeeded, spent, produced, extraGear.AsReadOnly(), target));
-        return died ?? (succeeded ? MadeIt : Spoiled);
+        return died ?? (succeeded ? MadeIt : Failed);
     }
 
     /// Back on, if it was worn and nothing has taken its slot.

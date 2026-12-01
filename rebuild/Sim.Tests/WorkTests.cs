@@ -239,8 +239,8 @@ public class WorkTests
         Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
     }
 
-    /// A press of Harvest works half an hour; pressed again it goes on, and the last press ends early when the heap is
-    /// picked clean. The forecast of a stock's minutes is what the work takes.
+    /// A press of Harvest works half an hour; pressed again it goes on, and the last press says, and works, only what
+    /// is left. The forecast of a stock's minutes is what the work takes.
     [Fact]
     public void AHarvest_WorksHalfAnHourAPress_UntilPickedClean()
     {
@@ -256,7 +256,9 @@ public class WorkTests
         Assert.Equal(1.0, Items.Have(Items.Pack(w, P), Resource.Bone), 9);
         Assert.Equal(50, Work.StockMinutesLeft(w, w.Agent(P), g));
         Sim.Step(w, g, verb.Minutes);
-        var last = Sim.Step(w, g, verb.Minutes);
+        var lastVerb = Verbs.At(w, P).All.Single(v => v.Activity is Gather { Pool: 1 });
+        Assert.Equal(20, lastVerb.Minutes); // the press says what is left, not half an hour
+        var last = Sim.Step(w, g, lastVerb.Minutes);
         Assert.Equal(("the Bone Heap is picked clean", 20), (last.InterruptedReason, last.MinutesElapsed));
         Assert.Equal(4.0, Items.Have(Items.Pack(w, P), Resource.Bone), 9);
         Assert.Equal(0, Work.StockMinutesLeft(w, w.Agent(P), g));
