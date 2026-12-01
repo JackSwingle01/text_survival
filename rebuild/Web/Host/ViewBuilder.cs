@@ -96,7 +96,9 @@ sealed class ViewBuilder(World world, int gen)
             },
             Durations: v.Durations,
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
-            Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null);
+            Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null,
+            Resource: v.Resource?.ToString(), Gear: v.Gear,
+            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason))] : null);
     }
 
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
@@ -169,7 +171,8 @@ sealed class ViewBuilder(World world, int gen)
             [.. r.Tools.Select(t => Names.Of(t))], [.. r.Requires.Select(q => Names.Of(q))], result,
             odds?.PlainPct ?? 1,
             odds == null ? [] : [.. odds.Outcomes.Select(o => new MakeOutcomeDto(o.Outcome.Words, o.Outcome.Kind == OutcomeKind.Succeed, o.Outcome.FailureLike, OddsOf(o.Odds)))],
-            progress, mk.Target);
+            progress, mk.Target,
+            r.Result.Gear is { } made ? Facts(Items.Facts(Items.Make(made))) : r.Result.Resource is { } yields ? Facts(Items.Facts(yields)) : []);
     }
 
     // ---- the always-on layer ----
@@ -196,7 +199,15 @@ sealed class ViewBuilder(World world, int gen)
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), Words.Code(priorities.Food), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), Words.Code(priorities.Water), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
             new("rest", Rested(b), Words.Code(priorities.Rest), $"{Rested(b):P0}"),
+            new("vitality", Body.Vitality(b), Words.Code(Priorities.VitalityPriority(b)), VitalityWords(b)),
         ];
+    }
+
+    /// What holds vitality where it is: the lowest of breath, blood and consciousness.
+    static string VitalityWords(BodyState b)
+    {
+        var (function, pct) = Body.VitalityLimit(b);
+        return pct >= 1 ? "Breath, blood and consciousness whole" : $"Held down by {Names.Of(function)}, at {pct:P0}";
     }
 
     /// Only what is past a line, by danger (ui-design §Alerts). Mild stages are the bar's colour, not a chip.
@@ -253,19 +264,26 @@ sealed class ViewBuilder(World world, int gen)
     public static FireDto FireOf(FireState f)
     {
         var phase = Fire.Phase(f);
-        return new FireDto(Names.Title(phase), Fire.Burns(phase), Math.Round(Fire.FuelHours(f), 2), Math.Round(Fire.TemperatureF(f)), Math.Round(f.CharcoalKg, 2));
+        IEnumerable<FireFuelDto> Of(IEnumerable<KeyValuePair<Resource, double>> kgs, bool burning) =>
+            kgs.Where(x => x.Value > 0.001).Select(x => new FireFuelDto(Names.Title(x.Key), Math.Round(x.Value, 2), burning, Math.Round(Fire.FuelHours(x.Key, x.Value), 2)));
+        return new FireDto(Names.Title(phase), Fire.Burns(phase), Math.Round(Fire.FuelHours(f), 2), Math.Round(Fire.TemperatureF(f)), Math.Round(f.CharcoalKg, 2),
+            [.. Of(f.BurningKg, true), .. Of(f.UnburnedKg, false)], Math.Round(Fire.EmberHoursLeft(f), 2));
     }
 
     /// What an activity would take from the pack, in words: the whole pieces it would move, or the amount.
     string Load(Resource r, double kg) => Items.PackOf(_player) is { } pack
         ? Names.Amount(r, Items.WouldMoveKg(pack, r, kg), Items.WouldMovePieces(pack, r, kg)) : Names.Kg(kg, r);
 
+    static IReadOnlyList<FactDto> Facts(IEnumerable<Fact> facts) => [.. facts.Select(f => new FactDto(f.Label, f.Value))];
+
     PackDto Pack()
     {
         var pack = Items.PackOf(_player) ?? new Inventory();
-        GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null);
+        GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null,
+            Math.Round(Items.WeightKg(g), 2), Words.Code(Items.Def(g).Category), Facts(Items.Facts(g)));
         return new PackDto(Math.Round(Items.CarriedKg(_player), 2), Items.CapacityKg(pack),
-            [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource)))],
+            [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource),
+                Fire.Tinders.Contains(x.Resource) ? "tinder" : Words.Code(Items.Resources[x.Resource].Category), Facts(Items.Facts(x.Resource))))],
             [.. pack.Gear.Select(G)], [.. _player.Body.Worn.Select(G)],
             [.. (pack.Projects ?? []).Select(p => new ProjectDto(p.Recipe, Making.Label(Recipes.Get(p.Recipe), p.Target),
                 Math.Clamp(p.MinutesDone / Recipes.Get(p.Recipe).Minutes, 0, 1)))]);
@@ -344,7 +362,7 @@ sealed class ViewBuilder(World world, int gen)
     static string Condition(BodyState b, Species species)
     {
         if (!Body.IsAlive(b)) return "dead";
-        double v = Body.Vitality(b, species);
+        double v = Math.Min(Body.Fitness(b, species), Body.Vitality(b)); // a dying body reads near death however it moves
         return v > 0.9 ? "unhurt" : v > 0.65 ? "wounded" : v > 0.35 ? "badly hurt" : "near death";
     }
 
