@@ -67,7 +67,6 @@ public class CommentHygieneTests
         ["Priorities.cs"] = 14,
         ["Tracks.cs"] = 18,
         ["Trip.cs"] = 20,
-        ["Verbs.cs"] = 11,
         ["Weather.cs"] = 11,
         ["World.cs"] = 25,
         ["WorldEvent.cs"] = 20,

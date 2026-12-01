@@ -45,7 +45,7 @@ public class NauseaTests
         var meat = Items.PiecesOf(pack, Resource.RawMeat).ToList();
         Assert.NotEmpty(meat);
         Assert.All(meat, p => Assert.InRange(p.Severity(EffectKind.Spoiling), 0.5, 0.6)); // the carcass aged a little more under the knife
-        Assert.Matches(@"\d+(–\d+)?% spoiled$", Names.Held(pack, Resource.RawMeat));
+        Assert.Matches(@"\d+(–\d+)?% spoiled(, \d+(–\d+)?% frozen)?$", Names.Held(pack, Resource.RawMeat));
 
         Sim.Step(w, new Wait(P), 6 * 60);
         var later = Items.PiecesOf(pack, Resource.RawMeat).ToList();

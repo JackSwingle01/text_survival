@@ -26,8 +26,10 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 public readonly record struct SurfaceWeather(
     double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
 
-/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat.
-public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0)
+/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. InsulationLevel: the shelter's (or a
+/// cache's), which slows a thing's freezing and thawing (ItemEffects).
+public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
+    double InsulationLevel = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -137,7 +139,8 @@ public sealed record Exposure(
         var warmth = Fire.WarmthAgainst(fires, airF, 0);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
-            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF);
+            FallsOn(Surface(world, tile, minute), shelter.OverheadLevel) ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
+            shelter.InsulationLevel);
     }
 
     /// What a cache holds: standing on its tile, the cache's cover added to the tile's shelter, each level 1 at most.

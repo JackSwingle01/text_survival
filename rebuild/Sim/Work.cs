@@ -36,7 +36,21 @@ public readonly record struct Find(long Minute, Resource Resource, double Kg);
 public static class Work
 {
     public const double MaxDrinkLiters = 1.0;
+    /// A meal of food that is not frozen; frozen food takes longer (EatMinutesOf).
     public const int EatMinutes = 10, DrinkMinutes = 2;
+
+    /// The meal's time: longer by each frozen kilo, by how frozen it is.
+    public static int EatMinutesOf(Inventory eaten, Resource food) =>
+        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, food)) - 1e-9);
+
+    /// A forecast of the meal's time, judged on the pieces eating would take from the pack.
+    public static int EatMinutesFor(Inventory pack, Eat e)
+    {
+        if (!Items.SeveritiesOf(pack, e.Food, EffectKind.Frozen).Any(f => f > 0)) return EatMinutes;
+        var eaten = new Inventory();
+        Items.Move(Items.CopyResources(pack), eaten, e.Food, e.Kg, chosen: e.Pieces);
+        return EatMinutesOf(eaten, e.Food);
+    }
     /// Putting a dressing on a wound.
     public const int DressMinutes = 5;
     /// Drinking or chewing a draught.
@@ -175,12 +189,12 @@ public static class Work
 
     static bool NeedsLight(World world, PoolDef def, Gather g) => def is not ForagePool;
 
-    /// The body's slowing, a frozen carcass +50% (CutMinute catches it up first): read every minute, so splitting the work cannot change it.
+    /// The body's slowing, and a frozen carcass's: read every minute, so splitting the work cannot change it.
     static double ImpairmentFactor(World world, Agent agent, Activity activity) => ImpairmentFactor(world, agent, agent.Tile, activity);
 
     static double ImpairmentFactor(World world, Agent agent, TileId tile, Activity activity) =>
         BodyTimeFactor(world, agent, tile, activity)
-        * (activity is Butcher b && Carcasses.IsFrozen(world, Carcasses.Find(world, agent.Tile, b.Carcass)!) ? 1.5 : 1.0);
+        * (activity is Butcher b ? Carcasses.FrozenTimeFactor(Carcasses.Find(world, agent.Tile, b.Carcass)!) : 1.0);
 
     /// Times the whole-body time, one to two; the body alone, so a forecast of work elsewhere can read it.
     public static double BodyTimeFactor(World world, Agent agent, TileId tile, Activity activity) => activity switch
@@ -496,11 +510,13 @@ public static class Work
                     var def = Items.Resources[e.Food];
                     double kcal = kg * def.KcalPerKg;
                     Body.Eat(body, kcal);
+                    // Thawing and warming what was frozen takes the body's own heat.
+                    Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, e.Food)));
                     body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
                     events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
                     if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
                         events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
-                    return new WorkSession { Activity = activity, TargetMinutes = EatMinutes };
+                    return new WorkSession { Activity = activity, TargetMinutes = EatMinutesOf(eaten, e.Food) };
                 }
             case UseRemedy u:
                 {
@@ -802,8 +818,7 @@ public static class Work
         var cause = new Cause(null, Pools.FoundDead);
         var body = SpeciesTable.NewBody(animal, rng);
         if (!clue.Frozen) Combat.LeaveCarcass(world, agent.Tile, animal, body, cause, eaten);
-        else Carcasses.FrozenThrough(world, agent.Tile,
-            Combat.LeaveCarcass(world, agent.Tile, animal, body, cause, eaten, world.Minute - Carcasses.FrozenThroughHours * 60L));
+        else Carcasses.FreezeThrough(Combat.LeaveCarcass(world, agent.Tile, animal, body, cause, eaten, world.Minute - Carcasses.FrozenThroughHours * 60L));
         events.Add(new Scavenged(world.Minute, agent.Id, agent.Tile, animal, clue.Remains!));
     }
 

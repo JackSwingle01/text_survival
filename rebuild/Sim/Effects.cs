@@ -10,7 +10,7 @@ public enum EffectKind
     Asleep, WellFed, Dirty, Nauseous, Fever, Eased, Nourished,
     Sore, Stiff,
     Cough, Soothed,
-    Spoiling,
+    Spoiling, Frozen,
 }
 
 /// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
@@ -40,8 +40,13 @@ public readonly record struct EffectDrive(EffectKind Kind, double Severity, bool
 public readonly record struct EffectGrowth(EffectKind Kind, double RateFactor);
 
 /// An effect that grows on a thing by itself (Spoiling): Curve is its rate per hour from each severity up, AirBands the
-/// factor on it for air below each temperature (the last, with no BelowF, for any warmer air).
-public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<AirBand> AirBands);
+/// factor on it for air below each temperature (the last, with no BelowF, for any warmer air). HeldBy: an effect on the
+/// same thing that holds it, its rate times (1 − that effect's severity) over the step.
+public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<AirBand> AirBands, EffectKind? HeldBy = null);
+
+/// Frozen only: effects.json's comment says what each number does.
+public sealed record FreezingDef(double HoursThrough, double AtKg, double AtDeltaF, double EatMinutesPerKg, double EatKcalPerKg,
+    double ButcherFactor, double CookFactor);
 
 public readonly record struct GrowthStep(double FromSeverity, double PerHour);
 
@@ -51,7 +56,7 @@ public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSev
     IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
     double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0, double RestingFadeFactor = 1,
     IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null,
-    IReadOnlyDictionary<EffectKind, double>? FadeFactors = null, GrowthDef? Growth = null)
+    IReadOnlyDictionary<EffectKind, double>? FadeFactors = null, GrowthDef? Growth = null, FreezingDef? Freezing = null)
 {
     public required IReadOnlyList<EffectHolder> Holders { get; init; }
 }
@@ -98,7 +103,9 @@ public static class Effects
                 double? left = e.MinutesLeft - minutes;
                 if (severity > 0 && !(left <= 0)) next.Add(e with { Severity = severity, MinutesLeft = left });
             }
-            foreach (var g in growths) Grow(defs, next, g, airF, minutes);
+            foreach (var g in growths)
+                if (DefOf(defs, g.Kind).Freezing is { } freezing) Freeze(next, g, FreezingPerMinute(freezing, airF, g.RateFactor), minutes);
+                else Grow(defs, next, g with { RateFactor = g.RateFactor * HeldShare(defs, effects, g, growths, airF, minutes) }, airF, minutes);
         }
         else next.AddRange(effects);
         foreach (var d in drives) Drive(defs, next, d);
@@ -108,7 +115,7 @@ public static class Effects
     static void CheckGrowth(IReadOnlyDictionary<EffectKind, EffectDef> defs, EffectHolder holder, EffectGrowth g, double airF)
     {
         Check(defs, holder, g.Kind);
-        if (DefOf(defs, g.Kind).Growth == null) throw new ArgumentException($"Effect {g.Kind} does not grow by itself");
+        if (DefOf(defs, g.Kind) is { Growth: null, Freezing: null }) throw new ArgumentException($"Effect {g.Kind} does not grow by itself");
         if (!(g.RateFactor >= 0)) throw new ArgumentOutOfRangeException(nameof(g), g.RateFactor, "A growth's rate factor is 0 or more");
         if (double.IsNaN(airF)) throw new ArgumentException("A growth needs the air it grows in", nameof(airF));
     }
@@ -121,6 +128,45 @@ public static class Effects
         if (grown <= 0) return;
         if (i < 0) effects.Add(new HeldEffect(g.Kind, grown, false));
         else effects[i] = effects[i] with { Severity = grown };
+    }
+
+    static double HeldShare(IReadOnlyDictionary<EffectKind, EffectDef> defs, IReadOnlyList<HeldEffect> effects, EffectGrowth g,
+        IReadOnlyList<EffectGrowth> growths, double airF, int minutes) =>
+        DefOf(defs, g.Kind).Growth!.HeldBy is EffectKind by ? 1 - MeanSeverity(defs, effects, by, growths, airF, minutes) : 1;
+
+    public static double MeanSeverity(IReadOnlyList<HeldEffect> effects, EffectKind kind, IReadOnlyList<EffectGrowth> growths, double airF, int minutes) =>
+        MeanSeverity(Defs, effects, kind, growths, airF, minutes);
+
+    /// Over the minutes: a freezing effect moves in its clamped line, any other holds.
+    internal static double MeanSeverity(IReadOnlyDictionary<EffectKind, EffectDef> defs, IReadOnlyList<HeldEffect> effects, EffectKind kind,
+        IReadOnlyList<EffectGrowth> growths, double airF, int minutes)
+    {
+        double now = Severity(effects, kind);
+        foreach (var g in growths)
+            if (g.Kind == kind && DefOf(defs, kind).Freezing is { } freezing)
+                return MeanOnLine(now, FreezingPerMinute(freezing, airF, g.RateFactor), minutes);
+        return now;
+    }
+
+    /// The mean of severity + perMinute × t, held within 0-1, over t from 0 to minutes.
+    static double MeanOnLine(double severity, double perMinute, int minutes)
+    {
+        if (perMinute == 0 || minutes <= 0) return severity;
+        double bound = perMinute > 0 ? 1 : 0, reach = (bound - severity) / perMinute;
+        if (reach >= minutes) return severity + perMinute * minutes / 2;
+        return (reach * (severity + bound) / 2 + (minutes - reach) * bound) / minutes;
+    }
+
+    internal static double FreezingPerMinute(FreezingDef freezing, double airF, double rateFactor) =>
+        (Ground.FreezingPointF - airF) / freezing.AtDeltaF / freezing.HoursThrough / 60 * rateFactor;
+
+    static void Freeze(List<HeldEffect> effects, EffectGrowth g, double perMinute, int minutes)
+    {
+        int i = effects.FindIndex(e => e.Kind == g.Kind);
+        double severity = Math.Clamp((i < 0 ? 0 : effects[i].Severity) + perMinute * minutes, 0, 1);
+        if (i >= 0 && severity <= 0) effects.RemoveAt(i);
+        else if (i >= 0) effects[i] = effects[i] with { Severity = severity };
+        else if (severity > 0) effects.Add(new HeldEffect(g.Kind, severity, false));
     }
 
     /// Up the curve for the minutes, crossing each step where it lies, so a step split anywhere grows the same.

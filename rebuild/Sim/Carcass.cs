@@ -16,8 +16,7 @@ public sealed class Carcass
     public Cause? Cause { get; init; }
     /// Hours dead, each weighted by the air's rot factor: what its staging reads (Remains.StageOf).
     public double EffectiveHours { get; set; }
-    public double LastKnownTempF { get; set; } = 32;
-    /// Its Spoiling: the meat cut from it starts here.
+    /// Its Spoiling and Frozen: the meat cut from it starts here.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public HeldEffect[] Effects { get; set; } = [];
     public Dictionary<Resource, double> Remaining { get; init; } = [];
@@ -160,21 +159,25 @@ public static class Carcasses
 
     public static double Spoiling(Carcass c) => Effects.Severity(c.Effects, EffectKind.Spoiling);
 
-    /// One minute lived: its Spoiling by the raw meat's rule, so the carcass and the meat cut from it never disagree.
-    internal static void Step(Carcass c, double airF)
+    public static double Frozen(Carcass c) => Effects.Severity(c.Effects, EffectKind.Frozen);
+
+    /// One minute lived: its Spoiling and Frozen by the raw meat's rule, so the carcass and the meat cut from it never
+    /// disagree. Its staging hours, like its Spoiling, stand still while frozen.
+    internal static void Step(Carcass c, ItemEffects.ItemAir air)
     {
-        c.EffectiveHours += Remains.HoursPerMinute(airF);
-        c.LastKnownTempF = airF;
-        if (HasSoftTissue(c) && Spoiling(c) < 1) c.Effects = ItemEffects.Next(Resource.RawMeat, c.Effects, airF);
+        var growths = ItemEffects.Growths(Resource.RawMeat, TotalRemainingKg(c), air.InsulationLevel, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
+        c.EffectiveHours += Remains.HoursPerMinute(air.AirF) * (1 - Effects.MeanSeverity(c.Effects, EffectKind.Frozen, growths, air.AirF, 1));
+        c.Effects = ItemEffects.Next(c.Effects, growths, air.AirF);
     }
 
     public const int FrozenThroughHours = 24;
 
-    /// Frozen through at its tile's air now, its hours dead kept by the cold: it starts to rot only from here.
-    public static void FrozenThrough(World world, TileId tile, Carcass c) => c.LastKnownTempF = ItemEffects.StandingAirF(world, tile);
+    public static void FreezeThrough(Carcass c) =>
+        c.Effects = [.. c.Effects.Where(e => e.Kind != EffectKind.Frozen).Append(new HeldEffect(EffectKind.Frozen, 1, false)).OrderBy(e => e.Kind)];
+
+    public static double FrozenTimeFactor(Carcass c) => 1 + (ItemEffects.Freezing.ButcherFactor - 1) * Frozen(c);
 
     public static double RawHours(World world, Carcass c) => (world.Minute - c.DiedMinute) / 60.0;
-    public static bool IsFrozen(World world, Carcass c) => c.LastKnownTempF < 15 && RawHours(world, c) > 2;
 
     public static double Scent(World world, Carcass c)
     {
@@ -282,7 +285,7 @@ public static class Carcasses
                 continue;
             }
             var def = Items.Resources[r];
-            var effects = def.SpoilingRateFactor > 0 ? ItemEffects.SpoilingAt(Spoiling(c)) : [];
+            var effects = ItemEffects.CutFrom(c.Effects, r);
             double left = kg;
             while (left >= 2 * def.MaxPieceKg)
             {
