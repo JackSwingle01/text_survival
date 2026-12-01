@@ -35,15 +35,73 @@ public class PrioritiesTests
     public void Warmth(double coreF, bool seeing, double fuelHours, Priority priority) =>
         Assert.Equal(priority, Priorities.WarmthPriority(coreF, seeing, fuelHours, tonightHours: 16));
 
+    /// Off the body alone: the light left is the day's loss still to come, a Want while it would carry the body to the Need line.
     [Theory]
-    [InlineData(0.15, false, 3.0, 2.0, Priority.Critical)]
-    [InlineData(0.40, false, 3.0, 2.0, Priority.Need)]
-    [InlineData(0.80, true, 3.0, 2.0, Priority.Need)]
-    [InlineData(0.80, false, 3.0, 2.0, Priority.None)]
-    [InlineData(0.80, false, 1.0, 2.0, Priority.Want)]
-    [InlineData(0.55, false, 0.0, 18.0, Priority.Need)] // nothing to hand and the evening's loss takes it to the line
-    public void Water(double hydrationPct, bool seeing, double toHandL, double hoursLeft, Priority priority) =>
-        Assert.Equal(priority, Priorities.WaterPriority(hydrationPct, seeing, toHandL, hoursLeft));
+    [InlineData(0.15, false, 2.0, Priority.Critical)]
+    [InlineData(0.40, false, 2.0, Priority.Need)]
+    [InlineData(0.80, true, 2.0, Priority.Need)]
+    [InlineData(0.80, false, 2.0, Priority.None)]
+    [InlineData(0.55, false, 8.0, Priority.Want)] // the day's loss takes it to the Need line before dark
+    [InlineData(0.55, false, 0.0, Priority.None)] // at night there is no day's loss to come
+    public void Water(double hydrationPct, bool seeing, double lightLeftHours, Priority priority) =>
+        Assert.Equal(priority, Priorities.WaterPriority(hydrationPct, seeing, lightLeftHours));
+
+    /// The pack decides how a need is met, not how urgent it is: hungry, with food and without, the same Need.
+    [Fact]
+    public void Food_ReadsTheSame_WithAndWithoutFoodInThePack()
+    {
+        var w = TestWorlds.Bare(17);
+        var pack = Items.Pack(w, AgentId.Player);
+        var b = w.Agent(AgentId.Player).Body;
+        b.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(b);
+        TestKit.ClearResources(pack);
+        var without = Priorities.Of(w, AgentId.Player).Food;
+        TestKit.Give(pack, Resource.Berries, 2);
+        TestKit.Give(pack, Resource.CookedMeat, 2);
+        Assert.Equal(Priority.Need, without);
+        Assert.Equal(without, Priorities.Of(w, AgentId.Player).Food);
+    }
+
+    /// Thirst reads the same with 3 L carried and with none.
+    [Theory]
+    [InlineData(0.30)]
+    [InlineData(0.55)]
+    [InlineData(0.80)]
+    [InlineData(0.95)]
+    public void Water_ReadsTheSame_WithAndWithoutWaterInThePack(double hydrationPct)
+    {
+        var w = TestWorlds.Bare(17);
+        var pack = Items.Pack(w, AgentId.Player);
+        w.Agent(AgentId.Player).Body.HydrationMl = hydrationPct * Body.MaxHydrationMl;
+        TestKit.Remove(pack, Resource.Water);
+        var without = Priorities.Of(w, AgentId.Player).Water;
+        TestKit.Give(pack, Resource.Water, 3);
+        Assert.Equal(without, Priorities.Of(w, AgentId.Player).Water);
+    }
+
+    /// One ladder: a player and a fresh NPC (no plan to see to) sharing a body read the same priorities. Warmth is
+    /// the NPC's own, the camp's fire forecast, so it is left out.
+    [Theory]
+    [InlineData(0.95, 0.9, 2.0)]
+    [InlineData(0.55, 0.2, 17.0)]
+    [InlineData(0.40, 0.5, 20.0)]
+    [InlineData(0.10, 0.0, 40.0)]
+    public void APlayerAndAnNpc_WithTheSameBody_ReadTheSamePriorities(double hydrationPct, double kcalPct, double debtHours)
+    {
+        var w = TestWorlds.Bare(17);
+        var player = w.Agent(AgentId.Player);
+        var npc = w.Agent(Npc.Spawn(w, player.Tile));
+        var b = player.Body;
+        (b.HydrationMl, b.CaloriesKcal, b.SleepDebtMinutes, b.FatKg) =
+            (hydrationPct * Body.MaxHydrationMl, kcalPct * Body.CaloriesCapacityKcal(b), debtHours * 60, Body.BaselineFatPct * b.WeightKg);
+        npc.Members[0] = b;
+        ((NpcMind)npc.Mind).TargetFatKg = b.FatKg;
+        Npc.Decide(w, npc, []);
+        var decided = ((NpcMind)npc.Mind).LastDecision!.Ranked;
+        var read = Priorities.Of(w, AgentId.Player);
+        foreach (var stat in Priorities.Ladder.Where(s => s != Stat.Warmth))
+            Assert.Equal((stat, read[stat]), (stat, decided.FirstOrDefault(x => x.Stat == stat).Priority));
+    }
 
     /// A Want from a waking day of sleep debt (16 h), a Need once tiredness begins (18 h), Critical where a body may
     /// collapse (36 h); seen to, a Need above a waking day and a Want until repaid.
@@ -75,20 +133,20 @@ public class PrioritiesTests
     {
         var b = BodyState.BaselineHuman();
         double target = b.FatKg;
-        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, target, false, foodToHand: true));
+        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, target, false));
         b.CaloriesKcal = 0;
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, target, false, foodToHand: false)); // stomach empty, nothing for today
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, target, false)); // stomach empty
         b.CaloriesKcal = 1500;
         b.FatKg = 0.09 * b.WeightKg; // under the 10% floor: weeks of reserve, Need
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg, false, foodToHand: true));
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg, false));
         b.MuscleKg = (Priorities.StarvingMuscleOfFreshPct - 0.01) * SpeciesTable.FreshMuscleKg(Species.Human, b); // wasted, but fed today
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg + 1, false, foodToHand: true));
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg + 1, false));
         b.CaloriesKcal = 0;
         Assert.True(Priorities.Starving(b, Species.Human));
-        Assert.Equal(Priority.Critical, Priorities.FoodPriority(b, b.FatKg, false, foodToHand: true));
+        Assert.Equal(Priority.Critical, Priorities.FoodPriority(b, b.FatKg, false));
     }
 
-    /// As an NPC asks it (Npc passes no food to hand), with fat at its target: Need exactly while the hunger pang is felt.
+    /// With fat at its target: Need exactly while the hunger pang is felt.
     [Fact]
     public void Food_IsANeed_ExactlyWhenTheHungerPangIsFelt()
     {
@@ -97,10 +155,10 @@ public class PrioritiesTests
         for (double kcal = capacity; kcal >= 0; kcal -= capacity / 1000)
         {
             b.CaloriesKcal = kcal;
-            bool need = Priorities.FoodPriority(b, b.FatKg, seeingTo: false, foodToHand: false) == Priority.Need;
+            bool need = Priorities.FoodPriority(b, b.FatKg, seeingTo: false) == Priority.Need;
             Assert.True(need == Deprivations.Has(b, Deprivation.Hungry), $"{kcal:0} kcal: need {need}, pang {Deprivations.Severity(b, Deprivation.Hungry):0.000}");
         }
         b.CaloriesKcal = 0.30 * capacity - 1;
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg, false, false));
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg, false));
     }
 }

@@ -51,7 +51,7 @@ public static partial class Fauna
     static (Stat Stat, Priority Priority)? Due(World world, Agent animal, HerdMind mind)
     {
         var body = animal.Body;
-        var water = Priorities.WaterPriority(body.HydrationPct, mind.Plan?.Stat == Stat.Water, double.PositiveInfinity, 0);
+        var water = Priorities.WaterPriority(body.HydrationPct, mind.Plan?.Stat == Stat.Water, lightLeftHours: 0);
         bool resting = mind.Plan?.Stat == Stat.Rest;
         var row = SpeciesTable.Of(animal.Species);
         var rest = Priorities.RestPriority(row, body.SleepDebtMinutes, resting);
