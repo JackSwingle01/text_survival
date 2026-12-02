@@ -43,7 +43,8 @@ public sealed record SpeciesStats(
     int? FlightMinutesPerTile = null,
     double PerceptionFactor = 1,
     double StealthFactor = 1,
-    Ability Abilities = Ability.None)
+    Ability Abilities = Ability.None,
+    IReadOnlyDictionary<Resource, double>? SpecialYieldsKg = null)
 {
     public bool IsAnimal => Role != Role.Human;
     public bool IsSkittish => Role == Role.Prey || (Role == Role.Scavenger && WeightKg < SmallGameKg);

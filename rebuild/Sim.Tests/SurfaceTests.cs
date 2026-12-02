@@ -88,7 +88,7 @@ public class SurfaceTests
             var f = Recorded[i].Split('|');
             Assert.Equal(f[0], tag);
             Assert.Equal(int.Parse(f[13], CultureInfo.InvariantCulture), g.Layers.Count);
-            var s = Ground.SurfaceOf(g, sub);
+            var s = new Ground.Column(g, sub).Surface;
             string[] actual =
             [
                 tag, R(s.TraversalFactor), R(s.HazardDelta), R(s.SearchFactor(0, 0.3)), R(s.SearchFactor(0.02, 0.05)),
@@ -156,17 +156,17 @@ public class SurfaceTests
         {
             var peat = SubstrateProfile.Peat;
             var p = Ground.Baseline(peat, 0);
-            Ground.AddWater(p, peat, 0.12);
+            new Ground.Column(p, peat).AddWater(0.12);
             Ground.Advance(p, peat, 1, still);
             if (frozenMinutes > 0) Ground.Advance(p, peat, (int)frozenMinutes, freeze);
             var settle = frozenMinutes > 0 ? still : new SurfaceWeather(33, 0.1, 0, 0, 0);
-            Ground.AddSnow(p, peat, 0.003);
+            new Ground.Column(p, peat).AddSnow(0.003);
             Ground.Advance(p, peat, 3 * 1440, settle);
-            Ground.AddSnow(p, peat, 0.004);
+            new Ground.Column(p, peat).AddSnow(0.004);
             Ground.Advance(p, peat, 1440, settle);
-            Ground.AddSnow(p, peat, 0.0017);
+            new Ground.Column(p, peat).AddSnow(0.0017);
             yield return ($"pond-under-snow-{frozenMinutes}", Clone(p), peat);
-            Ground.Compact(p, peat, 0.6);
+            new Ground.Column(p, peat).Compact(0.6);
             yield return ($"pond-under-packed-snow-{frozenMinutes}", Clone(p), peat);
         }
         var deep = Ground.Baseline(SubstrateProfile.IceSheet);

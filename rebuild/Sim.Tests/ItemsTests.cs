@@ -225,7 +225,7 @@ public class ItemsTests
             double tinder = Items.Have(pack, Resource.Tinder), kindling = Items.Have(pack, Resource.Stick), stick = Items.LightestKg(pack, Resource.Stick)!.Value;
             var r = Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 0.3), 1);
             Assert.Equal(tinder - 0.05, Items.Have(pack, Resource.Tinder), 9);
-            if (r.InterruptedReason == "fire did not catch") { fails++; Assert.Equal(kindling, Items.Have(pack, Resource.Stick), 9); }
+            if (r.Stop == Fire.DidNotCatch) { fails++; Assert.Equal(kindling, Items.Have(pack, Resource.Stick), 9); }
             else Assert.Equal(kindling - stick, Items.Have(pack, Resource.Stick), 9); // a whole stick, the lightest
         }
         Assert.NotNull(Fire.PitAt(w, Map.Of(w).Camp));

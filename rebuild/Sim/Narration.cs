@@ -96,7 +96,7 @@ public static class Narration
             TransformationFinished x => ($"{Names.Cap(Names.Amount(x.Made, x.Kg, 1))} {(Stations.FromNothing(x.Recipe) ? "waits" : "is done")} at the {Stations.Word(x.Station)}.", Tone.Good),
             TransformationStopped x => (x.Why switch
             {
-                StopReason.FireOut => $"The fire goes out with {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on it.",
+                TransformationStop.FireOut => $"The fire goes out with {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on it.",
             }, Tone.Bad),
             Moved x => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
             Injured x => (Me(x.Who) ? $"You hurt your {x.Region.ToLowerInvariant()}."

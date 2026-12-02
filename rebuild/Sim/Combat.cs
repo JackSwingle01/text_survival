@@ -559,7 +559,9 @@ public static partial class Combat
         return null;
     }
 
-    internal static string? EndRound(World world, Fight fight, List<WorldEvent> events)
+    public static readonly StopReason FightOver = StopReason.Finished("fight over");
+
+    internal static StopReason? EndRound(World world, Fight fight, List<WorldEvent> events)
     {
         var enc = EncounterOf(world, fight.Who) ?? throw new InvalidOperationException($"{fight.Who} has no fight to finish");
         var me = UnitOf(enc, fight.Who);
@@ -584,7 +586,7 @@ public static partial class Combat
         if (enc.Observer != null) Report(world, enc, events.Skip(enc.RoundEventsFrom).ToList());
         if (me.InField && !IsOver(enc)) return null;
         Finish(world, enc, events);
-        return Alive(world, me) ? "fight over" : "died";
+        return Alive(world, me) ? FightOver : StopReason.Died;
     }
 
     /// No fight outlives the player's part in it.

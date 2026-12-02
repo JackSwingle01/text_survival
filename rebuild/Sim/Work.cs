@@ -67,9 +67,15 @@ public static class Work
 
     public const string TooDark = "too dark to work";
 
-    public const string WalkedAbout = "walked about";
+    public static readonly StopReason WalkedAbout = StopReason.Finished("walked about");
 
-    public const string Ate = "ate", Dressed = "dressed", Chewed = "chewed", Drank = "drank", WashedReason = "washed", TreeCutUp = "tree cut up", ButcheredReason = "butchered";
+    public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
+        Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
+        ButcheredReason = StopReason.Finished("butchered");
+
+    /// Work's refusals, met part-way: the work stops on them.
+    public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
+        NeedsABladeStop = StopReason.Interrupted(NeedsABlade), NoWashingWaterStop = StopReason.Interrupted(NoWashingWater);
 
     public static bool TooDarkToWork(World world, Agent agent) => Weather.IsDark(Weather.LightLevel(world, agent.Tile));
 
@@ -588,14 +594,14 @@ public static class Work
 
     /// One minute of work lived. Returns why to stop, if anything: done, nothing left, or too dark for the next minute -
     /// the same check Refusal makes, so a run split into steps stops where an unbroken one does.
-    public static string? Minute(World world, Agent agent, WorkSession s, List<WorldEvent> events)
+    public static StopReason? Minute(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
         s.Minutes++;
-        if (WorkMinute(world, agent, s, events) is string done) return done;
-        return NeedsLight(world, agent.Tile, s.Activity) && TooDarkToWork(world, agent) ? TooDark : null;
+        if (WorkMinute(world, agent, s, events) is { } done) return done;
+        return NeedsLight(world, agent.Tile, s.Activity) && TooDarkToWork(world, agent) ? TooDarkStop : null;
     }
 
-    static string? WorkMinute(World world, Agent agent, WorkSession s, List<WorldEvent> events)
+    static StopReason? WorkMinute(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
         if (s.Activity is Butcher b) return CutMinute(world, agent, b, s, events);
         double effective = 1.0 / ImpairmentFactor(world, agent, s.Activity);
@@ -641,9 +647,9 @@ public static class Work
                             }
                         case TreePool:
                             {
-                                if (Items.Axe(pack) is not { } axe) return "your axe is broken";
+                                if (Items.Axe(pack) is not { } axe) return StopReason.Interrupted("your axe is broken");
                                 // A piece the pack can't take stays on the trunk for the next trip.
-                                if (Pools.NextPieceKg(world, id) is double next && next > RoomKg(agent, pack) + 1e-9) return PackFull;
+                                if (Pools.NextPieceKg(world, id) is double next && next > RoomKg(agent, pack) + 1e-9) return PackFullStop;
                                 Items.UseFor(axe, 1, ChopMinutesPerAxeUse);
                                 var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), RoomKg(agent, pack));
                                 Keep(world, agent, s, chop.Got, events);
@@ -653,7 +659,7 @@ public static class Work
                         case StockPool stock:
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
                             Keep(world, agent, s, Pools.WorkStock(world, id, effective, pack), events);
-                            return Pools.HasStock(world, id, pack) ? null : $"the {stock.Name} is picked clean";
+                            return Pools.HasStock(world, id, pack) ? null : StopReason.Interrupted($"the {stock.Name} is picked clean");
                         default:
                             throw new NotSupportedException("Unknown pool kind");
                     }
@@ -667,7 +673,7 @@ public static class Work
             case Wash:
                 {
                     if (s.Minutes < s.TargetMinutes) return null;
-                    if (WashingWater(world, agent, pack) is not WashedIn source) return NoWashingWater;
+                    if (WashingWater(world, agent, pack) is not WashedIn source) return NoWashingWaterStop;
                     if (source == WashedIn.CarriedWater) Items.Take(pack, Resource.Water, WashLiters);
                     Body.Wash(agent.Body);
                     events.Add(new Washed(world.Minute, agent.Id, agent.Tile, source));
@@ -715,10 +721,10 @@ public static class Work
     }
 
     /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.
-    static string? CutMinute(World world, Agent agent, Butcher b, WorkSession s, List<WorldEvent> events)
+    static StopReason? CutMinute(World world, Agent agent, Butcher b, WorkSession s, List<WorldEvent> events)
     {
         // Old bones can weather away under the knife (Remains.Hour settles them before this minute).
-        if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return "there's nothing left to butcher";
+        if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return StopReason.Interrupted("there's nothing left to butcher");
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
         var props = Carcasses.ModeProps(mode);
@@ -737,8 +743,8 @@ public static class Work
         c.ScentBonus += props.ScentIncrease / 60;
         Effects.Set(agent.Body, EffectKind.Dirty, Effects.Severity(agent.Body, EffectKind.Dirty) + DirtyPerButcheringHour / 60);
         if (!Carcasses.AllCut(c, blade)) return null;
-        if (c.Pending.Count > 0) return PackFull; // all cut; what the pack could not take waits on the carcass
-        if (!Carcasses.AllCut(c)) return NeedsABlade; // the tusks and the great hide wait on it for someone with one
+        if (c.Pending.Count > 0) return PackFullStop; // all cut; what the pack could not take waits on the carcass
+        if (!Carcasses.AllCut(c)) return NeedsABladeStop; // the tusks and the great hide wait on it for someone with one
         Carcasses.Remove(world, agent.Tile, c);
         return ButcheredReason;
     }

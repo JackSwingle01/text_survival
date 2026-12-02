@@ -60,7 +60,7 @@ public static partial class Fauna
     }
 
     /// A newborn knows whom its mother knows, as well as she does, and her; each of them knows it as they know her.
-    static void Inherit(World world, Agent mother, Agent young)
+    internal static void Inherit(World world, Agent mother, Agent young)
     {
         if (!IsClosedGroup(mother.Species)) return;
         var its = MindOf(young).Familiar = new SortedDictionary<AgentId, double>(MindOf(mother).Familiar ?? []) { [mother.Id] = SeededFamiliarity };

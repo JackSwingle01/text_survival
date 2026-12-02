@@ -54,7 +54,7 @@ public class StepRulesTests
             double kcal = world.Agent(P).Body.CaloriesKcal;
             long minute = world.Minute;
             var r = Sim.Step(world, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 0), 1);
-            if (r.InterruptedReason != "fire did not catch") continue;
+            if (r.Stop != Fire.DidNotCatch) continue;
             Assert.Equal(1, r.MinutesElapsed);
             Assert.Equal(minute + 1, world.Minute);
             Assert.True(world.Agent(P).Body.CaloriesKcal < kcal, "the minute spent drilling burned no calories");

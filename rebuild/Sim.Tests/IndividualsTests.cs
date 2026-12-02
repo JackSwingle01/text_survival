@@ -258,7 +258,7 @@ public class IndividualsTests(ITestOutputHelper output)
         var pack = Agents.SpawnGroup(w, Species.Wolf, den, 8);
         var strangers = Agents.SpawnGroup(w, Species.Wolf, strangersDen, 3);
         var wolves = pack.Concat(strangers).ToList();
-        double capacity = Fauna.Capacity(w, Species.Wolf);
+        double capacity = Population.Capacity(w, Species.Wolf);
         Assert.True(capacity >= 3 * wolves.Count, $"the valley carries {capacity:0.0} wolves");
 
         Agent? pup = null;

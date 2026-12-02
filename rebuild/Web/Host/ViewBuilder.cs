@@ -268,7 +268,7 @@ sealed class ViewBuilder(World world, int gen)
         var phase = Fire.Phase(f);
         IEnumerable<FireFuelDto> Of(IEnumerable<KeyValuePair<Resource, double>> kgs, bool burning) =>
             kgs.Where(x => x.Value > 0.001).Select(x => new FireFuelDto(Names.Title(x.Key), Math.Round(x.Value, 2), burning, Math.Round(Fire.FuelHours(x.Key, x.Value), 2)));
-        return new FireDto(Names.Title(phase), Fire.Burns(phase), Math.Round(Fire.FuelHours(f), 2), Math.Round(Fire.TemperatureF(f)), Math.Round(f.CharcoalKg, 2),
+        return new FireDto(Names.Title(phase), Fire.Burns(phase), Math.Round(Fire.HoursItWillBurn(f), 2), Math.Round(Fire.TemperatureF(f)), Math.Round(f.CharcoalKg, 2),
             [.. Of(f.BurningKg, true), .. Of(f.UnburnedKg, false)], Math.Round(Fire.EmberHoursLeft(f), 2));
     }
 

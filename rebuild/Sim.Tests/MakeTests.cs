@@ -399,7 +399,7 @@ public class MakeTests
         return w;
     }
 
-    static string Complete(World w, string recipe, string outcome, out List<WorldEvent> events)
+    static StopReason Complete(World w, string recipe, string outcome, out List<WorldEvent> events)
     {
         events = [];
         return Making.Complete(w, w.Agent(P), Recipes.Get(recipe), Outcomes.Parse(outcome).Single(), events);
@@ -597,8 +597,8 @@ public class MakeTests
             pack.Pieces.Remove(Resource.HideStrip);
             Items.AddPieces(pack, Resource.CuredHide, [0.6]);
             Assert.Equal(0.5, Making.Odds(w, agent, Recipes.Get("hide_strips")).Outcomes.Single().Odds.TotalPct, 9);
-            string? why = null;
-            for (int m = 0; m < 30 && why == null; m++) why = Sim.Step(w, new Make(P, "hide_strips"), 1).InterruptedReason;
+            StopReason? why = null;
+            for (int m = 0; m < 30 && why is null or { Kind: StopKind.Done }; m++) why = Sim.Step(w, new Make(P, "hide_strips"), 1).Stop;
             Assert.Equal(Making.MadeIt, why);
             int n = pack.Pieces[Resource.HideStrip].Count;
             Assert.InRange(n, 2, 3);
@@ -835,7 +835,7 @@ public class MakeTests
                         && lootGear.FirstOrDefault(k => Items.GearKinds[k].Capabilities.Contains(cap)) is string found) pack.Gear.Add(Items.Make(found));
                 if (Sim.Refusal(w, new Make(P, r.Id)) != null) return false;
                 var step = Sim.Step(w, new Make(P, r.Id), 30);
-                Assert.True(step.InterruptedReason is Making.MadeIt or Making.Failed or null, $"{r.Id}: {step.InterruptedReason}");
+                Assert.True(step.Stop == StopReason.Done || step.Stop == Making.MadeIt || step.Stop == Making.Failed, $"{r.Id}: {step.InterruptedReason}");
                 if (step.Events.OfType<Made>().Any(e => e.Succeeded)) return true;
             }
             return false;

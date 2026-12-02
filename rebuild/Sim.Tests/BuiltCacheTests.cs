@@ -38,14 +38,14 @@ public class BuiltCacheTests
         {
             w = Builder(Mild, out _, (Resource.Rope, 2));
             Wooded(w, T(20));
-            Assert.Equal("built", Sim.Step(w, new Make(P, "hung_cache"), 60).InterruptedReason);
+            Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "hung_cache"), 60).Stop);
         }
         else
         {
             w = Builder(Mild, out var pack, (Resource.Stone, 10));
             pack.Gear.Add(Items.Make("bone_shovel"));
             TestKit.EditGround(w, T(20), (g, _) => g.Layers[0].FrozenFractionPct = 0);
-            Assert.Equal("built", Sim.Step(w, new Make(P, "stone_pit"), 600).InterruptedReason);
+            Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "stone_pit"), 600).Stop);
         }
         return (w, Built(w, kind));
     }
@@ -98,7 +98,7 @@ public class BuiltCacheTests
         Assert.StartsWith("you need 2 ", Sim.Step(w, new Make(P, "hung_cache"), 60).InterruptedReason);
         TestKit.GivePieces(pack, Resource.Rope, 1);
         var r = Sim.Step(w, new Make(P, "hung_cache"), 60);
-        Assert.Equal(("built", 20), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 20), (r.Stop, r.MinutesElapsed));
         Assert.Equal(0, Items.Count(pack, Resource.Rope));
         var c = w.Caches[Built(w, CacheKind.TreeHung)];
         Assert.Equal(new Cause(P, "built by the player"), c.Cause);
@@ -132,9 +132,9 @@ public class BuiltCacheTests
         double slow = Making.WorkPerMinute(frozen, frozen.Agent(P), frozenPack, pit);
         Assert.Equal(3, fast / slow, 2);
         var dug = Sim.Step(thawed, new Make(P, "stone_pit"), 240);
-        Assert.Equal("built", dug.InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, dug.Stop);
         var digging = Sim.Step(frozen, new Make(P, "stone_pit"), 240);
-        Assert.NotEqual("built", digging.InterruptedReason);
+        Assert.NotEqual(Shelters.BuiltReason, digging.Stop);
         Assert.Empty(frozen.Caches);
     }
 

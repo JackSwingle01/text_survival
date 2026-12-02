@@ -501,7 +501,7 @@ public class StationTests
         var r = TripAway(w, camp, 60);
         var stop = Assert.Single(r.Happened.OfType<TransformationStopped>());
         var died = Assert.Single(r.Happened.OfType<FireDied>());
-        Assert.Equal((died.Minute, camp, StopReason.FireOut), (stop.Minute, stop.Tile, stop.Why));
+        Assert.Equal((died.Minute, camp, TransformationStop.FireOut), (stop.Minute, stop.Tile, stop.Why));
         Assert.Equal([Resource.RawMeat], stop.Left);
         Assert.Equal("The fire goes out with raw meat on it.", Narration.Of(w, stop)!.Text);
         Assert.Contains(stop, Journal.Between(w, camp, 0, w.Minute + 1));
@@ -554,7 +554,7 @@ public class StationTests
         var verb = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "wooden_spear" });
         Assert.True(verb.Allowed, verb.Refused?.Reason);
         var step = Sim.Step(w, verb.Activity, Verbs.UntilDoneMinutes);
-        Assert.Contains(step.Reason, new[] { Making.MadeIt, Making.Failed });
+        Assert.Contains(step.Stop, new[] { Making.MadeIt, Making.Failed });
         Assert.Equal(Recipes.Get("wooden_spear").Minutes, step.MinutesElapsed);
     }
 

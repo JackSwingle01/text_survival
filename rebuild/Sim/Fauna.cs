@@ -54,7 +54,7 @@ public static partial class Fauna
 
     /// What a pack hunts: prey but not megafauna, standing in for the death risk a contest forecast would weigh
     /// (decision "Behaviour comes from what an animal is built from").
-    public static bool IsQuarry(Species s) => IsPrey(s) && !IsMegafauna(s);
+    public static bool IsQuarry(Species s) => IsPrey(s) && !Population.IsMegafauna(s);
 
     public static Diet DietOf(Species s) => SpeciesTable.Of(s).Diet;
 
@@ -135,7 +135,7 @@ public static partial class Fauna
     public const double MendPctPerMinute = 0.0002;
 
     /// Asleep while its activity is Rest. In a fight the dead stay listed (units name members by index) for the aftermath.
-    public static string? Tick(World world, Agent herd, List<WorldEvent> events, Activity? doing = null)
+    public static StopReason? Tick(World world, Agent herd, List<WorldEvent> events, Activity? doing = null)
     {
         var mind = MindOf(herd);
         mind.Fear = Math.Max(0, mind.Fear - FearDecayPerMinute);
@@ -165,7 +165,7 @@ public static partial class Fauna
             if (herd.Members.Count == 0)
             {
                 Agents.Remove(world, herd.Id);
-                return "died";
+                return StopReason.Died;
             }
         }
         return null;
@@ -232,12 +232,11 @@ public static partial class Fauna
     internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
-    internal static string? Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
+    internal static void Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
     {
         if (activity is Graze) GrazeMinute(world, herd);
         else if (activity is Feed) FeedMinute(world, herd, events);
         else if (activity is Watering && WaterHere(world, herd) is { } water) Work.DrinkFrom(herd.Body, water);
-        return null;
     }
 
     /// What it takes, and the pool grazed down by what it took (GrazedLevelPerKcal, GrazeAt).
@@ -311,7 +310,7 @@ public static partial class Fauna
         if (world.MeanForageDensityCache is { } mean) return mean;
         double sum = 0;
         int count = 0;
-        foreach (var t in OpenLand(world))
+        foreach (var t in Population.OpenLand(world))
             if (ForageHere(world, t) is (_, ForagePool p)) { sum += p.Density; count++; }
         return (world.MeanForageDensityCache = count > 0 ? sum / count : 1).Value;
     }
@@ -360,7 +359,7 @@ public static partial class Fauna
         return false;
     }
 
-    static (PoolId, ForagePool)? ForageHere(World world, TileId tile) =>
+    internal static (PoolId, ForagePool)? ForageHere(World world, TileId tile) =>
         Pools.At(world, tile) is [ForagePool pool, ..] ? (new PoolId(tile, 0), pool) : null;
 
     static Refusal? GrazeRefusal(World world, Agent herd)

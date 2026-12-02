@@ -130,7 +130,7 @@ public class TravelTests
         double kcal = world.Agent(P).Body.CaloriesKcal;
         var r = Sim.Step(world, new Travel(P, Direction.South), 600);
 
-        Assert.Equal(("arrived", 5), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.Arrived, 5), (r.Stop, r.MinutesElapsed));
         Assert.Equal(5, world.Minute);
         Assert.Equal(new TileId(2, 52), world.Agent(P).Tile);
         Assert.Null(world.Agent(P).Crossing);
@@ -154,7 +154,7 @@ public class TravelTests
 
         r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
         // 8 in all for the 68 kg man (species round); 10 for the old game's 75 kg traveller.
-        Assert.Equal(("arrived", 4), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.Arrived, 4), (r.Stop, r.MinutesElapsed));
         Assert.Equal(new TileId(2, 34), world.Agent(P).Tile);
     }
 
@@ -166,9 +166,9 @@ public class TravelTests
         Sim.Step(world, new Wait(P), 1);
         Assert.Null(world.Agent(P).Crossing);
         Assert.Equal(new TileId(2, 33), world.Agent(P).Tile);
-        Assert.Equal(("arrived", 8), Done(Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600))); // old 75 kg traveller: 10
+        Assert.Equal((Traversal.Arrived, 8), Done(Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600))); // old 75 kg traveller: 10
 
-        static (string?, int) Done(StepResult r) => (r.InterruptedReason, r.MinutesElapsed);
+        static (StopReason?, int) Done(StepResult r) => (r.Stop, r.MinutesElapsed);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class TravelTests
         agent.Tile = elsewhere;
         var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
         int fresh = Traversal.CrossingMinutes(world, agent.Body, elsewhere, beyond, Pace.Careful, Calm);
-        Assert.Equal(("arrived", fresh), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.Arrived, fresh), (r.Stop, r.MinutesElapsed));
         Assert.Equal(beyond, agent.Tile);
         Assert.Equal((elsewhere, beyond), (Assert.Single(r.Events.OfType<Moved>()).From, agent.Tile));
     }
@@ -290,14 +290,14 @@ public class TravelTests
         var whole = Failing();
         var walk = new Travel(P, Direction.East, Pace.Careful);
         var r = Sim.Step(whole, walk, 600);
-        Assert.Equal("died", r.InterruptedReason);
+        Assert.Equal(StopReason.Died, r.Stop);
         Assert.InRange(r.MinutesElapsed, 1, 33); // stopped part way across, not refused at the start
         Assert.Equal(new TileId(211, 43), whole.Agent(P).Tile);
 
         var chunked = Failing();
-        string? reason = null;
-        while (reason == null) reason = Sim.Step(chunked, walk, 7).InterruptedReason;
-        Assert.Equal("died", reason);
+        StopReason? reason = null;
+        while (reason == null) reason = Sim.Step(chunked, walk, 7).Stop;
+        Assert.Equal(StopReason.Died, reason);
         Assert.Equal(Save.ToJson(whole), Save.ToJson(chunked));
     }
 
@@ -362,7 +362,7 @@ public class TravelTests
     {
         var world = At(222, 43);
         var r = Sim.Step(world, new Travel(P, Direction.East, Pace.Careful), 600);
-        Assert.Equal("crossed the pass", r.InterruptedReason);
+        Assert.Equal(Traversal.CrossedThePassReason, r.Stop);
         Assert.Equal(Seed17.Exit, world.Agent(P).Tile);
         Assert.IsType<CrossedThePass>(r.Events[^1]);
     }
@@ -461,10 +461,10 @@ public class TravelTests
         Assert.Null(Verbs.At(w, P).Walk.Single(v => v.Activity == new Travel(P, Direction.East)).Refused);
         Assert.Equal(new SeenSurface(0, false, 0, Ground.MaxStandingWaterDepthM, false), SeenSurface.Of(Ground.Underfoot(w, lake)));
         Assert.True(Trip.Time(w, P, Direction.East, Pace.Careful).GroundMinutes > 0, "wading is slower than the walk");
-        Assert.Equal("arrived", Sim.Step(w, onto, 600).InterruptedReason);
+        Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(lake, me.Tile);
         double dry = Effects.Severity(me.Body, EffectKind.Wet);
-        Assert.Equal("arrived", Sim.Step(w, onto, 600).InterruptedReason);
+        Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(east, me.Tile);
         Assert.True(Effects.Severity(me.Body, EffectKind.Wet) > dry + 0.1, $"waded out at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
 

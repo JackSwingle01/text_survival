@@ -82,7 +82,7 @@ public static partial class Combat
 
     internal static Carcass LeaveCarcass(World world, TileId tile, Species species, BodyState body, Cause cause, double harvestedPct = 0, long? diedMinute = null) =>
         Carcasses.Create(world, tile, species.ToString(), body, diedMinute ?? world.Minute, isMegafauna: body.WeightKg > 500, harvestedPct: harvestedPct,
-            special: species == Species.Mammoth ? new Dictionary<Resource, double> { [Resource.Ivory] = 4, [Resource.MammothHide] = 15 } : null,
+            special: SpeciesTable.Of(species).SpecialYieldsKg,
             cause: cause);
 
     /// Who a side's dead fell to when no blow names anyone (BodyState.WoundedBy).

@@ -11,7 +11,8 @@ public enum StepOutcome { Finished, Refused, Interrupted }
 /// What one Sim.Step did. Reason is the stop in the system's own words, for display, whatever the
 /// outcome: null only for a step that finished by running the minutes it was given.
 /// Work: the step's work session, ended or held, for a screen that shows what it turned up (a forage's finds).
-public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, StepOutcome Outcome, string? Reason, WorkSession? Work = null)
+/// Stop: why the activity stopped, when it ran (null for a refusal).
+public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, StepOutcome Outcome, string? Reason, WorkSession? Work = null, StopReason? Stop = null)
 {
     /// Alias of Reason, whatever the outcome. Read Outcome to tell an arrival from an interruption.
     public string? InterruptedReason => Reason;
@@ -29,7 +30,7 @@ public sealed class Doing
     [JsonIgnore] public Activity Activity => Work?.Activity ?? Plain!;
     public required int MinutesLeft { get; set; }
     /// Why a fire activity's act stops the agent after its first minute, if it does.
-    public string? Acted { get; init; }
+    public StopReason? Acted { get; init; }
     /// Work left between two steps of one job (Sim.Step with more): the next step of the same activity carries it on.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Held { get; set; }
 }
@@ -70,6 +71,11 @@ public static class Sim
             Journal.File(world, events, ref filed);
             return new StepResult(events, elapsed, outcome, reason, work);
         }
+        StepResult Stopped(int elapsed, StopReason stop)
+        {
+            Journal.File(world, events, ref filed);
+            return new StepResult(events, elapsed, OutcomeOf(stop), stop.Kind == StopKind.Done ? null : stop.Words, work, stop);
+        }
         if (agent.Id == AgentId.Player && Crossed(world)) return new StepResult(events, 0, StepOutcome.Refused, RunOver);
         // A fight holds every agent with a member still in it: no walking off without fleeing.
         if (activity is not Fight && Held(world, agent.Id))
@@ -109,16 +115,15 @@ public static class Sim
                     ? LiveBodies(world, agent, new Fight(agent.Id, CombatAction.Wait), events) ?? SetUpon
                     : Live(world, agent, doing, events);
                 if (EndMinute(world, agent, activity, events, ref filed) && interrupt == null && activity is not Fight) interrupt = PredatorInSight;
-                if (interrupt == Done && more && doing.Work != null && agent.Mind is PlayerMind)
+                if (interrupt is { Kind: StopKind.Done } && more && doing.Work != null && agent.Mind is PlayerMind)
                 {
                     (doing.Held, agent.Doing) = (true, doing);
-                    return Result(elapsed, StepOutcome.Finished, null);
+                    return Stopped(elapsed, interrupt);
                 }
                 if (interrupt != null)
                 {
                     Stop(world, agent, doing, events); // death too: what was gathered is reported
-                    return interrupt == Done ? Result(elapsed, StepOutcome.Finished, null)
-                        : Result(elapsed, Finishes(interrupt) ? StepOutcome.Finished : StepOutcome.Interrupted, interrupt);
+                    return Stopped(elapsed, interrupt);
                 }
             }
             throw new InvalidOperationException("An activity outlived the minutes it was given");
@@ -161,9 +166,9 @@ public static class Sim
     public static bool InTheWorld(World world, Agent agent) => IsAlive(agent) && !(agent.Id == AgentId.Player && Crossed(world));
 
     /// The long-action rule: a predator seen coming into sight or nearer stops anything but a fight round.
-    public const string PredatorInSight = "a predator in sight";
+    public static readonly StopReason PredatorInSight = StopReason.Interrupted("a predator in sight");
     /// A fight took hold of the person this minute.
-    public const string SetUpon = "set upon";
+    public static readonly StopReason SetUpon = StopReason.Interrupted("set upon");
 
     /// Ends what a person was doing, wherever they stood: what accrued is settled and a crossing under way is dropped.
     internal static void EndDoing(World world, Agent agent, List<WorldEvent> events)
@@ -173,25 +178,12 @@ public static class Sim
         agent.Crossing = null;
     }
 
-    /// What Live returns when the minutes given ran out with nothing else to stop for.
-    internal const string Done = "done";
-
-    /// The stops that mean the activity did what it set out to: each system's own words for having
-    /// finished. Every other stop is an interruption. Body.Tick's "fully rested" (a sleep that woke
-    /// rested) and Combat.EndRound's "fight over" are written in those systems as literals.
-    static readonly HashSet<string> Finishing =
-    [
-        Traversal.Arrived, Traversal.CrossedThePassReason,
-        Work.Ate, Work.Dressed, Work.Chewed, Work.Drank, Work.WashedReason, Work.TreeCutUp, Work.ButcheredReason, Work.WalkedAbout,
-        Shelters.BuiltReason, Shelters.Packed, Shelters.AsGoodAsItGets,
-        Making.MadeIt, Making.Failed,
-        Fire.DidNotCatch, // the strike was made and failed: the attempt is over
-        FullyRestedReason, EncounterOver,
-    ];
-
-    public const string FullyRestedReason = "fully rested", EncounterOver = "fight over";
-
-    public static bool Finishes(string reason) => Finishing.Contains(reason);
+    /// A step's outcome follows from how its activity stopped: done or finished is finished, the rest interrupted.
+    static StepOutcome OutcomeOf(StopReason stop) => stop.Kind switch
+    {
+        StopKind.Done or StopKind.Finished => StepOutcome.Finished,
+        StopKind.Interrupted or StopKind.Died => StepOutcome.Interrupted,
+    };
 
     /// Why a player who has crossed the pass can do nothing more.
     public const string RunOver = "the run is over: you crossed the pass";
@@ -265,7 +257,7 @@ public static class Sim
     {
         var agent = world.Agent(activity.Who);
         doing = null!;
-        string? acted = null;
+        StopReason? acted = null;
         WorkSession? work = null;
         if (ActivityRefusal(world, activity) is { } refused) return refused;
         if (activity is StartFire or AddFuel or LightTorch or GatherCharcoal)
@@ -274,7 +266,7 @@ public static class Sim
         else if (Work.Handles(activity)) work = Work.Begin(world, activity, events);
         else if (Shelters.Handles(activity)) Shelters.Begin(world, activity);
         else if (Making.Handles(activity)) Making.Begin(world, activity, events);
-        else if (Stations.Handles(activity)) acted = Stations.Act(world, activity, events);
+        else if (Stations.Handles(activity)) Stations.Act(world, activity, events);
         else if (Fauna.Handles(activity) && Fauna.Begin(world, activity, events) is int fought) minutes = fought; // a hunt lasts as long as its fight
 
         if (activity is not Travel) agent.Crossing = null; // turned back: it never left its tile
@@ -314,19 +306,19 @@ public static class Sim
     };
 
     /// One minute lived by the agent doing this, after world.Minute moved on. Returns why to stop:
-    /// an interruption, or "done" when the minutes given ran out.
-    internal static string? Live(World world, Agent agent, Doing d, List<WorldEvent> events)
+    /// an interruption, or Done when the minutes given ran out.
+    internal static StopReason? Live(World world, Agent agent, Doing d, List<WorldEvent> events)
     {
         var activity = d.Activity;
-        string? interrupt;
+        StopReason? interrupt;
         if (agent.Mind is HerdMind)
         {
             // Animals live outside the human survival model: Fauna ticks their wounds and hunger.
             interrupt = LiveBodies(world, agent, activity, events);
             // Its last member fell in a fight whose aftermath has not taken the dead yet: nobody walks or eats.
-            if (interrupt == null && !IsAlive(agent)) interrupt = "died";
+            if (interrupt == null && !IsAlive(agent)) interrupt = StopReason.Died;
             if (interrupt == null && activity is Travel) interrupt = Traversal.Advance(world, agent, events);
-            if (interrupt == null && Fauna.Handles(activity)) interrupt = Fauna.Minute(world, agent, activity, events);
+            if (interrupt == null && Fauna.Handles(activity)) Fauna.Minute(world, agent, activity, events);
         }
         else
         {
@@ -336,26 +328,26 @@ public static class Sim
             if (droppedAsleep) return interrupt;
         }
         interrupt ??= d.Acted;
-        if (interrupt == null && --d.MinutesLeft <= 0) interrupt = Done;
+        if (interrupt == null && --d.MinutesLeft <= 0) interrupt = StopReason.Done;
         return interrupt;
     }
 
     /// droppedAsleep: asleep where they stood, so none of the minute's work runs and the activity is not counted down.
-    static string? LivePersonsMinute(World world, Agent agent, Doing d, List<WorldEvent> events, out bool droppedAsleep)
+    static StopReason? LivePersonsMinute(World world, Agent agent, Doing d, List<WorldEvent> events, out bool droppedAsleep)
     {
         droppedAsleep = false;
         var activity = d.Activity;
         var interrupt = LivePersonsBody(world, agent, activity, events);
         // Before any of the minute runs: a fight may have held a waking activity through the drop.
-        if (interrupt != "died" && activity is not (Wait or Rest or Sleep or Fight) && Body.IsAsleep(agent.Body))
+        if (interrupt is not { Kind: StopKind.Died } && activity is not (Wait or Rest or Sleep or Fight) && Body.IsAsleep(agent.Body))
         {
             droppedAsleep = true;
             return Body.FellAsleep;
         }
-        if (activity is Travel && interrupt != "died") interrupt = Traversal.Advance(world, agent, events) ?? interrupt;
-        if (d.Work != null && interrupt != "died") interrupt = Work.Minute(world, agent, d.Work, events) ?? interrupt;
-        if (Shelters.Handles(activity) && interrupt != "died") interrupt = Shelters.Minute(world, agent, activity, events) ?? interrupt;
-        if (Making.Handles(activity) && interrupt != "died") interrupt = Making.Minute(world, agent, activity, events) ?? interrupt;
+        if (activity is Travel && interrupt is not { Kind: StopKind.Died }) interrupt = Traversal.Advance(world, agent, events) ?? interrupt;
+        if (d.Work != null && interrupt is not { Kind: StopKind.Died }) interrupt = Work.Minute(world, agent, d.Work, events) ?? interrupt;
+        if (Shelters.Handles(activity) && interrupt is not { Kind: StopKind.Died }) interrupt = Shelters.Minute(world, agent, activity, events) ?? interrupt;
+        if (Making.Handles(activity) && interrupt is not { Kind: StopKind.Died }) interrupt = Making.Minute(world, agent, activity, events) ?? interrupt;
         if (activity is Fight round) interrupt = Combat.EndRound(world, round, events) ?? interrupt; // also when the minute killed you: the fight ends
         return interrupt;
     }
@@ -376,7 +368,7 @@ public static class Sim
     /// The agent's bodies live this minute, and nothing else: hunger, cold, wounds. Every body lives
     /// every minute exactly once, through here or a headless fight's rounds (WoundsLivedThroughMinute).
     /// A fight holds its fighters' activities, never their bodies.
-    internal static string? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
+    internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         if (agent.Mind is HerdMind) return Fauna.Tick(world, agent, events, activity);
         int feltBefore = Deprivations.Felt(agent.Body);
@@ -385,7 +377,7 @@ public static class Sim
         return interrupt;
     }
 
-    static string? LivePersonsBody(World world, Agent agent, Activity activity, List<WorldEvent> events)
+    static StopReason? LivePersonsBody(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
@@ -601,7 +593,7 @@ public static class Scheduler
         ItemEffects.Minute(world);
         Remains.Minute(world);
         Remains.Hour(world);
-        Fauna.Renew(world, events);
+        Population.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())
         {

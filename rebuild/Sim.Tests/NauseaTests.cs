@@ -41,7 +41,7 @@ public class NauseaTests
         var w = MakeTests.Noon(out var pack);
         pack.Gear.Add(Items.Make("flint_knife"));
         var c = Hare(w, 12);
-        Assert.Equal("butchered", Sim.Step(w, new Butcher(P, c.Id), 120).InterruptedReason);
+        Assert.Equal(Work.ButcheredReason, Sim.Step(w, new Butcher(P, c.Id), 120).Stop);
         var meat = Items.PiecesOf(pack, Resource.RawMeat).ToList();
         Assert.NotEmpty(meat);
         Assert.All(meat, p => Assert.InRange(p.Severity(EffectKind.Spoiling), 0.5, 0.6)); // the carcass aged a little more under the knife
@@ -213,7 +213,7 @@ public class NauseaTests
         Assert.Equal((EffectKind.Nauseous, before, before - 0.3), (shown.Kind, shown.SeverityBefore, shown.SeverityAfter));
 
         var step = Sim.Step(w, verb.Activity, verb.Minutes);
-        Assert.Equal((Work.Chewed, 1), (step.InterruptedReason, step.MinutesElapsed));
+        Assert.Equal((Work.Chewed, 1), (step.Stop, step.MinutesElapsed));
         Assert.Equal(verb.Remedy, Assert.Single(step.Events.OfType<UsedRemedy>()).Effect);
         // The minute's own fading after the dose.
         Assert.Equal(shown.SeverityAfter + Effects.SeverityPerHour(EffectKind.Nauseous) / 60, Effects.Severity(body, EffectKind.Nauseous), 9);

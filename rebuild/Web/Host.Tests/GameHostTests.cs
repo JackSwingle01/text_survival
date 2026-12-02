@@ -216,7 +216,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var go = v.Walk.First(w => w.Refused == null && !w.Careful);
         var after = Run(h, go, chunk: 3);
         Assert.Equal(go.Trip!.TotalMinutes, after.Job!.DoneMinutes);
-        Assert.Equal(("finished", "arrived"), (after.Job.Outcome, after.Job.Reason)); // an arrival is not an interruption
+        Assert.Equal(("finished", Traversal.Arrived.Words), (after.Job.Outcome, after.Job.Reason)); // an arrival is not an interruption
         Assert.Equal(v.Minute + go.Trip.TotalMinutes, after.Minute);
         Assert.False(after.Place.Camp);
     }

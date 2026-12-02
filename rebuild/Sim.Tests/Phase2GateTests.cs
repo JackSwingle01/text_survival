@@ -110,7 +110,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         // Sleeps in two-hour stretches, waking to feed the fire, until rested.
         for (int i = 0; i < 6 && Alive(w); i++)
         {
-            if (S(w, new Sleep(P), 120).InterruptedReason == "fully rested") break;
+            if (S(w, new Sleep(P), 120).Stop == Body.WokeRested) break;
             TendFire(w);
         }
     }
@@ -172,7 +172,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             {
                 var r = S(w, new Gather(P, trees.Index), 30);
                 // Down, though the chunk may have ended on something else (the pack filling as it cut on).
-                if (r.InterruptedReason == "tree felled" || Pools.NextPieceKg(w, trees) != null) return true;
+                if (Pools.NextPieceKg(w, trees) != null) return true;
                 if (r.MinutesElapsed == 0) { t.Injuries += Walk(w, Direction.West, 1); return false; } // refused: dark
             }
             t.Injuries += Walk(w, Direction.West, 1);
@@ -210,7 +210,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             for (int i = 0; i < 12 && Alive(w) && !Spent(w) && Pools.NextPieceKg(w, trees) != null; i++)
             {
                 var r = S(w, new Gather(P, trees.Index), 30);
-                if (r.InterruptedReason == Work.TreeCutUp || r.MinutesElapsed == 0) break;
+                if (r.Stop == Work.TreeCutUp || r.MinutesElapsed == 0) break;
             }
             t.Injuries += Walk(w, Direction.West, 1);
             PutDownWood(w, t);
@@ -293,7 +293,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         var r = Sim.Step(w, a, minutes);
         // A predator has come for the camper: nothing else can be done until the fight is over.
         if (r.Outcome == StepOutcome.Refused && r.InterruptedReason == Sim.InAnEncounter && FightItOut(w)) r = Sim.Step(w, a, minutes);
-        if (r.InterruptedReason == "died" || Log != null && r.Events.Any(e => e is Died))
+        if (r.Stop == StopReason.Died || Log != null && r.Events.Any(e => e is Died))
             Log?.Invoke($"died at {w.Minute} during {a}: core {w.Agent(P).Body.CoreTempF:0.0} kcal {w.Agent(P).Body.CaloriesKcal:0} water {w.Agent(P).Body.HydrationMl:0} blood {w.Agent(P).Body.BloodPct:0.00} speed {Body.Speed(w.Agent(P).Body):0.00} dexterity {Body.Dexterity(w.Agent(P).Body):0.00} perception {Body.Perception(w.Agent(P).Body):0.00} fitness {Body.Fitness(w.Agent(P).Body, Species.Human):0.00} effects {string.Join(",", w.Agent(P).Body.Effects.Select(e => $"{e.Kind}:{e.Severity:0.00}"))}");
         return r;
     }
@@ -338,7 +338,7 @@ public class Phase2GateTests(ITestOutputHelper output)
                 injuries += r.Events.OfType<Injured>().Count();
                 // Too hurt to walk: rest it off, and try again.
                 if (r.InterruptedReason?.StartsWith(Traversal.CannotWalkPrefix) == true) { S(w, new Rest(P), 120); continue; }
-                if (r.InterruptedReason is "arrived" or "died" || r.MinutesElapsed == 0) break;
+                if (r.Stop == Traversal.Arrived || r.Stop == StopReason.Died || r.MinutesElapsed == 0) break;
             }
         }
         return injuries;

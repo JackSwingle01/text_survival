@@ -541,7 +541,7 @@
           "StructuralKg": 34,
           "FatKg": 8.398448660894662,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.60120968454117,
+          "CoreTempF": 98.60120968454116,
           "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 204,
           "HydrationMl": 2749.7322222221933,
@@ -912,7 +912,7 @@
               "VisitedMinute": 144,
               "ForageDensity": 0.38,
               "Fire": 5,
-              "FireHours": 0.6,
+              "FireHours": 0.7,
               "Station": "Ready",
               "Pile": {
                 "PineBranch": 1.7000000000000002,
@@ -1320,12 +1320,12 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.30744388933088,
+          "CoreTempF": 98.30743969604103,
           "CaloriesKcal": 1226.2575122222265,
           "SleepDebtMinutes": 2840.1875,
           "HydrationMl": 2751.041666666638,
           "MinutesWithoutHunger": 144,
-          "ClothingHeatBufferPct": 0.37792885585718766,
+          "ClothingHeatBufferPct": 0.3779288974945195,
           "Effects": [
             {
               "Kind": 16,
@@ -1341,7 +1341,7 @@
             },
             {
               "Kind": 4,
-              "Severity": 0.035025777630752444,
+              "Severity": 0.03502602665484805,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -1530,7 +1530,7 @@
               "VisitedMinute": 133,
               "ForageDensity": 0.38,
               "Fire": 5,
-              "FireHours": 0.7,
+              "FireHours": 0.9,
               "Pile": {
                 "PineBranch": 1.7000000000000002,
                 "BirchFirewood": 2,

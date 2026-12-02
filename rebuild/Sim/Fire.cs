@@ -57,6 +57,15 @@ public sealed class FireState
     /// A pit: who made it, by lighting the first fire in it or digging it. Null on a carried torch.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
+    internal BurnForecast? KnownBurn;
+}
+
+/// Fire.MinutesItWillBurn's last answer, never saved: true while the fuel stands as recorded, since Fire.Tick carries it down.
+readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, double WetLevels, PitType Pit)
+{
+    public static BurnForecast Of(FireState f, int minutes) =>
+        new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.WetLevel?.Values.Sum() ?? 0, f.Pit);
+    public bool Holds(FireState f) => this == Of(f, Minutes);
 }
 
 public static class Fire
@@ -161,12 +170,6 @@ public static class Fire
         return burning > 0 ? Weighted(f, fuel => Props[fuel].BurnRateKgPerHour, fallback: 1.0) * BurnSizeFactor(burning) : 0;
     }
 
-    public static double BurningHoursRemaining(FireState f)
-    {
-        double rate = BurnRateKgPerHour(f);
-        return rate > 0 ? BurningKg(f) / rate : 0;
-    }
-
     /// What someone judging how long wood will last reckons with (BurnSizeFactor runs 0.9-1.2).
     public const double ReckonedBurnSizeFactor = 1.1;
 
@@ -174,8 +177,6 @@ public static class Fire
 
     // Reckoned as a woodpile is judged: ignores a stone pit's efficiency and a small fire's slower burn; both under 15%.
     public static double FuelHours(Resource fuel, double kg) => kg / (Props[fuel].BurnRateKgPerHour * ReckonedBurnSizeFactor);
-
-    public static double FuelHours(FireState f) => f.UnburnedKg.Concat(f.BurningKg).Sum(x => FuelHours(x.Key, x.Value));
 
     /// Radiant heat in °F added to the ambient temperature. Embers radiate too.
     public static double HeatOutputF(FireState f, double ambientF)
@@ -393,7 +394,9 @@ public static class Fire
         }
         if (BurningKg(f) > 0)
         {
+            int? foreseen = f.KnownBurn is { } known && known.Holds(f) ? known.Minutes : null;
             BurningMinute(f);
+            f.KnownBurn = foreseen is int m ? BurnForecast.Of(f, m - 1) : null;
             if (BurningKg(f) <= 0) ToEmbers(f, id, minute, events);
         }
         else if (f.HasEmbers)
@@ -583,10 +586,10 @@ public static class Fire
     static Refusal Full(FireState pit, double needKg) => new("the fire is full", new MissingState(Lack.FireRoomKg, needKg, RoomKg(pit)));
 
     /// A strike made and failed: the attempt is over, and cost its minute.
-    public const string DidNotCatch = "fire did not catch";
+    public static readonly StopReason DidNotCatch = StopReason.Finished("fire did not catch");
 
     /// Returns DidNotCatch when the ignition roll fails: the attempt still happened and cost its minute.
-    public static string? Act(World world, Activity activity, List<WorldEvent> events)
+    public static StopReason? Act(World world, Activity activity, List<WorldEvent> events)
     {
         if (Refusal(world, activity) is { } refused) throw new InvalidOperationException($"Fire.Act on a refused activity: {refused}");
         return activity switch
@@ -600,7 +603,7 @@ public static class Fire
     }
 
     /// The tinder is spent on every attempt, the kindling only when it catches.
-    static string? Start(World world, StartFire a, List<WorldEvent> events)
+    static StopReason? Start(World world, StartFire a, List<WorldEvent> events)
     {
         var agent = world.Agent(a.Who);
         var tile = agent.Tile;
@@ -654,7 +657,7 @@ public static class Fire
     readonly record struct TakenTinder(double Kg, double WetLevel);
 
     /// At most what the pack holds goes on, and what the pit has no room for stays in the pack.
-    static string? Feed(World world, AddFuel a, List<WorldEvent> events)
+    static StopReason? Feed(World world, AddFuel a, List<WorldEvent> events)
     {
         var tile = world.Agent(a.Who).Tile;
         var pack = Items.Pack(world, a.Who);
@@ -714,11 +717,12 @@ public static class Fire
     /// A forecast: whether this fuel, put on now, catches. What a burning or glowing pit accepts catches the next minute.
     public static bool WillCatch(FireState f, Resource fuel, double kg) => kg > 0 && (IsActive(f) || f.HasEmbers) && CanAddFuel(f, fuel);
 
-    /// Unlike FuelHours, logs on a fire too cool to take them count for nothing.
+    /// Counts the pit's fuel efficiency, and logs on a fire too cool to take them count for nothing.
     public static double HoursItWillBurn(FireState f) => MinutesItWillBurn(f) / 60.0;
 
     public static int MinutesItWillBurn(FireState f)
     {
+        if (f.KnownBurn is { } known && known.Holds(f)) return known.Minutes;
         var copy = BurnCopy(f);
         int minutes = 0;
         while (BurningKg(copy) > 0)
@@ -726,6 +730,7 @@ public static class Fire
             BurningMinute(copy);
             minutes++;
         }
+        f.KnownBurn = BurnForecast.Of(f, minutes);
         return minutes;
     }
 
@@ -931,7 +936,7 @@ public static class Fire
     };
 
     /// Lit from flames on the tile or the torch already in hand (which it replaces); uses up the first torch in the pack.
-    static string? Torch(World world, LightTorch a, List<WorldEvent> events)
+    static StopReason? Torch(World world, LightTorch a, List<WorldEvent> events)
     {
         var tile = world.Agent(a.Who).Tile;
         var pack = Items.Pack(world, a.Who);
@@ -944,7 +949,7 @@ public static class Fire
         return null;
     }
 
-    static string? Collect(World world, GatherCharcoal a, List<WorldEvent> events)
+    static StopReason? Collect(World world, GatherCharcoal a, List<WorldEvent> events)
     {
         var agent = world.Agent(a.Who);
         var gained = new Inventory();

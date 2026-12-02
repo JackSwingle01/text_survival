@@ -53,7 +53,7 @@ public class SpearsAndClubTests
             pack.Gear.Add(Items.Make(ToolGiving(cap)));
         }
         var step = Sim.Step(w, new Make(P, recipe), Verbs.UntilDoneMinutes);
-        Assert.Equal(Making.MadeIt, step.InterruptedReason);
+        Assert.Equal(Making.MadeIt, step.Stop);
         Assert.Equal(minutes, step.MinutesElapsed);
         Assert.Single(pack.Gear, g => g.Kind == recipe && g.MadeOf != null);
         Assert.Empty(Items.KgByResource(pack)); // every input went in, a piece or 50 g of each

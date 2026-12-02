@@ -84,17 +84,17 @@ public class WoodTests(ITestOutputHelper output)
         // Walk away and back, over a save.
         var east = new TileId(camp.X + 1, camp.Y);
         var trip = Sim.Step(w, new Travel(P, Direction.East), 24 * 60);
-        Assert.Equal(Traversal.Arrived, trip.InterruptedReason);
+        Assert.Equal(Traversal.Arrived, trip.Stop);
         var loaded = TestWorlds.Load(Save.ToJson(w));
         loaded.PoolCache = w.PoolCache;
         Assert.Equal(east, loaded.Agent(P).Tile);
-        Assert.Equal(Traversal.Arrived, Sim.Step(loaded, new Travel(P, Direction.West), 24 * 60).InterruptedReason);
+        Assert.Equal(Traversal.Arrived, Sim.Step(loaded, new Travel(P, Direction.West), 24 * 60).Stop);
         Assert.Equal(progress, Pools.ChopProgressPct(loaded, new PoolId(camp, 0)), 9);
 
         TestKit.ClearResources(Items.Pack(loaded, P)); // carried home
         Items.Pack(loaded, P).Gear.Add(Items.Make("large_bag")); // room for the rest of the trunk
         var rest = Sim.Step(loaded, new Gather(P, 0), 120);
-        Assert.Equal(Work.TreeCutUp, rest.InterruptedReason);
+        Assert.Equal(Work.TreeCutUp, rest.Stop);
         Assert.InRange(rest.MinutesElapsed, 39, 42); // the 100 minutes, less the 60 already worked
         Assert.True(Items.Count(Items.Pack(loaded, P), Resource.BirchFirewood) > 0);
         Assert.Equal(0, Have(loaded, Branches));
