@@ -61,7 +61,7 @@ public static class Work
     /// Each opens a work session (Begin), lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
-        Worked<Gather>("gather", "gather", null, Steps.HeldInChunks, (world, agent, g, v) =>
+        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) =>
             Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? v with { Durations = Verbs.ForageDurations } : v,
             (world, tile, g) => Pools.Def(world, new PoolId(tile, g.Pool)) switch
             {
@@ -69,39 +69,39 @@ public static class Work
                 StockPool { Kind: StockKind.Detail } => Hold.Examining,
                 _ => Hold.Labouring, // foraging, harvesting, salvaging
             }),
-        Worked<Butcher>("butcher", "butcher", Hold.Cutting, Steps.HeldInChunks),
-        Worked<Eat>("eat", "eat", Hold.Kneeling, dress: (world, agent, e, v) => v with
+        Worked<Butcher>("butcher", "butcher", Hold.Cutting, Chunking.HeldInChunks),
+        Worked<Eat>("eat", "eat", Hold.Kneeling, offer: (world, agent, e, v) => v with
         {
             Resource = e.Food,
             Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c })),
         }),
-        Worked<UseRemedy>("useremedy", "remedy", Hold.Kneeling, dress: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
+        Worked<UseRemedy>("useremedy", "remedy", Hold.Kneeling, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
         Worked<Drink>("drink", "drink", Hold.Kneeling),
         Worked<Wash>("wash", "wash", Hold.Kneeling),
-        Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, Steps.HeldInChunks),
-        Worked<PutDown>("putdown", "putdown", Hold.Busy, dress: (world, agent, p, v) => v with
+        Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, Chunking.HeldInChunks),
+        Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c })),
         }),
-        Worked<PickUp>("pickup", "take", Hold.Busy, dress: (world, agent, u, v) => v with
+        Worked<PickUp>("pickup", "take", Hold.Busy, offer: (world, agent, u, v) => v with
         {
             Resource = u.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
                 kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c })),
         }),
-        Worked<Bury>("bury", "putdown", Hold.Busy, dress: (world, agent, b, v) => v with
+        Worked<Bury>("bury", "putdown", Hold.Busy, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c })),
         }),
         Worked<RepairCache>("repaircache", "repair", Hold.Busy),
-        Worked<Wear>("wear", "wear", Hold.Busy, dress: (_, _, w, v) => v with { Gear = w.Gear }),
-        Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, dress: (_, _, t, v) => v with { Gear = t.Gear }),
+        Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
+        Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
     ];
 
     /// hold: the same wherever it is done; holdWhere, where the place decides it.
-    static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, Steps steps = Steps.Whole, Func<World, Agent, T, Verb, Verb>? dress = null,
+    static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
         Func<World, TileId, T, Hold>? holdWhere = null) where T : Activity => new(save)
     {
         Refuse = Refusal,
@@ -110,9 +110,9 @@ public static class Work
         End = (world, agent, d, events) => { if (d.Work is { } s) End(world, agent, s, events); },
         Holds = hold,
         HoldWhere = holdWhere,
-        Steps = steps,
+        Chunking = chunking,
         Page = _ => page,
-        Dress = dress,
+        Offer = offer,
     };
 
     /// Keep Walking: five minutes walking the ground to notice new clues.

@@ -41,10 +41,12 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
   is empty and stays so. Fitness takes the body's species, since a fresh body of it is what each
   faculty is a share of.
 - **An activity is declared once,** by its owning system, with every facet together: its refusal,
-  begin, minute and end, how it holds the body, how the page steps it, its save name, its verb's
-  dressing and its page kind (`ActivityDef`, `Sim/Activity.cs`; each owner's `Activities`). `Sim.Step`,
-  the save, `Verbs` and the page read that one declaration and never ask which activity it is
-  (`Architecture/ActivityDeclarationTests.cs`). The test generator (`ActionGen`) does not read it yet.
+  begin, minute and end, how it holds the body, how the page chunks it, its save name, what its verb
+  offers the chooser and its page kind (`ActivityDef`, `Sim/Activity.cs`; each owner's `Activities`).
+  `Sim.Step` and the save read that one declaration and never ask which activity it is
+  (`Architecture/ActivityDeclarationTests.cs`); `Verbs` and the page read its offer, kind and chunking.
+  Not yet: the page's view details (`ViewBuilder`'s make, uses and job totals, `GameHost`'s sleep and
+  fight log) still test the type, and the test generator (`ActionGen`) does not read it.
 - **Combat moves are verbs** costing seconds. The code merge of `CombatAction` into `Verb` comes
   after the MVP.
 - **Tables go in content data** (`rebuild/Sim/Content/*.json`): the stats things are built from that

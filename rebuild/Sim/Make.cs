@@ -237,9 +237,9 @@ public static class Making
             Begin = (world, a, events) => { Begin(world, a, events); return default; },
             Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
             Holds = Hold.Busy,
-            Steps = Steps.InChunks,
+            Chunking = Chunking.InChunks,
             Page = m => Recipes.Get(m.Recipe).Result.Placed ? "build" : "make", // camp work: the page lists it as building here
-            Dress = (world, agent, m, v) => v with
+            Offer = (world, agent, m, v) => v with
             {
                 Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
                 Variants = Items.PackOf(agent) is { } pack

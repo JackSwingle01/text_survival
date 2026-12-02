@@ -70,7 +70,7 @@ internal readonly record struct Hold(double ActivityFactor, double FireProximity
 /// What beginning did: the work session opened, why its instant act stops it after a minute, or how long it lasts instead.
 internal readonly record struct Begun(WorkSession? Work = null, StopReason? Acted = null, int? Minutes = null);
 
-public enum Steps { Whole, InChunks, HeldInChunks }
+public enum Chunking { Whole, InChunks, HeldInChunks }
 
 /// One activity's every facet, declared once by its owning system: Sim.Step, Verbs and the page read it and never ask which activity it is.
 public abstract class ActivityDef
@@ -79,13 +79,13 @@ public abstract class ActivityDef
 
     public Type Type { get; }
     public string Save { get; }
-    public Steps Steps { get; init; }
+    public Chunking Chunking { get; init; }
     internal bool Crosses { get; init; }
     internal Hold? Holds { get; init; }
 
     internal abstract Refusal? Refuses(World world, Activity a);
     internal abstract Begun Begins(World world, Activity a, List<WorldEvent> events);
-    internal abstract StopReason? Lives(World world, Agent agent, Doing d, List<WorldEvent> events);
+    internal abstract StopReason? LivesMinute(World world, Agent agent, Doing d, List<WorldEvent> events);
     internal abstract void Ends(World world, Agent agent, Doing d, List<WorldEvent> events);
     internal abstract Hold HoldAt(World world, TileId tile, Activity a);
     internal abstract bool HasHold { get; }
@@ -93,7 +93,7 @@ public abstract class ActivityDef
     /// A fight round: allowed while held in a fight, not stopped by a predator in sight, kept through dropping asleep, its minute run even by the dead.
     internal abstract bool IsRound { get; }
     internal abstract string? StartsRound(World world, Activity a, List<WorldEvent> events);
-    internal abstract Verb Dresses(World world, Agent agent, Verb v);
+    internal abstract Verb Offers(World world, Agent agent, Verb v);
     public abstract string PageKind(Activity a);
     internal abstract bool HasPageKind { get; }
 }
@@ -107,12 +107,12 @@ internal sealed class ActivityDef<T>(string save) : ActivityDef(typeof(T), save)
     internal Func<World, TileId, T, Hold>? HoldWhere { get; init; }
     internal Func<T, bool>? AsleepMay { get; init; }
     internal Func<World, T, List<WorldEvent>, string?>? Round { get; init; }
-    internal Func<World, Agent, T, Verb, Verb>? Dress { get; init; }
+    internal Func<World, Agent, T, Verb, Verb>? Offer { get; init; }
     internal Func<T, string>? Page { get; init; }
 
     internal override Refusal? Refuses(World world, Activity a) => Refuse(world, (T)a);
     internal override Begun Begins(World world, Activity a, List<WorldEvent> events) => Begin?.Invoke(world, (T)a, events) ?? default;
-    internal override StopReason? Lives(World world, Agent agent, Doing d, List<WorldEvent> events) => Minute?.Invoke(world, agent, d, events);
+    internal override StopReason? LivesMinute(World world, Agent agent, Doing d, List<WorldEvent> events) => Minute?.Invoke(world, agent, d, events);
     internal override void Ends(World world, Agent agent, Doing d, List<WorldEvent> events) => End?.Invoke(world, agent, d, events);
     internal override Hold HoldAt(World world, TileId tile, Activity a) =>
         HoldWhere?.Invoke(world, tile, (T)a) ?? Holds ?? throw new NotSupportedException($"No survival profile for activity {typeof(T).Name}");
@@ -121,7 +121,7 @@ internal sealed class ActivityDef<T>(string save) : ActivityDef(typeof(T), save)
     internal override bool MayAsleep(Activity a) => AsleepMay?.Invoke((T)a) ?? false;
     internal override bool IsRound => Round != null;
     internal override string? StartsRound(World world, Activity a, List<WorldEvent> events) => Round?.Invoke(world, (T)a, events);
-    internal override Verb Dresses(World world, Agent agent, Verb v) => Dress?.Invoke(world, agent, (T)v.Activity, v) ?? v;
+    internal override Verb Offers(World world, Agent agent, Verb v) => Offer?.Invoke(world, agent, (T)v.Activity, v) ?? v;
     public override string PageKind(Activity a) => Page?.Invoke((T)a) ?? "other";
 }
 
@@ -130,12 +130,12 @@ public static class Activities
 {
     static readonly ActivityDef[] Idle =
     [
-        new ActivityDef<Wait>("wait") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Steps = Steps.InChunks, Page = _ => "wait" },
-        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Lying, Steps = Steps.InChunks, Page = _ => "rest" },
+        new ActivityDef<Wait>("wait") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "wait" },
+        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Lying, Chunking = Chunking.InChunks, Page = _ => "rest" },
         new ActivityDef<Sleep>("sleep")
         {
-            Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Steps = Steps.InChunks, Page = _ => "sleep",
-            Dress = (_, _, _, v) => v with { Durations = Verbs.SleepDurations },
+            Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Chunking = Chunking.InChunks, Page = _ => "sleep",
+            Offer = (_, _, _, v) => v with { Durations = Verbs.SleepDurations },
         },
     ];
 

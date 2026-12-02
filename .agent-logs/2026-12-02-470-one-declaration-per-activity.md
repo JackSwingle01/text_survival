@@ -30,3 +30,13 @@ Revised: with derived types added by the save's resolver, a serializer with defa
 Revised: WhereThingsGoTests.EveryActivity_HasEveryFacet read HoldOf's and KindOf's source text → it reads the declarations (HasHold, HasPageKind), ratchets unchanged; EverySavedPolymorphicType_IsRegistered and ArchitectureTests.EveryActivity_IsRegisteredForTheSave read the save options' derived types.
 Revised: the comment ratchet (10%) caught Activity.cs and Verbs.cs once their switches and attribute lines left → the declaration type lives in Activity.cs beside the records, and Verbs' longest doc comments were tightened.
 Revised: the owners' Handles functions had no callers left → removed.
+Revised: the first-red test named Sim_TestsNoActivityType shipped as Sim_DispatchesNoActivityByItsType → name only.
+Revised: the NPC bench run against current main, not baselines (baselines were taken at an older main, c20c1b6c): seeds 1, 5, 101, 404, 606, 1212 over 60 days give identical lines on main and the branch → a pure refactor matches exactly, tighter than "within its noise".
+Revised (review): the verb facet's name "Dress" clashed with the glossary's Dressed (a wound) → renamed Offer (the issue's "verb offer").
+Revised (review): the enum Steps read like Sim.Step and named its own property → Chunking; the minute facet's base name Lives → LivesMinute.
+Revised (review): the architecture doc claimed the page never asks which activity it is → it names what still tests the type (ViewBuilder's make, uses and job totals; GameHost's sleep and fight log; ActionGen).
+Revised (review): Abandon's minute facet runs Making.Minute, which returns at once for it → kept, as the old Start/Live did, so nothing changes.
+Revised (review): PutDown, Bury and PickUp repeat one offer shape and the owners now call Verbs' variant helpers → kept: each needs its own record's `with`, and the helpers are the one place the choices are built.
+Follow-up: ViewBuilder (MakeOf, Uses, Does, JobOf's totals) and GameHost (Sleep receipts, Fight log) still test activity types: facets for the page's details, if the page should be closed to new activities too.
+Follow-up: ActionGen (Act, Resolve, Splittable) does not read the declarations; Splittable could read Chunking.
+Follow-up: the remaining 14 bench seeds were not run (12 minutes for 6 on 4 cores): NPC_BENCH=1 NPC_BENCH_DAYS=60 dotnet test rebuild/Sim.Tests -c Release --filter NpcBenchReport, on main and the branch.

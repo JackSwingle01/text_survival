@@ -71,9 +71,9 @@ public static class Traversal
             Minute = (world, agent, _, events) => Advance(world, agent, events),
             Crosses = true,
             Holds = Hold.Walking,
-            Steps = Steps.InChunks,
+            Chunking = Chunking.InChunks,
             Page = _ => "walk",
-            Dress = (world, agent, t, v) => v.Refused != null ? v
+            Offer = (world, agent, t, v) => v.Refused != null ? v
                 : v with { Trip = Trip.Time(world, agent.Id, t.Dir, t.Pace), Risk = Trip.Risk(world, agent.Id, t.Dir, t.Pace) },
         },
     ];

@@ -177,7 +177,7 @@ public static class Verbs
         };
 
         Verb Ready((string Label, Activity Activity, int Minutes) v) =>
-            Activities.Of(v.Activity).Dresses(world, agent, new Verb(v.Label, v.Activity, v.Minutes, Sim.Refusal(world, v.Activity)));
+            Activities.Of(v.Activity).Offers(world, agent, new Verb(v.Label, v.Activity, v.Minutes, Sim.Refusal(world, v.Activity)));
     }
 
     internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways)

@@ -305,7 +305,7 @@ public static class Sim
             interrupt = LiveBodies(world, agent, activity, events);
             // Its last member fell in a fight whose aftermath has not taken the dead yet: nobody walks or eats.
             if (interrupt == null && !IsAlive(agent)) interrupt = StopReason.Died;
-            if (interrupt == null) interrupt = d.Def.Lives(world, agent, d, events);
+            if (interrupt == null) interrupt = d.Def.LivesMinute(world, agent, d, events);
         }
         else
         {
@@ -333,7 +333,7 @@ public static class Sim
             return Body.FellAsleep;
         }
         // A round's minute ends also when the minute killed you: the fight ends.
-        if (def.IsRound || interrupt is not { Kind: StopKind.Died }) interrupt = def.Lives(world, agent, d, events) ?? interrupt;
+        if (def.IsRound || interrupt is not { Kind: StopKind.Died }) interrupt = def.LivesMinute(world, agent, d, events) ?? interrupt;
         return interrupt;
     }
 

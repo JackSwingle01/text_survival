@@ -593,13 +593,13 @@ public static class Fire
         Tended<GatherCharcoal>("gathercharcoal", "charcoal"),
     ];
 
-    static ActivityDef<T> Tended<T>(string save, string page, Func<World, Agent, T, Verb, Verb>? dress = null) where T : Activity => new(save)
+    static ActivityDef<T> Tended<T>(string save, string page, Func<World, Agent, T, Verb, Verb>? offer = null) where T : Activity => new(save)
     {
         Refuse = Refusal,
         Begin = (world, a, events) => new Begun(Acted: Act(world, a, events)),
         Holds = Hold.Kneeling,
         Page = _ => page,
-        Dress = dress,
+        Offer = offer,
     };
 
     /// A strike made and failed: the attempt is over, and cost its minute.

@@ -98,13 +98,13 @@ public static class Stations
         Tended<StopWork>("stopwork", _ => "stopwork", (world, agent, stop, v) => v with { Progress = Progress(world, agent.Id, stop) }),
     ];
 
-    static ActivityDef<T> Tended<T>(string save, Func<T, string> page, Func<World, Agent, T, Verb, Verb>? dress = null) where T : Activity => new(save)
+    static ActivityDef<T> Tended<T>(string save, Func<T, string> page, Func<World, Agent, T, Verb, Verb>? offer = null) where T : Activity => new(save)
     {
         Refuse = Refusal,
         Begin = (world, a, events) => { Act(world, a, events); return default; },
         Holds = Hold.Kneeling,
         Page = page,
-        Dress = dress,
+        Offer = offer,
     };
 
     /// A station-worked recipe's one input: one piece of it, or up to InputCapKg of it (the loader's rule).

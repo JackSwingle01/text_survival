@@ -276,9 +276,9 @@ public static class Shelters
             Begin = (world, a, _) => { Begin(world, a); return default; },
             Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
             Holds = Hold.Busy,
-            Steps = Steps.InChunks,
+            Chunking = Chunking.InChunks,
             Page = _ => "improve",
-            Dress = (world, agent, i, v) => v with
+            Offer = (world, agent, i, v) => v with
             {
                 Resource = i.Material,
                 Variants = Verbs.Ways(world, Verbs.ShelterMaterials(Items.Totals(Items.PackOf(agent)!).Select(x => x.Resource))
