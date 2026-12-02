@@ -33,7 +33,7 @@ public sealed record ThrownWeapon(double RangeM, double Accuracy, double Damage)
 
 public enum ResourceForm { Discrete, Continuous }
 
-/// Form is null only in a row the loader refuses. ScentLevel: a kilo's to an animal's nose, on every food and nothing else.
+/// Form is null only in a row the loader refuses. ScentLevel: what a kilo gives off to an animal's nose, on every food only.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
     double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false)
@@ -46,7 +46,7 @@ public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0
 public readonly record struct PieceRange(double Min, double Max);
 
 /// StanchLevel: the share of its injury's bleeding stopped at once; CleanseLevel: the infection taken off at once. InfectionFactor:
-/// of an undressed wound's infection build, what still builds while dressed. DoseKg: a continuous remedy's one use.
+/// of an undressed wound's infection build, what still builds while dressed. DoseKg: a continuous remedy's one use; a discrete one's is a piece.
 public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null,
     double CleanseLevel = 0, double InfectionFactor = 0);
 
@@ -103,6 +103,7 @@ public sealed class MakeProject
     /// A repair's gear kind; the piece itself is in Materials until the work ends.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Target { get; init; }
+    /// The repaired piece goes back on when the work ends.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Worn { get; init; }
     /// As a whole, warm, dry person would count them (Recipe.Minutes is the total).
@@ -217,7 +218,6 @@ public static class Items
     public static double ConditionPct(Gear g) => g.MaxDurability <= 0 ? 1.0 : g.Durability <= 0 ? 0.0 : (double)g.Durability / g.MaxDurability;
     public static bool Works(Gear g) => g.Durability != 0;
     public static double WeightKg(Gear g) => Def(g).BaseWeightKg * (0.75 + 0.25 * ConditionPct(g));
-    /// Returns whether the tool still works afterwards.
     public static bool Use(Gear g)
     {
         if (g.Durability == -1) return true;
@@ -262,6 +262,7 @@ public static class Items
 
     public static bool HasResources(Inventory inv) => inv.Amounts.Count > 0 || inv.Pieces.Count > 0;
 
+    /// No resources and no gear, projects aside.
     public static bool IsEmpty(Inventory inv) => !HasResources(inv) && inv.Gear.Count == 0;
 
     /// A continuous amount, with its effects mixed into what is held by weight. A discrete resource comes in pieces (AddPiece).
@@ -463,9 +464,9 @@ public static class Items
         return (moved.Count, moved.Sum(p => p.Kg));
     }
 
-    /// The one rule for taking by weight. Discrete pieces always move the first that fits limitKg (so asking for less
-    /// than a piece gives one piece), then more while the load stays within both kg and limitKg. Chosen pieces move
-    /// instead, while they fit limitKg.
+    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first moves if it fits
+    /// limitKg (so asking for less than a piece gives one piece), then more within both kg and limitKg. Chosen pieces
+    /// move instead, kg aside, while they fit limitKg.
     public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
         Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)
     {

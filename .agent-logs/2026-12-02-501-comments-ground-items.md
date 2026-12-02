@@ -19,3 +19,13 @@ the never-dropped sliver, CanBeWornTo's wasm initializer, sorted dictionaries, t
 9.0% (56 of 622), Items 14.4% → 9.8% (60 of 613).
 Checked: `CommentHygieneTests` and `ArchitectureTests` pass (22); fast suite 2712 passed, 2 skipped; the ratchet's
 remaining command prints neither file.
+
+Review (mp:code-review, two axes): Spec found nothing blocking. Standards found `Move`'s shortened doc stating the wrong
+rule ("the first that fits"), ScentLevel's lost verb, and lost whys on `MakeProject.Worn`, `IsEmpty` (projects aside),
+`DressingDef.DoseKg` (discrete) and `GroundState.LastUpdatedMinute` (a multiple of StepMinutes).
+Revised (review): fixed all six; paid for Worn's line by dropping `Use`'s comment, which repeats its bool. Items 9.9%
+(61 of 614), Ground 9.1% (57 of 623). Kept out `ChosenPieces`' Sim.Step pointer and ClothingClo's "area-weighted"
+(the code shows SlotCoverage): Items sits at its limit.
+Checked: CommentHygiene, Architecture and Items tests pass (58).
+Follow-up: `TidyPile` clears a pile by `IsEmpty`, which ignores Projects, so a pile holding only a project (a dead
+person's half-made spear, `AddAll`) may be tidied away with it; check with a test that lays only a project on a pile.

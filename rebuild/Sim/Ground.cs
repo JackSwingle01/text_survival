@@ -37,6 +37,7 @@ public sealed class GroundState
     public double WaterOverflowedM { get; set; }
     /// Fresh snow fallen since the history start, as deep as it landed. Only rises.
     public double SnowFallenM { get; set; }
+    /// Always a multiple of Ground.StepMinutes.
     public long LastUpdatedMinute { get; set; }
 }
 
