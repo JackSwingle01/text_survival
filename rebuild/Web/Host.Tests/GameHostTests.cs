@@ -943,6 +943,18 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Null(Sim.Refusal(h.World, new Make(AgentId.Player, "crude_edge")));
     }
 
+    /// The buried scenario opens on a found stock under the snow: its line says buried, and digging out is its action.
+    [Fact]
+    public void The_buried_scenario_opens_on_a_buried_find_with_digging_out_as_its_action()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "buried"));
+        var find = Assert.Single(v.LocationFeatures, f => f.Conditions.Any(c => c.Name == "buried"));
+        Assert.True(find.Conditions.Single(c => c.Name == "buried").Blocking);
+        Assert.Equal("Dig it out", find.Menu.Single(m => m.Id == find.Action).Label);
+    }
+
     /// The winter scenario opens in mid-January on snow.
     [Fact]
     public void The_winter_scenario_opens_on_snow()
