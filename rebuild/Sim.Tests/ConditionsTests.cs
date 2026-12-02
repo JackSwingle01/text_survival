@@ -95,7 +95,9 @@ public class ConditionsTests
         var w = TestWorlds.Bare(17);
         w.FixedWeather = Frost;
         var m = Map.Of(w);
-        var tile = (from x in Enumerable.Range(0, m.Width) from y in Enumerable.Range(0, m.Height) let t = new TileId(x, y)
+        var tile = (from x in Enumerable.Range(0, m.Width)
+                    from y in Enumerable.Range(0, m.Height)
+                    let t = new TileId(x, y)
                     where m.TerrainAt(t).IsPassable() && m.CaveAt(t) == Cave.None && !w.Shelters.ContainsKey(t) && Pools.At(w, t).Any(p => p is ShelterFind)
                     select t).First();
         int index = Pools.At(w, tile).ToList().FindIndex(p => p is ShelterFind);
