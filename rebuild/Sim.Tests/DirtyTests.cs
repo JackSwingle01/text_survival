@@ -112,7 +112,7 @@ public class DirtyTests
         double wetBefore = Wet(w);
         Assert.True(WashVerb(w).Allowed);
         var r = Sim.Step(w, WashVerb(w).Activity, 30);
-        Assert.Equal(("washed", 5), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Work.WashedReason, 5), (r.Stop, r.MinutesElapsed));
         Assert.Equal(StepOutcome.Finished, r.Outcome);
         Assert.False(Effects.Has(w.Agent(P).Body, EffectKind.Dirty));
         Assert.False(Effects.Has(w.Agent(P).Body, EffectKind.Bloody));
@@ -143,11 +143,11 @@ public class DirtyTests
         var w = Bare();
         var camp = Map.Of(w).Camp;
         Assert.False(Work.CanDrinkHere(w, camp));
-        TestKit.EditGround(w, camp, (g, sub) => Ground.AddSnow(g, sub, 0.1));
+        TestKit.EditGround(w, camp, (g, sub) => new Ground.Column(g, sub).AddSnow(0.1));
         Soil(w);
         double carried = Items.Have(Items.Pack(w, P), Resource.Water);
         Assert.True(WashVerb(w).Allowed);
-        Assert.Equal("washed", Sim.Step(w, new Wash(P), 30).InterruptedReason);
+        Assert.Equal(Work.WashedReason, Sim.Step(w, new Wash(P), 30).Stop);
         Assert.False(Effects.Has(w.Agent(P).Body, EffectKind.Dirty) || Effects.Has(w.Agent(P).Body, EffectKind.Bloody));
         Assert.Equal(carried, Items.Have(Items.Pack(w, P), Resource.Water));
     }
@@ -171,7 +171,7 @@ public class DirtyTests
         var tooLittle = WashVerb(w).Refused!;
         Assert.Equal(Work.WashLiters - 0.3, ((MissingResource)tooLittle.Missing!).Kg, 9);
         Items.Add(pack, Resource.Water, 0.7);
-        Assert.Equal("washed", Sim.Step(w, new Wash(P), 30).InterruptedReason);
+        Assert.Equal(Work.WashedReason, Sim.Step(w, new Wash(P), 30).Stop);
         Assert.Equal(1 - Work.WashLiters, Items.Have(pack, Resource.Water), 9);
         Assert.False(Effects.Has(w.Agent(P).Body, EffectKind.Dirty));
     }

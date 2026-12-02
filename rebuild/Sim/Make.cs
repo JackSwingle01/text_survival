@@ -226,7 +226,7 @@ public static class Making
     public const double AbandonReclaimPct = 0.8;
     public const double FasterToolFactor = 1.5;
 
-    public const string MadeIt = "made", Failed = "failed";
+    public static readonly StopReason MadeIt = StopReason.Finished("made"), Failed = StopReason.Finished("failed");
 
     public static bool Handles(Activity a) => a is Make or Abandon;
 
@@ -544,30 +544,30 @@ public static class Making
     }
 
     /// Returns why the work stops: finished (made or spoiled), the place or tools no longer serving, or death by a slip.
-    public static string? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
+    public static StopReason? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         if (activity is not Make m) return null; // abandoning was done at the start
         var pack = Items.Pack(world, agent.Id);
         var r = Recipes.Get(m.Recipe);
         if (r.Result.Placed) return PlacedMinute(world, agent, pack, r, events);
         var p = ProjectFor(pack, r.Id, m.Target) ?? throw new InvalidOperationException($"{agent.Id} is making {r.Id} with no project for it");
-        if ((MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return stop.Reason;
+        if ((MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
         p.MinutesDone += WorkPerMinute(world, agent, pack, r);
         Skills.Award(world, agent, Skill.Crafting, Skills.CraftXpPerHour / 60, events);
         return p.MinutesDone < r.Minutes - 1e-9 ? null : Finish(world, agent, r, m.Target, events);
     }
 
-    static string? PlacedMinute(World world, Agent agent, Inventory pack, Recipe r, List<WorldEvent> events)
+    static StopReason? PlacedMinute(World world, Agent agent, Inventory pack, Recipe r, List<WorldEvent> events)
     {
         var p = TileProjectFor(world, agent, r) ?? throw new InvalidOperationException($"{agent.Id} is building {r.Id} with nothing half-built for it");
-        if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.TooDark;
-        if ((MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return stop.Reason;
+        if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.TooDarkStop;
+        if ((MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
         p.MinutesDone += WorkPerMinute(world, agent, pack, r);
         Skills.Award(world, agent, Skill.Crafting, Skills.CraftXpPerHour / 60, events);
         return p.MinutesDone < r.Minutes - 1e-9 ? null : Place(world, agent, pack, r, p, events);
     }
 
-    static string Place(World world, Agent agent, Inventory pack, Recipe r, TileProject p, List<WorldEvent> events)
+    static StopReason Place(World world, Agent agent, Inventory pack, Recipe r, TileProject p, List<WorldEvent> events)
     {
         var tile = agent.Tile;
         world.Projects.Remove(tile);
@@ -607,7 +607,7 @@ public static class Making
 
     /// Rolled at this minute's odds, not the sheet shown at the start: hands that froze or a light
     /// that failed since change the roll.
-    static string Finish(World world, Agent agent, Recipe r, string? target, List<WorldEvent> events)
+    static StopReason Finish(World world, Agent agent, Recipe r, string? target, List<WorldEvent> events)
     {
         var odds = Odds(world, agent, r);
         double roll = world.Rng("make", agent.Id).NextDouble();
@@ -622,7 +622,7 @@ public static class Making
         effects.OfType<ExtraProduct>().Where(x => x.What == result.ToString()).Sum(x => (int)x.Amount);
 
     /// Outcome null is the plain result. Tests name the outcome here.
-    internal static string Complete(World world, Agent agent, Recipe r, Outcome? outcome, List<WorldEvent> events, string? target = null)
+    internal static StopReason Complete(World world, Agent agent, Recipe r, Outcome? outcome, List<WorldEvent> events, string? target = null)
     {
         var pack = Items.Pack(world, agent.Id);
         var p = ProjectFor(pack, r.Id, target) ?? throw new InvalidOperationException($"{agent.Id} has no unfinished {r.Id}");
@@ -695,7 +695,7 @@ public static class Making
             produced[made] = produced.GetValueOrDefault(made) + kgMade;
         }
 
-        string? died = null;
+        StopReason? died = null;
         foreach (var e in effects)
             switch (e)
             {
@@ -749,7 +749,7 @@ public static class Making
         return parts;
     }
 
-    static string? Injure(World world, Agent agent, SelfInjury j, List<WorldEvent> events)
+    static StopReason? Injure(World world, Agent agent, SelfInjury j, List<WorldEvent> events)
     {
         var body = agent.Body;
         var before = body.Effects.Select(e => e.Kind).ToList();
@@ -761,7 +761,7 @@ public static class Making
         if (Body.IsAlive(body)) return null;
         Body.MarkDead(body, world.Minute, Slip);
         events.Add(new Died(world.Minute, agent.Id, agent.Tile));
-        return "died";
+        return StopReason.Died;
     }
 
 }

@@ -25,9 +25,9 @@ public class ConditionsTests
 
     static double HeightOf(World w, LocationFeature pool) => ((StockPool)Pools.Def(w, new PoolId(pool.Tile, pool.Index))).PlacementHeightM;
 
-    /// Fresh snow this deep on the tile's ground class, counted as fallen (Ground.AddSnow).
+    /// Fresh snow this deep on the tile's ground class, counted as fallen (Column.AddSnow).
     static void Snow(World w, TileId tile, double depthM) =>
-        TestKit.EditGround(w, tile, (g, sub) => Ground.AddSnow(g, sub, depthM / Ground.FreshSnowDepthM(1)));
+        TestKit.EditGround(w, tile, (g, sub) => new Ground.Column(g, sub).AddSnow(depthM / Ground.FreshSnowDepthM(1)));
 
     static LocationFeatureVerbs MenuOf(World w, LocationFeature t) => Verbs.At(w, P).LocationFeatures.Single(f => f.LocationFeature == t);
 
@@ -48,7 +48,7 @@ public class ConditionsTests
         Assert.IsType<DigOut>(dig.Activity);
         Assert.Null(dig.Refused);
         var result = Sim.Step(w, dig.Activity, Verbs.UntilDoneMinutes);
-        Assert.Equal(Work.DugOut, result.InterruptedReason);
+        Assert.Equal(Work.DugOut.Words, result.InterruptedReason);
         Assert.Equal(dig.Minutes, result.MinutesElapsed);
 
         Assert.False(Buried(w, pool));

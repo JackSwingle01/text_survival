@@ -25,12 +25,12 @@ public class GroundTests
 
     static void AssertSane(GroundState s, SubstrateProfile sub)
     {
-        Assert.True(Ground.SnowDepthM(s, sub) >= 0);
-        Assert.True(Ground.StandingWaterDepthM(s, sub) >= 0);
-        Assert.InRange(Ground.WetnessPct(s), 0, 1);
-        Assert.True(double.IsFinite(Ground.SurfaceHeightM(s, sub)));
-        Assert.True(double.IsFinite(Ground.TraversalFactor(s, sub)));
-        Assert.InRange(Ground.HazardDelta(s, sub), 0, 0.5);
+        Assert.True(new Ground.Column(s, sub).SnowDepthM >= 0);
+        Assert.True(new Ground.Column(s, sub).StandingWaterDepthM >= 0);
+        Assert.InRange(s.Layers[0].WaterSaturationPct, 0, 1);
+        Assert.True(double.IsFinite(new Ground.Column(s, sub).SurfaceHeightM));
+        Assert.True(double.IsFinite(new Ground.Column(s, sub).Surface.TraversalFactor));
+        Assert.InRange(new Ground.Column(s, sub).Surface.HazardDelta, 0, 0.5);
         foreach (var l in s.Layers)
         {
             Assert.True(l.ThicknessM >= 0);
@@ -47,8 +47,8 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 6, Snowing());
-        Assert.InRange(Ground.SnowDepthM(s, Loam), 0.18, 0.31); // 3 cm water-equivalent as ~30 cm of snow, less settling
-        Assert.True(Ground.SurfaceHeightM(s, Loam) > 0.15);
+        Assert.InRange(new Ground.Column(s, Loam).SnowDepthM, 0.18, 0.31); // 3 cm water-equivalent as ~30 cm of snow, less settling
+        Assert.True(new Ground.Column(s, Loam).SurfaceHeightM > 0.15);
         AssertConserved(s, Loam);
         AssertSane(s, Loam);
     }
@@ -58,7 +58,7 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 12, new SurfaceWeather(10, 1.0, 0, 0, 0));
-        Assert.Equal(0, Ground.SnowDepthM(s, Loam), 9);
+        Assert.Equal(0, new Ground.Column(s, Loam).SnowDepthM, 9);
         AssertConserved(s, Loam);
     }
 
@@ -67,9 +67,9 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 4, Snowing());
-        double before = Ground.SnowDepthM(s, Loam), water = Ground.StoredWaterM(s, Loam);
-        Ground.Compact(s, Loam, 0.6);
-        Assert.True(Ground.SnowDepthM(s, Loam) < before * 0.6, "packed snow should be markedly shallower");
+        double before = new Ground.Column(s, Loam).SnowDepthM, water = Ground.StoredWaterM(s, Loam);
+        new Ground.Column(s, Loam).Compact(0.6);
+        Assert.True(new Ground.Column(s, Loam).SnowDepthM < before * 0.6, "packed snow should be markedly shallower");
         Assert.Equal(water, Ground.StoredWaterM(s, Loam), 6);
         AssertConserved(s, Loam);
         AssertSane(s, Loam);
@@ -80,10 +80,10 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 10, Snowing());
-        double snow = Ground.SnowDepthM(s, Loam), dryness = Ground.WetnessPct(s);
+        double snow = new Ground.Column(s, Loam).SnowDepthM, dryness = s.Layers[0].WaterSaturationPct;
         Ground.Advance(s, Loam, 60 * 48, new SurfaceWeather(50, 0.2, 0.6, 0, 0));
-        Assert.True(Ground.SnowDepthM(s, Loam) < snow, "snow should melt back");
-        Assert.True(Ground.WetnessPct(s) > dryness, "meltwater should soak the ground");
+        Assert.True(new Ground.Column(s, Loam).SnowDepthM < snow, "snow should melt back");
+        Assert.True(s.Layers[0].WaterSaturationPct > dryness, "meltwater should soak the ground");
         AssertConserved(s, Loam);
         AssertSane(s, Loam);
     }
@@ -93,15 +93,15 @@ public class GroundTests
     {
         var peat = SubstrateProfile.Peat;
         var s = Fresh(peat);
-        Ground.AddWater(s, peat, 0.05);
+        new Ground.Column(s, peat).AddWater(0.05);
         Ground.Advance(s, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
-        Assert.True(Ground.HazardDelta(s, peat) > 0.1, "an iced-over surface should be slippery");
-        Assert.True(Ground.StandingWaterDepthM(s, peat) > 0.01, "the water is still there, it is just ice");
-        Assert.True(Ground.StandingLiquidDepthM(s, peat) < Ground.StandingWaterDepthM(s, peat));
+        Assert.True(new Ground.Column(s, peat).Surface.HazardDelta > 0.1, "an iced-over surface should be slippery");
+        Assert.True(new Ground.Column(s, peat).StandingWaterDepthM > 0.01, "the water is still there, it is just ice");
+        Assert.True(new Ground.Column(s, peat).StandingLiquidDepthM < new Ground.Column(s, peat).StandingWaterDepthM);
         AssertConserved(s, peat);
-        double glazed = Ground.HazardDelta(s, peat);
+        double glazed = new Ground.Column(s, peat).Surface.HazardDelta;
         Ground.Advance(s, peat, 60 * 24, new SurfaceWeather(45, 0.1, 0.3, 0, 0));
-        Assert.True(Ground.HazardDelta(s, peat) < glazed * 0.5, "the ice should melt back to water");
+        Assert.True(new Ground.Column(s, peat).Surface.HazardDelta < glazed * 0.5, "the ice should melt back to water");
         AssertConserved(s, peat);
     }
 
@@ -114,21 +114,21 @@ public class GroundTests
         GroundState Glazed()
         {
             var g = Fresh(peat);
-            Ground.AddWater(g, peat, 0.05);
+            new Ground.Column(g, peat).AddWater(0.05);
             Ground.Advance(g, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
             return g;
         }
         var buried = Glazed();
         Ground.Advance(buried, peat, 60 * 6, Snowing());
-        Assert.True(Ground.SnowDepthM(buried, peat) > 0.2, "deep snow over the pond");
+        Assert.True(new Ground.Column(buried, peat).SnowDepthM > 0.2, "deep snow over the pond");
         var snowOnly = Fresh(peat, frozen: 1);
         Ground.Advance(snowOnly, peat, 60 * 6, Snowing());
-        Assert.Equal(Ground.HazardDelta(snowOnly, peat), Ground.HazardDelta(buried, peat), 12);
+        Assert.Equal(new Ground.Column(snowOnly, peat).Surface.HazardDelta, new Ground.Column(buried, peat).Surface.HazardDelta, 12);
 
         var dusted = Glazed();
         Ground.Advance(dusted, peat, 30, Snowing());
-        Assert.InRange(Ground.SnowDepthM(dusted, peat), 0.005, 0.05);
-        Assert.True(Ground.HazardDelta(dusted, peat) >= 0.35, "ice under a dusting is still slippery");
+        Assert.InRange(new Ground.Column(dusted, peat).SnowDepthM, 0.005, 0.05);
+        Assert.True(new Ground.Column(dusted, peat).Surface.HazardDelta >= 0.35, "ice under a dusting is still slippery");
     }
 
     /// Pond ice is as slick as ice gets from a few millimetres thick; a film of frost on a puddle is
@@ -140,12 +140,12 @@ public class GroundTests
         double IcedOver(double waterM)
         {
             var g = Fresh(peat, frozen: 1);
-            Ground.AddWater(g, peat, waterM);
+            new Ground.Column(g, peat).AddWater(waterM);
             Ground.Advance(g, peat, 60 * 24, new SurfaceWeather(5, 0.1, 0, 0, 0));
-            Assert.Equal(0, Ground.SnowDepthM(g, peat));
-            return Ground.HazardDelta(g, peat);
+            Assert.Equal(0, new Ground.Column(g, peat).SnowDepthM);
+            return new Ground.Column(g, peat).Surface.HazardDelta;
         }
-        double bare = Ground.HazardDelta(Fresh(peat, frozen: 1), peat);
+        double bare = new Ground.Column(Fresh(peat, frozen: 1), peat).Surface.HazardDelta;
         double SlickFor(double iceM) => 0.35 * iceM / 0.004;
         Assert.Equal(SlickFor(0.0004 * 1000 / 917.0), IcedOver(0.0004) - bare, 3);
         Assert.Equal(0.35, IcedOver(0.02) - bare, 3);
@@ -159,8 +159,8 @@ public class GroundTests
         var loam = Fresh(Loam);
         Ground.Advance(marsh, peat, 120, Raining());
         Ground.Advance(loam, Loam, 120, Raining());
-        Assert.True(Ground.StandingWaterDepthM(marsh, peat) > 0.005);
-        Assert.True(Ground.StandingWaterDepthM(loam, Loam) < Ground.StandingWaterDepthM(marsh, peat) * 0.2);
+        Assert.True(new Ground.Column(marsh, peat).StandingWaterDepthM > 0.005);
+        Assert.True(new Ground.Column(loam, Loam).StandingWaterDepthM < new Ground.Column(marsh, peat).StandingWaterDepthM * 0.2);
         AssertConserved(marsh, peat);
         AssertConserved(loam, Loam);
     }
@@ -170,7 +170,7 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 24, Raining());
-        Assert.True(Ground.WetnessPct(s) > 0.5, "a day of rain should wet permeable ground through");
+        Assert.True(s.Layers[0].WaterSaturationPct > 0.5, "a day of rain should wet permeable ground through");
         AssertConserved(s, Loam);
         AssertSane(s, Loam);
     }
@@ -180,9 +180,9 @@ public class GroundTests
     {
         var peat = SubstrateProfile.Peat;
         var s = Fresh(peat);
-        Ground.AddWater(s, peat, 2.0);
+        new Ground.Column(s, peat).AddWater(2.0);
         Ground.Advance(s, peat, 30, new SurfaceWeather(40, 0, 0, 0, 0));
-        Assert.True(Ground.StandingLiquidDepthM(s, peat) <= 0.3048 + 1e-6);
+        Assert.True(new Ground.Column(s, peat).StandingLiquidDepthM <= 0.3048 + 1e-6);
         Assert.True(s.WaterOverflowedM > 1.0, "the rest must be recorded leaving, not vanish");
         AssertConserved(s, peat);
     }
@@ -191,9 +191,9 @@ public class GroundTests
     public void FrozenGroundCannotAbsorbAnExtraFullCapacity()
     {
         var s = Fresh(Loam, frozen: 1.0);
-        double before = Ground.WetnessPct(s);
+        double before = s.Layers[0].WaterSaturationPct;
         Ground.Advance(s, Loam, 60 * 6, Raining(temperatureF: 20));
-        Assert.InRange(Ground.WetnessPct(s), before, 1.0);
+        Assert.InRange(s.Layers[0].WaterSaturationPct, before, 1.0);
         AssertConserved(s, Loam);
         AssertSane(s, Loam);
     }
@@ -221,7 +221,7 @@ public class GroundTests
         Ground.Advance(batched, Loam, 480, w);
         var stepped = Fresh(Loam);
         for (int i = 0; i < 480; i++) Ground.Advance(stepped, Loam, 1, w);
-        Assert.InRange(Ground.SnowDepthM(batched, Loam), Ground.SnowDepthM(stepped, Loam) * 0.98, Ground.SnowDepthM(stepped, Loam) * 1.02);
+        Assert.InRange(new Ground.Column(batched, Loam).SnowDepthM, new Ground.Column(stepped, Loam).SnowDepthM * 0.98, new Ground.Column(stepped, Loam).SnowDepthM * 1.02);
         Assert.InRange(Ground.StoredWaterM(batched, Loam), Ground.StoredWaterM(stepped, Loam) * 0.98, Ground.StoredWaterM(stepped, Loam) * 1.02);
         AssertConserved(batched, Loam);
         AssertConserved(stepped, Loam);
@@ -232,9 +232,9 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 6, Raining());
-        double wet = Ground.WetnessPct(s);
+        double wet = s.Layers[0].WaterSaturationPct;
         Ground.Advance(s, Loam, 60 * 24 * 10, new SurfaceWeather(45, 0.5, 0.5, 0, 0));
-        Assert.True(Ground.WetnessPct(s) < wet, "ground should dry out");
+        Assert.True(s.Layers[0].WaterSaturationPct < wet, "ground should dry out");
         Assert.True(s.WaterDrainedM + s.WaterEvaporatedM > 0);
         AssertConserved(s, Loam);
         AssertSane(s, Loam);
@@ -246,13 +246,13 @@ public class GroundTests
         var bare = Fresh(Loam);
         var snowy = Fresh(Loam);
         Ground.Advance(snowy, Loam, 60 * 20, Snowing());
-        Assert.InRange(Ground.TraversalFactor(bare, Loam), 1, 1.1);
-        Assert.True(Ground.TraversalFactor(snowy, Loam) > 1.5);
+        Assert.InRange(new Ground.Column(bare, Loam).Surface.TraversalFactor, 1, 1.1);
+        Assert.True(new Ground.Column(snowy, Loam).Surface.TraversalFactor > 1.5);
         var peat = SubstrateProfile.Peat;
         var flooded = Fresh(peat);
-        Ground.AddWater(flooded, peat, 0.3);
+        new Ground.Column(flooded, peat).AddWater(0.3);
         Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
-        Assert.True(Ground.TraversalFactor(flooded, peat) > 1.5);
+        Assert.True(new Ground.Column(flooded, peat).Surface.TraversalFactor > 1.5);
     }
 
     [Fact]
@@ -260,12 +260,12 @@ public class GroundTests
     {
         var peat = SubstrateProfile.Peat;
         var flooded = Fresh(peat);
-        Ground.AddWater(flooded, peat, 0.3);
+        new Ground.Column(flooded, peat).AddWater(0.3);
         Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
         var damp = Fresh(Loam);
         Ground.Advance(damp, Loam, 60 * 6, Raining());
-        double crossing = Ground.ContactWettingRate(flooded, peat, SurfaceContact.Walking) * 6;
-        double onDamp = Ground.ContactWettingRate(damp, Loam, SurfaceContact.Walking) * 6;
+        double crossing = new Ground.Column(flooded, peat).Surface.ContactWettingRate(SurfaceContact.Walking, 0) * 6;
+        double onDamp = new Ground.Column(damp, Loam).Surface.ContactWettingRate(SurfaceContact.Walking, 0) * 6;
         Assert.True(crossing > 0.4, $"a six-minute wade should soak you, got {crossing:F2}");
         Assert.True(crossing > onDamp * 5);
     }
@@ -274,20 +274,20 @@ public class GroundTests
     public void FrozenGroundGivesLittleWaterHoweverSlipperyItIs()
     {
         var s = Fresh(Loam);
-        Ground.AddWater(s, Loam, 0.1);
+        new Ground.Column(s, Loam).AddWater(0.1);
         Ground.Advance(s, Loam, 60 * 72, new SurfaceWeather(0, 0.2, 0, 0, 0));
-        Assert.True(Ground.HazardDelta(s, Loam) > 0.1, "still slippery");
-        Assert.True(Ground.ContactWettingRate(s, Loam, SurfaceContact.Walking) < 0.02);
+        Assert.True(new Ground.Column(s, Loam).Surface.HazardDelta > 0.1, "still slippery");
+        Assert.True(new Ground.Column(s, Loam).Surface.ContactWettingRate(SurfaceContact.Walking, 0) < 0.02);
     }
 
     [Fact]
     public void BurialReducesNewSearchProgressToAFloorButNeverToNothing()
     {
         var s = Fresh(Loam);
-        Assert.Equal(1, Ground.SearchFactor(s, Loam, 0, 0.3), 6);
+        Assert.Equal(1, new Ground.Column(s, Loam).Surface.SearchFactor(0, 0.3), 6);
         Ground.Advance(s, Loam, 60 * 30, Snowing());
-        Assert.True(Ground.SurfaceHeightM(s, Loam) > 0.3);
-        double flat = Ground.SearchFactor(s, Loam, 0, 0.3), tall = Ground.SearchFactor(s, Loam, 0, 1.5);
+        Assert.True(new Ground.Column(s, Loam).SurfaceHeightM > 0.3);
+        double flat = new Ground.Column(s, Loam).Surface.SearchFactor(0, 0.3), tall = new Ground.Column(s, Loam).Surface.SearchFactor(0, 1.5);
         Assert.Equal(0.1, flat, 3);
         Assert.True(tall > flat && tall < 1);
     }
@@ -297,10 +297,10 @@ public class GroundTests
     {
         var peat = SubstrateProfile.Peat;
         var s = Fresh(peat);
-        Ground.AddWater(s, peat, 0.05);
-        Assert.True(Ground.ContactWettingRate(s, peat, SurfaceContact.WorkingOnGround, 0.39) > 0);
-        Assert.Equal(0, Ground.ContactWettingRate(s, peat, SurfaceContact.WorkingOnGround, 0.4));
-        Assert.Equal(0, Ground.ContactWettingRate(s, peat, SurfaceContact.RestingOnGround, 0.7));
+        new Ground.Column(s, peat).AddWater(0.05);
+        Assert.True(new Ground.Column(s, peat).Surface.ContactWettingRate(SurfaceContact.WorkingOnGround, 0.39) > 0);
+        Assert.Equal(0, new Ground.Column(s, peat).Surface.ContactWettingRate(SurfaceContact.WorkingOnGround, 0.4));
+        Assert.Equal(0, new Ground.Column(s, peat).Surface.ContactWettingRate(SurfaceContact.RestingOnGround, 0.7));
     }
 
     [Fact]
@@ -331,9 +331,9 @@ public class GroundTests
     {
         var layers = string.Join(";", g.Layers.Select(l => $"{l.Material}:{R(l.ThicknessM)}:{R(l.CompactionPct)}:{R(l.WaterSaturationPct)}:{R(l.FrozenFractionPct)}"));
         return $"{label}|{layers}|add={R(g.WaterAddedM)}|drn={R(g.WaterDrainedM)}|evp={R(g.WaterEvaporatedM)}|ovf={R(g.WaterOverflowedM)}"
-            + $"|tf={R(Ground.TraversalFactor(g, sub))}|hd={R(Ground.HazardDelta(g, sub))}|sf={R(Ground.SearchFactor(g, sub, 0, 0.3))}"
-            + $"|cww={R(Ground.ContactWettingRate(g, sub, SurfaceContact.Walking, 0))}|cwr={R(Ground.ContactWettingRate(g, sub, SurfaceContact.RestingOnGround, 0.2))}"
-            + $"|cwk={R(Ground.ContactWettingRate(g, sub, SurfaceContact.WorkingOnGround, 0))}";
+            + $"|tf={R(new Ground.Column(g, sub).Surface.TraversalFactor)}|hd={R(new Ground.Column(g, sub).Surface.HazardDelta)}|sf={R(new Ground.Column(g, sub).Surface.SearchFactor(0, 0.3))}"
+            + $"|cww={R(new Ground.Column(g, sub).Surface.ContactWettingRate(SurfaceContact.Walking, 0))}|cwr={R(new Ground.Column(g, sub).Surface.ContactWettingRate(SurfaceContact.RestingOnGround, 0.2))}"
+            + $"|cwk={R(new Ground.Column(g, sub).Surface.ContactWettingRate(SurfaceContact.WorkingOnGround, 0))}";
     }
 
     /// Same script as the harness, line for line.
@@ -366,14 +366,14 @@ public class GroundTests
             }
         }
         var c = Ground.Baseline(Loam, 0);
-        Ground.Advance(c, Loam, 240, snow); Ground.Compact(c, Loam, 0.6); lines.Add(Dump("compact", c, Loam));
+        Ground.Advance(c, Loam, 240, snow); new Ground.Column(c, Loam).Compact(0.6); lines.Add(Dump("compact", c, Loam));
         var peat = SubstrateProfile.Peat;
         var p = Ground.Baseline(peat, 0);
-        Ground.AddWater(p, peat, 0.3); Ground.Advance(p, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
+        new Ground.Column(p, peat).AddWater(0.3); Ground.Advance(p, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
         Ground.Advance(p, peat, 600, new SurfaceWeather(15, 0.1, 0, 0, 0)); lines.Add(Dump("glazed", p, peat));
         var s30 = Ground.Baseline(Loam);
         Ground.Advance(s30, Loam, 1800, snow);
-        lines.Add($"search30|{R(Ground.SearchFactor(s30, Loam, 0, 0.3))}|{R(Ground.SearchFactor(s30, Loam, 0, 1.5))}|{R(Ground.SearchFactor(s30, Loam, 0.2, 0.5))}");
+        lines.Add($"search30|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0, 0.3))}|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0, 1.5))}|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0.2, 0.5))}");
         return lines;
     }
 
@@ -547,12 +547,12 @@ public class GroundTests
             if (m % 1440 != 0 || m <= 0) continue;
             world.Minute = m;
             var lazy = Ground.At(world, tile);
-            peakSnowM = Math.Max(peakSnowM, Ground.SnowDepthM(reference, sub));
-            maxSnowM = Math.Max(maxSnowM, Math.Abs(Ground.SnowDepthM(lazy, sub) - Ground.SnowDepthM(reference, sub)));
+            peakSnowM = Math.Max(peakSnowM, new Ground.Column(reference, sub).SnowDepthM);
+            maxSnowM = Math.Max(maxSnowM, Math.Abs(new Ground.Column(lazy, sub).SnowDepthM - new Ground.Column(reference, sub).SnowDepthM));
             maxWaterM = Math.Max(maxWaterM, Math.Abs(Ground.StoredWaterM(lazy, sub) - Ground.StoredWaterM(reference, sub)));
-            maxTf = Math.Max(maxTf, Math.Abs(Ground.TraversalFactor(lazy, sub) - Ground.TraversalFactor(reference, sub)));
-            maxHd = Math.Max(maxHd, Math.Abs(Ground.HazardDelta(lazy, sub) - Ground.HazardDelta(reference, sub)));
-            maxWet = Math.Max(maxWet, Math.Abs(Ground.ContactWettingRate(lazy, sub, SurfaceContact.Walking) - Ground.ContactWettingRate(reference, sub, SurfaceContact.Walking)));
+            maxTf = Math.Max(maxTf, Math.Abs(new Ground.Column(lazy, sub).Surface.TraversalFactor - new Ground.Column(reference, sub).Surface.TraversalFactor));
+            maxHd = Math.Max(maxHd, Math.Abs(new Ground.Column(lazy, sub).Surface.HazardDelta - new Ground.Column(reference, sub).Surface.HazardDelta));
+            maxWet = Math.Max(maxWet, Math.Abs(new Ground.Column(lazy, sub).Surface.ContactWettingRate(SurfaceContact.Walking, 0) - new Ground.Column(reference, sub).Surface.ContactWettingRate(SurfaceContact.Walking, 0)));
             AssertConserved(lazy, sub);
         }
         string report = $"{terrain}: peak snow {peakSnowM:F3} m; max |d| snow {maxSnowM:E2} m, water {maxWaterM:E2} m, tf {maxTf:E2}, hd {maxHd:E4}, wet {maxWet:E2}/min";
@@ -599,7 +599,7 @@ public class GroundTests
         double excess = Traversal.SurfaceExcessMinutes(world, from, Traversal.SegmentMinutes(Seed17, from, Body.Speed(body), sky));
         Assert.True(excess > 2, $"snow adds only {excess:F1} min");
         var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
-        Assert.Equal(("arrived", expected), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.Arrived, expected), (r.Stop, r.MinutesElapsed));
     }
 
     [Fact]
@@ -611,7 +611,7 @@ public class GroundTests
         foreach (var t in new[] { land, river })
         {
             var s = Ground.Baseline(Ground.Substrate(Seed17, t));
-            Ground.AddWater(s, Ground.Substrate(Seed17, t), 0.08);
+            new Ground.Column(s, Ground.Substrate(Seed17, t)).AddWater(0.08);
             Ground.SetClassState(world, t, s); // every marsh of its class floods with it
         }
         world.Minute = 12 * 60;
@@ -633,7 +633,7 @@ public class GroundTests
         var world = World17(sky, tile);
         var sub = Ground.Substrate(Seed17, tile);
         var s = Ground.Baseline(sub, 0);
-        Ground.AddWater(s, sub, waterM);
+        new Ground.Column(s, sub).AddWater(waterM);
         Ground.SetClassState(world, tile, s);
         return world;
     }

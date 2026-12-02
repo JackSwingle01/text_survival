@@ -241,7 +241,7 @@ public class FireForecastTests
             for (int tries = 0; ; tries++)
             {
                 Assert.Null(Sim.Refusal(w, strike));
-                if (Sim.Step(w, strike, 1).Reason != Fire.DidNotCatch) break;
+                if (Sim.Step(w, strike, 1).Stop != Fire.DidNotCatch) break;
                 Assert.True(tries < 50, "the strike never caught");
                 Items.AddKg(pack, s.Tinder, s.TinderKg);
             }

@@ -74,7 +74,7 @@ public static partial class Content
         double SmellFactor, double BaseScent,
         FatRange? AutumnFatPct = null, PersonBuild? Female = null, int? FlightMinutesPerTile = null, double PerceptionFactor = 1,
         double StealthFactor = 1,
-        IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null);
+        IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null, IReadOnlyDictionary<Resource, double>? SpecialYieldsKg = null);
     sealed record EffectRow(IReadOnlyList<EffectHolder> Holders, double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
@@ -432,7 +432,7 @@ public static partial class Content
         new(r.Body, r.WeightKg, r.FatPct, r.MusclePct, r.Role, r.AttackDamage, r.AttackType,
             r.Threat, r.Boldness, r.Cohesion, r.Group, r.MoveAllowanceM, r.ReachM, t, r.Behavior, r.Diet, r.Grazes ?? NoGrazing,
             new Motion(r.TopSpeedMps, r.EnduranceSpeedMps, r.SprintSeconds, r.RunCostJPerKgM, r.BurstPct), r.GrazeKcalPerMinute, r.StrikeBackResolve, r.ChaseLimitSeconds, r.SleepHoursPerDay, r.TiredOnsetHours, r.TiredFullHours, r.Activity, r.AutumnFatPct, r.Female, r.SmellFactor, r.BaseScent, r.FlightMinutesPerTile, r.PerceptionFactor, r.StealthFactor,
-            r.Abilities?.Aggregate(Ability.None, (all, a) => all | a) ?? Ability.None);
+            r.Abilities?.Aggregate(Ability.None, (all, a) => all | a) ?? Ability.None, r.SpecialYieldsKg is { } special ? new ReadOnlyDictionary<Resource, double>(special.ToDictionary()) : null);
 
     // ---- checks, one family at a time ----
 

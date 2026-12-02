@@ -46,6 +46,8 @@
 //     wallowing bison 1.3; feathered ravens 0.3). Its body's scent is Scent.OfBody, from this and its weight.
 //     smellFactor D: bears out-smell dogs, wolves and hyenas close behind, ravens find food by sight (R); see the
 //     work log .agent-logs/2026-11-24-123-scent-carried-downwind.md.
+//   specialYieldsKg (optional, none): what its carcass gives beyond meat, fat, bone, sinew and hide, in kg
+//     (Carcasses.Create); a hide named here takes the plain hide's place (a mammoth's).
 //   People only: autumnFatPct, the range a person's starting fat is drawn from (well fed for the autumn:
 //   SpeciesTable.NewBody); female, a woman's build, running and autumn fat, where they differ from a man's.
 // Every number's source is marked by its row: V read in a primary source, R recalled from the literature
@@ -120,11 +122,13 @@
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Tinder" ],
    "topSpeedMps": 15, "enduranceSpeedMps": 6, "sprintSeconds": 25, "runCostJPerKgM": 1.3, "burstPct": 0.08, "grazeKcalPerMinute": 35, "strikeBackResolve": -0.2, "chaseLimitSeconds": 20, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 1.5, "baseScent": 1.3 },
   // A family group's average (bulls 6 t, cows 4 t; R, check Larramendi 2016). Fat V/R (an 8 cm layer), muscle D.
+  // Ivory and hide: the old game's numbers (D).
   // Running: Top speed V (Hutchinson 2003, elephants), endurance R, sprint seconds a guess (D); intake D, by elephants.
   "Mammoth": { "body": "Quadruped", "weightKg": 5000, "fatPct": 0.10, "musclePct": 0.40, "role": "DangerousPrey",
    "attackDamage": 3.50, "attackType": "Pierce", "threat": 3.5, "boldness": 1.0, "cohesion": 2, "group": "Open", "moveAllowanceM": 3, "reachM": 2.5,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
-   "topSpeedMps": 6.5, "enduranceSpeedMps": 3, "sprintSeconds": 90, "runCostJPerKgM": 0.7, "burstPct": 0.05, "grazeKcalPerMinute": 90, "strikeBackResolve": -0.2, "chaseLimitSeconds": 20, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 1.2, "baseScent": 1 },
+   "topSpeedMps": 6.5, "enduranceSpeedMps": 3, "sprintSeconds": 90, "runCostJPerKgM": 0.7, "burstPct": 0.05, "grazeKcalPerMinute": 90, "strikeBackResolve": -0.2, "chaseLimitSeconds": 20, "sleepHoursPerDay": 4, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 1.2, "baseScent": 1,
+   "specialYieldsKg": { "Ivory": 4, "MammothHide": 15 } },
   // The mountain hare. Mass R, fat and muscle D.
   // Running: Top speed R (unverified), the rest D.
   "Hare": { "body": "Quadruped", "weightKg": 3, "fatPct": 0.05, "musclePct": 0.50, "role": "Prey",

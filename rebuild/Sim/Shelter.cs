@@ -269,7 +269,8 @@ public static class Shelters
 
     public static bool Handles(Activity a) => a is ImproveShelter or PackTent;
 
-    public const string BuiltReason = "built", Packed = "packed", AsGoodAsItGets = "as good as it gets";
+    public static readonly StopReason BuiltReason = StopReason.Finished("built"), Packed = StopReason.Finished("packed"),
+        AsGoodAsItGets = StopReason.Finished("as good as it gets");
 
     public static Refusal? Refusal(World world, Activity activity)
     {
@@ -317,15 +318,15 @@ public static class Shelters
     }
 
     /// Returns why the work stops, if it does.
-    public static string? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
+    public static StopReason? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         var tile = agent.Tile;
         switch (activity)
         {
             case ImproveShelter i:
                 {
-                    if (Work.TooDarkToWork(world, agent)) return Work.TooDark;
-                    if (At(world, tile) is not { } s) return "the shelter is gone";
+                    if (Work.TooDarkToWork(world, agent)) return Work.TooDarkStop;
+                    if (At(world, tile) is not { } s) return StopReason.Interrupted("the shelter is gone");
                     var pack = Items.Pack(world, agent.Id);
                     double pieces = 1.0 / 10 / Work.BodyTimeFactor(world, agent, tile, i) / Work.LightTimeFactor(world, tile);
                     if (!Items.IsDiscrete(i.Material)) pieces = Items.Take(pack, i.Material, Materials[i.Material].PieceKg * pieces) / Materials[i.Material].PieceKg;
@@ -346,7 +347,7 @@ public static class Shelters
                         if (s.WorkingPieceLeftPct <= 1e-9) (s.WorkingPiece, s.WorkingPieceStat) = (null, null);
                     }
                     Improve(s, i.Stat, i.Material, pieces);
-                    if (Items.Have(pack, i.Material) <= 0 && s.WorkingPiece == null) return $"out of {Names.Of(i.Material)}";
+                    if (Items.Have(pack, i.Material) <= 0 && s.WorkingPiece == null) return StopReason.Interrupted($"out of {Names.Of(i.Material)}");
                     return Cap(s, i.Stat) - Level(s, i.Stat) < 1e-9 ? AsGoodAsItGets : null;
                 }
             case PackTent: return Packed;

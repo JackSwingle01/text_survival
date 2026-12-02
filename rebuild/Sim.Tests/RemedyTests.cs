@@ -45,7 +45,7 @@ public class RemedyTests
         Assert.Equal(24, shown.DressedHours);
 
         var step = Sim.Step(w, verb.Activity, verb.Minutes);
-        Assert.Equal((Work.Dressed, 5), (step.InterruptedReason, step.MinutesElapsed));
+        Assert.Equal((Work.Dressed, 5), (step.Stop, step.MinutesElapsed));
         Assert.Equal(0, Items.Count(pack, Resource.MossBandage));
         Assert.Equal(shown, Assert.Single(step.Events.OfType<UsedRemedy>()).Effect);
         Assert.Equal(Resource.MossBandage, cut.Dressed?.Remedy);
@@ -310,7 +310,7 @@ public class RemedyTests
         Assert.Equal((0.6, 0.6 - cleanse, hours), (shown.InfectionLevelBefore, shown.InfectionLevelAfter, shown.DressedHours));
 
         var step = Sim.Step(w, verb.Activity, verb.Minutes);
-        Assert.Equal(Work.Dressed, step.InterruptedReason);
+        Assert.Equal(Work.Dressed, step.Stop);
         Assert.Equal(shown, Assert.Single(step.Events.OfType<UsedRemedy>()).Effect);
         Assert.Equal(0.6 - cleanse, cut.InfectionLevel, 2); // and the minutes since, festering or fading
         Assert.Equal(hours > 0 ? remedy : null, cut.Dressed?.Remedy);

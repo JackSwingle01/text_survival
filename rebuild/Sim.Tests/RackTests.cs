@@ -41,7 +41,7 @@ public class RackTests
     {
         var w = Camp(sky);
         RackMaterials(w);
-        Assert.Equal(Shelters.BuiltReason, Build(w).InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, Build(w).Stop);
         TestKit.ClearResources(Pack(w));
         return w;
     }
@@ -72,7 +72,7 @@ public class RackTests
 
         RackMaterials(w);
         var r = Build(w);
-        Assert.Equal(Shelters.BuiltReason, r.InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, r.Stop);
         Assert.Equal(45, r.MinutesElapsed);
         Assert.Contains(r.Events, e => e is Built { Recipe: "curing_rack" });
         Assert.Single(Racks(w));
@@ -86,7 +86,7 @@ public class RackTests
     {
         var w = WithRack();
         RackMaterials(w);
-        Assert.Equal(Shelters.BuiltReason, Build(w).InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, Build(w).Stop);
         var racks = Racks(w);
         Assert.Equal(2, racks.Count);
         Assert.NotEqual(racks[0].LocationFeature.Index, racks[1].LocationFeature.Index);

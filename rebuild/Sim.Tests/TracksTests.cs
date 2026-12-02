@@ -532,7 +532,7 @@ public class TracksTests
     {
         var w = Walker();
         var r = Sim.Step(w, new Travel(AgentId.Player, Direction.South, Pace.Quick), 60);
-        Assert.Equal("arrived", r.InterruptedReason);
+        Assert.Equal(Traversal.Arrived, r.Stop);
         TileId forest = new(2, 33), rock = new(2, 34);
         var sign = Assert.Single(Tracks.Read(w, rock));
         Assert.Equal(Species.Human, sign.Maker);

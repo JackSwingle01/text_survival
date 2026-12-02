@@ -31,21 +31,6 @@ public sealed class Memory
     internal SightView? View;
 }
 
-/// The tiles in view from one tile with one budget (Sight.ViewOf), and the ones among them that a
-/// look always has something to note on: standing timber's pools and water to drink, which the ice season changes.
-sealed class SightView(TileId from, double budgetTiles, bool sees, bool iceSeason, IReadOnlyList<TileId> tiles)
-{
-    public bool IceSeason { get; } = iceSeason;
-    /// Whether the body had any vision: at a budget of none it still sees its own tile, out cold it sees nothing.
-    public bool Sees { get; } = sees;
-    public TileId From { get; } = from;
-    public double BudgetTiles { get; } = budgetTiles;
-    public IReadOnlyList<TileId> Tiles { get; } = tiles;
-    public HashSet<TileId> Set { get; } = [.. tiles];
-    /// Tiles in view with a tree pool or open water, in view order: where a look may note trees or water.
-    public List<TileId>? TreesOrWater;
-}
-
 /// What one tile looked like when last seen. From a distance a person sees the trees, open water,
 /// the fire's flame or smoke, a shelter and a den; standing on it, everything (VisitedMinute).
 public sealed class TileMemory
@@ -59,10 +44,9 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? ForageDensity { get; set; }
     /// The pit's phase as seen; null when there was no pit.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FirePhase? Fire { get; set; }
-    /// Hours of fire in what was on the pit (Fire.FuelHours), as of VisitedMinute: only someone beside
-    /// it can judge the fuel. Null when it was not burning. From a distance (Memories.Glance) a person
-    /// sees whether it burns, not how much is on it: a fire seen out has none left (null), and a fire seen
-    /// burning keeps the reckoning from beside it, which whoever reads it ages from VisitedMinute.
+    /// Hours the fire will burn (Fire.HoursItWillBurn), as of VisitedMinute: only someone beside it judges the fuel; null when
+    /// not burning. From a distance (Memories.Glance) a person sees whether it burns, not how much is on it: seen out, null;
+    /// seen burning, the reckoning from beside it stands, aged by whoever reads it from VisitedMinute.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? FireHours { get; set; }
     /// What was at the tile's stations (its fire and racks), as of VisitedMinute (Stations.MarkAt): seen beside them, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StationMark? Station { get; set; }
@@ -116,131 +100,6 @@ public sealed record Receipt(AgentId Who, TileId Tile, long? SinceMinute, bool F
     [JsonIgnore] public bool IsEmpty => Happened.Count == 0 && Changes.Count == 0 && Signs.Count == 0;
 }
 
-/// What a person can see from where they stand: the sight rays.
-/// One model for everything that sees: the explored map, place memory, sightings and NPC decisions
-/// (InSight) all read the same view.
-public static class Sight
-{
-    /// The sight budget over open ground, in tiles; a vantage adds up to MaxVantageBonusTiles more.
-    public const int OpenGroundTiles = 11, MaxVantageBonusTiles = 8, CaveTiles = 6;
-    /// The farthest anyone can see: open ground from the best vantage, on a clear day.
-    public const int MaxTiles = OpenGroundTiles + MaxVantageBonusTiles;
-
-    /// Every tile in view of this person now (Visible's order), from the view their looks keep: cast
-    /// again only when their tile, vision or the sky's visibility change.
-    public static IReadOnlyList<TileId> InView(World world, Agent agent) => ViewOf(world, agent).Tiles;
-
-    /// Whether the tile is in view of this person now.
-    public static bool InSight(World world, Agent agent, TileId tile) => ViewOf(world, agent).Set.Contains(tile);
-
-    /// What this person has in view now, cast from their tile with their vision and today's sky; kept on
-    /// their memory while tile, budget, whether it sees at all, and the season hold.
-    internal static SightView ViewOf(World world, Agent agent)
-    {
-        double vision = Body.Vision(agent.Body);
-        double budget = BudgetTiles(world, agent.Tile, vision);
-        var memory = (agent.Mind as PersonMind)?.Memory;
-        bool ice = Map.IsIceSeason(world.Minute), sees = vision > 0;
-        if (memory?.View is { } kept && kept.From == agent.Tile && kept.BudgetTiles == budget && kept.Sees == sees && kept.IceSeason == ice)
-            return kept;
-        var view = new SightView(agent.Tile, budget, sees, ice, Visible(world, agent.Tile, vision));
-        if (memory != null) memory.View = view;
-        return view;
-    }
-
-    /// The sight budget from a tile on a clear day with whole vision: 6 in a cave, otherwise open
-    /// ground plus the tile's vantage (its own visibility, or the hills' if it stands on hills).
-    // Regional weather elevation is not a heightmap, so it gives no local vantage.
-    public static int RangeTiles(GeneratedMap m, TileId from, double vision = 1)
-    {
-        if (m.CaveAt(from) == Cave.Floor) return (int)Math.Round(CaveTiles * Math.Clamp(vision, 0, 1));
-        double hills = m.TerrainAt(from) == Terrain.Hills ? Terrain.Hills.Row().Visibility : 0;
-        return VantageRangeTiles(Math.Max(Map.Visibility(m, from), hills), vision);
-    }
-
-    /// Open ground's budget, plus (vantage - 1.3) x 20 tiles for a high place, at most 8 more.
-    public static int VantageRangeTiles(double vantageVisibility, double vision = 1)
-    {
-        double bonus = Math.Clamp((vantageVisibility - 1.3) * 20, 0, MaxVantageBonusTiles);
-        return (int)Math.Round((OpenGroundTiles + bonus) * Math.Clamp(vision, 0, 1));
-    }
-
-    /// The budget now: the range, cut by the weather's visibility.
-    public static double BudgetTiles(World world, TileId from, double vision = 1) =>
-        RangeTiles(Map.Of(world), from, vision) * Weather.At(world, world.Minute).VisibilityFactor;
-
-    /// Every tile in view from here now, by column then row, for a body of this vision (Body.Vision). At
-    /// vision zero, blind or out cold, nothing is in view, the tile underfoot included.
-    public static IReadOnlyList<TileId> Visible(World world, TileId from, double vision = 1)
-    {
-        if (vision <= 0) return [];
-        var m = Map.Of(world);
-        double budget = BudgetTiles(world, from, vision);
-        int range = (int)Math.Ceiling(budget);
-        var seen = new List<TileId>();
-        for (int x = Math.Max(0, from.X - range); x <= Math.Min(m.Width - 1, from.X + range); x++)
-            for (int y = Math.Max(0, from.Y - range); y <= Math.Min(m.Height - 1, from.Y + range); y++)
-            {
-                var t = new TileId(x, y);
-                if (CanSee(m, from, t, budget)) seen.Add(t);
-            }
-        return seen;
-    }
-
-    /// One ray of the view: whether a tile is seen from another with this budget (BudgetTiles).
-    public static bool Sees(World world, TileId from, TileId to, double budgetTiles) => CanSee(Map.Of(world), from, to, budgetTiles);
-
-    static bool InCave(GeneratedMap m, TileId t) => m.CaveAt(t) == Cave.Floor;
-
-    /// Budget a tile takes per tile-length of ray: infinite through a mountain, through nothing to see
-    /// through, and through another cave's floor; otherwise 1/visibility², and never less than 1.
-    static double Absorption(GeneratedMap m, TileId t, int? caveId)
-    {
-        double v = Map.Visibility(m, t);
-        return m.TerrainAt(t) == Terrain.Mountain || v <= 0 || InCave(m, t) && m.CaveIdAt(t) != caveId
-            ? double.PositiveInfinity
-            : Math.Max(1, 1 / (v * v));
-    }
-
-    static bool Opaque(GeneratedMap m, TileId t, int? caveId) => !m.InBounds(t) || double.IsPositiveInfinity(Absorption(m, t, caveId));
-
-    /// Walks every cell a centre-to-centre ray crosses, charging each its exact segment length; the
-    /// target itself is never charged, so a wall is seen though nothing behind it is.
-    static bool CanSee(GeneratedMap m, TileId from, TileId to, double budget)
-    {
-        if (to == from) return true;
-        int? caveId = m.CaveIdAt(from);
-        if (InCave(m, to) && m.CaveIdAt(to) != caveId) return false; // a cave's floor is seen only from that cave, its mouth included
-        int dx = to.X - from.X, dy = to.Y - from.Y;
-        double distance = Math.Sqrt(dx * dx + dy * dy);
-        if (budget <= 0 || distance > budget) return false;
-
-        int stepX = Math.Sign(dx), stepY = Math.Sign(dy);
-        double strideX = dx == 0 ? double.PositiveInfinity : distance / Math.Abs(dx);
-        double strideY = dy == 0 ? double.PositiveInfinity : distance / Math.Abs(dy);
-        double nextX = strideX / 2, nextY = strideY / 2, travelled = 0;
-        int x = from.X, y = from.Y;
-        while (x != to.X || y != to.Y)
-        {
-            var here = new TileId(x, y);
-            double exit = Math.Min(nextX, nextY);
-            budget -= (exit - travelled) * Absorption(m, here, caveId);
-            if (budget <= 0) return false;
-            travelled = exit;
-            bool crossX = nextX <= exit + 1e-9, crossY = nextY <= exit + 1e-9;
-            // A diagonal cannot peek through the seam between two opaque tiles.
-            if (crossX && crossY && Opaque(m, new TileId(x + stepX, y), caveId) && Opaque(m, new TileId(x, y + stepY), caveId)) return false;
-            if (crossX) { x += stepX; nextX += strideX; }
-            if (crossY) { y += stepY; nextY += strideY; }
-            var entered = new TileId(x, y);
-            // Out of a cave's floor, sight goes only along that cave's floor and to its mouth.
-            if (InCave(m, here) && m.TerrainAt(entered).IsPassable() && (m.CaveIdAt(entered) != m.CaveIdAt(here) || m.CaveAt(entered) == Cave.None))
-                return false;
-        }
-        return true;
-    }
-}
-
 /// The one set of rules every person's memory is kept by. It changes only by looking: the
 /// player looks every minute they are awake (Witness), an NPC whenever it decides (Observe). Asleep
 /// or away, memory stands still, and the map drawn from it shows things as last seen.
@@ -288,8 +147,7 @@ public static class Memories
 
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
 
-    /// An NPC's look as it decides: around it, then the tile underfoot. What it would be told is
-    /// not reported: nothing reads an NPC's receipts yet.
+    /// An NPC's look as it decides: around it, then the tile underfoot. Nothing reads an NPC's receipts yet.
     public static void Observe(World world, Agent agent)
     {
         Glance(world, agent);
@@ -450,7 +308,7 @@ public static class Memories
         mem.Water = Work.HasOpenWater(world, tile);
         mem.ForageDensity = pools.Count > 0 && pools[0] is ForagePool ? Pools.ForageDensity(world, new PoolId(tile, 0)) : 0;
         mem.Fire = fire;
-        mem.FireHours = pit != null && Fire.IsActive(pit) ? Math.Round(Fire.FuelHours(pit), 1) : null;
+        mem.FireHours = pit != null && Fire.IsActive(pit) ? Math.Round(Fire.HoursItWillBurn(pit), 1) : null;
         mem.Station = Stations.MarkAt(world, tile);
         mem.Carcasses = carcasses;
         mem.Pile = pile;

@@ -14,7 +14,7 @@ public class HaulReport(ITestOutputHelper output)
     {
         output.WriteLine(Report.HaulText(Seed));
         output.WriteLine($"# herds, seed {Seed}: animals by species on the day. Day 0 is placement, the same on both;");
-        output.WriteLine("# renewal reads it (Renewal.ForageScore), so the two part from day 10 on.");
+        output.WriteLine("# renewal reads it (Population.ForageScore), so the two part from day 10 on.");
         output.WriteLine("before #152 (Fixtures/forage-before-152):");
         output.WriteLine(Report.CurveText(Herds(World.New(Seed, BeforeTables.Lay))));
         output.WriteLine("after:");

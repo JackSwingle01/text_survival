@@ -174,7 +174,7 @@ public class CarcassTests
         var (w, c) = Make("Hare");
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
         var r = Sim.Step(w, new Butcher(P, c.Id), 120);
-        Assert.Equal(("butchered", 34), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Work.ButcheredReason, 34), (r.Stop, r.MinutesElapsed));
         Assert.Contains(r.Events, e => e is Butchered { Finished: true });
         // All of it, less the decay at the camp's air when each minute's cut came off: the setup
         // takes the first 30 minutes, the cutting the last 4 (decay costs meat only).
@@ -278,7 +278,7 @@ public class CarcassTests
         var a = Sim.Step(one, new Butcher(P, c1.Id), 600);
         int minutes = 180 + a.MinutesElapsed, chunked = 180;
         while (Carcasses.Find(hours, Map.Of(hours).Camp, c2.Id) != null) chunked += Sim.Step(hours, new Butcher(P, c2.Id), 60).MinutesElapsed;
-        Assert.Equal(("butchered", 268, 268), (a.InterruptedReason, minutes, chunked));
+        Assert.Equal((Work.ButcheredReason, 268, 268), (a.Stop, minutes, chunked));
         var p1 = Items.Pack(one, P);
         var p2 = Items.Pack(hours, P);
         foreach (var r in new[] { Resource.RawMeat, Resource.Bone, Resource.Hide, Resource.Sinew, Resource.RawFat })
@@ -307,7 +307,7 @@ public class CarcassTests
             Assert.Equal(one, Run(1, upTo));
         }
         var (whole, wc) = Start();
-        Assert.Equal("butchered", Sim.Step(whole, new Butcher(P, wc.Id), 600).InterruptedReason);
+        Assert.Equal(Work.ButcheredReason, Sim.Step(whole, new Butcher(P, wc.Id), 600).Stop);
         var pack = Items.Pack(whole, P);
         foreach (var r in new[] { Resource.Bone, Resource.Hide, Resource.Sinew, Resource.RawFat })
             Assert.True(Items.Have(pack, r) > 0, $"no {r}");
@@ -333,7 +333,7 @@ public class CarcassTests
             foreach (var (r, kg) in start) Assert.Equal(kg, c.Remaining[r] + c.CutKg.GetValueOrDefault(r), 9);
             double carried = Items.CarriedKg(w.Agent(P)) - packBefore;
             Assert.Equal(c.YieldKg.Values.Sum(), carried + c.Pending.Values.Sum(), 9);
-            if (!bigPack && Sim.Step(w, new Butcher(P, c.Id), 15).InterruptedReason == "your pack is full") break;
+            if (!bigPack && Sim.Step(w, new Butcher(P, c.Id), 15).Stop == Work.PackFullStop) break;
         }
         if (bigPack) Assert.Null(Carcasses.Find(w, Map.Of(w).Camp, c.Id));
         else Assert.True(c.Pending.Values.Sum() > 1); // all cut; what would not fit waits on the carcass
@@ -359,7 +359,7 @@ public class CarcassTests
     {
         var (big, c1) = Make("Caribou");
         BigPack(big);
-        Assert.Equal("butchered", Sim.Step(big, new Butcher(P, c1.Id, ButcherMode.QuickStrip), 24 * 60).InterruptedReason);
+        Assert.Equal(Work.ButcheredReason, Sim.Step(big, new Butcher(P, c1.Id, ButcherMode.QuickStrip), 24 * 60).Stop);
         var bigPack = Items.Pack(big, P);
 
         var (small, c2) = Make("Caribou");
@@ -483,7 +483,7 @@ public class CarcassTests
         Assert.Equal(0.5, c.Remaining[Resource.Ivory], Digits);
         Assert.Equal(Work.NeedsABlade, Sim.Step(w, new Butcher(P, c.Id), 60).InterruptedReason); // refused at once: nothing for hands
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
-        Assert.Equal("butchered", Sim.Step(w, new Butcher(P, c.Id), 60).InterruptedReason);
+        Assert.Equal(Work.ButcheredReason, Sim.Step(w, new Butcher(P, c.Id), 60).Stop);
         Assert.True(Items.Have(Items.Pack(w, P), Resource.Ivory) > 0.4);
     }
 }

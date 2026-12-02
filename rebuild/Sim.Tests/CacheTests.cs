@@ -173,7 +173,7 @@ public class CacheTests
         Items.Add(pack, Resource.Water, Items.CapacityKg(pack)); // a full pack: the take is refused, not spilled
         TestKit.GivePieces(w.Caches[Caches.Place(w, T(20), CacheKind.RockCleft)].Contents, Resource.RawMeat, 1);
         var cleft = Assert.Single(Caches.At(w, T(20)));
-        Assert.Equal("your pack is full", Work.Refusal(w, new PickUp(P, Resource.RawMeat, 0.5, cleft))?.Reason);
+        Assert.Equal(Work.PackFull, Work.Refusal(w, new PickUp(P, Resource.RawMeat, 0.5, cleft))?.Reason);
         Items.Take(pack, Resource.Water, Items.CapacityKg(pack));
 
         var bury = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is Bury { Resource: Resource.RawMeat });

@@ -89,7 +89,7 @@ public class ForecastTests
             var w = WithStriker();
             Give(w, (Resource.BirchBark, tinderKg * 5), (Resource.Stick, kindlingKg), (fuel, 2));
             var forecast = Fire.ForecastLight(w, Strike(tinderKg, kindlingKg));
-            for (int tries = 0; Sim.Step(w, Strike(tinderKg, kindlingKg), 1).Reason == Fire.DidNotCatch; tries++)
+            for (int tries = 0; Sim.Step(w, Strike(tinderKg, kindlingKg), 1).Stop == Fire.DidNotCatch; tries++)
             {
                 Assert.True(tries < 4, "the striker kept failing");
                 forecast = Fire.ForecastLight(w, Strike(tinderKg, kindlingKg));
@@ -194,7 +194,7 @@ public class ForecastTests
         // Two pieces are asked for and only one fits: the strike spends one.
         var strike = new StartFire(P, ToolType.FireStriker, Resource.Chaga, 0.3, 0);
         Assert.Null(Sim.Refusal(w, strike));
-        string? missed = Fire.DidNotCatch;
+        StopReason? missed = Fire.DidNotCatch;
         for (int i = 0; i < 10 && missed != null; i++)
         {
             int had = Items.Count(Items.Pack(w, P), Resource.Chaga);
@@ -429,7 +429,7 @@ public class ForecastTests
             var copy = TestWorlds.Load(Save.ToJson(w));
             int forecast = Trip.StepMinutes(copy, P, from, to, Pace.Quick);
             var r = Sim.Step(copy, new Travel(P, dir), Verbs.UntilDoneMinutes);
-            Assert.Equal((Traversal.Arrived, forecast), (r.Reason, r.MinutesElapsed));
+            Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
         }
         var east = Map.Step(Camp(w), Direction.East);
         int light = Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick);
@@ -457,7 +457,7 @@ public class ForecastTests
             int forecast = Trip.StepMinutes(w, who, at, next, Pace.Quick);
             var dir = Enum.GetValues<Direction>().Single(d => Map.Step(at, d) == next);
             var r = Sim.Step(w, new Travel(who, dir), Verbs.UntilDoneMinutes);
-            Assert.Equal((Traversal.Arrived, forecast), (r.Reason, r.MinutesElapsed));
+            Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
             walked += r.MinutesElapsed;
             at = next;
         }

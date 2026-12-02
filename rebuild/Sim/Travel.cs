@@ -81,10 +81,10 @@ public static class Traversal
 
     /// A minute's share, priced for this minute's body, load and sky (Trip.MinutesNow); covered, the agent arrives and
     /// rolls for injury on the tile walked onto. A minute it cannot walk covers nothing and stops it, crossing kept.
-    public static string? Advance(World world, Agent agent, List<WorldEvent> events)
+    public static StopReason? Advance(World world, Agent agent, List<WorldEvent> events)
     {
         var c = agent.Crossing ?? throw new InvalidOperationException($"{agent.Id} is not crossing");
-        if (CannotWalk(agent) is { } lame) return lame.Reason;
+        if (CannotWalk(agent) is { } lame) return StopReason.Interrupted(lame.Reason);
         if (agent.Mind is PersonMind && agent.Members.Count == 1)
         {
             // A crossing walks out of one tile and into the next: half its searching is of each.
@@ -105,7 +105,7 @@ public static class Traversal
         events.Add(new Moved(world.Minute, agent.Id, from, to));
         Tracks.RecordMove(world, agent, from, to);
 
-        if (c.RiskPct > 0 && world.Rng("travel", agent.Id).NextDouble() < c.RiskPct && Injure(world, agent, to, events) is string stop) return stop;
+        if (c.RiskPct > 0 && world.Rng("travel", agent.Id).NextDouble() < c.RiskPct && Injure(world, agent, to, events) is { } stop) return stop;
         if (to == Map.Of(world).Exit && agent.Mind is PersonMind)
         {
             events.Add(new CrossedThePass(world.Minute, agent.Id, to));
@@ -131,7 +131,7 @@ public static class Traversal
         return (Crossing.Whole + minutes - 1) / minutes;
     }
 
-    public const string Arrived = "arrived", CrossedThePassReason = "crossed the pass";
+    public static readonly StopReason Arrived = StopReason.Finished("arrived"), CrossedThePassReason = StopReason.Finished("crossed the pass");
 
     public const double TravelSearchPct = 0.25;
 
@@ -221,7 +221,7 @@ public static class Traversal
 
     static readonly Cause Fall = new(null, "a fall");
 
-    static string? Injure(World world, Agent agent, TileId tile, List<WorldEvent> events)
+    static StopReason? Injure(World world, Agent agent, TileId tile, List<WorldEvent> events)
     {
         var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Select(a => (a, p.Weight))).ToList();
         double roll = world.Rng("travel", agent.Id).NextDouble() * weighted.Sum(x => x.Weight);
@@ -241,6 +241,6 @@ public static class Traversal
         if (Body.IsAlive(body)) return null;
         Body.MarkDead(body, world.Minute, Fall);
         events.Add(new Died(world.Minute, agent.Id, agent.Tile));
-        return "died";
+        return StopReason.Died;
     }
 }

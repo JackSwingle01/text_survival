@@ -915,7 +915,7 @@
               "VisitedMinute": 144,
               "ForageDensity": 0.38,
               "Fire": 5,
-              "FireHours": 0.6,
+              "FireHours": 0.7,
               "Station": "Ready",
               "Pile": {
                 "PineBranch": 1.7000000000000002,
@@ -1533,7 +1533,7 @@
               "VisitedMinute": 133,
               "ForageDensity": 0.38,
               "Fire": 5,
-              "FireHours": 0.7,
+              "FireHours": 0.9,
               "Pile": {
                 "PineBranch": 1.7000000000000002,
                 "BirchFirewood": 2,

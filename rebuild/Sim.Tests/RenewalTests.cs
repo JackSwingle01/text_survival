@@ -34,7 +34,7 @@ public class RenewalTests
         var w = Bare();
         w.Minute = MinuteOfDayOfYear(140);
         CaribouHerd(w, 3);
-        double capacity = Fauna.Capacity(w, Species.Caribou);
+        double capacity = Population.Capacity(w, Species.Caribou);
         Assert.True(capacity > 3, $"capacity {capacity:0.0}");
         for (int d = 0; d < 40; d++)
         {
@@ -70,7 +70,7 @@ public class RenewalTests
     {
         var w = Bare();
         w.Minute = MinuteOfDayOfYear(140);
-        int full = (int)Math.Ceiling(Fauna.Capacity(w, Species.Caribou));
+        int full = (int)Math.Ceiling(Population.Capacity(w, Species.Caribou));
         CaribouHerd(w, full);
         Sim.Advance(w, 30 * 1440);
         // Nor does any herd arrive: the valley is full of caribou.
@@ -129,7 +129,7 @@ public class RenewalTests
             foreach (var herd in w.Agents.Values.Where(a => a.Mind is HerdMind && a.Id.Value >= before).GroupBy(a => a.Tile))
             {
                 arrivals++;
-                Assert.All(watching, seer => Assert.True(MapGen.Manhattan(herd.Key, seer) > Fauna.ArrivalClearanceTiles,
+                Assert.All(watching, seer => Assert.True(MapGen.Manhattan(herd.Key, seer) > Population.ArrivalClearanceTiles,
                     $"{herd.First().Species} came in at {herd.Key}, in sight of someone at {seer}"));
             }
             Sim.Advance(w, 1);
@@ -148,8 +148,8 @@ public class RenewalTests
     {
         var w = Bare(seed: seed);
         var camp = Map.Of(w).Camp;
-        Assert.True(Fauna.ValleyCapacity(w, Species.Caribou) > 0);
-        Assert.Equal(0, Fauna.ValleyCapacity(w, Species.Mammoth));
+        Assert.True(Population.ValleyCapacity(w, Species.Caribou) > 0);
+        Assert.Equal(0, Population.ValleyCapacity(w, Species.Mammoth));
         // The player out on the open land, where arrivals could otherwise land in plain view.
         var open = TestWorlds.New(seed).Agents.Values.First(a => a.Species is Species.Bison or Species.Caribou).Tile;
         w.Agent(P).Tile = open;
@@ -157,12 +157,12 @@ public class RenewalTests
         var seen = new HashSet<AgentId>(w.Agents.Keys);
         int arrivals = 0;
         var arrived = new HashSet<Species>();
-        // Each day's look is the minute after midnight, when the day's arrivals came in (Fauna.Renew).
+        // Each day's look is the minute after midnight, when the day's arrivals came in (Population.Renew).
         Sim.Advance(w, 1440 - Weather.MinuteOfDay(w.Minute));
         int day = 0;
         for (; day < 200 && Body.IsAlive(w.Agent(P).Body); day++)
         {
-            var room = Enum.GetValues<Species>().ToDictionary(s => s, s => Fauna.ValleyCapacity(w, s));
+            var room = Enum.GetValues<Species>().ToDictionary(s => s, s => Population.ValleyCapacity(w, s));
             for (int hour = 0; hour < 24; hour++)
             {
                 var body = w.Agent(P).Body;
@@ -182,11 +182,11 @@ public class RenewalTests
                 if (oldTiles.Contains((species, tile))) continue;
                 arrivals++;
                 arrived.Add(species);
-                Assert.False(Fauna.IsMegafauna(species));
-                Assert.True(MapGen.Manhattan(tile, camp) > Fauna.SafeZoneTiles, $"{species} came in at {tile}, inside camp's safe zone");
-                Assert.True(MapGen.Manhattan(tile, open) > Fauna.ArrivalClearanceTiles, $"{species} came in at {tile}, in sight of the player at {open}");
+                Assert.False(Population.IsMegafauna(species));
+                Assert.True(MapGen.Manhattan(tile, camp) > Population.SafeZoneTiles, $"{species} came in at {tile}, inside camp's safe zone");
+                Assert.True(MapGen.Manhattan(tile, open) > Population.ArrivalClearanceTiles, $"{species} came in at {tile}, in sight of the player at {open}");
                 Assert.True(group.Count() <= room[species] + 1e-9, $"{species} came in {group.Count()} strong to a valley carrying {room[species]:0.0}");
-                if (species == Species.Wolf) Assert.All(packDens, d => Assert.True(MapGen.Manhattan(d, tile) > Fauna.SpacingTiles, $"a pack came in at {tile}, by the den at {d}"));
+                if (species == Species.Wolf) Assert.All(packDens, d => Assert.True(MapGen.Manhattan(d, tile) > Population.SpacingTiles, $"a pack came in at {tile}, by the den at {d}"));
             }
         }
         output.WriteLine($"seed {seed}: the player watched {day} days; {arrivals} herds arrived");
@@ -197,7 +197,7 @@ public class RenewalTests
         Assert.Contains(Species.Caribou, arrived);
         // Capacity is derived, never saved: a loaded world reads the same capacities off the same valley.
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        foreach (var s in Enum.GetValues<Species>()) Assert.Equal(Fauna.Capacity(w, s), Fauna.Capacity(loaded, s));
+        foreach (var s in Enum.GetValues<Species>()) Assert.Equal(Population.Capacity(w, s), Population.Capacity(loaded, s));
     }
 
     /// Megaloceros come in one to three strong (#292): midnight after midnight into a valley with none, each group
@@ -206,12 +206,12 @@ public class RenewalTests
     public void Megaloceros_ArriveOneToThreeStrong()
     {
         var w = Bare();
-        w.Minute += 1440 - Weather.MinuteOfDay(w.Minute); // midnight, when arrivals come (Fauna.Renew)
-        Assert.True(Fauna.ValleyCapacity(w, Species.Megaloceros) >= 3 && Fauna.Capacity(w, Species.Megaloceros) >= 3);
+        w.Minute += 1440 - Weather.MinuteOfDay(w.Minute); // midnight, when arrivals come (Population.Renew)
+        Assert.True(Population.ValleyCapacity(w, Species.Megaloceros) >= 3 && Population.Capacity(w, Species.Megaloceros) >= 3);
         var sizes = new HashSet<int>();
         for (int night = 0; night < 2000; night++)
         {
-            Fauna.Renew(w, []);
+            Population.Renew(w, []);
             var deer = w.Agents.Values.Where(a => a.Species == Species.Megaloceros).ToList();
             if (deer.Count == 0) continue;
             Assert.Single(deer.Select(a => a.Tile).Distinct());
@@ -229,7 +229,7 @@ public class RenewalTests
     {
         var w = Bare();
         w.Minute = MinuteOfDayOfYear(140);
-        int full = (int)Math.Floor(Fauna.Capacity(w, Species.Caribou));
+        int full = (int)Math.Floor(Population.Capacity(w, Species.Caribou));
         Assert.True(full >= 4, $"capacity {full}");
         var here = Put(Species.Caribou);
         var far = TestWorlds.New(17).Agents.Values.Where(a => a.Mind is HerdMind && !Fauna.IsPredator(a.Species)).MaxBy(a => MapGen.Manhattan(a.Tile, here))!.Tile;
@@ -257,8 +257,8 @@ public class RenewalTests
         var hyenas = Animals.Spawn(w, Species.Hyena, den, 6);
         const int flock = 32; // well over what the valley carries: about 23 since #152 raised the forage
         var ravens = Animals.Spawn(w, Species.Raven, den, flock);
-        Assert.Equal(0, Fauna.Capacity(w, Species.Wolf)); // no prey left in the valley
-        double ravensRoom = Fauna.Capacity(w, Species.Raven);
+        Assert.Equal(0, Population.Capacity(w, Species.Wolf)); // no prey left in the valley
+        double ravensRoom = Population.Capacity(w, Species.Raven);
         Assert.True(ravensRoom < flock - 4, $"the valley carries {ravensRoom:0.0} ravens");
         Sim.Advance(w, 60 * 1440);
         Assert.True(wolves.Living(w) < 8, "a pack in a valley with no prey lost no one");
@@ -318,6 +318,6 @@ public class RenewalTests
         var w = PlannerTests.Strip();
         var tile = new TileId(20, 1);
         w.PoolCache![tile] = [new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 2, 0.1, 0.2), new(Resource.Berries, 3, 0.1, 0.2)])];
-        Assert.Equal(score, Fauna.ForageScore(w, tile, species));
+        Assert.Equal(score, Population.ForageScore(w, tile, species));
     }
 }

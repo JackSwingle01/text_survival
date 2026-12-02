@@ -69,7 +69,7 @@ public class CoreTests
 
         body.SleepDebtMinutes = 48 * 60 - 30; // the collapse odds would likely stop a wait from 18 hours first
         var result = Sim.Step(world, new Wait(AgentId.Player), 24 * 60);
-        Assert.Equal("exhausted", result.InterruptedReason);
+        Assert.Equal(Body.WornOut, result.Stop);
         Assert.Equal(30, result.MinutesElapsed);
         Assert.IsType<Exhausted>(result.Events[^1]);
     }
@@ -81,7 +81,7 @@ public class CoreTests
         Sim.Step(world, new Wait(AgentId.Player), 120); // 180 minutes owed; a shallow debt repays 2/min
         var result = Sim.Step(world, new Sleep(AgentId.Player), 600);
 
-        Assert.Equal("fully rested", result.InterruptedReason);
+        Assert.Equal(Body.WokeRested, result.Stop);
         Assert.Equal(90, result.MinutesElapsed);
         Assert.IsType<FullyRested>(result.Events[^1]);
         Assert.Equal(0, world.Agent(AgentId.Player).Body.SleepDebtMinutes);
@@ -100,7 +100,7 @@ public class CoreTests
         var walk = new Travel(AgentId.Player, Direction.North);
 
         var dropped = Sim.Step(world, new Wait(AgentId.Player), 2000);
-        Assert.Equal("fell asleep", dropped.InterruptedReason);
+        Assert.Equal(Body.FellAsleep, dropped.Stop);
         Assert.Contains(dropped.Events, e => e is EffectStarted { Kind: EffectKind.Asleep });
         int left = Body.AsleepMinutesLeft(body);
         Assert.InRange(left, 15, 90);
@@ -171,7 +171,7 @@ public class CoreTests
         Bleeding.Add(world.Agent(AgentId.Player).Body, 1.0);
         var result = Sim.Step(world, new Wait(AgentId.Player), 600);
 
-        Assert.Equal("died", result.InterruptedReason);
+        Assert.Equal(StopReason.Died, result.Stop);
         Assert.IsType<Died>(result.Events[^1]);
         Assert.Throws<InvalidOperationException>(() => Sim.Step(world, new Wait(AgentId.Player), 1));
     }

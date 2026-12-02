@@ -41,4 +41,20 @@ public class AnimalMindTests
         foreach (var file in MindFiles)
             Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|HerdBehavior\.\w+\s*=>"), Code(file));
     }
+
+    /// Population (births, renewal, world placement) is its own module, outside the mind's files (#464): the mind's
+    /// files are exactly Fauna's partials, none of them declares Population, and Fauna holds none of its members.
+    [Fact]
+    public void Population_IsNotAmongTheMindsFiles()
+    {
+        var faunaFiles = Directory.GetFiles(ArchitectureTests.SimSourceDir(), "*.cs").Select(Path.GetFileName)
+            .Where(f => Regex.IsMatch(Code(f!), @"\bpartial\s+class\s+Fauna\b")).Order();
+        Assert.Equal(MindFiles.Order(), faunaFiles);
+        foreach (var file in MindFiles) Assert.DoesNotMatch(@"\bclass\s+Population\b", Code(file));
+
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var population = typeof(Population).GetMembers(all).Select(m => m.Name).Where(n => !n.StartsWith('<')).ToHashSet();
+        Assert.NotEmpty(population);
+        Assert.DoesNotContain(typeof(Fauna).GetMembers(all).Select(m => m.Name), population.Contains);
+    }
 }

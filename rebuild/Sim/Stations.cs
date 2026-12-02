@@ -51,10 +51,10 @@ public sealed record TransformationFinished(long Minute, TileId Tile, LocationFe
     : WorldEvent(Minute, Tile);
 
 /// Why a station stopped working: the fire went out (drying's reasons come with the rack).
-[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<StopReason>))]
-public enum StopReason { FireOut }
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<TransformationStop>))]
+public enum TransformationStop { FireOut }
 
-public sealed record TransformationStopped(long Minute, TileId Tile, FireId Fire, IReadOnlyList<Resource> Left, StopReason Why)
+public sealed record TransformationStopped(long Minute, TileId Tile, FireId Fire, IReadOnlyList<Resource> Left, TransformationStop Why)
     : WorldEvent(Minute, Tile);
 
 public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining }
@@ -310,7 +310,7 @@ public static class Stations
         }
     }
 
-    internal static string? Act(World world, Activity activity, List<WorldEvent> events)
+    internal static void Act(World world, Activity activity, List<WorldEvent> events)
     {
         if (Refusal(world, activity) is { } refused) throw new InvalidOperationException($"Stations.Act on a refused activity: {refused}");
         var agent = world.Agent(activity.Who);
@@ -365,7 +365,6 @@ public static class Stations
                 break;
         }
         if (site.Pit is FireId emptied && Empty(s)) world.Stations.Remove(emptied);
-        return null;
     }
 
     static void AddByForm(Inventory inv, Resource r, double kg, HeldEffect[]? effects)
@@ -469,7 +468,7 @@ public static class Stations
             double rate = HeatRatePct(fire);
             if (rate <= 0)
             {
-                if (wentOut.Contains(id) && s.Working.Count > 0) events.Add(new TransformationStopped(world.Minute, fire.Tile, id, [.. s.Working.Select(t => t.Input)], StopReason.FireOut));
+                if (wentOut.Contains(id) && s.Working.Count > 0) events.Add(new TransformationStopped(world.Minute, fire.Tile, id, [.. s.Working.Select(t => t.Input)], TransformationStop.FireOut));
                 continue;
             }
             Work(world, s, new LocationFeature(LocationFeatureKind.Fire, fire.Tile, id.Value), rate, events);
