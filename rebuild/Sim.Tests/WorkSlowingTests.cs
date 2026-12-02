@@ -37,7 +37,7 @@ public class WorkSlowingTests
         var c = Carcasses.Create(w, Map.Of(w).Camp, "Hare", hare, 0, false, false);
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
         var r = Sim.Step(w, new Butcher(P, c.Id), 240);
-        Assert.Equal("butchered", r.InterruptedReason);
+        Assert.Equal(Work.ButcheredReason, r.Stop);
         return r.MinutesElapsed;
     }
 

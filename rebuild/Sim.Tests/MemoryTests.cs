@@ -179,7 +179,7 @@ public class MemoryTests
             {
                 for (int done = 0; done < 90; done += chunk)
                 {
-                    if (Sim.Step(w, new Travel(P, dir), chunk).InterruptedReason is "arrived") break;
+                    if (Sim.Step(w, new Travel(P, dir), chunk).Stop == Traversal.Arrived) break;
                     if (reload) w = TestWorlds.Load(Save.ToJson(w));
                 }
                 Sim.Step(w, new Wait(P), 30);

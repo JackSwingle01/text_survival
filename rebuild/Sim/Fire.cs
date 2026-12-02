@@ -585,10 +585,10 @@ public static class Fire
     static Refusal Full(FireState pit, double needKg) => new("the fire is full", new MissingState(Lack.FireRoomKg, needKg, RoomKg(pit)));
 
     /// A strike made and failed: the attempt is over, and cost its minute.
-    public const string DidNotCatch = "fire did not catch";
+    public static readonly StopReason DidNotCatch = StopReason.Finished("fire did not catch");
 
     /// Returns DidNotCatch when the ignition roll fails: the attempt still happened and cost its minute.
-    public static string? Act(World world, Activity activity, List<WorldEvent> events)
+    public static StopReason? Act(World world, Activity activity, List<WorldEvent> events)
     {
         if (Refusal(world, activity) is { } refused) throw new InvalidOperationException($"Fire.Act on a refused activity: {refused}");
         return activity switch
@@ -602,7 +602,7 @@ public static class Fire
     }
 
     /// The tinder is spent on every attempt, the kindling only when it catches.
-    static string? Start(World world, StartFire a, List<WorldEvent> events)
+    static StopReason? Start(World world, StartFire a, List<WorldEvent> events)
     {
         var agent = world.Agent(a.Who);
         var tile = agent.Tile;
@@ -656,7 +656,7 @@ public static class Fire
     readonly record struct TakenTinder(double Kg, double WetLevel);
 
     /// At most what the pack holds goes on, and what the pit has no room for stays in the pack.
-    static string? Feed(World world, AddFuel a, List<WorldEvent> events)
+    static StopReason? Feed(World world, AddFuel a, List<WorldEvent> events)
     {
         var tile = world.Agent(a.Who).Tile;
         var pack = Items.Pack(world, a.Who);
@@ -935,7 +935,7 @@ public static class Fire
     };
 
     /// Lit from flames on the tile or the torch already in hand (which it replaces); uses up the first torch in the pack.
-    static string? Torch(World world, LightTorch a, List<WorldEvent> events)
+    static StopReason? Torch(World world, LightTorch a, List<WorldEvent> events)
     {
         var tile = world.Agent(a.Who).Tile;
         var pack = Items.Pack(world, a.Who);
@@ -948,7 +948,7 @@ public static class Fire
         return null;
     }
 
-    static string? Collect(World world, GatherCharcoal a, List<WorldEvent> events)
+    static StopReason? Collect(World world, GatherCharcoal a, List<WorldEvent> events)
     {
         var agent = world.Agent(a.Who);
         var gained = new Inventory();

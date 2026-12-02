@@ -615,9 +615,10 @@ public static partial class Body
 
     static IEnumerable<Region> OpenFrostbite(BodyState body) => body.Regions.Where(r => r.FrostbiteInjury is { IsOpen: true });
 
-    public const string FellAsleep = "fell asleep";
+    public static readonly StopReason FellAsleep = StopReason.Interrupted("fell asleep"), WornOut = StopReason.Interrupted("exhausted"),
+        WokeRested = StopReason.Finished("fully rested");
 
-    public static string? Tick(World world, Agent agent, SurvivalContext ctx, List<WorldEvent> events)
+    public static StopReason? Tick(World world, Agent agent, SurvivalContext ctx, List<WorldEvent> events)
     {
         var body = agent.Body;
         if (!IsAlive(body)) throw new InvalidOperationException($"{agent.Id} is dead and cannot act");
@@ -642,19 +643,19 @@ public static partial class Body
         {
             MarkDead(body, world.Minute, CauseOfDeath(body));
             events.Add(new Died(world.Minute, agent.Id, agent.Tile));
-            return "died";
+            return StopReason.Died;
         }
         if (!ctx.IsSleeping && debtBefore < SleepDebt.FullMinutes(Person) && body.SleepDebtMinutes >= SleepDebt.FullMinutes(Person))
         {
             events.Add(new Exhausted(world.Minute, agent.Id, agent.Tile));
-            return "exhausted";
+            return WornOut;
         }
         if (IsAsleep(body) && !kindsBefore.Contains(EffectKind.Asleep)) return FellAsleep;
 
         if (ctx.IsSleeping && debtBefore > 0 && body.SleepDebtMinutes == 0)
         {
             events.Add(new FullyRested(world.Minute, agent.Id, agent.Tile));
-            return "fully rested";
+            return WokeRested;
         }
         return null;
     }

@@ -499,7 +499,7 @@ public class CombatTests
         for (int i = 0; i < 40 && w.Encounters.Count > 0; i++)
             r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Flee), 1);
         Assert.Empty(w.Encounters);
-        Assert.Equal("fight over", r.InterruptedReason);
+        Assert.Equal(Combat.FightOver, r.Stop);
         Assert.Contains(r.Events, ev => ev is EncounterEnded f && f.Agent == AgentId.Player);
         Assert.True(w.Agents.ContainsKey(hare) || r.Events.OfType<Killed>().Any());
         Assert.Contains("wooden_spear", Items.Pack(w, AgentId.Player).Gear.Select(g => g.Kind)); // the wielded spear went back in the pack
@@ -514,7 +514,7 @@ public class CombatTests
         Bleeding.Add(w.Agent(AgentId.Player).Body, 1.0);
         StepResult r = null!;
         for (int i = 0; i < 60 && w.Encounters.Count > 0; i++) r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
-        Assert.Equal("died", r.InterruptedReason);
+        Assert.Equal(StopReason.Died, r.Stop);
         Assert.Single(r.Events.OfType<Died>(), d => d.Who == AgentId.Player);
         Assert.Equal(CombatResult.Defeat, r.Events.OfType<EncounterEnded>().Single(f => f.Agent == AgentId.Player).Result);
         Assert.True(w.Agents.ContainsKey(AgentId.Player)); // a dead person stays where they fell
@@ -659,7 +659,7 @@ public class CombatTests
         var wolf = B(e).Agent;
         Combat.BodyOf(w, B(e)).BloodPct = 0;
         var r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
-        Assert.Equal("fight over", r.InterruptedReason);
+        Assert.Equal(Combat.FightOver, r.Stop);
         Assert.False(w.Agents.ContainsKey(wolf));
         Assert.Equal(CombatResult.Victory, r.Events.OfType<EncounterEnded>().Single(f => f.Agent == AgentId.Player).Result);
     }
@@ -753,7 +753,7 @@ public class CombatTests
         body.BloodPct = 0.5005;
         Bleeding.Add(body, 1.0);
         var r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
-        Assert.Equal("fight over", r.InterruptedReason);
+        Assert.Equal(Combat.FightOver, r.Stop);
         Assert.Null(r.Events.OfType<Killed>().Single().By);
         Assert.Equal(CombatResult.Victory, r.Events.OfType<EncounterEnded>().Single(f => f.Agent == AgentId.Player).Result);
     }

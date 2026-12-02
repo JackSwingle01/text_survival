@@ -85,7 +85,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var pack = Pack(w, here);
         var r = Sim.Step(w, new Rest(P), 120);
         Assert.Equal(StepOutcome.Interrupted, r.Outcome);
-        Assert.Equal(Sim.SetUpon, r.Reason);
+        Assert.Equal(Sim.SetUpon, r.Stop);
         var enc = Assert.IsType<Encounter>(Combat.EncounterOf(w, P));
         Assert.Contains(enc.Units, u => u.Agent == pack);
         Assert.Equal(1, r.MinutesElapsed);
@@ -128,7 +128,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (w, here) = Open(Night);
         Pack(w, here);
         var r = Sim.Step(w, new Travel(P, Direction.East), 30);
-        Assert.Equal(Sim.SetUpon, r.Reason);
+        Assert.Equal(Sim.SetUpon, r.Stop);
         Assert.Equal(here, w.Agent(P).Tile);
         Assert.NotNull(Combat.EncounterOf(w, P));
     }
@@ -199,7 +199,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var pack = Pack(w, East(here, 5), hunger: 0.05);
         var first = Sim.Step(w, new Rest(P), 120);
         Assert.Equal(StepOutcome.Interrupted, first.Outcome);
-        Assert.Equal(Sim.PredatorInSight, first.Reason);
+        Assert.Equal(Sim.PredatorInSight, first.Stop);
 
         var again = Sim.Step(w, new Rest(P), 40);
         Assert.Equal(StepOutcome.Finished, again.Outcome);
@@ -207,7 +207,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
 
         w.Agent(pack).Tile = East(here, 3);
         var closer = Sim.Step(w, new Rest(P), 40);
-        Assert.Equal(Sim.PredatorInSight, closer.Reason);
+        Assert.Equal(Sim.PredatorInSight, closer.Stop);
         Assert.True(closer.MinutesElapsed <= Memories.GlanceMinutes, $"it took {closer.MinutesElapsed} minutes to notice");
     }
 
@@ -219,7 +219,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (w, here) = Open(Noon);
         Fed(w);
         var pack = Pack(w, East(here, 5), hunger: 0.05);
-        Assert.Equal(Sim.PredatorInSight, Sim.Step(w, new Rest(P), 120).Reason); // seen where it stands
+        Assert.Equal(Sim.PredatorInSight, Sim.Step(w, new Rest(P), 120).Stop); // seen where it stands
 
         w.Agent(pack).Tile = East(here, 3);
         var wait = Verbs.At(w, P).Tile.Single(v => v.Activity is Wait);
@@ -227,7 +227,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         StepResult r;
         do { r = Sim.Step(w, wait.Activity, wait.Minutes); waited += r.MinutesElapsed; }
         while (r.Outcome == StepOutcome.Finished && waited < 2 * wait.Minutes);
-        Assert.Equal(Sim.PredatorInSight, r.Reason);
+        Assert.Equal(Sim.PredatorInSight, r.Stop);
         Assert.True(waited <= Memories.GlanceMinutes, $"it took {waited} minutes to notice");
     }
 
@@ -240,7 +240,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         Pack(w, East(here, 6), hunger: 0.05);
         Sim.Step(w, new Rest(P), 1); // seen
         var r = Sim.Step(w, new Travel(P, Direction.East), 30);
-        Assert.Equal(Traversal.Arrived, r.Reason);
+        Assert.Equal(Traversal.Arrived, r.Stop);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         Fed(w);
         Pack(w, East(here, 5), hunger: 0.05);
         var r = Sim.Step(w, new Sleep(P), 30);
-        Assert.NotEqual(Sim.PredatorInSight, r.Reason);
+        Assert.NotEqual(Sim.PredatorInSight, r.Stop);
     }
 
     [Fact]

@@ -29,7 +29,7 @@ public class StepOutcomeTests
             .First(d => Sim.Refusal(w, new Travel(P, d)) == null);
         var r = Sim.Step(w, new Travel(P, dir), Verbs.UntilDoneMinutes);
         Assert.Equal(Map.Step(camp, dir), w.Agent(P).Tile);
-        Assert.Equal((StepOutcome.Finished, Traversal.Arrived), (r.Outcome, r.Reason));
+        Assert.Equal((StepOutcome.Finished, Traversal.Arrived), (r.Outcome, r.Stop));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class StepOutcomeTests
         TestKit.Supply(w);
         TestKit.Give(Items.Pack(w, P), Resource.Berries, 1);
         var ate = Sim.Step(w, new Eat(P, Resource.Berries, 0.5), Verbs.UntilDoneMinutes);
-        Assert.Equal((StepOutcome.Finished, Work.Ate), (ate.Outcome, ate.Reason));
+        Assert.Equal((StepOutcome.Finished, Work.Ate), (ate.Outcome, ate.Stop));
     }
 
     [Fact]
@@ -48,11 +48,11 @@ public class StepOutcomeTests
         var w = Camp(out _);
         w.Agent(P).Body.SleepDebtMinutes = 15;
         var r = Sim.Step(w, new Sleep(P), Verbs.SleepMinutes);
-        Assert.Equal((StepOutcome.Finished, Sim.FullyRestedReason), (r.Outcome, r.Reason)); // Body.Tick's literal: this test pins it
+        Assert.Equal((StepOutcome.Finished, Body.WokeRested), (r.Outcome, r.Stop));
         Assert.True(r.MinutesElapsed < Verbs.SleepMinutes);
     }
 
-    /// A fight the player wins ends its last round Finished: Combat.EndRound's "fight over" is Sim.EncounterOver.
+    /// A fight the player wins ends its last round Finished: Combat.EndRound's FightOver.
     [Fact]
     public void AFightThatEnds_Finished()
     {
@@ -61,7 +61,7 @@ public class StepOutcomeTests
         Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], camp, 10, Awareness.Engaged, Awareness.Engaged);
         w.Agent(wolf).Body.BloodPct = 0;
         var r = Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
-        Assert.Equal((StepOutcome.Finished, Sim.EncounterOver), (r.Outcome, r.Reason));
+        Assert.Equal((StepOutcome.Finished, Combat.FightOver), (r.Outcome, r.Stop));
     }
 
     [Fact]
@@ -82,5 +82,16 @@ public class StepOutcomeTests
         Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], camp, 10, Awareness.Engaged, Awareness.Engaged);
         var r = Sim.Step(w, new Wait(P), 5);
         Assert.Equal((StepOutcome.Refused, Sim.InAnEncounter), (r.Outcome, r.Reason));
+    }
+
+    /// A stop reason is a closed kind with words (#464): one held on an activity under way survives a save as itself.
+    [Fact]
+    public void AStopHeldOnAnActivity_LoadsAsItself()
+    {
+        var w = Camp(out _);
+        w.Agent(P).Doing = new Doing { Plain = new Wait(P), MinutesLeft = 1, Acted = Fire.DidNotCatch };
+        var loaded = TestWorlds.Load(Save.ToJson(w));
+        Assert.Equal(Fire.DidNotCatch, loaded.Agent(P).Doing!.Acted);
+        Assert.Equal(StopKind.Finished, loaded.Agent(P).Doing!.Acted!.Kind);
     }
 }

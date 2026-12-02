@@ -135,7 +135,7 @@ public static partial class Fauna
     public const double MendPctPerMinute = 0.0002;
 
     /// Asleep while its activity is Rest. In a fight the dead stay listed (units name members by index) for the aftermath.
-    public static string? Tick(World world, Agent herd, List<WorldEvent> events, Activity? doing = null)
+    public static StopReason? Tick(World world, Agent herd, List<WorldEvent> events, Activity? doing = null)
     {
         var mind = MindOf(herd);
         mind.Fear = Math.Max(0, mind.Fear - FearDecayPerMinute);
@@ -165,7 +165,7 @@ public static partial class Fauna
             if (herd.Members.Count == 0)
             {
                 Agents.Remove(world, herd.Id);
-                return "died";
+                return StopReason.Died;
             }
         }
         return null;
@@ -232,12 +232,11 @@ public static partial class Fauna
     internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
-    internal static string? Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
+    internal static void Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
     {
         if (activity is Graze) GrazeMinute(world, herd);
         else if (activity is Feed) FeedMinute(world, herd, events);
         else if (activity is Watering && WaterHere(world, herd) is { } water) Work.DrinkFrom(herd.Body, water);
-        return null;
     }
 
     /// What it takes, and the pool grazed down by what it took (GrazedLevelPerKcal, GrazeAt).

@@ -32,7 +32,7 @@ public class TroddenEdgesTests
     static int PersonCrosses(World w)
     {
         long start = w.Minute;
-        Assert.Equal("arrived", Sim.Step(w, new Travel(AgentId.Player, Direction.South, Pace.Quick), 120).InterruptedReason);
+        Assert.Equal(Traversal.Arrived, Sim.Step(w, new Travel(AgentId.Player, Direction.South, Pace.Quick), 120).Stop);
         return (int)(w.Minute - start);
     }
 

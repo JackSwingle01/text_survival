@@ -92,7 +92,7 @@ public class VerbsTests
             else Assert.True(result.MinutesElapsed > 0, $"{v.Label}: listed allowed, Step refused '{result.InterruptedReason}'");
             // A walk that can start says how long it takes: exactly the crossing Step makes.
             if (v.Activity is Travel && v.Allowed)
-                Assert.True(result.InterruptedReason is not ("arrived" or "crossed the pass") || result.MinutesElapsed == v.Trip!.TotalMinutes,
+                Assert.True(result.Stop != Traversal.Arrived && result.Stop != Traversal.CrossedThePassReason || result.MinutesElapsed == v.Trip!.TotalMinutes,
                     $"{v.Label}: listed {v.Trip!.TotalMinutes} min, took {result.MinutesElapsed}");
         }
     }

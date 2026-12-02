@@ -34,7 +34,7 @@ public class CampBuildsTests
         Assert.StartsWith("you need 6 pine branches", Sim.Step(w, new Make(P, "lean_to"), 60).InterruptedReason);
         TestKit.GivePieces(pack, Resource.PineBranch, 1);
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);
-        Assert.Equal(("built", 30), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 30), (r.Stop, r.MinutesElapsed));
         Assert.Equal(0, Branches(pack));
         var s = Shelters.At(w, tile)!;
         Assert.Equal((ShelterKind.LeanTo, 0.5, 0.5, 0.5), (s.Kind, s.InsulationCap, s.OverheadCap, s.WindCap));
@@ -49,7 +49,7 @@ public class CampBuildsTests
         Assert.StartsWith("you need 2 ", Sim.Step(w, new Make(P, "branch_hut"), 60).InterruptedReason);
         TestKit.GivePieces(pack, Resource.Rope, 1);
         var r = Sim.Step(w, new Make(P, "branch_hut"), 60);
-        Assert.Equal(("built", 45), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 45), (r.Stop, r.MinutesElapsed));
         Assert.Equal((0, 0), (Branches(pack), Items.Count(pack, Resource.Rope)));
         var s = Shelters.At(w, tile)!;
         Assert.Equal((ShelterKind.BranchHut, 0.8, 0.8, 0.8), (s.Kind, s.InsulationCap, s.OverheadCap, s.WindCap));
@@ -72,12 +72,12 @@ public class CampBuildsTests
     {
         var w = Builder(out var tile, out var pack);
         for (int i = 0; i < 6; i++) Items.AddPiece(pack, Resource.OakBranch, 1.5 + i * 0.1);
-        Assert.Equal("built", Sim.Step(w, new Make(P, "lean_to"), 60).InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "lean_to"), 60).Stop);
         var leanTo = Shelters.At(w, tile)!;
         TestKit.GivePieces(pack, Resource.PineBranch, 12);
         TestKit.GivePieces(pack, Resource.Rope, 2);
         var r = Sim.Step(w, new Make(P, "branch_hut"), 60);
-        Assert.Equal(("built", 45), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 45), (r.Stop, r.MinutesElapsed));
         Assert.Equal([1.5, 1.6, 1.7, 1.8, 1.9, 2.0], pack.Pieces[Resource.OakBranch].Select(kg => Math.Round(kg, 6)).Order());
         Assert.Equal(0, Items.Count(pack, Resource.PineBranch));
         var hut = Shelters.At(w, tile)!;
@@ -102,7 +102,7 @@ public class CampBuildsTests
         Assert.Equal(ShelterKind.LeanTo, Shelters.At(w, tile)!.Kind);
         w = TestWorlds.Load(Save.ToJson(w));
         var r = Sim.Step(w, new Make(P, "branch_hut"), 60);
-        Assert.Equal(("built", 25), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 25), (r.Stop, r.MinutesElapsed));
         Assert.Equal(ShelterKind.BranchHut, Shelters.At(w, tile)!.Kind);
         // The six come back to the pack, or what it has no room for to the pile.
         Assert.Equal(6, Items.Count(Items.Pack(w, P), Resource.PineBranch) + Items.Count(Items.PileAt(w, tile), Resource.PineBranch));
@@ -130,7 +130,7 @@ public class CampBuildsTests
         Assert.Equal("you need something for digging", Sim.Step(w, new Make(P, "mound_fire_pit"), 60).InterruptedReason);
         pack.Gear.Add(Items.Make("bone_shovel"));
         var r = Sim.Step(w, new Make(P, "mound_fire_pit"), 240);
-        Assert.Equal(("built", 180), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 180), (r.Stop, r.MinutesElapsed));
         var pit = PitHere(w, tile)!;
         Assert.Equal(PitType.Mound, pit.Pit);
         Assert.False(Fire.IsActive(pit));
@@ -148,7 +148,7 @@ public class CampBuildsTests
         w.Fires[id] = new FireState { Tile = tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
         Assert.Equal("put the fire out first", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).InterruptedReason);
         w.Fires[id].BurningKg.Clear();
-        Assert.Equal("built", Sim.Step(w, new Make(P, "mound_fire_pit"), 240).InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "mound_fire_pit"), 240).Stop);
         Assert.Equal((id, PitType.Mound), (Fire.PitAt(w, tile), w.Fires[id].Pit));
         Assert.Single(w.Fires);
     }
@@ -180,7 +180,7 @@ public class CampBuildsTests
         Assert.StartsWith("you need 10 stones", Sim.Step(w, new Make(P, "stone_ring"), 60).InterruptedReason);
         TestKit.GivePieces(pack, Resource.Stone, 1);
         var r = Sim.Step(w, new Make(P, "stone_ring"), 240);
-        Assert.Equal(("built", 100), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 100), (r.Stop, r.MinutesElapsed));
         Assert.Equal((PitType.Stone, 0), (PitHere(w, tile)!.Pit, Items.Count(pack, Resource.Stone)));
         Assert.Contains("already as good", Sim.Step(w, new Make(P, "stone_ring"), 10).InterruptedReason);
         pack.Gear.Add(Items.Make("bone_shovel"));
@@ -203,8 +203,8 @@ public class CampBuildsTests
             var w = Builder(out var tile, out var pack);
             pack.Gear.Add(Items.Make("bone_shovel"));
             TestKit.GivePieces(pack, Resource.Stone, 10);
-            if (type != PitType.Open) Assert.Equal("built", Sim.Step(w, new Make(P, "mound_fire_pit"), 240).InterruptedReason);
-            if (type == PitType.Stone) Assert.Equal("built", Sim.Step(w, new Make(P, "stone_ring"), 240).InterruptedReason);
+            if (type != PitType.Open) Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "mound_fire_pit"), 240).Stop);
+            if (type == PitType.Stone) Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "stone_ring"), 240).Stop);
             if (type == PitType.Open) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Open };
             var pit = PitHere(w, tile)!;
             Assert.Equal((type, room, fuelKg, wind), (pit.Pit, Fire.Room(pit.Pit), Fire.MaxFuelKg(pit.Pit), Fire.WindProtectionLevel(pit.Pit)));
@@ -246,7 +246,7 @@ public class CampBuildsTests
         var made = MakeUntilMade(w, "hide_tent");
         Assert.Equal(180, made);
         Assert.Contains(pack.Gear, g => g.Kind == "hide_tent");
-        Assert.Equal("built", Sim.Step(w, new Make(P, "tent"), 30).InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "tent"), 30).Stop);
         Assert.Equal(ShelterKind.HideTent, Shelters.At(w, tile)!.Kind);
     }
 
@@ -272,7 +272,7 @@ public class CampBuildsTests
             var r = Sim.Step(w, new Make(P, recipe), 60);
             minutes += r.MinutesElapsed;
             if (r.Events.OfType<Made>().Any(e => e.Succeeded)) return minutes;
-            Assert.True(r.InterruptedReason is null or Making.Failed, $"{recipe}: {r.InterruptedReason}");
+            Assert.True(r.Stop == StopReason.Done || r.Stop == Making.Failed, $"{recipe}: {r.InterruptedReason}");
             var body = w.Agent(P).Body;
             (body.SleepDebtMinutes, body.HydrationMl) = (0, Body.MaxHydrationMl);
         }
@@ -311,7 +311,7 @@ public class CampBuildsTests
         w.Minute = 15 * 60;
         Assert.Equal(Work.Dark.Reason, Sim.Refusal(w, new Make(P, recipe))?.Reason);
         w.Minute = 3 * 60;
-        Assert.Equal("built", Sim.Step(w, new Make(P, recipe), 60).InterruptedReason);
+        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, recipe), 60).Stop);
         Assert.Equal(bed, Shelters.BeddingAt(w, tile)?.Name);
         Assert.Equal((1, 0), (Items.Count(pack, Resource.Hide), Items.Count(pack, Resource.CuredHide)));
     }

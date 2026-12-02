@@ -64,7 +64,7 @@ public class StoneToolsTests
             pack.Gear.Add(Items.Make(ToolGiving(cap)));
         }
         var step = Sim.Step(w, new Make(P, recipe), Verbs.UntilDoneMinutes);
-        Assert.Equal(Making.MadeIt, step.InterruptedReason);
+        Assert.Equal(Making.MadeIt, step.Stop);
         Assert.Equal(minutes, step.MinutesElapsed);
         var made = Assert.Single(pack.Gear, g => g.Kind == gear && g.MadeOf != null);
         Assert.Empty(Items.KgByResource(pack)); // every input went in, a piece or 50 g of each
@@ -107,7 +107,7 @@ public class StoneToolsTests
             return w;
         }
         var whole = Start();
-        Assert.Equal(Making.MadeIt, Sim.Step(whole, new Make(P, "ground_stone_axe"), Verbs.UntilDoneMinutes).InterruptedReason);
+        Assert.Equal(Making.MadeIt, Sim.Step(whole, new Make(P, "ground_stone_axe"), Verbs.UntilDoneMinutes).Stop);
 
         var split = Start();
         Assert.Equal(100, Sim.Step(split, new Make(P, "ground_stone_axe"), 100).MinutesElapsed);
@@ -141,7 +141,7 @@ public class StoneToolsTests
         {
             var w = Grove(axes);
             var r = Sim.Step(w, new Gather(P, 0), 600);
-            Assert.Equal("tree cut up", r.InterruptedReason);
+            Assert.Equal(Work.TreeCutUp, r.Stop);
             var used = Items.Pack(w, P).Gear.Where(g => Items.Def(g).Tool == ToolType.Axe).ToList();
             double lost = used.Sum(g => 1 - Items.ConditionPct(g));
             return (r.MinutesElapsed, lost / (r.MinutesElapsed / 60.0));

@@ -599,7 +599,7 @@ public class GroundTests
         double excess = Traversal.SurfaceExcessMinutes(world, from, Traversal.SegmentMinutes(Seed17, from, Body.Speed(body), sky));
         Assert.True(excess > 2, $"snow adds only {excess:F1} min");
         var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
-        Assert.Equal(("arrived", expected), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.Arrived, expected), (r.Stop, r.MinutesElapsed));
     }
 
     [Fact]

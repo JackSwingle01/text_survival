@@ -223,7 +223,7 @@ public sealed class Fights
                 var (act, target, to) = policy(enc, person);
                 var r = Sim.Step(w, new Fight(P, act, target == null ? null : enc.Units.IndexOf(target), to), 1);
                 events.AddRange(r.Events);
-                if (r.InterruptedReason != null && r.InterruptedReason != "fight over" && r.InterruptedReason != "died" && w.Encounters.Contains(enc))
+                if (r.Reason != null && r.Stop != Combat.FightOver && r.Stop != StopReason.Died && w.Encounters.Contains(enc))
                     events.AddRange(Sim.Step(w, new Fight(P, CombatAction.Wait), 1).Events); // a refused action: wait instead
             }
             if (w.Encounters.Contains(enc)) return new("Unfinished", !Body.IsAlive(w.Agent(P).Body), BKilled(enc, events), false, enc.Rounds);

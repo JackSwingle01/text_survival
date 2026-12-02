@@ -48,8 +48,8 @@ public class CrossingPaceTests
         for (int minute = 1; minute < 10_000; minute++)
         {
             var r = Sim.Step(w, new Travel(who, Direction.East), 1);
-            if (r.InterruptedReason == Traversal.Arrived) return minute;
-            Assert.True(r.InterruptedReason is null or "done", r.InterruptedReason);
+            if (r.Stop == Traversal.Arrived) return minute;
+            Assert.Equal(StopReason.Done, r.Stop);
             during?.Invoke(minute);
         }
         throw new InvalidOperationException("never arrived");
@@ -218,15 +218,15 @@ public class CrossingPaceTests
                     Assert.Equal(forecast, Trip.Time(w, P, Direction.East, pace).TotalMinutes);
                     var whole = Reload(w, w);
                     var r = Sim.Step(whole, new Travel(P, Direction.East, pace), Verbs.UntilDoneMinutes);
-                    Assert.Equal((Traversal.Arrived, forecast), (r.InterruptedReason, r.MinutesElapsed));
+                    Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
 
                     var cut = Reload(w, w);
                     int walked = 0;
-                    string? reason = null;
+                    StopReason? reason = null;
                     while (reason != Traversal.Arrived)
                     {
                         var step = Sim.Step(cut, new Travel(P, Direction.East, pace), 3);
-                        (walked, reason) = (walked + step.MinutesElapsed, step.InterruptedReason);
+                        (walked, reason) = (walked + step.MinutesElapsed, step.Stop);
                         cut = Reload(cut, w);
                     }
                     Assert.Equal(forecast, walked);

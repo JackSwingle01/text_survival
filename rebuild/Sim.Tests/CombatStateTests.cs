@@ -150,7 +150,7 @@ public class CombatStateTests
         var (w, e) = PlayerVs(Species.Wolf, distanceM);
         B(e).BoldnessModifier = -0.9; // it gives ground, short of running (a runner would be gone at once)
         var r = Sim.Step(w, new Fight(P, action), 1);
-        Assert.True(r.InterruptedReason is null or "done", r.InterruptedReason);
+        Assert.Equal(StopReason.Done, r.Stop);
         Assert.Equal(state, Me(e).State);
     }
 
