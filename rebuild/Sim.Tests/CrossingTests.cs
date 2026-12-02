@@ -56,7 +56,7 @@ public class CrossingTests
         var m = Map.Of(w);
         w.Agent(P).Tile = Map.Step(m.Exit, Direction.West);
         Assert.Equal(Traversal.CrossedThePassReason, Sim.Step(w, new Travel(P, Direction.East, Pace.Careful), 600).Stop);
-        var body = System.Text.Json.JsonSerializer.Serialize(w.Agent(P));
+        var body = System.Text.Json.JsonSerializer.Serialize(w.Agent(P), Save.Options);
         foreach (Activity a in new Activity[] { new Travel(P, Direction.West), new Wait(P), new Sleep(P), new Gather(P, 0) })
         {
             var r = Sim.Step(w, a, 60);
@@ -65,7 +65,7 @@ public class CrossingTests
         long minute = w.Minute;
         Sim.Advance(w, 3 * 1440);
         Assert.Equal(minute + 3 * 1440, w.Minute);
-        Assert.Equal(body, System.Text.Json.JsonSerializer.Serialize(w.Agent(P))); // not a minute lived: no hunger, no cold
+        Assert.Equal(body, System.Text.Json.JsonSerializer.Serialize(w.Agent(P), Save.Options)); // not a minute lived: no hunger, no cold
         Assert.Equal(RunOutcome.Crossed, Map.Outcome(w));
         Assert.Equal(RunOutcome.Crossed, Map.Outcome(TestWorlds.Load(Save.ToJson(w))));
     }

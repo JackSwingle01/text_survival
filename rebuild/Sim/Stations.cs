@@ -86,7 +86,26 @@ public static class Stations
 
     public const string NoFire = "no fire here", NoRack = "no such rack here";
 
-    public static bool Handles(Activity a) => a is PutOn or TakeFinished or TakeBack or StopWork;
+    /// Each is one instant act at a station (Act): the station works on by itself, on the clock.
+    internal static readonly ActivityDef[] Activities =
+    [
+        Tended<PutOn>("puton", p => FromNothing(p.Recipe) ? "melt" : "puton", (world, agent, o, v) =>
+            Items.PackOf(agent) is { } pack && !FromNothing(o.Recipe)
+                ? v with { Variants = Verbs.Ways(world, Verbs.PieceWays(pack, InputOf(Recipes.Get(o.Recipe)), c => o with { Pieces = c })) }
+                : v),
+        Tended<TakeFinished>("takefinished", _ => "take"),
+        Tended<TakeBack>("takeback", _ => "takeback", (world, agent, back, v) => v with { Progress = Progress(world, agent.Id, back) }),
+        Tended<StopWork>("stopwork", _ => "stopwork", (world, agent, stop, v) => v with { Progress = Progress(world, agent.Id, stop) }),
+    ];
+
+    static ActivityDef<T> Tended<T>(string save, Func<T, string> page, Func<World, Agent, T, Verb, Verb>? dress = null) where T : Activity => new(save)
+    {
+        Refuse = Refusal,
+        Begin = (world, a, events) => { Act(world, a, events); return default; },
+        Holds = Hold.Kneeling,
+        Page = page,
+        Dress = dress,
+    };
 
     /// A station-worked recipe's one input: one piece of it, or up to InputCapKg of it (the loader's rule).
     public static Resource InputOf(Recipe r) => r.Materials[0].AnyOf[0];

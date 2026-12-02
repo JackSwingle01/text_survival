@@ -228,7 +228,34 @@ public static class Making
 
     public static readonly StopReason MadeIt = StopReason.Finished("made"), Failed = StopReason.Finished("failed");
 
-    public static bool Handles(Activity a) => a is Make or Abandon;
+    /// Making and building, a minute's work at a time; abandoning a project.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<Make>("make")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, events) => { Begin(world, a, events); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Steps = Steps.InChunks,
+            Page = m => Recipes.Get(m.Recipe).Result.Placed ? "build" : "make", // camp work: the page lists it as building here
+            Dress = (world, agent, m, v) => v with
+            {
+                Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
+                Variants = Items.PackOf(agent) is { } pack
+                    ? Verbs.Ways(world, Alternatives(pack, Recipes.Get(m.Recipe)).Select(r => ($"with {Names.Of(r)}", (Activity)(m with { Prefer = r }))))
+                    : null,
+            },
+        },
+        new ActivityDef<Abandon>("abandon")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, events) => { Begin(world, a, events); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Page = _ => "abandon",
+        },
+    ];
 
     public static MakeProject? ProjectFor(Inventory pack, string recipe, string? target = null) =>
         pack.Projects?.FirstOrDefault(p => p.Recipe == recipe && p.Target == target);

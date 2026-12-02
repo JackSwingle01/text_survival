@@ -184,7 +184,25 @@ public static partial class Fauna
     }
 
 
-    public static bool Handles(Activity a) => a is Graze or Feed or Hunt or Watering;
+    internal static readonly ActivityDef[] Activities =
+    [
+        Herds<Graze>("graze"),
+        Herds<Feed>("feed"),
+        Herds<Watering>("watering"),
+        new ActivityDef<Hunt>("hunt")
+        {
+            Refuse = Refusal,
+            Begin = (world, h, events) => new Begun(Minutes: Begin(world, h, events)),
+            Holds = Hold.Fighting,
+            Page = _ => "hunt",
+        },
+    ];
+
+    static ActivityDef<T> Herds<T>(string save) where T : Activity => new(save)
+    {
+        Refuse = Refusal,
+        Minute = (world, herd, d, events) => { Minute(world, herd, d.Activity, events); return null; },
+    };
 
     public static Refusal? Refusal(World world, Activity activity)
     {

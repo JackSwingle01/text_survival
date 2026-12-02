@@ -147,7 +147,7 @@ public sealed class GameHost
             v = v with { Activity = ways[c].Activity, Refused = ways[c].Refused, Label = $"{v.Label} ({ways[c].Label})" };
         }
         var p = W.Agent(AgentId.Player);
-        bool chunked = v.Activity is Wait or Rest or Sleep or Travel or Make or ImproveShelter || HeldWork(v.Activity);
+        bool chunked = Activities.Of(v.Activity).Steps != Steps.Whole;
         if (minutes is int m && v.Durations?.Contains(m) != true)
             throw new ArgumentException($"'{v.Label}' does not run for {m} minutes");
         int? budget = minutes ?? (v.Minutes == Verbs.UntilDoneMinutes ? null : v.Minutes);
@@ -171,7 +171,7 @@ public sealed class GameHost
     }
 
     /// Work that takes time, run in chunks and held between them: a search, a butchering, a walk about.
-    static bool HeldWork(Activity a) => a is Gather or Butcher or WalkAbout;
+    static bool HeldWork(Activity a) => Activities.Of(a).Steps == Steps.HeldInChunks;
 
     void Run(Job job, int chunk)
     {

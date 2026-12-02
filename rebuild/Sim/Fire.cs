@@ -585,6 +585,23 @@ public static class Fire
 
     static Refusal Full(FireState pit, double needKg) => new("the fire is full", new MissingState(Lack.FireRoomKg, needKg, RoomKg(pit)));
 
+    internal static readonly ActivityDef[] Activities =
+    [
+        Tended<StartFire>("startfire", "fire", (world, agent, s, v) => v with { Odds = Items.PackOf(agent) is { } pack && Items.Tool(pack, s.Tool) != null ? StartOdds(world, agent, s.Tool, s.Tinder) : null }),
+        Tended<AddFuel>("addfuel", "fuel", (_, _, f, v) => v with { Resource = f.Fuel }),
+        Tended<LightTorch>("lighttorch", "torch"),
+        Tended<GatherCharcoal>("gathercharcoal", "charcoal"),
+    ];
+
+    static ActivityDef<T> Tended<T>(string save, string page, Func<World, Agent, T, Verb, Verb>? dress = null) where T : Activity => new(save)
+    {
+        Refuse = Refusal,
+        Begin = (world, a, events) => new Begun(Acted: Act(world, a, events)),
+        Holds = Hold.Kneeling,
+        Page = _ => page,
+        Dress = dress,
+    };
+
     /// A strike made and failed: the attempt is over, and cost its minute.
     public static readonly StopReason DidNotCatch = StopReason.Finished("fire did not catch");
 
