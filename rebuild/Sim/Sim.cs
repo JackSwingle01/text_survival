@@ -601,7 +601,7 @@ public static class Scheduler
         ItemEffects.Minute(world);
         Remains.Minute(world);
         Remains.Hour(world);
-        Fauna.Renew(world, events);
+        Population.Renew(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())
         {

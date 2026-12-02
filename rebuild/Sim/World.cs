@@ -113,7 +113,7 @@ public sealed class World
         Map.PlaceSiteShelters(world);
         Survival.Caches.PlaceSites(world);
         beforeAnimals?.Invoke(world);
-        Fauna.Populate(world);
+        Population.Populate(world);
         // The map opens on what is in view, not on nothing.
         Memories.Glance(world, world.Agents[AgentId.Player]);
         return world;

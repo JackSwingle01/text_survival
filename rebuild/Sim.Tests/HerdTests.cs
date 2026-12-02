@@ -313,7 +313,7 @@ public class HerdTests(ITestOutputHelper output)
         var grazed = w.Tiles.Where(t => t.Value.Pools?.Values.OfType<ForageState>().Any(s => s.Grazed.Values.Any(g => g.Level > 0)) == true).ToList();
         Assert.NotEmpty(grazed);
         var camp = Map.Of(w).Camp;
-        Assert.Contains(w.Trails.Keys, e => MapGen.Manhattan(e.A, camp) > Fauna.SafeZoneTiles && Tracks.TierOf(w, e.A, e.B) >= TrailTier.Trace);
+        Assert.Contains(w.Trails.Keys, e => MapGen.Manhattan(e.A, camp) > Population.SafeZoneTiles && Tracks.TierOf(w, e.A, e.B) >= TrailTier.Trace);
         var species = Herds(w).Select(h => h.Species).ToHashSet();
         Assert.Contains(moves, m => Tracks.Read(w, m.To).Any(s => species.Contains(s.Maker)));
     }
@@ -384,7 +384,7 @@ public class HerdTests(ITestOutputHelper output)
         {
             var w = TestWorlds.Bare(17);
             w.Rngs["populate"] = Rng.ForSystem(seed, "populate");
-            Fauna.Populate(w);
+            Population.Populate(w);
             var deer = w.Agents.Values.Where(a => a.Species == Species.Megaloceros).OrderBy(a => a.Id.Value).ToList();
             for (int i = 0; i < deer.Count;)
             {
@@ -424,14 +424,14 @@ public class HerdTests(ITestOutputHelper output)
             // A predator dens where it was put; nothing else has a den.
             Assert.Equal(Fauna.IsPredator(h.Species) ? h.Tile : null, ((HerdMind)h.Mind).Den);
             if (m.CaveAt(h.Tile) != Cave.None || wolfDens.Contains(h.Tile)) continue;
-            Assert.True(MapGen.Manhattan(h.Tile, m.Camp) > Fauna.SafeZoneTiles, $"{h.Species} starts {MapGen.Manhattan(h.Tile, m.Camp)} tiles from camp");
+            Assert.True(MapGen.Manhattan(h.Tile, m.Camp) > Population.SafeZoneTiles, $"{h.Species} starts {MapGen.Manhattan(h.Tile, m.Camp)} tiles from camp");
         }
         Assert.All(groups, g => Assert.InRange(g.Count, 1, 15));
         // Packs are put apart: one put off a den keeps clear of every other's.
         var packDens = herds.Where(h => h.Species == Species.Wolf).Select(h => h.Tile).ToList();
         Assert.Equal(packDens.Count, packDens.Distinct().Count());
         Assert.All(packDens.Where(d => !wolfDens.Contains(d)), d => Assert.All(packDens.Where(o => o != d),
-            o => Assert.True(MapGen.Manhattan(d, o) > Fauna.SpacingTiles, $"packs denned at {d} and {o}")));
+            o => Assert.True(MapGen.Manhattan(d, o) > Population.SpacingTiles, $"packs denned at {d} and {o}")));
         Assert.Equal(Save.ToJson(World.New(seed)), Save.ToJson(w)); // same seed, same herds
     }
 

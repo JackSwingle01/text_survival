@@ -54,7 +54,7 @@ public static partial class Fauna
 
     /// What a pack hunts: prey but not megafauna, standing in for the death risk a contest forecast would weigh
     /// (decision "Behaviour comes from what an animal is built from").
-    public static bool IsQuarry(Species s) => IsPrey(s) && !IsMegafauna(s);
+    public static bool IsQuarry(Species s) => IsPrey(s) && !Population.IsMegafauna(s);
 
     public static Diet DietOf(Species s) => SpeciesTable.Of(s).Diet;
 
@@ -311,7 +311,7 @@ public static partial class Fauna
         if (world.MeanForageDensityCache is { } mean) return mean;
         double sum = 0;
         int count = 0;
-        foreach (var t in OpenLand(world))
+        foreach (var t in Population.OpenLand(world))
             if (ForageHere(world, t) is (_, ForagePool p)) { sum += p.Density; count++; }
         return (world.MeanForageDensityCache = count > 0 ? sum / count : 1).Value;
     }
@@ -360,7 +360,7 @@ public static partial class Fauna
         return false;
     }
 
-    static (PoolId, ForagePool)? ForageHere(World world, TileId tile) =>
+    internal static (PoolId, ForagePool)? ForageHere(World world, TileId tile) =>
         Pools.At(world, tile) is [ForagePool pool, ..] ? (new PoolId(tile, 0), pool) : null;
 
     static Refusal? GrazeRefusal(World world, Agent herd)

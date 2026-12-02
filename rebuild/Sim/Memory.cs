@@ -44,10 +44,9 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? ForageDensity { get; set; }
     /// The pit's phase as seen; null when there was no pit.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FirePhase? Fire { get; set; }
-    /// Hours the fire will burn (Fire.HoursItWillBurn: the pit and what was on it), as of VisitedMinute: only someone beside
-    /// it can judge the fuel. Null when it was not burning. From a distance (Memories.Glance) a person
-    /// sees whether it burns, not how much is on it: a fire seen out has none left (null), and a fire seen
-    /// burning keeps the reckoning from beside it, which whoever reads it ages from VisitedMinute.
+    /// Hours the fire will burn (Fire.HoursItWillBurn), as of VisitedMinute: only someone beside it judges the fuel; null when
+    /// not burning. From a distance (Memories.Glance) a person sees whether it burns, not how much is on it: seen out, null;
+    /// seen burning, the reckoning from beside it stands, aged by whoever reads it from VisitedMinute.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? FireHours { get; set; }
     /// What was at the tile's stations (its fire and racks), as of VisitedMinute (Stations.MarkAt): seen beside them, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StationMark? Station { get; set; }
@@ -148,8 +147,7 @@ public static class Memories
 
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
 
-    /// An NPC's look as it decides: around it, then the tile underfoot. What it would be told is
-    /// not reported: nothing reads an NPC's receipts yet.
+    /// An NPC's look as it decides: around it, then the tile underfoot. Nothing reads an NPC's receipts yet.
     public static void Observe(World world, Agent agent)
     {
         Glance(world, agent);

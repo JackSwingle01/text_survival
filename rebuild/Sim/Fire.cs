@@ -57,12 +57,10 @@ public sealed class FireState
     /// A pit: who made it, by lighting the first fire in it or digging it. Null on a carried torch.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
-    /// The last burn forecast (Fire.MinutesItWillBurn) and the fuel it was made for. Never saved.
     internal BurnForecast? Forecast;
 }
 
-/// Minutes a fire will burn, forecast when its fuel stood as recorded here: true while it still does,
-/// since a fire's own minute is the forecast's minute (Fire.Tick carries it down).
+/// Fire.MinutesItWillBurn's last answer, never saved: true while the fuel stands as recorded, since Fire.Tick carries it down.
 readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, PitType Pit)
 {
     public static BurnForecast Of(FireState f, int minutes) => new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.Pit);

@@ -123,8 +123,7 @@ public static class Ground
     public static GroundState At(World world, TileId tile) =>
         OfClass(world, tile, Substrate(Map.Of(world), tile), world.Minute / StepMinutes * StepMinutes);
 
-    /// Test seam: puts the tile's ground class, so every tile sharing it, in this state from its LastUpdatedMinute on.
-    /// Unsaved, like the cache it writes. Nothing in play calls it.
+    /// Test seam, unsaved and never called in play: puts the tile's ground class (every tile sharing it) in this state from its LastUpdatedMinute on.
     internal static void SetClassState(World world, TileId tile, GroundState state)
     {
         var m = Map.Of(world);
@@ -235,8 +234,7 @@ public static class Ground
     /// The depth snow of this water equivalent lies when it has just fallen.
     public static double FreshSnowDepthM(double waterEquivalentM) => waterEquivalentM * IceExpansion / LooseSnowIceFraction;
 
-    // Burial access and digging need a per-placement elevation, footprint and hole depth on TileState; not built.
-    // No route packing: nothing in play calls Column.Compact. A trodden edge is read over the class's ground (Underfoot at an edge's half).
+    // Not built: burial access and digging (a per-placement elevation, footprint and hole depth), and route packing (Column.Compact).
 
     public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
     {
