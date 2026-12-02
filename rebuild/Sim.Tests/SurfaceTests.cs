@@ -10,7 +10,7 @@ namespace Survival.Tests;
 /// alone. The oracle is the column's own effects, recorded before they were worked out from the surface.
 public class SurfaceTests
 {
-    /// tag | traversal | hazard | search(0, 0.3) | search(0.02, 0.05) | walking wet 0 | walking wet 0.05 | resting 0.2 |
+    /// label | traversal | hazard | search(0, 0.3) | search(0.02, 0.05) | walking wet 0 | walking wet 0.05 | resting 0.2 |
     /// working 0 | snow depth | water depth | drinkable | iced | layer count
     static readonly string[] Recorded =
     [
@@ -84,14 +84,14 @@ public class SurfaceTests
         Assert.Equal(Recorded.Length, states.Count);
         for (int i = 0; i < states.Count; i++)
         {
-            var (tag, g, sub) = states[i];
+            var (label, g, sub) = states[i];
             var f = Recorded[i].Split('|');
-            Assert.Equal(f[0], tag);
+            Assert.Equal(f[0], label);
             Assert.Equal(int.Parse(f[13], CultureInfo.InvariantCulture), g.Layers.Count);
             var s = Ground.SurfaceOf(g, sub);
             string[] actual =
             [
-                tag, R(s.TraversalFactor), R(s.HazardDelta), R(s.SearchFactor(0, 0.3)), R(s.SearchFactor(0.02, 0.05)),
+                label, R(s.TraversalFactor), R(s.HazardDelta), R(s.SearchFactor(0, 0.3)), R(s.SearchFactor(0.02, 0.05)),
                 R(s.ContactWettingRate(SurfaceContact.Walking, 0)), R(s.ContactWettingRate(SurfaceContact.Walking, 0.05)),
                 R(s.ContactWettingRate(SurfaceContact.RestingOnGround, 0.2)), R(s.ContactWettingRate(SurfaceContact.WorkingOnGround, 0)),
                 R(s.SnowDepthM), R(s.WaterDepthM), R(s.DrinkableWaterM), s.Iced.ToString(), f[13],
@@ -128,7 +128,7 @@ public class SurfaceTests
 
     /// States the effects are checked on: the golden weathers on every substrate, slush, crust, and a pond
     /// under several snow layers, frozen and liquid (where adding depths in another order would show).
-    static IEnumerable<(string Tag, GroundState State, SubstrateProfile Sub)> States()
+    static IEnumerable<(string Label, GroundState State, SubstrateProfile Sub)> States()
     {
         var snow = new SurfaceWeather(15, 0.2, 0, 0.005 / 60, 0);
         var thaw = new SurfaceWeather(45, 0.3, 0.5, 0, 0);

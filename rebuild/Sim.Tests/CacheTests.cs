@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// Caches (#125): a cache lets in the abilities it lists (one access check, Access.GetsInto), an animal without hands breaks in
+/// Caches (#125): a cache lets in the abilities it lists (Shut, a condition: Conditions), an animal without hands breaks in
 /// once and leaves it torn open, and a person takes from it with no extra time.
 public class CacheTests
 {
@@ -65,7 +65,7 @@ public class CacheTests
             TestKit.GivePieces(pile, Resource.RawMeat, 3);
             double piled = Items.Have(pile, Resource.RawMeat);
             var animal = Hungry(w, species, T(20), hunger: 0.9);
-            Assert.False(Access.GetsInto(w, animal.Id, Feature(w, id)), $"{species} gets into the {kind}");
+            Assert.True(Conditions.Blocked(w, animal.Id, Feature(w, id)), $"{species} gets into the {kind}");
             Sim.Advance(w, 60);
             Assert.True((w.Tiles.GetValueOrDefault(T(20))?.Pile is { } left ? Items.Have(left, Resource.RawMeat) : 0) < piled, $"{species} did not feed");
             Assert.Equal(meat, Meat(w, id));
@@ -74,7 +74,7 @@ public class CacheTests
         var person = SnowyStrip();
         var mine = CacheOfMeat(person, T(20), kind);
         PlayerAt(person, T(20));
-        Assert.True(Access.GetsInto(person, P, Feature(person, mine)));
+        Assert.False(Conditions.Blocked(person, P, Feature(person, mine)));
     }
 
     /// Each site cache stands where locations.json puts it: the Ice Crevasse at its own location, the Rock Cleft at Sheltered Valley.
@@ -140,12 +140,12 @@ public class CacheTests
 
         Agents.Remove(w, fox.Id);
         var wolf = Hungry(w, Species.Wolf, T(20), hunger: 0.9);
-        Assert.True(Access.GetsInto(w, wolf.Id, Feature(w, id)));
+        Assert.False(Conditions.Blocked(w, wolf.Id, Feature(w, id)));
         PlayerAt(w, T(20));
         var repair = Assert.Single(Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == Feature(w, id)).Menu, v => v.Activity is RepairCache);
         Sim.Step(w, repair.Activity, 1);
         Assert.False(w.Caches[id].TornOpen);
-        Assert.False(Access.GetsInto(w, wolf.Id, Feature(w, id)));
+        Assert.True(Conditions.Blocked(w, wolf.Id, Feature(w, id)));
         w.Agents.Remove(P);
         double left = Meat(w, id);
         Sim.Advance(w, 30);

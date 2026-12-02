@@ -1,0 +1,152 @@
+namespace Survival.Tests;
+
+/// Buried and Shut on in play (#467), through Verbs.At and Sim.Step: each refused, then cleared by a change to the world
+/// (digging, the snow melting, a cache torn open), never by a special action on the condition.
+public class ConditionsTests
+{
+    static readonly AgentId P = AgentId.Player;
+
+    static readonly WeatherSample Frost = new(0, WeatherCondition.Clear, -10, 0, 0, 0.2, WindDirection.Calm);
+
+    /// A found hidden stock near camp with the player on it at noon, in a pinned sky.
+    static (World W, LocationFeature Pool) OnAFoundStock(WeatherSample sky)
+    {
+        var w = TestWorlds.Bare(17);
+        w.FixedWeather = sky;
+        var camp = Map.Of(w).Camp;
+        var (tile, pool) = Enumerable.Range(1, 40).SelectMany(r => Enumerable.Range(-r, 2 * r + 1).SelectMany(dx => new[] { new TileId(camp.X + dx, camp.Y + r - Math.Abs(dx)), new TileId(camp.X + dx, camp.Y - r + Math.Abs(dx)) }))
+            .Where(t => Map.Of(w).InBounds(t))
+            .Select(t => (t, Pools.At(w, t).ToList().FindIndex(p => p is StockPool { RevealAtHours: > 0 }))).First(x => x.Item2 >= 0);
+        ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(tile, pool));
+        w.Agent(P).Tile = tile;
+        while (Weather.MinuteOfDay(w.Minute) != 12 * 60) TestKit.PassMinute(w);
+        return (w, new LocationFeature(LocationFeatureKind.Pool, tile, pool));
+    }
+
+    static double HeightOf(World w, LocationFeature pool) => ((StockPool)Pools.Def(w, new PoolId(pool.Tile, pool.Index))).PlacementHeightM;
+
+    /// Fresh snow this deep on the tile's ground class, counted as fallen (Ground.AddSnow).
+    static void Snow(World w, TileId tile, double depthM) =>
+        TestKit.EditGround(w, tile, (g, sub) => Ground.AddSnow(g, sub, depthM / Ground.FreshSnowDepthM(1)));
+
+    static LocationFeatureVerbs MenuOf(World w, LocationFeature t) => Verbs.At(w, P).LocationFeatures.Single(f => f.LocationFeature == t);
+
+    static bool Buried(World w, LocationFeature t) => Conditions.Of(w, P, t).Any(c => c.Kind == ConditionKind.Buried);
+
+    [Fact]
+    public void ABuriedPool_IsRefused_AndDiggingClearsIt()
+    {
+        var (w, pool) = OnAFoundStock(Frost);
+        Snow(w, pool.Tile, HeightOf(w, pool) + 0.2);
+        var menu = MenuOf(w, pool);
+        Assert.Contains(menu.Conditions, c => c.Kind == ConditionKind.Buried && c.Blocking);
+        var gather = menu.Menu.Single();
+        Assert.Equal(Conditions.BuriedReason, Sim.Step(w, gather.Activity, 30).InterruptedReason);
+
+        Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
+        var dig = MenuOf(w, pool).Action!;
+        Assert.IsType<DigOut>(dig.Activity);
+        Assert.Null(dig.Refused);
+        var result = Sim.Step(w, dig.Activity, Verbs.UntilDoneMinutes);
+        Assert.Equal(Work.DugOut, result.InterruptedReason);
+        Assert.Equal(dig.Minutes, result.MinutesElapsed);
+
+        Assert.False(Buried(w, pool));
+        Assert.Empty(MenuOf(w, pool).Conditions);
+        Assert.NotEqual(Conditions.BuriedReason, Sim.Refusal(w, gather.Activity)?.Reason);
+        Assert.NotEqual(Conditions.BuriedReason, Sim.Step(w, gather.Activity, 1).InterruptedReason);
+
+        // New snow fills the hole as it falls: deep enough, and it is buried again.
+        Snow(w, pool.Tile, HeightOf(w, pool) + 0.05);
+        Assert.True(Buried(w, pool));
+    }
+
+    [Fact]
+    public void DiggingsRefusal_NamesTheMissingDiggingTool()
+    {
+        var (w, pool) = OnAFoundStock(Frost);
+        Assert.Equal(new Refusal(Work.NothingBuried), Sim.Refusal(w, new DigOut(P)));
+        Snow(w, pool.Tile, HeightOf(w, pool) + 0.2);
+        var refused = Sim.Refusal(w, new DigOut(P));
+        Assert.Equal(new Refusal(Work.NothingToDigWith, new MissingCapability(Capability.Digging)), refused);
+        Assert.Equal(new MissingCapability(Capability.Digging), Conditions.Of(w, P, pool).Single(c => c.Kind == ConditionKind.Buried).Missing);
+        Assert.Equal(0, Sim.Step(w, new DigOut(P), 60).MinutesElapsed);
+    }
+
+    /// No action: the thaw takes the snow down below the stock, and the condition is gone.
+    [Fact]
+    public void ABuriedPool_ClearsAsTheSnowMelts_WithNoAction()
+    {
+        var (w, pool) = OnAFoundStock(new WeatherSample(0, WeatherCondition.Clear, 12, 0, 0, 0.1, WindDirection.Calm));
+        Snow(w, pool.Tile, HeightOf(w, pool) + 0.1);
+        Assert.Contains(MenuOf(w, pool).Conditions, c => c.Kind == ConditionKind.Buried);
+        int waited = 0;
+        while (Buried(w, pool) && waited < 4 * 1440)
+            waited += Sim.Step(w, new Wait(P), 60).MinutesElapsed;
+        Assert.False(Buried(w, pool), $"still buried after {waited} minutes of thaw");
+        Assert.DoesNotContain(MenuOf(w, pool).Conditions, c => c.Kind == ConditionKind.Buried);
+        Assert.Null(w.Tiles.GetValueOrDefault(pool.Tile)?.SnowFallenWhenDugM); // nobody dug
+    }
+
+    /// A stone pit lets in the strong and hands: a wolf is shut out; a bear breaks in and leaves it torn open, and the
+    /// wolf gets in. Opening it changed the cache, not the condition.
+    [Fact]
+    public void AShutCache_IsRefused_AndOpeningClearsIt()
+    {
+        var w = PlannerTests.Strip(Frost);
+        var tile = new TileId(20, 2);
+        var id = Caches.Place(w, tile, CacheKind.StonePit);
+        TestKit.GivePieces(w.Caches[id].Contents, Resource.RawMeat, 6);
+        var cache = new LocationFeature(LocationFeatureKind.Cache, tile, id.Value);
+        var wolf = PlannerTests.Animal(w, Species.Wolf, tile);
+        TestKit.SetHunger(wolf, 0.9);
+        Assert.Equal(Conditions.ShutReason, Conditions.Refusal(w, wolf.Id, cache)?.Reason);
+        Assert.Contains(Conditions.Of(w, wolf.Id, cache), c => c.Kind == ConditionKind.Shut && c.Blocking);
+        Assert.NotNull(Fauna.Refusal(w, new Feed(wolf.Id)));
+        Agents.Remove(w, wolf.Id);
+
+        var bear = PlannerTests.Animal(w, Species.Bear, tile);
+        TestKit.SetHunger(bear, 0.9);
+        Assert.Null(Conditions.Refusal(w, bear.Id, cache));
+        for (int i = 0; i < 3 * 60 && !w.Caches[id].TornOpen; i++) Sim.Advance(w, 1);
+        Assert.True(w.Caches[id].TornOpen, "the bear never broke in");
+        Agents.Remove(w, bear.Id);
+
+        var back = PlannerTests.Animal(w, Species.Wolf, tile);
+        Assert.Empty(Conditions.Of(w, back.Id, cache));
+        Assert.Null(Conditions.Refusal(w, back.Id, cache));
+    }
+
+    /// A person is never shut out (every cache lets hands in), so a cache's menu lists no condition.
+    [Fact]
+    public void EachFeaturesMenu_ListsItsConditionsFromTheConditionsModule()
+    {
+        var (w, pool) = OnAFoundStock(Frost);
+        var id = Caches.Place(w, pool.Tile, CacheKind.StonePit);
+        TestKit.GivePieces(w.Caches[id].Contents, Resource.RawMeat, 2);
+        Snow(w, pool.Tile, HeightOf(w, pool) + 0.2);
+        foreach (var f in Verbs.At(w, P).LocationFeatures)
+            Assert.Equal(Conditions.Of(w, P, f.LocationFeature).Select(c => (c.Kind, c.Name, c.Blocking, c.Reason)),
+                f.Conditions.Select(c => (c.Kind, c.Name, c.Blocking, c.Reason)));
+        Assert.Contains(Verbs.At(w, P).LocationFeatures, f => f.LocationFeature.Kind == LocationFeatureKind.Cache && f.Conditions.Count == 0);
+    }
+
+    /// Only what is on the agent's own tile is offered, and nothing on another tile is reachable.
+    [Fact]
+    public void NoFeatureOnAnotherTile_IsOfferedOrReachable()
+    {
+        var w = TestWorlds.Bare(17);
+        var camp = Map.Of(w).Camp;
+        foreach (var dir in Enum.GetValues<Direction>())
+        {
+            var next = Map.Step(camp, dir);
+            if (!Map.Of(w).InBounds(next)) continue;
+            TestKit.Give(Items.PileAt(w, next, new Cause(P, "put down by the player")), Resource.PineBranch, 1);
+        }
+        var here = Verbs.At(w, P);
+        Assert.All(here.LocationFeatures, f => Assert.Equal(camp, f.LocationFeature.Tile));
+        foreach (var dir in Enum.GetValues<Direction>())
+            if (LocationFeatures.PileAt(w, Map.Step(camp, dir)) is { } pile)
+                Assert.Equal(Conditions.OutOfReach, Conditions.Refusal(w, P, pile)?.Reason);
+    }
+}

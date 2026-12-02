@@ -48,10 +48,6 @@ public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal?
 /// The verb's own Activity is what is done when none is chosen.
 public sealed record Variant(string Label, Activity Activity, Refusal? Refused);
 
-/// A fact read off a location feature's effects and place, never stored (GLOSSARY: Condition). A blocking one
-/// stands in front of the location feature's verbs; Clear is the verb that ends it (none exists yet).
-public sealed record Condition(string Name, bool Blocking, Verb? Clear = null);
-
 /// Conditions are outermost first. Action is the one shown (emergent-world-design §3.5): the outermost
 /// blocking condition's clearing verb; otherwise the only verb; otherwise null, which is
 /// Interact when there are several (open Menu) and nothing to do when there are none.
@@ -68,7 +64,8 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureVerbs> LocationFeatures, IReadOnlyList<Verb> Walk, IReadOnlyList<Verb> Tile,
     IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make)
 {
-    public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Menu).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make);
+    public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Conditions.Select(c => c.Clear).OfType<Verb>().Concat(t.Menu))
+        .Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make);
 }
 
 /// The one source of "what can I do here" (emergent-world-design §3.5), for player, NPCs, CLI, UI and
@@ -98,7 +95,10 @@ public static class Verbs
             if (Seen(world, who, t))
             {
                 var (name, menu) = Describe(world, who, t, pack);
-                features.Add(new LocationFeatureVerbs(t, name, Conditions(world, who, t), [.. menu.Select(Ready)]));
+                // Buried is cleared by digging out (Work's DigOut).
+                List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind == ConditionKind.Buried
+                    ? c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) } : c)];
+                features.Add(new LocationFeatureVerbs(t, name, conditions, [.. menu.Select(Ready)]));
             }
 
         var walk = new List<Verb>();
@@ -416,25 +416,6 @@ public static class Verbs
         if (s.Tent != null) menu.Add(("Pack the tent", new PackTent(who), 1));
         return menu;
     }
-
-    /// The access gate in force (Access.Blocker), then what a carcass's effects say of it ("40% spoiled").
-    static List<Condition> Conditions(World world, AgentId who, LocationFeature t)
-    {
-        var conditions = new List<Condition>();
-        if (Access.Blocker(world, who, t) is { Gate: not Access.Gate.None } b) conditions.Add(new Condition(ConditionName(b.Gate), Blocking: true));
-        if (t.Kind == LocationFeatureKind.Carcass && Carcasses.Find(world, t.Tile, t.Index) is { } c && Carcasses.HasSoftTissue(c))
-            conditions.AddRange(Names.EffectsOf(c.Effects).Select(name => new Condition(name, Blocking: false)));
-        return conditions;
-    }
-
-    static string ConditionName(Access.Gate gate) => gate switch
-    {
-        Access.Gate.Buried => "buried",
-        Access.Gate.Occupied => "occupied",
-        Access.Gate.FrozenIn => "frozen in",
-        Access.Gate.AcrossWater => "across water",
-        _ => throw new ArgumentOutOfRangeException(nameof(gate), gate, "Not one condition"),
-    };
 
     static readonly Direction[] Directions = [Direction.North, Direction.East, Direction.South, Direction.West];
 

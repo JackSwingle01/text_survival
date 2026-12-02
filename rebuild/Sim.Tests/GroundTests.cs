@@ -320,17 +320,17 @@ public class GroundTests
 
     static string R(double d) => d.ToString("R", CultureInfo.InvariantCulture);
 
-    /// The substrates the golden script runs, by the names its tags carry (the old harness's profile names).
+    /// The substrates the golden script runs, by the names its labels carry (the old harness's profile names).
     static readonly (string Name, SubstrateProfile Sub)[] GoldenSubstrates =
     [
         ("loam", SubstrateProfile.Loam), ("forestFloor", SubstrateProfile.ForestFloor), ("slope", SubstrateProfile.Slope),
         ("rock", SubstrateProfile.Rock), ("peat", SubstrateProfile.Peat), ("iceSheet", SubstrateProfile.IceSheet),
     ];
 
-    static string Dump(string tag, GroundState g, SubstrateProfile sub)
+    static string Dump(string label, GroundState g, SubstrateProfile sub)
     {
         var layers = string.Join(";", g.Layers.Select(l => $"{l.Material}:{R(l.ThicknessM)}:{R(l.CompactionPct)}:{R(l.WaterSaturationPct)}:{R(l.FrozenFractionPct)}"));
-        return $"{tag}|{layers}|add={R(g.WaterAddedM)}|drn={R(g.WaterDrainedM)}|evp={R(g.WaterEvaporatedM)}|ovf={R(g.WaterOverflowedM)}"
+        return $"{label}|{layers}|add={R(g.WaterAddedM)}|drn={R(g.WaterDrainedM)}|evp={R(g.WaterEvaporatedM)}|ovf={R(g.WaterOverflowedM)}"
             + $"|tf={R(Ground.TraversalFactor(g, sub))}|hd={R(Ground.HazardDelta(g, sub))}|sf={R(Ground.SearchFactor(g, sub, 0, 0.3))}"
             + $"|cww={R(Ground.ContactWettingRate(g, sub, SurfaceContact.Walking, 0))}|cwr={R(Ground.ContactWettingRate(g, sub, SurfaceContact.RestingOnGround, 0.2))}"
             + $"|cwk={R(Ground.ContactWettingRate(g, sub, SurfaceContact.WorkingOnGround, 0))}";
@@ -391,8 +391,8 @@ public class GroundTests
         Assert.Equal(expected.Length, actual.Count);
         for (int i = 0; i < expected.Length; i++)
         {
-            string tag = expected[i].Split('|')[0];
-            Assert.Equal(tag, actual[i].Split('|')[0]);
+            string label = expected[i].Split('|')[0];
+            Assert.Equal(label, actual[i].Split('|')[0]);
             // Same layer stack, same materials.
             Assert.Equal(string.Join(",", expected[i].Split('|')[1].Split(';').Select(l => l.Split(':')[0])),
                          string.Join(",", actual[i].Split('|')[1].Split(';').Select(l => l.Split(':')[0])));
@@ -400,7 +400,7 @@ public class GroundTests
             var a = Numbers(actual[i]);
             Assert.Equal(e.Length, a.Length);
             for (int k = 0; k < e.Length; k++)
-                Assert.True(Math.Abs(e[k] - a[k]) <= 1e-9 + 1e-9 * Math.Abs(e[k]), $"{tag} value {k}: old {e[k]:R} new {a[k]:R}");
+                Assert.True(Math.Abs(e[k] - a[k]) <= 1e-9 + 1e-9 * Math.Abs(e[k]), $"{label} value {k}: old {e[k]:R} new {a[k]:R}");
         }
     }
 
@@ -410,10 +410,10 @@ public class GroundTests
         foreach (var line in OldGolden.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(l => !l.StartsWith("search30")))
         {
             // Recompute the held water from the old layer fields and check the old ledger closes.
-            string tag = line.Split('|')[0];
-            var sub = tag.Contains("seq") || tag == "compact" ? Loam
-                : tag is "flooded" or "glazed" ? SubstrateProfile.Peat
-                : GoldenSubstrates.Single(s => tag.EndsWith("-" + s.Name)).Sub;
+            string label = line.Split('|')[0];
+            var sub = label.Contains("seq") || label == "compact" ? Loam
+                : label is "flooded" or "glazed" ? SubstrateProfile.Peat
+                : GoldenSubstrates.Single(s => label.EndsWith("-" + s.Name)).Sub;
             var fields = line.Split('|');
             var state = new GroundState
             {

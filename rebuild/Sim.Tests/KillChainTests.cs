@@ -243,7 +243,7 @@ public class KillChainTests
         Assert.Equal(SignKind.Bones, sign.Kind);
         Assert.Equal(cause, sign.Cause);
         Assert.Contains(Report.Finds(w), f => f.Kind == "bones" && f.Tile == camp && f.Category == FindCategory.DeadMatter);
-        Assert.False(Tags.Of(w, new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id)).HasFlag(Tag.Edible));
+        Assert.Equal(0, Remains.MeatKg(w, camp, c));
         Sim.Advance(w, (int)((Remains.GoneHours - bonesAt) * 60) + 60);
         Assert.Equal(RemainsStage.Gone, StageAt(w, camp, c.Id));
         Assert.Null(w.Tiles.GetValueOrDefault(camp)?.Carcasses);
@@ -326,7 +326,6 @@ public class KillChainTests
         Body.MarkDead(dead.Body, w.Minute, cause);
         double skeletal = Remains.SkeletalHours(dead.Body.WeightKg);
         Assert.Equal(RemainsStage.Flesh, Remains.StageOf(w, dead));
-        Assert.True(Tags.Of(w, LocationFeatures.OfAgent(w, npc)).HasFlag(Tag.ScentSource));
         Sim.Advance(w, (int)(skeletal * 60) + 60);
         Assert.Equal(RemainsStage.Skeletal, Remains.StageOf(w, dead));
         Assert.True(w.Agents.ContainsKey(npc));
@@ -403,10 +402,10 @@ public class KillChainTests
         double meat = Carcasses.MeatKg(c);
         var start = new TileId(tile.X, tile.Y + 6);
         var ravens = Animals.Spawn(w, Species.Raven, start, 5);
-        Assert.False(Tags.Of(w, new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id)).HasFlag(Tag.Beacon));
+        Assert.Null(Fauna.RavensAt(w, tile));
         for (int i = 0; i < 6 * 60 && w.Agent(ravens).Tile != tile; i++) Sim.Advance(w, 1);
         Assert.Equal(tile, w.Agent(ravens).Tile);
-        Assert.True(Tags.Of(w, new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id)).HasFlag(Tag.Beacon), "circling flesh: a beacon");
+        Assert.NotNull(Fauna.RavensAt(w, tile)); // circling flesh: seen from far off
         Assert.Contains(Report.Finds(w), f => f.Tile == tile && f.Kind == "carcass" && f.Text.Contains("ravens circling"));
         foreach (var raven in ravens.In(w)) TestKit.SetHunger(raven, 1);
         Sim.Advance(w, 60);
@@ -553,7 +552,7 @@ public class KillChainTests
         var tile = Map.Step(Map.Step(camp, Direction.East), Direction.East);
         var c = Caribou(w, tile);
         Animals.Spawn(w, Species.Fox, tile, 1);
-        Assert.False(Tags.Of(w, new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id)).HasFlag(Tag.Beacon));
+        Assert.Null(Fauna.RavensAt(w, tile));
         Assert.DoesNotContain(Report.Finds(w), f => f.Text.Contains("ravens"));
         var by = Map.Step(tile, Direction.North);
         Animals.Spawn(w, Species.Wolf, by, 3);
@@ -562,7 +561,7 @@ public class KillChainTests
     }
 
     [Fact]
-    public void Ravens_FeedAtAnUnwatchedPile_ThroughAccess()
+    public void Ravens_FeedAtAnUnwatchedPile()
     {
         var w = Bare();
         var camp = Map.Of(w).Camp;
@@ -575,16 +574,14 @@ public class KillChainTests
         Assert.Equal("people it will not come at are here", Fauna.Refusal(w, new Feed(ravens))?.Reason); // an awake person is too much for a raven
         w.Agent(P).Tile = camp;
         Animals.Spawn(w, Species.Wolf, tile, 2);
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens))); // the guard gate is not wired
-        w.AccessGates = Access.Gate.All;
-        Assert.Equal("a wolf pack guards it", Fauna.Refusal(w, new Feed(ravens))?.Reason);
-        w.AccessGates = Access.Wired;
+        Assert.Null(Fauna.Refusal(w, new Feed(ravens))); // occupied bars nothing until #468
+        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, LocationFeatures.PileAt(w, tile)!.Value)?.Reason);
         foreach (var id in w.Agents.Values.Where(a => a.Species == Species.Wolf).Select(a => a.Id).ToList()) Agents.Remove(w, id);
         Sim.Advance(w, 5 * 1440);
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "five days unwatched and nothing taken");
     }
 
-    /// Ravens and foxes are their own kind, not the hyena: they never guard, hunt or threaten, and no pack hunts them.
+    /// Ravens and foxes are their own kind, not the hyena: they never occupy, hunt or threaten, and no pack hunts them.
     [Theory]
     [InlineData(Species.Raven)]
     [InlineData(Species.Fox)]
@@ -598,52 +595,52 @@ public class KillChainTests
         var camp = Map.Of(w).Camp;
         var c = Caribou(w, camp);
         Animals.Spawn(w, species, camp, 4);
-        Assert.False(Tags.Of(w, new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id)).HasFlag(Tag.Occupied));
+        Assert.Null(Conditions.Occupied(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id)));
     }
 
-    // ---- the herds' access gate ----
+    // ---- occupied, for the herds ----
 
+    /// Occupied is computed for a herd as for a person, but bars nothing until #468: the pack changes no refusal.
     [Fact]
-    public void Feeding_And_Grazing_AskAccess()
+    public void Feeding_And_Grazing_SeeTheOccupants()
     {
         var w = Bare();
         var camp = Map.Of(w).Camp;
         var tile = Map.Step(Map.Step(camp, Direction.East), Direction.East);
-        Caribou(w, tile);
-        var ravens = Animals.Spawn(w, Species.Raven, tile, 3); // guards nothing, so the pack alone holds the tile
+        var c = Caribou(w, tile);
+        var ravens = Animals.Spawn(w, Species.Raven, tile, 3); // occupies nothing, so the pack alone holds the tile
         var caribou = Animals.Spawn(w, Species.Caribou, tile, 2);
         Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
         Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens))); // unwired: the pack changes nothing yet
-        Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
-        w.AccessGates = Access.Gate.All;
-        Assert.Equal("nothing here it can reach to eat", Fauna.Refusal(w, new Feed(ravens))?.Reason);
-        Assert.Equal("a wolf pack guards it", Fauna.Refusal(w, new Graze(caribou))?.Reason);
-        Assert.Null(Fauna.Refusal(w, new Feed(wolves))); // the guard's own meal
-        foreach (var wolf in wolves.In(w)) Fauna.MindOf(wolf).Fear = 0.9; // an afraid pack holds nothing
         Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
         Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
+        var kill = new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id);
+        var forage = new LocationFeature(LocationFeatureKind.Pool, tile, 0);
+        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, kill)?.Reason);
+        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, caribou, forage)?.Reason);
+        Assert.Null(Conditions.Occupied(w, wolves, kill)); // the occupant's own meal
+        foreach (var wolf in wolves.In(w)) Fauna.MindOf(wolf).Fear = 0.9; // an afraid pack holds nothing
+        Assert.Null(Conditions.Occupied(w, ravens, kill));
+        Assert.Null(Conditions.Occupied(w, caribou, forage));
     }
 
-    /// Review: adding to a pile went through every gate and starting one through none. Putting down
-    /// is one gate now: a guard bars it on someone else's pile, never on your own, begun or not.
+    /// Putting down is one rule, begun or not: a pack occupies someone else's pile, never your own.
     [Fact]
-    public void Putting_Down_IsOneGate()
+    public void Putting_Down_AndThePilesOccupants()
     {
         var w = Bare();
         var camp = Map.Of(w).Camp;
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
-        // Branches only: TestKit.Supply's whole load is more than a body carries, and a lame person lights a fire, which holds off the pack.
         TestKit.Give(Items.Pack(w, npc), Resource.PineBranch, 5);
         Animals.Spawn(w, Species.Wolf, camp, 3);
-        w.AccessGates = Access.Gate.All;
         Assert.Null(Work.Refusal(w, new PutDown(P, Resource.PineBranch, 1))); // a new pile: the player's own
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 1), 1);
-        Assert.Null(Work.Refusal(w, new PutDown(P, Resource.PineBranch, 1))); // still the player's own
-        Assert.Equal("a wolf pack guards it", Work.Refusal(w, new PutDown(npc, Resource.PineBranch, 1))?.Reason); // someone else's
-        Assert.Equal("a wolf pack guards it", Work.Refusal(w, new PickUp(npc, Resource.PineBranch, 1))?.Reason);
+        var pile = LocationFeatures.PileAt(w, camp)!.Value;
+        Assert.Null(Conditions.Occupied(w, P, pile)); // the player's own
+        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, npc, pile)?.Reason); // someone else's
+        Assert.Null(Work.Refusal(w, new PutDown(npc, Resource.PineBranch, 1))); // barring nothing until #468
     }
 
     // ---- the caches ----

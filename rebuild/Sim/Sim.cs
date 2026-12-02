@@ -422,7 +422,7 @@ public static class Sim
             Hunt => (1.0, 0.0, false, true), // a person setting out on a stalk: its rounds are Fight activities
             Gather when gathering is TreePool => (1.8, 0.0, false, false), // chopping
             Gather when gathering is StockPool { Kind: StockKind.Detail } => (1.0, 2.0, false, true), // examining: resting
-            Gather or Butcher => (1.5, 0.0, false, false), // foraging, harvesting, salvaging, butchering
+            Gather or Butcher or DigOut => (1.5, 0.0, false, false), // foraging, harvesting, salvaging, butchering, digging
 
             _ => throw new NotSupportedException($"No survival profile for activity {activity.GetType().Name}"),
         };
@@ -431,7 +431,7 @@ public static class Sim
         {
             Sleep or Rest => SurfaceContact.RestingOnGround,
             Gather when gathering is StockPool { Kind: StockKind.Detail } => SurfaceContact.RestingOnGround,
-            StartFire or AddFuel or LightTorch or GatherCharcoal or Eat or UseRemedy or Drink or Wash or PutOn or TakeFinished or TakeBack or StopWork or Butcher
+            StartFire or AddFuel or LightTorch or GatherCharcoal or Eat or UseRemedy or Drink or Wash or PutOn or TakeFinished or TakeBack or StopWork or Butcher or DigOut
                 => SurfaceContact.WorkingOnGround,
             _ => SurfaceContact.Walking,
         };

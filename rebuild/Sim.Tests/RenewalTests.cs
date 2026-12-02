@@ -267,8 +267,8 @@ public class RenewalTests
         Assert.Contains(w.Tiles.Values.SelectMany(t => t.Carcasses ?? []), c => c.Animal == "Hyena" && c.Cause?.What == "starvation");
     }
 
-    /// The wolves took my kill: a pack on the player's own kill holds it against the player (the gate
-    /// is unwired; the rule is what it will be). What the player made is still the player's.
+    /// The wolves took my kill: a pack on the player's own kill occupies it against the player (it bars nothing
+    /// until #468; the rule is what it will be). What the player made is still the player's.
     [Fact]
     public void A_Pack_OnYourKill_OccupiesIt()
     {
@@ -278,9 +278,8 @@ public class RenewalTests
         var kill = Caribou(w, camp, new Cause(P, "the player's wooden spear"));
         TestKit.Give(Items.PileAt(w, camp, new Cause(P, "put down by the player")), Resource.PineBranch, 2);
         Animals.Spawn(w, Species.Wolf, camp, 3);
-        w.AccessGates = Access.Gate.All;
-        Assert.Equal("a wolf pack guards it", Work.Refusal(w, new Butcher(P, kill.Id))?.Reason);
-        Assert.Null(Work.Refusal(w, new PickUp(P, Resource.PineBranch, 1)));
+        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, kill.Id))?.Reason);
+        Assert.Null(Conditions.Occupied(w, P, LocationFeatures.PileAt(w, camp)!.Value));
     }
 
     /// Review: an NPC that died holding a lit torch left it burning in the world's fires for good.

@@ -237,7 +237,21 @@ public static class Ground
 
     public static Surface SurfaceOf(GroundState s, SubstrateProfile sub) => new Column(s, sub).Surface;
 
-    // Burial access and digging need a per-placement elevation, footprint and hole depth on TileState; not built.
+    /// The snow over what stands on the tile's ground (a hidden stock, a found shelter): the class's, or, where it was
+    /// dug off, no more than what has fallen since. Melting lowers it with the class's; new snow fills the hole as it lands.
+    public static double SnowOverPlacementsM(World world, TileId tile)
+    {
+        double depth = Underfoot(world, tile).SnowDepthM;
+        return world.Tiles.GetValueOrDefault(tile)?.SnowFallenWhenDugM is double dug ? Math.Min(depth, Math.Max(0, SnowFallenM(world, tile) - dug)) : depth;
+    }
+
+    /// Digging the snow off the tile's placements: one hole for the tile, whatever stands in it.
+    public static void DigOut(World world, TileId tile)
+    {
+        if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
+        state.SnowFallenWhenDugM = SnowFallenM(world, tile);
+    }
+
     // No route packing: nothing calls Compact. A trodden edge is read over the class's ground (Underfoot at an edge's half).
 
     public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)

@@ -74,7 +74,7 @@ public class BuiltCacheTests
         double meat = Items.Have(w.Caches[id].Contents, Resource.RawMeat);
         var animal = PlannerTests.Animal(w, species, T(20));
         TestKit.SetHunger(animal, 0.9);
-        Assert.Equal(getsIn, Access.GetsInto(w, animal.Id, new LocationFeature(LocationFeatureKind.Cache, T(20), id.Value)));
+        Assert.Equal(getsIn, !Conditions.Blocked(w, animal.Id, new LocationFeature(LocationFeatureKind.Cache, T(20), id.Value)));
         if (getsIn)
         {
             Sim.Advance(w, 120);

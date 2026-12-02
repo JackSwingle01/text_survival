@@ -48,7 +48,7 @@
 //     work log .agent-logs/2026-11-24-123-scent-carried-downwind.md.
 //   People only: autumnFatPct, the range a person's starting fat is drawn from (well fed for the autumn:
 //   SpeciesTable.NewBody); female, a woman's build, running and autumn fat, where they differ from a man's.
-// Every number's source is tagged by its row: V read in a primary source, R recalled from the literature
+// Every number's source is marked by its row: V read in a primary source, R recalled from the literature
 // (check before pinning a test to it), D derived or judged (documentation/species-stats-research.md).
 //
 // temperaments: base, a bonus per member, hunger (hungryAt, starvingAt, hungerBonus), defending a kill

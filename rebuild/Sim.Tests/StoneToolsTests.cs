@@ -89,7 +89,6 @@ public class StoneToolsTests
         var w = Morning(out var pack);
         pack.Gear.Add(Items.Make("stone"));
         Assert.Equal(Capability.Striking, Capabilities.Of(pack));
-        Assert.NotEqual(Capability.None, Capabilities.Of(pack) & Access.FreesIce);
         Kit(pack, "flint_knife");
         Sim.Step(w, new Make(P, "flint_knife"), Verbs.UntilDoneMinutes);
         Assert.Single(pack.Gear, g => g.Kind == "flint_knife");

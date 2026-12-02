@@ -177,7 +177,7 @@ public static partial class Fauna
         Store? best = null;
         foreach (var (feature, cache) in StoresOn(world, animal, tile))
         {
-            if (here ? Access.Refusal(world, animal.Id, feature) != null : !StoreSensed(mind, tile, cache) || !Access.GetsInto(world, animal.Id, feature)) continue;
+            if (here ? Conditions.Refusal(world, animal.Id, feature) != null : !StoreSensed(mind, tile, cache) || Conditions.Blocked(world, animal.Id, feature)) continue;
             double kcal = 0;
             foreach (var (r, kg) in Bite(StoreContents(world, tile, cache)!, animal, double.PositiveInfinity)) kcal += kg * Items.Resources[r].KcalPerKg;
             int breakIn = cache is CacheId id ? Caches.BreakInLeft(world, world.Caches[id], animal) : 0;
@@ -255,7 +255,7 @@ public static partial class Fauna
     /// A forecast: the best gated kill chance (GatedKillChance) of the herds sensed there x the feeding rate x its share; none while afraid.
     static double HuntAt(World world, Agent animal, HerdMind mind, TileId tile, HuntingParty hunting)
     {
-        if (mind.Fear > Tags.AfraidLevel || mind.Sightings is not { } seen) return 0;
+        if (mind.Fear > AfraidLevel || mind.Sightings is not { } seen) return 0;
         double best = 0;
         for (int i = 0; i < seen.Count; i++)
         {
@@ -287,7 +287,7 @@ public static partial class Fauna
     /// Whether a predator that comes for people (ComeForPeople) senses one it would come for now.
     static bool WouldComeForSomeone(World world, Agent predator)
     {
-        if (BehaviorOf(predator.Species) != HerdBehavior.Pack || Hunger(predator) <= ComesForPeopleHunger || MindOf(predator).Fear > Tags.AfraidLevel) return false;
+        if (BehaviorOf(predator.Species) != HerdBehavior.Pack || Hunger(predator) <= ComesForPeopleHunger || MindOf(predator).Fear > AfraidLevel) return false;
         return PeopleSensed(world, predator).Count > 0;
     }
 
@@ -561,13 +561,13 @@ public static partial class Fauna
     static bool SenseCaches(World world, Agent animal, HerdMind mind, Senses senses)
     {
         mind.Sightings?.RemoveAll(s => s.Cache is CacheId id && (Caches.Find(world, id) is not { } c
-            || !Access.GetsInto(world, animal.Id, Feature(id, c)) || senses.Sees(world, c.Tile) && !EatsFrom(c.Contents, animal)));
+            || Conditions.Blocked(world, animal.Id, Feature(id, c)) || senses.Sees(world, c.Tile) && !EatsFrom(c.Contents, animal)));
         double reach = Scent.FarthestFoodReachTiles(senses.SmellFactor);
         bool found = false;
         foreach (var (id, c) in world.Caches)
         {
             if (c.Tile != animal.Tile && (MapGen.Manhattan(c.Tile, animal.Tile) > reach || !senses.Smells(c.Tile, Scent.OfCache(c)))) continue;
-            if (StoreSensed(mind, c.Tile, id) || !EatsFrom(c.Contents, animal) || !Access.GetsInto(world, animal.Id, Feature(id, c))) continue;
+            if (StoreSensed(mind, c.Tile, id) || !EatsFrom(c.Contents, animal) || Conditions.Blocked(world, animal.Id, Feature(id, c))) continue;
             (mind.Sightings ??= []).Add(new Sensed(null, c.Tile, world.Minute, Cache: id));
             found = true;
         }
