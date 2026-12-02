@@ -57,13 +57,14 @@ public sealed class FireState
     /// A pit: who made it, by lighting the first fire in it or digging it. Null on a carried torch.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
-    internal BurnForecast? Forecast;
+    internal BurnForecast? KnownBurn;
 }
 
 /// Fire.MinutesItWillBurn's last answer, never saved: true while the fuel stands as recorded, since Fire.Tick carries it down.
-readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, PitType Pit)
+readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, double WetLevels, PitType Pit)
 {
-    public static BurnForecast Of(FireState f, int minutes) => new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.Pit);
+    public static BurnForecast Of(FireState f, int minutes) =>
+        new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.WetLevel?.Values.Sum() ?? 0, f.Pit);
     public bool Holds(FireState f) => this == Of(f, Minutes);
 }
 
@@ -393,9 +394,9 @@ public static class Fire
         }
         if (BurningKg(f) > 0)
         {
-            int? foreseen = f.Forecast is { } known && known.Holds(f) ? known.Minutes : null;
+            int? foreseen = f.KnownBurn is { } known && known.Holds(f) ? known.Minutes : null;
             BurningMinute(f);
-            f.Forecast = foreseen is int m ? BurnForecast.Of(f, m - 1) : null;
+            f.KnownBurn = foreseen is int m ? BurnForecast.Of(f, m - 1) : null;
             if (BurningKg(f) <= 0) ToEmbers(f, id, minute, events);
         }
         else if (f.HasEmbers)
@@ -721,7 +722,7 @@ public static class Fire
 
     public static int MinutesItWillBurn(FireState f)
     {
-        if (f.Forecast is { } known && known.Holds(f)) return known.Minutes;
+        if (f.KnownBurn is { } known && known.Holds(f)) return known.Minutes;
         var copy = BurnCopy(f);
         int minutes = 0;
         while (BurningKg(copy) > 0)
@@ -729,7 +730,7 @@ public static class Fire
             BurningMinute(copy);
             minutes++;
         }
-        f.Forecast = BurnForecast.Of(f, minutes);
+        f.KnownBurn = BurnForecast.Of(f, minutes);
         return minutes;
     }
 

@@ -172,7 +172,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             {
                 var r = S(w, new Gather(P, trees.Index), 30);
                 // Down, though the chunk may have ended on something else (the pack filling as it cut on).
-                if (r.InterruptedReason == "tree felled" || Pools.NextPieceKg(w, trees) != null) return true;
+                if (Pools.NextPieceKg(w, trees) != null) return true;
                 if (r.MinutesElapsed == 0) { t.Injuries += Walk(w, Direction.West, 1); return false; } // refused: dark
             }
             t.Injuries += Walk(w, Direction.West, 1);

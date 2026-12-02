@@ -16,8 +16,8 @@ public sealed record StopReason
 
     public static readonly StopReason Done = new(StopKind.Done, "done"), Died = new(StopKind.Died, "died");
 
-    public static StopReason Finished(string words) => new(StopKind.Finished, words);
-    public static StopReason Interrupted(string words) => new(StopKind.Interrupted, words);
+    internal static StopReason Finished(string words) => new(StopKind.Finished, words);
+    internal static StopReason Interrupted(string words) => new(StopKind.Interrupted, words);
 
     public override string ToString() => Words;
 }
