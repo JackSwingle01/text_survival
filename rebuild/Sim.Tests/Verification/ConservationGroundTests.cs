@@ -65,9 +65,9 @@ public class ConservationGroundTests
             switch (op.Kind)
             {
                 case GroundOp.Advance: Ground.Advance(g, sub, op.Minutes, op.Weather); break;
-                case GroundOp.AddWater: Ground.AddWater(g, sub, op.Amount); break;
-                case GroundOp.AddSnow: Ground.AddSnow(g, sub, op.Amount); break;
-                case GroundOp.Compact: Ground.Compact(g, sub, op.Amount * 12); break;
+                case GroundOp.AddWater: new Ground.Column(g, sub).AddWater(op.Amount); break;
+                case GroundOp.AddSnow: new Ground.Column(g, sub).AddSnow(op.Amount); break;
+                case GroundOp.Compact: new Ground.Column(g, sub).Compact(op.Amount * 12); break;
             }
             string at = $"op {i} {op.Kind} on {s.Substrate}";
             Balanced(g, sub, at);

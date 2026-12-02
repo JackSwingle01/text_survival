@@ -196,14 +196,14 @@ public static class Ground
         {
             var water = Baseline(sub);
             water.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = MaxStandingWaterDepthM, WaterSaturationPct = 1 });
-            return SurfaceOf(water, sub);
+            return new Column(water, sub).Surface;
         }
         long target = world.Minute / StepMinutes * StepMinutes;
         var key = ClassOf(m, tile, sub);
         if (world.SurfaceCache is not { } cache || cache.Minute != target) world.SurfaceCache = cache = (target, []);
         if (cache.ByClass.TryGetValue(key, out var kept)) return kept;
         var state = world.GroundCache?.GetValueOrDefault(key) is { } known && known.LastUpdatedMinute == target ? known : OfClass(world, tile, sub, target);
-        return cache.ByClass[key] = SurfaceOf(state, sub);
+        return cache.ByClass[key] = new Column(state, sub).Surface;
     }
 
     /// Read in place when the class is caught up to the minute.
@@ -235,10 +235,8 @@ public static class Ground
     /// The depth snow of this water equivalent lies when it has just fallen.
     public static double FreshSnowDepthM(double waterEquivalentM) => waterEquivalentM * IceExpansion / LooseSnowIceFraction;
 
-    public static Surface SurfaceOf(GroundState s, SubstrateProfile sub) => new Column(s, sub).Surface;
-
     // Burial access and digging need a per-placement elevation, footprint and hole depth on TileState; not built.
-    // No route packing: nothing calls Compact. A trodden edge is read over the class's ground (Underfoot at an edge's half).
+    // No route packing: nothing in play calls Column.Compact. A trodden edge is read over the class's ground (Underfoot at an edge's half).
 
     public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
     {
@@ -246,21 +244,6 @@ public static class Ground
         for (int remaining = minutes; remaining > 0; remaining -= MaxStepMinutes)
             column.Step(Math.Min(remaining, MaxStepMinutes), weather);
     }
-
-    public static void AddWater(GroundState s, SubstrateProfile sub, double waterDepthM) => new Column(s, sub).AddWater(waterDepthM);
-    public static void AddSnow(GroundState s, SubstrateProfile sub, double waterEquivalentM) => new Column(s, sub).AddSnow(waterEquivalentM);
-    public static void Compact(GroundState s, SubstrateProfile sub, double pressureFactor) => new Column(s, sub).Compact(pressureFactor);
-    public static double TraversalFactor(GroundState s, SubstrateProfile sub) => SurfaceOf(s, sub).TraversalFactor;
-    public static double HazardDelta(GroundState s, SubstrateProfile sub) => SurfaceOf(s, sub).HazardDelta;
-    public static double ContactWettingRate(GroundState s, SubstrateProfile sub, SurfaceContact contact, double currentWetnessPct = 0) =>
-        SurfaceOf(s, sub).ContactWettingRate(contact, currentWetnessPct);
-    public static double SearchFactor(GroundState s, SubstrateProfile sub, double baseElevationM, double verticalExtentM) =>
-        SurfaceOf(s, sub).SearchFactor(baseElevationM, verticalExtentM);
-    public static double SnowDepthM(GroundState s, SubstrateProfile sub) => new Column(s, sub).SnowDepthM;
-    public static double SurfaceHeightM(GroundState s, SubstrateProfile sub) => new Column(s, sub).SurfaceHeightM;
-    public static double StandingWaterDepthM(GroundState s, SubstrateProfile sub) => new Column(s, sub).StandingWaterDepthM;
-    public static double StandingLiquidDepthM(GroundState s, SubstrateProfile sub) => new Column(s, sub).StandingLiquidDepthM;
-    public static double WetnessPct(GroundState s) => s.Layers[0].WaterSaturationPct;
 
     public static double StoredWaterM(GroundState s, SubstrateProfile sub) => s.Layers.Sum(l => TotalWaterM(l, sub));
 
@@ -313,7 +296,7 @@ public static class Ground
     }
 
     /// Working view of one tile's state; holds nothing beyond water in transit within one operation.
-    sealed class Column(GroundState state, SubstrateProfile sub)
+    internal sealed class Column(GroundState state, SubstrateProfile sub)
     {
         readonly List<SurfaceLayer> _layers = state.Layers;
         double _displacedWaterM;

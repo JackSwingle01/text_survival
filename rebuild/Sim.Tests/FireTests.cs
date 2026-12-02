@@ -155,11 +155,27 @@ public class FireTests
         Assert.InRange(Fire.BurningKg(f), double.Epsilon, before - double.Epsilon);
     }
 
+    /// The forecast is kept while the fire burns untouched, and is what a fresh forecast says minute by minute.
     [Fact]
-    public void BurningHoursRemaining_MatchesBurnRate()
+    public void BurnForecast_FollowsTheFiresOwnMinutes()
     {
-        // kindling 1.5 kg/h; 1.5 kg sits in the 1.0 size band
-        Assert.InRange(Fire.BurningHoursRemaining(Lit(1.5, Resource.Stick)), 0.9, 1.1);
+        FireState Laid() { var f = Lit(2.0, Resource.Stick, PitType.Stone); Fire.AddFuel(f, Resource.OakBranch, 3); return f; }
+        var kept = Laid();
+        int before = Fire.MinutesItWillBurn(kept);
+        Burn(kept, 90);
+        var fresh = Laid();
+        Burn(fresh, 90);
+        Assert.Equal(before - 90, Fire.MinutesItWillBurn(kept));
+        Assert.Equal(Fire.MinutesItWillBurn(fresh), Fire.MinutesItWillBurn(kept));
+    }
+
+    [Fact]
+    public void BurnForecast_FuelPutOn_IsForecastAfresh()
+    {
+        var f = Lit(2.0, Resource.Stick);
+        int before = Fire.MinutesItWillBurn(f);
+        Fire.AddFuel(f, Resource.Stick, 1);
+        Assert.True(Fire.MinutesItWillBurn(f) > before);
     }
 
     [Fact]

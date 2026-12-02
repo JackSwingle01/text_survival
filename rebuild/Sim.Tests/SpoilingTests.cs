@@ -134,7 +134,7 @@ public class SpoilingTests
     {
         var w = MakeTests.Noon(out _, tempC);
         var camp = Map.Of(w).Camp;
-        TestKit.EditGround(w, camp, (g, sub) => Ground.AddSnow(g, sub, snowWaterEquivalentM));
+        TestKit.EditGround(w, camp, (g, sub) => new Ground.Column(g, sub).AddSnow(snowWaterEquivalentM));
         var cache = Caches.Place(w, camp, CacheKind.BuriedInSnow);
         Items.AddPiece(w.Caches[cache].Contents, Resource.RawMeat, 0.3);
         Items.AddPiece(Items.PileAt(w, camp), Resource.RawMeat, 0.3);

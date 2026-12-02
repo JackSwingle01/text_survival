@@ -518,6 +518,24 @@ public class MemoryTests
         Assert.Equal(w.Minute, Memory(w, P, camp)!.SeenMinute);
     }
 
+    /// A fire remembered from beside it burns as the forecast says (#464): the pit's fuel efficiency counts, so the same
+    /// wood is remembered as more hours in a stone pit than in an open one.
+    [Fact]
+    public void ARememberedPitFire_CountsThePitsEfficiency()
+    {
+        double Remembered(PitType pitType)
+        {
+            var w = Mild17();
+            var camp = Map.Of(w).Camp;
+            var pit = PlacePit(w, camp, 5);
+            w.Fires[pit].Pit = pitType;
+            Sim.Step(w, new Wait(P), 1);
+            Assert.Equal(Math.Round(Fire.HoursItWillBurn(w.Fires[pit]), 1), Memory(w, P, camp)!.FireHours);
+            return Memory(w, P, camp)!.FireHours!.Value;
+        }
+        Assert.True(Remembered(PitType.Stone) > Remembered(PitType.Open) * 1.05);
+    }
+
     /// From a distance you see whether a fire burns, not how much is on it (review: a glance updated the
     /// phase to Embers and left "5.0 h left" beside it). Seen burning, the reckoning from beside it stands;
     /// seen out, there are no hours left.

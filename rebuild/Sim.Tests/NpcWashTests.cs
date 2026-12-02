@@ -34,7 +34,7 @@ public class NpcWashTests(ITestOutputHelper output)
 
     static void Dirty(Agent npc, double severity) => Effects.Set(npc.Body, EffectKind.Dirty, severity);
 
-    static void SnowOn(World w, TileId t) => TestKit.EditGround(w, t, (g, sub) => Ground.AddSnow(g, sub, 0.1));
+    static void SnowOn(World w, TileId t) => TestKit.EditGround(w, t, (g, sub) => new Ground.Column(g, sub).AddSnow(0.1));
 
     static TileId EastOfCamp(World w, int tiles)
     {

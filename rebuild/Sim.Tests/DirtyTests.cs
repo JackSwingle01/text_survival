@@ -143,7 +143,7 @@ public class DirtyTests
         var w = Bare();
         var camp = Map.Of(w).Camp;
         Assert.False(Work.CanDrinkHere(w, camp));
-        TestKit.EditGround(w, camp, (g, sub) => Ground.AddSnow(g, sub, 0.1));
+        TestKit.EditGround(w, camp, (g, sub) => new Ground.Column(g, sub).AddSnow(0.1));
         Soil(w);
         double carried = Items.Have(Items.Pack(w, P), Resource.Water);
         Assert.True(WashVerb(w).Allowed);
