@@ -54,6 +54,10 @@ public static class Work
     public const int DressMinutes = 5;
     public const int DraughtMinutes = 1;
     public const int WashMinutes = 5;
+    public const double WashLiters = 0.5;
+    public const string NoWashingWater = "no water or snow here";
+    public const double ChopMinutesPerAxeUse = 60;
+
     /// Digging out what is buried: by the depth of snow over it, never quicker than the least.
     public const double DigMinutesPerMetre = 60;
     public const int MinDigMinutes = 10;
@@ -61,9 +65,6 @@ public static class Work
 
     public static int DigMinutes(World world, TileId tile) =>
         Math.Max(MinDigMinutes, (int)Math.Ceiling(Ground.SnowOverPlacementsM(world, tile) * DigMinutesPerMetre - 1e-9));
-    public const double WashLiters = 0.5;
-    public const string NoWashingWater = "no water or snow here";
-    public const double ChopMinutesPerAxeUse = 60;
 
     public static bool Handles(Activity a) => a is Gather or Butcher or Eat or UseRemedy or Drink or Wash or PutDown or PickUp or Bury or RepairCache or DigOut or Wear or TakeOff or WalkAbout;
 

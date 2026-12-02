@@ -55,6 +55,7 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 {
     public Verb? Action => Conditions.FirstOrDefault(c => c.Blocking && c.Clear != null)?.Clear ?? (Menu.Count == 1 ? Menu[0] : null);
     public bool Interact => Action == null && Menu.Count > 1;
+    public IEnumerable<Verb> Verbs => Conditions.Select(c => c.Clear).OfType<Verb>().Concat(Menu);
 }
 
 /// What a person can do where they stand (Verbs.At). Location features leave the person out, in LocationFeatures.At's order.
@@ -64,8 +65,7 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureVerbs> LocationFeatures, IReadOnlyList<Verb> Walk, IReadOnlyList<Verb> Tile,
     IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make)
 {
-    public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Conditions.Select(c => c.Clear).OfType<Verb>().Concat(t.Menu))
-        .Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make);
+    public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make);
 }
 
 /// The one source of "what can I do here" (emergent-world-design §3.5), for player, NPCs, CLI, UI and

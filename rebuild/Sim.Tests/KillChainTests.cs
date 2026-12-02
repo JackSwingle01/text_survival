@@ -633,6 +633,7 @@ public class KillChainTests
         var camp = Map.Of(w).Camp;
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
+        // Branches only: TestKit.Supply's whole load is more than a body carries, and a lame person lights a fire, which holds off the pack.
         TestKit.Give(Items.Pack(w, npc), Resource.PineBranch, 5);
         Animals.Spawn(w, Species.Wolf, camp, 3);
         Assert.Null(Work.Refusal(w, new PutDown(P, Resource.PineBranch, 1))); // a new pile: the player's own
@@ -641,6 +642,7 @@ public class KillChainTests
         Assert.Null(Conditions.Occupied(w, P, pile)); // the player's own
         Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, npc, pile)?.Reason); // someone else's
         Assert.Null(Work.Refusal(w, new PutDown(npc, Resource.PineBranch, 1))); // barring nothing until #468
+        Assert.Null(Work.Refusal(w, new PickUp(npc, Resource.PineBranch, 1)));
     }
 
     // ---- the caches ----

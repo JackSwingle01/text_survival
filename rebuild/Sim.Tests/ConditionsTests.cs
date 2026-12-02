@@ -88,6 +88,28 @@ public class ConditionsTests
         Assert.Null(w.Tiles.GetValueOrDefault(pool.Tile)?.SnowFallenWhenDugM); // nobody dug
     }
 
+    /// A found natural shelter stands at its own height: under deeper snow it is buried, and improving it is refused.
+    [Fact]
+    public void AFoundShelter_UnderDeeperSnow_IsBuried()
+    {
+        var w = TestWorlds.Bare(17);
+        w.FixedWeather = Frost;
+        var m = Map.Of(w);
+        var tile = (from x in Enumerable.Range(0, m.Width) from y in Enumerable.Range(0, m.Height) let t = new TileId(x, y)
+                    where m.TerrainAt(t).IsPassable() && m.CaveAt(t) == Cave.None && !w.Shelters.ContainsKey(t) && Pools.At(w, t).Any(p => p is ShelterFind)
+                    select t).First();
+        int index = Pools.At(w, tile).ToList().FindIndex(p => p is ShelterFind);
+        var find = (ShelterFind)Pools.At(w, tile)[index];
+        Shelters.Found(w, new PoolId(tile, index), find);
+        w.Agent(P).Tile = tile;
+        TestKit.Give(Items.Pack(w, P), Resource.PineBranch, 2);
+        var shelter = LocationFeatures.ShelterAt(w, tile)!.Value;
+        Assert.False(Buried(w, shelter));
+        Snow(w, tile, find.PlacementHeightM + 0.2);
+        Assert.Contains(MenuOf(w, shelter).Conditions, c => c.Kind == ConditionKind.Buried && c.Blocking);
+        Assert.Equal(Conditions.BuriedReason, Sim.Refusal(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.PineBranch))?.Reason);
+    }
+
     /// A stone pit lets in the strong and hands: a wolf is shut out; a bear breaks in and leaves it torn open, and the
     /// wolf gets in. Opening it changed the cache, not the condition.
     [Fact]

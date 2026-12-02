@@ -37,7 +37,7 @@ public static class Conditions
 
     static Condition? Buried(World world, AgentId who, LocationFeature t)
     {
-        if (PlacementHeightM(world, t) is not double h || Ground.SnowOverPlacementsM(world, t.Tile) < h) return null;
+        if (PlacementHeightM(world, t) is not double h || Ground.SnowOverPlacementsM(world, t.Tile) <= h) return null;
         return new Condition(ConditionKind.Buried, "buried", Blocking: true, BuriedReason, CanDig(world.Agent(who)) ? null : new MissingCapability(Capability.Digging));
     }
 

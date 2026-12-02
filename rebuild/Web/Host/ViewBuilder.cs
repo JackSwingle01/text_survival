@@ -37,8 +37,8 @@ sealed class ViewBuilder(World world, int gen)
 
         var features = here.LocationFeatures.Select(t =>
         {
-            // A blocking condition's clearing verb leads the menu, so the action shown for it can be run.
-            List<Verb> verbs = [.. t.Conditions.Select(c => c.Clear).OfType<Verb>(), .. t.Menu];
+            // A clearing verb leads the menu, so the action shown for it can be run.
+            List<Verb> verbs = [.. t.Verbs];
             var menu = verbs.Select(Dto).ToList();
             string? action = t.Action is { } a ? menu[IndexIn(verbs, a)].Id : null;
             return new LocationFeatureDto(Words.Code(t.LocationFeature.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu);

@@ -61,6 +61,18 @@ Change: a `Conditions` module (Sim/Conditions.cs) replaces Tags.cs and Access.cs
 - DigOut: 60 min per metre of snow over, at least 10; refused "nothing buried here" or "you have nothing to dig with"
   with `MissingCapability(Digging)`. Not light-gated, not splittable (as Wash).
 
+- Page: the web view put the action's id into the menu by index, so a feature's clearing verb now leads its menu
+  (`LocationFeatureVerbs.Verbs`, shared with `Here.All`), and a `buried` scenario screenshots it.
+- Review: Buried is strict ("deeper than its height"), a buried found shelter has a test, the glossary's Condition
+  names shut and the minds near it. Tag-probe checks in old tests (ScentSource, Fresh, Wounded, Unaware, Hostile,
+  Contested, Beacon) went with the tags: no condition replaces them, and Beacon now reads `Fauna.RavensAt` directly.
+  The fight-is-the-confrontation check went with `confronting`; #468 brings it back with Occupied.
+- Review, kept: Verbs attaches Buried's clearing verb by kind (Conditions makes no Verbs; Verbs.Ready does), and
+  the torch-through-fear acceptance test belongs to #468, which turns Occupied on.
+- NPC bench (20 seeds, 60 days): same four deaths count as the baseline; seeds 303 (cold, day 17.4) and 404
+  (thirst, day 53.9) die on this branch and on main at bfb7ee05 alike, so they come from the merges after the
+  baseline, not this change. Seed 101 lives (it died to wolves in the baseline).
+
 ## Follow-ups
 
 - NPC plans do not dig out a buried pool (they skip it); "NPCs choose from the verbs" should offer DigOut.
@@ -68,3 +80,5 @@ Change: a `Conditions` module (Sim/Conditions.cs) replaces Tags.cs and Access.cs
 - `Caches.Uncovered` reads the class depth; a buried cache is not dug by DigOut (a snow cache needs no tool to open).
 - `Work.HasOpenWater` counts an open lake a step away as drinkable: terrain, not a location feature, left as is.
 - A tile's dig marker is never dropped once the hole has refilled.
+- Shut has no person-facing Open: every cache lets hands in. If people should be shut out of some caches, that is Jack's call.
+- Occupied stays off the menus until #468; the torch acceptance test and the fight-confrontation check land there.
