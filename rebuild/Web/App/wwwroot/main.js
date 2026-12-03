@@ -942,6 +942,7 @@ function mapCoverPx() {
 }
 const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile });
 createGrid($('grid'), () => S, {
+  cover: mapCoverPx,
   onCell: c => {
     const mv = S.view?.combat?.actions.find(a => a.kind === 'fight-move');
     if (mv && !S.busy) run(mv.id, { to: c });

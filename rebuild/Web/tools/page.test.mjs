@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, foundList } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, foundList } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -120,6 +120,18 @@ test('a stack, in the pack or found, takes its icon from its category', () => {
   assert.equal(stackIcon('material', 'CuredHide'), 'ui/hide');
   assert.equal(stackIcon('fuel', 'Bone'), 'ui/bone');
   assert.equal(stackIcon('material', 'Charcoal'), 'ui/charcoal');
+});
+
+test('gridFit keeps the fight grid clear of what covers the canvas', () => {
+  const none = { top: 0, right: 0, bottom: 0 };
+  assert.deepEqual(gridFit(1000, 600, 30, none), { cell: 18, ox: 230, oy: 30 });
+  // a side panel 350 px wide, as on a wide screen
+  const side = gridFit(1200, 600, 30, { top: 0, right: 350, bottom: 0 });
+  assert.ok(side.ox + side.cell * 30 <= 1200 - 350);
+  // a portrait phone: a sheet over the bottom 300 px and a strip over the top 40
+  const phone = gridFit(390, 800, 30, { top: 40, right: 0, bottom: 300 });
+  assert.ok(phone.oy >= 40 && phone.oy + phone.cell * 30 <= 800 - 300);
+  assert.ok(phone.ox >= 0 && phone.ox + phone.cell * 30 <= 390);
 });
 
 test('a forage lists what it found per resource in the game\'s amounts, water in litres, not one summed weight', () => {
