@@ -280,7 +280,7 @@ sealed class ViewBuilder(World world, int gen)
     DeathDto DeathOf(BodyState b, StatPriorities priorities)
     {
         var cause = b.DeathCause ?? Body.UnnamedInjuries;
-        string what = cause.Who != null ? (Body.BledOut(b) ? "Blood loss" : Wounds)
+        string what = cause.Who != null ? (Body.BledOut(b) ? BloodLoss : Wounds)
             : cause == Body.UnnamedInjuries ? Wounds : Names.Cap(cause.What);
         var needs = new List<FactDto>();
         if (Priorities.CorePriority(b.CoreTempF, seeingTo: false) >= Priority.Need) needs.Add(new("Core temperature", $"{b.CoreTempF:0.0}°F"));
@@ -296,7 +296,7 @@ sealed class ViewBuilder(World world, int gen)
             Map.Describe(M, _player.Tile), Weather.DayNumber(at), Weather.MinuteOfDay(at));
     }
 
-    const string Wounds = "Wounds";
+    const string BloodLoss = "Blood loss", Wounds = "Wounds";
 
     // ---- the fight ----
 
