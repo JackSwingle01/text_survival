@@ -67,6 +67,8 @@ public sealed class World
     internal Dictionary<TileId, IReadOnlyList<PoolDef>>? PoolCache;
     /// Read by the food chain bench (IntakeSinkTests); null in play, never saved.
     internal IIntakeSink? Intake;
+    /// Every event Journal.File passes, for the CLI's --dev record; null in play, never saved.
+    internal List<WorldEvent>? Tap;
     internal Dictionary<GroundClass, GroundState>? GroundCache;
     internal (long Minute, Dictionary<GroundClass, Surface> ByClass)? SurfaceCache;
     /// The stored-plan benchmark's other arm: animals plan again at every decision (Fauna.Needs).

@@ -375,6 +375,7 @@ public static class Journal
         for (; filed < events.Count; filed++)
         {
             var e = events[filed];
+            world.Tap?.Add(e);
             if (e is Injured hurt && world.Agents.TryGetValue(hurt.Who, out var who) && who.Mind is PersonMind)
                 Memories.Hurt(who, hurt.Tile, hurt.Minute);
             if (!Files(e) || !Staked(world, e.Tile)) continue;

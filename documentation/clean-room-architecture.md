@@ -3,7 +3,7 @@
 *A proposal for rebuilding the game's architecture from scratch. Keep the design and the physics; rebuild the plumbing.*
 
 The rebuild lives in `rebuild/`: the simulation in `rebuild/Sim`, its tests in `rebuild/Sim.Tests`,
-the browser front end in `rebuild/Web`, a CLI in `rebuild/Cli` and the tuner in `rebuild/Tools/Tune`.
+the browser front end in `rebuild/Web`, a text front end over the same host in `rebuild/Cli` and the tuner in `rebuild/Tools/Tune`.
 "Where things go" below is the rule for new work. The sections after it are the original proposal;
 where the code or a decision has moved past it, the text says so in a **Superseded** note.
 
@@ -294,7 +294,7 @@ abstract record WorldEvent;  // FireDied, Injured, Witnessed, TrackLeft, ...
 ### 8. Deterministic and headless by default
 
 - Seeded RNG stream per system; no UI dependency in the core.
-- CLI, NPC sim, balance harness and playtest bots drive the same core. A bug report is a seed plus an action list.
+- The page and the CLI act through one host (`GameHost`); NPC sim, balance harness and playtest bots drive the same core. A bug report is a seed plus an action list.
 
 ---
 
@@ -309,7 +309,7 @@ Dependencies point down only: front ends know the core, the core never knows a f
 ```mermaid
 flowchart TD
     UI["Web UI (rebuild/Web)<br/>acts by verb id"] -->|Activity| Step
-    CLI["CLI and bots<br/>scripted actions"] -->|Activity| Step
+    CLI["CLI (rebuild/Cli)<br/>the page's host as text, acts by verb id"] -->|Activity| Step
     NPC["NPC priority ladder and herd minds<br/>same choices"] -->|Activity| Step
     Step["Sim.Step(World, Activity, minutes)<br/>one code path for every agent<br/>every other agent lives each minute"]
     Step -->|emits| Stream["WorldEvent stream<br/>log, tile journals,<br/>receipts, memory"]
