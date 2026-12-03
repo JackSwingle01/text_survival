@@ -168,14 +168,23 @@ tests and pushes one merge commit, then comments its confidence (0 to 100) and w
 A PR it can't resolve gets a comment and `needs-user`; remove the label to try again. Mark a PR draft
 to keep it off your branch.
 
-### The stuck watch
+### The blocker agent
 
-`.github/workflows/stuck-watch.yml` looks hourly for work that stopped moving and keeps the list on one
-open issue, "Stuck work" (label `stuck-watch`), mentioning Jack when an item first shows and again past
-48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
+The blocker agent (`.github/workflows/stuck-watch.yml`) looks hourly for work that stopped moving and
+keeps the list on one open issue, "Stuck work" (label `stuck-watch`), mentioning Jack when an item
+first shows and again past 48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
 or PRs that have since closed, closes a done ratchet issue or finished map, pushes a fix to a PR red
 only from merging main, and dispatches a missing nightly. The rest it reports. Close the items, not
 that issue. It skips drafts, `needs-user` PRs, branches with a run going, and hand-set `agent-working`.
+
+### Agent labels
+
+Every issue and PR an agent workflow opens carries `agent:<name>`, naming the agent that opened it:
+`agent:build` and `agent:build-light` (the issue build's two lanes), `agent:cleanup`,
+`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:ratchet` and `agent:ci` (the `main-red`
+issue). They only say who opened it: no workflow reads them, and the labels workflows do read
+(`cleanup`, `ratchet`, `main-red`, `needs-user`...) stay as they are. Triage and the conflict resolver
+open nothing, so they have none. A new workflow that opens issues or PRs adds its own.
 
 ### The cleanup agent
 

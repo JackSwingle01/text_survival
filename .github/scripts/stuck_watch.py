@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from issue_queue import NEEDS_USER, REPO, TRUSTED, WORKFLOW_BOT, WORKING, api, gh_api  # noqa: E402
 
 LABEL = "stuck-watch"
+AGENT_LABEL = "agent:blocker"
 TITLE = "Stuck work"
 STATE_RE = re.compile(r"<!-- stuck-watch-state\n(.*?)\n-->", re.DOTALL)
 # The footer every agent puts on the comment that parks an issue.
@@ -407,7 +408,9 @@ def report(scan_path, judged_path, fixed_path, now):
         if not os.environ.get("DRY_RUN"):
             subprocess.run(["gh", "label", "create", LABEL, "--repo", REPO, "--color", "BFD4F2",
                             "--description", "The stuck-work watcher's standing report"], capture_output=True)
-        url = gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", NEEDS_USER,
+            subprocess.run(["gh", "label", "create", AGENT_LABEL, "--repo", REPO, "--color", "E99695",
+                            "--description", "Opened by the blocker agent (the stuck watch)"], capture_output=True)
+        url = gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", AGENT_LABEL, "--label", NEEDS_USER,
                  "--body-file", "-", stdin=body)
         # Not from a label search: GitHub lists a new issue under its label only some seconds later.
         issue = {"number": int(url.strip().rsplit("/", 1)[-1])}
