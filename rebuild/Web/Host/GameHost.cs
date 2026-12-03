@@ -250,17 +250,14 @@ public sealed class GameHost
         return view;
     }
 
-    Job CombatJob(ViewBuilder.CombatVerb f, CellDto? to)
+    /// The move as the verbs offer it; a Move takes the cell clicked, refused as Step would refuse it.
+    Job CombatJob(Verb v, CellDto? to)
     {
         var p = W.Agent(AgentId.Player);
-        var act = new Fight(AgentId.Player, f.Action, f.Target, f.Action == CombatAction.Move
-            ? to is { } c ? new Cell(c.X, c.Y) : throw new ArgumentException("Move needs a cell (to)")
-            : null);
-        var job = new Job(Words.Cap(Words.Of(f.Action)), "fight", act, 1, false, p.Tile, null);
+        var act = (Fight)v.Activity;
+        if (act.Action == CombatAction.Move) act = act with { To = to is { } c ? new Cell(c.X, c.Y) : throw new ArgumentException("Move needs a cell (to)") };
+        var job = new Job(Names.Title(act.Action), "fight", act, 1, false, p.Tile, null);
         if (Sim.Refusal(W, act) is { } refused) job.Finish("refused", refused.Reason);
-        else if (Combat.EncounterOf(W, AgentId.Player) is { } enc &&
-                 Combat.Refusal(W, enc, Combat.UnitOf(enc, AgentId.Player), f.Action, f.Target is int t ? enc.Units[t] : null, act.To) is { } no)
-            job.Finish("refused", no.Reason);
         return job;
     }
 }
