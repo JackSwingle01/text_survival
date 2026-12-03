@@ -181,44 +181,6 @@ public class WhereThingsGoTests
 
     // ---- SavedEnums_AreWrittenByName ----
 
-    /// Enums saved as numbers today: reordering one rewrites every save that holds it. The fix is one
-    /// string-enum converter in Save's options, which takes them all off at once.
-    const string Unconverted = "Save has no string-enum converter yet";
-
-    static readonly Dictionary<string, string> EnumsSavedAsNumbers = new()
-    {
-        ["BeddingKind"] = Unconverted,
-        ["BodyFunction"] = Unconverted,
-        ["BodyKind"] = Unconverted,
-        ["ButcherMode"] = Unconverted,
-        ["ChangeKind"] = Unconverted,
-        ["CombatAction"] = Unconverted,
-        ["CombatResult"] = Unconverted,
-        ["DamageType"] = Unconverted,
-        ["Danger"] = Unconverted,
-        ["Direction"] = Unconverted,
-        ["EffectKind"] = Unconverted,
-        ["FighterState"] = Unconverted,
-        ["FirePhase"] = Unconverted,
-        ["ForageFocus"] = Unconverted,
-        ["Formation"] = Unconverted,
-        ["FrontType"] = Unconverted,
-        ["Pace"] = Unconverted,
-        ["PitType"] = Unconverted,
-        ["Precipitation"] = Unconverted,
-        ["Resource"] = Unconverted,
-        ["Sex"] = Unconverted,
-        ["ShelterKind"] = Unconverted,
-        ["ShelterStat"] = Unconverted,
-        ["Skill"] = Unconverted,
-        ["Species"] = Unconverted,
-        ["TissueKind"] = Unconverted,
-        ["ToolType"] = Unconverted,
-        ["TrafficPattern"] = Unconverted,
-        ["WeatherCondition"] = Unconverted,
-        ["WindDirection"] = Unconverted,
-    };
-
     static JsonSerializerOptions SaveOptions()
     {
         var fields = typeof(Save).GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
@@ -257,9 +219,10 @@ public class WhereThingsGoTests
         var numeric = saved
             .Where(g => JsonSerializer.Serialize(Enum.GetValues(g.Key).GetValue(0), g.Key, options).StartsWith('"') == false)
             .OrderBy(g => g.Key.Name, StringComparer.Ordinal)
-            .Select(g => (g.Key.Name, $"{g.Key.Name} is saved as a number (in {string.Join(", ", g.Select(x => x.Where).Distinct().Order().Take(3))})"));
-        AssertNone(SetRatchet(numeric, EnumsSavedAsNumbers, nameof(EnumsSavedAsNumbers),
-            $"Write it by name: [JsonConverter(typeof(JsonStringEnumConverter<T>))] on the enum, or a string-enum converter in Save's options ({Guide}, Saves)"));
+            .Select(g => $"{g.Key.Name} is saved as a number (in {string.Join(", ", g.Select(x => x.Where).Distinct().Order().Take(3))}). " +
+                $"Write it by name: Save's options hold a string-enum converter, so a converter on the type must have replaced it ({Guide}, Saves)")
+            .ToList();
+        AssertNone(numeric);
     }
 
     // ---- NoSpeciesNamedInCode ----
