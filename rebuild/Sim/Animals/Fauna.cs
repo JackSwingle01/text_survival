@@ -441,7 +441,7 @@ public static partial class Fauna
         LocationFeatureKind.Bedding => world.Beddings.GetValueOrDefault(t.Tile)?.Cause.Who,
         LocationFeatureKind.Carcass => null, // a kill, which a pack takes from its killer
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Rack or LocationFeatureKind.Sign or LocationFeatureKind.Item => null,
+            or LocationFeatureKind.Rack => null,
     };
 
     public static double MeatHere(World world, TileId tile) =>
