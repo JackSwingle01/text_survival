@@ -4,7 +4,6 @@ namespace Survival.Tests;
 public class InjuryTests
 {
     static BodyState Person() => BodyState.Create(BodyKind.Human, 68, 0.12, 0.38);
-    static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
     static Rng TestRng(int seed = 1) => Rng.ForSystem(seed, "injury");
 
     [Fact]
@@ -12,7 +11,7 @@ public class InjuryTests
     {
         var b = Person();
         Body.Damage(b, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm), TestRng());
-        var cut = Assert.Single(RegionOf(b, "Left Arm").Injuries);
+        var cut = Assert.Single(TestKit.RegionOf(b, "Left Arm").Injuries);
         Assert.Equal(InjuryKind.Cut, cut.Kind);
         Assert.True(cut.IsOpen);
         Assert.Contains(cut.Site, new InjurySite?[] { InjurySite.Hand, InjurySite.Forearm, InjurySite.UpperArm });
@@ -23,7 +22,7 @@ public class InjuryTests
     {
         var b = Person();
         Body.Damage(b, new DamageInfo(3, DamageType.Blunt, BodyTarget.LeftLeg), TestRng());
-        var leg = RegionOf(b, "Left Leg");
+        var leg = TestKit.RegionOf(b, "Left Leg");
         Assert.True(leg.Bone.Condition < 1);
         var fracture = Assert.Single(leg.Injuries);
         Assert.Equal(InjuryKind.Fracture, fracture.Kind);
@@ -35,7 +34,7 @@ public class InjuryTests
     {
         var b = Person();
         Body.Damage(b, new DamageInfo(0.5, DamageType.Blunt, BodyTarget.LeftLeg), TestRng());
-        var leg = RegionOf(b, "Left Leg");
+        var leg = TestKit.RegionOf(b, "Left Leg");
         Assert.True(leg.Muscle.Condition < 1);
         Assert.Equal(1, leg.Bone.Condition);
         var bruise = Assert.Single(leg.Injuries);
@@ -49,7 +48,7 @@ public class InjuryTests
         var b = Person();
         var rng = TestRng();
         for (int m = 0; m < 60; m++) Body.Damage(b, new DamageInfo(0.002, DamageType.Internal, BodyTarget.Heart), rng);
-        var chest = RegionOf(b, "Chest");
+        var chest = TestKit.RegionOf(b, "Chest");
         var harm = Assert.Single(chest.Injuries);
         Assert.Equal(InjuryKind.Internal, harm.Kind);
         Assert.Null(harm.Site);
@@ -64,7 +63,7 @@ public class InjuryTests
         var rng = TestRng();
         Body.Damage(b, new DamageInfo(0.6, DamageType.Sharp, BodyTarget.RightArm), rng);
         Body.Damage(b, new DamageInfo(0.6, DamageType.Blunt, BodyTarget.RightArm), rng);
-        var arm = RegionOf(b, "Right Arm");
+        var arm = TestKit.RegionOf(b, "Right Arm");
         Assert.Equal(2, arm.Injuries.Count);
         // The condition is one minus the damage of both.
         Assert.Equal(1 - arm.Injuries.Sum(i => i.Damage.GetValueOrDefault("Skin")), arm.Skin.Condition, 12);
@@ -93,7 +92,7 @@ public class InjuryTests
         Assert.Equal(0, eye.Condition);
         for (int m = 0; m < 2000; m++) { Body.Heal(b, 0.05); Body.Heal(b, 0.05, SpeciesTable.Of(Species.Wolf).Healing); }
         Assert.Equal(0, eye.Condition);
-        Assert.Single(RegionOf(b, "Head").Injuries);
+        Assert.Single(TestKit.RegionOf(b, "Head").Injuries);
     }
 
     [Fact]
@@ -101,7 +100,7 @@ public class InjuryTests
     {
         var healing = SpeciesTable.Of(Species.Wolf).Healing;
         var wolf = BodyState.Create(BodyKind.Quadruped, 40, 0.1, 0.4);
-        var leg = wolf.Regions.Single(r => r.Name == "Front Left Leg");
+        var leg = TestKit.RegionOf(wolf, "Front Left Leg");
         Body.SetCondition(wolf, leg.Muscle, 0.5);
         for (int m = 0; m < 1000; m++) Body.Heal(wolf, 1.0 / 1440, healing);
         Assert.Equal(0.5 + 1000 * 0.0002, leg.Muscle.Condition, 6);
@@ -146,7 +145,7 @@ public class InjuryTests
         var damage = new Dictionary<string, double> { ["Skin"] = 0.3 };
         if (deep) damage["Muscle"] = 0.2;
         var injury = new Injury { Kind = kind, Site = site, Damage = damage };
-        Assert.Equal(expected, Names.Injury(RegionOf(Person(), region), injury));
+        Assert.Equal(expected, Names.Injury(TestKit.RegionOf(Person(), region), injury));
     }
 
     [Fact]
@@ -154,7 +153,7 @@ public class InjuryTests
     {
         var b = Person();
         Body.Damage(b, new DamageInfo(0.05, DamageType.Internal, BodyTarget.Liver), TestRng());
-        var abdomen = RegionOf(b, "Abdomen");
+        var abdomen = TestKit.RegionOf(b, "Abdomen");
         Assert.Equal("harm to the liver", Names.Injury(abdomen, abdomen.Injuries.Single()));
     }
 }

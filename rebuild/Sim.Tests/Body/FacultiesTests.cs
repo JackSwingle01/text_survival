@@ -19,7 +19,7 @@ public class FacultiesTests
 
     static void Destroy(BodyState b, string region)
     {
-        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(b, layer, 0);
+        TestKit.SetLayers(b, region, 0);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class FacultiesTests
             var wolf = SpeciesTable.Average(Species.Wolf);
             int i = 0;
             foreach (var layer in wolf.Regions.SelectMany(r => r.Layers)) Body.SetCondition(wolf, layer, layers[i++]);
-            var head = wolf.Regions.Single(r => r.Name == "Head").Organs;
+            var head = TestKit.RegionOf(wolf, "Head").Organs;
             for (int o = 0; o < head.Count; o++) Body.SetCondition(wolf, head[o], organs[o]);
             wolf.BloodPct = blood;
             Assert.InRange(Body.Fitness(wolf, Species.Wolf), 0, 1);
@@ -143,13 +143,7 @@ public class FacultiesTests
 
     // ---- zero means the part gives nothing ----
 
-    static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
     static Tissue OrganOf(BodyState b, string name) => b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == name);
-
-    static void SetLayers(BodyState b, string region, double condition)
-    {
-        foreach (var layer in RegionOf(b, region).Layers) Body.SetCondition(b, layer, condition);
-    }
 
     [Fact]
     public void NoWorkingLeg_IsSpeedAtZero_AndAnyWorkingLegIsAboveIt()
@@ -161,7 +155,7 @@ public class FacultiesTests
 
         var oneWeakLeg = Whole();
         Destroy(oneWeakLeg, "Left Leg");
-        SetLayers(oneWeakLeg, "Right Leg", 0.01);
+        TestKit.SetLayers(oneWeakLeg, "Right Leg", 0.01);
         Assert.True(Body.Speed(oneWeakLeg) > 0);
     }
 
@@ -175,7 +169,7 @@ public class FacultiesTests
 
         var oneWeakArm = Whole();
         Destroy(oneWeakArm, "Left Arm");
-        SetLayers(oneWeakArm, "Right Arm", 0.01);
+        TestKit.SetLayers(oneWeakArm, "Right Arm", 0.01);
         Assert.True(Body.Dexterity(oneWeakArm) > 0);
     }
 
@@ -293,7 +287,7 @@ public class FacultiesTests
         Assert.Empty(Body.SpeedCrippledBy(Whole()));
         var oneWeakLeg = Whole();
         Destroy(oneWeakLeg, "Left Leg");
-        SetLayers(oneWeakLeg, "Right Leg", 0.01);
+        TestKit.SetLayers(oneWeakLeg, "Right Leg", 0.01);
         Assert.Empty(Body.SpeedCrippledBy(oneWeakLeg));
     }
 

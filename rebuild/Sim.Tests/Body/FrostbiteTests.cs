@@ -4,7 +4,6 @@ namespace Survival.Tests;
 /// and heals at its kind's pace (injuries.json). The core no longer brings it, and there is no Frostbite effect.
 public class FrostbiteTests
 {
-    static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
     static Rng TestRng() => Rng.ForSystem(1, "frostbite");
 
     /// A felt -30F in a stiff wind, the body itself dressed for it; the hands and feet wear what each test gives them.
@@ -26,10 +25,10 @@ public class FrostbiteTests
         }
     }
 
-    static Injury? FrostbiteOn(BodyState b, string region) => RegionOf(b, region).Injuries.SingleOrDefault(i => i.Kind == InjuryKind.Frostbite);
+    static Injury? FrostbiteOn(BodyState b, string region) => TestKit.RegionOf(b, region).Injuries.SingleOrDefault(i => i.Kind == InjuryKind.Frostbite);
 
     static double Depth(BodyState b, string region, Func<Region, Tissue> tissue) =>
-        FrostbiteOn(b, region)?.Damage.GetValueOrDefault(tissue(RegionOf(b, region)).Name) ?? 0;
+        FrostbiteOn(b, region)?.Damage.GetValueOrDefault(tissue(TestKit.RegionOf(b, region)).Name) ?? 0;
 
     static int MinutesToFrostbite(BodyState b, SurvivalContext ctx, double wetLevel = 0, int limit = 12 * 60)
     {

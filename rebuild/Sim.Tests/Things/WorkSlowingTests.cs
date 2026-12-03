@@ -26,7 +26,7 @@ public class WorkSlowingTests
 
     static BodyState Wounded(BodyState body, string region, double condition)
     {
-        foreach (var t in body.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(body, t, condition);
+        TestKit.SetLayers(body, region, condition);
         return body;
     }
 

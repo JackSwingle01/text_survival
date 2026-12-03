@@ -52,7 +52,7 @@ public class ConservationCaloriesTests
             {
                 case OpKind.Eat:
                     {
-                        bool wholeGut = b.Regions.Single(r => r.Name == "Abdomen") is { IsDestroyed: false } abdomen
+                        bool wholeGut = TestKit.RegionOf(b, "Abdomen") is { IsDestroyed: false } abdomen
                             && abdomen.Organs.All(o => o.Condition >= 1 - 1e-12);
                         double before = Held(b);
                         Body.Eat(b, op.Kcal);

@@ -57,8 +57,8 @@ public class DamageUnitTests
         cut.Worn.Clear();
         Body.Damage(clubbed, new DamageInfo(1.5, DamageType.Blunt, BodyTarget.LeftLeg), Rng.ForSystem(1, "unit"));
         Body.Damage(cut, new DamageInfo(1.5, DamageType.Sharp, BodyTarget.LeftLeg), Rng.ForSystem(1, "unit"));
-        var clubbedLeg = clubbed.Regions.Single(r => r.Name == "Left Leg");
-        var cutLeg = cut.Regions.Single(r => r.Name == "Left Leg");
+        var clubbedLeg = TestKit.RegionOf(clubbed, "Left Leg");
+        var cutLeg = TestKit.RegionOf(cut, "Left Leg");
         Assert.True(clubbedLeg.Bone.Condition < cutLeg.Bone.Condition,
             $"bone after a club {clubbedLeg.Bone.Condition}, after an edge {cutLeg.Bone.Condition}");
     }
@@ -88,7 +88,7 @@ public class DamageUnitTests
         var stabbed = Bare();
         var hit = Body.Damage(stabbed, new DamageInfo(2.5, DamageType.Pierce, BodyTarget.Abdomen), Rng.ForSystem(1, "unit"));
         Assert.NotNull(hit.OrganHit);
-        Assert.True(stabbed.Regions.Single(r => r.Name == "Abdomen").Skin.Condition > 0, "the skin held");
+        Assert.True(TestKit.RegionOf(stabbed, "Abdomen").Skin.Condition > 0, "the skin held");
         Assert.True(Bleeding.MlPerHour(stabbed) > Bleeds(2.5, BodyTarget.LeftArm));
     }
 
@@ -109,7 +109,7 @@ public class DamageUnitTests
     public void OneStab_LeavesTheSkin_ButStabAfterStabDestroysTheRegion()
     {
         var b = Bare();
-        var arm = b.Regions.Single(r => r.Name == "Left Arm");
+        var arm = TestKit.RegionOf(b, "Left Arm");
         Body.Damage(b, new DamageInfo(5, DamageType.Pierce, BodyTarget.LeftArm), Rng.ForSystem(1, "unit"));
         Assert.True(arm.Skin.Condition > 0);
         for (int i = 0; i < 10 && !arm.IsDestroyed; i++)

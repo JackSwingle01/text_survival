@@ -10,16 +10,11 @@ public class LameTests
 {
     static readonly AgentId P = AgentId.Player;
 
-    static void SetLayers(BodyState b, string region, double condition)
-    {
-        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(b, layer, condition);
-    }
-
     static BodyState Legless()
     {
         var b = BodyState.BaselineHuman();
-        SetLayers(b, "Left Leg", 0);
-        SetLayers(b, "Right Leg", 0);
+        TestKit.SetLayers(b, "Left Leg", 0);
+        TestKit.SetLayers(b, "Right Leg", 0);
         return b;
     }
 
@@ -99,8 +94,8 @@ public class LameTests
     public void OneLegAtAHundredth_IsOfferedTheWalk_AndItsCrossingIsFarLonger()
     {
         var weak = BodyState.BaselineHuman();
-        SetLayers(weak, "Left Leg", 0);
-        SetLayers(weak, "Right Leg", 0.01);
+        TestKit.SetLayers(weak, "Left Leg", 0);
+        TestKit.SetLayers(weak, "Right Leg", 0.01);
         Assert.True(Body.Speed(weak) > 0);
         var w = With(weak);
         var walk = OpenWalk(w);

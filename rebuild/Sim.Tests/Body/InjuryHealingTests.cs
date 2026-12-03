@@ -5,7 +5,6 @@ namespace Survival.Tests;
 public class InjuryHealingTests
 {
     static BodyState Person() => BodyState.BaselineHuman();
-    static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
     static InjuryHealing Table => Content.Tables.InjuryHealing;
 
     static SurvivalContext Awake() => new() { AirTempF = 70, ActivityFactor = 1.0 };
@@ -15,7 +14,7 @@ public class InjuryHealingTests
     /// An injury of the kind that took depth from each tissue named.
     static Injury Wound(BodyState b, string region, InjuryKind kind, params (Func<Region, Tissue> Tissue, double Depth)[] took)
     {
-        var r = RegionOf(b, region);
+        var r = TestKit.RegionOf(b, region);
         var injury = new Injury { Kind = kind, Site = kind == InjuryKind.Internal ? null : InjurySite.Whole };
         foreach (var (tissue, depth) in took) r.Record(injury, tissue(r), depth);
         return injury;
@@ -126,12 +125,12 @@ public class InjuryHealingTests
         var fracture = Wound(b, "Left Leg", InjuryKind.Fracture, (r => r.Skin, 1), (r => r.Muscle, 1), (r => r.Bone, 1));
         var scratch = Wound(b, "Left Arm", InjuryKind.Cut, (r => r.Skin, 0.05));
         var sameRegion = Wound(b, "Left Leg", InjuryKind.Cut, (r => r.Skin, 0.02));
-        double bone = RegionOf(b, "Left Leg").Bone.Condition;
+        double bone = TestKit.RegionOf(b, "Left Leg").Bone.Condition;
         Body.Heal(b, 0.5); // half a normal day
         Assert.False(IsOn(b, scratch));
         Assert.False(IsOn(b, sameRegion));
         Assert.True(IsOn(b, fracture));
-        Assert.Equal(bone + 0.5 / Table.HealDays[InjuryKind.Fracture], RegionOf(b, "Left Leg").Bone.Condition, 9);
+        Assert.Equal(bone + 0.5 / Table.HealDays[InjuryKind.Fracture], TestKit.RegionOf(b, "Left Leg").Bone.Condition, 9);
     }
 
     /// Healed in a day by each way of living it, read off one deep cut that a day does not close.
@@ -140,7 +139,7 @@ public class InjuryHealingTests
         var b = Person();
         Wound(b, "Left Arm", InjuryKind.Cut, (r => r.Muscle, 1));
         LiveDays(b, 1, sleepHours: sleepHours, bed: bed, stores: stores, hoursAwake: 0);
-        return RegionOf(b, "Left Arm").Muscle.Condition;
+        return TestKit.RegionOf(b, "Left Arm").Muscle.Condition;
     }
 
     [Fact]

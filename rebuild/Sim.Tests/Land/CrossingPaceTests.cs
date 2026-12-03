@@ -37,11 +37,6 @@ public class CrossingPaceTests
 
     static World Reload(World saved, World built) => TestWorlds.Load(Save.ToJson(saved), built.GeneratedMap);
 
-    static void SetLayers(BodyState body, string region, double condition)
-    {
-        foreach (var layer in body.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(body, layer, condition);
-    }
-
     /// Steps the walk east a minute at a time, calling during(minute walked) after each, until it arrives.
     static int Walk(World w, AgentId who, Action<int>? during = null)
     {
@@ -59,8 +54,8 @@ public class CrossingPaceTests
     public void ABodyAtSpeedZero_IsRefusedTravel_WithItsReasons()
     {
         var legless = BodyState.BaselineHuman();
-        SetLayers(legless, "Left Leg", 0);
-        SetLayers(legless, "Right Leg", 0);
+        TestKit.SetLayers(legless, "Left Leg", 0);
+        TestKit.SetLayers(legless, "Right Leg", 0);
         var w = WithPerson(legless);
         var r = Sim.Step(w, new Travel(P, Direction.East), 60);
         Assert.Equal((Traversal.CannotWalkPrefix + "no working leg", 0), (r.InterruptedReason, r.MinutesElapsed));
@@ -71,8 +66,8 @@ public class CrossingPaceTests
     static BodyState Weak()
     {
         var weak = BodyState.BaselineHuman();
-        SetLayers(weak, "Left Leg", 0);
-        SetLayers(weak, "Right Leg", 0.01);
+        TestKit.SetLayers(weak, "Left Leg", 0);
+        TestKit.SetLayers(weak, "Right Leg", 0.01);
         return weak;
     }
 
@@ -80,8 +75,8 @@ public class CrossingPaceTests
     static BodyState Limping()
     {
         var limping = BodyState.BaselineHuman();
-        SetLayers(limping, "Left Leg", 0);
-        SetLayers(limping, "Right Leg", 0.2);
+        TestKit.SetLayers(limping, "Left Leg", 0);
+        TestKit.SetLayers(limping, "Right Leg", 0.2);
         return limping;
     }
 
@@ -139,10 +134,10 @@ public class CrossingPaceTests
             var w = Row(Terrain.Hills, Terrain.Hills, Calm);
             var herd = w.Agent(Agents.SpawnGroup(w, Species.Caribou, West, 2)[0]);
             var lame = herd.Members[^1];
-            foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg"))) SetLayers(lame, leg.Name, 0.01);
+            foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg"))) TestKit.SetLayers(lame, leg.Name, 0.01);
             return Walk(w, herd.Id, minute =>
             {
-                if (minute == 2 && mended) foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg"))) SetLayers(lame, leg.Name, 1);
+                if (minute == 2 && mended) foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg"))) TestKit.SetLayers(lame, leg.Name, 1);
             });
         }
         Assert.True(Crossing(mended: true) < Crossing(mended: false));
@@ -166,14 +161,14 @@ public class CrossingPaceTests
         var body = w.Agent(id).Body;
         var bad = body.Regions.Where(r => r.Name.EndsWith("Leg")).Take(legs).Select(r => r.Name).ToList();
         Assert.Equal(legs, bad.Count);
-        foreach (var leg in bad) SetLayers(body, leg, 0.01);
+        foreach (var leg in bad) TestKit.SetLayers(body, leg, 0.01);
         int setOff = Trip.StepMinutes(w, id, West, East, Pace.Quick);
         Assert.True(setOff > freshMinutes, $"{setOff} min on the bad legs, {freshMinutes} fresh");
         if (legs == 4) Assert.True(setOff > 5 * freshMinutes, $"{setOff} min on the bad legs, {freshMinutes} fresh");
 
         int minutes = Walk(w, id, minute =>
         {
-            if (minute == 1) foreach (var leg in bad) SetLayers(body, leg, 0.9);
+            if (minute == 1) foreach (var leg in bad) TestKit.SetLayers(body, leg, 0.9);
         });
         Assert.True(minutes <= 2 * freshMinutes, $"{minutes} min, {freshMinutes} fresh");
     }
@@ -192,7 +187,7 @@ public class CrossingPaceTests
         int unchanged = Crossing((_, _, _) => { });
         int wounded = Crossing((w, minute, forecast) =>
         {
-            if (minute == forecast / 2) SetLayers(w.Agent(P).Body, "Left Leg", 0.2);
+            if (minute == forecast / 2) TestKit.SetLayers(w.Agent(P).Body, "Left Leg", 0.2);
         });
         int unloaded = Crossing((w, minute, forecast) =>
         {

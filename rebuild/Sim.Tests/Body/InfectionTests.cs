@@ -11,7 +11,7 @@ public class InfectionTests
     {
         var body = BodyState.BaselineHuman();
         Body.Damage(body, new DamageInfo(1.0, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "infection"));
-        var arm = body.Regions.Single(r => r.Name == "Left Arm");
+        var arm = TestKit.RegionOf(body, "Left Arm");
         var cut = arm.Injuries.Single();
         Assert.True(cut.IsOpen && cut.Damage.ContainsKey("Muscle"), "a deep cut is open and reaches the muscle");
         return (body, arm, cut);

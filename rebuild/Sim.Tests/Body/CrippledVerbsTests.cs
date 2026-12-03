@@ -7,21 +7,16 @@ public class CrippledVerbsTests
 {
     static readonly AgentId P = AgentId.Player;
 
-    internal static void SetLayers(BodyState b, string region, double condition)
-    {
-        foreach (var layer in b.Regions.Single(r => r.Name == region).Layers) Body.SetCondition(b, layer, condition);
-    }
-
     internal static void Armless(BodyState b)
     {
-        SetLayers(b, "Left Arm", 0);
-        SetLayers(b, "Right Arm", 0);
+        TestKit.SetLayers(b, "Left Arm", 0);
+        TestKit.SetLayers(b, "Right Arm", 0);
     }
 
     internal static void Legless(BodyState b)
     {
-        SetLayers(b, "Left Leg", 0);
-        SetLayers(b, "Right Leg", 0);
+        TestKit.SetLayers(b, "Left Leg", 0);
+        TestKit.SetLayers(b, "Right Leg", 0);
     }
 
     /// Alive, with deep cold, shock and a daze taking the whole of consciousness.
@@ -163,7 +158,7 @@ public class CrippledVerbsTests
     [Fact]
     public void OneWorkingArm_HoweverWeak_IsOfferedEveryHandVerb()
     {
-        var w = Wounded(b => { SetLayers(b, "Left Arm", 0); SetLayers(b, "Right Arm", 0.01); }, out var verbs);
+        var w = Wounded(b => { TestKit.SetLayers(b, "Left Arm", 0); TestKit.SetLayers(b, "Right Arm", 0.01); }, out var verbs);
         Assert.True(Body.Dexterity(w.Agent(P).Body) > 0);
         foreach (var name in new[] { "forage", "fell", "butcher", "fire", "eat", "drink" })
             Assert.True(Sim.Refusal(w, verbs[name]) == null, $"{name}: {Sim.Refusal(w, verbs[name])}");
@@ -179,7 +174,7 @@ public class CrippledVerbsTests
             var w = Wounded(wound, out var verbs);
             return Sim.Step(w, verbs["eat"], Verbs.UntilDoneMinutes).MinutesElapsed;
         }
-        Assert.Equal(Minutes(_ => { }), Minutes(b => { SetLayers(b, "Left Arm", 0); SetLayers(b, "Right Arm", 0.01); }));
+        Assert.Equal(Minutes(_ => { }), Minutes(b => { TestKit.SetLayers(b, "Left Arm", 0); TestKit.SetLayers(b, "Right Arm", 0.01); }));
     }
 
     [Fact]
@@ -216,7 +211,7 @@ public class CrippledVerbsTests
         "legless" => Legless,
         "unconscious" => KnockedOut,
         "blind and deaf" => BlindAndDeaf,
-        _ => b => { SetLayers(b, "Left Arm", 0); SetLayers(b, "Right Arm", 0.01); }
+        _ => b => { TestKit.SetLayers(b, "Left Arm", 0); TestKit.SetLayers(b, "Right Arm", 0.01); }
         ,
     };
 

@@ -4,7 +4,6 @@ namespace Survival.Tests;
 public class BleedingTests
 {
     static BodyState Person() => BodyState.Create(BodyKind.Human, 68, 0.12, 0.38);
-    static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
     static Rng TestRng(int seed = 1) => Rng.ForSystem(seed, "bleeding");
     static World Camp(out TileId camp)
     {
@@ -87,8 +86,8 @@ public class BleedingTests
         var small = Body.Damage(both, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.LeftArm), rng).BleedingLevel;
         var big = Body.Damage(both, new DamageInfo(1.5, DamageType.Pierce, BodyTarget.Chest), rng).BleedingLevel;
         Assert.True(small < big && small + big < 1);
-        var cut = Assert.Single(RegionOf(both, "Left Arm").Injuries);
-        var stab = Assert.Single(RegionOf(both, "Chest").Injuries);
+        var cut = Assert.Single(TestKit.RegionOf(both, "Left Arm").Injuries);
+        var stab = Assert.Single(TestKit.RegionOf(both, "Chest").Injuries);
 
         var one = Person();
         Bleeding.Add(one, big);
@@ -121,7 +120,7 @@ public class BleedingTests
     {
         var body = Person();
         Body.Damage(body, new DamageInfo(3, DamageType.Blunt, BodyTarget.LeftLeg), TestRng());
-        var leg = RegionOf(body, "Left Leg");
+        var leg = TestKit.RegionOf(body, "Left Leg");
         var fracture = Assert.Single(leg.Injuries);
         Assert.Equal(InjuryKind.Fracture, fracture.Kind);
         Assert.False(fracture.IsOpen);
@@ -136,8 +135,8 @@ public class BleedingTests
         var rng = TestRng();
         Body.Damage(body, new DamageInfo(0.5, DamageType.Blunt, BodyTarget.LeftLeg), rng);
         Body.Damage(body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.RightArm), rng);
-        Assert.Equal(0, Assert.Single(RegionOf(body, "Left Leg").Injuries).BleedingLevel);
-        var arm = RegionOf(body, "Right Arm");
+        Assert.Equal(0, Assert.Single(TestKit.RegionOf(body, "Left Leg").Injuries).BleedingLevel);
+        var arm = TestKit.RegionOf(body, "Right Arm");
         Assert.EndsWith(", bleeding", Names.Injury(arm, Assert.Single(arm.Injuries)));
         Assert.DoesNotContain(Names.Injuries(body), line => line.Contains("bruise") && line.Contains("bleeding"));
     }
@@ -148,7 +147,7 @@ public class BleedingTests
     {
         var body = Person();
         Body.Damage(body, new DamageInfo(0.05, DamageType.Sharp, BodyTarget.LeftArm), TestRng());
-        var arm = RegionOf(body, "Left Arm");
+        var arm = TestKit.RegionOf(body, "Left Arm");
         Body.Heal(body, 1);
         var cut = Assert.Single(arm.Injuries);
         Assert.Empty(cut.Damage);
