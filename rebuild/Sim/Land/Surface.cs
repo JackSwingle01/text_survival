@@ -34,37 +34,37 @@ public readonly record struct Surface(
     public Surface Trodden(double level) => level <= 0 ? this
         : this with { SnowPackingLevel = SnowPackingLevel + (1 - SnowPackingLevel) * level, TroddenLevel = level };
 
-    public double TraversalFactor
+    public double TraversalFactor => GroundTraversalFactor(SnowDepthM, SnowPackingLevel, StandingLiquidM, MudLevel);
+
+    public double HazardDelta => GroundHazardDelta(SnowDepthM, Crusted, TroddenLevel, IceM, MudLevel);
+
+    /// How much the ground slows a walk over it (TraversalFactor), from what a person sees of it, so remembered ground is read by the same rule.
+    public static double GroundTraversalFactor(double snowDepthM, double snowPackingLevel, double standingLiquidM, double mudLevel)
     {
-        get
+        double factor = 1;
+        if (snowDepthM > 0.02)
         {
-            double factor = 1;
-            if (SnowDepthM > 0.02)
-            {
-                double looseness = 1 - 0.55 * SnowPackingLevel; // loose snow you wade; packed you walk on
-                factor *= 1 + Math.Pow(SnowDepthM / 0.10, 1.3) * 0.25 * looseness;
-            }
-            if (StandingLiquidM > 0.01) factor *= 1 + StandingLiquidM / Ground.MaxStandingWaterDepthM * 0.8;
-            factor *= 1 + MudLevel * 0.25;
-            return Math.Clamp(factor, 1, 6);
+            double looseness = 1 - 0.55 * snowPackingLevel; // loose snow you wade; packed you walk on
+            factor *= 1 + Math.Pow(snowDepthM / 0.10, 1.3) * 0.25 * looseness;
         }
+        if (standingLiquidM > 0.01) factor *= 1 + standingLiquidM / Ground.MaxStandingWaterDepthM * 0.8;
+        factor *= 1 + mudLevel * 0.25;
+        return Math.Clamp(factor, 1, 6);
     }
 
-    public double HazardDelta
+    /// How much the ground worsens footing (HazardDelta), from what a person sees of it.
+    public static double GroundHazardDelta(double snowDepthM, bool crusted, double troddenLevel, double iceM, double mudLevel)
     {
-        get
+        double hazard = 0;
+        if (snowDepthM > SnowFootingDepthM)
         {
-            double hazard = 0;
-            if (SnowIsFooting)
-            {
-                hazard += 0.05;
-                if (Crusted) hazard += 0.10;
-                hazard += TroddenSlickHazardDelta * TroddenLevel;
-            }
-            else hazard += SlickIceHazardDelta * Math.Min(1, IceM / FullSlickIceM);
-            hazard += MudLevel * 0.05;
-            return Math.Clamp(hazard, 0, 0.5);
+            hazard += 0.05;
+            if (crusted) hazard += 0.10;
+            hazard += TroddenSlickHazardDelta * troddenLevel;
         }
+        else hazard += SlickIceHazardDelta * Math.Min(1, iceM / FullSlickIceM);
+        hazard += mudLevel * 0.05;
+        return Math.Clamp(hazard, 0, 0.5);
     }
 
     /// In proportion to how much of it is under the cover, floored: a discovery that can never be made should not have been placed.

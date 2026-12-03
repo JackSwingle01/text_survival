@@ -285,6 +285,32 @@
   "Mountain": "mountain",
   "DeepWater": "deep water"
  },
+ "Landform": {
+  "Forest": "forest",
+  "Clearing": "clearing",
+  "Plain": "open plain",
+  "Hills": "hills",
+  "Lake": "lake",
+  "FrozenLake": "frozen lake",
+  "Marsh": "marsh",
+  "Rock": "rocky ground",
+  "Mountain": "mountain",
+  "DeepWater": "deep water",
+  "CaveMouth": "cave mouth",
+  "CavePassage": "cave passage"
+ },
+ "FootingGrade": {
+  "Good": "good",
+  "Poor": "poor",
+  "Heavy": "heavy",
+  "Treacherous": "treacherous"
+ },
+ "SurfaceKind": {
+  "Crust": "crust",
+  "Slush": "slush",
+  "Ice": "ice",
+  "Mud": "mud"
+ },
  "Skill": {
   "Firecraft": "firecraft",
   "Foraging": "foraging",

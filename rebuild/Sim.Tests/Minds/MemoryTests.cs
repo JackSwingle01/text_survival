@@ -264,6 +264,14 @@ public class MemoryTests
         Assert.Throws<ArgumentOutOfRangeException>(() => g.Remember(t, new SeenSurface(0, false, 1.2, 0, false), 0));
         Assert.Equal(new RememberedGround(new SeenSurface(0.123, true, 0.46, 0.007, true), 1234567), g.At(t)); // a refused value leaves the tile as it was
         Assert.Equal(1, g.Count);
+        var slushy = new TileId(1, 1);
+        g.Remember(slushy, new SeenSurface(0.2, false, 0, 0.0304, true, 0.25, SnowPackingLevel: 0.634, SlushLevel: 0.417, IceM: 0.0201), 99);
+        Assert.Equal(new SeenSurface(0.2, false, 0, 0.03, true, 0.25, 0.63, 0.42, 0.02), g.At(slushy)!.Value.Surface);
+        Assert.Equal(g.At(slushy), GroundMemory.Parse(g.Format()).At(slushy));
+        Assert.Throws<ArgumentOutOfRangeException>(() => g.Remember(slushy, new SeenSurface(0, false, 0, 0.01, true, IceM: 0.02), 0)); // more ice than water
+        Assert.Equal(2, g.Count);
+        g = new GroundMemory(4, 3);
+        g.Remember(t, new SeenSurface(0.12345, true, 0.456, 0.0071, true), 1234567);
         Assert.Throws<System.Text.Json.JsonException>(() => GroundMemory.Parse("4x3:AA==:"));
         var one = g.Format();
         var records = one[(one.LastIndexOf(':') + 1)..];
@@ -273,6 +281,9 @@ public class MemoryTests
         var badFlags = Convert.FromBase64String(records);
         badFlags[9] = 0;
         Assert.Throws<System.Text.Json.JsonException>(() => GroundMemory.Parse(one[..one.LastIndexOf(':')] + ":" + Convert.ToBase64String(badFlags)));
+        var moreIceThanWater = Convert.FromBase64String(records);
+        moreIceThanWater[13] = 255;
+        Assert.Throws<System.Text.Json.JsonException>(() => GroundMemory.Parse(one[..one.LastIndexOf(':')] + ":" + Convert.ToBase64String(moreIceThanWater)));
     }
 
     // ---- routes as last seen (Memory.Explored trail tiers) ----
