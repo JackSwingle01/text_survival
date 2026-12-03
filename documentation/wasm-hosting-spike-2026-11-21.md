@@ -1,6 +1,6 @@
-# Web.Spike report: can `rebuild/Sim` run in the browser?
+# The wasm hosting spike: can `rebuild/Sim` run in the browser?
 
-*Throwaway spike, 2026-11-21. Written by the spike agent, saved by the orchestrator.*
+*Throwaway spike, 2026-11-21. Its code is gone, `rebuild/Web` built on its answer; paths below were the spike's.*
 
 **Yes.** The unmodified Sim runs in Chrome under both AOT (`RunAOTCompilation`) and the
 interpreter. Its results match native except for two last-digit floats, and save and load work.
@@ -173,4 +173,4 @@ Write the UI against promises from the start and switching is a one-file change.
 - lazy-loading the AOT native module;
 - a tile atlas.
 
-![The page, AOT build, after walking E, E, N, waiting an hour, saving and loading](screenshot-aot.png)
+![The page, AOT build, after walking E, E, N, waiting an hour, saving and loading](wasm-hosting-spike-2026-11-21.png)

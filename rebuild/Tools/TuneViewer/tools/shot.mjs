@@ -1,4 +1,4 @@
-// Screenshots the viewer in headless Chrome over the DevTools protocol (as Web.Spike/tools/measure.mjs).
+// Screenshots the viewer in headless Chrome over the DevTools protocol.
 // node shot.mjs <url> <out.png> [width] [height] [script-to-evaluate-first] [wait-ms] [light|dark] [full|view]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

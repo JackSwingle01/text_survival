@@ -1,6 +1,6 @@
 // The page's whole interface to the game: newGame, act, view, save and load, each a promise. This
 // implementation runs the game in a Web Worker; a server would replace this one file with fetch calls
-// to the same five operations (rebuild/Web.Spike/REPORT.md).
+// to the same five operations (documentation/wasm-hosting-spike-2026-11-21.md).
 export function createClient(url = new URL('./worker.js', import.meta.url)) {
   const worker = new Worker(url, { type: 'module' });
   const pending = new Map();
