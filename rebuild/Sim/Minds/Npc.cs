@@ -155,7 +155,7 @@ public static class Npc
         SpeciesStats Stats => SpeciesTable.Of(agent.Species);
         TileId Camp => mind.Camp;
         bool AtCamp => Here == Camp;
-        double RoomKg => Items.CapacityKg(pack) - Items.CarriedKg(agent);
+        double RoomKg => Items.PackRoomKg(agent, pack);
         Inventory? PileHere => world.Tiles.GetValueOrDefault(Here)?.Pile;
         FireState? PitHere => Fire.CurrentPitAt(world, Here);
         bool BurningHere => PitHere is { } p && Fire.IsActive(p);

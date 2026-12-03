@@ -88,7 +88,7 @@ public class LameTests
         Assert.Null(Sim.Refusal(w, OpenWalk(w)));
         var me = w.Agent(P);
         var pack = Items.Pack(w, P);
-        TestKit.Give(pack, Resource.Stone, Items.CapacityKg(pack) - Items.CarriedKg(me));
+        TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(me, pack));
         Assert.InRange(Items.EncumbrancePct(me), 0.99, 1.01);
         AssertRefusedFor(w, CrippledBy.Load, "load");
     }

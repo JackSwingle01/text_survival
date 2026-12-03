@@ -613,6 +613,8 @@ public static class Items
     public static double CarriedKg(Agent agent) =>
         (PackOf(agent) is { } pack ? WeightKg(pack) : 0) + agent.Members.Sum(b => ClothingWeightKg(b.Worn));
 
+    public static double PackRoomKg(Agent agent, Inventory pack) => CapacityKg(pack) - CarriedKg(agent);
+
     public static double EncumbrancePct(Agent agent) =>
         PackOf(agent) is { } pack ? CarriedKg(agent) / CapacityKg(pack) : 0;
 
@@ -624,7 +626,7 @@ public static class Items
         var rest = CopyResources(gained);
         foreach (var (r, kg) in Totals(gained).ToList())
         {
-            double room = Math.Max(0, CapacityKg(pack) - CarriedKg(agent));
+            double room = Math.Max(0, PackRoomKg(agent, pack));
             // A sliver over capacity rides with the rest of an amount; a piece fits whole or not at all.
             Move(rest, pack, r, kg, IsDiscrete(r) ? room : kg - room <= SliverKg ? kg : room);
             MoveAll(rest, dropped, r);
