@@ -398,7 +398,8 @@ def gh(*args, stdin=None):
 
 
 def report(scan_path, judged_path, fixed_path, now):
-    scan_out = load(scan_path) or {}
+    with open(scan_path, encoding="utf-8") as f:
+        scan_out = json.load(f)  # no scan, no report: an empty one would wipe the list
     issue = standing_issue()
     items, done, mention, state = plan_report(scan_out, load(judged_path), load(fixed_path), read_state(issue), now)
     body = render(items, done, state, now, os.environ["RUN_URL"])

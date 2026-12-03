@@ -26,3 +26,7 @@ Revised (first run on main, 47025039771): scan and judge worked (closed #489 and
 report created the standing issue (#575) and then looked it up by label, which GitHub doesn't list for
 some seconds, so the mention comment went to "(new)" and failed. The report now takes the number from
 `gh issue create`'s URL. #575's item state was cleared by hand so the next run mentions them.
+Revised (second run, 47025396221): with no judge, the report's download held only the scan, which
+download-artifact puts straight in the path, not under `stuck-scan/`; the report read no scan, took it
+as empty and rewrote #575 to "Nothing". The report step now finds each file wherever it landed, and a
+missing scan fails the report instead of wiping the list.
