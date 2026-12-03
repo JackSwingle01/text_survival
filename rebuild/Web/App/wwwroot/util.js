@@ -31,7 +31,8 @@ export const SYMBOL = {
   'ui/tinder': 'grass', 'ui/torch': 'emoji_objects', 'ui/tracks': 'footprint', 'ui/vitality': 'monitor_heart', 'ui/warning': 'warning',
   'ui/water': 'water_drop', 'ui/wind': 'air',
   construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
-  danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest',
+  danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
+  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
 export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
