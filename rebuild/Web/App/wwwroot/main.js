@@ -1140,6 +1140,7 @@ async function start() {
 window.ui.ready = start();
 window.ui.run = run;
 window.ui.openDrawer = openDrawer;
+window.ui.hoverTile = hoverTile;
 window.ui.render = render;
 window.ui.loadBytes = loadBytes;
 window.ui.doSave = doSave;
