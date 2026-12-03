@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 > Phase 5 update: companion/discovery/history keyboard routes, numbered events, contextual work art and information symbols are implemented. [Current coverage table, intentional exceptions and verification](2026-09-24-ui-phase5-results.md). The original tables below are the historical baseline; Phase 6 will finalize individual-row acceptance.
 
 > Phase 4 implementation update: keyboard map inspection, destination confirmation, selected combat targets, movement previews and fixed combat controls are implemented. See [bindings and verification limits](2026-09-24-ui-phase4-results.md).

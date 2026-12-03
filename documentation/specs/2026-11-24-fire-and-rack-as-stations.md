@@ -1,3 +1,5 @@
+Last modified: 2026-11-24
+
 # The fire and the curing rack as stations
 
 Spec for issue #54, part of the map #49. Written 2026-11-24 from the grilling with Jack. A dated record of

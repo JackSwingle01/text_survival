@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 # Phase 1 — UI foundations
 
 Implemented 2026-09-07. Remaining screen-specific keyboard actions and stable HUD slots belong to later phases in the plan.

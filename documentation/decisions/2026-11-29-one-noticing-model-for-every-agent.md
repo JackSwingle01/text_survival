@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # One noticing model for every agent
 
 Whether one agent notices another is decided by one model, shared by people and animals: what the

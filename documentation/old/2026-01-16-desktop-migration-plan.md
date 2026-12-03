@@ -1,3 +1,5 @@
+Last modified: 2026-01-16
+
 # Desktop Migration Plan: Raylib + ImGui.NET
 
 ## Overview

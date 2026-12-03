@@ -1,3 +1,5 @@
+Last modified: 2025-12-11
+
 # Camp-Centric Survival Refactor Plan (Updated)
 Date: 2025-12-10
 Status: Architecture Refined - Ready for Implementation

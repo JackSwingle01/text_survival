@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Autonomous companions — architecture and implementation plan
 
 Status: proposed implementation plan, 2026-09-06. This document consolidates the design discussion and a source inspection of the current repository. It is a plan, not a claim that the proposed behavior is implemented or tested.

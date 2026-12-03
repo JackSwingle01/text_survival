@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # The wasm hosting spike: can `rebuild/Sim` run in the browser?
 
 *Throwaway spike, 2026-11-21. Its code is gone, `rebuild/Web` built on its answer; paths below were the spike's.*

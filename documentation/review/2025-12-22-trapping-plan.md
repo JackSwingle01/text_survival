@@ -1,3 +1,5 @@
+Last modified: 2025-12-22
+
 # Snare Trapping System - Implementation Plan
 
 ## Overview

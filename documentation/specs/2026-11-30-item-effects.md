@@ -1,3 +1,5 @@
+Last modified: 2026-11-30
+
 # Item effects: spoiling, frozen and wet
 
 Spec for issue #413. Written 2026-11-30 from the grilling with Jack. This is a dated record of what was planned.

@@ -1,3 +1,5 @@
+Last modified: 2026-09-01
+
 # Crafting System
 
 *Created: 2024-11*

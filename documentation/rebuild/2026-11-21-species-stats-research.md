@@ -1,3 +1,5 @@
+Last modified: 2026-11-21
+
 # Species stats and a fight energy model (research, 2026-11-21)
 
 Realistic body stats for every species in `rebuild/Sim/Content/species.json`, compared with the

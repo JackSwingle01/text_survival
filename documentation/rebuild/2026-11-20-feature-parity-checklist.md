@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Feature-Parity Checklist
 
 *The Phase 5 gate in [clean-room-architecture.md](../clean-room-architecture.md) is "feature-parity

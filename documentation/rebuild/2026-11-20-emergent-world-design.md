@@ -1,3 +1,5 @@
+Last modified: 2026-11-25
+
 # Emergent World: Signs, Settling and Conditions
 
 *Design for the clean-room rebuild's content layer. It replaces tensions and most authored events

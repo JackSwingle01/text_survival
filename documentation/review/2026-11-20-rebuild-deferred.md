@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Rebuild: what is deferred
 
 Everything the clean-room rebuild (`rebuild/Sim`) knowingly leaves out or simplifies, one entry each,

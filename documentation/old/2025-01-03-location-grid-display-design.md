@@ -1,3 +1,5 @@
+Last modified: 2025-11-03
+
 # Location Grid Display Design
 
 **Date:** 2025-01-03

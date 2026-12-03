@@ -1,3 +1,5 @@
+Last modified: 2026-09-07
+
 # CLI Playtest Report — 2026-09-07
 
 Two fresh runs via the testing CLI (`tools/GameCli`), played turn-by-turn with real decisions, not scripted. No implementation code was inspected; findings come only from CLI output. Do not reconstruct intentions after the fact — the log below reflects what I actually planned before seeing outcomes.

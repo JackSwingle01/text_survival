@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # The stomach holds a fixed amount
 
 The stomach holds about 1.5-2 kg, and eating is refused when it is full. Food digests over hours, and

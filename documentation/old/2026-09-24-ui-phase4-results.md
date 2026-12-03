@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 # Phase 4 — Map inspection and combat keyboard controls
 
 Implemented the agreed default bindings. Full in-game visual acceptance remains pending: the native screenshot runner failed at startup because GLFW could not find a monitor. No player saves or UI settings were loaded or changed by the preview.

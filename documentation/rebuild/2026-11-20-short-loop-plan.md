@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Short-Loop Plan: Make Days 1–3 Great
 
 *Status: planned. Implement after the clean-room rebuild (`documentation/clean-room-architecture.md`)

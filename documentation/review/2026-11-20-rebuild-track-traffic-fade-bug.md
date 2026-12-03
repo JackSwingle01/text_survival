@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Bug: track traffic only fades when the track is walked again
 
 **Status:** open, deferred (noted 2026-11-20 during the clean-room rebuild, phase 2)

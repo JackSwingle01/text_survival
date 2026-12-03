@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # No effect needs a treatment the game doesn't have
 
 An effect's floor that only a treatment can clear is allowed only when that treatment exists in the

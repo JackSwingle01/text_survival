@@ -1,3 +1,5 @@
+Last modified: 2025-12-25
+
 # Camp Investment & Exploration Enhancement - Full Vision
 
 ## Goal

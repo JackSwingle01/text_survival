@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Body and survival review (2026-11-21)
 
 A read-only design review of `rebuild/Sim/Body/Body.cs` and `rebuild/Sim/Body/BodySurvival.cs`, done before

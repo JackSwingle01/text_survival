@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # The old web game's look for the UI
 
 Every menu, panel and button of the rebuild's page takes the old web game's look (af4b7cb, the build on Render): Oswald and JetBrains Mono, Material Symbols icons, slate panels with thin borders, outlined orange buttons, square corners, and its layout on a wide screen (status panels down the left, actions and a narrative pane down the right, menus as centred modals). The terrain map stays the rebuild's. Jack judged the old UI cleaner than the hide-shelter style (pixel icons, notched corners, Barlow), and asked for three changes to it: the rebuild's solid top strip carries the clock and weather, the progress bar shows only while a job runs, and what the toasts said goes to a fixed narrative pane under the actions so nothing covers the map (#565).

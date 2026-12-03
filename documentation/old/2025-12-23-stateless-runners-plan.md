@@ -1,3 +1,5 @@
+Last modified: 2025-12-23
+
 # Plan: Stateless Game Runners
 
 ## Goal

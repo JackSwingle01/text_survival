@@ -1,3 +1,5 @@
+Last modified: 2025-12-29
+
 # Event System Developer Guide
 
 *Created: 2025-12*

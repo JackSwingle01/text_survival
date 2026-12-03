@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 > September 6, 2026 revision: preserve authored content. The event-removal/consolidation approach in the original plan below has been superseded. Original scenes and choices are restored, with explicit source/situation gating and physical response actions. See `documentation/old/2026-09-06-predator-content-coverage.md` and the current context/tasks for verified status. The three retired predator meters remain removed.
 
 # Predator state migration

@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # The UI shows what the game knows; text never predicts a consequence
 
 A fact the player needs lives in the UI, by information hierarchy: bars, icons and colour first, hover

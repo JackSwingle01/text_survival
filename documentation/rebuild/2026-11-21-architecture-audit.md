@@ -1,3 +1,5 @@
+Last modified: 2026-11-21
+
 # Rebuild architecture audit: rebuild/Sim (2026-11-21)
 
 Branch `rebuild-phase4-overnight`, read-only. I checked the 54 `.cs` files in `rebuild/Sim` (17,736

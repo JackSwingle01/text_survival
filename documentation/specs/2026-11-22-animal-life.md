@@ -1,3 +1,5 @@
+Last modified: 2026-11-25
+
 # Animal life: shared body needs and a need-seeking planner
 
 Spec for issue #50, part of the map #49. Written 2026-11-22 from the grilling with Jack. A dated record of

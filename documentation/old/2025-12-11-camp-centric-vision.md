@@ -1,3 +1,5 @@
+Last modified: 2025-12-11
+
 ## Camp-Centric Survival
 
 ### The Core Concept

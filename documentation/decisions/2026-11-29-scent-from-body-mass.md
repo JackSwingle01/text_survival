@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # Scent from body mass
 
 A body's scent is read from its current weight and its species' base scent: 0.46 × (kg / 400)^0.375 ×

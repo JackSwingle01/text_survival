@@ -1,3 +1,5 @@
+Last modified: 2026-09-07
+
 # Luna CLI playtest — 2026-09-07
 
 Session: `cli_loop_sept7`, seed 42. Resumed at day 1, 14:01, Rocky Hills (10,41), healthy but already around 62% energy, 48% food, 61% water.

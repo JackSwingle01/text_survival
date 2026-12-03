@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # HUD migration plan
 
 Status: implemented, 2026-09-06. See verification notes below for completed checks and the remaining manual interaction pass.

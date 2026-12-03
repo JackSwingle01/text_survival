@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Clean-Room Architecture
 
 *A proposal for rebuilding the game's architecture from scratch. Keep the design and the physics; rebuild the plumbing.*

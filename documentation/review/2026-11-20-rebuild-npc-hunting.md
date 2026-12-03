@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # NPC hunting: go find prey, don't wait for it
 
 **Status:** planned (noted 2026-11-20 during the clean-room rebuild, phase 3)

@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Rebuild roadmap (re-ordered 2026-11-21: playable MVP first)
 
 Nothing below was dropped by the re-ordering; it only moved. Design is in

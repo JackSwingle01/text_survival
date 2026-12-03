@@ -1,3 +1,5 @@
+Last modified: 2026-11-27
+
 # Deprivation wears through the body: hunger, thirst and tiredness
 
 Spec for issue #206, part of the map #49. Written 2026-11-27 from the grilling with Jack. A dated record

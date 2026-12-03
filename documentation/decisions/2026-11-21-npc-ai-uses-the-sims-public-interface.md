@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # NPC AI uses only the simulation's public interface, never its internals
 
 NPC decision code is a client of the simulation, not part of it. It knows the game only through

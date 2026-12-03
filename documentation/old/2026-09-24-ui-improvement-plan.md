@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 # Phased UI improvement plan
 
 Status: Phases 1–5 implemented; see [implementation and verification notes](2026-09-24-ui-phase1-results.md). Phase 2: [HUD implementation and verification](2026-09-24-ui-phase2-results.md). Phase 3: [keyboard implementation and verification](2026-09-24-ui-phase3-results.md). Phase 4: [map/combat controls and verification limits](2026-09-24-ui-phase4-results.md). Phase 5: [remaining coverage and verification](2026-09-24-ui-phase5-results.md). Phase 6 remains planned; Phase 5 native screenshots are reviewed, and integrated acceptance remains pending.

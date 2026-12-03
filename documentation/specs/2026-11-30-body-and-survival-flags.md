@@ -1,3 +1,5 @@
+Last modified: 2026-11-30
+
 # Body and survival: the flagged items
 
 Spec for issue #58, part of the map #49. Written 2026-11-30 from the grilling with Jack. This is a dated

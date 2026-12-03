@@ -1,3 +1,5 @@
+Last modified: 2025-12-15
+
 ## Location System Redesign — Summary
 
 ---

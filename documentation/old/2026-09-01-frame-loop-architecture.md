@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Frame Loop Architecture
 
 *How the desktop game loop, the simulation, and the UI fit together. This replaces the

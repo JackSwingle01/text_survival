@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Effects verification
 
 How effects code is held to the bar in `documentation/rebuild/2026-11-20-emergent-world-design.md` §3.3: property tests in the

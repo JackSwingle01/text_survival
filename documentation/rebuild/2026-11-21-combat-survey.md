@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Combat survey, 2026-11-21
 
 A measurement of the rebuild's combat grid (`rebuild/Sim/Combat/Combat.cs`, `CombatAI.cs`,

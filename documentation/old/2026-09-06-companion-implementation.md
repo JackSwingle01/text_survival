@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Autonomous companions: implementation and verification
 
 Implemented on `main` in successive commits, starting with executable acceptance tests. The detailed design and scenario catalogue remain in [2026-09-06-companion-system-plan.md](2026-09-06-companion-system-plan.md).

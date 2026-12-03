@@ -1,3 +1,5 @@
+Last modified: 2025-12-21
+
 # Plan: Move Event Checking into GameContext.Update()
 
 ## Goal

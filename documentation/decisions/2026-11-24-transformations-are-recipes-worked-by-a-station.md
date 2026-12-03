@@ -1,3 +1,5 @@
+Last modified: 2026-11-24
+
 # Transformations are recipes worked by a station, at a rate set by exposure
 
 Cooking, melting snow, rendering fat, drying food and curing hides are recipes whose work is done by a station (a fire or a curing rack), not a person. One in progress is a transformation, and its rate comes from the exposure at the station: a fire's temperature for a recipe driven by heat, and warm air, wind and falling rain or snow for one driven by drying. A recipe's time is its time at full rate (a good fire; a dry, still day). This replaces the rebuild's cooking and melting by hand and the old rack's plain timers. It reuses the one recipe shape and the one exposure calculation, so a rack beside a fire going faster, or one under a shelter drying through a storm, needs no rule of its own.

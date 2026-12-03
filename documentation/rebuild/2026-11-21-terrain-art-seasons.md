@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Terrain art for the seasons
 
 *Status: the renderer and the art for every state are done; the Sim gaps below remain. The map

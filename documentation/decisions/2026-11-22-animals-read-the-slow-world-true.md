@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # Animals read the slow world true and sense what moves
 
 Animals have no Memory. Anywhere on the map, they read the true state of anything that isn't an agent

@@ -1,3 +1,5 @@
+Last modified: 2026-09-01
+
 # Ability System
 
 *Created: 2026-01-03*

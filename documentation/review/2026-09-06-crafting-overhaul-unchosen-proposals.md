@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Deferred crafting proposals
 
 Recorded 2026-09-06. These ideas were positively received but are outside the selected first overhaul. They are not implementation prerequisites or rejected designs.

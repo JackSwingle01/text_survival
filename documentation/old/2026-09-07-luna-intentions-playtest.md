@@ -1,3 +1,5 @@
+Last modified: 2026-09-07
+
 # Luna intentions playtest — 2026-09-07
 
 Session `cli_loop_sept7`; resumed at 2025-07-01 23:36 (day 1), Rocky Hills, after the previous overnight. Saved temporarily at 2025-07-02 01:16, then continued the same run until death at 04:12. Total observed game time in this report: 4 hours 36 minutes.

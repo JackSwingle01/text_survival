@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Authored Content Catalog
 
 > **Not authoritative.** Jack has not reviewed these entries. Do not build from this catalog without

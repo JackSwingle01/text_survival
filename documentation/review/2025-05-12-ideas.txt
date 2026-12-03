@@ -1,3 +1,5 @@
+Last modified: 2025-09-22
+
 P1 - Implement Next
 
 more combat options (stealth, assess threat, trap, distract, ranged)

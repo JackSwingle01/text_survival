@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Crafting overhaul: families, previews, and equipment investment
 
 Status: planned; no gameplay implementation started.

@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 # Phase 2 — Comfortable, stable HUD
 
 Implemented the HUD phase. Everyday dialog workflows remain Phase 3; combat remains Phase 4.

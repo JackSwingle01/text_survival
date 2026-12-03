@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 # Phase 3 — Everyday keyboard flows
 
 Implemented 2026-09-07. Native keyboard regression tests and shared CLI screen tests

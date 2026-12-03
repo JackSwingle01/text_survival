@@ -1,3 +1,5 @@
+Last modified: 2026-11-30
+
 # Architecture refactors from the audit
 
 Spec for issue #61, part of the map #49. Written 2026-11-30 from the grilling with Jack. This is a dated

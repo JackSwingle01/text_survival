@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Companion reliability pass
 
 Status: implementation completed in steps; validation results and remaining scenario/manual limits are documented in [2026-09-06-companion-reliability-report.md](2026-09-06-companion-reliability-report.md). This pass builds on the existing companion implementation and F01–F38 scenario catalogue; it does not replace them.

@@ -1,3 +1,5 @@
+Last modified: 2026-11-27
+
 # Damage is measured in tissue condition
 
 A blow's damage is measured in condition of reference tissue: 1.0 is enough to destroy one whole layer of toughness 1 in a body of the reference man's weight, and a tissue's toughness is how many units it takes to destroy it. This was the original intent, which is why the old weapons had values above 1. There is no conversion factor at the body boundary. Weapon and animal blows are set on this unit: a spear thrust (2) gets through a person's or a wolf's flesh to an organ, and a wolf's bite (0.75) does not. Toughness grows with the cube root of body weight. Blood is 70 ml a kilo, and bleeding grows with weight to the three-quarters (Kleiber), so a big animal bleeds out more slowly. A wound bleeds from what it destroyed, and deeper tissue bleeds more. Clothing protects only the regions it covers.

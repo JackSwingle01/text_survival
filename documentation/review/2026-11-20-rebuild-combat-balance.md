@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Combat balance needs retuning after the self-ally fix
 
 **Status:** open, deferred (decided 2026-11-20: keep the fix, retune later)

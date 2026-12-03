@@ -1,3 +1,5 @@
+Last modified: 2026-09-02
+
 # NPC Survival Simulation — Harness Design and Hypotheses
 
 *Hand-off document. Part 1 is what the code does today (verified by reading, not yet by running). Part 2 is the harness to build. Part 3 is the hypotheses to test with it, in order. Part 4 is the evaluation protocol and report format. Part 5, added after implementation, is what actually happened when the harness and hypotheses were built and run.*

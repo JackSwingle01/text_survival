@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Authored predator content coverage
 
 Updated September 6, 2026. The previous generic-menu restoration assessment is superseded. The original event files and registrations have been restored. Of 95 archived outcome declarations, 91 are present verbatim and four have adapted wording. This measures source-content preservation, not identical execution: movement, fire, bait, and harvesting responses use physical actions and report their actual results.

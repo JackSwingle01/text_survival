@@ -1,3 +1,5 @@
+Last modified: 2026-09-24
+
 # Phase 5 — Remaining keyboard and icon coverage
 
 Implemented companion selection/actions, discovery navigation, deliberate keyboard history reading, numbered choices, structured results, contextual work icons and the remaining information symbols. This phase preserves spatial order; urgency changes styling in place.

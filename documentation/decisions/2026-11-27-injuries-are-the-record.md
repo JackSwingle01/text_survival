@@ -1,3 +1,5 @@
+Last modified: 2026-11-27
+
 # Injuries are the record; tissue condition is read from them
 
 A hit leaves an injury on a region: its kind (cut, puncture, bruise, burn, frostbite, fracture), a

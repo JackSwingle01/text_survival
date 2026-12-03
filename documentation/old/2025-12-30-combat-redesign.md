@@ -1,3 +1,5 @@
+Last modified: 2026-01-17
+
 # Strategic Combat System Redesign
 
 **✅ IMPLEMENTED** - This redesign was completed during the desktop migration. Combat now uses a 25x25m tactical grid with distance-based actions, team combat, and AI-driven enemy behavior.

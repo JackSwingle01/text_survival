@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # Porting the old game: the rules
 
 *Temporary. Delete this file when the port is done and the old project is retired.*

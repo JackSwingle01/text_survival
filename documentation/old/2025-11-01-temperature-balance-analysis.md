@@ -1,3 +1,5 @@
+Last modified: 2025-12-21
+
 # Temperature Balance Analysis
 
 *Created: 2024-11*

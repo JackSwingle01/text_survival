@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # NPC food, forage balance and fire keeping: open for review
 
 **Status:** open, deferred (noted 2026-11-20, clean-room rebuild phase 3; "fine for now, review later")

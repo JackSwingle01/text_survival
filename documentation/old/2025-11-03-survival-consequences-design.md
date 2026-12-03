@@ -1,3 +1,5 @@
+Last modified: 2025-11-04
+
 # Survival Consequences System - Design Document
 
 **Last Updated**: 2025-11-04

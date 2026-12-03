@@ -1,3 +1,5 @@
+Last modified: 2026-09-06
+
 # Companion reliability pass
 
 The pass adds explainable separation diagnostics, timed traveling-leader tests, bounded search, durable social incidents, continued-willingness departures, and concurrent escape/background combat. It preserves independent survival behavior and the existing scalar relationship model.

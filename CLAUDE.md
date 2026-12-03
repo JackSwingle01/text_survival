@@ -102,6 +102,13 @@ a test run is not this check.
   holds concepts, not content rows; the rule for what gets an entry is at its top.
 - `documentation/decisions/` holds decision records (`YYYY-MM-DD-short-name.md`, a paragraph each)
   for hard-to-reverse, surprising choices. Read them before reopening a design question.
+- Docs live in `documentation/`: the evergreen rules at its top level, `decisions/`, `specs/`,
+  `rebuild/` (the rebuild's design, roadmap, research and reports), `old/` (the old game) and
+  `review/` (ideas and open notes Jack has yet to go through). Every doc but the evergreen ones is named
+  `yyyy-mm-dd-name`, the day it was written, and every Markdown doc opens with `Last modified:
+  yyyy-mm-dd`, from git: CI's format job sets it on a PR, or run `python3 .github/scripts/doc_dates.py
+  fix`. A commit that only moves docs, or rewrites links after a move, says `Doc-dates: skip` in its
+  message. There is no `dev/` folder and no deferred list: open work is an issue.
 - Before adding any feature to the rebuild, read "Where things go" in
   `documentation/clean-room-architecture.md`: the home, rule and touch points for each kind.
 

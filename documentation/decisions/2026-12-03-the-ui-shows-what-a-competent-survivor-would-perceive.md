@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # The UI shows what a competent survivor would perceive
 
 The UI shows what a competent wilderness survivor in the player's place would perceive, without

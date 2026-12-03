@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # Death is final
 
 Death deletes the save, and the game autosaves while you are alive. A run is one life, so a bad

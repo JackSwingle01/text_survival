@@ -1,3 +1,5 @@
+Last modified: 2025-12-21
+
 # Tension Story Arcs Design
 
 5 new tension-based story arcs designed for **meaningful player tradeoffs**, **emergent gameplay**, and **thematic immersion** in the Ice Age survival setting.

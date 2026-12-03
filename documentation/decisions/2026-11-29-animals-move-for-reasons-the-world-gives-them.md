@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # Animals move for reasons the world gives them
 
 No rule pushes an animal to travel for its own sake: no migration force, no drift heading, no roam

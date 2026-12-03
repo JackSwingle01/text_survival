@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Ratchets
 
 A ratchet is a check that holds everything except a list of known breaches, and the list only gets

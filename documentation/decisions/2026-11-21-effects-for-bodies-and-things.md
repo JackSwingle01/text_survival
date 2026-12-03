@@ -1,3 +1,5 @@
+Last modified: 2026-11-30
+
 # Effects apply to bodies and things, through one exposure calculation
 
 Wet, frozen and spoiling are effects on bodies and things alike, run by one pure kernel from one definition table, and every effect reads one `Exposure.At` (air with fire heat, wind at it, precipitation, ground wetting, cover). Before, the body had a full exposure model and things had almost none, and wind reached the body through two separate paths that disagreed; sharing the physics makes a wet hide, wet tinder and wet clothes behave alike and removes that class of bug.

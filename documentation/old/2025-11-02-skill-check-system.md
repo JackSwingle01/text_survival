@@ -1,3 +1,5 @@
+Last modified: 2025-12-21
+
 # Skill System
 
 *Created: 2024-11*
