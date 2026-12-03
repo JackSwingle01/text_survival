@@ -62,8 +62,8 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
   an agent left.
 - **Memory** is what a person has seen and remembers (`Memory`, `Sim/Minds/Memory.cs`).
   **Camp** is temporary, and a person can have several. **Encounter** is run by the combat system.
-  **Resolve** replaces "margin". Identifiers using the words the glossary avoids (`Guarded`, `Margin`,
-  `Beliefs`, `Thing`) stay at zero (`WhereThingsGoTests.BannedGlossaryWords_Ratchet`).
+  **Resolve** replaces "margin". No identifier uses the words the glossary avoids (`Guarded`, `Margin`,
+  `Beliefs`, `Thing`; `WhereThingsGoTests.NoBannedGlossaryWords`).
 - **Saves** store enums by name, so reordering can't corrupt saves (`WhereThingsGoTests.SavedEnums_AreWrittenByName`).
   Every saved polymorphic type is registered (`WhereThingsGoTests.EverySavedPolymorphicType_IsRegistered`).
 - **Comments say why only.** History goes in commits and decision records. The comment ratchet

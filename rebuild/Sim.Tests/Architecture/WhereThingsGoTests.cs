@@ -406,9 +406,6 @@ public class WhereThingsGoTests
 
     // ---- NpcUsesOnlyThePublicInterface ----
 
-    /// Internal Sim members Npc.cs or Planner.cs reach today: none. They use only verbs, refusals, forecasts and memory.
-    static readonly Dictionary<string, string> NpcInternalUses = new();
-
     static readonly Regex NpcForbiddenCalls = new(@"\bSim\.Start\b|\bFauna\.BeginHunt\b|\bCombat\.ResolveHeadless\b");
 
     /// Internal members of Sim types, by type and name, leaving out the NPC's own and compiler-made ones.
@@ -468,14 +465,11 @@ public class WhereThingsGoTests
                 found.Add((m.Value, $"{file}:{line} calls {m.Value}, which runs the world for the NPC: {LineAt(code, line)}"));
             }
         }
-        AssertNone(SetRatchet(found.DistinctBy(f => f.Key), NpcInternalUses, nameof(NpcInternalUses),
-            $"Choose an activity and let Sim.Step run it; read the world through verbs, refusals, forecasts and memory ({Guide}, Agent behaviour)"));
+        AssertNone([.. found.DistinctBy(f => f.Key).Select(f => $"{f.Detail}. " +
+            $"Choose an activity and let Sim.Step run it; read the world through verbs, refusals, forecasts and memory ({Guide}, Agent behaviour)")]);
     }
 
     // ---- NpcNamesNoFuel ----
-
-    /// Places in Npc.cs that name a fuel or read the fire's tables: none. What a fire needs is Fire.Forecast's to say.
-    static readonly Dictionary<string, string> NpcFireRules = new();
 
     static readonly Regex FireTables = new(@"\bFire\.(?:Props|Tinders|FuelHours)\b");
 
@@ -491,8 +485,8 @@ public class WhereThingsGoTests
                 int line = LineOf(code, m.Index);
                 found.Add(($"Npc.cs:{m.Value}", $"Npc.cs:{line} names {m.Value}: {LineAt(code, line)}"));
             }
-        AssertNone(SetRatchet(found.DistinctBy(f => f.Key), NpcFireRules, nameof(NpcFireRules),
-            $"Ask Fire.Forecast what a fire needs and what goes on next, and do what it says ({Guide}, Forecast)"));
+        AssertNone([.. found.DistinctBy(f => f.Key).Select(f => $"{f.Detail}. " +
+            $"Ask Fire.Forecast what a fire needs and what goes on next, and do what it says ({Guide}, Forecast)")]);
     }
 
     // ---- RefusalsAreData ----
@@ -524,15 +518,15 @@ public class WhereThingsGoTests
             $"Return a Refusal: the reason, and what is missing as data where getting it would help ({Guide}, the rules)")]);
     }
 
-    // ---- BannedGlossaryWords_Ratchet ----
+    // ---- NoBannedGlossaryWords ----
 
-    /// Identifiers using words GLOSSARY.md avoids, counted across the Sim, each held at today's count.
-    static readonly Dictionary<string, (int Count, string Why, string Say)> BannedWords = new()
+    /// Words GLOSSARY.md avoids, which no identifier in the Sim uses.
+    static readonly Dictionary<string, (string Why, string Say)> BannedWords = new()
     {
-        ["Beliefs"] = (0, "memory, by its old code name", "memory"),
-        ["Guarded"] = (0, "the condition the glossary calls occupied", "occupied"),
-        ["Margin"] = (0, "the word the glossary replaces with resolve", "resolve"),
-        ["Thing"] = (0, "location features", "location feature"),
+        ["Beliefs"] = ("memory, by its old code name", "memory"),
+        ["Guarded"] = ("the condition the glossary calls occupied", "occupied"),
+        ["Margin"] = ("the word the glossary replaces with resolve", "resolve"),
+        ["Thing"] = ("location features", "location feature"),
     };
 
     static readonly Regex Identifier = new(@"(?<![\w@])[A-Za-z_]\w*");
@@ -551,21 +545,19 @@ public class WhereThingsGoTests
     }
 
     [Fact]
-    public void BannedGlossaryWords_Ratchet()
+    public void NoBannedGlossaryWords()
     {
         var uses = SimCode()
             .SelectMany(f => Identifier.Matches(f.Code).Select(m => (f.File, Word: BannedWordIn(m.Value))))
             .Where(x => x.Word != null)
             .ToLookup(x => x.Word!, x => x.File);
         var problems = new List<string>();
-        foreach (var (word, (ceiling, _, say)) in BannedWords)
+        foreach (var (word, (_, say)) in BannedWords)
         {
             int count = uses[word].Count();
             var files = uses[word].GroupBy(f => f).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}");
-            if (count > ceiling)
-                problems.Add($"{count} identifiers use '{word}' (allowed {ceiling}); GLOSSARY.md says {say}. Name it that way. By file: {string.Join(", ", files)}");
-            else if (count < ceiling)
-                problems.Add($"identifiers using '{word}' are down to {count}: lower its count in {nameof(BannedWords)} to {count}");
+            if (count > 0)
+                problems.Add($"{count} identifiers use '{word}'; GLOSSARY.md says {say}. Name it that way. By file: {string.Join(", ", files)}");
         }
         AssertNone(problems);
     }
