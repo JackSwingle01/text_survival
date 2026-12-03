@@ -44,6 +44,7 @@ public class CombatTests
         return spear;
     }
     static Fighter Player(Gear? weapon = null) => new(AgentId.Player) { Weapon = weapon };
+    static int DistanceFromEdge(Cell p) => Math.Min(Math.Min(p.X, Combat.MapSize - 1 - p.X), Math.Min(p.Y, Combat.MapSize - 1 - p.Y));
     static CombatUnit B(Encounter e, int i = 0) => e.Units.Where(u => u.Team == 1).ElementAt(i);
     static CombatUnit Me(Encounter e) => Combat.UnitOf(e, AgentId.Player);
 
@@ -293,7 +294,7 @@ public class CombatTests
             Assert.InRange(me.Position.Y, 23, 27);
             Assert.Equal(e.Units.Count, e.Units.Select(u => u.Position).Distinct().Count());
             Assert.All(e.Units.Where(u => u.Team == 0), u => Assert.InRange(u.Position.DistanceTo(me.Position), 0, 4));
-            Assert.All(e.Units.Where(u => u.Team == 1), u => Assert.InRange(Combat.DistanceFromEdge(u.Position), 1, 6));
+            Assert.All(e.Units.Where(u => u.Team == 1), u => Assert.InRange(DistanceFromEdge(u.Position), 1, 6));
             if (formation == Formation.Surround)
             {
                 var pack = e.Units.Where(u => u.Team == 1).ToList();
@@ -392,7 +393,7 @@ public class CombatTests
         wolf.Position = new Cell(25, 45);
         wolf.BoldnessModifier = 10;
         bool struck = false;
-        for (int round = 0; round < 12 && Combat.DistanceFromEdge(me.Position) > 3; round++)
+        for (int round = 0; round < 12 && DistanceFromEdge(me.Position) > 3; round++)
         {
             Combat.Move(w, e, me, new Cell(me.Position.X + dx, me.Position.Y + dy));
             var rngBefore = w.Rng("combat", wolf.Agent).State;

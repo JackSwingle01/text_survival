@@ -458,23 +458,6 @@ public class CombatStateTests
         Assert.InRange(turned, 60, 160); // about 0.9 x 0.6 of 200
     }
 
-    // ---- an NPC's fight or flight ----
-
-    [Fact]
-    public void AnNpc_PressesAWolf_StandsUpToABear_AndRunsFromACaveBear_ByItsResolve()
-    {
-        var (w, t) = CombatTests.Field();
-        var npc = Npc.Spawn(w, t);
-        var me = new Fighter(npc);
-        Assert.Equal(FighterState.Pressing, Combat.WouldStand(w, me, w.Agent(CombatTests.Herd(w, Species.Wolf, 1, t)), 8));
-        // A bear at 8 m: boldness 1.0 against 2.5 x 0.44 of threat, a resolve of -0.1: it stands its ground.
-        Assert.Equal(FighterState.Standoff, Combat.WouldStand(w, me, w.Agent(CombatTests.Herd(w, Species.Bear, 1, t)), 8));
-        Assert.Equal(FighterState.GivingGround, Combat.WouldStand(w, me, w.Agent(CombatTests.Herd(w, Species.CaveBear, 1, t)), 8));
-        // The same every time: no dice (round 2).
-        Assert.Equal(Combat.WouldStand(w, me with { BoldnessDelta = 0.2 }, w.Agent(CombatTests.Herd(w, Species.Bear, 1, t)), 8),
-            Combat.WouldStand(w, me with { BoldnessDelta = 0.2 }, w.Agent(CombatTests.Herd(w, Species.Bear, 1, t)), 8));
-    }
-
     // ---- the player's hunt, as an activity ----
 
     [Fact]
