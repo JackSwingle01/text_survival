@@ -676,6 +676,12 @@ public static partial class Body
         foreach (var r in body.Regions) r.Heal(days, Healing);
     }
 
+    /// The same on a body healing at its own pace (a species' Healing).
+    public static void Heal(BodyState body, double days, InjuryHealing healing)
+    {
+        foreach (var r in body.Regions) r.Heal(days, healing);
+    }
+
     static readonly InjuryHealing Healing = Content.Tables.InjuryHealing;
 
     /// A damaged gut absorbs half as much at worst. What the store cannot hold is laid down as fat:
