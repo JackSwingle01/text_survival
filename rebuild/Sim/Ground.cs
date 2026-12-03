@@ -260,7 +260,6 @@ public static class Ground
 
     public static double StoredWaterM(GroundState s, SubstrateProfile sub) => s.Layers.Sum(l => TotalWaterM(l, sub));
 
-    // ---- layer geometry ----
 
     static double SnowIceFraction(double compactionPct) =>
         LooseSnowIceFraction + Math.Clamp(compactionPct, 0, 1) * (DenseSnowIceFraction - LooseSnowIceFraction);
@@ -352,7 +351,6 @@ public static class Ground
             }
         }
 
-        // ---- queries ----
 
         public double SurfaceHeightM
         {
@@ -372,7 +370,6 @@ public static class Ground
             GroundLayer.WaterSaturationPct * (1 - GroundLayer.FrozenFractionPct), StandingLiquidDepthM, Pond is { } p ? IceThicknessM(p) : 0,
             Pond is { } q && q.FrozenFractionPct > 0.5, SurfaceHeightM, GroundFrozenLevel: GroundLayer.FrozenFractionPct);
 
-        // ---- operations ----
 
         public void AddSnow(double waterEquivalentM)
         {

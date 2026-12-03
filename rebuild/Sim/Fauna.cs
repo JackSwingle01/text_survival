@@ -388,7 +388,6 @@ public static partial class Fauna
 
     public const double AfraidLevel = 0.5;
 
-    /// Defending a kill and occupying it are this one rule.
     internal static bool Attending(World world, Agent a, HerdMind mind) =>
         mind.Fear <= AfraidLevel && !Fleeing(mind) && Combat.EncounterOf(world, a.Id) == null;
 
