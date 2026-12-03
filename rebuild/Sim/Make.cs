@@ -243,7 +243,7 @@ public static class Making
             {
                 Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
                 Variants = Items.PackOf(agent) is { } pack
-                    ? Verbs.Ways(world, Choices(Alternatives(pack, Recipes.Get(m.Recipe))).Select(c => ($"with {string.Join(" and ", c.Select(r => Names.Of(r)))}", (Activity)(m with { Prefer = c }))))
+                    ? Verbs.Ways(world, Choices(Alternatives(pack, Recipes.Get(m.Recipe))).Select(c => ($"with {string.Join(" and ", c.Select(r => Names.Of(r)))}", (Activity)(m with { Prefer = c }))), v.Minutes)
                     : null,
             },
         },

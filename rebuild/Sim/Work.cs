@@ -90,7 +90,8 @@ public static class Work
         Worked<Eat>("eat", "eat", Hold.Kneeling, offer: (world, agent, e, v) => v with
         {
             Resource = e.Food,
-            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
+                a => EatMinutesFor(Items.PackOf(agent)!, (Eat)a)),
         }),
         Worked<UseRemedy>("useremedy", "remedy", Hold.Kneeling, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
         Worked<Drink>("drink", "drink", Hold.Kneeling),
@@ -99,18 +100,18 @@ public static class Work
         Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
-            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<PickUp>("pickup", "take", Hold.Busy, offer: (world, agent, u, v) => v with
         {
             Resource = u.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
-                kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c })),
+                kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<Bury>("bury", "putdown", Hold.Busy, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
-            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<RepairCache>("repaircache", "repair", Hold.Busy),
         Worked<DigOut>("digout", "dig", Hold.Cutting),

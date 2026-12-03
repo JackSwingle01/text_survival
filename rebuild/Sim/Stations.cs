@@ -27,7 +27,6 @@ public sealed class Ongoing
 {
     public required string Recipe { get; init; }
     public required AgentId SetBy { get; init; }
-    /// Of the unit under way.
     public double DonePct { get; set; }
 }
 
@@ -92,7 +91,7 @@ public static class Stations
     [
         Tended<PutOn>("puton", p => FromNothing(p.Recipe) ? "melt" : "puton", (world, agent, o, v) =>
             Items.PackOf(agent) is { } pack && !FromNothing(o.Recipe)
-                ? v with { Variants = Verbs.Ways(world, Verbs.PieceWays(pack, InputOf(Recipes.Get(o.Recipe)), c => o with { Pieces = c })) }
+                ? v with { Variants = Verbs.Ways(world, Verbs.PieceWays(pack, InputOf(Recipes.Get(o.Recipe)), c => o with { Pieces = c }), v.Minutes) }
                 : v),
         Tended<TakeFinished>("takefinished", _ => "take"),
         Tended<TakeBack>("takeback", _ => "takeback", (world, agent, back, v) => v with { Progress = Progress(world, agent.Id, back) }),
@@ -149,7 +148,6 @@ public static class Stations
 
     public static IEnumerable<RackId> RacksAt(World world, TileId tile) => world.Racks.Where(kv => kv.Value.Tile == tile).Select(kv => kv.Key);
 
-    /// State is a fresh one for a fire with nothing on it.
     sealed record Site(LocationFeature Feature, StationState State, int Room)
     {
         public StationKind Kind => KindOf(Feature);
@@ -209,7 +207,7 @@ public static class Stations
             if (burning) pit = ahead!.Current; // the last copy stays: the cold pit the real minute reads
             var here = Exposure.Standing(world, tile, world.Minute, pit, shelter);
             double rate = DryingFactor(here);
-            if (!burning && rate <= 0) return null; // nothing left to change
+            if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
             bool tooWet = Wetness.TooWetToWork(wet);
             if (wets) wet = Wetness.ItemNext(wet, here, 1);
@@ -289,11 +287,9 @@ public static class Stations
         return marks.Contains(StationMark.Ready) ? StationMark.Ready : marks.Contains(StationMark.Working) ? StationMark.Working : null;
     }
 
-    /// Ready wins: something finished and not taken; else something working; else nothing.
     public static StationMark? Mark(StationState? s) =>
         s == null ? null : Items.HasResources(s.Ready) ? StationMark.Ready : s.Working.Count > 0 ? StationMark.Working : null;
 
-    /// 1 is the recipe's stated time.
     public static double HeatRatePct(FireState fire)
     {
         if (fire.HasEmbers) return EmberRatePct;
@@ -355,15 +351,11 @@ public static class Stations
             case PutOn a:
                 {
                     var r = Recipes.Get(a.Recipe);
-                    var input = InputOf(r);
-                    var taken = new Inventory();
-                    Piece piece = Items.IsDiscrete(input) && (a.Pieces is { } chosen ? Items.Move(pack, taken, input, chosen.Pieces[0].Kg, chosen: new([chosen.Pieces[0]])) > 0
-                            : Items.MovePieces(pack, taken, input, 1).Count == 1)
-                        ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
+                    var piece = TakePiece(pack, r, a.Pieces);
                     s.Working.Add(new Transformation
                     {
                         Recipe = a.Recipe,
-                        Input = input,
+                        Input = InputOf(r),
                         InputKg = piece.Kg,
                         InputEffects = ItemEffects.EffectsOrNull(piece.Effects),
                         WorkFactor = WorkFactorOf(r, piece.Effects),
@@ -402,6 +394,20 @@ public static class Stations
         else Items.Add(inv, r, kg, effects);
     }
 
+
+    /// The piece a PutOn takes out of the pack: the chosen one, else the first of a discrete input, else up to the recipe's cap.
+    static Piece TakePiece(Inventory pack, Recipe r, ChosenPieces? chosen)
+    {
+        var input = InputOf(r);
+        var taken = new Inventory();
+        return Items.IsDiscrete(input) && (chosen is { } c ? Items.Move(pack, taken, input, c.Pieces[0].Kg, chosen: new([c.Pieces[0]])) > 0
+                : Items.MovePieces(pack, taken, input, 1).Count == 1)
+            ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
+    }
+
+    /// How much the piece this PutOn would take slows the recipe (Transformation.WorkFactor), before it is on; 1 for the recipe's own time.
+    public static double WorkFactorIfPut(Inventory pack, Recipe r, ChosenPieces? chosen = null) =>
+        WorkFactorOf(r, TakePiece(Items.CopyResources(pack), r, chosen).Effects) ?? 1;
 
     /// A frozen piece cooks slower by how frozen it is when put on: the fire thaws it first. Null for the recipe's own time.
     static double? WorkFactorOf(Recipe r, HeldEffect[] effects) =>
