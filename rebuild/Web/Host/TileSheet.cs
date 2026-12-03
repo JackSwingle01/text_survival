@@ -32,7 +32,7 @@ static class TileSheet
         if (Map.PlaceName(m, t) is { } name) entries.Add(One("ui/location", "Name", name));
         entries.Add(One("ui/location", "Terrain", Names.Title(Map.LandformOf(m, t, minute))));
         if (m.BesideRiver(t)) entries.Add(One("ui/water", "River", Map.IsFrozen(m, t, minute) ? "Frozen" : "Open"));
-        if (passable)
+        if (passable && Traversal.CannotWalk(person) == null)
         {
             double speed = SpeciesTable.WalkingSpeed(person.Species, Traversal.PaceBody(person)); // unloaded: what is in the pack is not the tile's
             entries.Add(One("ui/clock", "To cross", $"{Trip.AcrossMinutes(m, t, minute, speed, ground.TraversalFactor)} min"));
@@ -45,7 +45,7 @@ static class TileSheet
     static List<SheetEntryDto> Here(World world, Agent person, TileId t, bool inSight, TileMemory? mem, SeenSurface ground)
     {
         bool underfoot = t == person.Tile;
-        var glimpse = inSight ? Memories.Glimpse(world, t)
+        var glimpse = inSight ? Memories.Glimpse(world, t, knowsPit: underfoot || mem?.Fire != null)
             : mem is { } r ? new Glimpsed(r.Trees, r.Water, r.Fire, r.Shelter, r.Danger.HasFlag(Danger.Den)) : default;
         long? visited = underfoot ? null : mem?.VisitedMinute;
         var entries = new List<SheetEntryDto>();

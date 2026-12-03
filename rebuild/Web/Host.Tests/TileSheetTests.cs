@@ -58,6 +58,16 @@ public class TileSheetTests
         Assert.Equal("Caribou", Assert.Single(here, f => f.Label == "Carcass").Value);
     }
 
+    /// A body that cannot walk has no time to cross a tile, and its sheet still opens.
+    [Fact]
+    public void A_player_who_cannot_walk_gets_the_sheet_without_a_time_to_cross()
+    {
+        var (h, w, p) = Scenario("sheet");
+        foreach (var leg in p.Body.Regions.Where(r => r.Name.EndsWith("Leg")))
+            foreach (var layer in leg.Layers) Body.SetCondition(p.Body, layer, 0);
+        Assert.DoesNotContain(Group(Look(h, OldCamp(w)), "The place").Entries, e => e.Fact.Label == "To cross");
+    }
+
     [Fact]
     public void Prints_and_a_herd_in_sight_show_with_their_count_and_when()
     {
