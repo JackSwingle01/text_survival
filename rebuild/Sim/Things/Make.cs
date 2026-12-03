@@ -44,7 +44,6 @@ public static class Outcomes
             _ => throw Bad(line, $"'{tokens[0]}' is not succeed or fail"),
         };
 
-        // Each effect as its alternatives: one list per effect, then every pairing of them.
         var effects = new List<List<Effect>>();
         for (int i = 1; i < tokens.Length;)
         {
@@ -81,7 +80,6 @@ public static class Outcomes
                     {
                         var caps = Alternatives("capability").Select(c => Named<Capability>(line, c)).ToList();
                         if (caps.Contains(Capability.None)) throw Bad(line, "break_tool names no capability");
-                        // An amount is optional: the next token is one only if it is a number.
                         int? uses = null;
                         if (i < tokens.Length && int.TryParse(tokens[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n))
                         {
@@ -143,8 +141,7 @@ public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, P
 /// DryMaterials: what it takes is dry enough to work (Wetness.TooWetToWork), checked before it is taken.
 public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials }
 
-/// Count pieces of the discrete alternatives (any piece of the kind will do), or Kg of the continuous ones, taken in
-/// the order listed: the first alternative's form is tried first.
+/// Count pieces of the discrete alternatives or Kg of the continuous ones, the first listed tried first.
 public sealed record MaterialInput(IReadOnlyList<Resource> AnyOf, double Kg, int Count = 0)
 {
     public IEnumerable<Resource> Discrete() => AnyOf.Where(Items.IsDiscrete);
@@ -221,14 +218,12 @@ public sealed record ProjectAbandoned(long Minute, AgentId Who, TileId Tile, str
 /// NPCs. A placed result's project is on the tile (World.Projects), the rest in the pack.
 public static class Making
 {
-    /// Each Crafting level: failure-like weights x(1 - this), success bonuses x(1 + this).
     public const double SkillPctPerLevel = 0.04;
     public const double AbandonReclaimPct = 0.8;
     public const double FasterToolFactor = 1.5;
 
     public static readonly StopReason MadeIt = StopReason.Finished("made"), Failed = StopReason.Finished("failed");
 
-    /// Making and building, a minute's work at a time; abandoning a project.
     internal static readonly ActivityDef[] Activities =
     [
         new ActivityDef<Make>("make")
@@ -238,7 +233,7 @@ public static class Making
             Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
             Holds = Hold.Busy,
             Chunking = Chunking.InChunks,
-            Page = m => Recipes.Get(m.Recipe).Result.Placed ? "build" : "make", // camp work: the page lists it as building here
+            Page = m => Recipes.Get(m.Recipe).Result.Placed ? "build" : "make",
             Offer = (world, agent, m, v) => v with
             {
                 Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
@@ -263,7 +258,6 @@ public static class Making
     public static TileProject? TileProjectFor(World world, Agent agent, Recipe r) =>
         world.Projects.TryGetValue(agent.Tile, out var p) && p.Recipe == r.Id ? p : null;
 
-    /// Null if none is begun.
     public static double? MinutesDone(World world, Agent agent, Recipe r, string? target = null) => r.Result.Placed
         ? TileProjectFor(world, agent, r)?.MinutesDone
         : Items.PackOf(agent) is { } pack ? ProjectFor(pack, r.Id, target)?.MinutesDone : null;
@@ -328,7 +322,6 @@ public static class Making
         return RepairTarget(agent, pack, target) == null ? new($"your {words}: nothing to {Verb(r)}") : null;
     }
 
-    /// The old Build's order: light, what stands or is half-built here, tools, the place, then what it takes.
     static Refusal? PlacedRefusal(World world, Agent agent, Inventory pack, Recipe r)
     {
         var tile = agent.Tile;
@@ -404,7 +397,6 @@ public static class Making
                 case Requirement.Light when Work.TooDarkToWork(world, agent): return Work.Dark;
                 case Requirement.Fire when !(Fire.PitAt(world, tile) is FireId id && Fire.IsActive(world.Fires[id])):
                     return new("you need a fire burning here", new MissingState(Lack.BurningFire));
-                // The tile's surface air, the air that melts a snow shelter.
                 case Requirement.Frost when Exposure.Surface(world, tile, world.Minute).AirTemperatureF is var airF && airF > 32:
                     return new("too warm to build in snow", new MissingState(Lack.FrostF, 32, airF));
                 case Requirement.Shelter when Shelters.At(world, tile) == null: return new("you need shelter here", new MissingState(Lack.Shelter));
@@ -430,7 +422,6 @@ public static class Making
 
     static Gear? ToolFor(Inventory pack, Capability cap) => pack.Gear.FirstOrDefault(g => Gives(g, cap));
 
-    /// The first of each kind in the pack, as many as it needs.
     static List<Gear> ItemsToConsume(Inventory pack, Recipe r)
     {
         var taken = new List<Gear>();

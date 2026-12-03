@@ -132,9 +132,9 @@ jobs:
       - shell: bash
         run: ${{ steps.get_actionlint.outputs.executable }} -color
       # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes, and
-      # the stuck watch's rules, and the cleanup agent's proof on the changes that need no build.
+      # the blocker agent's rules, and the cleanup agent's proof on the changes that need no build.
       - run: python3 .github/scripts/nightly_report_test.py
-      - run: python3 .github/scripts/stuck_watch_test.py
+      - run: python3 .github/scripts/blocker_agent_test.py
       - run: python3 .github/scripts/node_test_durations_test.py
       - run: python3 .github/scripts/cleanup_proof_test.py
 
