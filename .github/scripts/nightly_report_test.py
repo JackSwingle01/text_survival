@@ -31,10 +31,10 @@ def write(root, rel, text):
         f.write(text)
 
 
-def report(root):
+def report(root, needs=None):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = nightly_report.main(root)
+        code = nightly_report.main(root, needs)
     return code, out.getvalue()
 
 
@@ -85,10 +85,28 @@ class NightlyReport(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("quick-durations", body)
 
+    def test_a_job_that_failed_with_no_failing_test_is_named(self):
+        # Its tests passed and its results uploaded, then a later step (the upload, say) failed the job.
+        write(self.root, "web/shots-run-replay.check", "passed\nnode shots.mjs\n")
+        write(self.root, "slow/nightly.trx", TRX.format(outcome="Passed"))
+        needs = {"test": {"result": "success"}, "web": {"result": "failure"}}
+        code, body = report(self.root, needs)
+        self.assertEqual(code, 0)
+        self.assertIn("## Jobs that failed outside their tests", body)
+        self.assertIn("- `web` ended failure", body)
+        self.assertNotIn("`test`", body)
+
+    def test_a_failed_job_already_shown_by_its_tests_is_not_named_again(self):
+        write(self.root, "slow/nightly.trx", TRX.format(outcome="Failed"))
+        code, body = report(self.root, {"test": {"result": "failure"}})
+        self.assertEqual(code, 0)
+        self.assertNotIn("failed outside their tests", body)
+
     def test_nothing_failed_exits_3(self):
         write(self.root, "slow/nightly.trx", TRX.format(outcome="Passed"))
         write(self.root, "web/shots-run-replay.check", "passed\nnode shots.mjs\n")
         self.assertEqual(report(self.root)[0], 3)
+        self.assertEqual(report(self.root, {"web": {"result": "success"}, "npc-bench": {"result": "skipped"}})[0], 3)
 
 
 if __name__ == "__main__":
