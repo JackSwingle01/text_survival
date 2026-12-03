@@ -7,10 +7,10 @@ static class CarcassRot
 {
     public static double Factor(double airF) => airF switch
     {
-        < 0 => 0.1,
-        < 15 => 0.25,
-        < 32 => 0.5,
-        < 50 => 1.0,
+        <= 0 => 0.1,
+        <= 15 => 0.25,
+        <= 32 => 0.5,
+        <= 50 => 1.0,
         _ => 2.0,
     };
 
