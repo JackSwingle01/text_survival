@@ -18,6 +18,24 @@ public class CacheTests
         return w;
     }
 
+    /// A thing buried in snow stays dry while the snow is frozen, and gets wet as it thaws to slush (Surface.LyingWettingRate).
+    [Fact]
+    public void AWettableThing_BuriedInSnow_StaysDryInAFrost_AndGetsWetAsTheSnowThawsToSlush()
+    {
+        double WetAfter(WeatherSample sky, double frozenPct)
+        {
+            var w = PlannerTests.Strip(sky);
+            TestKit.EditGround(w, T(20), (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.5, CompactionPct = 0.3, FrozenFractionPct = frozenPct }));
+            var id = Caches.Place(w, T(20), CacheKind.BuriedInSnow);
+            Items.Add(w.Caches[id].Contents, Resource.Tinder, 0.1);
+            Sim.Advance(w, 6 * 60);
+            return Wetness.Of(w.Caches[id].Contents, Resource.Tinder);
+        }
+        Assert.Equal(0, WetAfter(Calm, frozenPct: 1));
+        double thawed = WetAfter(new(0, WeatherCondition.Cloudy, 5, 0, 0, 0.5, WindDirection.Calm), frozenPct: 0);
+        Assert.True(thawed > 0.1, $"{thawed}");
+    }
+
     static CacheId CacheOfMeat(World w, TileId tile, CacheKind kind, int pieces = 3)
     {
         var id = Caches.Place(w, tile, kind);
