@@ -6,6 +6,8 @@ Read these when the task touches what they cover:
   designing a feature or writing player-facing text.
 - `principles-code.md` — judgement calls the architecture doc doesn't settle, comments, and naming.
   Read before writing code, adding anything new, or reviewing.
+- `documentation/ui-rules.md` — rules for every screen and line of the page. Read before changing
+  the UI.
 - `documentation/overview.md` — the old game's systems and where they live. Read before working
   outside `rebuild/`.
 
