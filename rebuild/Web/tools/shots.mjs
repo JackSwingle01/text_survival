@@ -152,6 +152,8 @@ const STATES = {
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
   // A found stock under the January snow (#467): "buried", and Dig it out refused for want of a digging tool.
   buried: { scenario: 'buried', steps: [page.open('here')] },
+  // A caribou frozen to the January ground (#469): "frozen in", and Break it free refused for want of a stone or a blade.
+  frozenin: { scenario: 'frozenin', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },

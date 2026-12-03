@@ -66,6 +66,7 @@
               "MinutesLeft": null
             }
           ],
+          "LooseMinute": 112,
           "Remaining": {
             "RawMeat": 0.7150000000000001,
             "RawFat": 0.132,
