@@ -115,7 +115,7 @@ public static class Work
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
     ];
 
-    internal static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
+    public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
     {
         TreePool => Hold.Chopping,
         StockPool { Kind: StockKind.Detail } => Hold.Examining,

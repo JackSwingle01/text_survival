@@ -474,7 +474,7 @@ public static class Sim
         CoreAfterF(world, who, legs.Select(l => (HoldOf(world, l.Tile, l.Activity), l.Tile, l.Minutes)));
 
     /// The same, each leg held as the activity it stands for would hold the body there.
-    internal static double CoreAfterF(World world, AgentId who, IEnumerable<(Hold Hold, TileId Tile, int Minutes)> legs)
+    public static double CoreAfterF(World world, AgentId who, IEnumerable<(Hold Hold, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);
         var body = agent.Body;
