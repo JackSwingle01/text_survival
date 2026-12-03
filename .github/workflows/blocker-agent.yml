@@ -1,8 +1,8 @@
-name: Stuck watch
+name: Blocker agent
 
 # Finds work that has stopped moving, unsticks what it safely can, and tells Jack about the rest on
-# one standing issue, "Stuck work" (label `stuck-watch`). Every check is a case that sat stuck here;
-# .github/scripts/stuck_watch.py holds the rules and their thresholds.
+# one standing issue, "Blockers" (label `blocker-report`). Every check is a case that sat stuck here;
+# .github/scripts/blocker_agent.py holds the rules and their thresholds.
 #
 # Fixes itself (each one undoable, and commented where it happened):
 # 1. A ticket an agent parked with `needs-user` whose note names only issues and PRs that have since
@@ -46,7 +46,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: stuck-watch
+  group: blocker-agent
   cancel-in-progress: false
 
 env:
@@ -72,7 +72,7 @@ jobs:
         id: scan
         run: |
           set -euo pipefail
-          python3 .github/scripts/stuck_watch.py scan > "$RUNNER_TEMP/scan.json"
+          python3 .github/scripts/blocker_agent.py scan > "$RUNNER_TEMP/scan.json"
           echo "judge=$(jq -c '[.judge[].number]' "$RUNNER_TEMP/scan.json")" >> "$GITHUB_OUTPUT"
           echo "fix=$(jq -c '[.fix[] | {number, branch, sha, run}]' "$RUNNER_TEMP/scan.json")" >> "$GITHUB_OUTPUT"
           {
@@ -197,13 +197,13 @@ jobs:
             n=$(jq -r .number <<< "$v"); note=$(jq -r .note <<< "$v")
             case "$(jq -r .verdict <<< "$v")" in
               reason_gone)
-                printf '%s\n\nTaking %s off for triage to read it again.\n\n<sub>[Stuck watch](%s)</sub>\n' \
+                printf '%s\n\nTaking %s off for triage to read it again.\n\n<sub>[Blocker agent](%s)</sub>\n' \
                   "$note" "$LABEL_MD" "$RUN_URL" | gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body-file -
                 gh issue edit "$n" --repo "$GITHUB_REPOSITORY" --remove-label needs-user
                 # A label removed with GITHUB_TOKEN starts no workflow.
                 .github/scripts/retry.sh gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref main -f issue="$n" ;;
               done)
-                printf '%s\n\nClosing as done; reopen it if something is left.\n\n<sub>[Stuck watch](%s)</sub>\n' \
+                printf '%s\n\nClosing as done; reopen it if something is left.\n\n<sub>[Blocker agent](%s)</sub>\n' \
                   "$note" "$RUN_URL" | gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body-file -
                 gh issue close "$n" --repo "$GITHUB_REPOSITORY" --reason completed ;;
             esac
@@ -335,12 +335,12 @@ jobs:
           if [ -n "${OUTPUT:-}" ]; then note=$(jq -r '.note // empty' <<< "$OUTPUT"); fi
           if [ "$head" != "$BEFORE" ] && [ "$ahead" = ahead ]; then
             outcome=fixed
-            printf 'Merging main broke CI here; pushed a fix at %s. %s\n\n<sub>[Stuck watch](%s)</sub>\n' \
+            printf 'Merging main broke CI here; pushed a fix at %s. %s\n\n<sub>[Blocker agent](%s)</sub>\n' \
               "$head" "$note" "$RUN_URL" | gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file -
           else
             outcome=needs_user
             [ -n "$note" ] || note="The run ended without pushing a fix."
-            printf 'CI went red when main was merged in, and this was not fixed automatically. %s\n\n<sub>[Stuck watch](%s) · remove %s once it is green</sub>\n' \
+            printf 'CI went red when main was merged in, and this was not fixed automatically. %s\n\n<sub>[Blocker agent](%s) · remove %s once it is green</sub>\n' \
               "$note" "$RUN_URL" "$LABEL_MD" | gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file -
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=needs-user" > /dev/null
           fi
@@ -378,5 +378,5 @@ jobs:
           # find each file wherever it landed.
           find "$a" -name fixed.json -exec cat {} + | jq -s 'add // []' > "$RUNNER_TEMP/fixed.json"
           judged=$(find "$a" -name judged.json | head -n1)
-          python3 .github/scripts/stuck_watch.py report "$(find "$a" -name scan.json | head -n1)" \
+          python3 .github/scripts/blocker_agent.py report "$(find "$a" -name scan.json | head -n1)" \
             "${judged:-/dev/null}" "$RUNNER_TEMP/fixed.json" >> "$GITHUB_STEP_SUMMARY"

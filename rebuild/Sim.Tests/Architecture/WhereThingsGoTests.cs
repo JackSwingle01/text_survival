@@ -86,8 +86,6 @@ public class WhereThingsGoTests
 
     static readonly Dictionary<string, string> NotInActionGenYet = new()
     {
-        ["GatherCharcoal"] = "no Act for taking a dead fire's charcoal",
-        ["Hunt"] = "no Act for setting out on a stalk",
         ["PackTent"] = "no Act for striking a pitched tent",
         ["TakeOff"] = "no Act for taking off a garment",
         ["Wear"] = "no Act for putting on a garment",
@@ -252,7 +250,6 @@ public class WhereThingsGoTests
     /// Per-condition numbers belong in content data, read by condition.
     static readonly Dictionary<string, (int Count, string Why)> WeatherConditionNumbers = new()
     {
-        ["Travel.cs"] = (2, "the crossing's weather hazard per condition"),
         ["Weather.cs"] = (14, "visibility, sunlight cut, snowfall and rainfall per condition, and a random front's ranges by condition"),
     };
 
