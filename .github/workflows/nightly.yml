@@ -343,13 +343,15 @@ jobs:
 
           gh label create nightly --repo "$GITHUB_REPOSITORY" --color B60205 \
             --description "The nightly run's failing tests, one issue a run" 2>/dev/null || true
+          gh label create agent:nightly --repo "$GITHUB_REPOSITORY" --color 8B949E \
+            --description "Opened by the nightly run" 2>/dev/null || true
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --search "$TITLE in:title" \
                        --limit 100 --json number,title | jq -r --arg t "$TITLE" 'map(select(.title == $t)) | .[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Rewritten with the failures of $RUN_URL."
           else
-            url=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label nightly --body-file "$RUNNER_TEMP/body.md")
+            url=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label nightly --label agent:nightly --body-file "$RUNNER_TEMP/body.md")
             echo "$url"
             gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f issue="${url##*/}" ||
               echo "Triage was not dispatched; its hourly run picks the issue up."
