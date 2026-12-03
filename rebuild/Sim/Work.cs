@@ -623,8 +623,8 @@ public static class Work
                     if (Items.Have(pack, Resource.Water) > 0) liters = Items.Take(pack, Resource.Water, liters);
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
-                    if (body.Effects.FirstOrDefault(x => x.Kind == EffectKind.Hyperthermia) is { } hot)
-                        hot.Severity = Math.Max(0, hot.Severity - 0.15 * (liters / 0.25));
+                    if (Effects.Has(body, EffectKind.Hyperthermia))
+                        Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
                     events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
