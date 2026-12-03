@@ -103,17 +103,17 @@ public static class Work
     /// hold: the same wherever it is done; holdWhere, where the place decides it.
     static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
         Func<World, TileId, T, Hold>? holdWhere = null) where T : Activity => new(save)
-    {
-        Refuse = Refusal,
-        Begin = (world, a, events) => new Begun(Work: Begin(world, a, events)),
-        Minute = (world, agent, d, events) => d.Work is { } s ? Minute(world, agent, s, events) : null,
-        End = (world, agent, d, events) => { if (d.Work is { } s) End(world, agent, s, events); },
-        Holds = hold,
-        HoldWhere = holdWhere,
-        Chunking = chunking,
-        Page = _ => page,
-        Offer = offer,
-    };
+        {
+            Refuse = Refusal,
+            Begin = (world, a, events) => new Begun(Work: Begin(world, a, events)),
+            Minute = (world, agent, d, events) => d.Work is { } s ? Minute(world, agent, s, events) : null,
+            End = (world, agent, d, events) => { if (d.Work is { } s) End(world, agent, s, events); },
+            Holds = hold,
+            HoldWhere = holdWhere,
+            Chunking = chunking,
+            Page = _ => page,
+            Offer = offer,
+        };
 
     /// Keep Walking: five minutes walking the ground to notice new clues.
     public const int WalkAboutMinutes = 5;
