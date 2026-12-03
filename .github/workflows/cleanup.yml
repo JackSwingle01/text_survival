@@ -7,9 +7,9 @@ name: Cleanup
 # It never changes behaviour: when the top problem's fix would, the run files it as one issue
 # (`arch-review`) for the triage and build queue instead. Design: thread "Design a background architecture reviewer".
 #
-# Pace. Each run opens at most one thing: one PR or one issue. One cleanup PR at a time: hourly, a run
-# with a `cleanup` PR still open stops before calling Claude, so the next fix starts within the hour after
-# you merge or close the last. One `arch-review` issue at a time too: while one is open, a run only looks
+# Pace. Each run opens at most one thing: one PR or one issue. One cleanup PR at a time: a run
+# with a `cleanup` PR still open stops before calling Claude, and closing that PR (merged or not) starts
+# the next run at once, with the hourly cron as a fallback. One `arch-review` issue at a time too: while one is open, a run only looks
 # for a behaviour-free fix. The agent never touches its PRs again: CI, Claude Review and the conflict
 # resolver treat them like any other.
 #
@@ -39,6 +39,11 @@ name: Cleanup
 on:
   schedule:
     - cron: "37 * * * *"
+  # The cleanup PR closing starts the next at once: GitHub runs this repo's schedules hours late or not at
+  # all (on 2026-12-03 no hourly run of this workflow came, and ratchet's 09:30 run came at 11:52), so the
+  # cron is only the fallback. pull_request_target runs main's copy of this file, with the Claude app's token.
+  pull_request_target:
+    types: [closed]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +59,7 @@ concurrency:
 
 jobs:
   clean:
+    if: github.event_name != 'pull_request_target' || contains(github.event.pull_request.labels.*.name, 'cleanup')
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
@@ -142,6 +148,7 @@ jobs:
           python3 .github/scripts/cleanup_brief.py "$GH_REPO" "$RUNNER_TEMP/brief.md"
           gh label create cleanup --color BFD4F2 --description "A behaviour-free cleanup from the cleanup agent" 2>/dev/null || true
           gh label create arch-review --color BFD4F2 --description "Found by the cleanup agent; needs a behaviour change" 2>/dev/null || true
+          gh label create agent:cleanup --color 0CAEB0 --description "Opened by the cleanup agent" 2>/dev/null || true
           branch="cleanup/$(date -u +%Y-%m-%d-%H%M)"
           git switch -c "$branch" origin/main
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
@@ -212,7 +219,7 @@ jobs:
                Evidence is ${{ runner.temp }}/proof/proof.md and the fast suite's result; its Merge Danger is a
                two-way door. End the body with one line `<!-- cleanup: <rule>: <the concept in a few words> -->`.
                Then `git push -u origin ${{ steps.branch.outputs.branch }}` (never main) and
-               `gh pr create --base main --title "<title>" --body-file ${{ runner.temp }}/out/body.md --label cleanup`.
+               `gh pr create --base main --title "<title>" --body-file ${{ runner.temp }}/out/body.md --label cleanup --label agent:cleanup`.
                Do not merge it.
             7. When the top problem needs a behaviour change or a decision from Jack, write it as one issue in
                ${{ runner.temp }}/out/issue.md: the title on its first line, then the body: what is wrong, where,
@@ -264,7 +271,7 @@ jobs:
             gh pr ready "$pr" --undo || true
             echo "passed=false" >> "$GITHUB_OUTPUT"
           else
-            gh pr edit "$pr" --add-label cleanup
+            gh pr edit "$pr" --add-label cleanup --add-label agent:cleanup
             echo "passed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -289,7 +296,7 @@ jobs:
                    jq --arg k "$key" '[.[] | select((.body // "") | contains($k))] | length')
           if [ "$seen" != "0" ]; then echo "Skipped the issue: already filed." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           tail -n +2 "$F" > "$F.body"
-          url=$(gh issue create --title "$(head -n1 "$F")" --body-file "$F.body" --label arch-review)
+          url=$(gh issue create --title "$(head -n1 "$F")" --body-file "$F.body" --label arch-review --label agent:cleanup)
           echo "Filed $url" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the transcript

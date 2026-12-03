@@ -2,28 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Every kind of location feature a sign, an access check or a verb can point at (emergent-world-design §3.1).
 /// Switches over it have no default arm and CS8509 is an error in Sim, so a new kind fails the build
 /// wherever it is not handled.
 [JsonConverter(typeof(JsonStringEnumConverter<LocationFeatureKind>))]
 public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Sign, Item, Trodden, Rack, Cache }
 
-/// One location feature in the world. Index must survive save and load and never shift when another is
-/// removed; per kind:
-/// - Agent: the AgentId of an agent with at least one living member.
-/// - Body: the AgentId of an agent whose members are all dead (only a person stays dead in the world;
-///   a herd's dead become carcasses, Combat.Aftermath).
-/// - Carcass: Carcass.Id, never reused (World.NextCarcassId).
-/// - Pool: the index in Pools.At (generation order; pools are never removed).
-/// - Pile: TileState.PileId, new for each pile begun on the tile, so a ref to an emptied pile
-///   never names the next one. A pile set down by hand in a test has no id: NoId.
-/// - Fire: the FireId of a pit. Carried torches are not on a tile and are not location features.
-/// - Rack, Cache: its RackId, its CacheId.
-/// - Shelter: ShelterState.Id, never reused.
-/// - Track: (int)Species for that species' prints; TrailIndexBase + (int)Direction for the desire
-///   path along an edge, named from its west or north end (Trail makes the canonical form).
-/// - Trodden: 0, the tile's snow packed by time spent on it (Tracks.TroddenAt), while it reads as trodden ground.
-/// - Sign, Item: reserved. Neither has an id yet, and a list position shifts on removal.
+/// Index must survive save and load and never shift when another is removed, so Sign and Item (a list
+/// position shifts on removal) are reserved. Track: (int)Species, or TrailIndexBase + (int)Direction
+/// for a desire path named from its west or north end.
 public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId Tile, int Index) : IComparable<LocationFeature>
 {
     public const int TrailIndexBase = 64;
@@ -32,7 +18,6 @@ public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId T
     public int CompareTo(LocationFeature o) =>
         Tile.CompareTo(o.Tile) is int c and not 0 ? c : Kind.CompareTo(o.Kind) is int k and not 0 ? k : Index.CompareTo(o.Index);
 
-    /// Canonical form: both ends of an edge give the same ref.
     public static LocationFeature Trail(TileId from, Direction dir) => dir is Direction.West or Direction.North
         ? new(LocationFeatureKind.Track, Map.Step(from, dir), TrailIndexBase + (int)Opposite(dir))
         : new(LocationFeatureKind.Track, from, TrailIndexBase + (int)dir);
@@ -50,8 +35,8 @@ public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId T
     public override string ToString() => $"{Kind} {TileIdConverter.Format(Tile)}#{Index}";
 }
 
-/// One hop of cause (emergent-world-design §3.2), saved on things that persist. Who may name an agent
-/// that has died or left the world: never dereference it as live.
+/// One hop of cause (emergent-world-design §3.2). Who may name an agent that has died or left the
+/// world: never dereference it as live.
 public readonly record struct Cause(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AgentId? Who,
     string What)
@@ -73,15 +58,13 @@ public readonly record struct Cause(
     public static Cause By(World world, AgentId who) => new(who, Describe(world, who));
 }
 
-/// The location features on a tile. Reads only.
 public static class LocationFeatures
 {
-    /// Includes hidden pools: this is the world, not anyone's memory. Desire paths are those named
-    /// from this tile (east and south, Trail's canonical form).
+    /// Includes hidden pools: this is the world, not anyone's memory.
     public static IEnumerable<LocationFeature> At(World world, TileId tile)
     {
         var found = new List<LocationFeature>();
-        foreach (var group in Fauna.GroupsAt(world, tile)) found.Add(OfAgent(world, group[0].Id)); // a herd under its first
+        foreach (var group in Fauna.GroupsAt(world, tile)) found.Add(OfAgent(world, group[0].Id));
         var state = world.Tiles.GetValueOrDefault(tile);
         foreach (var c in state?.Carcasses ?? []) found.Add(new(LocationFeatureKind.Carcass, tile, c.Id));
         var pools = Pools.At(world, tile);
@@ -128,13 +111,12 @@ public static class LocationFeatures
         };
     }
 
-    /// Throws: callers resolve a location feature (with their own refusal) before asking anything of it.
+    /// Throws: callers resolve a feature with their own refusal first.
     internal static void Require(World world, LocationFeature t)
     {
         if (!Exists(world, t)) throw new ArgumentException($"No {t} in the world", nameof(t));
     }
 
-    /// An empty pile is no pile.
     public static LocationFeature? PileAt(World world, TileId tile) =>
         world.Tiles.TryGetValue(tile, out var state) ? PileOf(state, tile) : null;
 
