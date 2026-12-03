@@ -18,6 +18,9 @@ Revised: on a wide screen a job is the old progress bar, not the job drawer; a d
 have covered the bar. Phones keep the job drawer.
 Revised: the old fire status coloured by an urgency the old server computed; the rebuild's view has none, so the
 colour is read off the fire's own phase (Dying red, Embers amber, Cold blue).
+Revised: the fight dock's groups got `overflow-y: auto` from the wide layout; on a phone they are `display: contents`,
+so shots.mjs's reach check scrolled them instead of the dock and found ten verbs out of reach. The phone block resets it.
+Checked: `shots.mjs --phone` (start here trip make forage-done fight fight-round receipt) passes at all four sizes.
 Checked: `shots.mjs --run` passes (walk, forage, light, make, save, load) with no console error.
 Follow-up: the old Temperature panel showed clothing insulation as a percentage; the view has only `clothingClo`,
 so the panel shows clo. A percentage needs the Host to say what full insulation is.
