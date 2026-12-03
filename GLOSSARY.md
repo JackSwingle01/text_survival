@@ -3,6 +3,12 @@
 An Ice Age survival game: a person alone in a valley, surviving until the pass clears. These are the
 terms the design and the simulation share.
 
+An entry names a concept, not a piece of content. A word gets its own entry when it carries a rule of
+its own: something the simulation does differently because of what it is. A thing that differs from its
+siblings only by its numbers (one species, recipe, pit, effect or resource) is a member of a kind. Its
+content row is its definition, and the glossary names it, if at all, inside its kind's entry. The test:
+if another one could be added by editing a content file alone, it is a member.
+
 ## Needs
 
 **Stat**:
@@ -226,15 +232,6 @@ A small piece of dead wood, about a hand's span to an arm's length: kindling, an
 tool.
 _Avoid_: kindling (that is a stick's job in a fire), twig
 
-**Branch**:
-A dead limb or pole, gathered by hand: the wood for spears, hafts and frames, and fuel before you have an
-axe.
-_Avoid_: log, pole, limb
-
-**Hide strip**:
-A piece cut from a cured hide, a few to a hide: for small garments and for mending.
-_Avoid_: scrap, patch, leather
-
 **Firewood**:
 Wood cut to burn, only ever made with an axe, from a felled tree or big deadfall.
 _Avoid_: log, chopped wood, split wood
@@ -243,11 +240,6 @@ _Avoid_: log, chopped wood, split wood
 A felled tree lying where it fell: the firewood still to cut from it, a piece at a time, over as many
 trips as it takes.
 _Avoid_: log, felled log
-
-**Deadfall**:
-A common find of dead, wind-thrown wood: branches and sticks by hand, firewood with an axe. Like every
-wood find, it runs out.
-_Avoid_: fallen log, windfall
 
 **Gear**:
 A tool, weapon, garment or accessory, held one at a time, with its own condition that wears down.
@@ -565,7 +557,7 @@ _Avoid_: food poisoning, sick, vomiting
 **Cough**:
 An effect a long chill brings on: it builds each hour by how hypothermic the body is, spoils sleep (it
 heals and rests less) and costs a little breath, and fades slowly on its own, over a day or more. Pine
-needles, chewed or as tea, leave the body **Soothed**, and a cough fades three times as fast.
+needles, chewed or as tea, leave the body soothed, and a cough fades three times as fast.
 _Avoid_: cold, chest infection, sick
 
 **Dressed**:
