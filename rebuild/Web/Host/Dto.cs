@@ -41,8 +41,9 @@ public sealed record ViewDto(
 /// LightAtMinute and DarkAtMinute are the minutes of day the sky next comes light and next goes dark (Weather.IsDark);
 /// DaylightLeftMinutes counts down to the dark, 0 in it. DuskFromMinute is when this evening's light first dims, to come or past (Weather.DuskAt);
 /// Light is Weather.LightPhaseAt's word and DimLevel how dim the sky is for eyes and hands (Weather.DimLevel).
+/// Front names the weather pattern the sky is in ("Storm system"), never what it will do next.
 public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sky, double AirF, double WindMph, string WindDirection,
-    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel);
+    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel, string Front);
 
 /// What the air feels like on the player: the base air, then each thing that moves it, summing to TotalF.
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
@@ -169,8 +170,10 @@ public sealed record SurfaceDto(int I,
 /// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now (null when not known to be burning). SeenMinute: when.
 /// Station: "working" or "ready" (ready wins), as last seen beside it; null with nothing at its fire.
+/// Carcass: one with meat on it; Bones: one picked clean. Body: a dead person. Discovery: a hidden stock the person discovered here. Bedding: its name, as last seen beside it.
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
-    bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null);
+    bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, bool Bones = false, bool Body = false, bool Rack = false,
+    bool Cache = false, bool Discovery = false, string? Bedding = null);
 /// Name: a person's, where it is one.
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null);
 /// Prints on a tile in sight near the player. Maker: the species' name (human, hare, cave bear...); Print: how they are

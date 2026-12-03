@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -19,10 +19,10 @@ public sealed record Intent(Act Act, int Pick, int Minutes)
 
 /// The world a script starts in, built the same way for every run of it. Kit is a full pack (fire
 /// gear, knife, axe, bag, food, water, hide, dressings); Npc puts a bench NPC at camp; Carcass a caribou at camp;
-/// Fight starts the player in a fight with a lone wolf at camp.
-public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Fight, bool Mild)
+/// Fight starts the player in a fight with a lone wolf at camp; Herd puts a live caribou at camp, to hunt.
+public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Fight, bool Mild, bool Herd = false)
 {
-    public override string ToString() => $"new({Seed}, Kit: {B(Kit)}, Npc: {B(Npc)}, Carcass: {B(Carcass)}, Fight: {B(Fight)}, Mild: {B(Mild)})";
+    public override string ToString() => $"new({Seed}, Kit: {B(Kit)}, Npc: {B(Npc)}, Carcass: {B(Carcass)}, Fight: {B(Fight)}, Mild: {B(Mild)}, Herd: {B(Herd)})";
     static string B(bool b) => b ? "true" : "false";
 }
 
@@ -48,8 +48,8 @@ static class ActionGen
 
     public static readonly WeatherSample MildSky = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
 
-    public static Gen<Setup> SetupGen => Gen.Select(Gen.Int[0, Seeds.Length - 1].Select(k => Seeds[k]), Gen.Bool, Gen.Bool, Gen.Bool, Gen.Frequency((4, Gen.Const(false)), (1, Gen.Const(true))), Gen.Bool,
-        (seed, kit, npc, carcass, fight, mild) => new Setup(seed, kit, npc, carcass, fight, mild));
+    public static Gen<Setup> SetupGen => Gen.Select(Gen.Int[0, Seeds.Length - 1].Select(k => Seeds[k]), Gen.Bool, Gen.Bool, Gen.Bool, Gen.Frequency((4, Gen.Const(false)), (1, Gen.Const(true))), Gen.Bool, Gen.Bool,
+        (seed, kit, npc, carcass, fight, mild, herd) => new Setup(seed, kit, npc, carcass, fight, mild, herd));
 
     /// Minutes by kind of activity, scaled by maxScale (1 for the fast suite's short scripts).
     static Gen<int> MinutesFor(Act act, double scale) => act switch
@@ -69,7 +69,8 @@ static class ActionGen
             (1, Gen.Const(Act.Eat)), (1, Gen.Const(Act.UseRemedy)), (1, Gen.Const(Act.Drink)), (1, Gen.Const(Act.Wash)),
             (1, Gen.Const(Act.PutDown)), (1, Gen.Const(Act.PickUp)), (1, Gen.Const(Act.Bury)), (1, Gen.Const(Act.RepairCache)), (1, Gen.Const(Act.DigOut)), (1, Gen.Const(Act.BreakFree)), (2, Gen.Const(Act.Butcher)), (1, Gen.Const(Act.Build)),
             (1, Gen.Const(Act.Improve)), (1, Gen.Const(Act.Fight)), (2, Gen.Const(Act.Make)), (1, Gen.Const(Act.Abandon)),
-            (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)))
+            (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)),
+            (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -95,6 +96,7 @@ static class ActionGen
         }
         if (s.Carcass)
             Combat.LeaveCarcass(w, camp, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
+        if (s.Herd) Agents.Spawn(w, Species.Caribou, camp);
         if (s.Fight)
         {
             var wolf = Agents.Spawn(w, Species.Wolf, camp);
@@ -222,6 +224,12 @@ static class ActionGen
                     return new TakeBack(P, x?.Input ?? Resource.RawMeat, x?.InputKg ?? 0.4);
                 }
             case Act.StopWork: return new StopWork(P, "melt_snow");
+            case Act.GatherCharcoal: return new GatherCharcoal(P);
+            case Act.Hunt:
+                {
+                    var herds = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is HerdMind).Select(a => a.Id).ToList();
+                    return new Hunt(P, PickOf(herds, pick, P)); // no herd here: refused
+                }
             default: throw new NotSupportedException(i.Act.ToString());
         }
     }
@@ -417,7 +425,7 @@ static class ActionGen
                 var t = s with { Saves = [.. s.Saves.Where((_, j) => j != k)] };
                 if (Try(t)) { s = t; changed = true; }
             }
-            foreach (var t in new[] { s with { Setup = s.Setup with { Npc = false } }, s with { Setup = s.Setup with { Carcass = false } },
+            foreach (var t in new[] { s with { Setup = s.Setup with { Npc = false } }, s with { Setup = s.Setup with { Carcass = false } }, s with { Setup = s.Setup with { Herd = false } },
                 s with { Setup = s.Setup with { Kit = false } }, s with { Setup = s.Setup with { Mild = true } } })
                 if (t.Setup != s.Setup && Try(t)) { s = t; changed = true; }
         }

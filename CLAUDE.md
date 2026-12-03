@@ -76,9 +76,11 @@ a test run is not this check.
 - **Animal behaviour you want to watch: the sim replay.** `SIM_REPLAY` (`SimReplayRecorder`) records the valley's
   animals on one build; record main and the change, and play both side by side in `rebuild/Tools/SimReplay`
   (its README). Publish it as an artifact to hand it over.
-- **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "wait 60" "status"`.
-  Each argument is one command (stdin lines without arguments); a seed plus the command list replays a
-  run. `rebuild/Cli/Program.cs` lists the commands.
+- **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "verbs" "do Forage for fuel" "wait 60" "status"`.
+  The CLI is a text front end over `GameHost`, so it offers what the page offers: `verbs` numbers them,
+  `do <N|label> [K] [minutes]` runs one. Each argument is one command (stdin lines without arguments);
+  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `look`
+  and the events the player would not hear of.
 - **The rebuild, in the browser:** `rebuild/Web/README.md`, "Checking it". Once per container, a private
   SDK with the `wasm-tools` workload (`DOTNET_ROOT=~/.dotnet-wasm`). Then, from `rebuild/Web`,
   `tools/publish.sh <out> -p:Aot=false` (interpreter, quick) and
@@ -191,8 +193,8 @@ open nothing, so they have none. A new workflow that opens issues or PRs adds it
 `.github/workflows/cleanup.yml` keeps the codebase in line with the docs and principles. With no
 `cleanup` PR open, Opus looks over the whole codebase, picks the single highest-impact problem (slop,
 smells, dead code, excess comments, names, duplication, structure, doc drift) and opens one PR that
-fixes that one concept, labelled `cleanup`. It starts the next as soon as that PR merges or closes
-(hourly as a fallback); it never returns to a PR it opened. It never changes behaviour, and
+fixes that one concept, labelled `cleanup`. It starts the next as soon as that PR merges (a push to main
+dispatches a run; hourly as a fallback); it never returns to a PR it opened. It never changes behaviour, and
 `.github/scripts/cleanup_proof.py` proves it, run by the agent and again by the workflow: identical
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
 page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the

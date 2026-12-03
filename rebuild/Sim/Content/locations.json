@@ -1,6 +1,6 @@
 // Named places: the old LocationFactory and CaveLocationFactory sites and the six stages of the
 // mountain crossing, ported by the tmp harness p4a/dump (old factories run and read back), with the
-// handful of creation-time dice (old Utils.DetermineSuccess / RandInt) written as "chance" and "stories".
+// handful of creation-time dice (old Utils.DetermineSuccess / RandInt) written as "chance".
 // Loaded once by Content; ContentTests checks every name in here resolves.
 //
 // placement: Named sites are dealt onto open land by MapGen (weight within the tile's terrain; elite
@@ -754,8 +754,8 @@
    "weight": 0.6,
    "terrain": [ "Clearing", "Forest" ],
    "elite": true,
-   "traits": "[Salvage] [Shelter] [Story]",
-   "discoveryText": "A clearing, the ground trampled flat. Charcoal scattered. A collapsed lean-to. Someone was here. {story}",
+   "traits": "[Salvage] [Shelter]",
+   "discoveryText": "A clearing, the ground trampled flat. Charcoal scattered. A collapsed lean-to. Someone was here.",
    "firstVisitEvent": "FirstVisitOldCampsite",
    "hazard": 0.15,
    "wind": 0.5,
@@ -773,8 +773,7 @@
     { "kind": "stock", "work": "Salvage", "name": "Main Camp Area", "description": "The camp's main living area.", "minutes": 45, "loot": "EliteShelter" },
     { "kind": "stock", "work": "Salvage", "name": "Hidden Cache", "description": "A pile of rocks looks deliberate. A cache?", "minutes": 30, "loot": "AncientCache" },
     { "kind": "shelter", "name": "Collapsed Lean-to", "type": "LeanTo", "insulation": 0.15, "overhead": 0.3, "wind": 0.25, "insulationCap": 0.5, "overheadCap": 0.5, "windCap": 0.5 }
-   ],
-   "stories": [ "Claw marks on the collapsed shelter. Blood, long dried. They didn't leave by choice.", "A trail of belongings leads away, as if they left in a hurry. Or were dragged.", "Everything is orderly. Fire properly banked. They meant to come back.", "Carved into a tree: a tally of days. The marks stop at thirty-seven.", "The shelter is intact but empty. Snow has filled it. Whoever was here, they're long gone." ]
+   ]
   },
   {
    "id": "salt_lick",

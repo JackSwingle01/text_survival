@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, deathFacts } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -174,4 +174,57 @@ test('a death with no attacker, injury, effect or need in a bad state gives no r
     [null, [['Cause', 'The cold'], ['Where', 'Lake shore'], ['When', 'Day 1, 12:00 AM']]],
     ['Needs', [['Core temperature', '81.9°F']]],
   ]);
+});
+
+test('a place on the map gets one icon for each thing remembered there, each its own', () => {
+  const names = p => placeIcons(p).map(i => i.name);
+  assert.deepEqual(names({ fire: 'Cold' }), ['fire_pit_cold']);
+  assert.deepEqual(names({ fire: 'Embers' }), ['embers']);
+  assert.deepEqual(names({ fire: 'Roaring' }), ['fire']);
+  assert.deepEqual(names({ bones: true }), ['bones']);
+  assert.deepEqual(names({ carcass: true }), ['carcass']);
+  assert.deepEqual(names({ body: true }), ['body']);
+  assert.deepEqual(names({ rack: true }), ['curing']);
+  assert.deepEqual(names({ cache: true }), ['cache']);
+  assert.deepEqual(names({ pile: true }), ['loot']);
+  assert.deepEqual(names({ discovery: true }), ['ui/inspect']);
+  assert.deepEqual(names({ shelter: 'Lean-to', den: true }), ['shelter', 'danger']);
+  assert.deepEqual(names({}), []);
+  assert.equal(fireIcon('Cold'), 'fire_pit_cold');
+});
+
+test('a place out of sight is drawn dimmed, as last seen; a station is bright only when something is ready', () => {
+  const all = { fire: 'Cold', bones: true, carcass: true, body: true, rack: true, cache: true, pile: true, discovery: true, shelter: 'Lean-to', den: true };
+  for (const i of placeIcons(all, { vis: true })) assert.equal(i.alpha, 1, i.name);
+  for (const i of placeIcons(all, { vis: false })) assert.ok(i.alpha < 1, i.name);
+  assert.equal(placeIcons({ station: 'ready' }, { vis: false })[0].alpha, 1);
+  assert.ok(placeIcons({ station: 'working' }, { vis: true })[0].alpha < 1);
+});
+
+test('each icon keeps to its corner and inside the cell, however many share a corner', () => {
+  const cell = 48, all = { fire: 'Steady', bones: true, carcass: true, body: true, rack: true, cache: true, pile: true, discovery: true, shelter: 'Lean-to', den: true, station: 'ready' };
+  const icons = placeIcons(all, { cell, sp: 32 });
+  for (const i of icons) {
+    assert.ok(i.x >= 0 && i.y >= 0 && i.x + i.size <= cell && i.y + i.size <= cell, `${i.name} at ${i.x},${i.y} size ${i.size}`);
+  }
+  const at = name => icons.find(i => i.name === name);
+  const top = i => i.y + i.size / 2 < cell / 2, left = i => i.x + i.size / 2 < cell / 2;
+  for (const n of ['shelter', 'curing']) assert.ok(top(at(n)) && left(at(n)), n);
+  for (const n of ['danger', 'ui/inspect']) assert.ok(top(at(n)) && !left(at(n)), n);
+  for (const n of ['loot', 'cache']) assert.ok(!top(at(n)) && left(at(n)), n);
+  for (const n of ['fire', 'body', 'bones', 'carcass']) assert.ok(!top(at(n)), n);
+  assert.ok(!left(at('fire')), 'the fire keeps the bottom right');
+  // however full, no two icons on a row lie one on the other
+  for (const p of [all, { fire: 'Steady', carcass: true, pile: true }, { pile: true, cache: true }, { fire: 'Cold', bones: true, carcass: true, cache: true, pile: true }]) {
+    const drawn = placeIcons(p, { cell, sp: 32 });
+    for (const a of drawn) for (const b of drawn) {
+      if (a === b || (a.y < cell / 2) !== (b.y < cell / 2)) continue;
+      assert.ok(a.x + a.size <= b.x + 1 || b.x + b.size <= a.x + 1, `${a.name} and ${b.name} overlap in ${JSON.stringify(p)}`);
+    }
+  }
+});
+
+test('the place lines name each mark with the icon the map draws it with', () => {
+  for (const [mark, name] of Object.entries(MARK_ICON)) assert.deepEqual(placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map(i => i.name), [name], mark);
+  assert.equal(new Set(Object.values(MARK_ICON)).size, Object.keys(MARK_ICON).length, 'every mark its own icon');
 });

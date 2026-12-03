@@ -12,7 +12,7 @@ public sealed record LocationDef(
     string Id, string Name, Placement Placement,
     double Hazard, double Wind, double Cover, double Visibility,
     double Weight = 0, IReadOnlyList<Terrain>? Terrain = null, bool Elite = false,
-    string? Traits = null, string? DiscoveryText = null, IReadOnlyList<string>? Stories = null, string? FirstVisitEvent = null,
+    string? Traits = null, string? DiscoveryText = null, string? FirstVisitEvent = null,
     double TemperatureDeltaF = 0, double Traversal = 1, bool Dark = false, bool Escape = false, bool Vantage = false,
     EdgeType? Edges = null, bool IsCrossingExit = false, IReadOnlyList<SiteFeature>? Features = null,
     int AtLeast = 0)
@@ -176,7 +176,7 @@ public static partial class Content
 
     internal static readonly string[] Files =
         ["locations.json", "loot.json", "items.json", "fire.json", "species.json", "effects.json", "shelters.json",
-         "butchering.json", "terrain.json", "forage.json", "discoveries.json", "accidents.json", "recipes.json", "names.json", "foraging.json", "injuries.json"];
+         "butchering.json", "terrain.json", "forage.json", "discoveries.json", "accidents.json", "recipes.json", "names.json", "foraging.json", "injuries.json", "weather.json"];
 
     /// Everything, as loaded. The systems that own a table read it from here once, into their own statics.
     internal static ContentTables Tables { get; }
@@ -277,7 +277,6 @@ public static partial class Content
             var l = locations[i];
             if (l == null) { yield return $"locations[{i}] is null"; continue; }
             string at = $"location {l.Id}";
-            if (l.Stories?.Any(x => x == null) == true) yield return $"{at}: a null story";
             var features = l.All;
             for (int j = 0; j < features.Count; j++)
             {
@@ -323,7 +322,7 @@ public static partial class Content
                 if (l.Terrain is not { Count: > 0 } || l.Terrain.Any(t => !terrains[t].Passable)) yield return $"{at}: needs passable terrain";
             }
             else if (l.AtLeast != 0) yield return $"{at}: atLeast is for a named place";
-            if (l.DiscoveryText?.Contains("{story}") == true && l.Stories is not { Count: > 0 }) yield return $"{at}: {{story}} with no stories";
+            if (l.DiscoveryText?.Contains("{story}") == true) yield return $"{at}: {{story}} is not a slot";
             var features = l.All;
             int firstOther = features.ToList().FindIndex(f => f is not SiteForage);
             if (firstOther >= 0 && features.Skip(firstOther).Any(f => f is SiteForage)) yield return $"{at}: forage must come first (pool 0 is a tile's forage)";
