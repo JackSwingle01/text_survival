@@ -227,7 +227,7 @@ public class SaveFixtureTests
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm, Maker: new WoundMaker(Species.Human, ToolType.Knife)), hurt);
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.01, DamageType.Internal, BodyTarget.Heart), hurt);
         // The cut dressed with a moss bandage, and a sealed bandage carried: a remedy item and an injury's dressing (#346).
-        var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
+        var arm = TestKit.RegionOf(w.Agent(P).Body, "Left Arm");
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel * 0.4, new Dressed(Resource.MossBandage, 20 * 60));
         TestKit.GivePieces(Items.Pack(w, P), Resource.SealedBandage, 1);
         // The cut festering, with a fever: an injury's infection and the Fever effect (#348).

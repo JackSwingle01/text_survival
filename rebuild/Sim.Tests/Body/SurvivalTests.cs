@@ -182,7 +182,7 @@ public class SurvivalTests
     {
         var b = Baseline();
         LiveAtMaintenance(b, 1439);
-        Body.SetCondition(b, b.Regions.Single(r => r.Name == "Left Arm").Muscle, 0.5);
+        Body.SetCondition(b, TestKit.RegionOf(b, "Left Arm").Muscle, 0.5);
         b.SleepDebtMinutes = 0; // a day awake: rested again, or nothing heals
         Assert.False(Effects.Has(b, EffectKind.WellFed));
         Assert.Equal((1.0, 1.0), (Effects.MetabolicHeatFactor(b), Effects.HealingFactor(b)));
@@ -442,7 +442,7 @@ public class SurvivalTests
     {
         var b = Baseline();
         b.CaloriesKcal = 2000;
-        Body.SetCondition(b, b.Regions.Single(r => r.Name == "Left Arm").Muscle, 0.5);
+        Body.SetCondition(b, TestKit.RegionOf(b, "Left Arm").Muscle, 0.5);
         b.BloodPct = 0.9;
         var d = Body.Process(b, Room(), 60, TestRng());
         Assert.True(d.HealDays > 0);
@@ -585,7 +585,7 @@ public class SurvivalTests
 
         var bitten = Baseline();
         bitten.WoundedBy = wolf;
-        var leg = bitten.Regions.Single(r => r.Name == "Left Leg");
+        var leg = TestKit.RegionOf(bitten, "Left Leg");
         Body.SetCondition(bitten, leg.Skin, 0); Body.SetCondition(bitten, leg.Muscle, 0); Body.SetCondition(bitten, leg.Bone, 0); // a lost leg, not bleeding
         Assert.True(MinutesToDeath(bitten, Room() with { AirTempF = -40, WindLevel = 2.5 }, 24 * 60) > 0);
         Assert.Equal(wolf, bitten.WoundedBy);

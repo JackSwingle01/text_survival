@@ -5,7 +5,6 @@ public class BodyTests
 {
     static BodyState Baseline() => BodyState.BaselineHuman();
     static BodyState Custom(double weightKg, double fatPct, double musclePct) => BodyState.Create(BodyKind.Human, weightKg, fatPct, musclePct);
-    static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
     static Tissue OrganOf(BodyState b, string name) => b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == name);
     static Rng TestRng() => Rng.ForSystem(1, "test");
 
@@ -112,7 +111,7 @@ public class BodyTests
     public void ChestTrauma_LoosensTheHoldOnLife()
     {
         var b = Baseline();
-        SetLayers(b, RegionOf(b, "Chest"), 0.1);
+        SetLayers(b, TestKit.RegionOf(b, "Chest"), 0.1);
         Assert.InRange(Body.Vitality(b), 0.01, 0.99);
         Assert.True(Body.IsAlive(b));
     }
@@ -150,8 +149,8 @@ public class BodyTests
         Assert.Equal(500, gut.CaloriesKcal, 9); // a destroyed gut absorbs half
 
         var legs = Baseline();
-        Body.SetCondition(legs, RegionOf(legs, "Left Leg").Bone, 0.2);
-        Body.SetCondition(legs, RegionOf(legs, "Right Leg").Bone, 0.2);
+        Body.SetCondition(legs, TestKit.RegionOf(legs, "Left Leg").Bone, 0.2);
+        Body.SetCondition(legs, TestKit.RegionOf(legs, "Right Leg").Bone, 0.2);
         Assert.InRange(SpeedShare(legs), 0.03, 0.05); // a shattered bone stops the leg: a fifth of its bone, a twenty-fifth of its speed
     }
 
@@ -191,7 +190,7 @@ public class BodyTests
     public void ASkinWound_OnTheHead_LeavesVisionAndPerceptionWhole()
     {
         var b = Baseline();
-        Body.SetCondition(b, RegionOf(b, "Head").Skin, 0.3);
+        Body.SetCondition(b, TestKit.RegionOf(b, "Head").Skin, 0.3);
         Assert.Equal(1.0, Body.Vision(b), 9);
         Assert.Equal(1.0, Body.Share(b, Species.Human, Faculty.Perception), 9);
     }
@@ -200,7 +199,7 @@ public class BodyTests
     public void DestroyedChest_NoBreath_SeesAndPerceivesNothing_AndIsDead()
     {
         var b = Baseline();
-        Destroy(b, RegionOf(b, "Chest"));
+        Destroy(b, TestKit.RegionOf(b, "Chest"));
         Assert.Equal(0, Body.Vitality(b));
         Assert.Equal(0, Body.Vision(b)); // breath below three tenths leaves no consciousness
         Assert.Equal(0, Body.Perception(b));
@@ -211,7 +210,7 @@ public class BodyTests
     public void Unconscious_CannotMoveOrManipulate()
     {
         var b = Baseline();
-        Destroy(b, RegionOf(b, "Head"));
+        Destroy(b, TestKit.RegionOf(b, "Head"));
         Assert.Equal(0, Body.Perception(b));
         Assert.Equal(0, Body.Speed(b)); // unconscious, the limbs give nothing
         Assert.Equal(0, Body.Dexterity(b));
@@ -224,8 +223,8 @@ public class BodyTests
     {
         var b = Baseline();
         double healthy = Body.Dexterity(b);
-        SetLayers(b, RegionOf(b, "Left Arm"), 0.5);
-        SetLayers(b, RegionOf(b, "Right Arm"), 0.5);
+        SetLayers(b, TestKit.RegionOf(b, "Left Arm"), 0.5);
+        SetLayers(b, TestKit.RegionOf(b, "Right Arm"), 0.5);
         Assert.InRange(Body.Dexterity(b) / healthy, 0.2, 0.7);
     }
 
@@ -241,8 +240,8 @@ public class BodyTests
     public void DestroyedLegs_LeaveNoSpeed()
     {
         var b = Baseline();
-        Destroy(b, RegionOf(b, "Left Leg"));
-        Destroy(b, RegionOf(b, "Right Leg"));
+        Destroy(b, TestKit.RegionOf(b, "Left Leg"));
+        Destroy(b, TestKit.RegionOf(b, "Right Leg"));
         Assert.Equal(0, Body.Speed(b));
     }
 
@@ -250,8 +249,8 @@ public class BodyTests
     public void DestroyedArms_LeaveNoDexterity()
     {
         var b = Baseline();
-        Destroy(b, RegionOf(b, "Left Arm"));
-        Destroy(b, RegionOf(b, "Right Arm"));
+        Destroy(b, TestKit.RegionOf(b, "Left Arm"));
+        Destroy(b, TestKit.RegionOf(b, "Right Arm"));
         Assert.Equal(0, Body.Dexterity(b));
     }
 
@@ -344,8 +343,8 @@ public class BodyTests
         bled.BloodPct = 0.5;
         Assert.Equal(0, SpeedShare(bled), 9);
         var lame = Miserable();
-        Destroy(lame, RegionOf(lame, "Left Leg"));
-        Destroy(lame, RegionOf(lame, "Right Leg"));
+        Destroy(lame, TestKit.RegionOf(lame, "Left Leg"));
+        Destroy(lame, TestKit.RegionOf(lame, "Right Leg"));
         Assert.Equal(0, SpeedShare(lame), 9);
         var frozen = Miserable();
         Effects.Add(frozen, EffectKind.Hypothermia, 0.5); // -0.15 moving, then thirst's 0.7
@@ -476,7 +475,7 @@ public class BodyTests
     public void Damage_EachLayerStopsAtMostItsEffectiveToughness()
     {
         var b = BodyState.Create(BodyKind.Human, Body.BaselineWeightKg, Body.BaselineFatPct, Body.BaselineMusclePct);
-        var arm = RegionOf(b, "Left Arm");
+        var arm = TestKit.RegionOf(b, "Left Arm");
         double most = arm.Layers.Sum(t => Body.EffectiveToughness(t, DamageType.Blunt, 1) + Body.NaturalAbsorption(t, DamageType.Blunt));
         var result = Body.Damage(b, new DamageInfo(100, DamageType.Blunt, BodyTarget.LeftArm), TestRng());
         Assert.InRange(result.DamageAbsorbed, 1e-9, most + 1e-9);
@@ -498,7 +497,7 @@ public class BodyTests
         var b = Baseline();
         var result = Body.Damage(b, new DamageInfo(100, DamageType.Blunt, BodyTarget.Head), TestRng());
         Assert.True(result.TotalDamageDealt > 0);
-        Assert.True(RegionOf(b, "Head").Condition < 1);
+        Assert.True(TestKit.RegionOf(b, "Head").Condition < 1);
         Assert.Contains(result.TriggeredEffects, e => e.Kind == EffectKind.Dazed);
         Assert.True(Effects.Has(b, EffectKind.Pain));
     }
@@ -520,7 +519,7 @@ public class BodyTests
         var padded = Baseline();
         Body.Damage(bare, new DamageInfo(0.3, DamageType.Blunt, BodyTarget.Chest), TestRng());
         Body.Damage(padded, new DamageInfo(0.3, DamageType.Blunt, BodyTarget.Chest), TestRng());
-        Assert.True(RegionOf(padded, "Chest").Condition > RegionOf(bare, "Chest").Condition);
+        Assert.True(TestKit.RegionOf(padded, "Chest").Condition > TestKit.RegionOf(bare, "Chest").Condition);
 
         var b = Baseline();
         Body.Damage(b, new DamageInfo(0.5, DamageType.Internal, BodyTarget.Heart), TestRng());
@@ -540,7 +539,7 @@ public class BodyTests
         legs.Worn.Add(Items.Make("mammoth_hide_legs"));
         Body.Damage(bare, new DamageInfo(0.6, DamageType.Blunt, BodyTarget.Head), TestRng());
         Body.Damage(legs, new DamageInfo(0.6, DamageType.Blunt, BodyTarget.Head), TestRng());
-        Assert.Equal(Whole(RegionOf(bare, "Head")), Whole(RegionOf(legs, "Head")), 9);
+        Assert.Equal(Whole(TestKit.RegionOf(bare, "Head")), Whole(TestKit.RegionOf(legs, "Head")), 9);
 
         var shin = BodyState.BaselineHuman();
         shin.Worn.Clear();
@@ -549,7 +548,7 @@ public class BodyTests
         bareShin.Worn.Clear();
         Body.Damage(shin, new DamageInfo(0.6, DamageType.Blunt, BodyTarget.LeftLeg), TestRng());
         Body.Damage(bareShin, new DamageInfo(0.6, DamageType.Blunt, BodyTarget.LeftLeg), TestRng());
-        Assert.True(Whole(RegionOf(shin, "Left Leg")) > Whole(RegionOf(bareShin, "Left Leg")));
+        Assert.True(Whole(TestKit.RegionOf(shin, "Left Leg")) > Whole(TestKit.RegionOf(bareShin, "Left Leg")));
     }
 
     static double Whole(Region r) => r.Layers.Sum(t => t.Condition);

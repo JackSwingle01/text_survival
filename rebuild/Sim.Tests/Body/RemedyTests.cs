@@ -95,7 +95,7 @@ public class RemedyTests
 
         var body = w.Agent(P).Body;
         Body.Damage(body, new DamageInfo(3, DamageType.Blunt, BodyTarget.LeftLeg), Rng.ForSystem(1, "remedy"));
-        var region = body.Regions.Single(r => r.Name == "Left Leg");
+        var region = TestKit.RegionOf(body, "Left Leg");
         var inside = Assert.Single(region.Injuries);
         Assert.True(!inside.IsOpen && inside.BleedingLevel > 0, "a club that breaks bone bleeds inside");
         Assert.Empty(Dressings(w));
@@ -112,7 +112,7 @@ public class RemedyTests
         TestKit.Give(pack, Resource.SphagnumMoss, 0.03); // under one 50 g dose
         TestKit.Give(pack, Resource.Amadou, 0.02);
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
-        var region = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
+        var region = TestKit.RegionOf(w.Agent(P).Body, "Left Arm");
         region.Dress(cut, 0, null);
         Assert.True(cut.IsOpen);
         var offered = Assert.Single(Dressings(w));
@@ -130,7 +130,7 @@ public class RemedyTests
         var w = Cut(out var pack, out var cut);
         var body = w.Agent(P).Body;
         Body.Damage(body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.RightLeg), Rng.ForSystem(2, "remedy"));
-        var other = body.Regions.Single(r => r.Name == "Right Leg").Injuries.Single();
+        var other = TestKit.RegionOf(body, "Right Leg").Injuries.Single();
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
         Assert.Equal(2, Dressings(w).Count);
         double otherBefore = other.BleedingLevel;
@@ -155,7 +155,7 @@ public class RemedyTests
     {
         var body = BodyState.Create(BodyKind.Human, 68, 0.12, 0.38);
         Body.Damage(body, new DamageInfo(0.6, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "remedy"));
-        var region = body.Regions.Single(r => r.Name == "Left Arm");
+        var region = TestKit.RegionOf(body, "Left Arm");
         var cut = region.Injuries.Single();
         if (dressing is Resource r) region.Dress(cut, cut.BleedingLevel, new Dressed(r, Remedies.DressingOf(r)!.DressedHours * 60));
         return (body, cut);
@@ -244,7 +244,7 @@ public class RemedyTests
         var w = MakeTests.Noon(out var pack, tempC: 20);
         var body = w.Agent(P).Body;
         Body.Damage(body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "remedy"));
-        var cut = body.Regions.Single(r => r.Name == "Left Arm").Injuries.Single();
+        var cut = TestKit.RegionOf(body, "Left Arm").Injuries.Single();
         cut.Bleed(1); // as from severed vessels
         Assert.True(cut.IsOpen);
         Assert.Equal(1, Bleeding.Level(body));
@@ -272,20 +272,20 @@ public class RemedyTests
         var pack = Items.Pack(w, P);
         TestKit.GivePieces(pack, Resource.SealedBandage, 2);
         Body.Damage(body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.RightArm), Rng.ForSystem(1, "remedy"));
-        var region = body.Regions.Single(r => r.Name == "Right Arm");
+        var region = TestKit.RegionOf(body, "Right Arm");
         Assert.Null(Sim.Step(w, new UseRemedy(P, Resource.SealedBandage, "Right Arm", region.Injuries.Count - 1), 1).InterruptedReason);
         var dressing = region.Injuries[^1].Dressed;
         Assert.NotNull(dressing);
 
         var loaded = TestWorlds.Load(Save.ToJson(w), w.GeneratedMap);
-        Assert.Equal(dressing, loaded.Agent(P).Body.Regions.Single(r => r.Name == "Right Arm").Injuries[^1].Dressed);
+        Assert.Equal(dressing, TestKit.RegionOf(loaded.Agent(P).Body, "Right Arm").Injuries[^1].Dressed);
         Assert.Equal(Items.Count(pack, Resource.SealedBandage), Items.Count(Items.Pack(loaded, P), Resource.SealedBandage));
     }
 
     static World Infected(out Inventory pack, out Injury cut, double infection)
     {
         var w = Cut(out pack, out cut);
-        w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, null, infectionLevel: infection);
+        TestKit.RegionOf(w.Agent(P).Body, "Left Arm").Dress(cut, 0, null, infectionLevel: infection);
         return w;
     }
 
@@ -322,15 +322,15 @@ public class RemedyTests
     {
         var w = Cut(out var pack, out var cut);
         var body = w.Agent(P).Body;
-        body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, cut.BleedingLevel, new Dressed(Resource.MossBandage, 60));
+        TestKit.RegionOf(body, "Left Arm").Dress(cut, cut.BleedingLevel, new Dressed(Resource.MossBandage, 60));
         TestKit.Give(pack, Resource.Usnea, 0.05);
         Assert.Empty(Dressings(w));
         Assert.EndsWith("is not infected", Sim.Refusal(w, new UseRemedy(P, Resource.Usnea, "Left Arm", 0))?.Reason);
 
         Body.Damage(body, new DamageInfo(0.6, DamageType.Sharp, BodyTarget.RightLeg), Rng.ForSystem(2, "remedy"));
-        var leg = body.Regions.Single(r => r.Name == "Right Leg");
+        var leg = TestKit.RegionOf(body, "Right Leg");
         leg.Dress(leg.Injuries.Single(), 0, null, infectionLevel: 0.2);
-        body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, cut.Dressed, infectionLevel: 0.5);
+        TestKit.RegionOf(body, "Left Arm").Dress(cut, 0, cut.Dressed, infectionLevel: 0.5);
         Assert.Equal(["Left Arm", "Right Leg"], Dressings(w).Select(v => ((UseRemedy)v.Activity).Region));
     }
 
@@ -345,7 +345,7 @@ public class RemedyTests
         Sim.Step(w, Assert.Single(Dressings(w)).Activity, Work.DressMinutes);
         Assert.False(cut.Festers);
         for (int m = 0; m < 60; m++) Sim.Step(w, new Wait(P), 1);
-        var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
+        var arm = TestKit.RegionOf(w.Agent(P).Body, "Left Arm");
         Assert.True(!arm.Injuries.Contains(cut) || cut.Damage["Skin"] < skin, "it heals again");
     }
 
@@ -370,7 +370,7 @@ public class RemedyTests
     public void TheBodyScreen_ShowsAnInjurysInfection()
     {
         var (body, cut) = ACut(Resource.MossBandage);
-        var arm = body.Regions.Single(r => r.Name == "Left Arm");
+        var arm = TestKit.RegionOf(body, "Left Arm");
         arm.Dress(cut, cut.BleedingLevel, cut.Dressed, infectionLevel: 0.25);
         Assert.EndsWith(", bleeding, infected 25%, dressed with a moss bandage, 24 h left", Assert.Single(Names.Injuries(body)));
         arm.Dress(cut, cut.BleedingLevel, cut.Dressed, infectionLevel: 0.55);
@@ -382,7 +382,7 @@ public class RemedyTests
     {
         var w = Infected(out _, out _, infection: 0.35);
         var loaded = TestWorlds.Load(Save.ToJson(w), w.GeneratedMap);
-        Assert.Equal(0.35, loaded.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm").Injuries.Single().InfectionLevel);
+        Assert.Equal(0.35, TestKit.RegionOf(loaded.Agent(P).Body, "Left Arm").Injuries.Single().InfectionLevel);
     }
 
     /// decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no remedy clears an effect yet, so no floor loads.

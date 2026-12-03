@@ -36,6 +36,13 @@ static class TestKit
         Ground.SetClassState(world, tile, state);
     }
 
+    public static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
+
+    public static void SetLayers(BodyState b, string region, double condition)
+    {
+        foreach (var layer in RegionOf(b, region).Layers) Body.SetCondition(b, layer, condition);
+    }
+
     /// 15 January, 09:00: a minute when the lakes and rivers are ice (Map.IsFrozen). World minute 0, 1 July, is open water.
     public const long JanuaryMinute = 198 * 1440;
 

@@ -307,8 +307,7 @@ public static class ReferenceBodies
 
     static BodyState Destroyed(BodyState body, params string[] regions)
     {
-        foreach (var name in regions)
-            foreach (var layer in body.Regions.Single(r => r.Name == name).Layers) Body.SetCondition(body, layer, 0);
+        foreach (var name in regions) TestKit.SetLayers(body, name, 0);
         return body;
     }
 

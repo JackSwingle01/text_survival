@@ -203,7 +203,7 @@ public class NpcHealthTests
     static Injury Festering(Agent npc, double infection = 0.55)
     {
         var cut = Cut(npc);
-        npc.Body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, null, infectionLevel: infection);
+        TestKit.RegionOf(npc.Body, "Left Arm").Dress(cut, 0, null, infectionLevel: infection);
         Assert.True(cut.Festers);
         return cut;
     }
@@ -224,7 +224,7 @@ public class NpcHealthTests
         var (_, npc) = Alone(5);
         var cut = Festering(npc);
         Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
-        npc.Body.Regions.Single(r => r.Name == "Left Arm").Dress(cut, 0, new Dressed(Resource.MossBandage, 600), infectionLevel: 0.1);
+        TestKit.RegionOf(npc.Body, "Left Arm").Dress(cut, 0, new Dressed(Resource.MossBandage, 600), infectionLevel: 0.1);
         Assert.Equal(Priority.Want, Priorities.HealthPriority(npc.Body));
         Effects.Set(npc.Body, EffectKind.Fever, 0.3);
         Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
