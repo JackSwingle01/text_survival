@@ -131,6 +131,7 @@ jobs:
           gh label create loose-ends --color C5DEF5 \
             --description "Open items from merged PRs, to grill through" 2>/dev/null || true
           gh label create needs-user --color D93F0B 2>/dev/null || true
+          gh label create agent:loose-ends --color FEF2C0 --description "Opened by the loose-ends sweep" 2>/dev/null || true
 
       - name: Sweep
         id: sweep
@@ -192,7 +193,7 @@ jobs:
             fi
           done
           url=$(gh issue create --title "$(head -n1 "$TICKET/title.txt")" --body-file "$TICKET/body.md" \
-                  --label loose-ends --label needs-user)
+                  --label loose-ends --label needs-user --label agent:loose-ends)
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       # The transcript and the brief, for transcript-tally and for comparing versions of the sweep.

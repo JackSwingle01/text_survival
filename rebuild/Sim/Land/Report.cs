@@ -280,7 +280,7 @@ public static class Report
                         passable++;
                         var pools = Pools.At(w, t);
                         water |= Work.HasOpenWater(w, t) || pools.Any(p => p is StockPool s && s.Items.Any(i => i.Resource == Resource.Water));
-                        var fuel = FuelFireHoursPerWorkHour(w, t);
+                        var fuel = WorkHourTableHours(w, t);
                         fuelHours += fuel.ByHand;
                         felledHours += fuel.WithAxe;
                         shelter |= Shelters.At(w, t) != null || m.CaveAt(t) != Cave.None || pools.Any(p => p is ShelterFind);
@@ -302,7 +302,7 @@ public static class Report
 
     /// Hours of fire an hour's work here brings in now. By hand: forage and stock anyone can take;
     /// with an axe: the trees, and stock that needs a tool (content's only one is an axe).
-    public static (double ByHand, double WithAxe) FuelFireHoursPerWorkHour(World w, TileId t)
+    public static (double ByHand, double WithAxe) WorkHourTableHours(World w, TileId t)
     {
         var pools = Pools.At(w, t);
         double hours = 0, felled = 0;
@@ -312,10 +312,10 @@ public static class Report
             switch (pools[i])
             {
                 case ForagePool f:
-                    hours += Pools.ForageDensity(w, id) * FireHoursPerDensity(f);
+                    hours += Pools.ForageDensity(w, id) * TableHoursPerDensity(f);
                     break;
                 case TreePool tree when Pools.HasTrees(w, id):
-                    felled += TreeFireHours(tree.Wood) / (tree.MinutesToFell / 60.0);
+                    felled += TreeTableHours(tree.Wood) / (tree.MinutesToFell / 60.0);
                     break;
                 case StockPool s when s.Items.Any(x => Fire.IsFuel(x.Resource)):
                     var units = Pools.UnitsNow(w, id);
@@ -323,7 +323,7 @@ public static class Report
                     for (int k = 0; k < s.Items.Count; k++)
                         if (Fire.IsFuel(s.Items[k].Resource))
                         {
-                            double fire = units[k] * s.Items[k].KgPerUnit / Fire.Props[s.Items[k].Resource].BurnRateKgPerHour;
+                            double fire = Fire.TableHours(s.Items[k].Resource, units[k] * s.Items[k].KgPerUnit);
                             if (s.Items[k].RequiresTool == null) byHand += fire;
                             else withAxe += fire;
                         }
@@ -337,20 +337,20 @@ public static class Report
     }
 
     /// Fixed by content, so worked out once per pool row, not per tile.
-    static double FireHoursPerDensity(ForagePool f) =>
+    static double TableHoursPerDensity(ForagePool f) =>
         FireFactors.GetValue(f, p => new(p.Items.Where(x => Fire.IsFuel(x.Resource))
-            .Sum(item => item.Abundance * (item.MinKg + item.MaxKg) / 2 / Fire.Props[item.Resource].BurnRateKgPerHour))).Value;
+            .Sum(item => item.Abundance * Fire.TableHours(item.Resource, (item.MinKg + item.MaxKg) / 2)))).Value;
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ForagePool, System.Runtime.CompilerServices.StrongBox<double>> FireFactors = new();
 
     /// One felled tree's fire: Pools.Chop's yield at the middle of each of its draws (Pools.Felled).
-    internal static double TreeFireHours(Resource? wood)
+    internal static double TreeTableHours(Resource? wood)
     {
         var f = Pools.Felled;
         IReadOnlyList<(Resource Wood, double Share)> woods = wood is Resource r ? [(r, 1.0)] : f.MixedWood;
-        double firewood = woods.Sum(m => m.Share * f.Firewood.MiddleCount() * f.FirewoodKg[m.Wood] / Fire.Props[m.Wood].BurnRateKgPerHour);
-        return firewood + f.Sticks.MiddleCount() * f.Sticks.MiddleKg() / Fire.Props[Resource.Stick].BurnRateKgPerHour
-            + f.Tinder.MiddleCount() * f.Tinder.MiddleKg() / Fire.Props[Resource.Tinder].BurnRateKgPerHour;
+        double firewood = woods.Sum(m => m.Share * f.Firewood.MiddleCount() * Fire.TableHours(m.Wood, f.FirewoodKg[m.Wood]));
+        return firewood + f.Sticks.MiddleCount() * Fire.TableHours(Resource.Stick, f.Sticks.MiddleKg())
+            + f.Tinder.MiddleCount() * Fire.TableHours(Resource.Tinder, f.Tinder.MiddleKg());
     }
 
     static double Median(IEnumerable<double> values)
