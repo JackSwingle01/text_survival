@@ -958,12 +958,15 @@ public static class Npc
         bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(new Gather(Id, 0), pool) : gathers ??= Able(new Gather(Id, 0), pool);
         bool Butchers => butchers ??= Able(new Butcher(Id, 0), null);
 
+        /// Who stands at a place it is not at is for its threat memory, not its plan.
+        bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f) : Conditions.BlockedFromAfar(world, Id, f);
+
         IEnumerable<Leaf> Offers(TileId t, Req req, double want, int startIn, TileId? site)
         {
             var seen = memory.Places.GetValueOrDefault(t);
             double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
             var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-            if (t != site && pile != null)
+            if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
                 foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg))
                 {
                     double kg = Math.Min(pile[r] - unsure, want / req.PerKg(r));
@@ -976,7 +979,7 @@ public static class Npc
                 var id = new PoolId(t, i);
                 if (!Pools.Knows(world, Id, id)) continue;
                 // Buried under the snow: no plan here digs it out yet.
-                if (Conditions.Blocked(world, Id, new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+                if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
                 int minutes = pools[i] switch
                 {
                     ForagePool => MaxStintMinutes,
@@ -1010,7 +1013,8 @@ public static class Npc
         /// Null: something in the way it cannot clear.
         int? FrozenInCost(LocationFeature carcass, Carcass c)
         {
-            var blocking = Conditions.Of(world, Id, carcass).Where(x => x.Blocking).ToList();
+            // Who stands there is for its threat memory, not its plan, at a tile it is not on (Barred).
+            var blocking = Conditions.Of(world, Id, carcass).Where(x => x.Blocking && (carcass.Tile == Here || x.Kind != ConditionKind.Occupied)).ToList();
             if (blocking.Count == 0) return 0;
             return blocking.All(x => x.Kind == ConditionKind.FrozenIn && x.Missing == null) ? Work.BreakFreeMinutes(c) : null;
         }

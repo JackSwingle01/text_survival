@@ -154,6 +154,8 @@ const STATES = {
   buried: { scenario: 'buried', steps: [page.open('here')] },
   // A caribou frozen to the January ground (#469): "frozen in", and Break it free refused for want of a stone or a blade.
   frozenin: { scenario: 'frozenin', steps: [page.open('here')] },
+  // A wolf pack on a caribou carcass (#468): "occupied", and every verb refused with "a wolf pack occupies it".
+  occupied: { scenario: 'occupied', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },

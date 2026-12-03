@@ -110,7 +110,9 @@ _Avoid_: tag, flag, status
 
 **Occupied**:
 The blocking condition of a location feature predators are attending right now: wolves feeding on a
-carcass, a bear in a den.
+carcass, a bear in a den. It holds off people and animals that are no predators (a predator meets another in
+a fight), never over what you made, and clears when the occupants leave, take fright (a flame does it), or are
+met in an encounter.
 _Avoid_: guarded, claimed, owned
 
 **Light**:
