@@ -111,7 +111,7 @@ public static partial class Fauna
     {
         Burn(body);
         Body.LiveNeeds(body, animal.Species, sleeping, SleepFactor(animal, animal.Tile), world.Rng("body", animal.Id));
-        if (Hurt(body) && Body.IsAlive(body) && Body.LethalRates(body, animal.Species) == (0, 0, 0) && body.CaloriesPct > MendMinCaloriesPct) Mend(body);
+        if (Hurt(body) && Body.IsAlive(body) && Body.LethalRates(body, animal.Species) == (0, 0, 0) && body.CaloriesPct > MendMinCaloriesPct) Mend(body, animal.Species);
     }
 
     const double MendMinCaloriesPct = 0.10;
@@ -131,8 +131,11 @@ public static partial class Fauna
     }
 
 
-    /// Every hurt tissue and the blood mend at this rate, whole in about three and a half days.
+    /// The blood mends at this rate, whole in about three and a half days.
     public const double MendPctPerMinute = 0.0002;
+
+    /// Days a full-depth injury takes to heal unless its species says otherwise: the old mending, 0.0002 of condition a minute.
+    public const double DefaultHealDays = 1 / MendPctPerMinute / 1440;
 
     /// Asleep while its activity is Rest. In a fight the dead stay listed (units name members by index) for the aftermath.
     public static StopReason? Tick(World world, Agent herd, List<WorldEvent> events, Activity? doing = null)
@@ -175,12 +178,10 @@ public static partial class Fauna
 
     static bool Hurt(BodyState body) => !Body.IsMended(body);
 
-    internal static void Mend(BodyState body)
+    static void Mend(BodyState body, Species species)
     {
         if (body.BloodPct < 1) body.BloodPct = Math.Min(1, body.BloodPct + MendPctPerMinute);
-        foreach (var region in body.Regions)
-            foreach (var t in region.Layers.Concat(region.Organs.Where(o => o.Condition > 0)))
-                if (t.Condition < 1) region.Mend(t, MendPctPerMinute);
+        Body.Heal(body, 1.0 / 1440, SpeciesTable.Of(species).Healing);
     }
 
 
