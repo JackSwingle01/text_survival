@@ -11,7 +11,6 @@ public sealed partial record NpcMind
     public NpcPlan? Plan { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
-    public long TargetFatMinute { get; set; }
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
 }
 
@@ -31,8 +30,7 @@ public sealed record NpcPlan(
 public static class Npc
 {
 
-    // The NPC's own numbers. A plan looks SearchTiles from it and its camp; a source is
-    // planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
+    // A source is planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
     const int SearchTiles = 10;
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
     const double BudgetFactor = 1.5;
@@ -40,7 +38,6 @@ public static class Npc
     /// A new fire site must be clearly quicker than the camp: the forecasts are too rough to split hairs over.
     const double SiteMoveFactor = 0.5;
     const int SiteMoveMinutes = 30, SiteCandidates = 6;
-    /// Minutes of walking a certain injury is worth avoiding.
     const double InjuryPriceMinutes = 60;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
@@ -77,21 +74,18 @@ public static class Npc
         var pack = Items.StartingPack();
         pack.Gear.Add(Items.Make("ground_stone_axe"));
         pack.Gear.Add(Items.Make("flint_knife"));
-        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile, TargetFatMinute = world.Minute };
+        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile };
         var body = SpeciesTable.NewBody(Species.Human, world.Birth("person", id));
         world.Agents[id] = new Agent { Id = id, Tile = tile, Mind = mind, Members = [body] };
         mind.TargetFatKg = Math.Clamp(body.FatKg, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
         return id;
     }
 
-    /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline.
-    public static void AdaptTargetFat(NpcMind mind, BodyState body, long minute)
+    /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline: one minute's step.
+    public static void AdaptTargetFat(NpcMind mind, BodyState body)
     {
-        long minutes = minute - mind.TargetFatMinute;
-        if (minutes < 0) throw new InvalidOperationException($"TargetFatKg is at minute {mind.TargetFatMinute}, ahead of {minute}");
-        double keep = Math.Pow(0.5, minutes / (TargetFatHalfLifeDays * 1440));
+        double keep = Math.Pow(0.5, 1 / (TargetFatHalfLifeDays * 1440));
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
-        mind.TargetFatMinute = minute;
     }
 
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
@@ -99,7 +93,6 @@ public static class Npc
         var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
         if (!Sim.IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot decide");
         Memories.Observe(world, agent);
-        AdaptTargetFat(mind, agent.Body, world.Minute);
         var next = new Mind(world, agent, mind, events).Decide();
         return (next.Activity, next.Minutes);
     }
