@@ -191,8 +191,8 @@ open nothing, so they have none. A new workflow that opens issues or PRs adds it
 `.github/workflows/cleanup.yml` keeps the codebase in line with the docs and principles. With no
 `cleanup` PR open, Opus looks over the whole codebase, picks the single highest-impact problem (slop,
 smells, dead code, excess comments, names, duplication, structure, doc drift) and opens one PR that
-fixes that one concept, labelled `cleanup`. It starts the next as soon as that PR merges (each push to
-main starts a run; hourly as a fallback); it never returns to a PR it opened. It never changes behaviour, and
+fixes that one concept, labelled `cleanup`. It starts the next as soon as that PR merges (a push to main
+dispatches a run; hourly as a fallback); it never returns to a PR it opened. It never changes behaviour, and
 `.github/scripts/cleanup_proof.py` proves it, run by the agent and again by the workflow: identical
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
 page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the
