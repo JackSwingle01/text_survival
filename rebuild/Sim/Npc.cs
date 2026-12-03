@@ -30,8 +30,7 @@ public sealed record NpcPlan(
 public static class Npc
 {
 
-    // The NPC's own numbers. A plan looks SearchTiles from it and its camp; a source is
-    // planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
+    // A source is planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
     const int SearchTiles = 10;
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
     const double BudgetFactor = 1.5;
@@ -39,7 +38,6 @@ public static class Npc
     /// A new fire site must be clearly quicker than the camp: the forecasts are too rough to split hairs over.
     const double SiteMoveFactor = 0.5;
     const int SiteMoveMinutes = 30, SiteCandidates = 6;
-    /// Minutes of walking a certain injury is worth avoiding.
     const double InjuryPriceMinutes = 60;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
