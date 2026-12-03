@@ -347,6 +347,13 @@ public static class Items
     public static bool InRange(Resource r, double kg) =>
         Resources[r] is { Discrete: true } d && kg >= d.MinPieceKg - RangeSlackKg && kg <= d.MaxPieceKg + RangeSlackKg;
 
+    /// One unit of a resource in its own form: a piece when discrete, an amount when continuous.
+    public static void AddUnit(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
+    {
+        if (IsDiscrete(r)) AddPiece(inv, r, kg, effects);
+        else Add(inv, r, kg, effects);
+    }
+
     public static void AddPiece(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (!IsDiscrete(r)) throw new InvalidOperationException($"{r} is continuous: it has no pieces");
