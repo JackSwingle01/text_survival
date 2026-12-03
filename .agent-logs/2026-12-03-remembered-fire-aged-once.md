@@ -19,6 +19,6 @@ burn, so renamed to `LitHoursLeftAt` instead of adding an exception.
 Not touched: `TileSheet` shows the unaged `FireHours` with its visited minute, a fact as of then,
 which is the field's meaning.
 
-Survey also found, not taken: `WorkJob.DoneKg` is saved but never read or written; `Narration.Pct`
+Survey also found, not taken: `WorkSession.DoneKg` is saved but never read or written; `Narration.Pct`
 copies `Names.Pct`; `terrain-core.js` exports `WINTER` and `WINTER_WORLD` that nothing imports;
 `CommentHygieneTests.NotYetSwept` is an empty list with a branch reading it.
