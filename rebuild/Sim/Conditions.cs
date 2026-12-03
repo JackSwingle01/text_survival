@@ -16,7 +16,6 @@ public static class Conditions
     {
         LocationFeatures.Require(world, t);
         var conditions = new List<Condition>();
-        // Outermost first: the occupants stand over what is buried or shut.
         if (Occupied(world, who, t) is { } occupied) conditions.Add(occupied);
         if (Buried(world, who, t) is { } buried) conditions.Add(buried);
         if (Shut(world, who, t) is { } shut) conditions.Add(shut);
@@ -33,6 +32,10 @@ public static class Conditions
     }
 
     public static bool Blocked(World world, AgentId who, LocationFeature t) => Of(world, who, t).Any(c => c.Blocking);
+
+    /// What a planner can know of a place it is not at: not who stands there now.
+    public static bool BlockedFromAfar(World world, AgentId who, LocationFeature t) =>
+        Of(world, who, t).Any(c => c.Blocking && c.Kind != ConditionKind.Occupied);
 
     /// What is put down lies on top, so no condition of the pile bars adding to it.
     public static Refusal? PutDownRefusal(World world, AgentId who, TileId tile) => world.Agent(who).Tile != tile ? new(OutOfReach) : null;
@@ -74,10 +77,11 @@ public static class Conditions
 
     internal static Ability AbilitiesOf(Agent a) => SpeciesTable.Of(a.Species).Abilities;
 
-    /// No verb of its own: the occupants leave, take fright, or are met in an encounter.
+    /// Cleared by their leaving, their fright, or an encounter; never against a predator, who meets another in a fight.
     public static Condition? Occupied(World world, AgentId who, LocationFeature t)
     {
         LocationFeatures.Require(world, t);
+        if (world.Agent(who) is { Mind: HerdMind } animal && Fauna.IsPredator(animal.Species)) return null;
         var occupants = Fauna.Occupants(world, t, who);
         return occupants.Count == 0 ? null
             : new Condition(ConditionKind.Occupied, "occupied", Blocking: true, $"{Cause.Describe(world, occupants.Min())} occupies it");

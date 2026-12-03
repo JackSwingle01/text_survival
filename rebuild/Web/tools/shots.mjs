@@ -144,6 +144,8 @@ const STATES = {
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
   // A found stock under the January snow (#467): "buried", and Dig it out refused for want of a digging tool.
   buried: { scenario: 'buried', steps: [page.open('here')] },
+  // A wolf pack on a caribou carcass (#468): "occupied", and every verb refused with "a wolf pack occupies it".
+  occupied: { scenario: 'occupied', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },

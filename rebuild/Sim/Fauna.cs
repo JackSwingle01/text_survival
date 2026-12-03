@@ -393,19 +393,18 @@ public static partial class Fauna
     static void FearOfFlame(World world, Agent herd, HerdMind mind)
     {
         if (world.Fires.Count == 0 || !IsPredator(herd.Species) || Combat.EncounterOf(world, herd.Id) != null) return;
-        double fright = Combat.FireDeterrence(SpeciesTable.Of(herd.Species), Fire.FlamesOn(world, herd.Tile).Select(f => (f.IntensityPct, 0.0)));
+        const double OnItsTileM = 0;
+        double fright = Combat.FireDeterrence(SpeciesTable.Of(herd.Species), Fire.FlamesOn(world, herd.Tile).Select(f => (f.IntensityPct, OnItsTileM)));
         mind.Fear = Math.Max(mind.Fear, Math.Min(1, fright));
     }
 
     internal static bool Attending(World world, Agent a, HerdMind mind) =>
         mind.Fear <= AfraidLevel && !Fleeing(mind) && Combat.EncounterOf(world, a.Id) == null;
 
-    /// None over what the viewer made (a kill is not made), over a living one (met in an encounter), or against a
-    /// predator, whom a predator meets in a fight. Fire drives them off only through their fear (FearOfFlame).
+    /// None over what the viewer made (a kill is not made), or a living one (met in an encounter); fire works through fear.
     internal static HashSet<AgentId> Occupants(World world, LocationFeature t, AgentId viewer)
     {
         if (t.Kind == LocationFeatureKind.Agent || MadeBy(world, t) == viewer) return [];
-        if (world.Agents.TryGetValue(viewer, out var them) && them.Mind is HerdMind && IsPredator(them.Species)) return [];
         return Nearby.At(world, t.Tile)
             .Where(a => !Ours(world, a, viewer) && a.Mind is HerdMind mind && IsPredator(a.Species) && Sim.IsAlive(a) && Attending(world, a, mind))
             .Select(a => a.Id).ToHashSet();

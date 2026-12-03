@@ -958,10 +958,8 @@ public static class Npc
         bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(new Gather(Id, 0), pool) : gathers ??= Able(new Gather(Id, 0), pool);
         bool Butchers => butchers ??= Able(new Butcher(Id, 0), null);
 
-        /// Here, every blocking condition; elsewhere, what it can know from afar: not who stands there now, which its
-        /// threat memory keeps it away from.
-        bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f)
-            : Conditions.Of(world, Id, f).Any(c => c.Blocking && c.Kind != ConditionKind.Occupied);
+        /// Who stands at a place it is not at is for its threat memory, not its plan.
+        bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f) : Conditions.BlockedFromAfar(world, Id, f);
 
         IEnumerable<Leaf> Offers(TileId t, Req req, double want, int startIn, TileId? site)
         {

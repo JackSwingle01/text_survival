@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "occupied"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -169,6 +169,14 @@ public static class Scenarios
                     ((PersonMind)p.Mind).Memory.Discovered.Add(new PoolId(found.Tile, found.Index));
                     p.Tile = found.Tile;
                     Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // A caribou carcass on the player's tile with a fed wolf pack attending it (#468): "occupied", its verbs refused.
+            case "occupied":
+                {
+                    Carcasses.Create(w, p.Tile, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("scenario")), w.Minute);
+                    foreach (var id in Agents.SpawnGroup(w, Species.Wolf, p.Tile, 3))
+                        foreach (var b in w.Agent(id).Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b);
                     break;
                 }
             // A winter evening, the light going: 16:30 on 15 January.
