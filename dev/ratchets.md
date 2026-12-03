@@ -51,31 +51,6 @@ the list entries. `CommentHygieneTests` passes.
 When empty: delete `OverCommentLimit` and its branch in `SimComments_StayUnderTheRatchet`, so every
 Sim file is held to the 10% limit.
 
-## catch-ups
-
-- **batch:** 3
-
-```bash
-awk '/CatchUps = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/LazyCatchUpTests.cs |
-  { grep -oP '\["\K[^"]+(?="\].*GoingBy: \d+)' || true; }
-```
-
-Each item is a lazy catch-up marked going on `CatchUps` in
-`rebuild/Sim.Tests/Architecture/LazyCatchUpTests.cs`, and its entry names the ticket (`GoingBy`) that
-moves it to stepping every world minute ("No lazy catch-up unless it is necessary",
-`documentation/decisions/2026-11-30-no-lazy-catch-up-unless-necessary.md`). That ticket holds the
-work, so this issue is blocked by each item's ticket: link them with GitHub's "blocked by", and do not
-build an item while its ticket is open. Each ticket's PR takes its own entry off `CatchUps`
-(`LazyCatchUpTests` fails until it does). Once the tickets close, an item no longer on `CatchUps` is
-done; if none is left, close this issue with no PR. An item still listed after its ticket closed (closed
-without the work) is moved to stepping every world minute here, as that ticket describes, so the stored
-minute is gone, and its entry comes off. `LazyCatchUpTests` passes, and the fast suite
-(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow"`) stays green.
-
-When empty: delete `GoingBy` and `Necessary` from `LazyCatchUpTests.CatchUp`, and have
-`OnlyTheGroundAndPrints_AreNecessary` check every entry on `CatchUps` against its list of keys, so a new
-entry needs the measurement and decision the decision record asks for.
-
 ## not-in-actiongen
 
 - **batch:** 2
