@@ -77,7 +77,7 @@ public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes,
     IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null,
     string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null);
 /// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.
-public sealed record VariantDto(string Label, string? Refused);
+public sealed record VariantDto(string Label, string? Refused, int? Minutes);
 
 /// FinishMinute: the world minute it is forecast to finish, or null when it will not as things stand.
 /// Why: why it is slower than its recipe's time ("the fire is low"), or null.

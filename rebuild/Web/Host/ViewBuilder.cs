@@ -100,7 +100,7 @@ sealed class ViewBuilder(World world, int gen)
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
             Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null,
             Resource: v.Resource?.ToString(), Gear: v.Gear,
-            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason))] : null);
+            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null);
     }
 
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.

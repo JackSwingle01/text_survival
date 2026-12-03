@@ -109,6 +109,33 @@ public class FrozenTests
     }
 
     [Fact]
+    public void EachEatChip_CarriesTheTimeOfItsOwnPiece_NotTheDefaultPicks()
+    {
+        var w = MakeTests.Noon(out var pack, -10);
+        Items.AddPiece(pack, Resource.RawMeat, 0.3, FrozenAt(1));
+        Items.AddPiece(pack, Resource.RawMeat, 0.5);
+        var eat = Verbs.At(w, P).Pack.Single(v => v.Activity is Eat);
+        Assert.Equal(2, eat.Variants!.Count);
+        foreach (var way in eat.Variants) Assert.Equal(Work.EatMinutesFor(pack, (Eat)way.Activity), way.Minutes);
+        Assert.Equal(Work.EatMinutes, eat.Variants.Single(x => x.Label.Contains("0.5 kg")).Minutes);
+        Assert.True(eat.Variants.Single(x => x.Label.Contains("0.3 kg")).Minutes > Work.EatMinutes);
+    }
+
+    [Fact]
+    public void ThePieceAPutOnWouldTake_SetsItsWorkFactor_BeforeItIsOn()
+    {
+        var cook = Recipes.Get("cook_meat");
+        var pack = new Inventory();
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, FrozenAt(1));
+        double frozen = Stations.WorkFactorIfPut(pack, cook);
+        Assert.True(frozen > 1, $"{frozen}");
+        var thawed = new Inventory();
+        Items.AddPiece(thawed, Resource.RawMeat, 0.4);
+        Assert.Equal(1, Stations.WorkFactorIfPut(thawed, cook));
+        Assert.Single(Items.PiecesOf(pack, Resource.RawMeat));
+    }
+
+    [Fact]
     public void ButcheringIsSlowerByHowFrozenTheCarcassIs()
     {
         var w = MakeTests.Noon(out _, -10);
