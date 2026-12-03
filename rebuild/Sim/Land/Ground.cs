@@ -57,7 +57,6 @@ public sealed record SubstrateProfile(
     public static SubstrateProfile Peat => Named("peat");
     /// Lake ice. Inert here: standing water runs away. While the lake is open it is waded instead (Underfoot).
     public static SubstrateProfile IceSheet => Named("iceSheet");
-    public static SubstrateProfile Impassable => Named("impassable");
 
     static SubstrateProfile Named(string id) =>
         Content.Tables.Substrates.TryGetValue(id, out var s) ? s : throw new KeyNotFoundException($"No substrate '{id}'");

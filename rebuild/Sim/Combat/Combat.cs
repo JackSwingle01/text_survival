@@ -413,7 +413,6 @@ public static partial class Combat
     static Cell OnTheGrid(Cell p) => new(Math.Clamp(p.X, 0, MapSize - 1), Math.Clamp(p.Y, 0, MapSize - 1));
 
     static bool InBounds(Cell p) => p.X >= 0 && p.X < MapSize && p.Y >= 0 && p.Y < MapSize;
-    public static int DistanceFromEdge(Cell p) => Math.Min(Math.Min(p.X, MapSize - 1 - p.X), Math.Min(p.Y, MapSize - 1 - p.Y));
 
     public static CombatResult Result(World world, Encounter enc)
     {

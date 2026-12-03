@@ -95,7 +95,6 @@ public static partial class Body
     const double BaseHealingPerHour = 0.1;
 
     const double ThermalMassFPerKg = 2.0;
-    public static double ClothingHeatStoredF(BodyState body) => body.ClothingHeatBufferPct * body.ClothingWeightKg * ThermalMassFPerKg;
     const double MaxSweatMlPerHour = 1000;
     const double ConstrictedGradientF = 14.0; // skin near 29C: the winter state
     const double DilatedGradientF = 2.8;      // skin near 35C: flushed, shedding heat

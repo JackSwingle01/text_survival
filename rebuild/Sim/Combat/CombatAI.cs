@@ -218,19 +218,6 @@ public static partial class Combat
         _ => action == CombatAction.Wait,
     };
 
-    /// The resolve and bands a fight runs on, for an NPC deciding whether to stand or run.
-    public static FighterState WouldStand(World world, Fighter me, Agent threat, double distanceM)
-    {
-        var them = SpeciesTable.Of(threat.Species);
-        var living = Combat.Side(world, threat).Where(Sim.IsAlive).Select(a => a.Body).ToList();
-        if (living.Count == 0) throw new ArgumentException($"{threat.Id} has nobody alive to stand against");
-        double worst = living.Max(m => them.Threat * Body.Fitness(m, threat.Species));
-        // No allies or morale before the fight, and fire deters no person.
-        double resolve = Courage(world.Agent(me.Agent).Species, me.BoldnessDelta, world.Agent(me.Agent).Members[me.Member])
-            - PerceivedThreat(worst, distanceM);
-        return NextState(FighterState.Standoff, resolve);
-    }
-
     /// Resolve's terms before any fight: it must follow Resolve when Resolve changes.
     public static double ResolveToward(World world, Agent animal, Agent target)
     {
