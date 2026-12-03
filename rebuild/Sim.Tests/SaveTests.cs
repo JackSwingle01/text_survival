@@ -64,7 +64,7 @@ public class SaveTests
     public void TheFormat_ReachesEverySavedType()
     {
         string d = Describe(typeof(ToyHolder));
-        Assert.Contains("enum Hare=0,Wolf=1\n", d);                // enum names and numbers
+        Assert.Contains("enum Hare=0,Wolf=1 by name\n", d);                // enum names and numbers, written by name through the options
         Assert.Contains("enum Calm=0,Storm=1 via System.Text.Json.Serialization.JsonStringEnumConverter`1[", d); // and its own converter
         Assert.Contains("converter Survival.AgentIdConverter", d); // a type written by its own converter
         Assert.Contains("feed=Survival.Feed", d);                 // a derived activity by its discriminator

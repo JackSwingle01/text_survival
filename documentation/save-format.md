@@ -57,8 +57,8 @@ lives in code, and changing any of them is a `MeaningChange`:
   then eleven bytes per tile seen (minute, snow and standing water in millimetres, mud in hundredths, crust and
   ice flags, and in the flags' spare bits the `TrailTier` of the tile's east and south edges, two bits each,
   then the tile's trodden level in hundredths).
-- `EffectKind` and some other enums are written as numbers, so a new kind is appended, never inserted. Enums
-  marked with `JsonStringEnumConverter` (`Stat`, `Priority`, `LuckTier`, `Tutorial`) are written by name.
+- Every enum is written by name (one `JsonStringEnumConverter` in `Save.Options`), so members may be reordered
+  or inserted; renaming a member changes the format by itself.
 - An `Asleep` severity is the sleep left in ninetieths of the longest collapse (`MaxCollapseMinutes`).
 - `Tissue.Toughness` is units of damage to destroy the tissue whole; `BodyState.BloodPct` is of 70 ml a kilo.
 - Ids (`AgentId`, `TileId`, `FireId`, `EdgeId`, `PoolId`, `StreamName`) are written by their own converters.
