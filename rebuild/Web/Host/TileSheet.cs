@@ -62,7 +62,11 @@ static class TileSheet
         }
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
         if ((underfoot ? Shelters.BeddingOn(world, t)?.Name : mem?.Bedding) is { } bedding) entries.Add(One("bed", "Bedding", bedding));
-        foreach (var c in mem?.Carcasses ?? []) entries.Add(One("carcass", "Carcass", c.Animal, visited));
+        foreach (var c in mem?.Carcasses ?? []) entries.Add(c.Bones ? One("bones", "Bones", c.Animal, visited) : One("carcass", "Carcass", c.Animal, visited));
+        if (mem?.Body == true) entries.Add(One("body", "A body", null, visited));
+        if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
+        if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
+        if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
         if (mem?.Pile is { Count: > 0 } pile)
             entries.Add(new(new("cache", "Pile", null, visited), [.. pile.Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value)))]));
         if (glimpse.Den) entries.Add(One("danger", "Den"));

@@ -941,6 +941,7 @@
               "Fire": "Dying",
               "FireHours": 0.7,
               "Station": "Ready",
+              "Rack": true,
               "Pile": {
                 "PineBranch": 1.7000000000000002,
                 "BirchFirewood": 2,
@@ -1001,6 +1002,20 @@
             "9,44": {
               "SeenMinute": 135,
               "Trees": true
+            },
+            "10,42": {
+              "SeenMinute": 144,
+              "VisitedMinute": 144,
+              "Carcasses": [
+                {
+                  "Id": 7,
+                  "Animal": "Caribou",
+                  "Bones": true
+                }
+              ],
+              "Body": true,
+              "Rack": true,
+              "Cache": true
             }
           },
           "Sightings": {

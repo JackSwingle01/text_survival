@@ -32,7 +32,8 @@ public sealed class Memory
 }
 
 /// What one tile looked like when last seen. From a distance a person sees the trees, open water,
-/// the fire's flame or smoke, a shelter and a den; standing on it, everything (VisitedMinute).
+/// the fire's flame or smoke (and a pit they knew of, gone cold), a shelter and a den; standing on it,
+/// everything (VisitedMinute).
 public sealed class TileMemory
 {
     public long SeenMinute { get; set; }
@@ -51,6 +52,11 @@ public sealed class TileMemory
     /// What was at the tile's stations (its fire and racks), as of VisitedMinute (Stations.MarkAt): seen beside them, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StationMark? Station { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenCarcass>? Carcasses { get; set; }
+    /// A dead person lying here, flesh or skeleton (scattered, they are a carcass's bones).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Body { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Rack { get; set; }
+    /// A cache in plain sight, or one under snow this person made.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Cache { get; set; }
     /// The pile by resource, to a tenth of a kilo.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? Pile { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shelter { get; set; }
@@ -64,7 +70,8 @@ public sealed class TileMemory
     [JsonIgnore] public bool Visited => VisitedMinute != null;
 }
 
-public readonly record struct SeenCarcass(int Id, string Animal);
+public readonly record struct SeenCarcass(int Id, string Animal,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Bones = false);
 
 /// What a person takes in of a tile from a distance (Memories.Glimpse).
 public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, string? Shelter, bool Den)
@@ -203,8 +210,10 @@ public static class Memories
         foreach (var t in look)
         {
             if (t == agent.Tile) continue;
-            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens);
             var mem = memory.Places.GetValueOrDefault(t);
+            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens);
+            // A pit gone cold is seen from afar only by someone who knew of it.
+            if (glimpse.Fire == FirePhase.Cold && mem?.Fire == null) glimpse = glimpse with { Fire = null };
             if (mem == null && glimpse.IsBare) continue;
             if (mem == null) memory.Places[t] = mem = new TileMemory();
             mem.SeenMinute = now;
@@ -291,7 +300,8 @@ public static class Memories
         var pit = pitId is FireId pid ? world.Fires[pid] : null;
         FirePhase? fire = pit != null ? Fire.Phase(pit) : null;
         var state = world.Tiles.GetValueOrDefault(tile);
-        var carcasses = state?.Carcasses is { Count: > 0 } cs ? cs.Select(c => new SeenCarcass(c.Id, c.Animal)).OrderBy(c => c.Id).ToList() : null;
+        var carcasses = state?.Carcasses is { Count: > 0 } cs
+            ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, Remains.StageOf(world, tile, c) == RemainsStage.Bones)).OrderBy(c => c.Id).ToList() : null;
         SortedDictionary<Resource, double>? pile = null;
         if (state?.Pile is { } st)
             foreach (var (r, kg) in Items.Totals(st))
@@ -333,6 +343,10 @@ public static class Memories
         mem.FireHours = pit != null && Fire.IsActive(pit) ? Math.Round(Fire.HoursItWillBurn(pit), 1) : null;
         mem.Station = Stations.MarkAt(world, tile);
         mem.Carcasses = carcasses;
+        mem.Body = Nearby.At(world, tile).Any(a => a.Mind is PersonMind && a.Id != agent.Id && !Sim.IsAlive(a));
+        mem.Rack = Stations.RacksAt(world, tile).Any();
+        mem.Cache = Caches.At(world, tile).Select(id => world.Caches[id])
+            .Any(c => Caches.SnowOverM(world, c) == null || c.Cause?.Who == agent.Id);
         mem.Pile = pile;
         mem.Shelter = shelter;
         mem.Bedding = Shelters.BeddingOn(world, tile)?.Name;

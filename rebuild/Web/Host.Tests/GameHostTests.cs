@@ -446,6 +446,58 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.Map.Places, p => (p.X, p.Y) == camp && p.Fire is null or "Cold" or "Embers");
     }
 
+    /// Each kind of remains and built thing reaches the map as its own mark, from memory: bones apart from a
+    /// carcass with meat, a body, a rack, a cache apart from a pile, and a hidden stock the player discovered. A
+    /// tile with nothing remembered but a discovery is still on the map.
+    [Fact]
+    public void The_map_marks_bones_a_body_a_rack_a_cache_and_a_discovery_from_memory()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var memory = Memories.Of(w.Agent(AgentId.Player));
+        var camp = Map.Of(w).Camp;
+        TileId Off(int dx) => new(camp.X + dx, camp.Y);
+        memory.Places[Off(1)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(1, "Caribou", Bones: true)], Body = true };
+        memory.Places[Off(2)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(2, "Caribou")], Rack = true, Cache = true };
+        var found = Enumerable.Range(1, 40).SelectMany(r => Enumerable.Range(-r, 2 * r + 1)
+                .SelectMany(dx => new[] { new TileId(camp.X + dx, camp.Y + r - Math.Abs(dx)), new TileId(camp.X + dx, camp.Y - r + Math.Abs(dx)) }))
+            .Where(t => Map.Of(w).InBounds(t) && !memory.Places.ContainsKey(t))
+            .SelectMany(t => Pools.At(w, t).Select((def, i) => new PoolId(t, i)))
+            .First(id => Pools.Def(w, id) is StockPool { RevealAtHours: > 0 });
+        memory.Discovered.Add(found);
+        memory.Places[found.Tile] = new TileMemory { SeenMinute = w.Minute, SearchedHours = 1 }; // as Pools.Search leaves it
+
+        var places = MapView.Remembered(w, w.Agent(AgentId.Player)).Places;
+        var bones = places.Single(p => (p.X, p.Y) == (Off(1).X, Off(1).Y));
+        Assert.True(bones is { Bones: true, Carcass: false, Body: true, Rack: false, Cache: false, Pile: false, Discovery: false }, $"{bones}");
+        var built = places.Single(p => (p.X, p.Y) == (Off(2).X, Off(2).Y));
+        Assert.True(built is { Bones: false, Carcass: true, Body: false, Rack: true, Cache: true, Pile: false, Discovery: false }, $"{built}");
+        Assert.Contains(places, p => (p.X, p.Y) == (found.Tile.X, found.Tile.Y) && p.Discovery);
+    }
+
+    /// The remains scenario, played: each mark the player stood beside is on the map, and the far bones, out
+    /// of sight, stay as seen when the world takes them away.
+    [Fact]
+    public void The_remains_scenario_puts_every_mark_on_the_map_as_last_seen()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "remains"));
+        var places = v.Map.Places;
+        Assert.Contains(places, p => p is { Fire: "Cold", Rack: true });
+        Assert.Contains(places, p => p is { Carcass: true, Bones: true });
+        Assert.Contains(places, p => p.Body);
+        Assert.Contains(places, p => p is { Cache: true, Pile: true });
+        Assert.Contains(places, p => p.Discovery);
+        var visible = v.Map.Visible.ToHashSet();
+        var far = places.Single(p => p.Bones && !p.Carcass && !visible.Contains(p.Y * v.Map.Width + p.X));
+        var tile = new TileId(far.X, far.Y);
+        h.World.Tiles[tile].Carcasses!.Clear();
+        v = Parse(h.View());
+        Assert.Contains(v.Map.Places, p => (p.X, p.Y) == (far.X, far.Y) && p.Bones);
+    }
+
     /// Waking beside a fire that died in the night, the map draws the fire you are looking at, not the
     /// one you fell asleep to: the map and the fire panel tell the same story, so leaving, you remember
     /// what you saw.

@@ -632,6 +632,83 @@ public class MemoryTests
         Assert.Contains(r.Happened.OfType<PickedUp>(), u => u.Who == npc && u.Kg == 1);
     }
 
+    /// Standing on a tile, a person takes in what lies there: a carcass picked to its bones apart from one with meat,
+    /// a dead person, a rack and a cache. Walked away from, it stays as seen whatever happens there.
+    [Fact]
+    public void StandingThere_RemembersBonesApartFromACarcass_ABody_ARackAndACache_AsLastSeen()
+    {
+        var w = Mild17();
+        var tile = Away(w, Map.Of(w).Camp, 3);
+        var fresh = Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
+        var old = Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
+        old.EffectiveHours = Remains.GoneHours / 2;
+        var npc = Npc.Spawn(w, tile, camp: Away(w, tile, 25));
+        w.Agent(npc).Body.BloodPct = 0;
+        Body.MarkDead(w.Agent(npc).Body, w.Minute, new Cause(null, "the cold"));
+        var rack = Stations.Build(w, tile);
+        var cache = Caches.Place(w, tile, CacheKind.RockCleft);
+        Put(w, P, tile);
+        Sim.Step(w, new Wait(P), 1);
+
+        var mem = Memory(w, P, tile)!;
+        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal), new SeenCarcass(old.Id, old.Animal, Bones: true)], mem.Carcasses);
+        Assert.True(mem.Body);
+        Assert.True(mem.Rack);
+        Assert.True(mem.Cache);
+
+        Put(w, P, OutOfView(w, tile));
+        Sim.Step(w, new Wait(P), 1);
+        fresh.EffectiveHours = Remains.GoneHours / 2;
+        w.Racks.Remove(rack);
+        w.Caches.Remove(cache);
+        w.Agents.Remove(npc);
+        Sim.Step(w, new Wait(P), 60);
+        mem = Memory(w, P, tile)!;
+        Assert.False(mem.Carcasses![0].Bones);
+        Assert.True(mem.Body && mem.Rack && mem.Cache);
+    }
+
+    /// A cache buried under snow is not seen by standing on it: only the person who made it knows it is there.
+    [Fact]
+    public void ACacheUnderSnow_IsRemembered_OnlyByWhoMadeIt()
+    {
+        var w = Mild17();
+        var tile = Away(w, Map.Of(w).Camp, 3);
+        TestKit.EditGround(w, tile, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.5, CompactionPct = 0.3, FrozenFractionPct = 1 }));
+        var theirs = Caches.Place(w, tile, CacheKind.BuriedInSnow);
+        Assert.False(Caches.Uncovered(w, w.Caches[theirs]));
+        Put(w, P, tile);
+        Sim.Step(w, new Wait(P), 1);
+        Assert.False(Memory(w, P, tile)!.Cache);
+
+        Caches.Place(w, tile, CacheKind.BuriedInSnow, new Cause(P, "the player"));
+        Sim.Step(w, new Wait(P), 1);
+        Assert.True(Memory(w, P, tile)!.Cache);
+    }
+
+    /// From a distance a pit shows by its flame or smoke: a cold one never seen lit is not noticed, and one
+    /// seen lit is seen gone cold.
+    [Fact]
+    public void AColdPit_IsNotSeenFromAfar_UnlessItWasSeenLit()
+    {
+        var w = Mild17();
+        var camp = Map.Of(w).Camp;
+        var cold = Away(w, camp, 3);
+        PlacePit(w, cold, 0);
+        Put(w, P, InViewOf(w, cold));
+        Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
+        Assert.Null(Memory(w, P, cold)?.Fire);
+
+        var pit = PlacePit(w, camp, 0.3);
+        Put(w, P, camp);
+        Sim.Step(w, new Wait(P), 1);
+        Assert.True(Fire.Burns(Memory(w, P, camp)!.Fire));
+        Put(w, P, InViewOf(w, camp));
+        for (long end = w.Minute + 48 * 60; Fire.Phase(w.Fires[pit]) != FirePhase.Cold && w.Minute < end;) Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
+        Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
+        Assert.Equal(FirePhase.Cold, Memory(w, P, camp)!.Fire);
+    }
+
     /// Nothing changed, nothing to say: coming back to an unchanged tile gives no receipt.
     [Fact]
     public void AnUnchangedTile_GivesNoReceipt()
