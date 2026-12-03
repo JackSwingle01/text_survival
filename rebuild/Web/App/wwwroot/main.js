@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, foundList, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, foundList, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -38,7 +38,13 @@ const S = {
   improveWith: 0,         // the material the camp drawer's improve buttons use, by its place in their choices
   strikes: [],           // this fire's strikes: true caught, false failed
   lastLog: 0,
+  run: null,             // the job under way, for the progress bar: { label, startMinute, total }
+  notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
 };
+// The phone layouts (style.css's media query): a drawer is a sheet and a job its own drawer. Elsewhere the old web
+// game's layout: panels down the left, menus as modals over the map, a job as the bar along the map's foot.
+const PHONE = '(max-width: 860px) and (min-height: 501px), (max-height: 500px) and (max-width: 1000px)';
+const onPhone = () => matchMedia(PHONE).matches;
 window.ui = { S, ready: null, client, log }; // for the headless checks (tools/shots.mjs)
 
 // ---------------------------------------------------------------- verbs, read off the view
@@ -81,7 +87,7 @@ async function playClock(from, to, ms, job) {
     const k = ms <= 0 ? 1 : Math.min(1, (performance.now() - t0) / ms);
     S.displayMinute = from + (to - from) * k;
     if (job) placeWalker(job, k);
-    renderTop();
+    renderTop(); renderProgress();
     if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
@@ -113,14 +119,22 @@ async function run(id, extra = {}) {
     if (!v.job.finished) {
       const total = v.job.totalMinutes ?? verb.minutes ?? 60;
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
-      if (!quiet && S.drawer?.kind !== 'forage') openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
+      if (!quiet) S.run = { label: v.job.label ?? verb.label, startMinute, total };
+      // On a phone the job is a drawer; elsewhere the bar along the map's foot, with the menu it came from put away.
+      if (!quiet && S.drawer?.kind !== 'forage') {
+        if (onPhone()) openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
+        else if (S.drawer?.kind !== 'fire') { S.drawer = null; render(); }
+      }
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
       S.walking = v.job.kind === 'walk';
       while (!v.job.finished) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
-        if (v.job.label !== pacing) { rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; }
+        if (v.job.label !== pacing) {
+          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk';
+          if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
+        }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
         const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70));
         const t0 = performance.now();
@@ -138,7 +152,7 @@ async function run(id, extra = {}) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
   } finally {
-    S.busy = false; S.walking = false; S.displayMinute = null;
+    S.busy = false; S.walking = false; S.displayMinute = null; S.run = null;
     if (S.view) { S.drawPos = { x: S.view.place.x, y: S.view.place.y }; render(); }
   }
 }
@@ -200,13 +214,16 @@ function renderTop() {
     `m:Light at ${clock(c.lightAtMinute)} · dark at ${clock(c.darkAtMinute)}`];
   setHtml($('top'), `
     <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
-      <span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span></div>
+      ${sym('schedule')}<span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span><span class="clock-day">Day ${dayOf(shownMinute)}</span></div>
     <div class="t-light ${left && (left <= 60 || dim > 0) ? 'warn' : ''}" ${tip(LIGHT_WORD[c.light] ?? 'Daylight', [
       ...(dim > 0 && left ? ['b:Dim light: you see less and your hands fumble without a flame'] : []),
       left ? `Dusk from ${clock(c.duskFromMinute)} · dark at ${clock(c.darkAtMinute)}` : `Light at ${clock(c.lightAtMinute)}`])}>
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, c.daylightLevel) * 100}%"></i></span>
       <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
-    <div class="t-feels">${feltButton(f)}</div>`);
+    <div class="t-feels">${feltButton(f)}</div>
+    <div class="t-weather" ${tip(c.sky, weather)}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
+      <span class="weather-item">${sym('air')}${c.windDirection === 'calm' || Math.round(c.windMph) === 0 ? 'Calm' : `${Math.round(c.windMph)} mph from the ${esc(c.windDirection)}`}</span>
+      <span class="weather-item">${sym('device_thermostat')}Air ${deg(c.airF)}</span></div>`);
 }
 
 /** Weather.LightPhaseAt, as the light chip says it. */
@@ -216,13 +233,85 @@ const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'],
 function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some(t => t.name === 'Fire');
-  const color = { warmth: warming ? '#f5811f' : '#8fa6b7', food: '#eadfc8', water: '#b9d3dc', rest: '#eadfc8', vitality: '#d97a6a' };
+  // The old survival bars' colours (old-web.css): warmth orange by a fire, else the old body-temperature red.
+  const color = { warmth: warming ? 'var(--fire-orange)' : 'var(--vital-red)', food: 'var(--fire-orange)', water: 'var(--water-blue)', rest: 'var(--energy-yellow)', vitality: 'var(--health-green)' };
   const bars = v.vitals.map(x => `<div class="vbar ${PRIORITY_CLASS[x.priority]}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(x.priority === 'need' || x.priority === 'critical' ? [`b:${cap(x.priority)}`] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
   setHtml($('status'), `<div class="plate vitals" aria-label="Vitals">${bars}</div>
     <div class="alerts">${shown.map(a => `<button class="alert ${a.kind}" data-sheet="body" ${tip(a.text, a.lines)}>${img(a.icon)}${esc(a.text)}</button>`).join('')}
     ${rest.length ? `<button class="alert more" data-sheet="body" ${tip('More', rest.map(a => a.text))}>+${rest.length} more</button>` : ''}</div>`);
+}
+
+// ---------------------------------------------------------------- the old web game's left panels (not on a phone)
+
+/** The bar fill's class by how pressing a need is: the old survival bars went amber, then red. */
+const PRESS = { need: 'warning', critical: 'danger' };
+const VITAL_BAR = { vitality: ['health', 'monitor_heart'], food: ['food', 'restaurant'], water: ['water', 'water_drop'], rest: ['energy', 'bolt'] };
+/** The old fire status's colours, read off the fire's own phase. */
+const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Dying: 'fire-critical' };
+const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
+const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
+const statBar = (kind, glyph, pct, tipText, fill = '') => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
+  <div class="bar bar--${kind}"><div class="bar__fill ${fill}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
+
+function renderPanels() {
+  const v = S.view, f = v.fire, b = v.body, p = v.pack, c = v.clock;
+  const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
+  const vitalTip = x => tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(PRESS[x.priority] ? [`b:${cap(x.priority)}`] : [])]);
+  const heat = v.feels.terms.find(t => t.name === 'Fire');
+  const fireOpen = fireFeature(v) || lightVerb(v) || campFeatures(v).length;
+  const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
+      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}${f.burning ? ` · ${dur(f.fuelHours * 60)}` : ''}</span></button>
+      ${statRow('layers', 'Fuel', f.burning ? dur(f.fuelHours * 60) : '–')}
+      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
+    : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
+  const warm = vit.warmth;
+  const fuelKg = p.stacks.filter(s => s.kind === 'fuel' || s.kind === 'tinder').reduce((a, s) => a + s.kg, 0);
+  const list = (items, none, cls) => items.length ? items.join('') : `<div class="${cls}">${none}</div>`;
+  setHtml($('panels'), `
+    ${panel('local_fire_department', 'Fire', fire)}
+    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, warm.detail, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), PRESS[warm.priority] ?? '')}
+      ${statRow('air', 'Air', deg(c.airF))}
+      ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
+      ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`)}
+    ${panel('favorite', 'Survival', `${['vitality', 'food', 'water', 'rest'].map(k => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), PRESS[vit[k].priority] ?? '')).join('')}
+      ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
+    ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
+    ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate"><span>${esc(i)}</span></div>`), 'None', 'injury-item')}</div>`)}
+    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.carriedKg / p.capacityKg, tip('Carry', [`${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg`]))}
+      ${statRow('local_fire_department', 'Fuel', `${fuelKg.toFixed(1)} kg`)}
+      <div class="quick-actions"><button class="btn btn--sm" data-open="pack" aria-pressed="${S.drawer?.kind === 'pack'}" ${tip('Inventory', ['m:Press I'])}>${sym('backpack', '')}Inventory</button>
+        <button class="btn btn--sm" data-open="make" aria-pressed="${S.drawer?.kind === 'make'}" ${tip('Craft', ['m:Press M'])}>${sym('construction', '')}Craft</button></div>
+      <div class="quick-actions"><button class="btn btn--sm" data-open="body" aria-pressed="${S.drawer?.kind === 'body'}" ${tip('Body', ['m:Press B'])}>${sym('person', '')}Body</button>
+        <button class="btn btn--sm" data-open="log" aria-pressed="${S.drawer?.kind === 'log'}" ${tip('Journal', ['m:Press J'])}>${sym('menu_book', '')}Log</button>
+        <button class="btn btn--sm" data-open="save" aria-pressed="${S.drawer?.kind === 'save'}" ${tip('Save', ['m:Press S'])}>${sym('save', '')}Save</button></div>`)}
+    ${panel('accessibility_new', 'Capacities', `<div class="injuries-list">${list(b.impaired.map(x => `<div class="injury-item ${x.pct < 0.7 ? 'moderate' : ''}"><span>${esc(x.name)}</span><span>${pct(x.pct)}</span></div>`), 'All systems normal', 'injury-item')}</div>`)}`);
+}
+
+// ---------------------------------------------------------------- the progress bar and the narrative pane
+
+/** The bar along the map's foot while a job runs, gone when nothing is under way (the old ProgressMode's bar). */
+function renderProgress() {
+  const el = $('progress'), r = S.run;
+  el.hidden = !r || !S.busy || onPhone();
+  if (el.hidden) return;
+  const done = Math.max(0, Math.round((S.displayMinute ?? S.view.minute) - r.startMinute));
+  setHtml(el, `${sym('hourglass_top', '')}<span class="progress-label">${px(cap(r.label))}</span>
+    <div class="bar bar--progress"><div class="bar__fill" style="width:${Math.min(1, done / (r.total || 1)) * 100}%"></div></div>
+    <span class="progress-text active">${dur(Math.min(done, r.total))} of ${dur(r.total)}</span>
+    <button class="btn btn--sm" data-act="stop" ${tip('Stop', ['m:Press Esc'])}>Stop</button>`);
+}
+
+/** What happened lately, newest first, in a fixed pane below the actions: the log's lines and the page's own notes
+ *  (a refusal, an interruption), so nothing is said over the map. A phone shows the newest line. */
+function renderNarrative() {
+  const v = S.view;
+  const lines = [...v.log.slice(-12).map(l => ({ ...l, seq: -1 })), ...S.notes.map(n => ({ ...n, kind: 'bad' }))]
+    .sort((a, b) => b.minute - a.minute || b.seq - a.seq).slice(0, 12);
+  setHtml($('narrative'), `<div class="panel__header">${sym('menu_book')}Narrative</div>
+    <div class="narrative-log">${lines.length ? lines.map((l, i) => `<div class="narrative-line ${l.kind === 'bad' ? 'bad' : l.kind === 'rare' ? 'rare' : ''} ${l.seq > 0 && performance.now() - l.at < NOTE_MS ? 'fresh' : ''}">
+      <span class="t">${clock(minuteOfDay(l.minute))}</span>${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('') : '<div class="narrative-line muted">Nothing yet.</div>'}</div>`);
 }
 $('status').addEventListener('click', e => { if (e.target.closest('[data-sheet]')) openDrawer({ kind: 'body' }); });
 
@@ -234,7 +323,7 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
   const refused = vb?.refused;
   return `<button class="verb${small ? ' small' : ''}" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"`} ${refused && !open ? 'aria-disabled="true"' : ''}
       ${refused ? tip(name, [`b:${cap(refused)}`]) : key ? tip(name, [sub, `m:Press ${key}`]) : ''}>
-    <img src="${src(verbIcon(vb))}" alt=""><span class="vn">${px(name)}${key ? ` <span class="key">${key}</span>` : ''}</span>
+    ${img(verbIcon(vb), 'vi')}<span class="vn">${px(name)}${key ? ` <span class="key">${key}</span>` : ''}</span>
     <span class="vt ${refused ? 'no' : ''}">${esc(refused ? cap(refused) : sub)}</span></button>`;
 }
 
@@ -266,13 +355,13 @@ function renderDock() {
   if (v.combat) {
     // What can be done this round, in full; what cannot, small, with its reason on hover.
     const acts = v.combat.actions.filter(a => a.kind === 'fight');
-    setHtml($('dock'), `<div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
+    setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
       <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`);
     return;
   }
-  setHtml($('dock'), `<div class="verbs">${dockVerbs(v)}</div>
+  setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${dockVerbs(v)}</div>
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
-    <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}><img src="${src(ic)}" alt=""><span class="key">${k}</span></button>`).join('')}</div>`);
+    <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
 }
 
 document.addEventListener('click', e => {
@@ -667,7 +756,7 @@ function renderForage(d, v) {
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
-    <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${running ? 'disabled' : ''} ${tip(cap(x.focus), [x.hint])}><img class="ico" src="${src(FOCUS_ICON[x.focus] ?? 'ui/foraging')}" alt="">${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
+    <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${running ? 'disabled' : ''} ${tip(cap(x.focus), [x.hint])}>${img(FOCUS_ICON[x.focus] ?? 'ui/foraging')}${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
       <p class="note">${esc(focus.hint)}</p></div>
     <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map(m => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}" ${running ? 'disabled' : ''}>${dur(m)}</button>`).join('')}</div></div>
 `);
@@ -735,7 +824,7 @@ function renderCombat() {
 // ---------------------------------------------------------------- receipt, end of the run, toasts
 
 function showReceipt(r) {
-  const lines = r.lines.map(l => `<div class="line ${l.kind === 'bad' ? 'bad' : l.kind === 'rare' ? 'rare' : ''}"><span class="t">${clock(minuteOfDay(l.minute))}</span><img class="who" src="${src(l.icon)}" alt=""><span>${esc(l.text)}</span><span class="amt"></span></div>`).join('');
+  const lines = r.lines.map(l => `<div class="line ${l.kind === 'bad' ? 'bad' : l.kind === 'rare' ? 'rare' : ''}"><span class="t">${clock(minuteOfDay(l.minute))}</span>${img(l.icon, 'who')}<span>${esc(l.text)}</span><span class="amt"></span></div>`).join('');
   $('veil').innerHTML = `<div class="plate receipt" role="dialog" aria-label="${esc(r.title)}"><header><h3>${px(r.title)}</h3>
     <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}${r.full ? '' : ' · what you can see for yourself'}</div></header>
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
@@ -757,8 +846,16 @@ function renderEnd() {
   $('veil').hidden = false; $('veil').dataset.kind = 'end';
 }
 
-let toastT;
-function toast(ic, text) { const t = $('toast'); t.innerHTML = `${img(ic)}${esc(text)}`; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2800); }
+/** A note in the narrative pane, in the page's own words: it never covers the map or the menus. */
+let noteSeq = 0, noteT = 0;
+const NOTE_MS = 4000; // a fresh note stands out this long
+function toast(ic, text) {
+  S.notes.push({ icon: ic, text, minute: S.view?.minute ?? 0, seq: ++noteSeq, at: performance.now() });
+  S.notes = S.notes.slice(-6);
+  if (!S.view) return;
+  renderNarrative();
+  clearTimeout(noteT); noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
+}
 function shake(id) { const b = document.querySelector(`[data-verb="${id}"]`); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
 
 // ---------------------------------------------------------------- tips
@@ -821,6 +918,7 @@ function hoverTile(t, e) {
 }
 function clickTile(t) {
   if (S.busy || !S.view) return;
+  if (S.drawer && !onPhone()) return closeDrawer(); // a click beside a modal puts it away
   const here = S.view.place;
   S.trip = null;
   if (t.x === here.x && t.y === here.y) return openDrawer({ kind: 'here' });
@@ -834,7 +932,7 @@ function clickTile(t) {
 function mapCoverPx() {
   const m = $('mapArea').getBoundingClientRect(), c = { top: 0, right: 0, bottom: 0 };
   const d = $('drawer');
-  if (!d.hidden) {
+  if (!d.hidden && onPhone()) { // elsewhere the drawer is a modal over the map's middle, and the map stays put
     const r = d.getBoundingClientRect();
     if (r.width > m.width * 0.9) c.bottom = 2 * m.bottom - r.top - r.bottom; else c.right = 2 * m.right - r.left - r.right;
   }
@@ -862,7 +960,7 @@ document.addEventListener('keydown', e => {
     if (does === 'close') { e.preventDefault(); return; }
   }
   if (log && k.toLowerCase() === 'n' && !e.repeat) { markLog(); return; }
-  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage')) S.stop = true; else if (S.trip) closeTrip(); else closeDrawer(); return; }
+  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else closeDrawer(); return; }
   if (S.busy || v.combat) return;
   const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
   if (arrows[k]) {
@@ -913,7 +1011,7 @@ async function loadBytes(bytes, note) {
   try {
     const v = await client.load(bytes);
     $('veil').hidden = true; $('veil').dataset.kind = '';
-    S.strikes = [];
+    S.strikes = []; S.notes = [];
     apply(v);
     openDrawer({ kind: 'save', note });
   } catch (e) { toast('ui/warning', `Could not load: ${e.message}`); }
@@ -946,12 +1044,12 @@ function renderLogChip() {
 
 function render() {
   if (!S.view) return;
-  renderTop(); renderStatus(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderEnd(); renderLogChip();
+  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
 }
 
 async function newGame(seed) {
   $('veil').hidden = true; $('veil').dataset.kind = '';
-  S.drawer = null; S.strikes = []; S.selected = null;
+  S.drawer = null; S.strikes = []; S.notes = []; S.selected = null;
   await clearAutosave().catch(e => console.warn('clearing the autosave', e)); // Continue never brings back the run this one replaces
   apply(await client.newGame(seed));
   gameReady();
@@ -974,7 +1072,7 @@ async function resume() {
   const saves = await savesNewestFirst();
   for (const s of saves) {
     try {
-      S.strikes = [];
+      S.strikes = []; S.notes = [];
       apply(await client.load(s.bytes));
       $('veil').hidden = true; $('veil').dataset.kind = '';
       gameReady();
