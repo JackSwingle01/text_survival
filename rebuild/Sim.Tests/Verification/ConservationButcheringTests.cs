@@ -179,6 +179,7 @@ public class ConservationButcheringTests
     static void Ledger(Scene s) => Butcher(s, topUp: true, CheckLedger);
 
     [Fact]
+    [Trait("Category", TestCategories.LongRun)] // 6.0 to 6.8 s on CI
     public void Butchering_Ledger_And_Cap() => Scenes(gaps: true).Check(Ledger, iter: 15);
 
     [Fact]

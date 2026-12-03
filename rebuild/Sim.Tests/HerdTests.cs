@@ -580,6 +580,7 @@ public class HerdTests(ITestOutputHelper output)
     /// and fighting, leaves the player's injuries and body as they were without it. (Shared streams
     /// let any herd's fight move the player's next injury.)
     [Fact]
+    [Trait("Category", TestCategories.LongRun)] // two valleys stepped 75 hours each: 6.5 to 8.2 s on CI
     public void AFarFight_LeavesThePlayersRollsAlone()
     {
         (string Rolls, int Mine, int HerdInjuries) Run(bool farFight)
