@@ -539,7 +539,7 @@ public class SubstrateTests
         var kinds = Enum.GetNames<LocationFeatureKind>();
         int switches = 0;
         var problems = new List<string>();
-        foreach (var file in Directory.GetFiles(dir, "*.cs"))
+        foreach (var file in ArchitectureTests.SimFiles())
         {
             var text = string.Join("\n", File.ReadLines(file).Select(l => Regex.Replace(l, @"//.*$", "")));
             if (Regex.IsMatch(text, @"case\s+LocationFeatureKind\.")) problems.Add($"{Path.GetFileName(file)}: a switch statement over LocationFeatureKind");
@@ -570,15 +570,14 @@ public class SubstrateTests
     [Fact]
     public void EveryLocationFeatureRefusal_CallsAccess_InTheSource()
     {
-        var dir = ArchitectureTests.SimSourceDir();
         // Work's put-down (PutDown) asks Access.PutDownRefusal; herds' Feed and Graze ask it too.
         foreach (var (file, calls) in new[] { ("Work.cs", 3), ("Fire.cs", 1), ("Shelter.cs", 2), ("Combat.cs", 1), ("Fauna.cs", 5) })
         {
-            int n = Regex.Matches(File.ReadAllText(Path.Combine(dir, file)), @"Access\.Refusal\(").Count;
+            int n = Regex.Matches(File.ReadAllText(ArchitectureTests.SimFile(file)), @"Access\.Refusal\(").Count;
             Assert.True(n >= calls, $"{file} asks Access {n} times, not {calls}");
         }
-        Assert.Contains("confronting: true", File.ReadAllText(Path.Combine(dir, "Combat.cs")));
-        Assert.Contains("confronting: true", File.ReadAllText(Path.Combine(dir, "Fauna.cs")));
-        Assert.Contains("Access.PutDownRefusal(", File.ReadAllText(Path.Combine(dir, "Work.cs")));
+        Assert.Contains("confronting: true", File.ReadAllText(ArchitectureTests.SimFile("Combat.cs")));
+        Assert.Contains("confronting: true", File.ReadAllText(ArchitectureTests.SimFile("Fauna.cs")));
+        Assert.Contains("Access.PutDownRefusal(", File.ReadAllText(ArchitectureTests.SimFile("Work.cs")));
     }
 }

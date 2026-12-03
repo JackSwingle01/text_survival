@@ -17,7 +17,7 @@ public class WhereThingsGoTests
     static string CodeOf(string path) => CommentHygieneTests.CodeOnly(File.ReadAllText(path));
 
     static List<(string File, string Code)> SimCode() =>
-        [.. CommentHygieneTests.SimFiles().Select(f => (Path.GetFileName(f), CodeOf(f)))];
+        [.. ArchitectureTests.SimFiles().Select(f => (Path.GetFileName(f), CodeOf(f)))];
 
     static int LineOf(string src, int index) => src.AsSpan(0, index).Count('\n') + 1;
 
@@ -115,7 +115,7 @@ public class WhereThingsGoTests
             problems.Add($"{name} is not an Activity any more: take it off HerdActivities");
         var person = types.Where(n => !HerdActivities.ContainsKey(n)).ToList();
 
-        string holdOf = Body(CodeOf(Path.Combine(ArchitectureTests.SimSourceDir(), "Sim.cs")), "static Hold HoldOf(", "\n    }\n", "Sim.cs");
+        string holdOf = Body(CodeOf(ArchitectureTests.SimFile("Sim.cs")), "static Hold HoldOf(", "\n    }\n", "Sim.cs");
         problems.AddRange(SetRatchet(person.Where(n => !NamesType(holdOf, n)).Select(n => (n, $"{n} has no body profile in Sim.HoldOf")),
             NoBodyProfileYet, nameof(NoBodyProfileYet), "Give it an arm in Sim.HoldOf's profile switch (Sim/Sim.cs), and a ground contact if it is not walking"));
 
@@ -411,7 +411,7 @@ public class WhereThingsGoTests
     /// World members whose doc comment names an owner, with the owners' names.
     static List<(string Member, string[] Owners)> OwnedWorldMembers()
     {
-        var lines = File.ReadAllLines(Path.Combine(ArchitectureTests.SimSourceDir(), "World.cs"));
+        var lines = File.ReadAllLines(ArchitectureTests.SimFile("World.cs"));
         var owned = new List<(string, string[])>();
         var doc = new List<string>();
         foreach (var line in lines)
@@ -501,7 +501,7 @@ public class WhereThingsGoTests
     [Fact]
     public void NpcUsesOnlyThePublicInterface()
     {
-        var files = PublicInterfaceOnly.Select(f => (File: f, Code: CodeOf(Path.Combine(ArchitectureTests.SimSourceDir(), f)))).ToList();
+        var files = PublicInterfaceOnly.Select(f => (File: f, Code: CodeOf(ArchitectureTests.SimFile(f)))).ToList();
         var npcTypes = files.SelectMany(f => Regex.Matches(f.Code, @"\b(?:class|record|struct|enum)\s+(\w+)")).Select(m => m.Groups[1].Value).ToHashSet();
         Assert.Contains("Npc", npcTypes);
         Assert.Contains("Planner", npcTypes);
@@ -543,7 +543,7 @@ public class WhereThingsGoTests
     [Fact]
     public void NpcNamesNoFuel()
     {
-        var code = CodeOf(Path.Combine(ArchitectureTests.SimSourceDir(), "Npc.cs"));
+        var code = CodeOf(ArchitectureTests.SimFile("Npc.cs"));
         var fuels = new Regex($@"\bResource\.(?:{string.Join("|", Fire.Props.Keys.Select(r => r.ToString()))})\b");
         var found = new List<(string Key, string Detail)>();
         foreach (var rx in new[] { fuels, FireTables })

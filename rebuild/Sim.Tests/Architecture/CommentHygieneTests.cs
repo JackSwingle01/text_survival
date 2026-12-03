@@ -115,7 +115,7 @@ public class CommentHygieneTests
     public void SimComments_StayUnderTheRatchet()
     {
         var problems = new List<string>();
-        var shares = SimFiles().ToDictionary(f => Path.GetFileName(f), f => CommentShare(File.ReadAllText(f)));
+        var shares = ArchitectureTests.SimFiles().ToDictionary(f => Path.GetFileName(f), f => CommentShare(File.ReadAllText(f)));
         foreach (var (file, share) in shares.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             int pct = (int)Math.Ceiling(share * 100 - 1e-9);
@@ -132,13 +132,7 @@ public class CommentHygieneTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    internal static IEnumerable<string> SimFiles() =>
-        Directory.EnumerateFiles(ArchitectureTests.SimSourceDir(), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Order(StringComparer.Ordinal);
-
-    static IEnumerable<string> SweptFiles() => SimFiles().Where(f => !NotYetSwept.ContainsKey(Path.GetFileName(f)));
+    static IEnumerable<string> SweptFiles() => ArchitectureTests.SimFiles().Where(f => !NotYetSwept.ContainsKey(Path.GetFileName(f)));
 
     static IEnumerable<string> HistoryIn(string file, string src)
     {
