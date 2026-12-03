@@ -10,10 +10,8 @@ sealed class ViewBuilder(World world, int gen)
 {
     /// Every verb this view lists, by id, for the host to start.
     public readonly List<(string Id, Verb Verb)> Verbs = [];
-    /// Every combat round action this view lists, by id.
-    public readonly List<(string Id, CombatVerb Fight)> CombatVerbs = [];
-
-    public sealed record CombatVerb(CombatAction Action, int? Target);
+    /// Every fight move this view lists (Here.Fight), by id.
+    public readonly List<(string Id, Verb Verb)> CombatVerbs = [];
 
     /// Predators seen within this many tiles in the last few hours make an alert.
     public const int NearbyTiles = 6;
@@ -61,7 +59,7 @@ sealed class ViewBuilder(World world, int gen)
             Pack: Pack(),
             Body: BodyOf(body),
             Map: MapView.Remembered(world, _player),
-            Combat: CombatOf(fightLines),
+            Combat: CombatOf(here, fightLines),
             Forage: ForageOf(here, features),
             Job: job is null ? null : JobOf(job),
             Receipt: receipt,
@@ -276,7 +274,8 @@ sealed class ViewBuilder(World world, int gen)
 
     // ---- the fight ----
 
-    CombatDto? CombatOf(IReadOnlyList<LogDto> lines)
+    /// The fight's moves are the verbs' (Here.Fight): facing an enemy goes with that enemy, Move with the grid.
+    CombatDto? CombatOf(Here here, IReadOnlyList<LogDto> lines)
     {
         if (Combat.EncounterOf(world, AgentId.Player) is not { } enc) return null;
         var me = Combat.UnitOf(enc, AgentId.Player);
@@ -284,50 +283,38 @@ sealed class ViewBuilder(World world, int gen)
         {
             var agent = world.Agent(u.Agent);
             var body = Combat.BodyOf(world, u);
-            string name = u.Agent == AgentId.Player ? "You" : Words.Cap(Words.Of(agent.Species));
+            string name = u.Agent == AgentId.Player ? "You" : Names.Title(agent.Species);
             return new UnitDto(i, u.Team, Words.SpeciesIcon(agent.Species), name, u.Position.X, u.Position.Y, u.InField, Combat.IsPlayer(u),
                 Words.Of(Combat.StateOf(world, u)), Condition(body, agent.Species), u.Weapon is { } w ? Items.Def(w).Name : null);
         }).ToList();
         var facing = Combat.TargetOf(enc, me);
         double distance = facing != null ? me.Position.DistanceTo(facing.Position) : 0;
         int? target = facing != null ? enc.Units.IndexOf(facing) : null;
+        var faces = new Dictionary<int, VerbDto>();
         var actions = new List<VerbDto>();
-        var targets = new List<TargetDto>();
-        foreach (var t in Combat.Targets(world, enc, me))
+        double moveM = 0;
+        foreach (var v in here.Fight)
         {
-            string tid = $"{gen}.{_n++}";
-            CombatVerbs.Add((tid, new CombatVerb(CombatAction.Turn, t.Index)));
-            var verb = new VerbDto(tid, $"Face {units[t.Index].Name.ToLowerInvariant()}", "fight", 1, t.Facing ? "You are already facing them." : t.TurnRefusal?.Reason);
-            targets.Add(new TargetDto(t.Index, units[t.Index].Name, Math.Round(t.DistanceM, 1), t.Facing, verb));
-        }
-        foreach (var a in Enum.GetValues<CombatAction>())
-        {
-            if (a is CombatAction.Move or CombatAction.Turn) continue; // a cell, a target: Move is listed below, Turn with each target
             string id = $"{gen}.{_n++}";
-            CombatVerbs.Add((id, new CombatVerb(a, null)));
-            actions.Add(new VerbDto(id, Words.Cap(Words.Of(a)), "fight", 1, Combat.Refusal(world, enc, me, a)?.Reason));
+            CombatVerbs.Add((id, v));
+            var move = (Fight)v.Activity;
+            if (move.Target is int i) faces[i] = new VerbDto(id, v.Label, "fight", 1, v.Refused?.Reason);
+            else if (v.Variants is { } cells)
+            {
+                // Move is made by choosing a cell: open while any cell is, as far as the farthest.
+                var open = cells.Where(c => c.Refused == null).ToList();
+                moveM = open.Count == 0 ? 0 : Math.Floor(open.Max(c => me.Position.DistanceTo(((Fight)c.Activity).To!.Value)));
+                actions.Add(new VerbDto(id, v.Label, "fight-move", 1, open.Count > 0 ? null : cells.FirstOrDefault()?.Refused?.Reason ?? v.Refused?.Reason));
+            }
+            else actions.Add(new VerbDto(id, v.Label, "fight", 1, v.Refused?.Reason));
         }
-        string moveId = $"{gen}.{_n++}";
-        CombatVerbs.Add((moveId, new CombatVerb(CombatAction.Move, null)));
-        actions.Add(new VerbDto(moveId, "Move", "fight-move", 1, me.InField ? null : "You are out of the fight."));
+        var targets = Combat.Targets(world, enc, me)
+            .Select(t => new TargetDto(t.Index, units[t.Index].Name, Math.Round(t.DistanceM, 1), t.Facing, faces[t.Index])).ToList();
         var chase = Combat.ChaseOffer(world, enc, me) is var (fleer, odds)
             ? new ChaseDto(enc.Units.IndexOf(fleer), units[enc.Units.IndexOf(fleer)].Name, Math.Round(odds.Pct, 2), Math.Round(odds.Seconds), Math.Round(odds.PursuerMetres))
             : null;
         return new CombatDto(Combat.MapSize, enc.Rounds, units, actions, Words.Of(Combat.ZoneOf(distance)), Math.Round(distance, 1), target,
-            MoveAllowance(enc, me), targets, chase, lines);
-    }
-
-    /// How far a Move may go: the largest whole distance Combat.Refusal accepts, probed along the row.
-    double MoveAllowance(Encounter enc, CombatUnit me)
-    {
-        double best = 0;
-        for (int d = 1; d <= 12; d++)
-        {
-            var c = new Cell(Math.Clamp(me.Position.X + d, 0, Combat.MapSize - 1), me.Position.Y);
-            if (c.X - me.Position.X != d) c = new Cell(me.Position.X - d, me.Position.Y);
-            if (Combat.Refusal(world, enc, me, CombatAction.Move, to: c) == null) best = d; else break;
-        }
-        return best;
+            moveM, targets, chase, lines);
     }
 
     static string Condition(BodyState b, Species species)
