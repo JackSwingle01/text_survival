@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "remains"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -312,6 +312,36 @@ public static class Scenarios
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(open[1], Direction.South), open[1], Species.Wolf);
                     foreach (var dir in new[] { Direction.West, Direction.East, Direction.North, Direction.South })
                         for (int i = 0; i < 3; i++) Tracks.RecordMove(w, Map.Step(open[2], dir), open[2], Species.Caribou);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // Mid-January, for the tile sheet (#602): an old camp two tiles off with a cold fire pit, a lean-to and a caribou
+            // dead six hours, which the player has stood on; four wolves' prints and a caribou herd in sight; the player back
+            // at their own camp, in the winter's snow.
+            case "sheet":
+                {
+                    ToWinter(w);
+                    var m = Map.Of(w);
+                    var c = p.Tile;
+                    int Steps(TileId t) => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    var open = Sight.InView(w, p)
+                        .Where(t => t != c && m.TerrainAt(t).IsPassable() && m.TerrainAt(t) is not (Terrain.Water or Terrain.DeepWater)
+                            && m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && Shelters.At(w, t) == null && Fire.PitAt(w, t) == null)
+                        .OrderBy(t => Steps(t)).ThenBy(t => t).ToList();
+                    var camp = open.FirstOrDefault(t => Steps(t) == 2);
+                    var prints = open.FirstOrDefault(t => t != camp && Steps(t) <= MapView.TrackReadTiles && MapView.ReadsTracks(p, t));
+                    var herd = open.LastOrDefault(t => t != camp && t != prints);
+                    if (camp == default || prints == default || herd == default)
+                        throw new InvalidOperationException($"The sheet scenario needs three tiles of open ground in sight near camp; seed {w.Seed} has {open.Count}");
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = camp };
+                    Shelters.Place(w, camp, new ShelterDef("Lean-to", ShelterKind.LeanTo));
+                    Carcasses.Create(w, camp, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("scenario")), w.Minute - 6 * 60);
+                    (p.Tile, p.Crossing) = (camp, null);
+                    Sim.Step(w, new Wait(AgentId.Player), 1); // stood on it: everything there is remembered
+                    (p.Tile, p.Crossing) = (c, null);
+                    for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(prints, Direction.South), prints, Species.Wolf);
+                    Agents.SpawnGroup(w, Species.Caribou, herd, 6);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

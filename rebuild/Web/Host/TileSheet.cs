@@ -1,0 +1,126 @@
+namespace Survival.Web;
+
+/// A known tile's sheet (TileSheetDto): every fact the player has of it. In sight it reads the present; out of sight
+/// only the person's memory and the map, which never changes, so nothing done there since reaches it (clean-room decision 7).
+static class TileSheet
+{
+    public static TileSheetDto Of(World world, Agent person, TileId t)
+    {
+        var m = Map.Of(world);
+        var memory = Memories.Of(person);
+        bool inSight = t == person.Tile || Sight.InSight(world, person, t);
+        RememberedGround? seen = inSight ? null : memory.Explored?.At(t) ?? throw new InvalidOperationException($"Tile {t} is out of sight and was never seen");
+        long minute = seen?.SeenMinute ?? world.Minute;
+        var ground = seen?.Surface ?? SeenSurface.Of(Ground.Within(world, t));
+        var mem = memory.Places.GetValueOrDefault(t);
+        bool passable = m.TerrainAt(t).IsPassable();
+        return new TileSheetDto(t.X, t.Y, Map.PlaceName(m, t) ?? Names.Title(Map.LandformOf(m, t, minute)), seen?.SeenMinute, [
+            new("The place", true, Place(m, person, t, minute, ground, passable)),
+            new("Here", true, Here(world, person, t, inSight, mem, ground)),
+            new("Animals", true, Animals(world, person, t)),
+            new("Forage", true, Forage(mem, t == person.Tile)),
+            new("Ground", false, passable ? GroundOf(m, t, minute, ground) : []),
+            new("Shelter from the weather", false, Shelter(m, t)),
+        ]);
+    }
+
+    static SheetEntryDto One(string icon, string label, string? value = null, long? minute = null) => new(new(icon, label, value, minute), []);
+
+    static List<SheetEntryDto> Place(GeneratedMap m, Agent person, TileId t, long minute, SeenSurface ground, bool passable)
+    {
+        var entries = new List<SheetEntryDto>();
+        if (Map.PlaceName(m, t) is { } name) entries.Add(One("ui/location", "Name", name));
+        entries.Add(One("ui/location", "Terrain", Names.Title(Map.LandformOf(m, t, minute))));
+        if (m.BesideRiver(t)) entries.Add(One("ui/water", "River", Map.IsFrozen(m, t, minute) ? "Frozen" : "Open"));
+        if (passable)
+        {
+            double speed = SpeciesTable.WalkingSpeed(person.Species, Traversal.PaceBody(person)); // unloaded: what is in the pack is not the tile's
+            entries.Add(One("ui/clock", "To cross", $"{Trip.AcrossMinutes(m, t, minute, speed, ground.TraversalFactor)} min"));
+        }
+        return entries;
+    }
+
+    /// The things on the tile. In sight, what a look from afar takes in is as it is now; what only standing on the tile tells
+    /// (fuel, the fire's work, carcasses, a pile) is as of the last visit, and says when, unless the person stands there.
+    static List<SheetEntryDto> Here(World world, Agent person, TileId t, bool inSight, TileMemory? mem, SeenSurface ground)
+    {
+        bool underfoot = t == person.Tile;
+        var glimpse = inSight ? Memories.Glimpse(world, t)
+            : mem is { } r ? new Glimpsed(r.Trees, r.Water, r.Fire, r.Shelter, r.Danger.HasFlag(Danger.Den)) : default;
+        long? visited = underfoot ? null : mem?.VisitedMinute;
+        var entries = new List<SheetEntryDto>();
+        if (glimpse.Fire is { } phase)
+        {
+            var lines = new List<SheetFactDto>();
+            if (underfoot && Fire.CurrentPitAt(world, t) is { } pit && Fire.IsActive(pit))
+                lines.Add(new("ui/fuel", "Fuel", Names.Hours(Fire.HoursItWillBurn(pit))));
+            else if (!underfoot && Fire.Burns(phase) && mem?.FireHours is double hours)
+                lines.Add(new("ui/fuel", "Fuel", Names.Hours(hours), visited));
+            if ((underfoot ? Stations.MarkAt(world, t) : mem?.Station) is { } station)
+                lines.Add(new("ui/meat", "At the fire", station == StationMark.Ready ? "Ready" : "Working", visited));
+            entries.Add(new(new(Fire.Burns(phase) ? "fire" : "embers", "Fire pit", Names.Title(phase)), lines));
+        }
+        if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
+        if ((underfoot ? Shelters.BeddingOn(world, t)?.Name : mem?.Bedding) is { } bedding) entries.Add(One("bed", "Bedding", bedding));
+        foreach (var c in mem?.Carcasses ?? []) entries.Add(c.Bones ? One("bones", "Bones", c.Animal, visited) : One("carcass", "Carcass", c.Animal, visited));
+        if (mem?.Body == true) entries.Add(One("body", "A body", null, visited));
+        if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
+        if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
+        if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
+        if (mem?.Pile is { Count: > 0 } pile)
+            entries.Add(new(new("cache", "Pile", null, visited), [.. pile.Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value)))]));
+        if (glimpse.Den) entries.Add(One("danger", "Den"));
+        if (mem?.Danger.HasFlag(Danger.Hurt) == true) entries.Add(One("ui/blood", "You were hurt here"));
+        if (glimpse.Trees) entries.Add(One("forest", "Standing trees"));
+        if (glimpse.Water) entries.Add(One("ui/water", "Open water"));
+        if (ground.TroddenLevel >= Tracks.TroddenTileAt) entries.Add(One("ui/tracks", "Trodden ground"));
+        if (inSight && MapView.ReadsTracks(person, t))
+            foreach (var s in Tracks.Read(world, t))
+                entries.Add(new(new(Words.TrackIcon(s.Maker), "Prints", Names.Title(s.Maker)), [
+                    new("ui/tracks", "Count", s.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    new("ui/follow", "Heading", s.Pattern == TrafficPattern.Heading ? Names.Title(s.Heading) : "Mixed"),
+                    new("ui/clock", "Made", null, world.Minute - s.AgeMinutes),
+                ]));
+        return entries;
+    }
+
+    static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
+        [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
+            new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species),
+                MapView.PersonSeen(world, s.Key, s.Value) ?? Names.Title(s.Value.Species),
+                s.Value.Count > 1 ? s.Value.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : null),
+                [new("ui/inspect", "Seen", null, s.Value.Minute)]))];
+
+    static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)
+    {
+        var entries = new List<SheetEntryDto>();
+        if (mem is not { } r) return entries;
+        if (r.Foraged && r.ForageDensity is double density)
+            entries.Add(One("ui/foraging", "Forage", Names.Cap(Pools.QualityWord(density)), underfoot ? null : r.VisitedMinute));
+        if (r.SearchedHours > 0) entries.Add(One("ui/inspect", "Searched", Names.Hours(r.SearchedHours)));
+        return entries;
+    }
+
+    /// Only what is there, and the footing always.
+    static List<SheetEntryDto> GroundOf(GeneratedMap m, TileId t, long minute, SeenSurface g)
+    {
+        var entries = new List<SheetEntryDto>();
+        if (Cm(g.SnowDepthM) > 0) entries.Add(One("ui/precipitation", "Snow", $"{Cm(g.SnowDepthM)} cm"));
+        if (g.Top is { } top) entries.Add(One(top == SurfaceKind.Ice ? "ice" : "ui/tracks", "Surface", Names.Title(top)));
+        if (Cm(g.WaterDepthM) > 0) entries.Add(One("ui/water", "Standing water", $"{Cm(g.WaterDepthM)} cm"));
+        entries.Add(One("ui/follow", "Footing", Names.Title(Traversal.FootingOf(m, t, minute, g))));
+        return entries;
+    }
+
+    static int Cm(double m) => (int)Math.Round(m * 100);
+
+    /// The tile's own: a shelter on it is its own entry under Here.
+    static List<SheetEntryDto> Shelter(GeneratedMap m, TileId t)
+    {
+        double wind = Map.WindFactor(m, t);
+        return [
+            wind > 1 ? One("ui/wind", "Exposed", $"+{Names.Pct(wind - 1)} wind") : One("ui/wind", "Wind cut", Names.Pct(1 - wind)),
+            One("ui/shelter", "Overhead cover", Names.Pct(Map.OverheadCover(m, t))),
+        ];
+    }
+}

@@ -3,7 +3,10 @@ namespace Survival;
 /// Careful: half again the time where care matters, for a fraction of the risk (Footing).
 public enum Pace { Quick, Careful }
 
-public sealed record Footing(double InjuryExponent, double InjuryDivisor, double CarefulRiskFraction, double PaceMattersAbovePct);
+public sealed record Footing(double InjuryExponent, double InjuryDivisor, double CarefulRiskFraction, double PaceMattersAbovePct,
+    double HeavyAboveFactor, double PoorAbovePct);
+
+public enum FootingGrade { Good, Poor, Heavy, Treacherous }
 
 /// On its tile until Covered reaches Whole, a minute at that minute's price (Traversal.Advance). Risk is fixed at the start.
 public sealed class Crossing
@@ -174,8 +177,20 @@ public static class Traversal
 
     /// Zero beside a frozen river, whose ice already owns the hazard. from: for the edge's half of tile.
     public static double SurfaceHazardDelta(World world, TileId tile, TileId? from = null) =>
-        Map.Of(world) is var m && m.BesideRiver(tile) && Map.IsFrozen(m, tile, world.Minute) ? 0
-            : Ground.Underfoot(world, tile, from).HazardDelta;
+        SurfaceHazardDelta(Map.Of(world), tile, world.Minute, Ground.Underfoot(world, tile, from).HazardDelta);
+
+    static double SurfaceHazardDelta(GeneratedMap m, TileId tile, long minute, double groundDelta) =>
+        m.BesideRiver(tile) && Map.IsFrozen(m, tile, minute) ? 0 : groundDelta;
+
+    /// As a survivor would call it, from the hazard its crossing is rolled by and the factor its ground slows a walk by.
+    public static FootingGrade FootingOf(GeneratedMap m, TileId tile, long minute, SeenSurface ground)
+    {
+        double fall = FallPct(HazardLevel(m, tile, minute, SurfaceHazardDelta(m, tile, minute, ground.HazardDelta)));
+        return PaceMatters(fall) ? FootingGrade.Treacherous
+            : ground.TraversalFactor > FootingRules.HeavyAboveFactor ? FootingGrade.Heavy
+            : fall > FootingRules.PoorAbovePct ? FootingGrade.Poor
+            : FootingGrade.Good;
+    }
 
     public static double EffectiveHazardLevel(World world, TileId tile, TileId? from = null) =>
         HazardLevel(Map.Of(world), tile, world.Minute, SurfaceHazardDelta(world, tile, from));

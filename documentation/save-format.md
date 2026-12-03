@@ -54,9 +54,10 @@ The hash sees shapes, not meanings or a custom converter's encoding. These are t
 lives in code, and changing any of them is a `MeaningChange`:
 
 - `Beliefs.Explored` is a `GroundMemory` written as `"WxH:seen:records"`: a base64 bitset of the tiles seen,
-  then eleven bytes per tile seen (minute, snow and standing water in millimetres, mud in hundredths, crust and
+  then fifteen bytes per tile seen (minute, snow and standing water in millimetres, mud in hundredths, crust and
   ice flags, and in the flags' spare bits the `TrailTier` of the tile's east and south edges, two bits each,
-  then the tile's trodden level in hundredths).
+  then the tile's trodden level and snow packing and slush in hundredths, and the ice in millimetres, which is part of
+  the standing water's depth).
 - Every enum is written by name (one `JsonStringEnumConverter` in `Save.Options`), so members may be reordered
   or inserted; renaming a member changes the format by itself.
 - An `Asleep` severity is the sleep left in ninetieths of the longest collapse (`MaxCollapseMinutes`).

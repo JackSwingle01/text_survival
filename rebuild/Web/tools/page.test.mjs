@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, sheetHtml, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -152,6 +152,43 @@ test('the air row shows its own rounded value and the other shares make up the r
   assert.match(rows[0], /10°F/);
   const nums = rows.slice(1).map(r => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-')));
   assert.equal(10 + nums[0] + nums[1], 4);
+});
+
+// The tile sheet (ui-rules): groups in the host's order, closed ones as expanders; an entry a band of its own with its
+// facts beneath it; one fact to a line; "As you last saw it" only out of sight.
+const fact = (label, value = null, minute = null, icon = 'ui/inspect') => ({ icon, label, value, minute });
+const SHEET = {
+  x: 3, y: 4, title: 'Forest', seenMinute: null, groups: [
+    { title: 'The place', open: true, entries: [{ fact: fact('Terrain', 'Forest'), lines: [] }, { fact: fact('To cross', '12 min'), lines: [] }] },
+    { title: 'Here', open: true, entries: [{ fact: fact('Fire pit', 'Cold', null, 'embers'), lines: [fact('Fuel', '3 h', 500)] }, { fact: fact('Shelter', 'Lean-to'), lines: [] }] },
+    { title: 'Animals', open: true, entries: [] },
+    { title: 'Forage', open: true, entries: [] },
+    { title: 'Ground', open: false, entries: [{ fact: fact('Snow', '31 cm'), lines: [] }, { fact: fact('Footing', 'Heavy'), lines: [] }] },
+    { title: 'Shelter from the weather', open: false, entries: [{ fact: fact('Wind cut', '70%'), lines: [] }] },
+  ],
+};
+
+test('the sheet shows its groups in order, Ground and Shelter as closed expanders', () => {
+  const html = sheetHtml(SHEET, 600);
+  const titles = [...html.matchAll(/<span class="label">([^<]*)<\/span>/g)].map(m => m[1]);
+  assert.deepEqual(titles, ['The place', 'Here', 'Animals', 'Forage', 'Ground', 'Shelter from the weather']);
+  const closed = [...html.matchAll(/<details class="sec sheet-g"( open)?><summary class="sec-h"><span class="label">([^<]*)/g)];
+  assert.deepEqual(closed.map(m => [m[2], !!m[1]]), [['Ground', false], ['Shelter from the weather', false]]);
+});
+
+test('each fact is a line of its own, a sub-line inside its entry, with no separator', () => {
+  const html = sheetHtml(SHEET, 600);
+  assert.equal((html.match(/class="se"/g) ?? []).length, 7);
+  assert.equal((html.match(/class="sf( sub)?"/g) ?? []).length, 8);
+  assert.match(html, /<div class="se"><div class="sf">[^]*?Fire pit[^]*?<div class="sf sub">[^]*?Fuel[^]*?2h ago[^]*?<\/div><\/div>/);
+  assert.doesNotMatch(html, /·/);
+});
+
+test('out of sight the sheet says it is as last seen, and when; in sight it does not', () => {
+  assert.doesNotMatch(sheetHtml(SHEET, 600), /As you last saw it/);
+  const old = sheetHtml({ ...SHEET, seenMinute: 120 }, 600);
+  assert.match(old, /As you last saw it/);
+  assert.match(old, /Seen 8h ago/);
 });
 
 test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {

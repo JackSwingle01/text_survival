@@ -16,6 +16,13 @@ static class MapView
     /// Tracks are read within this many tiles of the player, in sight: nobody reads prints from far off.
     public const int TrackReadTiles = 3;
 
+    /// A person's name, for a sighting of one; null for a herd. From the sighting alone, so it holds once they are gone.
+    public static string? PersonSeen(World world, AgentId id, Sighting s) => s.Species == Species.Human ? Names.Person(world, id) : null;
+
+    /// Whether the person can read prints on a tile in sight: near enough.
+    public static bool ReadsTracks(Agent person, TileId t) =>
+        Math.Abs(t.X - person.Tile.X) <= TrackReadTiles && Math.Abs(t.Y - person.Tile.Y) <= TrackReadTiles;
+
     /// A tile the person has seen, or stands on.
     public static bool Explored(World world, Agent person, TileId t) =>
         t == person.Tile || Memories.Of(person).Explored is { } e && Map.Of(world).InBounds(t) && e.Contains(t);
@@ -58,12 +65,11 @@ static class MapView
         }
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                world.Agents.TryGetValue(s.Key, out var a) && a.Mind is PersonMind ? Names.Person(world, s.Key) : null)).ToList();
+                PersonSeen(world, s.Key, s.Value))).ToList();
 
         var tracks = new List<TrackDto>();
         foreach (var t in visible)
-            if (Math.Abs(t.X - person.Tile.X) <= TrackReadTiles && Math.Abs(t.Y - person.Tile.Y) <= TrackReadTiles)
-                tracks.AddRange(TracksOn(world, t));
+            if (ReadsTracks(person, t)) tracks.AddRange(TracksOn(world, t));
 
         // In sight, the ground as it is; out of sight, as the person last saw it.
         RememberedGround seen(TileId t) => memory.Explored?.At(t) ?? throw new InvalidOperationException($"Tile {t} is out of sight and was never seen");

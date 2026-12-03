@@ -194,6 +194,22 @@ button { font: inherit; color: inherit; }
 .pf { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
 .pf .v { font: 600 13px/1 var(--f-num); color: var(--bone-2); font-variant-numeric: tabular-nums; }
 .pf .sub { grid-column: 2 / 4; display: grid; gap: 4px; }
+/* The tile sheet (ui-rules): a faint band entry by entry, sub-lines on their entry's band, a highlight under the pointer. */
+.sheet { display: grid; gap: 12px; }
+.sheet-g > summary { cursor: pointer; list-style: none; }
+.sheet-g > summary::-webkit-details-marker { display: none; }
+.sheet-g > summary .label::before { content: '▸ '; }
+.sheet-g[open] > summary .label::before { content: '▾ '; }
+.sheet-g[open] > summary { margin-bottom: 7px; }
+.ses { display: grid; }
+.se { padding: 3px 6px; }
+.se:nth-child(odd) { background: rgba(255, 255, 255, 0.035); }
+.se:hover { background: rgba(255, 255, 255, 0.09); }
+.sf { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; font-size: 14px; min-height: 22px; }
+.sf.sub { padding-left: 16px; font-size: 13px; color: var(--bone-2); }
+.sf .v { font: 600 13px/1 var(--f-num); color: var(--bone-2); font-variant-numeric: tabular-nums; text-align: right; }
+.sf .when { margin-left: 8px; font-weight: 400; color: var(--bone-3); }
+.sf .ms { color: var(--text-faint); }
 .res { display: flex; flex-wrap: wrap; gap: 4px; }
 .res span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 6px 2px 4px; background: var(--ink-2); clip-path: var(--notch-s); color: var(--bone-2); }
 .trk { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; font-size: 13px; }

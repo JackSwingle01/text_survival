@@ -5,12 +5,14 @@ namespace Survival.Web;
 // The view: everything the page draws, as plain data. No Sim type crosses the boundary; names are
 // the game's own words, numbers carry their units. Built fresh for every call (ViewBuilder).
 
-/// What the client posts to Act. Exactly one of Verb, Advance or Stop.
+/// What the client posts to Act. Exactly one of Verb, Advance, Stop or Look.
 /// Verb: an id from the current view (starts it; a combat Move also takes To).
 /// Advance: run the job under way for up to this many game minutes.
 /// Stop: drop the job under way, keeping what it did so far.
 /// Minutes: with a Verb that offers Durations, how long to run it.
-public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null);
+/// Look: a tile to read the sheet of (ViewDto.Sheet), in this view and every one after; it runs no time.
+public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
+    CellDto? Look = null);
 
 public sealed record ViewDto(
     int Gen,
@@ -35,7 +37,20 @@ public sealed record ViewDto(
     ReceiptDto? Receipt,
     IReadOnlyList<LogDto> Log,
     string Outcome,
-    DeathDto? Death);
+    DeathDto? Death,
+    TileSheetDto? Sheet = null);
+
+/// The sheet of the tile last looked at (ActDto.Look), while it is known: every fact the player has of it, in its groups
+/// (The place, Here, Animals, Forage, Ground, Shelter from the weather). Title: its name, or its terrain. SeenMinute: when last seen, out of sight; null in
+/// sight, where it shows the present. Out of sight it is built from memory and the map alone.
+public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, IReadOnlyList<SheetGroupDto> Groups);
+/// Open: shown open; a closed group is an expander.
+public sealed record SheetGroupDto(string Title, bool Open, IReadOnlyList<SheetEntryDto> Entries);
+/// One thing on the sheet: its own fact, and its facts beneath it (a pile's resources, prints' count and heading).
+public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines);
+/// One fact, one line: an icon under icons/, a label, its value in words with units. Minute: when it was so, for a fact
+/// older than the sheet (seen when last stood on the tile, a sighting's minute, prints' making).
+public sealed record SheetFactDto(string Icon, string Label, string? Value = null, long? Minute = null);
 
 /// Day is the run's day number; MinuteOfDay 0-1439. DaylightLevel is the open sky's light, 0-1 (Weather.DaylightLevel).
 /// LightAtMinute and DarkAtMinute are the minutes of day the sky next comes light and next goes dark (Weather.IsDark);

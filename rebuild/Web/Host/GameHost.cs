@@ -30,6 +30,8 @@ public sealed class GameHost
     // Sim looks around on the first minute awake, which falls in whatever the player does next, so
     // the minute sleep ended is what tells that look's news is the morning's.
     long? _sleptUntil;
+    // The tile whose sheet each view carries (ActDto.Look).
+    TileId? _look;
 
     public const int MaxLog = 80;
 
@@ -66,6 +68,12 @@ public sealed class GameHost
             if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(json), minutes, "Advance needs at least one minute");
             Run(job, minutes);
         }
+        else if (a.Look is { } look)
+        {
+            var at = new TileId(look.X, look.Y);
+            if (!Map.Of(W).InBounds(at)) throw new ArgumentOutOfRangeException(nameof(json), at, "Look at a tile on the map");
+            _look = at;
+        }
         else if (a.Stop == true)
         {
             if (_job is { Finished: false } job)
@@ -74,7 +82,7 @@ public sealed class GameHost
                 job.Finish("stopped", null);
             }
         }
-        else throw new ArgumentException("An act names a verb, an advance or a stop");
+        else throw new ArgumentException("An act names a verb, an advance, a stop or a look");
         if (_job is not { Finished: false } && BodyTakesOver() is { } asleep) _job = asleep;
         return View();
     }
@@ -100,6 +108,7 @@ public sealed class GameHost
         _job = null;
         _receipt = null;
         _sleptUntil = null;
+        _look = null;
         _log.Clear();
         _encounterLog.Clear();
         _verbs.Clear();
@@ -243,7 +252,11 @@ public sealed class GameHost
         _verbs.Clear();
         if (Combat.EncounterOf(W, AgentId.Player) == null) _encounterLog.Clear();
         var b = new ViewBuilder(W, _gen);
-        var view = b.Build(_job, _receipt, _log, _encounterLog);
+        var player = W.Agent(AgentId.Player);
+        var view = b.Build(_job, _receipt, _log, _encounterLog) with
+        {
+            Sheet = _look is { } t && MapView.Explored(W, player, t) ? TileSheet.Of(W, player, t) : null,
+        };
         foreach (var (id, verb) in b.Verbs) _verbs[id] = (_, minutes, choice) => JobFor(verb, minutes, choice);
         foreach (var (id, fight) in b.CombatVerbs) _verbs[id] = (to, _, _) => CombatJob(fight, to);
         _receipt = null; // shown once
