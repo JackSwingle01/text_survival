@@ -52,6 +52,7 @@ concurrency:
 env:
   GH_TOKEN: ${{ github.token }}
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  LABEL_MD: "`needs-user`"
 
 jobs:
   scan:
@@ -187,7 +188,6 @@ jobs:
         env:
           OUTPUT: ${{ steps.judge.outputs.structured_output }}
         run: |
-          # shellcheck disable=SC2016 # the backticks are Markdown
           set -euo pipefail
           # Only verdicts on this run's candidates count.
           jq -c --slurpfile c "$RUNNER_TEMP/candidates.json" \
@@ -197,8 +197,8 @@ jobs:
             n=$(jq -r .number <<< "$v"); note=$(jq -r .note <<< "$v")
             case "$(jq -r .verdict <<< "$v")" in
               reason_gone)
-                printf '%s\n\nTaking `needs-user` off for triage to read it again.\n\n<sub>[Stuck watch](%s)</sub>\n' \
-                  "$note" "$RUN_URL" | gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body-file -
+                printf '%s\n\nTaking %s off for triage to read it again.\n\n<sub>[Stuck watch](%s)</sub>\n' \
+                  "$note" "$LABEL_MD" "$RUN_URL" | gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body-file -
                 gh issue edit "$n" --repo "$GITHUB_REPOSITORY" --remove-label needs-user
                 # A label removed with GITHUB_TOKEN starts no workflow.
                 .github/scripts/retry.sh gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref main -f issue="$n" ;;
@@ -328,7 +328,6 @@ jobs:
         env:
           OUTPUT: ${{ steps.fix.outputs.structured_output }}
         run: |
-          # shellcheck disable=SC2016 # the backticks are Markdown
           set -uo pipefail
           head=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
           ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$head" --jq .status)
@@ -341,8 +340,8 @@ jobs:
           else
             outcome=needs_user
             [ -n "$note" ] || note="The run ended without pushing a fix."
-            printf 'CI went red when main was merged in, and this was not fixed automatically. %s\n\n<sub>[Stuck watch](%s) · remove `needs-user` once it is green</sub>\n' \
-              "$note" "$RUN_URL" | gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file -
+            printf 'CI went red when main was merged in, and this was not fixed automatically. %s\n\n<sub>[Stuck watch](%s) · remove %s once it is green</sub>\n' \
+              "$note" "$RUN_URL" "$LABEL_MD" | gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file -
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=needs-user" > /dev/null
           fi
           jq -n --argjson n "$PR" --arg sha "$BEFORE" --arg o "$outcome" --arg note "$note" \
