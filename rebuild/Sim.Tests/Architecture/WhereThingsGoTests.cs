@@ -86,8 +86,6 @@ public class WhereThingsGoTests
 
     static readonly Dictionary<string, string> NotInActionGenYet = new()
     {
-        ["GatherCharcoal"] = "no Act for taking a dead fire's charcoal",
-        ["Hunt"] = "no Act for setting out on a stalk",
         ["PackTent"] = "no Act for striking a pitched tent",
         ["TakeOff"] = "no Act for taking off a garment",
         ["Wear"] = "no Act for putting on a garment",
@@ -252,7 +250,6 @@ public class WhereThingsGoTests
     /// Per-condition numbers belong in content data, read by condition.
     static readonly Dictionary<string, (int Count, string Why)> WeatherConditionNumbers = new()
     {
-        ["Travel.cs"] = (2, "the crossing's weather hazard per condition"),
         ["Weather.cs"] = (14, "visibility, sunlight cut, snowfall and rainfall per condition, and a random front's ranges by condition"),
     };
 
@@ -323,9 +320,6 @@ public class WhereThingsGoTests
     /// Members outside Fire.cs that work out hours of fire themselves, by file and member.
     static readonly Dictionary<string, string> BurnTimeOutsideFire = new()
     {
-        ["Report.cs:FireHoursPerDensity"] = "the distribution report turns forage into fire hours by burn rate",
-        ["Report.cs:FuelFireHoursPerWorkHour"] = "the same, for a tile's stock",
-        ["Report.cs:TreeFireHours"] = "the same, for a felled tree",
     };
 
     static readonly string[] FireFiles = ["Fire.cs", "Content.cs", "Content.Tables.cs"];

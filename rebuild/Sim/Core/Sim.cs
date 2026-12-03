@@ -396,7 +396,7 @@ public static class Sim
         activity = AsLived(agent, activity);
         var hold = HoldOf(world, agent.Tile, activity);
         var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
-        var bedding = Shelters.BeddingAt(world, agent.Tile);
+        var bedding = Shelters.BeddingOn(world, agent.Tile);
         var exposure = Exposure.At(world, agent.Tile, Cover.In(cover, agent.Id), Effects.Severity(agent.Body, EffectKind.Wet));
         var warmth = exposure.Warmth;
         return new SurvivalContext
@@ -453,7 +453,7 @@ public static class Sim
             ("Shelter", e.AirBeforeFireF - openBeforeFireF),
             ("Fire", e.Warmth.AirHeatF + FireBonusF(e.Warmth, hold)),
             ("Torch", e.Warmth.TorchHeatF),
-            ("Bedding", BeddingF(Shelters.BeddingAt(world, agent.Tile), hold)),
+            ("Bedding", BeddingF(Shelters.BeddingOn(world, agent.Tile), hold)),
         };
         double felt = all.Sum(t => t.DeltaF);
         return new Feeling(felt, [.. all.Where((t, i) => i == 0 || t.DeltaF != 0)], e);
@@ -497,7 +497,7 @@ public static class Sim
     static SurvivalContext Forecast(World world, Agent agent, Hold hold, TileId tile)
     {
         var cover = Shelters.CoverNow(world, tile, hold.Stationary);
-        var bedding = Shelters.BeddingAt(world, tile);
+        var bedding = Shelters.BeddingOn(world, tile);
         var e = Exposure.At(world, tile, Cover.In(cover, agent.Id));
         return new SurvivalContext
         {

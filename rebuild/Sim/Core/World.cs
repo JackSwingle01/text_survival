@@ -46,7 +46,7 @@ public sealed class World
     /// Owned by Shelters.
     public SortedDictionary<TileId, ShelterState> Shelters { get; init; } = [];
     /// Owned by Shelters.
-    public SortedDictionary<TileId, BeddingKind> Beddings { get; init; } = [];
+    public SortedDictionary<TileId, BeddingState> Beddings { get; init; } = [];
     /// Placed recipes' unfinished work. Owned by Making.
     public SortedDictionary<TileId, TileProject> Projects { get; init; } = [];
     /// What is at each fire working as a station: only fires with something on them. Owned by Stations.
@@ -110,7 +110,7 @@ public sealed class World
             Members = [SpeciesTable.NewBody(Species.Human, world.Birth("person", AgentId.Player))],
         };
         Survival.Shelters.Place(world, map.Camp, Survival.Shelters.CampOverhang);
-        Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp);
+        Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));
         Items.LayStartingCamp(world, map.Camp);
         Map.PlaceSiteShelters(world);
         Survival.Caches.PlaceSites(world);

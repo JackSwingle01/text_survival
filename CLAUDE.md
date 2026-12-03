@@ -170,22 +170,31 @@ tests and pushes one merge commit, then comments its confidence (0 to 100) and w
 A PR it can't resolve gets a comment and `needs-user`; remove the label to try again. Mark a PR draft
 to keep it off your branch.
 
-### The stuck watch
+### The blocker agent
 
-`.github/workflows/stuck-watch.yml` looks hourly for work that stopped moving and keeps the list on one
-open issue, "Stuck work" (label `stuck-watch`), mentioning Jack when an item first shows and again past
-48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
+The blocker agent (`.github/workflows/blocker-agent.yml`) looks hourly for work that stopped moving and
+keeps the list on one open issue, "Blockers" (label `blocker-report`), mentioning Jack when an item
+first shows and again past 48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
 or PRs that have since closed, closes a done ratchet issue or finished map, pushes a fix to a PR red
 only from merging main, and dispatches a missing nightly. The rest it reports. Close the items, not
 that issue. It skips drafts, `needs-user` PRs, branches with a run going, and hand-set `agent-working`.
+
+### Agent labels
+
+Every issue and PR an agent workflow opens carries `agent:<name>`, naming the agent that opened it:
+`agent:build` and `agent:build-light` (the issue build's two lanes), `agent:cleanup`,
+`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:ratchet` and `agent:ci` (the `main-red`
+issue). They only say who opened it: no workflow reads them, and the labels workflows do read
+(`cleanup`, `ratchet`, `main-red`, `needs-user`...) stay as they are. Triage and the conflict resolver
+open nothing, so they have none. A new workflow that opens issues or PRs adds its own.
 
 ### The cleanup agent
 
 `.github/workflows/cleanup.yml` keeps the codebase in line with the docs and principles. With no
 `cleanup` PR open, Opus looks over the whole codebase, picks the single highest-impact problem (slop,
 smells, dead code, excess comments, names, duplication, structure, doc drift) and opens one PR that
-fixes that one concept, labelled `cleanup`. It checks hourly and starts the next once that PR merges or
-closes; it never returns to a PR it opened. It never changes behaviour, and
+fixes that one concept, labelled `cleanup`. It starts the next as soon as that PR merges (a push to main
+dispatches a run; hourly as a fallback); it never returns to a PR it opened. It never changes behaviour, and
 `.github/scripts/cleanup_proof.py` proves it, run by the agent and again by the workflow: identical
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
 page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the
