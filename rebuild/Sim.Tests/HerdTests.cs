@@ -580,6 +580,7 @@ public class HerdTests(ITestOutputHelper output)
     /// and fighting, leaves the player's injuries and body as they were without it. (Shared streams
     /// let any herd's fight move the player's next injury.)
     [Fact]
+    [Trait("Category", TestCategories.LongRun)] // two valleys stepped 75 hours each: 6.5 to 8.2 s on CI
     public void AFarFight_LeavesThePlayersRollsAlone()
     {
         (string Rolls, int Mine, int HerdInjuries) Run(bool farFight)
@@ -665,7 +666,8 @@ public class HerdTests(ITestOutputHelper output)
         // and omnivores weigh their ground on the sensing tick while grazing (#404, kept on purpose for every species that
         // grazes), which doubled moves and cost from 11,289 MB. Raised only by Jack, to 20% over a fresh measurement.
         Assert.True(allocatedMB < 26_300, $"allocated {allocatedMB} MB");
-        Assert.True(clock.Elapsed.TotalSeconds < 120, $"took {clock.Elapsed.TotalSeconds:F1}s");
+        // The wall-clock backstop rose with the cap (#441, Jack): 52.6 s alone, 133 to 207 s on CI beside the other Slow tests.
+        Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
         Assert.True(json < 1_000_000, $"save is {json} bytes");
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(w)); // everyone read the ground; no tile stored any
     }
@@ -902,6 +904,27 @@ public class HerdTests(ITestOutputHelper output)
         Sim.Advance(w, 30);
         Assert.All(wolves.In(w), wolf => Assert.Equal(tile, wolf.Tile));
         Assert.True(wolves.In(w).Sum(a => a.Body.CaloriesKcal) > before, "the pack never ate");
+    }
+
+    /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it neither plans to that kill nor turns back
+    /// at it on the way to food elsewhere. Either way it bounced off the wolves' tile and planned straight back,
+    /// every eleven minutes for days (nightly #441, HerdLongRun seed 42).
+    [Fact]
+    public void AHungryHyena_GoesPastAKillAPackHolds()
+    {
+        var w = TestWorlds.New(1);
+        var tile = Quiet(w);
+        foreach (var id in w.Agents.Values.Where(x => x.Mind is HerdMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
+        Animals.Spawn(w, Species.Wolf, tile, 3);
+        Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
+        var hyena = w.Agent(Agents.Spawn(w, Species.Hyena, Map.Step(Map.Step(tile, Direction.East), Direction.East)));
+        TestKit.SetHunger(hyena, 0.8);
+        for (int minute = 0; minute < 180; minute++)
+        {
+            Sim.Advance(w, 1);
+            Assert.NotEqual(tile, Fauna.MindOf(hyena).Plan?.At);
+        }
+        Assert.True(MapGen.Manhattan(hyena.Tile, tile) > 2, $"the hyena is still {MapGen.Manhattan(hyena.Tile, tile)} tiles from the wolves' kill after three hours");
     }
 
 }
