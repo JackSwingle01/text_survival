@@ -18,6 +18,7 @@ public static class Save
     internal static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = false,
+        Converters = { new JsonStringEnumConverter() },
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RegisterActivities } },
     };
 
@@ -89,7 +90,8 @@ public static class Save
         }
         if (type.IsEnum)
             return "enum " + string.Join(",", Enum.GetNames(type).Select(n => $"{n}={Convert.ToInt64(Enum.Parse(type, n))}"))
-                + (type.GetCustomAttribute<JsonConverterAttribute>()?.ConverterType is Type enumConverter ? " via " + Name(enumConverter) : "");
+                + (type.GetCustomAttribute<JsonConverterAttribute>()?.ConverterType is Type enumConverter ? " via " + Name(enumConverter)
+                    : options.Converters.Any(c => c.CanConvert(type)) ? " by name" : "");
         if (type.GetCustomAttribute<JsonConverterAttribute>()?.ConverterType is Type own)
             return "converter " + Name(own);
 
