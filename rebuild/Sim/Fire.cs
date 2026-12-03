@@ -598,12 +598,12 @@ public static class Fire
         Tended<StartFire>("startfire", "fire", (world, agent, s, v) => v with
         {
             Odds = Items.PackOf(agent) is { } pack && Items.Tool(pack, s.Tool) != null ? StartOdds(world, agent, s.Tool, s.Tinder) : null,
-            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, s.Tinder, c => s with { TinderKg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, s.Tinder, c => s with { TinderKg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Tended<AddFuel>("addfuel", "fuel", (world, agent, f, v) => v with
         {
             Resource = f.Fuel,
-            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, f.Fuel, c => f with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, f.Fuel, c => f with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Tended<LightTorch>("lighttorch", "torch"),
         Tended<GatherCharcoal>("gathercharcoal", "charcoal"),
