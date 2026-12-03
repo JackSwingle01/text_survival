@@ -73,7 +73,6 @@ public sealed class TileMemory
 public readonly record struct SeenCarcass(int Id, string Animal,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Bones = false);
 
-/// What a person takes in of a tile from a distance (Memories.Glimpse).
 public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, string? Shelter, bool Den)
 {
     public bool IsBare => !Trees && !Water && !Den && Fire == null && Shelter == null;
