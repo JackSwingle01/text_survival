@@ -273,12 +273,6 @@ public static partial class Combat
     public static bool WouldEnter(World world, Agent herd, TileId tile) =>
         ResolveOnTile(world, herd, tile) is not double resolve || resolve >= PressingEnterResolve;
 
-    public static IReadOnlyList<CombatTarget> Targets(World world, Encounter enc, CombatUnit u) =>
-        Enemies(enc, u).OrderBy(e => u.Position.DistanceTo(e.Position)).ThenBy(e => enc.Units.IndexOf(e))
-            .Select(e => new CombatTarget(enc.Units.IndexOf(e), e.Agent, e.Member, u.Position.DistanceTo(e.Position), TargetOf(enc, u) == e,
-                TargetOf(enc, u) == e ? null : Refusal(world, enc, u, CombatAction.Turn, e)))
-            .ToList();
-
     public static CombatUnit? TargetOf(Encounter enc, CombatUnit u)
     {
         if (u.Target is not int i) return null;
@@ -340,7 +334,8 @@ public static partial class Combat
         var rng = world.Rng("combat", u.Agent);
         var stats = StatsOf(world, u);
         var target = TargetOf(enc, u);
-        bool Allowed(CombatAction a) => Refusal(world, enc, u, a) == null;
+        IReadOnlyList<FightMove>? moves = null; // only once a choice reads them: most rounds never do
+        bool Allowed(CombatAction a) => (moves ??= Moves(world, enc, u)).Any(m => m.Action == a && m.Target == null && m.Refused == null);
         (CombatAction, Cell?, CombatUnit?) Wait() => (CombatAction.Wait, null, null);
         (CombatAction, Cell?, CombatUnit?) Go(Cell to) => WithinAllowance(world, u, to) is Cell c ? (CombatAction.Move, c, null) : Wait();
         if (Body.IsAsleep(BodyOf(world, u))) return Wait();

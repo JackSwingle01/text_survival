@@ -106,6 +106,10 @@ public sealed class Encounter
     [JsonIgnore] internal int RoundEventsFrom { get; set; }
 }
 
+/// One move a fighter could make now (Combat.Moves). Target is the enemy a Turn faces; Move names no cell, and goes
+/// to one within ReachM (Combat.MoveCells), chosen when it is made.
+public sealed record FightMove(CombatAction Action, int? Target, Refusal? Refused, int ReachM = 0);
+
 public sealed record CombatTarget(int Index, AgentId Agent, int Member, double DistanceM, bool Facing, Refusal? TurnRefusal);
 
 public sealed record DroppedWeapon(Cell At, Gear Weapon, AgentId ThrownBy);
@@ -119,6 +123,8 @@ public sealed record ActionResult(Refusal? Refused = null, bool Hit = false, boo
 public static partial class Combat
 {
     public const int MapSize = 50;
+    /// What every fight move costs: the round.
+    public const int RoundSeconds = 60;
     public const int HeadlessRoundCap = 20;
     const int SignalCooldownMinutes = 5, SignalMinutes = 5;
     const double PickUpReachM = 1.5;
@@ -423,9 +429,44 @@ public static partial class Combat
         return CombatResult.AnimalDisengaged;
     }
 
-    /// Move and Turn are not listed: they need a cell or a target.
+    /// The actions open now that need no target or cell (Moves, without the facings and Move).
     public static IReadOnlyList<CombatAction> Actions(World world, Encounter enc, CombatUnit unit) =>
-        Enum.GetValues<CombatAction>().Where(a => a is not (CombatAction.Move or CombatAction.Turn) && Refusal(world, enc, unit, a) == null).ToList();
+        Moves(world, enc, unit).Where(m => m.Target == null && m.Action != CombatAction.Move && m.Refused == null).Select(m => m.Action).ToList();
+
+    /// Every move a fighter could make now, each with its refusal: facing each enemy (nearest first), every action
+    /// that needs neither a target nor a cell, then Move. The one list: Verbs offers the player's, the combat mind
+    /// chooses among its own.
+    public static IReadOnlyList<FightMove> Moves(World world, Encounter enc, CombatUnit unit)
+    {
+        var moves = new List<FightMove>();
+        foreach (var t in Targets(world, enc, unit))
+            moves.Add(new(CombatAction.Turn, t.Index, t.Facing ? new("You are already facing them.") : t.TurnRefusal));
+        foreach (var a in Enum.GetValues<CombatAction>())
+            if (a is not (CombatAction.Move or CombatAction.Turn)) moves.Add(new(a, null, Refusal(world, enc, unit, a)));
+        // A one-metre step is within any allowance, so its refusal is the one every cell shares.
+        var refused = Refusal(world, enc, unit, CombatAction.Move, to: unit.Position with { X = unit.Position.X + 1 });
+        moves.Add(new(CombatAction.Move, null, refused, refused == null ? Allowance(world, unit) : 0));
+        return moves;
+    }
+
+    /// The cells a Move may go to: on the grid, free, and within ReachM.
+    public static IEnumerable<Cell> MoveCells(World world, Encounter enc, CombatUnit unit, int reachM)
+    {
+        var p = unit.Position;
+        for (int y = p.Y - reachM; y <= p.Y + reachM; y++)
+            for (int x = p.X - reachM; x <= p.X + reachM; x++)
+            {
+                var c = new Cell(x, y);
+                if (c != p && InBounds(c) && p.DistanceTo(c) <= reachM && !Field(enc).Any(o => o != unit && o.Position == c && Alive(world, o)))
+                    yield return c;
+            }
+    }
+
+    public static IReadOnlyList<CombatTarget> Targets(World world, Encounter enc, CombatUnit u) =>
+        Enemies(enc, u).OrderBy(e => u.Position.DistanceTo(e.Position)).ThenBy(e => enc.Units.IndexOf(e))
+            .Select(e => new CombatTarget(enc.Units.IndexOf(e), e.Agent, e.Member, u.Position.DistanceTo(e.Position), TargetOf(enc, u) == e,
+                TargetOf(enc, u) == e ? null : Refusal(world, enc, u, CombatAction.Turn, e)))
+            .ToList();
 
     /// The player's state follows from the action, so only an AI fighter's state refuses it. Naming
     /// another target is Turn, which faces it and costs the round.

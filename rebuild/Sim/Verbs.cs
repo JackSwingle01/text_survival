@@ -33,10 +33,12 @@ public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> B
 
 /// One thing a person can do now, ready to run (Sim.Step); one that stops itself gets a budget it never reaches, and a
 /// refused one is still listed, so the player sees why. Trip is the one number dock and preview show; Risk, the crossing's
-/// injury odds; Durations, where how long is the person's choice, include Minutes. Its activity's declaration fills the rest.
+/// injury odds; Durations, where how long is the person's choice, include Minutes; Seconds, a fight move's cost (its
+/// Minutes is the one minute Step lives for the round). Its activity's declaration fills the rest.
 public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal? Refused, Odds? Odds = null, TripTime? Trip = null,
     MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null,
-    RemedyEffect? Remedy = null, Resource? Resource = null, string? Gear = null, IReadOnlyList<Variant>? Variants = null)
+    RemedyEffect? Remedy = null, Resource? Resource = null, string? Gear = null, IReadOnlyList<Variant>? Variants = null,
+    int? Seconds = null)
 {
     public bool Allowed => Refused == null;
 }
@@ -59,10 +61,12 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 /// Walk adds a careful crossing only where quick risk is worth weighing (Trip.PaceMatters). Tile is what needs
 /// nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
 /// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
+/// Fight is the moves of the fight the person is in (Combat.Moves), empty outside one: Move is refused until its cell
+/// is chosen, one variant per cell in reach.
 public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureVerbs> LocationFeatures, IReadOnlyList<Verb> Walk, IReadOnlyList<Verb> Tile,
-    IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make)
+    IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make, IReadOnlyList<Verb> Fight)
 {
-    public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make);
+    public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make).Concat(Fight);
 }
 
 /// The one source of "what can I do here" (emergent-world-design §3.5), for everyone; reads only. A verb is listed when
@@ -165,7 +169,8 @@ public static class Verbs
                 make.Add((p.Target is { } kind ? $"Abandon {Making.Doing(Recipes.Get(p.Recipe))} {Names.GearWords(kind)}"
                     : $"Abandon the unfinished {Names.Lower(Recipes.Get(p.Recipe).Name)}", new Abandon(who, p.Recipe, p.Target), 1));
         }
-        return new Here(who, agent.Tile, features, walk, [.. tile.Select(Ready)], [.. carried.Select(Ready)], [.. make.Select(Ready)]);
+        return new Here(who, agent.Tile, features, walk, [.. tile.Select(Ready)], [.. carried.Select(Ready)], [.. make.Select(Ready)],
+            FightMoves(world, who));
 
         static string MakeLabel(Recipe r, bool begun) => (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
         {
@@ -179,6 +184,22 @@ public static class Verbs
 
         Verb Ready((string Label, Activity Activity, int Minutes) v) =>
             Activities.Of(v.Activity).Offers(world, agent, new Verb(v.Label, v.Activity, v.Minutes, Sim.Refusal(world, v.Activity)));
+    }
+
+    static List<Verb> FightMoves(World world, AgentId who)
+    {
+        if (Combat.EncounterOf(world, who) is not Encounter enc) return [];
+        var me = Combat.UnitOf(enc, who);
+        return [.. Combat.Moves(world, enc, me).Select(m =>
+        {
+            var fight = new Fight(who, m.Action, m.Target);
+            string label = m.Action == CombatAction.Turn ? $"Face {Names.Of(world.Agent(enc.Units[m.Target!.Value].Agent).Species)}" : Names.Title(m.Action);
+            IReadOnlyList<Variant>? cells = m.Action == CombatAction.Move
+                ? [.. Combat.MoveCells(world, enc, me, m.ReachM).Select(c => fight with { To = c })
+                    .Select(f => new Variant($"to {f.To!.Value.X},{f.To.Value.Y}", f, Sim.Refusal(world, f)))]
+                : null;
+            return new Verb(label, fight, 1, Sim.Refusal(world, fight), Variants: cells, Seconds: Combat.RoundSeconds);
+        })];
     }
 
     internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways)

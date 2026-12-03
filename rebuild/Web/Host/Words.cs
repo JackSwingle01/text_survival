@@ -7,10 +7,10 @@ static class Words
     /// An enum value as the page's renderer names it (terrain-core.js): a code, not a word for the player.
     public static string Code<T>(T value) where T : struct, Enum => value.ToString().ToLowerInvariant();
 
-    /// The fight view's labels: "Throw stone". With Of, below, until its names join Names.
+    /// The fight view's labels: "Wolf". With Of, below, until its names join Names.
     public static string Cap(string s) => Names.Cap(s);
 
-    /// "QuickStrip" as "quick strip". The fight view's names only (actions, awareness, range): the
+    /// "QuickStrip" as "quick strip". The fight view's names only (units, states, range): the
     /// combat round is being reworked and its enums with it, so they join Names (names.json) once
     /// they settle. Everything else is named by Names.
     public static string Of(Enum e) =>

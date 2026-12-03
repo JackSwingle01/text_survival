@@ -125,7 +125,7 @@ static int Minutes(string[] parts) => int.Parse(parts[1]);
 static int MinutesOr(string[] parts, int fallback) => parts.Length > 1 ? int.Parse(parts[1]) : fallback;
 static double Kg(string[] parts) => parts.Length > 2 ? double.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) : 99;
 
-/// Every verb Verbs.At lists, in the order `verbs` numbers them: each thing's menu, the walks, the tile's, making.
+/// Every verb Verbs.At lists, in the order `verbs` numbers them: each thing's menu, the walks, the tile's, making, the fight's moves.
 static List<Verb> Numbered(Here here) => [.. here.All];
 
 /// What can be done here, numbered for `do N`: each thing with its conditions and the action shown
@@ -155,6 +155,12 @@ static void PrintVerbs(Here here)
     {
         Console.WriteLine($"     {Line(v)}{(v.Outcomes != null && v.Refused == null ? $" [{v.Outcomes.PlainPct:P0} as planned]" : "")}");
         if (v.Refused == null) foreach (var o in v.Outcomes?.Outcomes ?? []) Console.WriteLine($"          {o.Odds.TotalPct:P0} {o.Outcome.Words}");
+    }
+    if (here.Fight.Count > 0)
+    {
+        // The fight's moves, each a round; Move's cells are its ways (`do N K`).
+        Console.WriteLine("  [fight]");
+        foreach (var v in here.Fight) { Console.WriteLine($"     {Line(v)}"); Ways(v); }
     }
 }
 
