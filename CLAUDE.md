@@ -105,6 +105,7 @@ a test run is not this check.
 - Each ticket gets its own branch off `main`, named `<issue#>-short-name`, worked in its own git
   worktree. Agents touch only their own worktree.
 - One PR per ticket, into `main`. Merge when CI and the Claude review are green.
+- Every PR's body uses the `mp:pr` skill's format, the queue's PRs and hand-made ones alike.
 - A change that is proven only on `main` (a workflow that runs from the default branch) says so in its
   PR, and its author schedules the watch when the PR opens: read the first run after the merge, its
   transcript included, and report it. `issue-build.yml`'s header names the script that tries its
@@ -142,6 +143,10 @@ get the outcome you want from an issue you write:
   issues it mentions. Put decisions there, not in a PR thread.
 - **The build queue is the `ready-for-agent` label.** Add it by hand to build an issue without
   triage; remove it to take an issue out of the build queue and send it back to triage.
+- **Light issues** (`light` label) are built on Sonnet with a short loop instead of `mp:implement` on
+  Opus: small, well-scoped or mechanical changes. Triage adds it when it marks such an issue ready;
+  add it by hand to send an issue there, remove it to send one to the full build. A light build that
+  finds the issue too big, fails or times out hands it to the full build once.
 - **A red main is a ticket.** CI opens one `main-red` issue while a check fails on `main`
   (`.github/scripts/main_red.sh`), and the build queue builds nothing else until it closes. Triage
   marks it ready only when the failed jobs' log shows a small, obvious fix; otherwise it gets
