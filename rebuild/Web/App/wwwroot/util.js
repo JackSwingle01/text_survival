@@ -131,13 +131,15 @@ export const feltButton = f => `<button class="feels-btn" data-open="feels" aria
 
 const SHARE_ICON = { Air: 'ui/temperature', Place: 'ui/location', Wind: 'ui/wind', Sun: 'ui/sun', Rain: 'ui/water', Snow: 'ui/water',
   Shelter: 'ui/shelter', Fire: 'ui/fire', Torch: 'ui/torch', Bedding: 'ui/energy' };
-/** The shares in whole degrees, rounded by largest remainder so they sum to the shown felt temperature. */
+/** The shares in whole degrees: the air as it reads, then the rest rounded by largest remainder to make up the
+ *  shown felt temperature. */
 const roundShares = f => {
-  const floors = f.terms.map(t => Math.floor(t.deltaF));
-  let extra = Math.round(f.totalF) - floors.reduce((a, b) => a + b, 0);
-  const byRemainder = f.terms.map((t, i) => i).sort((a, b) => (f.terms[b].deltaF - floors[b]) - (f.terms[a].deltaF - floors[a]) || a - b);
+  const [air, ...rest] = f.terms;
+  const floors = rest.map(t => Math.floor(t.deltaF));
+  let extra = Math.round(f.totalF) - Math.round(air.deltaF) - floors.reduce((x, y) => x + y, 0);
+  const byRemainder = rest.map((t, i) => i).sort((x, y) => (rest[y].deltaF - floors[y]) - (rest[x].deltaF - floors[x]) || x - y);
   for (const i of byRemainder) if (extra-- > 0) floors[i]++;
-  return floors;
+  return [Math.round(air.deltaF), ...floors];
 };
 /** The felt air's shares as rows: the sky's air as it is, then each share signed, green where it warms and
  *  red where it cools, as the old hover tip coloured them. */
