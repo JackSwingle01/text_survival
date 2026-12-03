@@ -458,8 +458,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var memory = Memories.Of(w.Agent(AgentId.Player));
         var camp = Map.Of(w).Camp;
         TileId Off(int dx) => new(camp.X + dx, camp.Y);
-        memory.Places[Off(1)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(1, "Caribou", Bones: true)], Body = true };
-        memory.Places[Off(2)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(2, "Caribou")], Rack = true, Cache = true };
+        memory.Places[Off(1)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(1, "Caribou", w.Minute, Bones: true)], Bodies = [new SeenBody(w.Minute)] };
+        memory.Places[Off(2)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(2, "Caribou", w.Minute)], Rack = true, Cache = true };
         var found = Enumerable.Range(1, 40).SelectMany(r => Enumerable.Range(-r, 2 * r + 1)
                 .SelectMany(dx => new[] { new TileId(camp.X + dx, camp.Y + r - Math.Abs(dx)), new TileId(camp.X + dx, camp.Y - r + Math.Abs(dx)) }))
             .Where(t => Map.Of(w).InBounds(t) && !memory.Places.ContainsKey(t))

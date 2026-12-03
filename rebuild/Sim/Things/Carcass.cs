@@ -14,6 +14,13 @@ public sealed class Carcass
     public required long DiedMinute { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
+    /// What a finder reads (Remains.ReadingOf), where Cause is what the world knows.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public WoundMaker[]? Wounds { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DeathLook? Look { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Species>? EatenBy { get; set; }
     /// Hours dead, each weighted by the air's rot factor: what its staging reads (Remains.StageOf).
     public double EffectiveHours { get; set; }
     /// Its Spoiling and Frozen: the meat cut from it starts here.
@@ -98,6 +105,8 @@ public static class Carcasses
             DiedMinute = diedMinute,
             Remaining = y,
             Cause = cause,
+            Wounds = Remains.WoundsOf(body),
+            Look = Remains.LookOf(body.DeathCause ?? cause),
             FleshAtDeathKg = y[Resource.RawMeat] + y[Resource.RawFat],
         };
         return Put(world, tile, c);
@@ -191,11 +200,13 @@ public static class Carcasses
     }
 
     /// In careful kilograms, as a butcher would cut: the ledger's scale cannot change how long a carcass feeds a pack.
-    public static double EatMeat(Carcass c, double kg)
+    public static double EatMeat(Carcass c, Species eater, double kg)
     {
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot eat a negative amount");
         double meat = MeatKg(c), bite = Math.Min(meat, kg);
-        if (bite > 0) c.Remaining[Resource.RawMeat] = bite >= meat ? 0 : c.Remaining[Resource.RawMeat] - bite * ThoroughFactor(Resource.RawMeat);
+        if (bite <= 0) return 0;
+        c.Remaining[Resource.RawMeat] = bite >= meat ? 0 : c.Remaining[Resource.RawMeat] - bite * ThoroughFactor(Resource.RawMeat);
+        c.EatenBy = Remains.WithEater(c.EatenBy, eater);
         return bite;
     }
 

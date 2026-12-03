@@ -651,21 +651,24 @@ public class MemoryTests
         Sim.Step(w, new Wait(P), 1);
 
         var mem = Memory(w, P, tile)!;
-        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal), new SeenCarcass(old.Id, old.Animal, Bones: true)], mem.Carcasses);
-        Assert.True(mem.Body);
+        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal, fresh.DiedMinute, Read: new([], null, [])),
+            new SeenCarcass(old.Id, old.Animal, old.DiedMinute, Bones: true)], mem.Carcasses);
+        Assert.Equal(new SeenBody(w.Agent(npc).Body.DiedMinute!.Value, new([], DeathLook.Frozen, [])), Assert.Single(mem.Bodies!));
         Assert.True(mem.Rack);
         Assert.True(mem.Cache);
 
         Put(w, P, OutOfView(w, tile));
         Sim.Step(w, new Wait(P), 1);
         fresh.EffectiveHours = Remains.GoneHours / 2;
+        fresh.EatenBy = [Species.Fox];
         w.Racks.Remove(rack);
         w.Caches.Remove(cache);
         w.Agents.Remove(npc);
         Sim.Step(w, new Wait(P), 60);
         mem = Memory(w, P, tile)!;
         Assert.False(mem.Carcasses![0].Bones);
-        Assert.True(mem.Body && mem.Rack && mem.Cache);
+        Assert.Empty(mem.Carcasses[0].Read!.EatenBy);
+        Assert.True(mem.Bodies != null && mem.Rack && mem.Cache);
     }
 
     /// A cache buried under snow is not seen by standing on it: only the person who made it knows it is there.
