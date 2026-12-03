@@ -1,10 +1,10 @@
 namespace Survival;
 
-/// Trodden: a bedding ground.
-public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden }
+/// Trodden: ground a herd lies on.
+public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden, Bedding }
 
 /// One piece of evidence on a tile (emergent-world-design §3.2). MadeMinute is null where the location feature keeps
-/// no clock of its making (pile, fire pit, shelter, body, stumps): adding one would be a new saved field.
+/// no clock of its making (pile, fire pit, shelter, bedding, body, stumps): adding one would be a new saved field.
 /// For prints and desire paths it is the last passage, which is what their fading counts from.
 public sealed record Sign(LocationFeature LocationFeature, SignKind Kind, long? MadeMinute, Cause? Cause);
 
@@ -25,6 +25,7 @@ public static class Signs
                 LocationFeatureKind.Pile => [new Sign(t, SignKind.Pile, null, state!.PileCause)],
                 LocationFeatureKind.Fire => [new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause)],
                 LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause)],
+                LocationFeatureKind.Bedding => [new Sign(t, SignKind.Bedding, null, world.Beddings[tile].Cause)],
                 LocationFeatureKind.Track => [OfTrack(world, t)],
                 LocationFeatureKind.Rack => [],
                 LocationFeatureKind.Cache => [],

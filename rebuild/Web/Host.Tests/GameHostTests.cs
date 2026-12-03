@@ -734,6 +734,32 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static int Index(World w, TileId t) => t.Y * Map.Of(w).Width + t.X;
 
+    /// Bedding on the map (#600): seen beside it, and kept as last seen once out of sight, after a save and load.
+    [Fact]
+    public void Bedding_shows_on_the_map_and_is_remembered_as_last_seen()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var camp = p.Tile;
+        string? Bed(ViewDto v) => v.Map.Places.SingleOrDefault(q => (q.X, q.Y) == (camp.X, camp.Y))?.Bedding;
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        Assert.Equal("Sleeping area", Bed(Parse(h.View())));
+
+        var m = Map.Of(w);
+        p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - camp.X) + Math.Abs(f.Y - camp.Y) > 2 * Sight.MaxTiles);
+        p.Crossing = null;
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        Shelters.PlaceBedding(w, camp, BeddingKind.SleepingBag, new Cause(null, "test")); // replaced while nobody looked
+
+        var loaded = new GameHost();
+        var v = Parse(loaded.Load(h.Save()));
+        Assert.DoesNotContain(Index(w, camp), v.Map.Visible);
+        Assert.Equal("Sleeping area", Bed(v));
+    }
+
     /// A bedding ground: a tile in sight that a herd has trodden shows as trodden on the map and in the signs,
     /// and once out of sight the person still remembers it as trodden, after a save and load.
     [Fact]

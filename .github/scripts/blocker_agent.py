@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The stuck-work watcher's finding and reporting (.github/workflows/stuck-watch.yml). Every rule
+"""The blocker agent's finding and reporting (.github/workflows/blocker-agent.yml). Every rule
 here comes from a case that sat stuck in this repo; the workflow's header names them.
 
-  stuck_watch.py scan               JSON on stdout: what is stuck, and what the workflow may act on.
-  stuck_watch.py report SCAN JUDGED FIXED
-                                    rewrites the standing "Stuck work" issue from the scan and the
+  blocker_agent.py scan               JSON on stdout: what is stuck, and what the workflow may act on.
+  blocker_agent.py report SCAN JUDGED FIXED
+                                    rewrites the standing "Blockers" issue from the scan and the
                                     judge's and fixer's results (JSON files; an empty or missing one
                                     counts as none), and mentions NOTIFY when an item is new or has
                                     passed 48 hours.
@@ -27,9 +27,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from issue_queue import NEEDS_USER, REPO, TRUSTED, WORKFLOW_BOT, WORKING, api, gh_api  # noqa: E402
 
-LABEL = "stuck-watch"
-TITLE = "Stuck work"
-STATE_RE = re.compile(r"<!-- stuck-watch-state\n(.*?)\n-->", re.DOTALL)
+LABEL = "blocker-report"
+AGENT_LABEL = "agent:blocker"
+TITLE = "Blockers"
+STATE_RE = re.compile(r"<!-- (?:blocker-agent|stuck-watch)-state\n(.*?)\n-->", re.DOTALL)
 # The footer every agent puts on the comment that parks an issue.
 PARK_FOOTER = "remove `needs-user`"
 # Agents write a decision taken with Jack as its first word ("Decided with Jack (date): ...").
@@ -386,7 +387,7 @@ def render(items, done, state, now, run_url):
     lines += [f"- {i['text']} (since {i['since'][:16].replace('T', ' ')} UTC)" for i in items] or ["Nothing."]
     lines += ["", "## Done this run", ""]
     lines += [f"- {d}" for d in done] or ["Nothing."]
-    lines += ["", f"<!-- stuck-watch-state\n{json.dumps(state, sort_keys=True)}\n-->"]
+    lines += ["", f"<!-- blocker-agent-state\n{json.dumps(state, sort_keys=True)}\n-->"]
     return "\n".join(lines)
 
 
@@ -406,15 +407,17 @@ def report(scan_path, judged_path, fixed_path, now):
     if issue is None:
         if not os.environ.get("DRY_RUN"):
             subprocess.run(["gh", "label", "create", LABEL, "--repo", REPO, "--color", "BFD4F2",
-                            "--description", "The stuck-work watcher's standing report"], capture_output=True)
-        url = gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", NEEDS_USER,
+                            "--description", "The blocker agent's standing report"], capture_output=True)
+            subprocess.run(["gh", "label", "create", AGENT_LABEL, "--repo", REPO, "--color", "E99695",
+                            "--description", "Opened by the blocker agent"], capture_output=True)
+        url = gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", AGENT_LABEL, "--label", NEEDS_USER,
                  "--body-file", "-", stdin=body)
         # Not from a label search: GitHub lists a new issue under its label only some seconds later.
         issue = {"number": int(url.strip().rsplit("/", 1)[-1])}
     else:
         gh("issue", "edit", str(issue["number"]), "--repo", REPO, "--body-file", "-", stdin=body)
     if mention:
-        text = f"@{os.environ['NOTIFY']} stuck work:\n\n" + "\n".join(f"- {i['text']}" for i in mention)
+        text = f"@{os.environ['NOTIFY']} blockers:\n\n" + "\n".join(f"- {i['text']}" for i in mention)
         gh("issue", "comment", str(issue["number"]), "--repo", REPO, "--body-file", "-", stdin=text)
     print(body)
 

@@ -39,8 +39,9 @@ name: Issue build
 # off. A person or a Claude thread adds `agent-working` by hand to claim an issue: both queues skip it,
 # a `ready-for-agent` issue keeps that label and waits, and the claim stays until they remove it.
 #
-# Outcomes. A PR: the label comes off and the PR's `Closes #N` keeps the issue out of both queues. No
-# PR (the build needs a person, or failed): a comment, `needs-user`, and the label comes off.
+# Outcomes. A PR: the label comes off, the PR gets `agent:build` (or `agent:build-light`, by lane), and
+# its `Closes #N` keeps the issue out of both queues. No PR (the build needs a person, or failed): a
+# comment, `needs-user`, and the label comes off.
 #
 # The light lane. An issue labelled `light` (triage adds it, or a person does) is built on Sonnet
 # with a short prompt (Implement light) instead of mp:implement on Opus: for small, well-scoped or
@@ -596,6 +597,12 @@ jobs:
           pr=$(python3 .github/scripts/issue_queue.py pr "$ISSUE") || looked=false
           if [ -n "$pr" ]; then
             "$retry" gh issue edit "$ISSUE" --remove-label ready-for-agent
+            # Names the lane that built it, whichever token opened the PR.
+            if [ "${LIGHT:-}" = true ]; then
+              agent=build-light color=B392F0 what="Opened by the issue build's light lane (Sonnet)"
+            else agent=build color=6F42C1 what="Opened by the issue build (Opus, mp:implement)"; fi
+            gh label create "agent:$agent" --color "$color" --description "$what" 2>/dev/null || true
+            "$retry" gh pr edit "$pr" --add-label "agent:$agent" || true
             echo "Opened $pr" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
