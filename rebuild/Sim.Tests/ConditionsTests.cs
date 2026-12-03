@@ -61,6 +61,25 @@ public class ConditionsTests
         Assert.True(Buried(w, pool));
     }
 
+    /// An NPC short of fuel on the tile of a buried stock it knows is refused it as the player is, with no digging tool:
+    /// it does something it may do instead, never the gather the snow refuses, and no need is left stuck.
+    [Fact]
+    public void AnNpc_AtABuriedStock_ChoosesSomethingElse()
+    {
+        var (w, pool) = OnAFoundStock(Frost);
+        Snow(w, pool.Tile, HeightOf(w, pool) + 0.2);
+        w.Agents.Remove(P);
+        var npc = w.Agent(Npc.Spawn(w, pool.Tile));
+        Memories.Of(npc).Discovered.Add(new PoolId(pool.Tile, pool.Index));
+        TestKit.Remove(((NpcMind)npc.Mind).Pack, Resource.Stick);
+        Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == pool).Conditions, c => c.Kind == ConditionKind.Buried);
+        var events = new List<WorldEvent>();
+        var (chosen, _) = Npc.Decide(w, npc, events);
+        Assert.False(chosen is Gather g && g.Pool == pool.Index, $"chose the buried {chosen}");
+        Assert.Null(Sim.Refusal(w, chosen));
+        Assert.DoesNotContain(events, e => e is NeedStuck);
+    }
+
     [Fact]
     public void DiggingsRefusal_NamesTheMissingDiggingTool()
     {

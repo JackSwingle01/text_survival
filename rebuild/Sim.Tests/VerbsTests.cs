@@ -58,14 +58,24 @@ public class VerbsTests
             here.Walk.Where(v => ((Travel)v.Activity).Pace == Pace.Quick).Select(v => ((Travel)v.Activity).Dir));
     }
 
-    /// A wait is for a fire to build or meat to cook: ten minutes, standing. Rest is for animals and NPCs,
-    /// never offered (it burns the same and repays no sleep, and lies on wet ground).
+    /// A wait is for a fire to build or meat to cook: ten minutes, standing. Rest is never offered to the
+    /// player (it burns the same and repays no sleep, and lies on wet ground).
     [Fact]
-    public void Wait_IsTenMinutes_AndNoVerbAnywhereRests()
+    public void Wait_IsTenMinutes_AndThePlayerIsNeverOfferedRest()
     {
         var here = Verbs.At(Camp(out _), P);
         Assert.Equal(10, here.Tile.Single(v => v.Activity is Wait).Minutes);
         Assert.DoesNotContain(here.All, v => v.Activity is Rest);
+    }
+
+    /// An NPC rests by its fire as it chooses from its verbs (#472): Rest is offered to an NPC, and still to no player.
+    [Fact]
+    public void AnNpc_IsOfferedRest_ThePlayerIsNot()
+    {
+        var w = Camp(out _);
+        var npc = Npc.Spawn(w, w.Agent(P).Tile);
+        Assert.Contains(Verbs.At(w, npc).Tile, v => v.Activity == new Rest(npc) && v.Allowed);
+        Assert.DoesNotContain(Verbs.At(w, P).All, v => v.Activity is Rest);
     }
 
     /// Every verb listed, run on a copy of the world, is refused exactly when it says it is, with

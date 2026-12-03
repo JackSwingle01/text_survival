@@ -255,7 +255,7 @@ public static class Npc
         Next? InHand(Stat stat) => stat switch
         {
             Stat.Warmth => AtCamp && Cold ? LightOrTend(HoursToDaylight()) : null,
-            Stat.Water => Sim.Refusal(world, new Drink(Id)) == null ? new(new Drink(Id), Work.DrinkMinutes, Work.DrinkMinutes)
+            Stat.Water => Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
                 : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
@@ -395,7 +395,7 @@ public static class Npc
                         reqs.Add(NeedReq(need, need.Kg, burnsMeanwhile ? need.Kg / shortHours : 0));
                         break;
                 }
-            if (!lit && forecast.Strike != null && Here == site && StrikeHere(forecast) is { } strike && Sim.Refusal(world, strike) is { } refused)
+            if (!lit && forecast.Strike != null && Here == site && StrikeHere(forecast) is { Refused: { } refused })
             {
                 bool onPile = PileHere is { } pile && Items.Have(pile, forecast.Strike.Tinder) > DustKg;
                 if (!(refused.Missing is MissingResource || onPile && TinderTooWet(refused))) return Impossible("a strike it may make");
@@ -405,8 +405,8 @@ public static class Npc
             return Build(site, reqs);
         }
 
-        StartFire? StrikeHere(FireForecast forecast) =>
-            Starter is ToolType tool && forecast.Strike is { } s ? Fire.StrikeFromPack(Id, tool, pack, s) : null;
+        (StartFire Act, Refusal? Refused)? StrikeHere(FireForecast forecast) =>
+            Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
         /// The fire's site is a one of: the camp, here, or one of the nearest places it remembers trees, by the walk
         /// there plus the tree there. Committing to the plan there moves the camp.
@@ -434,7 +434,7 @@ public static class Npc
             bool wanted = Cold || Weather.IsDarkOut(world, world.Minute);
             if (wanted && Light(HoursWanted(priority)) is { } light) return light;
             if (wanted && Tend(HoursWanted(priority)) is { } tend) return tend;
-            if (BurningHere && Cold) return new(new Rest(Id), StintMinutes, StintMinutes);
+            if (BurningHere && Cold) return RestHere();
             return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings) : null;
         }
 
@@ -443,8 +443,7 @@ public static class Npc
         {
             if (!AtCamp || LitHere) return null;
             var forecast = ForecastAt(Here, hoursWanted);
-            if (!(forecast.Missing.Count == 0 || Cold && forecast.Hours > 0) || StrikeHere(forecast) is not { } strike) return null;
-            var refused = Sim.Refusal(world, strike);
+            if (!(forecast.Missing.Count == 0 || Cold && forecast.Hours > 0) || StrikeHere(forecast) is not var (strike, refused)) return null;
             if (refused == null) return new(strike, 1, 1);
             var tinder = forecast.Strike!.Tinder;
             return (refused.Missing is MissingResource || TinderTooWet(refused)) && PileHere is { } pile && Items.Have(pile, tinder) > DustKg ? Take(tinder, Items.Have(pile, tinder), []) : null;
@@ -457,11 +456,9 @@ public static class Npc
         Next? Tend(double hoursWanted)
         {
             if (!LitHere || FireHereHours >= hoursWanted || ForecastAt(Here, 0).Next is not { } next) return null;
-            if (Items.Have(pack, next.Fuel) > DustKg)
-            {
-                var add = new AddFuel(Id, next.Fuel, Math.Min(next.Kg, Items.Have(pack, next.Fuel)));
-                if (Sim.Refusal(world, add) == null) return new(add, 1, 1);
-            }
+            if (Items.Have(pack, next.Fuel) > DustKg
+                && Allowed<AddFuel>(f => f.Fuel == next.Fuel, f => f with { Kg = Math.Min(next.Kg, Items.Have(pack, next.Fuel)) }) is { } add)
+                return new(add, 1, 1);
             if (PileHere is not { } pile || Items.Have(pile, next.Fuel) <= DustKg) return null;
             return Take(next.Fuel, Math.Min(Items.Have(pile, next.Fuel), Math.Max(next.Kg, Math.Min(RoomKg, PickUpFuelKg))), []);
         }
@@ -487,7 +484,7 @@ public static class Npc
             if (!AtCamp || wantedKg + FullPackKg < RoomKg) return null;
             var kept = plan.Leaves.Where(l => !l.For.Counted).SelectMany(l => l.For.AnyOf).ToHashSet();
             var put = HeaviestToPutDown(kept);
-            return put is Resource r ? new(new PutDown(Id, r, Items.Have(pack, r)), 1, 1) : null;
+            return put is Resource r && PutDownAll(r) is { } down ? new(down, 1, 1) : null;
         }
 
         // ---- water: drink to the satisfied line, or carry a day's water ----
@@ -563,13 +560,14 @@ public static class Npc
         /// As long as the fire allows, or with no fire, as the cold allows.
         Next? SleepHere()
         {
+            if (Allowed<Sleep>() is not { } sleep) return null;
             if (BurningHere)
             {
                 int minutes = Math.Clamp((int)(FireHereHours * 60) - WakeBeforeOutMinutes, MinSleepMinutes, MaxSleepMinutes);
-                return new(new Sleep(Id), minutes, minutes);
+                return new(sleep, minutes, minutes);
             }
             for (int minutes = MaxSleepMinutes; minutes >= MinSleepMinutes; minutes /= 2)
-                if (CoreAfterF([(new Sleep(Id), Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(new Sleep(Id), minutes, minutes);
+                if (CoreAfterF([(sleep, Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(sleep, minutes, minutes);
             return null;
         }
 
@@ -631,7 +629,7 @@ public static class Npc
                 .OrderByDescending(Cleanse).ThenBy(r => r).ToList();
             double best = carried.Count > 0 ? Cleanse(carried[0]) : 0;
             foreach (var r in CleanserRecipes.Where(r => Cleanse(r.Result.Resource!.Value) > best))
-                if (new Make(Id, r.Id) is var make && Sim.Refusal(world, make) == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
+                if (Allowed<Make>(m => MakesIt(m, r.Id)) is { } make) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
             foreach (var remedy in carried)
                 foreach (var (region, index) in Remedies.Targets(Body, remedy).Where(t => t.Region.Injuries[t.Index].Festers))
                     if (Use(remedy, region, index) is { } use) return use;
@@ -640,8 +638,7 @@ public static class Npc
 
         Next? Use(Resource remedy, Region region, int index)
         {
-            var use = new UseRemedy(Id, remedy, region.Name, index);
-            return Sim.Refusal(world, use) == null ? new(use, Work.DressMinutes, Work.DressMinutes) : null;
+            return Allowed<UseRemedy>(u => u.Remedy == remedy && u.Region == region.Name && u.Injury == index) is { } use ? new(use, Work.DressMinutes, Work.DressMinutes) : null;
         }
 
         int DressingsCarried() => DressingRecipes.Sum(r => Items.Count(pack, r.Result.Resource!.Value));
@@ -677,8 +674,7 @@ public static class Npc
             Next? fetch = null;
             foreach (var r in recipes)
             {
-                var make = new Make(Id, r.Id);
-                var refused = Sim.Refusal(world, make);
+                if (Pick<Make>(m => MakesIt(m, r.Id)) is not var (make, refused)) continue;
                 if (refused == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
                 if (fetch != null || refused.Missing is not MissingResource m || PileHere is not { } pile
                     || !r.Tools.All(c => pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c)))) continue;
@@ -691,13 +687,13 @@ public static class Npc
 
         // ---- dirty: wash here, or where the view says there is water or snow to wash in ----
 
-        Next? WashHere() => Sim.Refusal(world, new Wash(Id)) == null ? new(new Wash(Id), Work.WashMinutes, Work.WashMinutes) : null;
+        Next? WashHere() => Allowed<Wash>() is { } wash ? new(wash, Work.WashMinutes, Work.WashMinutes) : null;
 
         /// Refused for want of water only, a trip to where it forecasts washing water (Work.WashingWaterAt).
         Next? ForWash(Priority priority)
         {
-            var refused = Sim.Refusal(world, new Wash(Id));
-            if (refused == null) return new(new Wash(Id), Work.WashMinutes, Work.WashMinutes);
+            if (Pick<Wash>() is not var (wash, refused)) return null;
+            if (refused == null) return new(wash, Work.WashMinutes, Work.WashMinutes);
             if (refused.Missing is not MissingResource) return null;
             var here = FromHere();
             ToSite(Camp);
@@ -756,14 +752,13 @@ public static class Npc
             if (Nausea.TooSickToEat(Body)) return WaitFor(world.Minute + Nausea.MinutesUntilCanEat(Body));
             if (FireIdHere is FireId id && StationHere is { } st)
             {
-                if (Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && IfAllowed(new TakeFinished(Id)) is { } take) return take;
+                if (Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && TakeFinished() is { } take) return take;
                 if (BurningHere)
                     foreach (var r in CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0 && Stations.FinishMinute(world, id, r, 0, Stations.WorkFactorIfPut(pack, r)) != null))
                     {
-                        var put = new PutOn(Id, r.Id);
-                        var refused = Sim.Refusal(world, put);
+                        if (PutOnFire(r) is not var (put, refused)) continue;
                         if (refused == null) return AtTheFire(put);
-                        if (IsFull(refused) && PrioritiesNow[Stat.Water] < Priority.Need && MeltSet(st) && IfAllowed(new StopWork(Id, MeltRecipe.Id)) is { } stop) return stop;
+                        if (IsFull(refused) && PrioritiesNow[Stat.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
                     }
             }
             if (ReadyFood(pack, cookable: false) is Resource food) return Eat(food);
@@ -773,14 +768,15 @@ public static class Npc
                 if (WaitFor(EarliestFinish(pit, cooking)) is { } wait) return wait;
                 double cookHours = CookRecipes.First(r => r.Id == cooking[0].Recipe).Minutes / 60.0;
                 if ((Tend(cookHours) ?? (AtCamp ? NextLeaf(FirePlan(Camp, cookHours), toCamp: false) : null)) is { } fire) return fire;
-                if (IfAllowed(new TakeBack(Id, cooking[0].Input, cooking[0].InputKg)) is { } back) return back;
+                if (Allowed<TakeBack>(t => t.Input == cooking[0].Input && t.Kg == cooking[0].InputKg && t.Rack == null) is { } back) return AtTheFire(back);
             }
             return ReadyFood(pack, cookable: true) is Resource rawFood ? Eat(rawFood) : null;
         }
 
-        Next Eat(Resource food)
+        Next? Eat(Resource food)
         {
-            var eat = new Eat(Id, food, Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg));
+            if (Offer<Eat>(e => e.Food == food)?.Activity is not Eat offered) return null;
+            var eat = offered with { Kg = Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg) };
             int minutes = Work.EatMinutesFor(pack, eat);
             return new(eat, minutes, minutes);
         }
@@ -797,14 +793,16 @@ public static class Npc
         long? EarliestFinish(FireId id, IEnumerable<Transformation> pieces) => pieces.Select(t => Stations.Forecast(world, id, t)).Min();
 
         Next AtTheFire(Activity act) => new(act, Stations.HandlingMinutes, Stations.HandlingMinutes);
-        Next? IfAllowed(Activity act) => Sim.Refusal(world, act) == null ? AtTheFire(act) : null;
-        Next? TakeWater(StationState st) => Items.Have(st.Ready, Resource.Water) > DustKg ? IfAllowed(new TakeFinished(Id)) : null;
+        Next? TakeFinished() => Allowed<TakeFinished>(t => t.Rack == null) is { } take ? AtTheFire(take) : null;
+        Next? StopWork(Recipe r) => Allowed<StopWork>(s => s.Recipe == r.Id) is { } stop ? AtTheFire(stop) : null;
+        (PutOn Act, Refusal? Refused)? PutOnFire(Recipe r) => Pick<PutOn>(p => p.Recipe == r.Id && p.Rack == null);
+        Next? TakeWater(StationState st) => Items.Have(st.Ready, Resource.Water) > DustKg ? TakeFinished() : null;
 
         Next? WaitFor(long? finish)
         {
             if (finish is not long f) return null;
             int minutes = (int)Math.Clamp(f - world.Minute, 1, StintMinutes);
-            return new(new Wait(Id), minutes, minutes);
+            return new(WaitHere, minutes, minutes);
         }
 
         /// Water waiting is taken, a melt under way waited for (or its fire fed), a fire with room set melting, a full one emptied or waited on.
@@ -817,10 +815,9 @@ public static class Npc
                 return WaitFor(Stations.Forecast(world, id, under)) ?? Tend(MeltFireHours);
             if (!BurningHere) return Tend(MeltFireHours);
             if (Stations.FinishMinute(world, id, melt, 0) == null) return Tend(double.PositiveInfinity);
-            var put = new PutOn(Id, melt.Id);
-            var refused = Sim.Refusal(world, put);
+            if (PutOnFire(melt) is not var (put, refused)) return null;
             if (refused == null) return AtTheFire(put);
-            return IsFull(refused) ? IfAllowed(new TakeFinished(Id)) ?? WaitFor(EarliestFinish(id, st.Working)) : null;
+            return IsFull(refused) ? TakeFinished() ?? WaitFor(EarliestFinish(id, st.Working)) : null;
         }
 
         /// Minutes to the next litre: what waits or is under way at the fire here, else as a fresh melt would (StationMinutes).
@@ -849,7 +846,7 @@ public static class Npc
         Next? StopMelting()
         {
             if (PrioritiesNow[Stat.Water] > Priority.None || StationHere is not { } st || !MeltSet(st)) return null;
-            return TakeWater(st) ?? IfAllowed(new StopWork(Id, MeltRecipe.Id));
+            return TakeWater(st) ?? StopWork(MeltRecipe);
         }
 
         // ---- building the tree ----
@@ -1006,7 +1003,6 @@ public static class Npc
         /// Null: something in the way it cannot clear.
         int? FrozenInCost(LocationFeature carcass, Carcass c)
         {
-            // Who stands there is for its threat memory, not its plan, at a tile it is not on (Barred).
             var blocking = Conditions.Of(world, Id, carcass).Where(x => x.Blocking && (carcass.Tile == Here || x.Kind != ConditionKind.Occupied)).ToList();
             if (blocking.Count == 0) return 0;
             return blocking.All(x => x.Kind == ConditionKind.FrozenIn && x.Missing == null) ? Work.BreakFreeMinutes(c) : null;
@@ -1057,20 +1053,20 @@ public static class Npc
         /// A full pack makes room first: the heaviest thing that is not makings, water, food or what the same requirement wants goes down.
         Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
         {
-            var take = new PickUp(Id, r, kg);
-            if (Sim.Refusal(world, take)?.Missing is MissingState { Lack: Lack.PackRoomKg }) return MakeRoom(wanted.Append(r).ToHashSet());
-            return Sim.Refusal(world, take) == null ? new(take, 1, 1) : null;
+            if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
+            if (refused?.Missing is MissingState { Lack: Lack.PackRoomKg }) return MakeRoom(wanted.Append(r).ToHashSet());
+            return refused == null ? new(take, 1, 1) : null;
         }
 
         /// The heaviest thing not kept in hand goes down; with none, a strike's makings beyond StrikeReserveKg.
         Next? MakeRoom(ISet<Resource> keep)
         {
-            if (HeaviestToPutDown(keep) is Resource r) return new(new PutDown(Id, r, Items.Have(pack, r)), 1, 1);
+            if (HeaviestToPutDown(keep) is Resource r && PutDownAll(r) is { } down) return new(down, 1, 1);
             var (spare, kg) = Items.KgByResource(pack).Where(x => !keep.Contains(x.Key) && Fire.IsStrikeMaking(x.Key))
                 .Select(x => (x.Key, Kg: Math.Max(0, x.Value - StrikeReserveKg)))
                 .Select(x => (x.Key, Kg: x.Kg > 0 ? Items.WouldMoveKg(pack, x.Key, x.Kg) : 0))
                 .OrderByDescending(x => x.Kg).ThenBy(x => x.Key).FirstOrDefault();
-            if (kg > FullPackKg && new PutDown(Id, spare, kg) is var put && Sim.Refusal(world, put) == null) return new(put, 1, 1);
+            if (kg > FullPackKg && Allowed<PutDown>(p => p.Resource == spare && p.Into == null, p => p with { Kg = kg }) is { } put) return new(put, 1, 1);
             packFull = true;
             return null;
         }
@@ -1085,14 +1081,23 @@ public static class Npc
 
         Next? Do(Leaf leaf)
         {
-            var act = ActivityFor(leaf);
-            if (act is Butcher b && Sim.Refusal(world, act) != null && new BreakFree(Id, b.Carcass) is var free && Sim.Refusal(world, free) == null)
-                return new(free, Verbs.UntilDoneMinutes, Work.BreakFreeMinutes(world, Here, b.Carcass));
-            if (act is PickUp take) return PileHere is { } s && Items.Have(s, take.Resource) > DustKg ? Take(take.Resource, Math.Min(take.Kg, Items.Have(s, take.Resource)), leaf.For.AnyOf) : null;
-            if (Sim.Refusal(world, act) is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(leaf.For.AnyOf.ToHashSet()) : null;
-            int minutes = act is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);
-            return new(act, minutes, minutes);
+            if (leaf.Via == Via.PickUp)
+                return PileHere is { } s && Items.Have(s, (Resource)leaf.Index) > DustKg ? Take((Resource)leaf.Index, Math.Min(leaf.Kg, Items.Have(s, (Resource)leaf.Index)), leaf.For.AnyOf) : null;
+            if (OfferFor(leaf) is not { } offer) return null;
+            if (offer.Activity is Butcher b && !offer.Allowed && Offer<BreakFree>(f => f.Carcass == b.Carcass) is { Allowed: true } free)
+                return new(free.Activity, Verbs.UntilDoneMinutes, free.Minutes);
+            if (offer.Refused is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(leaf.For.AnyOf.ToHashSet()) : null;
+            int minutes = offer.Activity is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);
+            return new(offer.Activity, minutes, minutes);
         }
+
+        /// Foci offers only what grows, and focus counts only in forage: else the pool's own gather. A begun carcass keeps its mode.
+        Verb? OfferFor(Leaf leaf) => leaf.Via switch
+        {
+            Via.Gather => Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == leaf.For.Focus) ?? Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == ForageFocus.General),
+            Via.Butcher => Offer<Butcher>(b => b.Carcass == leaf.Index && b.Mode == ButcherMode.QuickStrip) ?? Offer<Butcher>(b => b.Carcass == leaf.Index),
+            _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
+        };
 
         static Recipe Sharpening => Recipes.Get("sharpen");
 
@@ -1108,14 +1113,13 @@ public static class Npc
 
         Next? SharpenNext(string kind)
         {
-            var make = new Make(Id, Sharpening.Id, kind);
-            return Sim.Refusal(world, make) == null ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
+            return Allowed<Make>(m => MakesIt(m, Sharpening.Id, kind)) is { } make ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
         }
 
         /// What it does when nothing is wanted: keep the camp going through the night, washing before it sleeps or rests.
         Next Keep()
         {
-            if (!AtCamp) return WalkTo(Camp) ?? WashBeforeIdling() ?? new(new Rest(Id), StintMinutes, StintMinutes);
+            if (!AtCamp) return WalkTo(Camp) ?? WashBeforeIdling() ?? RestHere();
             if (StopMelting() is { } stop) return stop;
             if (Weather.IsDarkOut(world, world.Minute))
             {
@@ -1123,8 +1127,36 @@ public static class Npc
                 if (WashBeforeIdling() is { } nightWash) return nightWash;
                 if (SleepHere() is { } sleep) return sleep;
             }
-            return WashBeforeIdling() ?? new(new Rest(Id), StintMinutes, StintMinutes);
+            return WashBeforeIdling() ?? RestHere();
         }
+
+        // ---- the verbs offered here, asked once a decision (deciding changes nothing): every act here is one ----
+
+        Here? offered;
+        Here Offered => offered ??= Verbs.At(world, Id);
+
+        Verb? Offer<T>(Func<T, bool>? match = null) where T : Activity =>
+            Offered.All.FirstOrDefault(v => v.Activity is T a && (match == null || match(a)));
+
+        /// The offered act and its refusal; given an amount (its own choice, as a verb's ways choose one), refused at that amount.
+        (T Act, Refusal? Refused)? Pick<T>(Func<T, bool>? match = null, Func<T, T>? amount = null) where T : Activity
+        {
+            if (Offer(match) is not { } v) return null;
+            if (amount == null) return ((T)v.Activity, v.Refused);
+            var act = amount((T)v.Activity);
+            return (act, Sim.Refusal(world, act));
+        }
+
+        T? Allowed<T>(Func<T, bool>? match = null, Func<T, T>? amount = null) where T : Activity =>
+            Pick(match, amount) is { Refused: null } p ? p.Act : null;
+
+        static bool MakesIt(Make m, string recipe, string? target = null) => m.Recipe == recipe && m.Target == target && m.Prefer == null;
+
+        Activity WaitHere => Offer<Wait>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Wait at {Here}");
+
+        Next RestHere() => new(Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), StintMinutes, StintMinutes);
+
+        PutDown? PutDownAll(Resource r) => Allowed<PutDown>(p => p.Resource == r && p.Into == null);
 
         // ---- moving ----
 
