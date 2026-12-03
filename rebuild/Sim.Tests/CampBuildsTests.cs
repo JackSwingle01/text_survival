@@ -274,7 +274,7 @@ public class CampBuildsTests
             if (r.Events.OfType<Made>().Any(e => e.Succeeded)) return minutes;
             Assert.True(r.Stop == StopReason.Done || r.Stop == Making.Failed, $"{recipe}: {r.InterruptedReason}");
             var body = w.Agent(P).Body;
-            (body.SleepDebtMinutes, body.HydrationMl) = (0, Body.MaxHydrationMl);
+            TestKit.TopUp(body);
         }
         throw new Xunit.Sdk.XunitException($"{recipe} was never made");
     }
