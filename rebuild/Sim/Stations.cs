@@ -27,7 +27,6 @@ public sealed class Ongoing
 {
     public required string Recipe { get; init; }
     public required AgentId SetBy { get; init; }
-    /// Of the unit under way.
     public double DonePct { get; set; }
 }
 
@@ -149,7 +148,6 @@ public static class Stations
 
     public static IEnumerable<RackId> RacksAt(World world, TileId tile) => world.Racks.Where(kv => kv.Value.Tile == tile).Select(kv => kv.Key);
 
-    /// State is a fresh one for a fire with nothing on it.
     sealed record Site(LocationFeature Feature, StationState State, int Room)
     {
         public StationKind Kind => KindOf(Feature);
@@ -209,7 +207,7 @@ public static class Stations
             if (burning) pit = ahead!.Current; // the last copy stays: the cold pit the real minute reads
             var here = Exposure.Standing(world, tile, world.Minute, pit, shelter);
             double rate = DryingFactor(here);
-            if (!burning && rate <= 0) return null; // nothing left to change
+            if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
             bool tooWet = Wetness.TooWetToWork(wet);
             if (wets) wet = Wetness.ItemNext(wet, here, 1);
@@ -289,11 +287,9 @@ public static class Stations
         return marks.Contains(StationMark.Ready) ? StationMark.Ready : marks.Contains(StationMark.Working) ? StationMark.Working : null;
     }
 
-    /// Ready wins: something finished and not taken; else something working; else nothing.
     public static StationMark? Mark(StationState? s) =>
         s == null ? null : Items.HasResources(s.Ready) ? StationMark.Ready : s.Working.Count > 0 ? StationMark.Working : null;
 
-    /// 1 is the recipe's stated time.
     public static double HeatRatePct(FireState fire)
     {
         if (fire.HasEmbers) return EmberRatePct;
