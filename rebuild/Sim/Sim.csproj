@@ -18,6 +18,8 @@
     <InternalsVisibleTo Include="Tune" />
     <!-- The host tests set a ground class state (Ground.SetClassState), as Sim.Tests do. -->
     <InternalsVisibleTo Include="Host.Tests" />
+    <!-- The CLI's dev mode prints what the player would not hear of (World.Tap). -->
+    <InternalsVisibleTo Include="Cli" />
   </ItemGroup>
 
   <ItemGroup>

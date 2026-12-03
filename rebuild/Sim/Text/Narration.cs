@@ -50,7 +50,7 @@ public static class Narration
             Drank x => x.Who == me,
             Washed x => x.Who == me,
             Butchered x => x.Who == me && x.Finished,
-            Killed x => x.By == me,
+            Killed x => x.By == me || Watched(world, x, p),
             EncounterEnded x => x.Agent == me,
             WoundedEscaped x => x.Tile == here,
             Built x => x.Who == me,
@@ -122,7 +122,7 @@ public static class Narration
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
-            Killed x => (x.By is AgentId by ? $"{Does(by, "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
+            Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
             EncounterEnded x => ($"The fight is over: {EncounterResult(x.Result)}.", x.Result is CombatResult.Victory or CombatResult.AnimalFled ? Tone.Good : Tone.Bad),
             WoundedEscaped x => ($"A wounded {Names.Of(x.Species)} gets away.", Tone.Bad),
             Built x => ($"{Does(x.Who, Recipes.Get(x.Recipe).Requires.Contains(Requirement.Tent) ? "pitch" : "build")} the {Names.Lower(Recipes.Get(x.Recipe).Name)}.", Tone.Good),
@@ -217,9 +217,15 @@ public static class Narration
         _ => throw new ArgumentOutOfRangeException(nameof(r), r, null),
     };
 
+    /// An animal's kill on the player's own tile, seen: they are awake.
+    static bool Watched(World world, Killed k, Agent? player) =>
+        player != null && k.Tile == player.Tile && !Body.IsAsleep(player.Body)
+        && k.By is AgentId by && world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind;
+
     static string Third(string verb) => verb switch
     {
         "reach" or "finish" or "cross" => verb + "es",
+        "bring down" => "brings down",
         _ => verb + "s",
     };
 

@@ -1,28 +1,34 @@
-look
 inv
-forage 60
-fire
+do Forage for fuel 60
+do Start a fire
 verbs
-gather 0 120
-fuel Stick 1
-n
-forage 90
-s
-e
-w
-drink
-eat Berries 0.2
+try do Add sticks
+do Walk north
+do Forage for food 60
+do Walk south
+do Walk east
+do Walk west
+try do Melt snow
+try do Drink
+try do Eat berries
+try do Eat roots
 wait 120
-build lean_to
+body
+do Walk north
+try do Build a lean-to
 sleep 480
-forage 120
+do Forage for fuel 60
 wait 240
 sleep 600
-w
-w
-forage 60
-e
-e
+do Walk west
+do Walk west
+do Forage for food 60
+try do Eat berries
+try do Eat roots
+try do Eat nuts
+do Walk east
+do Walk east
+map
 sleep 600
 wait 600
 sleep 600

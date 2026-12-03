@@ -468,7 +468,7 @@ public class SubstrateTests
     {
         var w = Camp(out var camp);
         Assert.Throws<ArgumentException>(() => Conditions.Refusal(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, 12345)));
-        Assert.Throws<ArgumentException>(() => Conditions.Of(w, P, new LocationFeature(LocationFeatureKind.Item, camp, 0)));
+        Assert.Throws<ArgumentException>(() => Conditions.Of(w, P, new LocationFeature(LocationFeatureKind.Pool, camp, 12345)));
     }
 
     // ---- the switch rule ----
