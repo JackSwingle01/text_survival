@@ -119,6 +119,8 @@ Standing water in this pass is capped at `MaxStandingWaterDepthM = 0.3048` (one 
 
 Add ground contact to `SurvivalContext` and `SurvivalProcessor.ProcessWetness`. The surface returns a wetting rate for a small concrete contact category (walking, working on ground, resting on ground). Existing clothing/waterproofing and bedding apply protection downstream, once. Overhead cover reduces rain reaching the surface, but must not suppress contact with ground that is already wet.
 
+Superseded by #588 (2026-12-03): one contact rate and ceiling for every hold, and bedding cuts it only while slept on.
+
 Use the existing aggregate player wetness effect for now. Make walking transfer less than prolonged direct ground contact; do not introduce per-garment wetness storage in this pass. Near the one-foot standing-water cap, ordinary unprotected traversal should leave the player significantly wet, clearly more than walking on damp soil. Tune the contact rate against the actual time to cross a tile; do not require the player to stand in the water for hours. Wetness persists and dries through existing survival behavior. A frozen surface can remain hazardous while supplying little liquid for contact wetting.
 
 ### Burial and discovery

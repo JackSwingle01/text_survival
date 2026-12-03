@@ -397,7 +397,7 @@ public static class Sim
         var hold = HoldOf(world, agent.Tile, activity);
         var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
         var bedding = Shelters.BeddingAt(world, agent.Tile);
-        var exposure = Exposure.At(world, agent.Tile, Cover.In(cover, agent.Id));
+        var exposure = Exposure.At(world, agent.Tile, Cover.In(cover, agent.Id), Effects.Severity(agent.Body, EffectKind.Wet));
         var warmth = exposure.Warmth;
         return new SurvivalContext
         {
@@ -419,7 +419,7 @@ public static class Sim
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,
             IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
-            GroundWettingPctPerMinute = Ground.Within(world, agent.Tile).ContactWettingRate(Effects.Severity(agent.Body, EffectKind.Wet)),
+            GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
             // Bedding keeps the ground off only while slept on, as its warmth warms only a sleeper (BeddingF).
             GroundProtectionLevel = hold.Sleeping ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
@@ -439,6 +439,8 @@ public static class Sim
         activity = AsLived(agent, activity);
         var hold = HoldOf(world, agent.Tile, activity);
         var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
+        // No body on the ground: how wet the ground makes you is not felt air, and reading it would observe
+        // (catch up and store) the tile's ground.
         var e = Exposure.At(world, agent.Tile, Cover.In(cover, who));
         double openBeforeFireF = e.SurfaceAirF + e.SunF + e.FallingF;
         var all = new (string Factor, double DeltaF)[]
@@ -491,7 +493,7 @@ public static class Sim
         }
     }
 
-    /// Surroundings for a forecast on any tile: the shelter looked at, not caught up, and no ground wetting.
+    /// Surroundings for a forecast on any tile: the shelter looked at, not caught up, and no body on the ground.
     static SurvivalContext Forecast(World world, Agent agent, Activity activity, TileId tile)
     {
         var hold = HoldOf(world, tile, activity);

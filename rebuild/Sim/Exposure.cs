@@ -45,7 +45,8 @@ public sealed record Exposure(
     Fire.Warmth Warmth,
     double ShelterInsulationLevel,
     double OverheadCoverLevel,
-    double SunlightLevel)
+    double SunlightLevel,
+    double GroundWettingPctPerMinute)
 {
     public Precipitation Precipitation => Sky.Precipitation;
     public double PrecipitationPct => Sky.PrecipitationPct;
@@ -55,7 +56,7 @@ public sealed record Exposure(
 
     /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included.
     public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, Warmth.AirHeatF);
-    public static Exposure At(World world, TileId tile, Cover cover)
+    public static Exposure At(World world, TileId tile, Cover cover, double? bodyOnTheGroundWetPct = null)
     {
         if (cover.Kind is CoverKind.Worn)
             throw new NotSupportedException($"Exposure under {cover.Kind} cover comes with effects on things");
@@ -81,7 +82,8 @@ public sealed record Exposure(
             Warmth: warmth,
             ShelterInsulationLevel: insulation,
             OverheadCoverLevel: Math.Max(overhead, cover.Shelter.OverheadLevel),
-            SunlightLevel: sky.SunlightLevel * (1 - overhead));
+            SunlightLevel: sky.SunlightLevel * (1 - overhead),
+            GroundWettingPctPerMinute: bodyOnTheGroundWetPct is double wet && cover.Kind != CoverKind.Packed ? Ground.Within(world, tile).ContactWettingRate(wet) : 0);
     }
 
     /// 1 is a 45 mph gale; a funnelled tile can exceed it.
