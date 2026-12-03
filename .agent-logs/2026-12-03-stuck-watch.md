@@ -22,3 +22,7 @@ file-wide directive doesn't reach them because actionlint wraps each script, so 
 passed as an argument (`LABEL_MD`). Checked with shellcheck from shellcheck-py on the extracted scripts.
 Follow-up: the fix and judge steps use the Claude app token, so they are proven only on main, by the
 first run after the merge.
+Revised (first run on main, 47025039771): scan and judge worked (closed #489 and #78 as done), but the
+report created the standing issue (#575) and then looked it up by label, which GitHub doesn't list for
+some seconds, so the mention comment went to "(new)" and failed. The report now takes the number from
+`gh issue create`'s URL. #575's item state was cleared by hand so the next run mentions them.

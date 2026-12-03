@@ -393,8 +393,8 @@ def render(items, done, state, now, run_url):
 def gh(*args, stdin=None):
     if os.environ.get("DRY_RUN"):
         print(f"(dry run) gh {' '.join(args)}", file=sys.stderr)
-        return
-    subprocess.run(["gh", *args], check=True, input=stdin, text=True, capture_output=True)
+        return "https://github.com/dry/run/issues/0"
+    return subprocess.run(["gh", *args], check=True, input=stdin, text=True, capture_output=True).stdout
 
 
 def report(scan_path, judged_path, fixed_path, now):
@@ -406,9 +406,10 @@ def report(scan_path, judged_path, fixed_path, now):
         if not os.environ.get("DRY_RUN"):
             subprocess.run(["gh", "label", "create", LABEL, "--repo", REPO, "--color", "BFD4F2",
                             "--description", "The stuck-work watcher's standing report"], capture_output=True)
-        gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", NEEDS_USER,
-           "--body-file", "-", stdin=body)
-        issue = standing_issue() or {"number": "(new)"}
+        url = gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", NEEDS_USER,
+                 "--body-file", "-", stdin=body)
+        # Not from a label search: GitHub lists a new issue under its label only some seconds later.
+        issue = {"number": int(url.strip().rsplit("/", 1)[-1])}
     else:
         gh("issue", "edit", str(issue["number"]), "--repo", REPO, "--body-file", "-", stdin=body)
     if mention:
