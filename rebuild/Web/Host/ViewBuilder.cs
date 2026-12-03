@@ -104,45 +104,7 @@ sealed class ViewBuilder(World world, int gen)
     }
 
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
-    public static string KindOf(Activity a) => a switch
-    {
-        Wait => "wait",
-        Rest => "rest",
-        Sleep => "sleep",
-        StartFire => "fire",
-        AddFuel => "fuel",
-        LightTorch => "torch",
-        GatherCharcoal => "charcoal",
-        Gather => "gather",
-        WalkAbout => "walkabout",
-        Butcher => "butcher",
-        Eat => "eat",
-        UseRemedy => "remedy",
-        Drink => "drink",
-        Wash => "wash",
-        PutDown => "putdown",
-        PickUp => "take",
-        Bury => "putdown",
-        RepairCache => "repair",
-        DigOut => "dig",
-        BreakFree => "breakfree",
-        Wear => "wear",
-        TakeOff => "takeoff",
-        Fight => "fight",
-        Travel => "walk",
-        ImproveShelter => "improve",
-        PackTent => "pack",
-        Make m when Recipes.Get(m.Recipe).Result.Placed => "build", // camp work: the page lists it as building here
-        Make => "make",
-        Abandon => "abandon",
-        PutOn p when Stations.FromNothing(p.Recipe) => "melt",
-        PutOn => "puton",
-        StopWork => "stopwork",
-        TakeFinished => "take",
-        TakeBack => "takeback",
-        Hunt => "hunt",
-        _ => "other",
-    };
+    public static string KindOf(Activity a) => Activities.Of(a).PageKind(a);
 
     /// Sim's odds names their base and factors in the player's words (Names): passed on as they are.
     static OddsDto OddsOf(Odds o)

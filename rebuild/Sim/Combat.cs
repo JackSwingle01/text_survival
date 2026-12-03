@@ -524,6 +524,20 @@ public static partial class Combat
         return result;
     }
 
+    /// A round fought by the player: its action at the start of the minute, the rest of the fight after it.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<Fight>("fight")
+        {
+            Refuse = Refusal,
+            Round = Act,
+            Minute = (world, _, d, events) => EndRound(world, (Fight)d.Activity, events),
+            AsleepMay = f => f.Action == CombatAction.Wait,
+            Holds = Survival.Hold.Fighting,
+            Page = _ => "fight",
+        },
+    ];
+
     internal static Refusal? Refusal(World world, Fight fight)
     {
         if (fight.Who != AgentId.Player) return new("Only the player fights round by round; others fight through the AI.");

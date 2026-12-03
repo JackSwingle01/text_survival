@@ -267,7 +267,33 @@ public static class Shelters
 
     public static double GroundProtectionLevel(BeddingProps? bedding) => bedding == null ? 0 : Math.Clamp(0.5 + bedding.QualityPct * 0.4, 0, 0.95);
 
-    public static bool Handles(Activity a) => a is ImproveShelter or PackTent;
+    /// Work on the shelter here, a minute at a time.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<ImproveShelter>("improveshelter")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, _) => { Begin(world, a); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Chunking = Chunking.InChunks,
+            Page = _ => "improve",
+            Offer = (world, agent, i, v) => v with
+            {
+                Resource = i.Material,
+                Variants = Verbs.Ways(world, Verbs.ShelterMaterials(Items.Totals(Items.PackOf(agent)!).Select(x => x.Resource))
+                    .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r })))),
+            },
+        },
+        new ActivityDef<PackTent>("packtent")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, _) => { Begin(world, a); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Page = _ => "pack",
+        },
+    ];
 
     public static readonly StopReason BuiltReason = StopReason.Finished("built"), Packed = StopReason.Finished("packed"),
         AsGoodAsItGets = StopReason.Finished("as good as it gets");

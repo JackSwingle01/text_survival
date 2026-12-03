@@ -91,7 +91,8 @@ a test run is not this check.
 
 ## Domain Language and Decisions
 
-- `GLOSSARY.md` defines the project's terms (stat tiers, effects, conditions, contest...). Use them.
+- `GLOSSARY.md` defines the project's terms (stat tiers, effects, conditions, contest...). Use them. It
+  holds concepts, not content rows; the rule for what gets an entry is at its top.
 - `documentation/decisions/` holds decision records (`YYYY-MM-DD-short-name.md`, a paragraph each)
   for hard-to-reverse, surprising choices. Read them before reopening a design question.
 - Before adding any feature to the rebuild, read "Where things go" in

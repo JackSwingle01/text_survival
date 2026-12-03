@@ -47,7 +47,7 @@ public class SaveTests
     enum ToyNamed { Calm, Storm }
     record ToyHolder(ToyKind Kind, ToyNamed Named, Dictionary<AgentId, List<ToyV1>> ByAgent, Activity? Doing);
 
-    static string Describe(Type t) => Save.Describe(t, new JsonSerializerOptions { TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver() });
+    static string Describe(Type t) => Save.Describe(t, new JsonSerializerOptions(Save.Options));
 
     /// The format is the saved types' shape: what the serializer would read differently changes it.
     [Fact]
