@@ -19,7 +19,7 @@
 // bodyFunctionsMaskLevels, coreTempMaskLevels: by effect, the share of that effect's body-function losses or core heat
 //   it takes away at full severity; scaled by its severity.
 // growth: an effect that grows on a thing by itself (Item rows only). curve: its rate per hour from each severity up;
-//   airBands: the factor on that rate for air below each temperature (°F), the last band, with no belowF, for warmer air.
+//   airBands: the factor on that rate for air at or below each temperature (°F), the last band, with no belowF, for warmer air.
 //   The thing's own factor is its item's (items.json spoilingRateFactor).
 // A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
 //   the load check refuses one that none clears.
