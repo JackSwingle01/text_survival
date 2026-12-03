@@ -228,6 +228,7 @@ public class ConditionsTests
         Assert.Equal(missing, c.Missing);
         var free = new BreakFree(P, carcass.Index);
         Assert.Equal(new Refusal(Work.NothingToBreakItFreeWith, missing), Sim.Refusal(w, free));
+        Assert.Contains("stone or blade", Work.NothingToBreakItFreeWith);
         Assert.Equal(0, Sim.Step(w, free, 60).MinutesElapsed);
 
         Items.Pack(w, P).Gear.Add(Items.Make("stone"));

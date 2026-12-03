@@ -66,7 +66,7 @@ public static class Work
     public static int DigMinutes(World world, TileId tile) =>
         Math.Max(MinDigMinutes, (int)Math.Ceiling(Ground.SnowOverPlacementsM(world, tile) * DigMinutesPerMetre - 1e-9));
 
-    public const string NotFrozenIn = "it is not frozen to the ground", NothingToBreakItFreeWith = "you have nothing to break it free with";
+    public const string NotFrozenIn = "it is not frozen to the ground", NothingToBreakItFreeWith = "you have no stone or blade to break it free with";
     public const int MinBreakFreeMinutes = 5;
 
     /// Breaking a carcass free: by the cube root of what lies there, never quicker than the least.

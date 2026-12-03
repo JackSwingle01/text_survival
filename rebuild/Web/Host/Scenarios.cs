@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -168,6 +168,17 @@ public static class Scenarios
                     if (found.Def == null) throw new InvalidOperationException($"The buried scenario needs a hidden stock under the snow near camp; seed {w.Seed} has none");
                     ((PersonMind)p.Mind).Memory.Discovered.Add(new PoolId(found.Tile, found.Index));
                     p.Tile = found.Tile;
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // Mid-January, a caribou dead a day beside the player, frozen through and to the ground (#469): breaking it free is
+            // its action, refused for want of a stone or a blade.
+            case "frozenin":
+                {
+                    ToWinter(w);
+                    var caribou = Carcasses.Create(w, p.Tile, "Caribou", BodyState.Create(BodyKind.Quadruped, 124, 0.15, 0.6), w.Minute - 24 * 60);
+                    Carcasses.FreezeThrough(caribou);
+                    Items.Pack(w, AgentId.Player).Gear.RemoveAll(g => Items.Def(g).Capabilities.Any(c => (c & Conditions.FreesIt) != 0));
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

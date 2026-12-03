@@ -955,6 +955,18 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("Dig it out", find.Menu.Single(m => m.Id == find.Action).Label);
     }
 
+    /// The frozen-in scenario opens on a carcass frozen to the ground: its line says frozen in, and breaking it free is its action.
+    [Fact]
+    public void The_frozenin_scenario_opens_on_a_frozen_carcass_with_breaking_it_free_as_its_action()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frozenin"));
+        var carcass = Assert.Single(v.LocationFeatures, f => f.Conditions.Any(c => c.Name == "frozen in"));
+        Assert.True(carcass.Conditions.Single(c => c.Name == "frozen in").Blocking);
+        Assert.Equal("Break it free", carcass.Menu.Single(m => m.Id == carcass.Action).Label);
+    }
+
     /// The winter scenario opens in mid-January on snow.
     [Fact]
     public void The_winter_scenario_opens_on_snow()
