@@ -157,3 +157,12 @@ with it, on each push to `main` and hourly: Sonnet reads both sides' PRs and iss
 tests and pushes one merge commit, then comments its confidence (0 to 100) and what to check first.
 A PR it can't resolve gets a comment and `needs-user`; remove the label to try again. Mark a PR draft
 to keep it off your branch.
+
+### The stuck watch
+
+`.github/workflows/stuck-watch.yml` looks hourly for work that stopped moving and keeps the list on one
+open issue, "Stuck work" (label `stuck-watch`), mentioning Jack when an item first shows and again past
+48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
+or PRs that have since closed, closes a done ratchet issue or finished map, pushes a fix to a PR red
+only from merging main, and dispatches a missing nightly. The rest it reports. Close the items, not
+that issue. It skips drafts, `needs-user` PRs, branches with a run going, and hand-set `agent-working`.
