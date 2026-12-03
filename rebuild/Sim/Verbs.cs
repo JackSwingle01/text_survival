@@ -112,6 +112,8 @@ public static class Verbs
             ("Wait", new Wait(who), WaitMinutes),
             ("Sleep", new Sleep(who), SleepMinutes),
         };
+        // Rest is for animals and NPCs, never the player (VerbsTests): an NPC rests by its fire, lying down.
+        if (agent.Mind is NpcMind) tile.Add(("Rest", new Rest(who), WaitMinutes));
         if (pack != null)
         {
             if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(who, pack, PitType.Open), 1));

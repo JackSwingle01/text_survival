@@ -1037,7 +1037,7 @@ public static class Npc
         {
             var legs = WalkLegs(Here, t).Append((work is PickUp ? new Wait(Id) : work, t, workMinutes)).Concat(WalkLegs(t, site)).ToList();
             double tripF = CoreAfterF(legs);
-            return tripF > HypothermiaCoreF || tripF >= CoreAfterF([(new Wait(Id), Here, legs.Sum(l => l.Item3))]);
+            return tripF > HypothermiaCoreF || tripF >= CoreAfterF([(new Rest(Id), Here, legs.Sum(l => l.Item3))]);
         }
 
         // ---- doing the plan ----
@@ -1139,7 +1139,7 @@ public static class Npc
             return WashBeforeIdling() ?? Idle();
         }
 
-        // ---- the verbs offered here, asked once a decision (deciding changes nothing): every act here is one; Rest is none, so it waits ----
+        // ---- the verbs offered here, asked once a decision (deciding changes nothing): every act here is one ----
 
         Here? offered;
         Here Offered => offered ??= Verbs.At(world, Id);
@@ -1163,7 +1163,7 @@ public static class Npc
 
         Activity WaitHere => Offer<Wait>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Wait at {Here}");
 
-        Next Idle() => new(WaitHere, StintMinutes, StintMinutes);
+        Next Idle() => new(Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), StintMinutes, StintMinutes);
 
         PutDown? PutDownAll(Resource r) => Allowed<PutDown>(p => p.Resource == r && p.Into == null);
 

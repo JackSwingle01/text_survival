@@ -68,6 +68,16 @@ public class VerbsTests
         Assert.DoesNotContain(here.All, v => v.Activity is Rest);
     }
 
+    /// An NPC rests by its fire as it chooses from its verbs (#472): Rest is offered to an NPC, and still to no player.
+    [Fact]
+    public void AnNpc_IsOfferedRest_ThePlayerIsNot()
+    {
+        var w = Camp(out _);
+        var npc = Npc.Spawn(w, w.Agent(P).Tile);
+        Assert.Contains(Verbs.At(w, npc).Tile, v => v.Activity == new Rest(npc) && v.Allowed);
+        Assert.DoesNotContain(Verbs.At(w, P).All, v => v.Activity is Rest);
+    }
+
     /// Every verb listed, run on a copy of the world, is refused exactly when it says it is, with
     /// the same words; and listing them changes nothing. A walk that can start runs its whole trip,
     /// to check the minutes it lists; every other verb runs one minute. That is all the check reads:
