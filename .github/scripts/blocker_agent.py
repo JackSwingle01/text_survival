@@ -382,7 +382,7 @@ def plan_report(scan_out, judged, fixed, state, now):
 
 
 def render(items, done, state, now, run_url):
-    lines = [f"What the [stuck-work watcher]({run_url}) found at {iso(now)}. It rewrites this list every hour;",
+    lines = [f"What the [blocker agent]({run_url}) found at {iso(now)}. It rewrites this list every hour;",
              "close the items, not this issue.", "", "## Needs you", ""]
     lines += [f"- {i['text']} (since {i['since'][:16].replace('T', ' ')} UTC)" for i in items] or ["Nothing."]
     lines += ["", "## Done this run", ""]
