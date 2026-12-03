@@ -70,10 +70,8 @@ public sealed class TileMemory
     [JsonIgnore] public bool Visited => VisitedMinute != null;
 }
 
-/// Read is what its flesh showed (null once bones); DiedMinute gives bones their age.
-public readonly record struct SeenCarcass(int Id, string Animal,
+public readonly record struct SeenCarcass(int Id, string Animal, long DiedMinute,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Bones = false,
-    long DiedMinute = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RemainsReading? Read = null);
 
 /// A dead person as seen: what their flesh showed, null once a skeleton.
@@ -307,7 +305,7 @@ public static class Memories
         FirePhase? fire = pit != null ? Fire.Phase(pit) : null;
         var state = world.Tiles.GetValueOrDefault(tile);
         var carcasses = state?.Carcasses is { Count: > 0 } cs
-            ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, Remains.StageOf(world, tile, c) == RemainsStage.Bones, c.DiedMinute,
+            ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, c.DiedMinute, Remains.StageOf(world, tile, c) == RemainsStage.Bones,
                 Remains.ReadingOf(world, tile, c))).OrderBy(c => c.Id).ToList() : null;
         SortedDictionary<Resource, double>? pile = null;
         if (state?.Pile is { } st)
@@ -351,7 +349,7 @@ public static class Memories
         mem.Station = Stations.MarkAt(world, tile);
         mem.Carcasses = carcasses;
         var bodies = Nearby.At(world, tile).Where(a => a.Mind is PersonMind && a.Id != agent.Id && !Sim.IsAlive(a)).OrderBy(a => a.Id)
-            .Select(a => new SeenBody(a.Body.DiedMinute ?? now, Remains.ReadingOf(world, a))).ToList();
+            .Select(a => new SeenBody(a.Body.DiedMinute ?? now, Remains.ReadingOf(world, a))).ToList(); // dead this minute: MarkDead comes with its survival step
         mem.Bodies = bodies.Count > 0 ? bodies : null;
         mem.Rack = Stations.RacksAt(world, tile).Any();
         mem.Cache = Caches.At(world, tile).Select(id => world.Caches[id])

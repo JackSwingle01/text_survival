@@ -651,8 +651,8 @@ public class MemoryTests
         Sim.Step(w, new Wait(P), 1);
 
         var mem = Memory(w, P, tile)!;
-        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal, DiedMinute: fresh.DiedMinute, Read: new([], null, [])),
-            new SeenCarcass(old.Id, old.Animal, Bones: true, DiedMinute: old.DiedMinute)], mem.Carcasses);
+        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal, fresh.DiedMinute, Read: new([], null, [])),
+            new SeenCarcass(old.Id, old.Animal, old.DiedMinute, Bones: true)], mem.Carcasses);
         Assert.Equal(new SeenBody(w.Agent(npc).Body.DiedMinute!.Value, new([], DeathLook.Frozen, [])), Assert.Single(mem.Bodies!));
         Assert.True(mem.Rack);
         Assert.True(mem.Cache);

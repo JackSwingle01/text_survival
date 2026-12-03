@@ -97,8 +97,8 @@ const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land
 
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
-const SHEET_CAMP = `(() => { const p = window.ui.S.view.map.places.find(q => q.shelter === 'Lean-to'); return window.ui.openSheet(p.x, p.y).then(() => true); })()`;
 const placeSheet = which => `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
+const SHEET_CAMP = placeSheet("q.shelter === 'Lean-to'");
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },

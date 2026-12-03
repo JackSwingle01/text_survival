@@ -1017,8 +1017,8 @@
                 {
                   "Id": 7,
                   "Animal": "Caribou",
-                  "Bones": true,
-                  "DiedMinute": -8856
+                  "DiedMinute": -8856,
+                  "Bones": true
                 },
                 {
                   "Id": 8,

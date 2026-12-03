@@ -289,8 +289,8 @@ public class SaveFixtureTests
         {
             SeenMinute = w.Minute,
             VisitedMinute = w.Minute,
-            Carcasses = [new SeenCarcass(7, "Caribou", Bones: true, DiedMinute: w.Minute - 9000),
-                new SeenCarcass(8, "Caribou", DiedMinute: w.Minute - 60, Read: new([new WoundMaker(Species.Wolf)], null, [Species.Wolf, Species.Raven]))],
+            Carcasses = [new SeenCarcass(7, "Caribou", w.Minute - 9000, Bones: true),
+                new SeenCarcass(8, "Caribou", w.Minute - 60, Read: new([new WoundMaker(Species.Wolf)], null, [Species.Wolf, Species.Raven]))],
             Bodies = [new SeenBody(w.Minute - 600, new([], DeathLook.Frozen, []))],
             Rack = true,
             Cache = true,

@@ -63,9 +63,9 @@ static class TileSheet
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
         if ((underfoot ? Shelters.BeddingOn(world, t)?.Name : mem?.Bedding) is { } bedding) entries.Add(One("bed", "Bedding", bedding));
         foreach (var c in mem?.Carcasses ?? [])
-            entries.Add(c.Bones ? Aged(new("bones", "Bones", c.Animal, visited), c.DiedMinute) : Read(new("carcass", "Carcass", c.Animal, visited), c.Read));
+            entries.Add(c.Bones ? BonesEntry(new("bones", "Bones", c.Animal, visited), c.DiedMinute) : FleshEntry(new("carcass", "Carcass", c.Animal, visited), c.Read));
         foreach (var b in mem?.Bodies ?? [])
-            entries.Add(b.Read is { } read ? Read(new("body", "A body", null, visited), read) : Aged(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
+            entries.Add(b.Read is { } read ? FleshEntry(new("body", "A body", null, visited), read) : BonesEntry(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
@@ -88,7 +88,7 @@ static class TileSheet
 
     /// Remains with flesh on them, from the reading alone (RemainsReading holds no cause, so none reaches the page): each wound
     /// by its maker, or none, the condition, then who has eaten from it.
-    static SheetEntryDto Read(SheetFactDto head, RemainsReading? read)
+    static SheetEntryDto FleshEntry(SheetFactDto head, RemainsReading? read)
     {
         var lines = new List<SheetFactDto>();
         if (read is null) return new(head, lines);
@@ -100,7 +100,7 @@ static class TileSheet
     }
 
     /// Bones show only that they are bones and how old.
-    static SheetEntryDto Aged(SheetFactDto head, long diedMinute) => new(head, [new("ui/clock", "Died", null, diedMinute)]);
+    static SheetEntryDto BonesEntry(SheetFactDto head, long diedMinute) => new(head, [new("ui/clock", "Died", null, diedMinute)]);
 
     static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
         [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>

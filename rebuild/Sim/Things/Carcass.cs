@@ -200,11 +200,13 @@ public static class Carcasses
     }
 
     /// In careful kilograms, as a butcher would cut: the ledger's scale cannot change how long a carcass feeds a pack.
-    public static double EatMeat(Carcass c, double kg)
+    public static double EatMeat(Carcass c, Species eater, double kg)
     {
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot eat a negative amount");
         double meat = MeatKg(c), bite = Math.Min(meat, kg);
-        if (bite > 0) c.Remaining[Resource.RawMeat] = bite >= meat ? 0 : c.Remaining[Resource.RawMeat] - bite * ThoroughFactor(Resource.RawMeat);
+        if (bite <= 0) return 0;
+        c.Remaining[Resource.RawMeat] = bite >= meat ? 0 : c.Remaining[Resource.RawMeat] - bite * ThoroughFactor(Resource.RawMeat);
+        c.EatenBy = Remains.WithEater(c.EatenBy, eater);
         return bite;
     }
 

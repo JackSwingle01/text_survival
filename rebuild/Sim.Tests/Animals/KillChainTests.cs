@@ -324,7 +324,7 @@ public class KillChainTests
         var camp = Map.Of(w).Camp;
         var whole = Caribou(w, camp);
         var stripped = Caribou(w, camp);
-        Carcasses.EatMeat(stripped, Carcasses.MeatKg(stripped) * 0.95);
+        Carcasses.EatMeat(stripped, Species.Wolf, Carcasses.MeatKg(stripped) * 0.95);
         Sim.Advance(w, 3 * 1440);
         Assert.Equal(RemainsStage.Flesh, StageAt(w, camp, whole.Id));
         Assert.Equal(RemainsStage.Bones, StageAt(w, camp, stripped.Id));
