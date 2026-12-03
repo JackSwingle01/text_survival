@@ -47,8 +47,10 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FirePhase? Fire { get; set; }
     /// Hours the fire will burn (Fire.HoursItWillBurn), as of VisitedMinute: only someone beside it judges the fuel; null when
     /// not burning. From a distance (Memories.Glance) a person sees whether it burns, not how much is on it: seen out, null;
-    /// seen burning, the reckoning from beside it stands, aged by whoever reads it from VisitedMinute.
+    /// seen burning, the reckoning from beside it stands (LitHoursLeftAt ages it).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? FireHours { get; set; }
+    /// FireHours aged from VisitedMinute to minute; below zero once it would have burned out.
+    public double? LitHoursLeftAt(long minute) => FireHours is double h && VisitedMinute is long v ? h - (minute - v) / 60.0 : null;
     /// What was at the tile's stations (its fire and racks), as of VisitedMinute (Stations.MarkAt): seen beside them, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StationMark? Station { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenCarcass>? Carcasses { get; set; }

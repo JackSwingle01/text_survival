@@ -55,9 +55,8 @@ static class MapView
             bool notable = fire != null || station != null || mem.Shelter != null || bedding != null || mem.Carcasses is { Count: > 0 } || mem.Pile is { Count: > 0 } || mem.Danger != Danger.None
                 || mem.Foraged || mem.Body || mem.Rack || mem.Cache || discovery;
             if (!notable) continue;
-            // The fuel was reckoned beside the fire; age it from then. A fire seen burning since keeps that reckoning.
             double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(pitHere), 1) : null)
-                : mem.FireHours is double h && mem.VisitedMinute is long v ? Math.Max(0, Math.Round(h - (world.Minute - v) / 60.0, 1)) : null;
+                : mem.LitHoursLeftAt(world.Minute) is double h ? Math.Max(0, Math.Round(h, 1)) : null;
             places.Add(new PlaceMarkDto(t.X, t.Y, underfoot ? world.Minute : mem.SeenMinute, fire is { } f ? Names.Title(f) : null, hoursLeft, mem.Shelter,
                 mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm) : null,
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
