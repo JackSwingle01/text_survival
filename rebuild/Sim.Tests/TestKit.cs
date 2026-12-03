@@ -10,8 +10,6 @@ static class TestKit
         Fire.Minute(w, []);
     }
 
-    /// An NPC at the lean 12% baseline build, its fat target matched to it: the NPC food scenarios were
-    /// written against that body, before people started the run well fed for the autumn.
     /// Sleep, food and water full, for tests about something other than the days between.
     public static void TopUp(BodyState body)
     {
@@ -20,6 +18,8 @@ static class TestKit
         body.HydrationMl = Body.MaxHydrationMlOf(body);
     }
 
+    /// An NPC at the lean 12% baseline build, its fat target matched to it: the NPC food scenarios were
+    /// written against that body, before people started the run well fed for the autumn.
     public static void Lean(World world, AgentId npc)
     {
         var agent = world.Agent(npc);
