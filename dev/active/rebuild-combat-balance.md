@@ -1,7 +1,7 @@
 # Combat balance needs retuning after the self-ally fix
 
 **Status:** open, deferred (decided 2026-11-20: keep the fix, retune later)
-**Where:** `rebuild/Sim/Combat.cs`, `rebuild/Sim/CombatAI.cs` (port of old `Combat/`).
+**Where:** `rebuild/Sim/Combat/Combat.cs`, `rebuild/Sim/Combat/CombatAI.cs` (port of old `Combat/`).
 
 ## What changed
 
