@@ -62,6 +62,25 @@ wet, frozen, spoiling, and for bodies only pain, shivering. The same kind of sta
 three.
 _Avoid_: status, debuff
 
+**Wet**:
+The effect of water on a body or on a wettable thing (tinder, fuel, a dressing, a garment), read as "x%
+wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
+cooler and wears out faster.
+_Avoid_: damp, moisture
+
+**Desperation**:
+How far an animal's hunger has pushed it past caution: 0 at or below its species' hungry mark, 1 at or
+above its starving mark, between them in proportion. It is read from hunger, never kept. It does not
+change what a hunt would cost, only what the animal will risk: the more desperate, the worse the odds of
+getting hurt it will take for a meal.
+_Avoid_: hunger (that is the stat), boldness, aggression
+
+**Injury chance**:
+How likely a hunt is to leave the hunter hurt, worked out from its species, the hunters it has with it
+and the quarry. A hunt is a food source to an animal only if its kill chance clears a floor and its
+injury chance is no more than the animal will risk at its desperation.
+_Avoid_: danger, risk score
+
 **Deprivation**:
 A state from an unmet need for food, water or rest: hungry, thirsty, tired. It wears a body down
 without harming it, and it lifts when the need is met; nothing treats it. It is read each minute from
@@ -91,6 +110,18 @@ How much there is to see and work by at a place, from full dark to full day. It 
 for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
 light makes work slower and riskier; only dark, with no flame, stops it.
 _Avoid_: daylight or night as a yes or no, work hours
+
+**Light phase**:
+The part of the day the light puts it in, named from how dim the open sky is for eyes and hands and
+which half of the day it is: **Day** (in full sight), **Dawn** (dim, before noon), **Dusk** (dim, after
+noon, less than half dim), **Last light** (after noon, half dim or more, not yet dark) and **Night** (too
+dark to work by without a flame). It follows the light, not the clock.
+_Avoid_: morning, evening, twilight
+
+**Companion**:
+The one person who made the crossing with the player: named, spawned at the player's camp at the start
+of a run, and living from its fire and pile like any NPC with a camp.
+_Avoid_: partner, ally, follower
 
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
