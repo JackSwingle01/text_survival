@@ -158,7 +158,7 @@ test('the air row shows its own rounded value and the other shares make up the r
 // facts beneath it; one fact to a line; "As you last saw it" only out of sight.
 const fact = (label, value = null, minute = null, icon = 'ui/inspect') => ({ icon, label, value, minute });
 const SHEET = {
-  x: 3, y: 4, seenMinute: null, groups: [
+  x: 3, y: 4, title: 'Forest', seenMinute: null, groups: [
     { title: 'The place', open: true, entries: [{ fact: fact('Terrain', 'Forest'), lines: [] }, { fact: fact('To cross', '12 min'), lines: [] }] },
     { title: 'Here', open: true, entries: [{ fact: fact('Fire pit', 'Cold', null, 'embers'), lines: [fact('Fuel', '3 h', 500)] }, { fact: fact('Shelter', 'Lean-to'), lines: [] }] },
     { title: 'Animals', open: true, entries: [] },

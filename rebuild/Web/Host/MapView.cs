@@ -16,6 +16,9 @@ static class MapView
     /// Tracks are read within this many tiles of the player, in sight: nobody reads prints from far off.
     public const int TrackReadTiles = 3;
 
+    /// A person's name, for a sighting of one; null for a herd. From the sighting alone, so it holds once they are gone.
+    public static string? PersonSeen(World world, AgentId id, Sighting s) => s.Species == Species.Human ? Names.Person(world, id) : null;
+
     /// Whether the person can read prints on a tile in sight: near enough.
     public static bool ReadsTracks(Agent person, TileId t) =>
         Math.Abs(t.X - person.Tile.X) <= TrackReadTiles && Math.Abs(t.Y - person.Tile.Y) <= TrackReadTiles;
@@ -55,7 +58,7 @@ static class MapView
         }
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                world.Agents.TryGetValue(s.Key, out var a) && a.Mind is PersonMind ? Names.Person(world, s.Key) : null)).ToList();
+                PersonSeen(world, s.Key, s.Value))).ToList();
 
         var tracks = new List<TrackDto>();
         foreach (var t in visible)

@@ -584,8 +584,7 @@ function renderPlace(d, v) {
     head('ui/location', 'Unexplored');
     return setHtml($('sideBody'), '<p class="note">You have never seen this ground.</p>');
   }
-  const place = sheet?.groups[0].entries.map(e => e.fact) ?? [];
-  head('ui/location', (place.find(f => f.label === 'Name') ?? place.find(f => f.label === 'Terrain'))?.value ?? '');
+  head('ui/location', sheet?.title ?? '');
   setHtml($('sideBody'), sheet ? sheetHtml(sheet, v.minute) : '');
 }
 /** Opens a tile's sheet: the host builds it for the tile looked at, in this view and each after. */

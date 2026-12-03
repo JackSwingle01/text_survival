@@ -14,7 +14,7 @@ static class TileSheet
         var ground = seen?.Surface ?? SeenSurface.Of(Ground.Within(world, t));
         var mem = memory.Places.GetValueOrDefault(t);
         bool passable = m.TerrainAt(t).IsPassable();
-        return new TileSheetDto(t.X, t.Y, seen?.SeenMinute, [
+        return new TileSheetDto(t.X, t.Y, Map.PlaceName(m, t) ?? Names.Title(Map.LandformOf(m, t, minute)), seen?.SeenMinute, [
             new("The place", true, Place(m, person, t, minute, ground, passable)),
             new("Here", true, Here(world, person, t, inSight, mem, ground)),
             new("Animals", true, Animals(world, person, t)),
@@ -73,7 +73,7 @@ static class TileSheet
             foreach (var s in Tracks.Read(world, t))
                 entries.Add(new(new(Words.TrackIcon(s.Maker), "Prints", Names.Title(s.Maker)), [
                     new("ui/tracks", "Count", s.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                    new("ui/follow", "Heading", s.Pattern == TrafficPattern.Heading ? Names.Title(s.Heading) : "Every way"),
+                    new("ui/follow", "Heading", s.Pattern == TrafficPattern.Heading ? Names.Title(s.Heading) : "Mixed"),
                     new("ui/clock", "Made", null, world.Minute - s.AgeMinutes),
                 ]));
         return entries;
@@ -82,7 +82,7 @@ static class TileSheet
     static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
         [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
             new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species),
-                world.Agents.TryGetValue(s.Key, out var a) && a.Mind is PersonMind ? Names.Person(world, s.Key) : Names.Title(s.Value.Species),
+                MapView.PersonSeen(world, s.Key, s.Value) ?? Names.Title(s.Value.Species),
                 s.Value.Count > 1 ? s.Value.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : null),
                 [new("ui/inspect", "Seen", null, s.Value.Minute)]))];
 

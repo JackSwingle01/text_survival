@@ -41,9 +41,9 @@ public sealed record ViewDto(
     TileSheetDto? Sheet = null);
 
 /// The sheet of the tile last looked at (ActDto.Look), while it is known: every fact the player has of it, in its groups
-/// (The place, Here, Animals, Forage, Ground, Shelter from the weather). SeenMinute: when last seen, out of sight; null in
+/// (The place, Here, Animals, Forage, Ground, Shelter from the weather). Title: its name, or its terrain. SeenMinute: when last seen, out of sight; null in
 /// sight, where it shows the present. Out of sight it is built from memory and the map alone.
-public sealed record TileSheetDto(int X, int Y, long? SeenMinute, IReadOnlyList<SheetGroupDto> Groups);
+public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, IReadOnlyList<SheetGroupDto> Groups);
 /// Open: shown open; a closed group is an expander.
 public sealed record SheetGroupDto(string Title, bool Open, IReadOnlyList<SheetEntryDto> Entries);
 /// One thing on the sheet: its own fact, and its facts beneath it (a pile's resources, prints' count and heading).

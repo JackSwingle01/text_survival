@@ -177,15 +177,15 @@ public static class Traversal
 
     /// Zero beside a frozen river, whose ice already owns the hazard. from: for the edge's half of tile.
     public static double SurfaceHazardDelta(World world, TileId tile, TileId? from = null) =>
-        SurfaceHazardDelta(Map.Of(world), tile, world.Minute, () => Ground.Underfoot(world, tile, from).HazardDelta);
+        SurfaceHazardDelta(Map.Of(world), tile, world.Minute, Ground.Underfoot(world, tile, from).HazardDelta);
 
-    static double SurfaceHazardDelta(GeneratedMap m, TileId tile, long minute, Func<double> groundDelta) =>
-        m.BesideRiver(tile) && Map.IsFrozen(m, tile, minute) ? 0 : groundDelta();
+    static double SurfaceHazardDelta(GeneratedMap m, TileId tile, long minute, double groundDelta) =>
+        m.BesideRiver(tile) && Map.IsFrozen(m, tile, minute) ? 0 : groundDelta;
 
     /// As a survivor would call it, from the hazard its crossing is rolled by and the factor its ground slows a walk by.
     public static FootingGrade FootingOf(GeneratedMap m, TileId tile, long minute, SeenSurface ground)
     {
-        double fall = FallPct(HazardLevel(m, tile, minute, SurfaceHazardDelta(m, tile, minute, () => ground.HazardDelta)));
+        double fall = FallPct(HazardLevel(m, tile, minute, SurfaceHazardDelta(m, tile, minute, ground.HazardDelta)));
         return PaceMatters(fall) ? FootingGrade.Treacherous
             : ground.TraversalFactor > FootingRules.HeavyAboveFactor ? FootingGrade.Heavy
             : fall > FootingRules.PoorAbovePct ? FootingGrade.Poor
