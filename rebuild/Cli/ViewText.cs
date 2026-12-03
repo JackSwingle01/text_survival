@@ -5,12 +5,14 @@ namespace Survival.Cli;
 /// A view as plain text, one fact per line, no colour: what the page draws from the same view.
 static class ViewText
 {
+    const int MinutesPerDay = 1440;
+
     /// "day 2 06:30": a world minute on the view's clock.
     public static string Clock(ViewDto v, long minute)
     {
         long sinceDayStart = minute - (v.Minute - v.Clock.MinuteOfDay);
-        long day = v.Clock.Day + (long)Math.Floor(sinceDayStart / 1440.0);
-        long ofDay = ((sinceDayStart % 1440) + 1440) % 1440;
+        long day = v.Clock.Day + (long)Math.Floor(sinceDayStart / (double)MinutesPerDay);
+        long ofDay = ((sinceDayStart % MinutesPerDay) + MinutesPerDay) % MinutesPerDay;
         return $"day {day} {ofDay / 60:00}:{ofDay % 60:00}";
     }
 
@@ -69,12 +71,12 @@ static class ViewText
     {
         string? group = null;
         int n = 0;
-        foreach (var (g, verb) in numbered)
+        foreach (var (g, verb, feature) in numbered)
         {
             if (g != group)
             {
                 group = g;
-                yield return $"  [{g}]{Shown(v, g)}";
+                yield return $"  [{g}]{(feature != null ? Shown(feature) : "")}";
             }
             yield return $"  {++n,3}. {Line(v, verb)}";
             foreach (var extra in Details(verb)) yield return $"         {extra}";
@@ -88,10 +90,8 @@ static class ViewText
     }
 
     /// The action a location feature shows for itself, or Interact.
-    static string Shown(ViewDto v, string group)
+    static string Shown(LocationFeatureDto f)
     {
-        var f = v.LocationFeatures.FirstOrDefault(x => x.Name == group || group.StartsWith(x.Name + " (", StringComparison.Ordinal));
-        if (f == null) return "";
         string? action = f.Menu.FirstOrDefault(m => m.Id == f.Action)?.Label;
         return action != null ? $" - {action}" : f.Interact ? " - Interact" : "";
     }

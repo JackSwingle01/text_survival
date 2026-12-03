@@ -2,12 +2,15 @@ using Survival.Web;
 
 namespace Survival.Cli;
 
-/// A verb as `verbs` lists it: the heading it is listed under (a location feature, walk, here, pack, make, fight).
-record NumberedVerb(string Group, VerbDto Verb);
+/// A verb as `verbs` lists it: the heading it is listed under (a location feature, walk, here, pack, make,
+/// fight), and the location feature whose menu it is on, if any.
+record NumberedVerb(string Group, VerbDto Verb, LocationFeatureDto? Feature = null);
 
 /// Which verb a command names, read off the view alone.
 static class VerbChoice
 {
+    public const string FightGroup = "fight";
+
     /// Every verb of the view, numbered 1..N in the order the host gave them their ids: each location
     /// feature's menu, the walks, the tile's, the pack's, making, and the fight's moves.
     public static List<NumberedVerb> Numbered(ViewDto v)
@@ -16,14 +19,14 @@ static class VerbChoice
         foreach (var f in v.LocationFeatures)
         {
             string conditions = f.Conditions.Count > 0 ? $" ({string.Join(", ", f.Conditions.Select(c => c.Name))})" : "";
-            list.AddRange(f.Menu.Select(x => new NumberedVerb(f.Name + conditions, x)));
+            list.AddRange(f.Menu.Select(x => new NumberedVerb(f.Name + conditions, x, f)));
         }
         list.AddRange(v.Walk.Select(x => new NumberedVerb("walk", x)));
         list.AddRange(v.Tile.Select(x => new NumberedVerb("here", x)));
         list.AddRange(v.PackVerbs.Select(x => new NumberedVerb("pack", x)));
         list.AddRange(v.Make.Select(x => new NumberedVerb("make", x)));
         if (v.Combat is { } c)
-            list.AddRange(c.Actions.Concat(c.Targets.Select(t => t.Turn)).OrderBy(IdNumber).Select(x => new NumberedVerb(TextFrontEnd.FightGroup, x)));
+            list.AddRange(c.Actions.Concat(c.Targets.Select(t => t.Turn)).OrderBy(IdNumber).Select(x => new NumberedVerb(FightGroup, x)));
         return list;
     }
 
@@ -35,7 +38,7 @@ static class VerbChoice
     public static VerbDto Resolve(IReadOnlyList<NumberedVerb> verbs, string label, bool fighting)
     {
         var matches = Indexed(verbs).Where(x => string.Equals(x.Verb.Verb.Label, label, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (fighting && matches.Any(x => x.Verb.Group == TextFrontEnd.FightGroup)) matches = [.. matches.Where(x => x.Verb.Group == TextFrontEnd.FightGroup)];
+        if (fighting && matches.Any(x => x.Verb.Group == FightGroup)) matches = [.. matches.Where(x => x.Verb.Group == FightGroup)];
         if (matches.Count == 1) return matches[0].Verb.Verb;
         if (matches.Count > 1)
             throw new ArgumentException($"'{label}' names {matches.Count} verbs: {string.Join(", ", matches.Select(x => $"{x.N}. {x.Verb.Verb.Label}"))}; give its number");

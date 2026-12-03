@@ -12,7 +12,6 @@ sealed class TextFrontEnd
     /// The game minutes each advance asks for. Held work is one session however it is cut, so the
     /// chunk changes how often lines print, never what happens.
     public const int ChunkMinutes = 60;
-    public const string FightGroup = "fight";
     public const string DefaultSavePath = "rebuild-save.json";
 
     const string Commands = "try COMMAND, verbs, do N|LABEL [K] [MINUTES], do Move X Y, wait N, sleep N, status, inv, body, map, save [file], load [file], quit";
@@ -23,7 +22,7 @@ sealed class TextFrontEnd
     ViewDto _view = null!;
     IReadOnlyList<LogDto> _shownLog = [];
 
-    /// The latest view: the one whose verb ids the next command posts.
+    /// The one whose verb ids the next command posts.
     public ViewDto View => _view;
 
     public TextFrontEnd(GameHost host, TextWriter output, bool dev)
@@ -34,10 +33,13 @@ sealed class TextFrontEnd
 
     public void Start(int seed)
     {
-        Show(_host.NewGame(seed));
+        string view = _host.NewGame(seed);
         _dev?.Watch();
+        Show(view);
         Status();
     }
+
+    string Help => $"Commands: {Commands}{(_dev != null ? $", {Dev.Commands}" : "")}";
 
     /// Runs one command line. False once the session is over: quit, or the run has ended. A command
     /// the CLI does not know, or a verb the view does not offer, throws ArgumentException.
@@ -49,7 +51,7 @@ sealed class TextFrontEnd
         {
             case "quit": return false;
             case "try": return Try(string.Join(' ', parts[1..]));
-            case "help": _out.WriteLine($"Commands: {Commands}{(_dev != null ? $", {Dev.Commands}" : "")}"); return true;
+            case "help": _out.WriteLine(Help); return true;
             case "verbs": Print(ViewText.Verbs(_view, VerbChoice.Numbered(_view))); return true;
             case "inv": Print(ViewText.Pack(_view.Pack)); return true;
             case "body": Print(ViewText.Body(_view)); return true;
@@ -64,13 +66,14 @@ sealed class TextFrontEnd
                 return true;
             case "load":
                 _shownLog = [];
-                Show(_host.Load(File.ReadAllBytes(SavePath(parts))));
+                string loaded = _host.Load(File.ReadAllBytes(SavePath(parts)));
                 _dev?.Watch();
+                Show(loaded);
                 _out.WriteLine($"Loaded {SavePath(parts)}");
                 break;
             default:
                 if (_dev == null || !_dev.Run(parts, out string? view))
-                    throw new ArgumentException($"No command '{parts[0]}'. Commands: {Commands}{(_dev != null ? $", {Dev.Commands}" : "")}");
+                    throw new ArgumentException($"No command '{parts[0]}'. {Help}");
                 if (view == null) return true;
                 Show(view);
                 break;
@@ -204,7 +207,7 @@ sealed class TextFrontEnd
         foreach (var line in lines) _out.WriteLine(line);
     }
 
-    static int Minutes(string[] parts) =>
+    public static int Minutes(string[] parts) =>
         parts.Length == 2 && int.TryParse(parts[1], out int m) && m > 0 ? m : throw new ArgumentException($"{parts[0]} takes minutes: {parts[0]} N");
 
     static string SavePath(string[] parts) => parts.Length > 1 ? parts[1] : DefaultSavePath;

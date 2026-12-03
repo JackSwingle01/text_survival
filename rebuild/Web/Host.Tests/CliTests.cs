@@ -96,7 +96,7 @@ public class CliTests
     public void In_a_fight_a_label_names_the_fights_move_first()
     {
         VerbDto V(string id, string label) => new(id, label, "x", 1, null);
-        List<NumberedVerb> verbs = [new("here", V("1.0", "Wait")), new(TextFrontEnd.FightGroup, V("1.1", "Wait"))];
+        List<NumberedVerb> verbs = [new("here", V("1.0", "Wait")), new(VerbChoice.FightGroup, V("1.1", "Wait"))];
         Assert.Equal("1.1", VerbChoice.Resolve(verbs, "Wait", fighting: true).Id);
         Assert.Throws<ArgumentException>(() => VerbChoice.Resolve(verbs, "Wait", fighting: false));
     }

@@ -15,9 +15,10 @@ sealed class Dev(GameHost host, TextWriter output)
     public void PrintUnheard(ViewDto view)
     {
         var world = host.World;
-        foreach (var e in world.Tap ?? [])
+        var tap = world.Tap ?? throw new InvalidOperationException("Watch the world before printing what it did");
+        foreach (var e in tap)
             if (Narration.ForPlayer(world, e) == null) output.WriteLine($"  [raw {ViewText.Clock(view, e.Minute)}] {e}");
-        world.Tap?.Clear();
+        tap.Clear();
     }
 
     /// Runs a dev command. False when it is not one. view: the host's view after a command that changed
@@ -35,8 +36,7 @@ sealed class Dev(GameHost host, TextWriter output)
                 foreach (var line in Report.Look(host.World, AgentId.Player)) output.WriteLine($"  {line}");
                 return true;
             case "rest":
-                int minutes = parts.Length == 2 && int.TryParse(parts[1], out int m) && m > 0 ? m : throw new ArgumentException("rest takes minutes: rest N");
-                var result = Sim.Step(host.World, new Rest(AgentId.Player), minutes);
+                var result = Sim.Step(host.World, new Rest(AgentId.Player), TextFrontEnd.Minutes(parts));
                 foreach (var e in result.Events)
                     if (Narration.ForPlayer(host.World, e) is { } line) output.WriteLine($"  {line.Text}");
                 output.WriteLine($"  Rest: {result.Outcome.ToString().ToLowerInvariant()} after {result.MinutesElapsed} min{(result.Reason != null ? $": {result.Reason}" : "")}");
