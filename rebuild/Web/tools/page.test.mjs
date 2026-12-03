@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, foundList } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -118,6 +118,13 @@ test('gridFit keeps the fight grid clear of what covers the canvas', () => {
   const phone = gridFit(390, 800, 30, { top: 40, right: 0, bottom: 300 });
   assert.ok(phone.oy >= 40 && phone.oy + phone.cell * 30 <= 800 - 300);
   assert.ok(phone.ox >= 0 && phone.ox + phone.cell * 30 <= 390);
+});
+
+test('a forage lists what it found per resource in the game\'s amounts, water in litres, not one summed weight', () => {
+  const finds = [{ resource: 'PlantFiber', amount: '120 g plant fibre' }, { resource: 'Water', amount: '1.5 litres water' }];
+  assert.equal(foundList(finds), '120 g plant fibre, 1.5 litres water');
+  assert.equal(foundList([]), '');
+  assert.equal(foundList(null), '');
 });
 
 test('the popup rows sum to the shown felt temperature, rounded by largest remainder', () => {
