@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "fed"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -91,6 +91,14 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.Stick, 0.3, [new(EffectKind.Wet, 0.15, false)]);
                     Items.AddPiece(pack, Resource.Stick, 0.4, [new(EffectKind.Wet, 0.7, false)]);
                     Items.AddPiece(pack, Resource.Hide, 1.5, [new(EffectKind.Wet, 0.4, false)]);
+                    break;
+                }
+            // Berries and water in the pack: Eat says what a portion gives, Drink where the water comes from.
+            case "fed":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddKg(pack, Resource.Berries, 0.5);
+                    Items.AddKg(pack, Resource.Water, 1.5);
                     break;
                 }
             // Three cuts of meat, fresh, middling and well spoiled: the pack offers each to eat or move (#436).

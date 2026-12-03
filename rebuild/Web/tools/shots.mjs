@@ -106,6 +106,14 @@ const STATES = {
   fire: { scenario: 'supplied', steps: [page.open('fire')] },
   lit: { scenario: 'supplied', steps: ['strike'] },
   forage: { steps: [page.run(FORAGE), page.idle] },
+  // The forage drawer open before a search, then after one: the bar and its line above the finds.
+  'forage-open': { steps: [page.open('forage')] },
+  'forage-done': { steps: [page.open('forage'), page.key('g'), page.idle] },
+  // Berries and water carried: Drink says where the water comes from, and the pack's Eat what a portion gives.
+  fed: { scenario: 'fed', steps: [] },
+  'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },
+  'fed-pack-use': { scenario: 'fed', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
+  'fed-berries': { scenario: 'fed', steps: [`(window.ui.S.openItem = 'r:Berries', window.ui.openDrawer({ kind: 'pack' }), true)`] },
   make: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`] },
   made: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`, page.run(`v.make?.recipe === 'staff'`), page.idle] },
   body: { steps: [page.open('body')] },
