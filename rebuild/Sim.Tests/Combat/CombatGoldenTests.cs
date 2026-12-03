@@ -50,7 +50,7 @@ public class CombatGoldenTests
     // The blow column moved to the damage unit (decision 2026-11-21-damage-is-measured-in-tissue-condition):
     //   Wolf 0.45 → 1.86, Bear 0.6 → 3.22, CaveBear 0.8 → 2.1, SaberTooth 0.9 → 2.4, Hyena 0.4 → 0.9, Caribou 0.25 → 0.6,
     //   Megaloceros 0.5 → 1.2, Bison 0.55 → 1.5, Mammoth 1.2 → 3.5, Hare 0.02 → 0.05, Fox 0.12 → 0.25, Human 0.15 → 0.05.
-    // Species round (2026-11-21): realistic builds (species-stats-research.md), the 68 kg man, SaberTooth for the
+    // Species round (2026-11-21): realistic builds (documentation/rebuild/2026-11-21-species-stats-research.md), the 68 kg man, SaberTooth for the
     // sabre-tooth. Old (the old game's AnimalFactory bodies) → new, weight / strength / speed / blow:
     //   Wolf 40 / 0.950 / 1.605 / 0.439 → 45 / 0.895 / 1.210 / 0.426; Bear 250 / 1.245 / 1.395 / 0.673 → 250 / 1.082 / 1.010 / 0.625
     //   CaveBear 350 / 1.400 / 1.392 / 0.960 → 400 / 1.249 / 0.981 / 0.900; SaberTooth 300 / 1.492 / 1.678 / 1.122 → SaberTooth 190 / 1.083 / 1.129 / 0.937

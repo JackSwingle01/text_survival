@@ -260,7 +260,7 @@ public sealed class DamageResult
 
 public static partial class Body
 {
-    /// The man the 2,000 kcal store and six-minute reserve scale from (documentation/species-stats-research.md §2.1).
+    /// The man the 2,000 kcal store and six-minute reserve scale from (documentation/rebuild/2026-11-21-species-stats-research.md §2.1).
     public const double BaselineWeightKg = 68, BaselineFatPct = 0.12, BaselineMusclePct = 0.38;
     public const double BloodMlPerKg = 70;
     public static double BloodVolumeMl(BodyState body) => BloodMlPerKg * body.WeightKg;

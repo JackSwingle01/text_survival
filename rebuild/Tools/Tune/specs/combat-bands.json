@@ -1,4 +1,4 @@
-// What a candidate is scored on (the user's outcome targets, rebuild-roadmap.md "Outcome targets").
+// What a candidate is scored on (the user's outcome targets, documentation/rebuild/2026-11-21-rebuild-roadmap.md "Outcome targets").
 //   fights        fights per scenario per candidate in the search (one generation shares its seeds)
 //   reportFights  fights per scenario for the before and after tables, on seeds the search never saw
 //   scenarios     name -> { setup, weapon, cond, policy }: the combat survey's setups and policies

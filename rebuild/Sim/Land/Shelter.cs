@@ -81,7 +81,7 @@ public static class Shelters
 
     public static readonly IReadOnlyDictionary<ShelterKind, ShelterKindProps> Kinds = Content.Tables.ShelterKinds;
 
-    // The camp is not a content site yet, so its shelter and bedding are code (see rebuild-deferred.md).
+    // The camp is not a content site yet, so its shelter and bedding are code (see documentation/review/2026-11-20-rebuild-deferred.md).
     public static readonly ShelterDef CampOverhang = new("Overhang", ShelterKind.NaturalShelter, 0.55, 0.3, 0.4, 0.70, 0.50, 0.55);
 
     public static readonly IReadOnlyDictionary<string, ShelterDef> Tents = Content.Tables.Tents;

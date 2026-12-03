@@ -11,7 +11,7 @@
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <!-- The repo treats warnings as errors, and Sim's reflection JSON is not trim-annotated: the
          trimmer's warnings would fail the publish. Sim is rooted below instead, so nothing it
-         reflects over is trimmed away. The real fix is source-generated JSON in Sim (documentation/wasm-hosting-spike-2026-11-21.md). -->
+         reflects over is trimmed away. The real fix is source-generated JSON in Sim (documentation/rebuild/2026-11-21-wasm-hosting-spike.md). -->
     <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
     <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <!-- No culture data: drops ICU from the download. -->

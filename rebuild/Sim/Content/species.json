@@ -18,7 +18,7 @@
 //     every herbivore has one. A meat-eater that grazes with no list lives on small game, on any ground (Fauna.GrazeAt).
 //     Stick is twigs, and Tinder grass, as dried plant matter. Starting lists, to be balanced (#116).
 //   Humans never form herds of their own; theirs are the old defaults, Prey and Carnivore.
-//   How it runs (documentation/species-stats-research.md §5.3), fresh and unladen: topSpeedMps, flat out;
+//   How it runs (documentation/rebuild/2026-11-21-species-stats-research.md §5.3), fresh and unladen: topSpeedMps, flat out;
 //   enduranceSpeedMps, the pace it holds for 20 minutes or more; sprintSeconds, the seconds at top speed
 //   that empty a full sprint reserve; runCostJPerKgM, the net cost of running a metre (Taylor 1982, a
 //   person's measured); burstPct, the share of the reserve one strike, dodge or shove takes. The reserve
@@ -53,7 +53,7 @@
 //   People only: autumnFatPct, the range a person's starting fat is drawn from (well fed for the autumn:
 //   SpeciesTable.NewBody); female, a woman's build, running and autumn fat, where they differ from a man's.
 // Every number's source is marked by its row: V read in a primary source, R recalled from the literature
-// (check before pinning a test to it), D derived or judged (documentation/species-stats-research.md).
+// (check before pinning a test to it), D derived or judged (documentation/rebuild/2026-11-21-species-stats-research.md).
 //
 // temperaments: base, a bonus per member, hunger (hungryAt, starvingAt, hungerBonus), defending a kill
 //   or den (defendBonus), and a ceiling (cap). Cap 0 never starts a fight.

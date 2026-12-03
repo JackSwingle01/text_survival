@@ -8,7 +8,7 @@ Read these when the task touches what they cover:
   Read before writing code, adding anything new, or reviewing.
 - `documentation/ui-rules.md` — rules for every screen and line of the page. Read before changing
   the UI.
-- `documentation/overview.md` — the old game's systems and where they live. Read before working
+- `documentation/old/2025-12-12-overview.md` — the old game's systems and where they live. Read before working
   outside `rebuild/`.
 
 ## Build and Test
@@ -31,7 +31,7 @@ For the clean-room rebuild (`rebuild/`):
   (`.github/workflows/nightly.yml`; `gh workflow run nightly.yml --ref <branch>` runs them on a branch),
   and Stryker at most daily (`.github/workflows/mutation.yml`).
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
-  files a batch at a time for the issue agent. When you add one, add its section to `dev/ratchets.md`.
+  files a batch at a time for the issue agent. When you add one, add its section to `documentation/ratchets.md`.
 - `NpcBenchReport` and `FoodBenchReport` (who kills and eats what, over seeds) report and never gate; they
   run only with `NPC_BENCH=1` and `FOOD_BENCH=1`.
 - Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench (20 seeds, 60
@@ -117,7 +117,7 @@ a test run is not this check.
   PR, and its author schedules the watch when the PR opens: read the first run after the merge, its
   transcript included, and report it. `issue-build.yml`'s header names the script that tries its
   Claude step before a merge.
-- Porting the old game: follow `dev/active/porting.md`.
+- Porting the old game: follow `documentation/porting.md`.
 - Each ticket's agent keeps a work log (the `mp:work-log` skill's format) in `.agent-logs/`,
   one file per task named `YYYY-MM-DD-short-name.md`, committed with its PR. See
   `.agent-logs/README.md`. Never add `.agent-logs/` to `.gitignore` or `.git/info/exclude`,

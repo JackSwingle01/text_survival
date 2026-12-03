@@ -76,7 +76,7 @@ public static class Effects
     static EffectDef DefOf(IReadOnlyDictionary<EffectKind, EffectDef> defs, EffectKind kind) =>
         defs.TryGetValue(kind, out var def) ? def : throw new KeyNotFoundException($"No definition for effect {kind}");
 
-    /// The one pure effects step (emergent-world-design.md §3.3): the fade over the minutes, then each growth in the air
+    /// The one pure effects step (documentation/rebuild/2026-11-20-emergent-world-design.md §3.3): the fade over the minutes, then each growth in the air
     /// a thing sits in (airF), then each drive, in order.
     public static IReadOnlyList<HeldEffect> Next(EffectHolder holder, IReadOnlyList<HeldEffect> effects, IReadOnlyList<EffectDrive> drives, int minutes,
         bool atRest = false, double airF = double.NaN, IReadOnlyList<EffectGrowth>? growths = null) =>

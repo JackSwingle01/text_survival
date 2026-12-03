@@ -138,7 +138,7 @@ public class BodySurvivalPropertyTests
     /// and the model switches on hard lines: sweating at Body.SweatingThresholdF (99F) and the clothing heat buffer at
     /// Body.BaseCoreTempF (98.6F); between them the fire's heat fades. Over a long step the warmer case can cross a line the colder one does not
     /// and come out about 0.04F a minute behind. Whether the hard switches stay is for the body review
-    /// (documentation/body-review-2026-11-21.md).
+    /// (documentation/rebuild/2026-11-21-body-review.md).
     [Fact]
     public void Direction_ColderAir_NeverWarmsTheCoreFaster()
     {

@@ -205,14 +205,15 @@ jobs:
                the deletion test); where the repo's docs disagree, the docs win. Then read ${{ runner.temp }}/brief.md: files you
                must not touch, fixes already turned down or in flight, and the open issues.
             2. Survey the whole codebase: rebuild/ (Sim, Sim.Tests, Cli, Tools, Web/Host, Web/App/wwwroot), the
-               docs, dev/. Do not limit yourself to recent changes. Look for, among others: dead code and members
+               docs (documentation/, but not documentation/old/ or documentation/review/: history and Jack's review
+               pile). Do not limit yourself to recent changes. Look for, among others: dead code and members
                nothing but tests call; comments that restate or narrate the code or record history (the
                principles' "Self-documenting"); names that break the naming table (units, Delta/Factor/Pct/Level)
                or say the wrong thing; duplicated helpers and parallel copies of one rule; layers that only
                forward calls; files in the wrong home by "Where things go"; oversized methods and files;
                doc notes the code contradicts ("Today also", "Not yet", stale line references, sections
                describing work already done); exception lists in architecture tests with debt but no
-               dev/ratchets.md section; any clear violation of a documented rule.
+               documentation/ratchets.md section; any clear violation of a documented rule.
             3. Rank what you found by impact: how clearly it breaks a rule or principle, how much code or how many
                readers it touches, how much it misleads. Skip anything in the brief's turned-down or in-flight
                lists, and anything in a busy or claimed file. This run opens exactly one thing, at most: one PR

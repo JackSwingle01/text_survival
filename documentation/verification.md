@@ -1,6 +1,6 @@
 # Effects verification
 
-How effects code is held to the bar in `emergent-world-design.md` §3.3: property tests in the
+How effects code is held to the bar in `documentation/rebuild/2026-11-20-emergent-world-design.md` §3.3: property tests in the
 normal suite, a reference model, and mutation testing as a separate command.
 
 ## Running it

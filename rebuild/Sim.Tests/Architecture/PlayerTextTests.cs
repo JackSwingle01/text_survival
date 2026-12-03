@@ -21,7 +21,7 @@ public class PlayerTextTests
         Assert.True(found.Count == 0, "Em dashes in player-facing text:\n" + string.Join("\n", found));
     }
 
-    /// Lines that still join facts with a middle dot, by file: the count only shrinks (dev/ratchets.md, "middle-dot-facts").
+    /// Lines that still join facts with a middle dot, by file: the count only shrinks (documentation/ratchets.md, "middle-dot-facts").
     static readonly Dictionary<string, int> MiddleDotLines = new()
     {
         ["Web/Host/Observer.cs"] = 4,

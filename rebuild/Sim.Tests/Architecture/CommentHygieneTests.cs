@@ -37,7 +37,7 @@ public class CommentHygieneTests
         "(principles-code.md, \"Self-documenting\"), and keep every why the code can't show";
 
     /// The ratchet: files over the limit today, each held at its current share (whole percent). A file
-    /// may only go down; the daily ratchet run (dev/ratchets.md) files a batch at a time to bring under the limit.
+    /// may only go down; the daily ratchet run (documentation/ratchets.md) files a batch at a time to bring under the limit.
     static readonly Dictionary<string, int> OverCommentLimit = new()
     {
         ["Map.cs"] = 17,

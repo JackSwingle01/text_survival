@@ -1,8 +1,8 @@
 namespace Survival.Tests;
 
-/// The species round (dev/active/rebuild-roadmap.md, 2026-11-21): realistic bodies, real running, Kleiber's
+/// The species round (documentation/rebuild/2026-11-21-rebuild-roadmap.md, 2026-11-21): realistic bodies, real running, Kleiber's
 /// metabolism for animals, a calorie store that scales with mass, and one sprint reserve per body.
-/// Expected values come from documentation/species-stats-research.md, not from the code.
+/// Expected values come from documentation/rebuild/2026-11-21-species-stats-research.md, not from the code.
 public class SpeciesBodyTests
 {
     static Motion M(Species s) => SpeciesTable.Of(s).Motion;

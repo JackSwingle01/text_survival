@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The daily ratchet run (.github/workflows/ratchet.yml): reads dev/ratchets.md and files at most one
+"""The daily ratchet run (.github/workflows/ratchet.yml): reads documentation/ratchets.md and files at most one
 issue per ratchet for the issue agent to build. The tracker's top section says what a ratchet is and
 how to add one.
 
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TRACKER = ROOT / "dev" / "ratchets.md"
+TRACKER = ROOT / "documentation" / "ratchets.md"
 LABEL = "ratchet"
 AGENT_LABEL = "agent:ratchet"
 
@@ -90,7 +90,7 @@ def batch_issue(ratchet, items):
     left = len(items) - len(taken)
     names = title_names([Path(i).name for i in taken])
     body = "\n".join([
-        f"Ratchet `{ratchet['name']}` (`dev/ratchets.md`): the next {len(taken)} items. "
+        f"Ratchet `{ratchet['name']}` (`documentation/ratchets.md`): the next {len(taken)} items. "
         f"{left} more remain after this batch.",
         "",
         *[f"- `{i}`" for i in taken],
@@ -102,7 +102,7 @@ def batch_issue(ratchet, items):
         "## Acceptance criteria",
         "",
         "- Every item above is done as the job says, including its check.",
-        f"- The `{ratchet['name']}` remaining command in `dev/ratchets.md` no longer prints any of them.",
+        f"- The `{ratchet['name']}` remaining command in `documentation/ratchets.md` no longer prints any of them.",
         "- Nothing outside these items changes, except where the job says to (an exception list).",
         "",
         "Filed by the daily ratchet run (`.github/workflows/ratchet.yml`). The next batch is filed the day "
@@ -113,19 +113,19 @@ def batch_issue(ratchet, items):
 
 def retire_issue(ratchet):
     body = "\n".join([
-        f"Ratchet `{ratchet['name']}` (`dev/ratchets.md`) has nothing left: its remaining command prints "
+        f"Ratchet `{ratchet['name']}` (`documentation/ratchets.md`) has nothing left: its remaining command prints "
         "nothing. Make the check hold everywhere and retire the ratchet.",
         "",
         "## The job",
         "",
         ratchet["when_empty"][:1].upper() + ratchet["when_empty"][1:],
         "",
-        f"Then delete the `## {ratchet['name']}` section from `dev/ratchets.md`.",
+        f"Then delete the `## {ratchet['name']}` section from `documentation/ratchets.md`.",
         "",
         "## Acceptance criteria",
         "",
         "- The step above is done, and the check it widens passes on `main` as it stands.",
-        f"- `dev/ratchets.md` has no `{ratchet['name']}` section, and "
+        f"- `documentation/ratchets.md` has no `{ratchet['name']}` section, and "
         "`python3 .github/scripts/ratchets.py list` still runs.",
         "",
         "Filed by the daily ratchet run (`.github/workflows/ratchet.yml`).",
@@ -156,7 +156,7 @@ def run(dry_run):
             items = remaining(r)
         except TrackerError as e:
             # One broken command must not stop the other ratchets' batches.
-            print(f"::error::dev/ratchets.md: {e}")
+            print(f"::error::documentation/ratchets.md: {e}")
             failed.append(r["name"])
             continue
         title, body = batch_issue(r, items) if items else retire_issue(r)
@@ -180,7 +180,7 @@ def main(argv):
         else:
             sys.exit(__doc__)
     except TrackerError as e:
-        sys.exit(f"dev/ratchets.md: {e}")
+        sys.exit(f"documentation/ratchets.md: {e}")
 
 
 if __name__ == "__main__":

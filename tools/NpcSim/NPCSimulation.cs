@@ -53,7 +53,7 @@ public sealed record NPCSnapshot(
 
 /// <summary>
 /// Aggregate metrics computed from a run's snapshots. This is what hypotheses about NPC AI
-/// changes are scored on - see documentation/npc-simulation-plan.md.
+/// changes are scored on - see documentation/old/2026-09-01-npc-simulation-plan.md.
 /// </summary>
 public sealed class SimulationSummary
 {
@@ -187,7 +187,7 @@ public sealed class SimulationSummary
 /// does. The player is reset to full health every minute so they never interfere (die,
 /// trigger player-only events, etc.) - this is purely an NPC observation tool.
 ///
-/// See documentation/npc-simulation-plan.md for why this harness exists and what it is
+/// See documentation/old/2026-09-01-npc-simulation-plan.md for why this harness exists and what it is
 /// used to test.
 /// </summary>
 public sealed class NPCSimulation

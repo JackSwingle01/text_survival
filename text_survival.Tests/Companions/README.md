@@ -7,7 +7,7 @@ dotnet test text_survival.Tests/text_survival.Tests.csproj --filter 'FullyQualif
 dotnet test text_survival.Tests/text_survival.Tests.csproj
 ```
 
-See the [scenario catalogue](../../documentation/companion-system-plan.md) [implementation/audit notes](../../documentation/companion-implementation.md), and [reliability report](../../documentation/companion-reliability-report.md).
+See the [scenario catalogue](../../documentation/old/2026-09-06-companion-system-plan.md) [implementation/audit notes](../../documentation/old/2026-09-06-companion-implementation.md), and [reliability report](../../documentation/old/2026-09-06-companion-reliability-report.md).
 
 | Test group | Contracts |
 | --- | --- |

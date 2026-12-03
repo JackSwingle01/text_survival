@@ -378,7 +378,7 @@ only way to cure a hide or dry food.
 - Cooking quality and what the Cooking skill pays (short-loop feature 8).
 - Unattended meat smell as its own edge: it is covered by food at a station being exposed.
 - A source of raw fish (#62).
-- How the tile icon, the menus and the finish time are drawn (the UI work, #52 and `ui-design.md`).
+- How the tile icon, the menus and the finish time are drawn (the UI work, #52 and `documentation/rebuild/2026-11-20-ui-design.md`).
 - Checking that there is snow to melt (an existing deferred item).
 
 ## Further Notes

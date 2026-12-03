@@ -212,7 +212,7 @@ Two changes came out of the grilling and are not audit items: wind is counted on
 
 ### The audit
 
-- The spec's PR writes each decision into `dev/active/parity-audit-items.json`'s `decision` field for
+- The spec's PR writes each decision into `documentation/rebuild/2026-11-22-parity-audit-items.json`'s `decision` field for
   BOD-8, 12, 13, 16, 19, 20 and 21, dated 2026-11-30.
 
 ### Ticket order

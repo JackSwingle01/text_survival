@@ -1,7 +1,7 @@
 // The page. It knows the five host calls (client.js) and the plain-data view they return; every action
 // it offers is a verb id from that view, posted back as is. It decides nothing about the game.
 //
-// Information hierarchy (dev/active/ui-design.md): always on are the clock, daylight, feels-like,
+// Information hierarchy (documentation/rebuild/2026-11-20-ui-design.md): always on are the clock, daylight, feels-like,
 // the four vitals and the place; alerts only past a line; everything else is in the drawer, at the
 // decision it affects (odds sheets, the trip preview) or one key away (body, pack, journal).
 import { createClient } from './client.js';

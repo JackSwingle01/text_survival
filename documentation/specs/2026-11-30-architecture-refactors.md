@@ -6,7 +6,7 @@ lasting decisions are in the decision records: "Conditions are derived, never st
 "No special cases", "NPC AI uses only the simulation's public interface", "No lazy catch-up unless it is
 necessary".
 
-It starts from `dev/active/rebuild-architecture-audit-2026-11-21.md`, re-checked against main at
+It starts from `documentation/rebuild/2026-11-21-architecture-audit.md`, re-checked against main at
 `880179e`. Since the audit, main has fixed: Shelter builds through Make; Npc reads the shared forecasts
 for core temperature, fire and walks; frostbite is an injury with no treatment floor; the diary and
 provenance comments are gone; fires step every minute; NpcMind's copy of the sightings is gone; Ground no

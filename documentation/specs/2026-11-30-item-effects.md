@@ -4,7 +4,7 @@ Spec for issue #413. Written 2026-11-30 from the grilling with Jack. This is a d
 The lasting terms are in `GLOSSARY.md` (effect, stack, piece, resource). The lasting decisions are in these records:
 "Effects apply to bodies and things, through one exposure calculation" (amended for per-piece state),
 "Item effects tick every minute, until that is a slowdown problem", and the new
-"No lazy catch-up unless it is necessary". It builds on `emergent-world-design.md` §3.3 and §3.4, which
+"No lazy catch-up unless it is necessary". It builds on `documentation/rebuild/2026-11-20-emergent-world-design.md` §3.3 and §3.4, which
 designed the one effects kernel and the one exposure calculation; this spec builds the thing half of both.
 
 It reverses one line of `2026-11-27-treatment-and-medicine.md`: "Carried meat does not decay further". It
@@ -361,5 +361,5 @@ and a raised platform cache (with the caches work).
   "Effects apply to bodies and things" for per-piece state.
 - **Notes left elsewhere:** #193 (water freezing; modelling the pack), #320 (racks reading cover, now
   owned by #413).
-- `emergent-world-design.md` §3.3 still says "state is per stack in one place". The amended decision
+- `documentation/rebuild/2026-11-20-emergent-world-design.md` §3.3 still says "state is per stack in one place". The amended decision
   record governs.
