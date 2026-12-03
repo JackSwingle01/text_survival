@@ -11,12 +11,12 @@
         "Human": {
           "Minute": 112,
           "Heading": 1,
-          "Traffic": 2.798307154632799,
+          "Traffic": 2.8081105759313356,
           "HeaviestIndividual": 1,
-          "DirectionX": 0.14383959817523462,
+          "DirectionX": 0.1376115079240613,
           "DirectionY": 0,
           "NorthSouthTraffic": 0,
-          "EastWestTraffic": 1.8561604018247655,
+          "EastWestTraffic": 1.8623884920759388,
           "SnowFallenM": 0.8045502394421388
         }
       },
@@ -90,12 +90,12 @@
         "Human": {
           "Minute": 137,
           "Heading": 0,
-          "Traffic": 5.0270200518022214,
+          "Traffic": 5.059976758870224,
           "HeaviestIndividual": 1,
-          "DirectionX": 0.12230139842699908,
-          "DirectionY": -0.7803105183937478,
-          "NorthSouthTraffic": 2.6715850417944518,
-          "EastWestTraffic": 1.7657423182887277,
+          "DirectionX": 0.11681349890579011,
+          "DirectionY": -0.7906746343258122,
+          "NorthSouthTraffic": 2.6860355106518563,
+          "EastWestTraffic": 1.7763109966216337,
           "SnowFallenM": 0.8079729052662655
         }
       },
@@ -125,11 +125,11 @@
         "Human": {
           "Minute": 137,
           "Heading": 0,
-          "Traffic": 4.688434478158303,
+          "Traffic": 4.704766473860607,
           "HeaviestIndividual": 1,
           "DirectionX": 0,
-          "DirectionY": -0.7195601234008826,
-          "NorthSouthTraffic": 2.5658928527080396,
+          "DirectionY": -0.7250219189664211,
+          "NorthSouthTraffic": 2.5738747943745874,
           "EastWestTraffic": 0,
           "SnowFallenM": 1.1311620673727647
         }
@@ -1397,7 +1397,6 @@
           "At": null
         },
         "TargetFatKg": 8.554727280554182,
-        "TargetFatMinute": 138,
         "Pack": {
           "Amounts": {
             "Tinder": 0.41103722832676326,

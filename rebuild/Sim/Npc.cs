@@ -11,7 +11,6 @@ public sealed partial record NpcMind
     public NpcPlan? Plan { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
-    public long TargetFatMinute { get; set; }
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
 }
 
@@ -77,21 +76,18 @@ public static class Npc
         var pack = Items.StartingPack();
         pack.Gear.Add(Items.Make("ground_stone_axe"));
         pack.Gear.Add(Items.Make("flint_knife"));
-        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile, TargetFatMinute = world.Minute };
+        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile };
         var body = SpeciesTable.NewBody(Species.Human, world.Birth("person", id));
         world.Agents[id] = new Agent { Id = id, Tile = tile, Mind = mind, Members = [body] };
         mind.TargetFatKg = Math.Clamp(body.FatKg, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
         return id;
     }
 
-    /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline.
-    public static void AdaptTargetFat(NpcMind mind, BodyState body, long minute)
+    /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline: one minute's step.
+    public static void AdaptTargetFat(NpcMind mind, BodyState body)
     {
-        long minutes = minute - mind.TargetFatMinute;
-        if (minutes < 0) throw new InvalidOperationException($"TargetFatKg is at minute {mind.TargetFatMinute}, ahead of {minute}");
-        double keep = Math.Pow(0.5, minutes / (TargetFatHalfLifeDays * 1440));
+        double keep = Math.Pow(0.5, 1 / (TargetFatHalfLifeDays * 1440));
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
-        mind.TargetFatMinute = minute;
     }
 
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
@@ -99,7 +95,6 @@ public static class Npc
         var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
         if (!Sim.IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot decide");
         Memories.Observe(world, agent);
-        AdaptTargetFat(mind, agent.Body, world.Minute);
         var next = new Mind(world, agent, mind, events).Decide();
         return (next.Activity, next.Minutes);
     }

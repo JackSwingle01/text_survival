@@ -367,6 +367,7 @@ public static class Sim
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
+        if (agent.Mind is NpcMind mind && Body.IsAlive(body)) Npc.AdaptTargetFat(mind, body);
         return interrupt;
     }
 

@@ -40,7 +40,6 @@ public class LazyCatchUpTests
         ["HerdMind.FledMinute"] = "when it fled",
         ["HerdMind.LastEncounterMinute"] = "when it last met someone",
         ["HerdMind.LastFedMinute"] = "when it last ate",
-        ["NpcMind.TargetFatMinute"] = "an average of the NPC's fat, adapted on its own turn, which is its only reader",
         ["NpcPlan.StartedMinute"] = "when a plan started",
         ["NpcDecision.Minute"] = "when a decision was made",
         ["ForageState.LastForagedMinute"] = "when it was last searched: regrowth is a fixed line from then",
