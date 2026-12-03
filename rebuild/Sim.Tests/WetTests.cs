@@ -90,6 +90,32 @@ public class WetTests
     }
 
     [Fact]
+    public void AWetHideInAProjectOnATile_DriesLikeOneOnAPile()
+    {
+        var w = Under(WeatherCondition.Clear, tempC: 10);
+        var camp = Camp(w);
+        var project = new TileProject { Recipe = "snow_shelter" };
+        Items.AddPiece(project.Materials, Resource.Hide, 1.5, WetAt(0.6));
+        w.Projects[camp] = project;
+        var pile = Items.PileAt(w, camp);
+        Items.AddPiece(pile, Resource.Hide, 1.5, WetAt(0.6));
+        Sim.Advance(w, 6 * 60);
+        Assert.True(Wet(pile, Resource.Hide) < 0.6, $"{Wet(pile, Resource.Hide)}");
+        Assert.Equal(Wet(pile, Resource.Hide), Wet(project.Materials, Resource.Hide), 6);
+    }
+
+    [Fact]
+    public void AWetHideInAProjectInAPack_Dries()
+    {
+        var w = Under(WeatherCondition.Clear, tempC: 10);
+        var project = new MakeProject { Recipe = "stone_club" };
+        Items.AddPiece(project.Materials, Resource.Hide, 1.5, WetAt(0.6));
+        (Pack(w).Projects ??= []).Add(project);
+        Sim.Advance(w, 6 * 60);
+        Assert.True(Wet(project.Materials, Resource.Hide) < 0.6, $"{Wet(project.Materials, Resource.Hide)}");
+    }
+
+    [Fact]
     public void ThingsThatDontGetWet_StayDry()
     {
         var w = Under(WeatherCondition.Rainy, tempC: 5, precipitationPct: 0.8);

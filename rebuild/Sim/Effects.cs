@@ -46,7 +46,7 @@ public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<Ai
 
 /// Frozen only: effects.json's comment says what each number does.
 public sealed record FreezingDef(double HoursThrough, double AtKg, double AtDeltaF, double EatMinutesPerKg, double EatKcalPerKg,
-    double ButcherFactor, double CookFactor);
+    double ButcherFactor, double CookFactor, double FrozenInAt, double FreezeOnHours, double BreakFreeMinutes, double BreakFreeAtKg);
 
 public readonly record struct GrowthStep(double FromSeverity, double PerHour);
 

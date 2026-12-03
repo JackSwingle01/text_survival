@@ -31,9 +31,10 @@ public static partial class Fauna
         return Flee(world, herd, mind);
     }
 
-    /// A scavenger (an opportunist, a hyena) at meat a predator of another kind is on gives the kill up to it.
+    /// A scavenger (an opportunist, a hyena) gives the meat here up to a predator of another kind, occupied or not.
     static bool HeldKill(World world, Agent herd) =>
-        BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && CanFeed(world, herd) && PredatorAt(world, herd.Tile, herd.Species);
+        BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && (MeatHere(world, herd.Tile) > 0 || CanFeed(world, herd))
+        && PredatorAt(world, herd.Tile, herd.Species);
 
     /// Flesh, else (a flyer's) a predator herd, else a burning fire; a walker shuns held flesh. Ties go to the lower tile.
     static TileId? Attractor(World world, Agent herd)

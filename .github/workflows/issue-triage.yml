@@ -21,7 +21,10 @@ name: Issue triage
 # and issues with an open native "blocked by" link. Everything that takes reading the issue (a design
 # ticket, a map, blocking written in the text, a vague spec) is the triage call's judgement on Sonnet.
 #
-# Outcomes. Ready: label `ready-for-agent`. Needs a person (or already done, or another PR does it):
+# Outcomes. Ready: label `ready-for-agent`, and `light` too when the change is small and well scoped,
+# so the build takes it on Sonnet with a short loop (issue-build.yml, "The light lane"). Triage only
+# adds `light`, and only when it marks an issue ready: a person removes it to send that issue to the
+# full build, and the build removes it when a light build finds the issue too big. Needs a person (or already done, or another PR does it):
 # comment and label `needs-user`; answer on the issue and remove the label to requeue it. Blocked:
 # link the blockers as native "blocked by", comment and label `blocked`; the queue skips it without
 # a Claude call until they close, and the next triage removes the label. A blocker that can't be
@@ -95,6 +98,9 @@ jobs:
             2>/dev/null || true
           gh label create ready-for-agent --color 0E8A16 \
             --description "Triage found it ready: the issue build takes it next, oldest first" 2>/dev/null || true
+          gh label create light --color C5DEF5 \
+            --description "Small and well scoped: built on Sonnet with a short loop; falls back to the full build" \
+            2>/dev/null || true
           # shellcheck disable=SC2086
           issues=$(python3 .github/scripts/issue_queue.py list $ONLY 2> skipped.txt)
           {
@@ -191,6 +197,16 @@ jobs:
             - in_progress: an open pull request in the brief already does this issue's work, whether or not
               it links the issue. Name it in the note; nobody should build it twice.
 
+            When you answer ready, also set `light`: true only when all of these hold, else false.
+            - The change stays in the files the issue names, or a few files next to them.
+            - It adds no new system, type, or file of its own beyond tests.
+            - It changes no balance or animal behaviour that needs bench or report numbers before and
+              after, nothing a save holds, and no workflow under .github/.
+            - The spec leaves no design choice open, and a test or a search can check every acceptance
+              criterion.
+            Renames, doc and glossary fixes, small bug fixes whose cause the issue names, and missing tests
+            are typical. When unsure, answer false. For any other decision, `light` is false.
+
             Change no files. Answer only through the structured output. `note` is what gets posted on the
             issue when it isn't ready: one or two short sentences saying what a person has to do or decide,
             naming the issue, PR or file involved. Nothing else: no recap of the issue, no list of what you
@@ -199,10 +215,11 @@ jobs:
             --model claude-sonnet-5-5
             --allowedTools "Read,Glob,Grep,Bash(git log:*),Bash(git grep:*),Bash(git show:*),Bash(grep:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(ls:*),Bash(find:*),Bash(wc:*)"
             --json-schema '{"type":"object","additionalProperties":false,
-            "required":["decision","note","blocked_by"],
+            "required":["decision","note","blocked_by","light"],
             "properties":{"decision":{"type":"string","enum":["ready","blocked","needs_user","already_done","in_progress"]},
             "note":{"type":"string","maxLength":300},
-            "blocked_by":{"type":"array","items":{"type":"integer"}}}}'
+            "blocked_by":{"type":"array","items":{"type":"integer"}},
+            "light":{"type":"boolean"}}}'
 
       - name: Triage usage
         id: triage_usage
@@ -232,9 +249,22 @@ jobs:
               then "\n\nBlocked by: " + (.blocked_by | map("#" + tostring) | join(", ")) else "" end)' <<< "$OUTPUT"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # `light` before `ready-for-agent`: the build is dispatched once the run ends, but a person's
+      # ready label could start one any time, and it reads the lane when it starts.
       - name: Mark ready
         if: steps.verdict.outputs.decision == 'ready'
-        run: gh issue edit "$ISSUE" --add-label ready-for-agent
+        env:
+          OUTPUT: ${{ steps.triage.outputs.structured_output }}
+        run: |
+          set -euo pipefail
+          # Once a light build has handed an issue to the full build, it stays there.
+          handed=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments?per_page=100" --jq \
+            'any(.[]; .user.login == "github-actions[bot]" and (.body | startswith("Handed to the full build")))' || echo false)
+          if [ "$(jq -r '.light' <<< "$OUTPUT")" = true ] && [ "$handed" != true ]; then
+            gh issue edit "$ISSUE" --add-label light
+            echo "Light: the build takes it on Sonnet." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          gh issue edit "$ISSUE" --add-label ready-for-agent
 
       # Blocking triage read in the text becomes GitHub's native "blocked by" links, so the queue
       # script skips the issue without a Claude call until the blockers close. A blocker that can't

@@ -123,6 +123,33 @@ public class CrippledVerbsTests
         Assert.Contains(Verbs.At(w, P).Walk, v => v.Allowed);
     }
 
+    /// The verbs that take hands and carry no faculty of their own in the table above: each refused, before any
+    /// time passes and in the same words, by a body with no working arm.
+    public static TheoryData<string> HandVerbs => ["addfuel", "lighttorch", "gathercharcoal", "puton", "wash", "pickup", "putdown"];
+
+    [Theory]
+    [MemberData(nameof(HandVerbs))]
+    public void BothArmsDestroyed_RefusesTheOtherHandVerbs_ThroughRefusalAndStepAlike(string verb)
+    {
+        var w = Scene(out _);
+        Activity a = verb switch
+        {
+            "addfuel" => new AddFuel(P, Resource.Stick, 0.5),
+            "lighttorch" => new LightTorch(P),
+            "gathercharcoal" => new GatherCharcoal(P),
+            "puton" => new PutOn(P, Recipes.All.First(r => r.Station == StationKind.Fire).Id),
+            "wash" => new Wash(P),
+            "pickup" => new PickUp(P, Resource.Stick, 0.5),
+            _ => new PutDown(P, Resource.Stick, 0.5),
+        };
+        Assert.True(Sim.Refusal(w, a)?.Missing is not MissingFaculty, $"{verb}, whole: {Sim.Refusal(w, a)}");
+        Armless(w.Agent(P).Body);
+        AssertRefused(w, a, Faculty.Dexterity, "arm");
+        var stepped = Sim.Step(w, a, 1);
+        Assert.Equal(0, stepped.MinutesElapsed);
+        Assert.Equal(Sim.Refusal(w, a)!.Reason, stepped.InterruptedReason);
+    }
+
     [Fact]
     public void BothLegsDestroyed_RefusesWhatNeedsLegs_NamingTheLegs_AndOffersTheHandVerbs()
     {
