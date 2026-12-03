@@ -37,7 +37,7 @@ public sealed record ViewDto(
     ReceiptDto? Receipt,
     IReadOnlyList<LogDto> Log,
     string Outcome,
-    string? DeathCause,
+    DeathDto? Death,
     TileSheetDto? Sheet = null);
 
 /// The sheet of the tile last looked at (ActDto.Look), while it is known: every fact the player has of it, in its groups
@@ -138,6 +138,12 @@ public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesK
     IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<string> Injuries,
     IReadOnlyList<SkillDto> Skills, double ClothingClo);
 public sealed record EffectDto(string Name, double Severity);
+
+/// The facts of a death, and no lesson. Cause: what ended the body; By: the attacker, where there was one. Injuries as
+/// the body screen words them; Effects with their severity; Needs: only those past their Need line, each with its value.
+/// Day and MinuteOfDay: when it died.
+public sealed record DeathDto(string Cause, string? By, IReadOnlyList<string> Injuries, IReadOnlyList<EffectDto> Effects,
+    IReadOnlyList<FactDto> Needs, string Place, int Day, int MinuteOfDay);
 public sealed record BodyFunctionDto(string Name, double Pct);
 public sealed record SkillDto(string Name, int Level);
 

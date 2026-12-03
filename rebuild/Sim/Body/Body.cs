@@ -346,6 +346,8 @@ public static partial class Body
     public static double Vitality(BodyState body) => Alive.Vitality(body);
     public static (BodyFunction Function, double Pct) VitalityLimit(BodyState body) => Alive.Limit(body);
 
+    public static bool BledOut(BodyState body) => body.BloodPct <= BloodAndBreath.CirculationFailsBloodPct;
+
     /// The cause counts only if no damage already named one (Body.Damage).
     public static void MarkDead(BodyState body, long minute, Cause cause)
     {
