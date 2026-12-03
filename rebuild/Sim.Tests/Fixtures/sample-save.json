@@ -51,17 +51,17 @@
           "Animal": "Hare",
           "BodyWeightKg": 2,
           "DiedMinute": 142,
-          "EffectiveHours": 0.006621136597923509,
+          "EffectiveHours": 0.006634417120430128,
           "Effects": [
             {
               "Kind": "Spoiling",
-              "Severity": 0.25024829262242215,
+              "Severity": 0.25024879064201616,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Frozen",
-              "Severity": 0.605463608249179,
+              "Severity": 0.6038699455483846,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -704,13 +704,13 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.0008312644125884368,
+                  "Severity": 0.0008308803565516522,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
                   "Kind": "Frozen",
-                  "Severity": 0.004977734511432113,
+                  "Severity": 0.005901756851747332,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -718,13 +718,13 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.6004156840180161,
+                  "Severity": 0.6004155599607068,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
                   "Kind": "Frozen",
-                  "Severity": 0.004728420953055665,
+                  "Severity": 0.00532537407622408,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -1031,8 +1031,8 @@
           "Recipe": "flint_axe",
           "Target": null,
           "Prefer": [
-            8,
-            29
+            "OakBranch",
+            "Sinew"
           ],
           "Who": 0
         },
@@ -2746,13 +2746,13 @@
           "InputEffects": [
             {
               "Kind": "Spoiling",
-              "Severity": 0.5012399858357118,
+              "Severity": 0.5012392125685329,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Frozen",
-              "Severity": 0.4097728240028517,
+              "Severity": 0.41052745552566,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
