@@ -104,12 +104,12 @@ public static partial class Fauna
 
     public static double BurnKcalPerMinute(BodyState body) => Body.MetabolismKcalPerDay(body, FieldMetabolismFactor) / 1440;
 
-    static void Burn(BodyState body) => Body.SpendKcal(body, BurnKcalPerMinute(body));
-
     /// A living animal's minute: its burn, its water, rest and hunger, and mending while fed and nothing is harming it.
     internal static void Live(World world, Agent animal, BodyState body, bool sleeping)
     {
-        Burn(body);
+        double burn = BurnKcalPerMinute(body);
+        Body.SpendKcal(body, burn);
+        world.Intake?.Spent(animal, burn);
         Body.LiveNeeds(body, animal.Species, sleeping, SleepFactor(animal, animal.Tile), world.Rng("body", animal.Id));
         if (Hurt(body) && Body.IsAlive(body) && Body.LethalRates(body, animal.Species) == (0, 0, 0) && body.CaloriesPct > MendMinCaloriesPct) Mend(body);
     }
