@@ -447,7 +447,7 @@ public static class Sim
         {
             ("Air", e.Sky.TemperatureF),
             ("Place", e.PlaceF),
-            ("Wind", Body.WindFeltF(agent.Body, Forecast(world, agent, activity, agent.Tile))),
+            ("Wind", Body.WindFeltF(agent.Body, Forecast(world, agent, hold, agent.Tile))),
             ("Sun", e.SunF),
             (FallingName(e.Sky), e.FallingF),
             ("Shelter", e.AirBeforeFireF - openBeforeFireF),
@@ -470,17 +470,21 @@ public static class Sim
     /// A forecast: the core after living these legs in turn, each an activity on a tile for some minutes, if the sky,
     /// the fires and how wet the person is stay as they are now. Reads only, as Feels does; the ground's wetting is left
     /// out, since reading it would observe the ground.
-    public static double CoreAfterF(World world, AgentId who, IEnumerable<(Activity Activity, TileId Tile, int Minutes)> legs)
+    public static double CoreAfterF(World world, AgentId who, IEnumerable<(Activity Activity, TileId Tile, int Minutes)> legs) =>
+        CoreAfterF(world, who, legs.Select(l => (HoldOf(world, l.Tile, l.Activity), l.Tile, l.Minutes)));
+
+    /// The same, each leg held as the activity it stands for would hold the body there.
+    internal static double CoreAfterF(World world, AgentId who, IEnumerable<(Hold Hold, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);
         var body = agent.Body;
         double startCoreF = body.CoreTempF, startBufferPct = body.ClothingHeatBufferPct;
         try
         {
-            foreach (var (activity, tile, minutes) in legs)
+            foreach (var (hold, tile, minutes) in legs)
             {
                 if (minutes <= 0) continue;
-                var d = Body.ProcessTemperature(body, Forecast(world, agent, activity, tile), minutes);
+                var d = Body.ProcessTemperature(body, Forecast(world, agent, hold, tile), minutes);
                 body.CoreTempF += d.CoreTempDeltaF;
                 body.ClothingHeatBufferPct += d.ClothingHeatBufferDeltaPct;
             }
@@ -494,9 +498,8 @@ public static class Sim
     }
 
     /// Surroundings for a forecast on any tile: the shelter looked at, not caught up, and no ground contact.
-    static SurvivalContext Forecast(World world, Agent agent, Activity activity, TileId tile)
+    static SurvivalContext Forecast(World world, Agent agent, Hold hold, TileId tile)
     {
-        var hold = HoldOf(world, tile, activity);
         var cover = Shelters.CoverNow(world, tile, hold.Stationary);
         var bedding = Shelters.BeddingAt(world, tile);
         var e = Exposure.At(world, tile, Cover.In(cover, agent.Id), wetnessPct: Effects.Severity(agent.Body, EffectKind.Wet));

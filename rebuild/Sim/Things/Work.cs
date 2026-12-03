@@ -80,12 +80,7 @@ public static class Work
     [
         Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) =>
             Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? v with { Durations = Verbs.ForageDurations } : v,
-            (world, tile, g) => Pools.Def(world, new PoolId(tile, g.Pool)) switch
-            {
-                TreePool => Hold.Chopping,
-                StockPool { Kind: StockKind.Detail } => Hold.Examining,
-                _ => Hold.Labouring, // foraging, harvesting, salvaging
-            }),
+            (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
         Worked<Butcher>("butcher", "butcher", Hold.Cutting, Chunking.HeldInChunks),
         Worked<Eat>("eat", "eat", Hold.Kneeling, offer: (world, agent, e, v) => v with
         {
@@ -119,6 +114,13 @@ public static class Work
         Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
     ];
+
+    internal static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
+    {
+        TreePool => Hold.Chopping,
+        StockPool { Kind: StockKind.Detail } => Hold.Examining,
+        _ => Hold.Labouring, // foraging, harvesting, salvaging
+    };
 
     /// hold: the same wherever it is done; holdWhere, where the place decides it.
     static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
@@ -169,6 +171,10 @@ public static class Work
         Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.MinutesUntilDark(world, world.Minute + startInMinutes + litMinutes);
 
     /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
+    public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, PoolId pool, ForageFocus focus, int minutes) =>
+        pool.Tile == agent.Tile ? ExpectedGather(world, agent, new Gather(agent.Id, pool.Index, focus), minutes)
+            : throw new ArgumentException($"{agent.Id} is not at {pool.Tile}: forecast a gather away with ExpectedGatherAt", nameof(pool));
+
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, Gather g, int minutes)
     {
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
@@ -275,17 +281,21 @@ public static class Work
     /// Times the whole-body time, one to two; the body alone, so a forecast of work elsewhere can read it.
     public static double BodyTimeFactor(World world, Agent agent, TileId tile, Activity activity) => activity switch
     {
-        Gather g => Pools.Def(world, new PoolId(tile, g.Pool)) switch
-        {
-            ForagePool => TimeFactor(agent, Faculty.Speed),
-            TreePool => TimeFactor(agent, Faculty.Speed, Faculty.Dexterity),
-            StockPool { Kind: StockKind.Salvage } => TimeFactor(agent, Faculty.Speed),
-            _ => 1.0,
-        },
-        Butcher => TimeFactor(agent, Faculty.Dexterity),
+        Gather g => GatherTimeFactor(world, agent, new PoolId(tile, g.Pool)),
+        Butcher => ButcherTimeFactor(agent),
         ImproveShelter => BuildTimeFactor(agent),
         _ => 1.0,
     };
+
+    public static double GatherTimeFactor(World world, Agent agent, PoolId pool) => Pools.Def(world, pool) switch
+    {
+        ForagePool => TimeFactor(agent, Faculty.Speed),
+        TreePool => TimeFactor(agent, Faculty.Speed, Faculty.Dexterity),
+        StockPool { Kind: StockKind.Salvage } => TimeFactor(agent, Faculty.Speed),
+        _ => 1.0,
+    };
+
+    public static double ButcherTimeFactor(Agent agent) => TimeFactor(agent, Faculty.Dexterity);
 
     /// Dim light slows work that needs to see by the body's own curve (TimeFactor), what is seen standing for the share:
     /// nearly twice as long at the edge of dark. A modifying condition; only the dark refuses.
@@ -314,14 +324,17 @@ public static class Work
     /// The faculties each verb needs above zero, for a gather the pool it works. A forage is a search too: at zero perception it would find nothing.
     public static Faculty[] Needs(Activity activity, PoolDef? pool, Species species) => activity switch
     {
-        Gather when pool is ForagePool => [Faculty.Speed, Faculty.Dexterity, Faculty.Perception],
-        Gather => [Faculty.Speed, Faculty.Dexterity],
-        Butcher => [Faculty.Dexterity],
+        Gather => GatherNeeds(pool),
+        Butcher => ButcherNeeds,
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
         UseRemedy or Wash or PickUp or PutDown => [Faculty.Dexterity],
         _ => [],
     };
+
+    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? [Faculty.Speed, Faculty.Dexterity, Faculty.Perception] : [Faculty.Speed, Faculty.Dexterity];
+
+    public static Faculty[] ButcherNeeds => [Faculty.Dexterity];
 
     public static Refusal? Refusal(World world, Activity activity)
     {

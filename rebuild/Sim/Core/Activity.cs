@@ -152,6 +152,11 @@ public static class Activities
 
     public static IReadOnlyList<ActivityDef> All => Registry.Value.All;
 
-    public static ActivityDef Of(Activity a) =>
-        Registry.Value.ByType.TryGetValue(a.GetType(), out var d) ? d : throw new NotSupportedException($"No declaration for activity {a.GetType().Name}");
+    public static ActivityDef Of(Activity a) => Of(a.GetType());
+
+    static ActivityDef Of(Type t) =>
+        Registry.Value.ByType.TryGetValue(t, out var d) ? d : throw new NotSupportedException($"No declaration for activity {t.Name}");
+
+    internal static Hold HoldOf<T>() where T : Activity =>
+        Of(typeof(T)).Holds ?? throw new NotSupportedException($"{typeof(T).Name}'s hold depends on where it is done");
 }

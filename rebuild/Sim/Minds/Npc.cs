@@ -333,10 +333,10 @@ public static class Npc
 
         double CoreAtCampF() => AtCamp ? Body.CoreTempF : CoreAfterF(WalkLegs(Here, Camp));
 
-        double CoreAfterF(IEnumerable<(Activity, TileId, int)> legs) => Sim.CoreAfterF(world, Id, legs.ToList());
+        double CoreAfterF(IEnumerable<(Hold, TileId, int)> legs) => Sim.CoreAfterF(world, Id, legs.ToList());
 
         /// A leg on each tile it leaves: from here by the routes out, from elsewhere by the routes in to where it goes.
-        IEnumerable<(Activity, TileId, int)> WalkLegs(TileId from, TileId to)
+        IEnumerable<(Hold, TileId, int)> WalkLegs(TileId from, TileId to)
         {
             if (from == to) yield break;
             var routes = from == Here ? FromHere() : ToSite(to);
@@ -346,7 +346,7 @@ public static class Npc
             var at = from;
             foreach (var next in path)
             {
-                yield return (new Travel(Id, Direction.North), at, Trip.StepMinutes(world, Id, at, next, Pace.Quick));
+                yield return (Activities.HoldOf<Travel>(), at, Trip.StepMinutes(world, Id, at, next, Pace.Quick));
                 at = next;
             }
         }
@@ -509,7 +509,7 @@ public static class Npc
         {
             var here = FromHere();
             Source? At(TileId t) => here.Reaches(t) && Work.WaterAt(View, t, Body) is { KcalPerUnit: 0 } s ? s : null;
-            bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, new Drink(Id), Camp);
+            bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
             ToSite(Camp);
             if (Kept(Stat.Water) is TileId kept && At(kept) != null && Passes(kept)) return kept;
             var ask = Ask(Stat.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
@@ -567,7 +567,7 @@ public static class Npc
                 return new(sleep, minutes, minutes);
             }
             for (int minutes = MaxSleepMinutes; minutes >= MinSleepMinutes; minutes /= 2)
-                if (CoreAfterF([(sleep, Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(sleep, minutes, minutes);
+                if (Sim.CoreAfterF(world, Id, [(sleep, Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(sleep, minutes, minutes);
             return null;
         }
 
@@ -698,7 +698,7 @@ public static class Npc
             var here = FromHere();
             ToSite(Camp);
             Source? At(TileId t) => t != Here && here.Reaches(t) && Work.WashingWaterAt(View, t) ? new Source(1) : null;
-            bool Passes(TileId t) => Survives(t, Work.WashMinutes, new Wash(Id), Camp);
+            bool Passes(TileId t) => Survives(t, Work.WashMinutes, Activities.HoldOf<Wash>(), Camp);
             TileId? to = Kept(Stat.Dirty) is TileId kept && At(kept) != null && Passes(kept) ? kept
                 : Planner.Choose(world, Id, View, Ask(Stat.Dirty, priority, Work.WashMinutes), At, accept: Passes).At;
             if (to is not TileId t || t == Here) return null;
@@ -736,7 +736,7 @@ public static class Npc
                 return leaves[t] = found;
             }
             static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
-            bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, ActivityFor(LeafAt(t)!), Camp);
+            bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, HoldFor(LeafAt(t)!), Camp);
             if (Kept(stat) is TileId kept && LeafAt(kept) is { } keptLeaf && Passes(kept)) return (kept, keptLeaf);
             var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
                 accept: Passes);
@@ -938,15 +938,15 @@ public static class Npc
                 }
             }
             foreach (var o in offers.OrderBy(o => o.Leaf.Tile == held && o.PerUnit <= KeepSourceFactor * best ? 0 : 1).ThenBy(o => o.PerUnit).ThenBy(o => o.Leaf.Tile))
-                if (Survives(o.Leaf.Tile, o.Leaf.WorkMinutes, ActivityFor(o.Leaf), site)) return (o.Leaf, o.Travel);
+                if (Survives(o.Leaf.Tile, o.Leaf.WorkMinutes, HoldFor(o.Leaf), site)) return (o.Leaf, o.Travel);
             return null;
         }
 
         // What the body refuses here it refuses on any tile: no leaf it would walk to and be refused.
         bool? forages, gathers, butchers;
-        bool Able(Activity a, PoolDef? pool) => Crippled.Refusal(world, world.Agent(Id), Work.Needs(a, pool, Species.Human)) == null;
-        bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(new Gather(Id, 0), pool) : gathers ??= Able(new Gather(Id, 0), pool);
-        bool Butchers => butchers ??= Able(new Butcher(Id, 0), null);
+        bool Able(Faculty[] needs) => Crippled.Refusal(world, world.Agent(Id), needs) == null;
+        bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(Work.GatherNeeds(pool)) : gathers ??= Able(Work.GatherNeeds(pool));
+        bool Butchers => butchers ??= Able(Work.ButcherNeeds);
 
         /// Who stands at a place it is not at is for its threat memory, not its plan.
         bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f) : Conditions.BlockedFromAfar(world, Id, f);
@@ -974,7 +974,7 @@ public static class Npc
                 {
                     ForagePool => MaxStintMinutes,
                     TreePool tree when (t == Here ? Pools.HasTrees(world, id) : seen?.Trees == true) => (int)Math.Ceiling(tree.MinutesToFell * (1 - Pools.ChopProgressPct(world, id)) / Items.ChopFactor(Items.Axe(pack))
-                        * Work.BodyTimeFactor(world, agent, t, new Gather(Id, i))) + 1,
+                        * Work.GatherTimeFactor(world, agent, id)) + 1,
                     StockPool s when (t != Here || Pools.HasStock(world, id, pack)) && s.Items.Any(x => req.AnyOf.Contains(x.Resource) && Pools.CanWork(x, pack)) => MaxStintMinutes,
                     _ => 0,
                 };
@@ -997,7 +997,7 @@ public static class Npc
                         yield return new Leaf(Via.Butcher, t, c.Id, req, Math.Min(want, Carcasses.MeatKg(c) * req.PerKg(Resource.RawMeat)),
                             Math.Min(Carcasses.MeatKg(c), want / req.PerKg(Resource.RawMeat)),
                             freeing + (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
-                                * Work.BodyTimeFactor(world, agent, t, new Butcher(Id, c.Id)) * Carcasses.FrozenTimeFactor(c)));
+                                * Work.ButcherTimeFactor(agent) * Carcasses.FrozenTimeFactor(c)));
         }
 
         /// Null: something in the way it cannot clear.
@@ -1013,23 +1013,24 @@ public static class Npc
             if (expected.TryGetValue((id, focus, minutes), out var kept)) return kept;
             double? density = Pools.Def(world, id) is ForagePool def ? seen?.ForageDensity ?? def.Density : null;
             return expected[(id, focus, minutes)] = id.Tile == Here
-                ? Work.ExpectedGather(world, agent, new Gather(Id, id.Index, focus), minutes)
+                ? Work.ExpectedGather(world, agent, id, focus, minutes)
                 : Work.ExpectedGatherAt(world, agent, id, focus, minutes, startIn, density);
         }
 
-        Activity ActivityFor(Leaf leaf) => leaf.Via switch
+        /// How the leaf's work holds the body where it is; a pick-up is a moment's work, forecast as a wait.
+        Hold HoldFor(Leaf leaf) => leaf.Via switch
         {
-            Via.Gather => new Gather(Id, leaf.Index, leaf.For.Focus),
-            Via.Butcher => new Butcher(Id, leaf.Index, ButcherMode.QuickStrip),
-            _ => new PickUp(Id, (Resource)leaf.Index, leaf.Kg),
+            Via.Gather => Work.GatherHold(world, new PoolId(leaf.Tile, leaf.Index)),
+            Via.Butcher => Activities.HoldOf<Butcher>(),
+            _ => Activities.HoldOf<Wait>(),
         };
 
         /// The survival filter: the trip ends above the Critical line, or no colder than staying here as long would.
-        bool Survives(TileId t, int workMinutes, Activity work, TileId site)
+        bool Survives(TileId t, int workMinutes, Hold work, TileId site)
         {
-            var legs = WalkLegs(Here, t).Append((work is PickUp ? new Wait(Id) : work, t, workMinutes)).Concat(WalkLegs(t, site)).ToList();
+            var legs = WalkLegs(Here, t).Append((work, t, workMinutes)).Concat(WalkLegs(t, site)).ToList();
             double tripF = CoreAfterF(legs);
-            return tripF > HypothermiaCoreF || tripF >= CoreAfterF([(new Rest(Id), Here, legs.Sum(l => l.Item3))]);
+            return tripF > HypothermiaCoreF || tripF >= CoreAfterF([(Activities.HoldOf<Rest>(), Here, legs.Sum(l => l.Item3))]);
         }
 
         // ---- doing the plan ----
@@ -1178,14 +1179,13 @@ public static class Npc
             return target != Here && routes.Reaches(target) ? StepTo(routes.FirstStep(target)!.Value) : null;
         }
 
-        /// Pace priced by risk: the least minutes plus priced injury odds.
+        /// The offered walk this way, its pace priced by risk: the least minutes plus priced injury odds.
         Next? StepTo(Direction dir)
         {
-            var go = new[] { Pace.Quick, Pace.Careful }.Where(p => p == Pace.Quick || Trip.PaceMatters(world, Id, dir))
-                .Select(p => new Travel(Id, dir, p)).Where(t => Sim.Refusal(world, t) == null)
-                .OrderBy(t => Trip.Time(world, Id, dir, t.Pace).TotalMinutes + InjuryPriceMinutes * Trip.Risk(world, Id, dir, t.Pace).TotalPct)
+            var go = Offered.Walk.Where(v => v.Allowed && v.Activity is Travel t && t.Dir == dir)
+                .OrderBy(v => v.Trip!.TotalMinutes + InjuryPriceMinutes * v.Risk!.TotalPct)
                 .FirstOrDefault();
-            return go != null ? new(go, Verbs.UntilDoneMinutes, Trip.Time(world, Id, dir, go.Pace).TotalMinutes) : null;
+            return go != null ? new(go.Activity, Verbs.UntilDoneMinutes, go.Trip!.TotalMinutes) : null;
         }
 
         Next? Explore()
@@ -1193,7 +1193,7 @@ public static class Npc
             if (Weather.IsDarkOut(world, world.Minute)) return null;
             var routes = FromHere();
             var edge = routes.Minutes.Keys.Where(t => t != Here && MapGen.Neighbors(t).Any(n => map.InBounds(n) && !(memory.Explored?.Contains(n) ?? false) && Map.Blocked(map, t, n) == null))
-                .OrderBy(t => routes.Minutes[t]).ThenBy(t => t).Where(t => Survives(t, 0, new Wait(Id), Camp)).Cast<TileId?>().FirstOrDefault();
+                .OrderBy(t => routes.Minutes[t]).ThenBy(t => t).Where(t => Survives(t, 0, Activities.HoldOf<Wait>(), Camp)).Cast<TileId?>().FirstOrDefault();
             return edge is TileId e ? WalkTo(e) : null;
         }
 
