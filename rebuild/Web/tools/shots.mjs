@@ -25,8 +25,8 @@ const out = path.resolve(opt('--out', path.join(here, '..', 'shots')));
 const seed = +opt('--seed', 1);
 const chrome = opt('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const phone = args.includes('--phone');
-// --still: reduced motion, so the page's animations settle sooner. Shots still differ run to run (the flames
-// draw with Math.random), so .github/scripts/cleanup_proof.py compares complaints, not pixels.
+// --still: reduced motion, so the page's animations settle sooner. Shots still differ run to run (the snow
+// falls from random places), so .github/scripts/cleanup_proof.py compares complaints, not pixels.
 const still = args.includes('--still');
 const replaying = args.includes('--replay');
 fs.mkdirSync(out, { recursive: true });
