@@ -77,34 +77,18 @@ public readonly record struct Surface(
         return 1 - Math.Clamp(cover / extent, 0, 1) * (1 - Floor);
     }
 
-    /// Per minute, before clothing or bedding. Each contact has a ceiling; frozen ground has no liquid to give.
-    public double ContactWettingRate(SurfaceContact contact, double currentWetnessPct)
+    /// A body's, per minute, however it is held: hip-deep (0.9 m) wets you all over, wet ground only your boots; frozen, nothing.
+    public double ContactWettingRate(double currentWetnessPct)
     {
         double source = Math.Clamp(PondAndSlush + DampnessLevel * 0.05, 0, 1);
         if (source <= 0) return 0;
-
-        double rate = contact switch
-        {
-            SurfaceContact.Walking => 0.12,
-            SurfaceContact.RestingOnGround => RestingWettingRate,
-            SurfaceContact.WorkingOnGround => 0.06,
-            _ => throw new ArgumentOutOfRangeException(nameof(contact), contact, null),
-        };
-        return currentWetnessPct >= ContactCeiling(contact) ? 0 : source * rate;
+        return currentWetnessPct >= ContactCeiling ? 0 : source * 0.12;
     }
 
     double PondAndSlush => Math.Clamp(StandingLiquidM / 0.15, 0, 1) + SlushLevel * 0.3;
 
-    /// A thing lying here, as a body resting with no ceiling; damp soil does not soak it.
-    public double LyingWettingRate => Math.Clamp(PondAndSlush, 0, 1) * RestingWettingRate;
+    /// A thing lying here, with no ceiling; damp soil does not soak it.
+    public double LyingWettingRate => Math.Clamp(PondAndSlush, 0, 1) * 0.10;
 
-    const double RestingWettingRate = 0.10;
-
-    double ContactCeiling(SurfaceContact contact) => contact switch
-    {
-        SurfaceContact.RestingOnGround => 0.7,
-        SurfaceContact.WorkingOnGround => 0.4,
-        // Hip-deep (0.9 m) wets you all over; wet ground with nothing on it still gets into your boots.
-        _ => Math.Clamp(Math.Max(StandingLiquidM, SnowDepthM) / 0.9, 0.1, 1),
-    };
+    double ContactCeiling => Math.Clamp(Math.Max(StandingLiquidM, SnowDepthM) / 0.9, 0.1, 1);
 }

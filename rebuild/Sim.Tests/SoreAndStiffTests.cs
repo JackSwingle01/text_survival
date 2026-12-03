@@ -15,7 +15,6 @@ public class SoreAndStiffTests
         AirTempF = 70,
         ActivityFactor = 0.5,
         IsSleeping = true,
-        Contact = SurfaceContact.RestingOnGround,
         GroundProtectionLevel = groundProtectionLevel,
     };
 
@@ -135,17 +134,6 @@ public class SoreAndStiffTests
         Assert.True(Effects.Severity(w.Agent(AgentId.Player).Body, EffectKind.Stiff) > 0, "the sleeper beside them stiffens");
     }
 
-    /// Sleep lies down; waiting stands.
-    [Fact]
-    public void Surroundings_CarryHowTheBodyTouchesTheGround()
-    {
-        var w = TestWorlds.New(1);
-        var me = w.Agent(AgentId.Player);
-        var ctx = Sim.Surroundings(w, me, new Sleep(AgentId.Player));
-        Assert.Equal(SurfaceContact.RestingOnGround, ctx.Contact);
-        Assert.Equal(SurfaceContact.Walking, Sim.Surroundings(w, me, new Wait(AgentId.Player)).Contact);
-    }
-
     /// Collapsed asleep where it stood, a body lies on the ground and stiffens as in sleep.
     [Fact]
     public void CollapsingAsleep_StiffensAsSleepDoes()
@@ -155,7 +143,6 @@ public class SoreAndStiffTests
         Effects.Set(me.Body, EffectKind.Asleep, 1);
         var ctx = Sim.Surroundings(w, me, new Wait(AgentId.Player));
         Assert.True(ctx.IsSleeping);
-        Assert.Equal(SurfaceContact.RestingOnGround, ctx.Contact);
         Assert.True(Body.Process(me.Body, ctx, 60, TestRng()).Effects.Single(e => e.Kind == EffectKind.Stiff).Severity > 0);
     }
 

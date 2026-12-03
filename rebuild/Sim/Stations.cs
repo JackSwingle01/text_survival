@@ -102,7 +102,7 @@ public static class Stations
     {
         Refuse = Refusal,
         Begin = (world, a, events) => { Act(world, a, events); return default; },
-        Holds = Hold.Kneeling,
+        Holds = Hold.Busy,
         Page = page,
         Offer = offer,
     };

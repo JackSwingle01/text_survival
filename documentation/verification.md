@@ -71,7 +71,7 @@ can reach.
 | `ClothingClo`, `ClothingWeightKg` | 0-4 clo, 0-10 kg | naked to full megafauna furs |
 | waterproofing, cover, ground protection, bedding quality | [0, 1] | |
 | `Precipitation`, `PrecipitationPct` | every kind; the intensity is 0 when nothing falls | |
-| `GroundWettingPctPerMinute` | 0, or 0-0.12 | `Ground.ContactWettingRate`'s largest rate, walking ankle-deep water |
+| `GroundWettingPctPerMinute` | 0, or 0-0.12 | `Ground.ContactWettingRate`'s rate on soaked ground |
 | `ActivityFactor` | 0.5-2, and 0.5 when asleep | asleep to hard labour |
 
 ## The laws and where they live

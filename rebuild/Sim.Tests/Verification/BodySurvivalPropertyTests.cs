@@ -325,7 +325,6 @@ public class BodySurvivalPropertyTests
         ("Precipitation", (c, u) => c with { Precipitation = (Precipitation)(int)(u * 4) }),
         ("PrecipitationPct", (c, u) => c with { PrecipitationPct = u }),
         ("GroundWettingPctPerMinute", (c, u) => c with { GroundWettingPctPerMinute = 0.12 * u }),
-        ("Contact", (c, u) => c with { Contact = (SurfaceContact)(int)(u * 3) }),
         ("GroundProtectionLevel", (c, u) => c with { GroundProtectionLevel = u }),
         ("BeddingQualityPct", (c, u) => c with { BeddingQualityPct = u }),
         ("ActivityFactor", (c, u) => c with { ActivityFactor = 0.5 + 1.5 * u }),

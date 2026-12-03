@@ -137,13 +137,12 @@ public class ExposureTests
         var w = Night(SnowyWind);
         var tile = WindGap(w);
         w.Agent(P).Tile = tile;
-        var e = Exposure.At(w, tile, Cover.Open(P), SurfaceContact.Walking, 0);
+        var e = Exposure.At(w, tile, Cover.Open(P));
         var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         Assert.Equal(e.AirF, ctx.AirTempF);
         Assert.Equal(e.WindLevel, ctx.WindLevel);
         Assert.Equal(e.FireDryingWindLevel, ctx.FireDryingWindLevel);
         Assert.Equal(e.OverheadCoverLevel, ctx.OverheadCoverLevel);
-        Assert.Equal(e.GroundWettingPctPerMinute, ctx.GroundWettingPctPerMinute);
         // The ground and a carcass feel the air itself; a body's adds the falling snow, and no wind. The Wind Gap is
         // 8 °F colder than the sky.
         Assert.Equal(SnowyWind.TemperatureF - 8, e.SurfaceAirF, Digits);

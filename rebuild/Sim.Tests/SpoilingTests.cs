@@ -183,7 +183,6 @@ public class SpoilingTests
         var tile = w.Agent(P).Tile;
         var cold = Exposure.At(w, tile, Cover.Packed(P));
         Assert.Equal(cold.SurfaceAirF, cold.ItemAirF, 9);
-        Assert.Equal(0, cold.GroundWettingPctPerMinute);
         MakeTests.Burning(w);
         var byFire = Exposure.At(w, tile, Cover.Packed(P));
         Assert.True(byFire.ItemAirF > cold.ItemAirF + 1, $"{byFire.ItemAirF} by the fire against {cold.ItemAirF}");
