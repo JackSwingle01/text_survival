@@ -332,8 +332,7 @@ public class WeatherTests
 
     // ---- wiring into Sim.Surroundings ----
 
-    /// Rebuild (#444): the wind reaches the body's wind, not its air. Old: the air was the NWS wind chill of 14 °F at
-    /// the tile's wind (camp's 0.4, open plain's 1.2), as well as the convection.
+    /// The wind reaches the body's wind (camp's 0.4, open plain's 1.2), not its air: the air is no wind chill (#444).
     [Fact]
     public void Surroundings_PutsTheWindInTheBodysWind_NotItsAir()
     {
@@ -347,8 +346,7 @@ public class WeatherTests
         world.Agent(P).Tile = TileOf(Map.Of(world), Terrain.Plain);
         ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P));
         Assert.Equal(14, ctx.AirTempF, Digits);
-        // Rebuild: tile wind reaches the body (decision 2026-11-21). Old: the body's convective wind was the regional
-        // 0.5, the tile's factor reaching only the chill.
+        // Tile wind reaches the body (decision 2026-11-21).
         Assert.Equal(0.5 * 1.2, ctx.WindLevel, Digits);
     }
 

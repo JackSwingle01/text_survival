@@ -65,8 +65,8 @@ public class HerdBudgetTests
         Assert.InRange(Fauna.BurnKcalPerMinute(SpeciesTable.Average(Species.Wolf)), 1.33, 1.37);
     }
 
-    /// A starved wolf gorges on a kill and puts its lost fat back on; old (before review) feeding stopped at
-    /// a full store, so fat burned in a lean spell was gone for good.
+    /// A starved wolf gorges on a kill and puts its lost fat back on: feeding goes past a full store, so fat
+    /// burned in a lean spell is not gone for good.
     [Fact]
     public void AStarvedWolf_PutsItsFatBackOn_AtAKill()
     {

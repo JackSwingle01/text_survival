@@ -142,7 +142,7 @@ public class CombatGoldenTests
         var (w, t) = Field();
         var wolf = Herd(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new(AgentId.Player) { Weapon = CombatTests.Spear(w) }], [new(wolf)], t, 10, Awareness.Engaged, Awareness.Engaged);
-        // No weapon term: animals do not fear weapons (round 2). Old: 0.7 with the spear.
+        // No weapon term: animals do not fear weapons (round 2).
         Assert.Equal(0.5, Combat.IntimidationChance(w, e.Units[1], e.Units[0]), Digits);
         // A mean drop of 0.5 x 0.3 + 0.5 x 0.05 = 0.175 (old harness, at 0.7: 0.2251).
         double drop = 0;

@@ -147,7 +147,7 @@ public class HerdTests(ITestOutputHelper output)
     static List<string> StreamsOf(World w, AgentId id) =>
         w.Rngs.Keys.Select(k => k.Value).Where(k => k.Split(':') is [_, var who] && who == id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
 
-    /// A herd that is gone takes its streams with it (they used to stay in every save for good),
+    /// A herd that is gone takes its streams with it, so they do not stay in every save for good,
     /// both ways a herd goes: its last member bleeding out (Fauna) and its last falling in a fight
     /// (the aftermath). Its id is never made again, so nothing could roll on them.
     [Fact]

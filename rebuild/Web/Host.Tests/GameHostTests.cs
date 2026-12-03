@@ -802,7 +802,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Empty(v.Alerts);
     }
 
-    /// Sim's gaps the page used to work around: the journal is Sim's narration, the pack has its verbs,
+    /// The page reads these from the Sim: the journal is Sim's narration, the pack has its verbs,
     /// and the map carries the ground in sight.
     [Fact]
     public void The_journal_reads_in_words_the_pack_has_verbs_and_the_map_has_the_ground()
