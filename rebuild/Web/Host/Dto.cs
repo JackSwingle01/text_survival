@@ -198,7 +198,7 @@ public sealed record CellDto(int X, int Y);
 /// Finds, Mood and Luck: a forage's haul so far, by resource with how many finds and how much, its luck's mood line and tier.
 public sealed record JobDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
     int? FromX, int? FromY, string? Dir, IReadOnlyList<FindDto>? Finds = null, string? Mood = null, string? Luck = null);
-/// Category: fuel, food, medicine, material or water, for its colour. Amount: what was found in the game's words ("2 litres water", "120 g plant fibre").
+/// Category: fuel, tinder, food, medicine, material or water, for its colour and icon. Amount: what was found in the game's words ("2 litres water", "120 g plant fibre").
 public sealed record FindDto(string Resource, string Name, string Category, int Count, double Kg, string Amount);
 
 /// "While you were away" (Memories.Receipt): what happened here, what changed, what prints say.
