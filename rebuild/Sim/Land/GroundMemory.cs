@@ -6,7 +6,6 @@ namespace Survival;
 
 /// What a person keeps of a tile's surface within it (Ground.Within), and what the map draws, in sight or remembered.
 /// TroddenLevel: the ground packed by time spent on it, so a bedding ground out of sight is still known as one.
-/// SnowPackingLevel, SlushLevel and IceM: what footing and the time to cross are read from (Surface's own rules), so remembered ground reads as it did.
 public readonly record struct SeenSurface(double SnowDepthM, bool Crusted, double MudLevel, double WaterDepthM, bool Iced, double TroddenLevel = 0,
     double SnowPackingLevel = 0, double SlushLevel = 0, double IceM = 0)
 {
@@ -17,7 +16,6 @@ public readonly record struct SeenSurface(double SnowDepthM, bool Crusted, doubl
 
     public double HazardDelta => Surface.GroundHazardDelta(SnowDepthM, Crusted, TroddenLevel, IceM, MudLevel);
 
-    /// What lies on top, in a word, or null for none: crust or slush on snow, else ice or mud on the ground.
     public SurfaceKind? Top =>
         Crusted ? SurfaceKind.Crust
         : SnowDepthM > 0 && SlushLevel >= SlushyLevel ? SurfaceKind.Slush
@@ -29,7 +27,6 @@ public readonly record struct SeenSurface(double SnowDepthM, bool Crusted, doubl
     const double SlushyLevel = 0.2, MuddyLevel = 0.2;
 }
 
-/// What lies on top of a tile's ground, as a person names it.
 public enum SurfaceKind { Crust, Slush, Ice, Mud }
 
 /// A tile's surface as a person last saw it, to the millimetre and the hundredth, and the minute they saw it.
@@ -92,7 +89,7 @@ public sealed class GroundMemory
         byte trodden = (byte)Quantised(s.TroddenLevel * 100, 100, nameof(s.TroddenLevel));
         byte packing = (byte)Quantised(s.SnowPackingLevel * 100, 100, nameof(s.SnowPackingLevel));
         byte slush = (byte)Quantised(s.SlushLevel * 100, 100, nameof(s.SlushLevel));
-        ushort ice = Quantised(s.IceM * 1000, water, nameof(s.IceM)); // ice is part of the water's depth
+        ushort ice = Quantised(s.IceM * 1000, water, nameof(s.IceM));
         if ((_flags[i] & Seen) == 0) Count++;
         (_minute[i], _snowMm[i], _waterMm[i], _mudPct[i], _troddenPct[i]) = ((int)minute, snow, water, mud, trodden);
         (_packingPct[i], _slushPct[i], _iceMm[i]) = (packing, slush, ice);

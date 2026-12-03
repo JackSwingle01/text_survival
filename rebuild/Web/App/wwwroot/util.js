@@ -187,3 +187,18 @@ export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { ki
 const OWN_ICON = { Hide: 'ui/hide', ScrapedHide: 'ui/hide', CuredHide: 'ui/hide', MammothHide: 'ui/hide', Bone: 'ui/bone', Charcoal: 'ui/charcoal' };
 export const stackIcon = (category, resource) => OWN_ICON[resource] ?? ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';
 
+
+/** The tile sheet (ViewDto.Sheet) as the drawer shows it (documentation/ui-rules.md): each group under its heading, a
+ *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
+ *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
+export function sheetHtml(sheet, now) {
+  const when = f => f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '';
+  const line = (f, cls) => `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
+  const entry = e => `<div class="se">${line(e.fact, 'sf')}${e.lines.map(l => line(l, 'sf sub')).join('')}</div>`;
+  const body = g => g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
+  const head = g => `<span class="label">${esc(g.title)}</span>`;
+  const group = g => g.open ? `<div class="sec sheet-g"><div class="sec-h">${head(g)}</div>${body(g)}</div>`
+    : `<details class="sec sheet-g"><summary class="sec-h">${head(g)}</summary>${body(g)}</details>`;
+  const stale = sheet.seenMinute != null ? `<p class="stale">As you last saw it</p><p class="note">Seen ${ago(now - sheet.seenMinute)}</p>` : '';
+  return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
+}

@@ -38,13 +38,12 @@ public readonly record struct Surface(
 
     public double HazardDelta => GroundHazardDelta(SnowDepthM, Crusted, TroddenLevel, IceM, MudLevel);
 
-    /// How much the ground slows a walk over it (TraversalFactor), from what a person sees of it, so remembered ground is read by the same rule.
     public static double GroundTraversalFactor(double snowDepthM, double snowPackingLevel, double standingLiquidM, double mudLevel)
     {
         double factor = 1;
         if (snowDepthM > 0.02)
         {
-            double looseness = 1 - 0.55 * snowPackingLevel; // loose snow you wade; packed you walk on
+            double looseness = 1 - 0.55 * snowPackingLevel;
             factor *= 1 + Math.Pow(snowDepthM / 0.10, 1.3) * 0.25 * looseness;
         }
         if (standingLiquidM > 0.01) factor *= 1 + standingLiquidM / Ground.MaxStandingWaterDepthM * 0.8;
@@ -52,7 +51,6 @@ public readonly record struct Surface(
         return Math.Clamp(factor, 1, 6);
     }
 
-    /// How much the ground worsens footing (HazardDelta), from what a person sees of it.
     public static double GroundHazardDelta(double snowDepthM, bool crusted, double troddenLevel, double iceM, double mudLevel)
     {
         double hazard = 0;

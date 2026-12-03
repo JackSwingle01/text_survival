@@ -97,6 +97,7 @@ const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land
 
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
+const SHEET_CAMP = `(() => { const p = window.ui.S.view.map.places.find(q => q.shelter === 'Lean-to'); return window.ui.openSheet(p.x, p.y).then(() => true); })()`;
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
@@ -156,6 +157,11 @@ const STATES = {
   // Coughing after a long chill, with pine needle tea and pine needles carried (#352), then the body soothed by the tea.
   'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
+  // The tile sheet (#602): the old camp two tiles off, in sight; then with Ground and Shelter opened; then a tile out of sight.
+  sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
+  'sheet-open': { scenario: 'sheet', steps: [SHEET_CAMP, `(document.querySelectorAll('#drawer details').forEach(d => d.open = true), true)`] },
+  'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
+    const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },
   // A hare dead eight hours beside the player (#430): the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
   // Mid-January (#434): the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.

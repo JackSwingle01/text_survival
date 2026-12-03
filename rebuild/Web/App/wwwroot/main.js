@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -480,7 +480,8 @@ function firePit(v) {
 
 function renderHere(d, v) {
   const p = v.place;
-  head(p.camp ? 'shelter' : 'ui/location', p.name, p.name !== p.terrain ? `<span class="terrain-chip">${esc(p.terrain)}</span>` : '');
+  head(p.camp ? 'shelter' : 'ui/location', p.name, `${p.name !== p.terrain ? `<span class="terrain-chip">${esc(p.terrain)}</span>` : ''}
+    <button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`);
   const features = v.locationFeatures.map((t, i) => {
     const conds = t.conditions.map(c => `<span class="cond">${esc(c.name)}</span>`).join('');
     const action = t.action ? t.menu.find(x => x.id === t.action) : null;
@@ -571,33 +572,29 @@ function placeTripCard() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act="closetrip"],[data-act="tileinfo"]');
   if (b?.dataset.act === 'closetrip') return closeTrip();
-  if (b?.dataset.act === 'tileinfo') { const at = S.selected; S.trip = null; return openDrawer({ kind: 'place', x: at.x, y: at.y }); }
+  if (b?.dataset.act === 'tileinfo') { const at = S.drawer?.kind === 'here' ? S.view.place : S.selected; return openSheet(at.x, at.y); }
   // A tap anywhere but the card and the map puts the card away (the map's own tap picks another tile).
   if (S.trip && !e.target.closest('#tcard, #world')) { S.trip = null; S.selected = null; renderTripCard(); }
 });
 
+/** A known tile's sheet, as the host built it for the tile looked at (openSheet); a tile never seen has none. */
 function renderPlace(d, v) {
-  const { x, y } = d, m = v.map, code = m.known[y * m.width + x];
-  const named = m.named.find(n => n.x === x && n.y === y), seen = map.inSight(x, y);
-  const terr = code === '.' ? 'Unexplored' : cap(map.terrainName(code) ?? '');
-  head('ui/location', named?.name ?? terr, named ? `<span class="terrain-chip">${esc(terr)}</span>` : '');
-  const p = m.places.find(q => q.x === x && q.y === y), sights = m.sightings.filter(s => s.x === x && s.y === y);
-  const lines = [];
-  if (p?.fire) lines.push([p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire', `Fire: ${p.fire}`, ago(v.minute - p.seenMinute)]);
-  if (p?.station) lines.push(['ui/meat', stationWords(p.station), '']);
-  if (p?.shelter) lines.push(['shelter', p.shelter, '']);
-  if (p?.carcass) lines.push(['carcass', 'A carcass', '']);
-  if (p?.pile) lines.push(['cache', 'A pile', '']);
-  if (p?.den) lines.push(['danger', 'A den', '']);
-  if (p?.forage) lines.push(['ui/foraging', `Forage: ${p.forage}, when you last searched`, '']);
-  if (p?.hurt) lines.push(['ui/blood', 'You were hurt here', '']);
-  for (const s of sights) lines.push([s.species, s.name ?? `${s.count > 1 ? `${s.count} × ` : ''}${s.species.split('/').pop()}`, ago(v.minute - s.minute)]);
-  if (m.surface.find(s => s.i === y * m.width + x)?.troddenLevel) lines.push(['ui/tracks', 'Trodden ground', '']);
-  for (const t of m.tracks.filter(t => t.x === x && t.y === y)) lines.push([`tracks/${t.print}`, `${cap(t.maker)} prints, ${t.reading}`, ago(t.ageMinutes)]);
-  setHtml($('sideBody'), `
-    ${code === '.' ? '<p class="note">You have never seen this ground.</p>' : seen ? '' : '<span class="stale">As you last saw it</span>'}
-    ${lines.length ? section('Known here', `<div class="place-feats">${lines.map(([ic, t, a]) => `<div class="pf">${img(ic)}<span>${esc(t)}</span><span class="v">${a}</span></div>`).join('')}</div>`) : code !== '.' ? '<p class="note">Nothing you noted.</p>' : ''}
-    <p class="note">${Math.abs(x - v.place.x) + Math.abs(y - v.place.y)} tiles away. Walk there a tile at a time.</p>`);
+  const { x, y } = d, m = v.map, sheet = v.sheet?.x === x && v.sheet?.y === y ? v.sheet : null;
+  if (m.known[y * m.width + x] === '.') {
+    head('ui/location', 'Unexplored');
+    return setHtml($('sideBody'), '<p class="note">You have never seen this ground.</p>');
+  }
+  const place = sheet?.groups[0].entries.map(e => e.fact) ?? [];
+  head('ui/location', (place.find(f => f.label === 'Name') ?? place.find(f => f.label === 'Terrain'))?.value ?? '');
+  setHtml($('sideBody'), sheet ? sheetHtml(sheet, v.minute) : '');
+}
+/** Opens a tile's sheet: the host builds it for the tile looked at, in this view and each after. */
+async function openSheet(x, y) {
+  if (S.busy || !S.view) return;
+  S.trip = null; S.selected = { x, y };
+  openDrawer({ kind: 'place', x, y });
+  try { apply(await client.act({ look: { x, y } }), { keepDrawer: true }); }
+  catch (e) { console.error(e); toast('ui/warning', String(e.message ?? e)); }
 }
 
 function renderMake(d, v) {
@@ -942,8 +939,7 @@ function clickTile(t) {
   if (t.x === here.x && t.y === here.y) return openDrawer({ kind: 'here' });
   const dir = dirTo(here, t);
   if (dir) return openTrip(dir);
-  S.selected = t;
-  openDrawer({ kind: 'place', x: t.x, y: t.y });
+  openSheet(t.x, t.y);
 }
 /** How far in from the map's edges the drawer (with the margin it keeps from the edge, so it is centred in
  *  what is left) and a status strip along its top reach, in CSS px (cameraTarget). */
@@ -1138,5 +1134,6 @@ window.ui.loadBytes = loadBytes;
 window.ui.doSave = doSave;
 window.ui.doLoad = doLoad;
 window.ui.openTrip = openTrip;
+window.ui.openSheet = openSheet;
 window.ui.map = map;
 window.ui.allVerbs = () => allVerbs(S.view);
