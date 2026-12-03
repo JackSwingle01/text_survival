@@ -661,12 +661,13 @@ public static class Work
         }
     }
 
-    /// One minute of work lived. Returns why to stop, if anything: done, nothing left, or too dark for the next minute -
+    /// One minute of work lived. Returns why to stop, if anything: done, nothing left, a body that can no longer do it, or too dark for the next minute -
     /// the same check Refusal makes, so a run split into steps stops where an unbroken one does.
     public static StopReason? Minute(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
         s.Minutes++;
         if (WorkMinute(world, agent, s, events) is { } done) return done;
+        if (BodyRefusal(world, agent, s.Activity) is { } crippled) return StopReason.Interrupted(crippled.Reason);
         return NeedsLight(world, agent.Tile, s.Activity) && TooDarkToWork(world, agent) ? TooDarkStop : null;
     }
 
@@ -717,13 +718,13 @@ public static class Work
                         case TreePool:
                             {
                                 if (Items.Axe(pack) is not { } axe) return StopReason.Interrupted("your axe is broken");
-                                // A piece the pack can't take stays on the trunk for the next trip.
-                                if (Pools.NextPieceKg(world, id) is double next && next > RoomKg(agent, pack) + 1e-9) return PackFullStop;
                                 Items.UseFor(axe, 1, ChopMinutesPerAxeUse);
                                 var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), RoomKg(agent, pack));
                                 Keep(world, agent, s, chop.Got, events);
                                 if (chop.CameDown) events.Add(new TreeFelled(world.Minute, agent.Id, id));
-                                return chop.CutUp ? TreeCutUp : null;
+                                if (chop.CutUp) return TreeCutUp;
+                                // After the minute, as PieceRefusal asks before the next: a piece the pack can't take stays on the trunk.
+                                return PieceRefusal(world, id, agent, pack) != null ? PackFullStop : null;
                             }
                         case StockPool stock:
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);

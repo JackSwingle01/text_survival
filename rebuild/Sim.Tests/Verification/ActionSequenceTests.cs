@@ -87,6 +87,16 @@ public class ActionSequenceTests
         Assert.Null(Failure(new Script(new(17, Kit: false, Npc: false, Carcass: true, Fight: false, Mild: true),
             [new(Act.Improve, 46, 1), new(Act.Improve, 25, 57)], Chunks: [54], Saves: [])));
 
+    /// Found by the nightly search (CsCheck seed dNoLn24OxqA1), minimised: chopping until the next piece won't fit.
+    /// The minute checked the room before chopping and the refusal before the step, so one long step lived a 45th
+    /// minute only to stop, where the same minutes cut at 44 were refused at once. The room is checked after the chop.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void Regression_PackFullOfWood_StopsWhereverTheStepsAreCut() =>
+        Assert.Null(Failure(new Script(new(17, Kit: true, Npc: false, Carcass: true, Fight: true, Mild: false),
+            [new(Act.Travel, 7, 5), new(Act.WalkAbout, 57, 1), new(Act.WalkAbout, 11, 2), new(Act.Butcher, 1, 60), new(Act.Travel, 30, 28),
+             new(Act.Gather, 32, 124), new(Act.Wait, 21, 138), new(Act.Gather, 23, 54)], Chunks: [44], Saves: [])));
+
     static long Iterations(string variable, long fallback) =>
         long.TryParse(Environment.GetEnvironmentVariable(variable), out var n) && n > 0 ? n : fallback;
 }

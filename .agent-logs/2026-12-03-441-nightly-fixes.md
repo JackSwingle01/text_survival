@@ -21,3 +21,10 @@ before the `Needs` change; fast suite 2,727 passed; web node suites 70 passed.
 Follow-up: allocation keeps rising (local main 1,160 MB a day on seed 42 vs CI's 877 on Dec 1), likely from work
 moved to every minute (#437, #430, #438); worth a profile before the next raise.
 Follow-up: the cohesion gate's pack checks flip with any behaviour change (main's seed 123 now dissolves a pack).
+Revised: the nightly on the branch went green but for property-search, whose random seeds found two more chunking
+bugs of the same kind (a stop the minute checks differently from the step's refusal): a tree chopped until the next
+piece won't fit (checked before the chop, so one long step lived a minute more), and butchering on after the hands
+gave out (`BodyRefusal` checked only at the step's start). The room is checked after the chop; `Work.Minute` stops
+on `BodyRefusal`. Both red before, green after (minimised script; CsCheck_Seed=5hSlt-nczcn4).
+Checked: fast suite 2,728 passed.
+Follow-up: `Shelters.Minute` and `Making`'s minute check `Crippled.Refusal` only at the start as well; same class.
