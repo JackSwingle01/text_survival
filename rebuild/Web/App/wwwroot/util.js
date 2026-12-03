@@ -131,10 +131,18 @@ export const feltButton = f => `<button class="feels-btn" data-open="feels" aria
 
 const SHARE_ICON = { Air: 'ui/temperature', Place: 'ui/location', Wind: 'ui/wind', Sun: 'ui/sun', Rain: 'ui/water', Snow: 'ui/water',
   Shelter: 'ui/shelter', Fire: 'ui/fire', Torch: 'ui/torch', Bedding: 'ui/energy' };
+/** The shares in whole degrees, rounded by largest remainder so they sum to the shown felt temperature. */
+const roundShares = f => {
+  const floors = f.terms.map(t => Math.floor(t.deltaF));
+  let extra = Math.round(f.totalF) - floors.reduce((a, b) => a + b, 0);
+  const byRemainder = f.terms.map((t, i) => i).sort((a, b) => (f.terms[b].deltaF - floors[b]) - (f.terms[a].deltaF - floors[a]) || a - b);
+  for (const i of byRemainder) if (extra-- > 0) floors[i]++;
+  return floors;
+};
 /** The felt air's shares as rows: the sky's air as it is, then each share signed, green where it warms and
  *  red where it cools, as the old hover tip coloured them. */
-export const feelsShares = f => f.terms.map((t, i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
-  <span class="v">${i === 0 ? deg(t.deltaF) : signed(Math.round(t.deltaF), '°')}</span></div>`).join('');
+export const feelsShares = f => roundShares(f).map((n, i) => [f.terms[i], n]).map(([t, n], i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
+  <span class="v">${i === 0 ? `${n}°F` : signed(n, '°')}</span></div>`).join('');
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };
