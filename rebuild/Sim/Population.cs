@@ -54,18 +54,18 @@ public static class Population
         for (int i = 0, herds = 2 + rng.NextInt(2); i < herds && preyLand.Count >= 8; i++)
         {
             var start = preyLand[rng.NextInt(preyLand.Count)];
-            if (Reach(m, start, preyLand, SpacingTiles).Count >= 6) Agents.SpawnGroup(world, Species.Caribou, start, 5 + rng.NextInt(11));
+            if (Reach(m, start, preyLand, SpacingTiles).Count >= 6) SpawnStart(world, Species.Caribou, start, rng);
         }
         int large = 8 + rng.NextInt(8);
         for (int i = 0; i < large / 2 && preyLand.Count > 0; i++)
         {
             var start = preyLand[rng.NextInt(preyLand.Count)];
-            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) Agents.SpawnGroup(world, Species.Megaloceros, start, 1 + rng.NextInt(3));
+            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) SpawnStart(world, Species.Megaloceros, start, rng);
         }
         for (int i = 0; i < large - large / 2 && preyLand.Count > 0; i++)
         {
             var start = preyLand[rng.NextInt(preyLand.Count)];
-            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) Agents.SpawnGroup(world, Species.Bison, start, 3 + rng.NextInt(6));
+            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) SpawnStart(world, Species.Bison, start, rng);
         }
         // Saber-tooths stay off the packs' ground.
         for (int i = 0, cats = 1 + rng.NextInt(2); i < cats && available.Count > 0; i++)
@@ -96,6 +96,12 @@ public static class Population
         PopulateOpportunists(world, m, interior);
     }
 
+    /// A start group, sized by the species' arrival row's bounds as a group arriving is.
+    static void SpawnStart(World world, Species species, TileId start, Rng rng) =>
+        Agents.SpawnGroup(world, species, start, Members(RenewalOf(species)!.Arrival!, rng));
+
+    static int Members(ArrivalRow arrival, Rng rng) => arrival.MinMembers + rng.NextInt(arrival.MaxMembers - arrival.MinMembers + 1);
+
     /// Ravens, then foxes: a group per ~1,500 open tiles, sized as one arriving, on their own stream so they move nothing else.
     static void PopulateOpportunists(World world, GeneratedMap m, List<TileId> interior)
     {
@@ -106,7 +112,7 @@ public static class Population
             for (int i = 0, groups = Math.Max(2, interior.Count / 1500); i < groups && interior.Count > 0; i++)
             {
                 var start = interior[rng.NextInt(interior.Count)];
-                int members = arrival.MinMembers + rng.NextInt(arrival.MaxMembers - arrival.MinMembers + 1);
+                int members = Members(arrival, rng);
                 if (Reach(m, start, interior, SpacingTiles).Count >= 3) Agents.SpawnGroup(world, species, start, members);
             }
         }

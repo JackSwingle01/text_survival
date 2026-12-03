@@ -104,7 +104,7 @@ public class CacheTests
         var id = CacheOfMeat(w, T(15), CacheKind.BuriedInSnow);
         w.Caches[id].TornOpen = tornOpen;
         var bear = Hungry(w, Species.Bear, T(20), hunger: 0.85);
-        Fauna.MindOf(bear).Sightings = [new Sensed(null, T(25), 0, Pile: true), new Sensed(null, T(15), 0, Cache: id)]; // both found before
+        Fauna.MindOf(bear).Sightings = [new Sensed(SensedKind.Pile, T(25), 0), new Sensed(SensedKind.Cache, T(15), 0, Cache: id)]; // both found before
         var pile = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(25)));
         var cache = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(15)));
         Assert.Equal(pile.PerMinute, cache.PerMinute, 9);
@@ -217,7 +217,7 @@ public class CacheTests
         Assert.False(senses.Smells(T(26), Scent.OfCache(w.Caches[id])));
         Fauna.Decide(w, bear);
         var seen = Fauna.MindOf(bear).Sightings ?? [];
-        Assert.Contains(seen, s => s.Pile && s.Tile == T(14));
+        Assert.Contains(seen, s => s.Kind == SensedKind.Pile && s.Tile == T(14));
         Assert.DoesNotContain(seen, s => s.Cache == id);
     }
 

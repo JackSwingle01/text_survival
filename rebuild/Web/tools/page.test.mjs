@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, foundList } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -120,6 +120,13 @@ test('a stack, in the pack or found, takes its icon from its category', () => {
   assert.equal(stackIcon('material', 'CuredHide'), 'ui/hide');
   assert.equal(stackIcon('fuel', 'Bone'), 'ui/bone');
   assert.equal(stackIcon('material', 'Charcoal'), 'ui/charcoal');
+});
+
+test('a forage lists what it found per resource in the game\'s amounts, water in litres, not one summed weight', () => {
+  const finds = [{ resource: 'PlantFiber', amount: '120 g plant fibre' }, { resource: 'Water', amount: '1.5 litres water' }];
+  assert.equal(foundList(finds), '120 g plant fibre, 1.5 litres water');
+  assert.equal(foundList([]), '');
+  assert.equal(foundList(null), '');
 });
 
 test('the popup rows sum to the shown felt temperature, rounded by largest remainder', () => {

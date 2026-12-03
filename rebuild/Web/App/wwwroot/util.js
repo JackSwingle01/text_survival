@@ -152,3 +152,6 @@ export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { ki
 /** A stack's icon: its own when the resource has one (by the view's `resource` id), else its category's (the view's `kind`: fuel, tinder, food, water, medicine or material). */
 const OWN_ICON = { Hide: 'ui/hide', ScrapedHide: 'ui/hide', CuredHide: 'ui/hide', MammothHide: 'ui/hide', Bone: 'ui/bone', Charcoal: 'ui/charcoal' };
 export const stackIcon = (category, resource) => OWN_ICON[resource] ?? ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';
+
+/** A forage's haul in words, per resource as the game names its amount ("120 g plant fibre, 2 litres water"); "" when nothing was found. */
+export const foundList = finds => (finds ?? []).map(x => x.amount).join(', ');

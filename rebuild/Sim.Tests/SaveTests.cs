@@ -89,7 +89,7 @@ public class SaveTests
         var bear = w.Agent(Agents.Spawn(w, Species.Bear, Map.Step(tile, Direction.West)));
         TestKit.SetHunger(bear, 0.85);
         Sim.Advance(w, 30);
-        Assert.Contains(Fauna.MindOf(bear).Sightings ?? [], s => s.Pile && s.Tile == tile);
+        Assert.Contains(Fauna.MindOf(bear).Sightings ?? [], s => s.Kind == SensedKind.Pile && s.Tile == tile);
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "the bear has not begun to eat");
         Assert.IsType<Feed>(Fauna.MindOf(bear).Choice);
 
@@ -115,7 +115,7 @@ public class SaveTests
         TestKit.SetHunger(fox, 0.85);
         Sim.Advance(w, 2);
         Assert.True(w.Caches[id].BreakInMinutesSpent is > 0 and < 5, $"break-in at {w.Caches[id].BreakInMinutesSpent}");
-        Assert.Contains(Fauna.MindOf(fox).Sightings ?? [], s => s.Cache == id);
+        Assert.Contains(Fauna.MindOf(fox).Sightings ?? [], s => s.Kind == SensedKind.Cache && s.Cache == id);
 
         var loaded = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal(Save.ToJson(w), Save.ToJson(loaded));
@@ -259,16 +259,16 @@ public class SaveFixtureTests
         // A third of the way across to the first tile of its plan: a crossing's progress.
         caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Pace = Pace.Quick, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
         caribou.Plan = new Plan(Stat.Water, Priority.Need, new TileId(camp.X + 17, camp.Y), [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)]);
-        caribou.Sightings = [new Sensed(Fauna.AnimalsAt(w, den).First().Id, den, w.Minute)];
+        caribou.Sightings = [new Sensed(SensedKind.Threat, den, w.Minute, Who: Fauna.AnimalsAt(w, den).First().Id)];
         // The pack's wolf has the caribou in sight as quarry (Fauna.Sense): a sighting of a herd, by species and count.
         // ... and the camp's pile, smelled (Fauna.Sense): kept until it sees the pile gone.
-        Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings = [new Sensed(null, new TileId(camp.X + 15, camp.Y), w.Minute, Quarry: Species.Caribou, Count: 1),
-            new Sensed(null, camp, w.Minute, Pile: true)];
+        Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings = [new Sensed(SensedKind.Quarry, new TileId(camp.X + 15, camp.Y), w.Minute, Quarry: Species.Caribou, Count: 1),
+            new Sensed(SensedKind.Pile, camp, w.Minute)];
         // Meat buried in snow beside camp, torn open part way by a digger, and on the wolf's list too (#125).
         var buried = Caches.Place(w, new TileId(camp.X + 1, camp.Y), CacheKind.BuriedInSnow, new Cause(P, "buried by the player"));
         TestKit.GivePieces(w.Caches[buried].Contents, Resource.RawMeat, 2);
         Caches.BreakIn(w.Caches[buried]);
-        Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings!.Add(new Sensed(null, new TileId(camp.X + 1, camp.Y), w.Minute, Cache: buried));
+        Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings!.Add(new Sensed(SensedKind.Cache, new TileId(camp.X + 1, camp.Y), w.Minute, Cache: buried));
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);

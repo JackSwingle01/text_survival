@@ -393,10 +393,10 @@ sealed class ViewBuilder(World world, int gen)
         var session = job.Session;
         var finds = session?.LuckFactor > 0
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
-                .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2))).ToList()
+                .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Names.Amount(g.Key, g.Sum(x => x.Kg), g.Count()))).ToList()
             : null;
         return new JobDto(job.Label, job.Kind, job.Done, total, job.Finished, job.Outcome, job.Reason, job.From.X, job.From.Y, job.Dir is { } dir ? Words.Code(dir) : null,
-            finds, finds == null ? null : Math.Round(session!.Finds.Sum(x => x.Kg), 2), session == null ? null : Work.Mood(session),
+            finds, session == null ? null : Work.Mood(session),
             finds == null ? null : Words.Code(Pools.TierOf(session!.LuckFactor)));
     }
 
