@@ -55,7 +55,6 @@ public class CommentHygieneTests
         ["Rng.cs"] = 15,
         ["Shelter.cs"] = 12,
         ["Sight.cs"] = 24,
-        ["Signs.cs"] = 11,
         ["Sim.cs"] = 27,
         ["Skills.cs"] = 15,
         ["Priorities.cs"] = 14,
