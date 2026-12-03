@@ -286,6 +286,7 @@ public class ContentTests
     [InlineData("forage.json", "\"resource\": \"WillowBark\", \"abundance\": 1.25,", "\"resource\": \"WillowBark\", \"abundance\": 1.25, \"colour\": 1,", "colour")]
     [InlineData("discoveries.json", "\"name\": \"Wild Berry Bush\",", "\"name\": \"Wild Berry Bush\", \"thorns\": true,", "thorns")]
     [InlineData("accidents.json", "\"effect\": \"Dazed\", \"severity\": 0.2", "\"effect\": \"Dazed\", \"severity\": 0.2, \"ouch\": 1", "ouch")]
+    [InlineData("weather.json", "\"Blizzard\": { \"footingDelta\": 0.25", "\"Blizzard\": { \"footingDelta\": 0.25, \"howl\": 1", "howl")]
     public void Loader_RefusesAnUnknownField_InEveryFile(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
@@ -294,6 +295,7 @@ public class ContentTests
     [InlineData("items.json", "\"Tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "\"tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "no Resource 'tinder'")]
     [InlineData("species.json", "\"Fox\": {", "\"Fox, Wolf\": {", "no Species 'Fox, Wolf'")]
     [InlineData("effects.json", "\"Wet\":", "\"Soggy\":", "no EffectKind 'Soggy'")]
+    [InlineData("weather.json", "\"Stormy\":", "\"Stormy, Blizzard\":", "no WeatherCondition 'Stormy, Blizzard'")]
     // A kind the code has with no row.
     [InlineData("fire.json", "  \"Mound\": { \"room\": 3, \"maxFuelKg\": 15, \"windProtectionLevel\": 0.4, \"fuelEfficiencyFactor\": 1.0 },\n", "", "fire.json pits: no row for Mound")]
     [InlineData("recipes.json", "\"shelter\": \"LeanTo\"", "\"shelter\": \"LeanTos\"", "no ShelterKind 'LeanTos'")]
@@ -315,6 +317,7 @@ public class ContentTests
     [InlineData("discoveries.json", "\"gear\": \"wooden_spear\"", "\"gear\": \"iron_spear\"", "no gear kind 'iron_spear'")]
     [InlineData("discoveries.json", "\"Rock\": [ \"stone_pile\", \"stone_pile\"", "\"Rock\": [ \"stone_pile\", \"gold_nugget\"", "no detail 'gold_nugget'")]
     [InlineData("accidents.json", "\"Sprains\": [", "\"Strains\": [", "no pool 'Sprains', which the code names")]
+    [InlineData("weather.json", "\"footingDelta\": 0.15", "\"footingDelta\": -0.15", "weather.json conditions LightSnow: footingDelta -0.15 is below 0")]
     public void Loader_RefusesADanglingReference_InEveryFile(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 

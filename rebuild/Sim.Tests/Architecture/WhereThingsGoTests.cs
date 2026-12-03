@@ -252,7 +252,6 @@ public class WhereThingsGoTests
     /// Per-condition numbers belong in content data, read by condition.
     static readonly Dictionary<string, (int Count, string Why)> WeatherConditionNumbers = new()
     {
-        ["Travel.cs"] = (2, "the crossing's weather hazard per condition"),
         ["Weather.cs"] = (14, "visibility, sunlight cut, snowfall and rainfall per condition, and a random front's ranges by condition"),
     };
 
