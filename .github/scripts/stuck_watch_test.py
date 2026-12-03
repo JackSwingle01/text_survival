@@ -162,6 +162,14 @@ class Agents(unittest.TestCase):
         self.assertFalse(sw.unblocked(issue(352, ["blocked"]), [closed, {"state": "open"}], NOW))
 
 
+class Pages(unittest.TestCase):
+    # gh api --paginate prints one object per page; the runs of every page are wanted.
+    def test_items_of_every_page(self):
+        out = '{"total_count": 3, "workflow_runs": [{"id": 1}, {"id": 2}]}\n{"total_count": 3, "workflow_runs": [{"id": 3}]}'
+        self.assertEqual([r["id"] for r in sw.items_of(out, "workflow_runs")], [1, 2, 3])
+        self.assertEqual(sw.items_of('{"jobs": []}', "jobs"), [])
+
+
 class Report(unittest.TestCase):
     ITEM = {"key": "nightly-red", "since": ago(5), "text": "red"}
 

@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from issue_queue import NEEDS_USER, REPO, TRUSTED, WORKFLOW_BOT, WORKING, api  # noqa: E402
+from issue_queue import NEEDS_USER, REPO, TRUSTED, WORKFLOW_BOT, WORKING, api, gh_api  # noqa: E402
 
 LABEL = "stuck-watch"
 TITLE = "Stuck work"
@@ -221,10 +221,21 @@ def read_state(issue):
 
 
 def listed(path, key):
-    """A list endpoint that wraps its items in an object (`workflow_runs`, `jobs`): api() returns one
-    object per page when there is more than one."""
-    got = api(path)
-    return [x for page in (got if isinstance(got, list) else [got]) for x in page[key]]
+    """A list endpoint that wraps its items in an object (`workflow_runs`, `jobs`), every page."""
+    return items_of(gh_api(path), key)
+
+
+def items_of(out, key):
+    """The items under `key` in each page of `gh api --paginate`'s output, which is one JSON object per
+    page back to back. (api() flattens pages as lists, which turns these objects into their keys.)"""
+    items, decoder, i = [], json.JSONDecoder(), 0
+    while i < len(out):
+        if out[i].isspace():
+            i += 1
+            continue
+        doc, i = decoder.raw_decode(out, i)
+        items += doc[key]
+    return items
 
 
 def runs(path):
