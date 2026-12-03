@@ -110,7 +110,7 @@ static class MapView
 
         var edges = new List<EdgeDto>();
         foreach (var ((a, b), e) in m.Edges)
-            if (e is EdgeType.Ravine or EdgeType.Cliff && (explored(a) || explored(b)))
+            if (e.IsBlocking() && (explored(a) || explored(b)))
                 edges.Add(new EdgeDto(a.X, a.Y, b.X, b.Y, Words.Code(e)));
         edges.Sort((p, q) => (p.Ay, p.Ax, p.By, p.Bx).CompareTo((q.Ay, q.Ax, q.By, q.Bx)));
 
