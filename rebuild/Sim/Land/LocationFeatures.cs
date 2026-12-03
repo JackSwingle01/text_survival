@@ -5,10 +5,9 @@ namespace Survival;
 /// Switches over it have no default arm and CS8509 is an error in Sim, so a new kind fails the build
 /// wherever it is not handled.
 [JsonConverter(typeof(JsonStringEnumConverter<LocationFeatureKind>))]
-public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Sign, Item, Trodden, Rack, Cache }
+public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Trodden, Rack, Cache }
 
-/// Index must survive save and load and never shift when another is removed, so Sign and Item (a list
-/// position shifts on removal) are reserved. Track: (int)Species, or TrailIndexBase + (int)Direction
+/// Index must survive save and load and never shift when another is removed. Track: (int)Species, or TrailIndexBase + (int)Direction
 /// for a desire path named from its west or north end.
 public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId Tile, int Index) : IComparable<LocationFeature>
 {
@@ -105,8 +104,6 @@ public static class LocationFeatures
             LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Tile == t.Tile,
             LocationFeatureKind.Track => t.TrailDirection is Direction dir ? LocationFeature.Trail(t.Tile, dir) == t && TrailTo(world, t.Tile, dir) != TrailTier.None
                 : Enum.IsDefined((Species)t.Index) && Tracks.Read(world, t.Tile).Any(s => (int)s.Maker == t.Index),
-            LocationFeatureKind.Sign => false,
-            LocationFeatureKind.Item => false,
             LocationFeatureKind.Trodden => t.Index == 0 && IsTrodden(world, t.Tile),
         };
     }

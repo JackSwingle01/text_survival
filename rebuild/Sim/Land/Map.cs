@@ -308,11 +308,7 @@ public static class Map
 
     public static string? DiscoveryText(World world, TileId t)
     {
-        var site = Of(world).SiteAt(t);
-        if (site?.DiscoveryText is not { } text) return null;
-        if (site.Stories is not { Count: > 0 } stories) return text;
-        var rng = Survival.Rng.ForSystem(world.Seed, $"story {TileIdConverter.Format(t)}");
-        return text.Replace("{story}", stories[rng.NextInt(stories.Count)]);
+        return Of(world).SiteAt(t)?.DiscoveryText;
     }
 
     public static string Describe(GeneratedMap m, TileId t) =>

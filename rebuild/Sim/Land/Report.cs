@@ -148,9 +148,6 @@ public static class Report
                     var b = Carcasses.Find(w, t, sign.LocationFeature.Index)!;
                     Add(t, "bones", FindCategory.DeadMatter, age, Invariant($"{b.Animal} bones, {Carcasses.TotalRemainingKg(b):0.0} kg"), sign.Cause);
                     break;
-                case SignKind.RavensOver:
-                    Add(t, "ravens", FindCategory.Sign, age, $"ravens over {sign.Cause?.What ?? "something"}", sign.Cause);
-                    break;
                 case SignKind.Pile:
                     var pile = w.Tiles[t].Pile!;
                     Add(t, "pile", FindCategory.Resource, age, "pile: " + Items.Describe(pile), sign.Cause);

@@ -1,7 +1,7 @@
 namespace Survival;
 
-/// RavensOver: ravens over a predator herd (no flesh on the tile), its cause the predator. Trodden: a bedding ground.
-public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, RavensOver, Trodden }
+/// Trodden: a bedding ground.
+public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden }
 
 /// One piece of evidence on a tile (emergent-world-design §3.2). MadeMinute is null where the location feature keeps
 /// no clock of its making (pile, fire pit, shelter, body, stumps): adding one would be a new saved field.
@@ -18,7 +18,7 @@ public static class Signs
         foreach (var t in LocationFeatures.At(world, tile))
             signs.AddRange(t.Kind switch
             {
-                LocationFeatureKind.Agent => OfAgent(world, t), // the living are not signs, but ravens over a pack point to it
+                LocationFeatureKind.Agent => [], // the living are noticed, not read as signs
                 LocationFeatureKind.Body => [OfBody(world.Agent(new AgentId(t.Index)).Body, t)],
                 LocationFeatureKind.Carcass => [Of(world, t, Carcasses.Find(world, tile, t.Index)!)],
                 LocationFeatureKind.Pool => OfPool(world, t),
@@ -26,8 +26,6 @@ public static class Signs
                 LocationFeatureKind.Fire => [new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause)],
                 LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause)],
                 LocationFeatureKind.Track => [OfTrack(world, t)],
-                LocationFeatureKind.Sign => [],
-                LocationFeatureKind.Item => [],
                 LocationFeatureKind.Rack => [],
                 LocationFeatureKind.Cache => [],
                 LocationFeatureKind.Trodden => [new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null)],
@@ -39,15 +37,6 @@ public static class Signs
         new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause);
 
     static Sign OfBody(BodyState body, LocationFeature t) => new(t, SignKind.Body, body.DiedMinute, body.DeathCause);
-
-    /// Ravens over a predator herd with no flesh to hold it; its cause is the predator (the lowest id, if more than one).
-    static IEnumerable<Sign> OfAgent(World world, LocationFeature t)
-    {
-        var a = world.Agent(new AgentId(t.Index));
-        if (!Fauna.IsRaven(a.Species) || Fauna.MeatHere(world, t.Tile) > 0) yield break;
-        var followed = Fauna.AnimalsAt(world, t.Tile).FirstOrDefault(h => Fauna.IsPredator(h.Species) && Sim.IsAlive(h));
-        if (followed != null) yield return new Sign(t, SignKind.RavensOver, null, Cause.By(world, followed.Id));
-    }
 
     static Sign OfTrack(World world, LocationFeature t)
     {
