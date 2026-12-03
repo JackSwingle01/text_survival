@@ -214,9 +214,11 @@ jobs:
             local cmd="node rebuild/Web/tools/shots.mjs web-out/wwwroot $* --chrome $chrome"
             echo "::group::$name: $cmd"
             # A page that never gets ready would wait forever (shots.mjs has no timeout of its own).
+            # `|| code=$?`: the step's shell runs with -e, which would end it here on a failure, before the
+            # log is printed and the .check file written, and the run's issue would never name the check.
+            local code=0
             timeout 25m node rebuild/Web/tools/shots.mjs web-out/wwwroot "$@" --chrome "$chrome" --out "$RUNNER_TEMP/shots" \
-              > "$RUNNER_TEMP/$name.log" 2>&1
-            local code=$?
+              > "$RUNNER_TEMP/$name.log" 2>&1 || code=$?
             [ $code = 124 ] && echo "Timed out after 25 minutes." >> "$RUNNER_TEMP/$name.log"
             cat "$RUNNER_TEMP/$name.log"
             echo "::endgroup::"
