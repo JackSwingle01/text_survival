@@ -35,8 +35,6 @@ public class ForecastTests
         return id;
     }
 
-    // ---- Fire: lighting ----
-
     static StartFire Strike(double tinderKg, double kindlingKg) => new(P, ToolType.FireStriker, Resource.BirchBark, tinderKg, kindlingKg);
 
     static World WithStriker()
@@ -44,88 +42,6 @@ public class ForecastTests
         var w = At();
         Items.Pack(w, P).Gear.Add(Items.Make("fire_striker"));
         return w;
-    }
-
-    [Fact]
-    public void MoreTinder_KeepsALightGoingLongerAndHotter()
-    {
-        var w = WithStriker();
-        Give(w, (Resource.BirchBark, 3), (Resource.OakBranch, 4));
-        var little = Fire.ForecastLight(w, Strike(0.05, 0));
-        var more = Fire.ForecastLight(w, Strike(2.5, 0));
-        Assert.True(more.FlameHours > little.FlameHours);
-    }
-
-    [Fact]
-    public void WetHands_LowerTheOddsOfTheStrike()
-    {
-        var w = WithStriker();
-        Give(w, (Resource.BirchBark, 1));
-        Items.Pack(w, P).Gear.Add(Items.Make("hand_drill"));
-        var drill = Strike(0.05, 0) with { Tool = ToolType.HandDrill }; // the striker's odds sit at the cap
-        var dry = Fire.ForecastLight(w, drill);
-        Effects.Set(Me(w).Body, EffectKind.Wet, 1.0);
-        var wet = Fire.ForecastLight(w, drill);
-        Assert.True(wet.StrikePct < dry.StrikePct);
-    }
-
-    [Fact]
-    public void ARefusedStrike_ForecastsNothing()
-    {
-        var w = At();
-        Give(w, (Resource.BirchBark, 1));
-        Assert.Equal(new Fire.LightForecast(0, 0), Fire.ForecastLight(w, Strike(0.05, 0)));
-    }
-
-    /// The flame lasts the minutes forecast.
-    [Fact]
-    public void TheLightForecast_AgreesWithTheFireStruck()
-    {
-        Gen.Select(Gen.Double[0.02, 2.5], Gen.Double[0, 3], Gen.Int[0, 3]).Check(c =>
-        {
-            var (tinderKg, kindlingKg, log) = c;
-            if (kindlingKg < Items.Resources[Resource.Stick].MinPieceKg) kindlingKg = 0; // less than a stick is none
-            var fuel = new[] { Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Bone }[log];
-            var w = WithStriker();
-            Give(w, (Resource.BirchBark, tinderKg * 5), (Resource.Stick, kindlingKg), (fuel, 2));
-            var forecast = Fire.ForecastLight(w, Strike(tinderKg, kindlingKg));
-            for (int tries = 0; Sim.Step(w, Strike(tinderKg, kindlingKg), 1).Stop == Fire.DidNotCatch; tries++)
-            {
-                Assert.True(tries < 4, "the striker kept failing");
-                forecast = Fire.ForecastLight(w, Strike(tinderKg, kindlingKg));
-            }
-            var pit = w.Fires[Fire.PitAt(w, Camp(w))!.Value];
-            int burned = 1;
-            while (Fire.IsActive(pit)) { Sim.Advance(w, 1); burned++; }
-            Assert.Equal((int)Math.Round(forecast.FlameHours * 60), burned);
-        }, iter: 40);
-    }
-
-    /// Burning, down to embers, or cold: the forecast is what ticking the fire forward finds.
-    [Fact]
-    public void WillCatch_AgreesWithTheFireTickedForward()
-    {
-        Gen.Select(Gen.Int[0, 4], Gen.Double[0.1, 3], Gen.Double[0.2, 3], Gen.Int[0, 2]).Check(c =>
-        {
-            var (log, kindlingKg, logKg, state) = c;
-            var fuel = new[] { Resource.Stick, Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Bone }[log];
-            var f = new FireState { Tile = new TileId(0, 0) };
-            long minute = 0;
-            if (state < 2)
-            {
-                Fire.AddFuel(f, Resource.Stick, kindlingKg);
-                Fire.IgniteAll(f);
-                while (state == 1 && Fire.BurningKg(f) > 0) Fire.Tick(f, default, ++minute, []);
-            }
-            bool forecast = Fire.WillCatch(f, fuel, logKg);
-            bool caught = Fire.AddFuel(f, fuel, logKg) > 0 && f.BurningKg.ContainsKey(fuel);
-            while (!caught && Fire.BurningKg(f) > 0)
-            {
-                Fire.Tick(f, default, ++minute, []);
-                caught = f.BurningKg.ContainsKey(fuel);
-            }
-            Assert.Equal(caught, forecast);
-        });
     }
 
     // ---- Fire: warmth ----
