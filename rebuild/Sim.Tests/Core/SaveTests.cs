@@ -285,7 +285,12 @@ public class SaveFixtureTests
         // A tile remembered with bones, a body, a rack and a cache on it: what the map draws as last seen (#601).
         Memories.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
-            SeenMinute = w.Minute, VisitedMinute = w.Minute, Carcasses = [new SeenCarcass(7, "Caribou", Bones: true)], Body = true, Rack = true, Cache = true,
+            SeenMinute = w.Minute,
+            VisitedMinute = w.Minute,
+            Carcasses = [new SeenCarcass(7, "Caribou", Bones: true)],
+            Body = true,
+            Rack = true,
+            Cache = true,
         };
         return w;
     }
