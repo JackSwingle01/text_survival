@@ -3,6 +3,12 @@
 An Ice Age survival game: a person alone in a valley, surviving until the pass clears. These are the
 terms the design and the simulation share.
 
+An entry names a concept, not a piece of content. A word gets its own entry when it carries a rule of
+its own: something the simulation does differently because of what it is. A thing that differs from its
+siblings only by its numbers (one species, recipe, pit, effect or resource) is a member of a kind. Its
+content row is its definition, and the glossary names it, if at all, inside its kind's entry. The test:
+if another one could be added by editing a content file alone, it is a member.
+
 ## Needs
 
 **Stat**:
