@@ -80,10 +80,6 @@ public class WhereThingsGoTests
         ["Watering"] = "an animal drinking where it stands",
     };
 
-    static readonly Dictionary<string, string> NoBodyProfileYet = new();
-
-    static readonly Dictionary<string, string> NoUiKindYet = new();
-
     static readonly Dictionary<string, string> NotInActionGenYet = new()
     {
         ["PackTent"] = "no Act for striking a pitched tent",
@@ -102,10 +98,10 @@ public class WhereThingsGoTests
         var person = types.Where(n => !HerdActivities.ContainsKey(n)).ToList();
 
         var declared = Activities.All.ToDictionary(d => d.Type.Name);
-        problems.AddRange(SetRatchet(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasHold).Select(n => (n, $"{n} has no body profile")),
-            NoBodyProfileYet, nameof(NoBodyProfileYet), "Give its declaration (its owner's Activities) a Holds, or a HoldWhere where the place decides it"));
-        problems.AddRange(SetRatchet(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasPageKind).Select(n => (n, $"{n} has no UI kind: the page gives it \"other\"")),
-            NoUiKindYet, nameof(NoUiKindYet), "Give its declaration (its owner's Activities) a Page, and its icon on the page"));
+        problems.AddRange(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasHold)
+            .Select(n => $"{n} has no body profile. Give its declaration (its owner's Activities) a Holds, or a HoldWhere where the place decides it"));
+        problems.AddRange(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasPageKind)
+            .Select(n => $"{n} has no UI kind: the page gives it \"other\". Give its declaration (its owner's Activities) a Page, and its icon on the page"));
 
         string actionGen = CodeOf(Path.Combine(RebuildDir, "Sim.Tests", "Verification", "ActionGen.cs"));
         problems.AddRange(SetRatchet(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\(")).Select(n => (n, $"{n} is never made by ActionGen.Resolve")),
@@ -271,8 +267,6 @@ public class WhereThingsGoTests
     // ---- OneNightRule ----
 
     /// Night is the weather's to say: Weather publishes the light and the rest read it.
-    static readonly Dictionary<string, (int Count, string Why)> ClockHourNights = new();
-
     static readonly Regex ClockHourNight = new(
         @"\bNightHour\b" +
         @"|(?<![\w.])(?:hour|Hour|hourOfDay|HourOfDay)\s*(?:<=?|>=?)\s*\d+\b" +
@@ -283,8 +277,8 @@ public class WhereThingsGoTests
     public void OneNightRule()
     {
         var hits = SimCode().Where(f => f.File != "Weather.cs").SelectMany(f => Hits(f.File, f.Code, ClockHourNight));
-        AssertNone(CountRatchet(hits, ClockHourNights, nameof(ClockHourNights), "clock-hour night windows",
-            $"Read the light from Weather (Weather.LightLevel or DaylightLevel, dark by Weather.IsDark), not a clock hour ({Guide}, Rule inside a system)"));
+        AssertNone([.. hits.Select(h => $"{h.File}:{h.Line}: {h.Text}. A clock-hour night window: read the light from Weather " +
+            $"(Weather.LightLevel or DaylightLevel, dark by Weather.IsDark), not a clock hour ({Guide}, Rule inside a system)")]);
     }
 
     /// Night and day as a yes or no, and the fixed work hours, are gone (#466): light is a level (GLOSSARY.md, Light).
