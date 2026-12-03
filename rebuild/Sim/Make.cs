@@ -243,7 +243,7 @@ public static class Making
             {
                 Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
                 Variants = Items.PackOf(agent) is { } pack
-                    ? Verbs.Ways(world, Alternatives(pack, Recipes.Get(m.Recipe)).Select(r => ($"with {Names.Of(r)}", (Activity)(m with { Prefer = r }))))
+                    ? Verbs.Ways(world, Choices(Alternatives(pack, Recipes.Get(m.Recipe))).Select(c => ($"with {string.Join(" and ", c.Select(r => Names.Of(r)))}", (Activity)(m with { Prefer = c }))))
                     : null,
             },
         },
@@ -529,21 +529,27 @@ public static class Making
         }
     }
 
-    /// Each input from one form: the first alternative's if there is enough of it, else the other's.
-    /// For the first input that may be any of several, the ones held in enough to cover it alone: what a maker can
-    /// choose between (Make.Prefer), so the one chosen is the one taken. Empty where there is no choice.
-    public static IReadOnlyList<Resource> Alternatives(Inventory pack, Recipe r) =>
-        r.Materials.Select(i => i.AnyOf.Where(x => Covers(pack, i, x)).ToList()).FirstOrDefault(alone => alone.Count > 1) ?? [];
+    /// For each input that may be any of several, the ones held in enough to cover it alone: what a maker can
+    /// choose between (Make.Prefer), so the one chosen is the one taken. Inputs with no choice are left out.
+    public static IReadOnlyList<IReadOnlyList<Resource>> Alternatives(Inventory pack, Recipe r) =>
+        [.. r.Materials.Select(i => (IReadOnlyList<Resource>)[.. i.AnyOf.Where(x => Covers(pack, i, x))]).Where(alone => alone.Count > 1)];
+
+    /// Every way to pick one from each input's alternatives, in order. None where nothing is chosen.
+    static IEnumerable<IReadOnlyList<Resource>> Choices(IReadOnlyList<IReadOnlyList<Resource>> alternatives) =>
+        alternatives.Aggregate<IReadOnlyList<Resource>, IEnumerable<IReadOnlyList<Resource>>>(alternatives.Count == 0 ? [] : [[]],
+            (soFar, input) => soFar.SelectMany(picked => input.Select(r => (IReadOnlyList<Resource>)[.. picked, r])));
 
     static bool Covers(Inventory pack, MaterialInput m, Resource r) =>
         Items.IsDiscrete(r) ? Items.Count(pack, r) >= m.Count : Items.Have(pack, r) >= m.Kg - 1e-9;
 
-    static void TakeMaterials(Inventory pack, Recipe r, Inventory into, Resource? prefer)
+    static void TakeMaterials(Inventory pack, Recipe r, Inventory into, IReadOnlyList<Resource>? prefer)
     {
         foreach (var input in r.Materials)
         {
-            IEnumerable<Resource> First(IEnumerable<Resource> any) => any.OrderBy(x => x == prefer ? 0 : 1);
-            bool discrete = Items.IsDiscrete(input.AnyOf[0]) ? Enough(pack, input, true) : !Enough(pack, input, false);
+            IEnumerable<Resource> First(IEnumerable<Resource> any) => any.OrderBy(x => prefer?.Contains(x) == true ? 0 : 1);
+            Resource? chosen = input.AnyOf.Cast<Resource?>().FirstOrDefault(x => prefer?.Contains(x!.Value) == true && Covers(pack, input, x!.Value));
+            bool discrete = chosen is { } pick ? Items.IsDiscrete(pick)
+                : Items.IsDiscrete(input.AnyOf[0]) ? Enough(pack, input, true) : !Enough(pack, input, false);
             if (discrete)
             {
                 int left = input.Count;
