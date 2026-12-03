@@ -19,7 +19,9 @@ name: Cleanup
 #   comments  every assembly byte-identical (deterministic build), every web file the same syntax.
 #   refactor  the world fingerprint (rebuild/Tools/Fingerprint) unchanged; if the page changed, its node
 #             suites pass and shots.mjs finds nothing new on any state, desktop or phone.
-# A PR whose proof fails here gets the failure as a comment, `needs-user`, and goes back to draft.
+# While it runs, the PR's head carries a pending `cleanup proof` status, so it does not look green early.
+# A PR whose proof fails here gets the failure as a comment, `needs-user`, a failed status, and goes back
+# to draft.
 #
 # What it leaves alone (.github/scripts/cleanup_brief.py writes the brief): files in open PRs and files
 # named by `agent-working` or `ratchet` issues; any fix already turned down (a `cleanup` PR closed
@@ -55,6 +57,7 @@ permissions:
   pull-requests: write
   actions: read
   id-token: write
+  statuses: write
 
 # A push's run only dispatches, in a group of its own, so it never waits behind a real run.
 concurrency:
@@ -276,6 +279,13 @@ jobs:
           # main's copy of the proof, so nothing on the branch can change how it is judged.
           mkdir -p "$RUNNER_TEMP/trusted" && git archive "$BASE" .github/scripts | tar -x -C "$RUNNER_TEMP/trusted"
           git fetch -q origin "$BRANCH" && git checkout -q --detach FETCH_HEAD
+          # A `cleanup proof` status on the head, pending while the proof runs (half an hour for a page
+          # refactor), so the PR does not look green before the workflow has judged it.
+          sha=$(git rev-parse HEAD)
+          run="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          status() { gh api "repos/$GH_REPO/statuses/$sha" -f state="$1" -f context="cleanup proof" \
+                       -f description="$2" -f target_url="$run" > /dev/null || true; }
+          status pending "The workflow is re-running the no-behaviour proof"
           python3 "$RUNNER_TEMP/trusted/.github/scripts/cleanup_proof.py" --base "$BASE" --out "$RUNNER_TEMP/check" \
             --acorn "$ACORN" ${CHROME:+--chrome "$CHROME"}
           code=$?
@@ -289,9 +299,11 @@ jobs:
             gh pr comment "$pr" --body-file "$RUNNER_TEMP/fail.md"
             gh pr edit "$pr" --add-label needs-user
             gh pr ready "$pr" --undo || true
+            status failure "The no-behaviour proof did not pass"
             echo "passed=false" >> "$GITHUB_OUTPUT"
           else
             gh pr edit "$pr" --add-label cleanup --add-label agent:cleanup
+            status success "Proven: $cls"
             echo "passed=true" >> "$GITHUB_OUTPUT"
           fi
 
