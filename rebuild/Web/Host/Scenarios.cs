@@ -217,7 +217,7 @@ public static class Scenarios
                     break;
                 }
             // Around camp, one of each mark the map draws, each stood on and taken in, the player back at camp (#601): a cold
-            // pit and a rack, a carcass with meat beside bones, a dead person, a cache beside a pile, a hidden stock found,
+            // pit and a rack, a carcass with meat beside bones, a dead person, a cache beside a pile, a hidden stock discovered,
             // and bones far off, seen and walked away from, drawn dimmed as last seen.
             case "remains":
                 {
@@ -225,8 +225,9 @@ public static class Scenarios
                     var c = p.Tile;
                     int side = c.X < m.Width / 2 ? 1 : -1;
                     TileId At(int dx, int dy) => new(c.X + side * dx, c.Y + dy);
-                    TileId Open(int dx, int dy) => Enumerable.Range(0, 6).Select(k => At(dx + k, dy)).FirstOrDefault(t => m.InBounds(t) && m.TerrainAt(t).IsPassable() && t != c,
-                        At(dx, dy));
+                    TileId Open(int dx, int dy) => Enumerable.Range(0, 6).Select(k => At(dx + k, dy)).Cast<TileId?>()
+                        .FirstOrDefault(t => m.InBounds(t!.Value) && m.TerrainAt(t.Value).IsPassable() && t != c)
+                        ?? throw new InvalidOperationException($"The remains scenario needs open ground east of {At(dx, dy)}; seed {w.Seed} has none");
                     Carcass Lay(TileId t, Species animal) => Carcasses.Create(w, t, animal.ToString(), SpeciesTable.Average(animal), w.Minute);
                     var pitTile = Open(1, 0);
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = pitTile };
@@ -243,20 +244,18 @@ public static class Scenarios
                     var far = Open(Sight.MaxTiles + 2, 0);
                     Lay(far, Species.Caribou).EffectiveHours = Remains.GoneHours / 2;
                     var memory = ((PersonMind)p.Mind).Memory;
-                    var find = Enumerable.Range(2, 12).SelectMany(r => new[] { At(0, r), At(0, -r), At(-r, 0) })
+                    var discovery = Enumerable.Range(2, 12).SelectMany(r => new[] { At(0, r), At(0, -r), At(-r, 0) })
                         .Where(t => m.InBounds(t))
                         .SelectMany(t => Pools.At(w, t).Select((def, i) => (Id: new PoolId(t, i), Def: def)))
                         .FirstOrDefault(x => x.Def is StockPool { RevealAtHours: > 0 });
+                    if (discovery.Def == null) throw new InvalidOperationException($"The remains scenario needs a hidden stock near camp; seed {w.Seed} has none");
                     foreach (var look in new[] { far, pitTile, kill, dead.Tile, store })
                     {
                         (p.Tile, p.Crossing) = (look, null);
                         Sim.Step(w, new Wait(AgentId.Player), 1);
                     }
-                    if (find.Def != null)
-                    {
-                        memory.Discovered.Add(find.Id);
-                        memory.Places.TryAdd(find.Id.Tile, new TileMemory { SeenMinute = w.Minute });
-                    }
+                    memory.Discovered.Add(discovery.Id);
+                    memory.Places.TryAdd(discovery.Id.Tile, new TileMemory { SeenMinute = w.Minute });
                     (p.Tile, p.Crossing) = (c, null);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;

@@ -447,10 +447,10 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// Each kind of remains and built thing reaches the map as its own mark, from memory: bones apart from a
-    /// carcass with meat, a body, a rack, a cache apart from a pile, and a hidden stock the player found. A
-    /// tile with nothing remembered but a find is still on the map.
+    /// carcass with meat, a body, a rack, a cache apart from a pile, and a hidden stock the player discovered. A
+    /// tile with nothing remembered but a discovery is still on the map.
     [Fact]
-    public void The_map_marks_bones_a_body_a_rack_a_cache_and_a_find_from_memory()
+    public void The_map_marks_bones_a_body_a_rack_a_cache_and_a_discovery_from_memory()
     {
         var h = new GameHost();
         h.NewGame(Seed);
@@ -470,10 +470,10 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var places = MapView.Remembered(w, w.Agent(AgentId.Player)).Places;
         var bones = places.Single(p => (p.X, p.Y) == (Off(1).X, Off(1).Y));
-        Assert.True(bones is { Bones: true, Carcass: false, Body: true, Rack: false, Cache: false, Pile: false, Find: false }, $"{bones}");
+        Assert.True(bones is { Bones: true, Carcass: false, Body: true, Rack: false, Cache: false, Pile: false, Discovery: false }, $"{bones}");
         var built = places.Single(p => (p.X, p.Y) == (Off(2).X, Off(2).Y));
-        Assert.True(built is { Bones: false, Carcass: true, Body: false, Rack: true, Cache: true, Pile: false, Find: false }, $"{built}");
-        Assert.Contains(places, p => (p.X, p.Y) == (found.Tile.X, found.Tile.Y) && p.Find);
+        Assert.True(built is { Bones: false, Carcass: true, Body: false, Rack: true, Cache: true, Pile: false, Discovery: false }, $"{built}");
+        Assert.Contains(places, p => (p.X, p.Y) == (found.Tile.X, found.Tile.Y) && p.Discovery);
     }
 
     /// The remains scenario, played: each mark the player stood beside is on the map, and the far bones, out
@@ -489,7 +489,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(places, p => p is { Carcass: true, Bones: true });
         Assert.Contains(places, p => p.Body);
         Assert.Contains(places, p => p is { Cache: true, Pile: true });
-        Assert.Contains(places, p => p.Find);
+        Assert.Contains(places, p => p.Discovery);
         var visible = v.Map.Visible.ToHashSet();
         var far = places.Single(p => p.Bones && !p.Carcass && !visible.Contains(p.Y * v.Map.Width + p.X));
         var tile = new TileId(far.X, far.Y);

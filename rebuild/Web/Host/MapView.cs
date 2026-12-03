@@ -35,16 +35,16 @@ static class MapView
         var pitIdHere = Fire.PitAt(world, person.Tile);
         var pitHere = pitIdHere is FireId pid ? world.Fires[pid] : null;
         var stationHere = Stations.MarkAt(world, person.Tile);
-        // A find stays where it was found: its def is the map's, not the world's state, and an emptied one is not known to be.
-        var finds = memory.Discovered.Where(id => Pools.Def(world, id) is StockPool).Select(id => id.Tile).ToHashSet();
+        // A discovery stays where it was made: its def is the map's, not the world's state, and an emptied one is not known to be.
+        var discoveries = memory.Discovered.Where(id => Pools.Def(world, id) is StockPool).Select(id => id.Tile).ToHashSet();
         foreach (var (t, mem) in memory.Places)
         {
             bool underfoot = t == person.Tile;
             var fire = underfoot ? (pitHere is { } ph ? Fire.Phase(ph) : null) : mem.Fire;
             var station = underfoot ? stationHere : mem.Station;
-            bool find = finds.Contains(t);
+            bool discovery = discoveries.Contains(t);
             bool notable = fire != null || station != null || mem.Shelter != null || mem.Carcasses is { Count: > 0 } || mem.Pile is { Count: > 0 } || mem.Danger != Danger.None
-                || mem.Foraged || mem.Body || mem.Rack || mem.Cache || find;
+                || mem.Foraged || mem.Body || mem.Rack || mem.Cache || discovery;
             if (!notable) continue;
             // The fuel was reckoned beside the fire; age it from then. A fire seen burning since keeps that reckoning.
             double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(pitHere), 1) : null)
@@ -52,7 +52,7 @@ static class MapView
             places.Add(new PlaceMarkDto(t.X, t.Y, underfoot ? world.Minute : mem.SeenMinute, fire is { } f ? Names.Title(f) : null, hoursLeft, mem.Shelter,
                 mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm) : null,
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
-                Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Body, Rack: mem.Rack, Cache: mem.Cache, Find: find));
+                Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Body, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery));
         }
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
