@@ -11,13 +11,14 @@ public class ConditionsArchitectureTests
 {
     static bool IsOrIsIn(IType t, Type of) => BodyTierTests.IsOrIsIn(t, of);
 
-    /// What deciding a blocking condition takes: making a Condition, and reading who occupies a feature or which
-    /// abilities a cache lets in. Each as (declaring type, member name prefix).
+    /// What deciding a blocking condition takes: making a Condition, and reading who occupies a feature, which
+    /// abilities a cache lets in, or how long a carcass has lain still. Each as (declaring type, member name prefix).
     static readonly (Type Type, string Member)[] Decisions =
     [
         (typeof(Condition), ".ctor"),
         (typeof(Fauna), "Occupants("),
         (typeof(CacheRow), "get_LetsIn("),
+        (typeof(Carcass), "get_LooseMinute("),
     ];
 
     /// Each member of these types, other than Conditions' own, that makes a decision only Conditions makes,
@@ -79,6 +80,18 @@ public class ConditionsArchitectureTests
         var reads = ReadsOfConditions(effects).ToList();
         Assert.True(reads.Count == 0, "Effects are stepped below conditions and never read them:\n" + string.Join("\n", reads));
         Assert.NotEmpty(ReadsOfConditions(CapacityReadTests.Compiled.Value.Types.Where(t => IsOrIsIn(t, typeof(BreachingSample)))));
+    }
+
+    /// Every blocking condition is on in play and in tests (#468): no switch turns one off, on the world or anywhere.
+    [Fact]
+    public void NoGateSwitch_Remains()
+    {
+        var gates = typeof(World).Assembly.GetTypes().Where(t => t.Name is "Gate" or "Access" or "AccessGate")
+            .Select(t => t.FullName!)
+            .Concat(typeof(World).GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static)
+                .Where(m => m.Name.Contains("Gate", StringComparison.Ordinal)).Select(m => $"World.{m.Name}"))
+            .ToList();
+        Assert.True(gates.Count == 0, "Conditions are always on:\n" + string.Join("\n", gates));
     }
 
     // ---- nothing saved is a condition ----
