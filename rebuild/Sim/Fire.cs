@@ -819,9 +819,10 @@ public static class Fire
 
     public static bool IsStrikeMaking(Resource r) => r == Resource.Stick || Tinders.Contains(r);
 
-    /// A forecast's strike made from the pack alone: its tinder if the pack holds enough (else the pack's surest), the sticks it holds.
-    public static StartFire StrikeFromPack(AgentId who, ToolType tool, Inventory pack, FireStrike s) =>
-        new(who, tool, Items.Have(pack, s.Tinder) >= s.TinderKg - 1e-9 ? s.Tinder : TinderToStrike(pack, s.TinderKg), s.TinderKg, Items.WouldMoveKg(pack, Resource.Stick, s.KindlingKg));
+    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough (else the pack's surest), the sticks it holds.
+    public static StartFire StrikeFromPack(StartFire offered, Inventory pack, FireStrike s) =>
+        offered with { Tinder = Items.Have(pack, s.Tinder) >= s.TinderKg - 1e-9 ? s.Tinder : TinderToStrike(pack, s.TinderKg), TinderKg = s.TinderKg,
+            KindlingKg = Items.WouldMoveKg(pack, Resource.Stick, s.KindlingKg), Pieces = null };
 
     /// The surest catch the pack holds enough of, dry enough to light; plain tinder, the one a person plans to find, if none.
     public static Resource TinderToStrike(Inventory pack, double kg) => Tinders.FirstOrDefault(r => Items.Have(pack, r) >= kg && Lights(pack, r), Resource.Tinder);

@@ -110,7 +110,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Dirty(npc, 0.3);
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
-        Assert.IsType<Rest>(a);
+        Assert.IsType<Wait>(a);
         Assert.Null(MindOf(npc).Plan);
     }
 
