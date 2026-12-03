@@ -21,7 +21,9 @@ public sealed class World
     public long Minute { get; set; }
     internal WeatherTimeline? WeatherCache;
     /// Owned by Tracks.
-    internal SkyTimeline? ErosionCache, WeatheringCache, SnowfallCache;
+    internal SkyTimeline? ErosionCache, SnowfallCache;
+    /// By what a tile lets in of the sky.
+    internal Dictionary<Exposure.SkyReachOf, SkyTimeline> WeatheringCaches = [];
     internal GeneratedMap? GeneratedMap;
     // Sorted: a Dictionary's order after Remove-then-Add differs from freshly loaded, so a loaded save would diverge.
     public SortedDictionary<TileId, TileState> Tiles { get; init; } = []; // only tiles that differ from generation

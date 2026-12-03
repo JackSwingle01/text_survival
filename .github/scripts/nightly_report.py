@@ -2,6 +2,10 @@
 """The body of the nightly run's one issue: every failing test of the run, by job.
 
   nightly_report.py RESULTS_DIR    prints the issue body; exits 3 when no test failed
+                                   and no job failed
+
+NEEDS_JSON (the workflow's `toJSON(needs)`) holds each job's result. A job that failed with no failing
+test or check, say on a build or an upload step, is named in the issue; without it the run files nothing.
 
 RESULTS_DIR holds one folder per nightly job (its name is the job's), each with the trx files that
 job's `dotnet test` wrote, or the .check files of a job whose checks are not dotnet tests (the web job's
@@ -13,6 +17,7 @@ so an issue per test had several agents fixing one cause in the same code.
 """
 import glob
 import os
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -38,6 +43,10 @@ value), or it would skip, delete or loosen a test.
 - The build answers needs_user, with no pull request, if a fix turns out not to be small and obvious.
 
 """
+
+
+# The result folders a needs job id writes, where they differ from the id (the test job is a matrix).
+JOB_FOLDERS = {"test": ["slow", "property-search"]}
 
 
 def cut(text, limit):
@@ -80,10 +89,22 @@ def section(name, replay, message, stack, full):
     return out
 
 
-def main(results):
+def failed_outside_tests(needs, tests_failed, broken):
+    """Ids of the jobs that failed (or were cancelled) though none of their folders shows a failing test or a missing result."""
+    out = []
+    for job, info in sorted(needs.items()):
+        if info.get("result") in ("success", "skipped"):
+            continue
+        folders = JOB_FOLDERS.get(job, [job])
+        if not any(f in tests_failed or f in broken for f in folders):
+            out.append((job, info.get("result")))
+    return out
+
+
+def main(results, needs=None):
     sha, run = os.environ.get("GITHUB_SHA", "(unknown commit)"), os.environ.get("RUN_URL", "")
     jobs = sorted(d for d in os.listdir(results) if os.path.isdir(os.path.join(results, d)))
-    parts, total, broken = [], 0, []
+    parts, total, broken, tests_failed = [], 0, [], set()
     for job in jobs:
         failed = failures(os.path.join(results, job))
         if failed is None:
@@ -91,10 +112,16 @@ def main(results):
             parts.append(f"## {job}\n\nNo results were written: the job failed before any check ran. See its log.\n\n")
         elif failed:
             total += len(failed)
+            tests_failed.add(job)
             parts.append(f"## {job}: {len(failed)} failing\n\n")
             parts += failed
-    if not total and not broken:
+    outside = failed_outside_tests(needs or {}, tests_failed, broken)
+    if not total and not broken and not outside:
         return 3
+    if outside:
+        parts.insert(0, "## Jobs that failed outside their tests\n\n" + "".join(
+            f"- `{job}` ended {result}, with no failing test or check: look at its log for the step that failed.\n"
+            for job, result in outside) + "\n")
     body = (f"The nightly run failed {total} test(s) or check(s) at {sha}.\n\nRun: {run}\n\n"
             "Each test below has the command that replays it. Several may share one cause: find the causes "
             "first, then fix them together. The next failing nightly run rewrites this issue with its own failures.\n\n"
@@ -106,4 +133,4 @@ def main(results):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(sys.argv[1], json.loads(os.environ.get("NEEDS_JSON") or "{}")))

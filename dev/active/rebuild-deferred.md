@@ -233,14 +233,9 @@ that are settled (a stone weighs 0.3 kg, no leap years, Rng modulo bias) are not
 
 ## Emergent-world substrate (build step 2)
 
-- `Access.cs:27` - `Access.Wired` is `Gate.None`: buried (no Digging), guarded (a predator herd on the tile, unless
-  confronting), frozen in (no Striking or Cutting) and across water are implemented and tested with `Gate.All`, but
-  none was enforced before, so none is on. Only "out of reach" (anything not on your tile or a neighbour) always
-  applies, and no caller passes another tile yet. Upgrade: switch a gate on in `Access.Wired` with the step that
-  wants it (guarded carcasses, digging out a stash), and re-baseline its pins.
-- `Tags.cs:49` - tags with no state to read yet: Sealed, FrozenIn, Elevated, Unstable (moves to edges), Occupied by
-  small game (not a density yet), Buried for a carcass, stash or body (no placement elevation on TileState).
-  Upgrade: derive each in `Tags.Of` when its system lands.
+- `Conditions.cs` - Frozen in is read only on a carcass (#469). Meat frozen in the tile's pile is not: the pile is one
+  feature with one gate, so a blocking condition there would refuse taking the wood beside it. Upgrade: a condition
+  per piece, or the pile's frozen meat as its own feature.
 - `Tags.cs:29` - capabilities come only from working gear rows. A burning torch (a fire carried, not gear) gives no
   Light, meat gives no Bait, nothing gives Smoke. Upgrade: add those sources when the first verb needs them (step 4).
 - `Things.cs:8` - `ThingKind.Sign` and `ThingKind.Item` are reserved: no stored signs exist, and carried gear has no
