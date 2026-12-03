@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TRACKER = ROOT / "dev" / "ratchets.md"
 LABEL = "ratchet"
+AGENT_LABEL = "agent:ratchet"
 
 
 class TrackerError(Exception):
@@ -163,7 +164,7 @@ def run(dry_run):
             print(f"===== {title}\n{body}\n")
             continue
         url = gh("issue", "create", "--repo", os.environ["GITHUB_REPOSITORY"], "--title", title,
-                 "--label", LABEL, "--body", body).strip()
+                 "--label", LABEL, "--label", AGENT_LABEL, "--body", body).strip()
         print(f"{r['name']}: filed {url} ({len(items)} remaining)")
     if failed:
         raise TrackerError("remaining command failed for " + ", ".join(failed))

@@ -210,7 +210,7 @@ function renderTop() {
   const left = Math.max(0, c.daylightLeftMinutes - (shownMinute - v.minute));
   const dim = c.dimLevel; // Weather.DimLevel: the light eyes and hands work by
   const f = v.feels;
-  const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky,
+  const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky, c.front,
     `m:Light at ${clock(c.lightAtMinute)} · dark at ${clock(c.darkAtMinute)}`];
   setHtml($('top'), `
     <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
@@ -221,7 +221,8 @@ function renderTop() {
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, c.daylightLevel) * 100}%"></i></span>
       <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
     <div class="t-feels">${feltButton(f)}</div>
-    <div class="t-weather" ${tip(c.sky, weather)}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
+    <div class="t-weather" ${tip(c.sky, [c.front, ...weather.slice(0, 2)])}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
+      <span class="weather-item">${sym('storm')}${esc(c.front)}</span>
       <span class="weather-item">${sym('air')}${c.windDirection === 'calm' || Math.round(c.windMph) === 0 ? 'Calm' : `${Math.round(c.windMph)} mph from the ${esc(c.windDirection)}`}</span>
       <span class="weather-item">${sym('device_thermostat')}Air ${deg(c.airF)}</span></div>`);
 }
@@ -586,6 +587,7 @@ function renderPlace(d, v) {
   if (p?.fire) lines.push([p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire', `Fire: ${p.fire}`, ago(v.minute - p.seenMinute)]);
   if (p?.station) lines.push(['ui/meat', stationWords(p.station), '']);
   if (p?.shelter) lines.push(['shelter', p.shelter, '']);
+  if (p?.bedding) lines.push(['bed', p.bedding, '']);
   if (p?.carcass) lines.push(['carcass', 'A carcass', '']);
   if (p?.pile) lines.push(['cache', 'A pile', '']);
   if (p?.den) lines.push(['danger', 'A den', '']);
@@ -924,6 +926,7 @@ function hoverTile(t, e) {
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
     if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
+    if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);

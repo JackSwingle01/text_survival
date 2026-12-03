@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""stuck_watch.py's rules and report against data shaped like GitHub's REST answers:
-python3 .github/scripts/stuck_watch_test.py
+"""blocker_agent.py's rules and report against data shaped like GitHub's REST answers:
+python3 .github/scripts/blocker_agent_test.py
 
 Oracle: the cases that sat stuck in this repo (named on each test) and the promises in
-stuck-watch.yml's header: what counts as stuck, when it counts, and that each item is mentioned when
+blocker-agent.yml's header: what counts as stuck, when it counts, and that each item is mentioned when
 it first shows and once more past 48 hours.
 """
 import datetime as dt
@@ -13,7 +13,7 @@ import unittest
 
 os.environ.setdefault("GITHUB_REPOSITORY", "o/r")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import stuck_watch as sw  # noqa: E402
+import blocker_agent as sw  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 3, 12, 0, tzinfo=dt.timezone.utc)
 BOT = "github-actions[bot]"
