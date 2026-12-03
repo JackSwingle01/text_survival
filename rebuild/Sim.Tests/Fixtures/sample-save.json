@@ -9,21 +9,21 @@
     "6,41": {
       "Tracks": {
         "Human": {
-          "Minute": 112,
+          "Minute": 110,
           "Heading": "East",
-          "Traffic": 2.8081105759313356,
+          "Traffic": 2.808819280177288,
           "HeaviestIndividual": 1,
-          "DirectionX": 0.1376115079240613,
+          "DirectionX": 0.13742106080399308,
           "DirectionY": 0,
           "NorthSouthTraffic": 0,
-          "EastWestTraffic": 1.8623884920759388,
+          "EastWestTraffic": 1.8625789391960068,
           "SnowFallenM": 0.8045502394421388
         }
       },
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 0.30452049551717053,
+          "MinutesWorked": 0.3058353156949343,
           "Felled": 0,
           "ClearedMinute": 0,
           "Trunk": [
@@ -89,21 +89,21 @@
     "7,41": {
       "Tracks": {
         "Human": {
-          "Minute": 137,
+          "Minute": 135,
           "Heading": "North",
-          "Traffic": 5.059976758870224,
+          "Traffic": 5.061005539101965,
           "HeaviestIndividual": 1,
-          "DirectionX": 0.11681349890579011,
-          "DirectionY": -0.7906746343258122,
-          "NorthSouthTraffic": 2.6860355106518563,
-          "EastWestTraffic": 1.7763109966216337,
+          "DirectionX": 0.11657114836995285,
+          "DirectionY": -0.7910991095270851,
+          "NorthSouthTraffic": 2.6864675505850943,
+          "EastWestTraffic": 1.7765611019646732,
           "SnowFallenM": 0.8079729052662655
         }
       },
       "Pools": {
         "1": {
           "kind": "trees",
-          "MinutesWorked": 5.183163693509451,
+          "MinutesWorked": 0.5070372273115753,
           "Felled": 0,
           "ClearedMinute": 0,
           "Trunk": [
@@ -113,8 +113,7 @@
             4.157209090414956,
             4.368918754910151,
             3.686085526325494,
-            3.804638898672621,
-            4.191777031344841
+            3.804638898672621
           ],
           "TrunkWood": "OakFirewood",
           "TrunkPieces": 9
@@ -124,13 +123,13 @@
     "7,42": {
       "Tracks": {
         "Human": {
-          "Minute": 137,
+          "Minute": 135,
           "Heading": "North",
-          "Traffic": 4.704766473860607,
+          "Traffic": 4.70630641465236,
           "HeaviestIndividual": 1,
           "DirectionX": 0,
-          "DirectionY": -0.7250219189664211,
-          "NorthSouthTraffic": 2.5738747943745874,
+          "DirectionY": -0.7254342214447633,
+          "NorthSouthTraffic": 2.574213102679165,
           "EastWestTraffic": 0,
           "SnowFallenM": 1.1311620673727647
         }
@@ -545,7 +544,7 @@
           "StructuralKg": 34,
           "FatKg": 8.398448660894662,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.60120968454116,
+          "CoreTempF": 98.60120968392728,
           "CaloriesKcal": 1997.633775328515,
           "SleepDebtMinutes": 204,
           "HydrationMl": 2749.7322222221933,
@@ -947,7 +946,8 @@
                 "BirchFirewood": 2,
                 "OakFirewood": 3.7
               },
-              "Shelter": "Overhang"
+              "Shelter": "Overhang",
+              "Bedding": "Sleeping area"
             },
             "7,43": {
               "SeenMinute": 142,
@@ -1364,12 +1364,12 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.30743969604103,
+          "CoreTempF": 98.3397138172373,
           "CaloriesKcal": 1226.2575122222265,
           "SleepDebtMinutes": 2840.1875,
           "HydrationMl": 2751.041666666638,
           "MinutesWithoutHunger": 144,
-          "ClothingHeatBufferPct": 0.3779288974945195,
+          "ClothingHeatBufferPct": 0.38055374411686665,
           "Effects": [
             {
               "Kind": "Sore",
@@ -1385,7 +1385,7 @@
             },
             {
               "Kind": "Wet",
-              "Severity": 0.03502602665484805,
+              "Severity": 0.04148227087166418,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -1458,6 +1458,9 @@
               0.44776065773787666,
               0.47278794638652344,
               0.477914994821158
+            ],
+            "OakFirewood": [
+              4.191777031344841
             ]
           },
           "Gear": [
@@ -1470,7 +1473,7 @@
               "Kind": "ground_stone_axe",
               "Durability": -1,
               "MaxDurability": -1,
-              "UseMinutes": 40
+              "UseMinutes": 42
             },
             {
               "Kind": "flint_knife",
@@ -1483,94 +1486,94 @@
           "Discovered": [],
           "SearchHours": {
             "6,41#2": 0.0201439514461832,
-            "7,41#2": 0.04862176328497979
+            "7,41#2": 0.048637156334648324
           },
           "Places": {
             "3,42": {
-              "SeenMinute": 135,
+              "SeenMinute": 131,
               "Trees": true
             },
             "4,39": {
-              "SeenMinute": 108,
+              "SeenMinute": 106,
               "Trees": true
             },
             "4,40": {
-              "SeenMinute": 108,
+              "SeenMinute": 106,
               "Trees": true
             },
             "4,41": {
-              "SeenMinute": 135,
+              "SeenMinute": 131,
               "Trees": true
             },
             "4,42": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "4,43": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "5,39": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "5,40": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "5,41": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "5,43": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "5,44": {
-              "SeenMinute": 135,
+              "SeenMinute": 131,
               "Trees": true
             },
             "6,39": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "6,40": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "6,41": {
-              "SeenMinute": 138,
-              "VisitedMinute": 108,
+              "SeenMinute": 136,
+              "VisitedMinute": 106,
               "Trees": true,
               "ForageDensity": 0.7017828367703263,
               "SearchedHours": 0.020833333333333332
             },
             "6,43": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "6,44": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "7,39": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "7,40": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "7,41": {
-              "SeenMinute": 138,
-              "VisitedMinute": 138,
+              "SeenMinute": 136,
+              "VisitedMinute": 136,
               "Trees": true,
               "ForageDensity": 1.013609329260508,
               "SearchedHours": 0.05208333333333333
             },
             "7,42": {
-              "SeenMinute": 138,
-              "VisitedMinute": 133,
+              "SeenMinute": 136,
+              "VisitedMinute": 131,
               "ForageDensity": 0.38,
               "Fire": "Dying",
               "FireHours": 0.9,
@@ -1580,67 +1583,68 @@
                 "OakFirewood": 3.7
               },
               "Shelter": "Overhang",
+              "Bedding": "Sleeping area",
               "SearchedHours": 0.031249999999999997
             },
             "7,43": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "7,44": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true,
               "Shelter": "Lean-to"
             },
             "7,45": {
-              "SeenMinute": 135,
+              "SeenMinute": 131,
               "Trees": true
             },
             "8,39": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "8,40": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "8,41": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "8,42": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "8,43": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "8,44": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "9,39": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "9,40": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "9,41": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "9,42": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "9,43": {
-              "SeenMinute": 138,
+              "SeenMinute": 136,
               "Trees": true
             },
             "9,44": {
-              "SeenMinute": 135,
+              "SeenMinute": 131,
               "Trees": true
             }
           },
@@ -1649,10 +1653,10 @@
               "Tile": "7,42",
               "Species": "Human",
               "Count": 1,
-              "Minute": 138
+              "Minute": 136
             }
           },
-          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:bAAAABkAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAigAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAbAAAABkAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAigAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAhwAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAigAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAhwAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAxAAAAAAEAigAAADEAAAAAAQCKAAAAJgAAAAABAIoAAAAbAAAAAAEAigAAABsAAAAAAQCHAAAANgAAAAABAIoAAAAbAAAAAAEAigAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAigAAABsAAAAAAQCKAAAAGwAAAAABAIcAAAAbAAAAAAEAigAAABsAAAAAAQCKAAAAGwAAAAABAIoAAAAbAAAAAAEAhwAAABsAAAAAAQCHAAAAGwAAAAABAA=="
+          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:agAAABkAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAiAAAABsAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAagAAABkAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAiAAAABsAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAgwAAABoAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAiAAAABsAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAgwAAABoAAAAAAQCIAAAAGwAAAAABAIgAAAAxAAAAAAEAiAAAADEAAAAAAQCIAAAAJgAAAAABAIgAAAAbAAAAAAEAiAAAABsAAAAAAQCDAAAANAAAAAABAIgAAAAbAAAAAAEAiAAAABsAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAiAAAABsAAAAAAQCIAAAAGwAAAAABAIMAAAAaAAAAAAEAiAAAABsAAAAAAQCIAAAAGwAAAAABAIgAAAAbAAAAAAEAgwAAABoAAAAAAQCDAAAAGgAAAAABAA=="
         },
         "Skills": {}
       },
@@ -2667,12 +2671,12 @@
   "Encounters": [],
   "Trails": {
     "6,41|7,41": {
-      "Amount": 0.09648214285714286,
-      "Minute": 112
+      "Amount": 0.09650099206349207,
+      "Minute": 110
     },
     "7,41|7,42": {
-      "Amount": 0.14024246031746032,
-      "Minute": 137
+      "Amount": 0.14027827380952382,
+      "Minute": 135
     },
     "7,42|7,43": {
       "Amount": 0.55,
@@ -2732,7 +2736,12 @@
     }
   },
   "Beddings": {
-    "7,42": "Camp"
+    "7,42": {
+      "Kind": "Camp",
+      "Cause": {
+        "What": "left at camp"
+      }
+    }
   },
   "Projects": {},
   "Stations": {
@@ -2765,7 +2774,7 @@
         {
           "Recipe": "melt_snow",
           "SetBy": 1,
-          "DonePct": 0.1099117695196006
+          "DonePct": 0.28472705987365843
         }
       ],
       "Ready": {
@@ -2872,7 +2881,16 @@
         "Resource": "OakFirewood",
         "Kg": 3.724277607823165,
         "Pieces": 1,
-        "Minute": 118,
+        "Minute": 116,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "BirchFirewood",
+        "Kg": 2.0070267331771845,
+        "Pieces": 1,
+        "Minute": 117,
         "Tile": "7,42"
       },
       {
@@ -2889,12 +2907,18 @@
         "Tile": "7,42"
       },
       {
-        "kind": "putonpile",
-        "Who": 1,
-        "Resource": "BirchFirewood",
-        "Kg": 2.0070267331771845,
-        "Pieces": 1,
-        "Minute": 119,
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 130,
         "Tile": "7,42"
       },
       {
@@ -2909,22 +2933,7 @@
         "Recipe": "melt_snow",
         "Made": "Water",
         "Kg": 1,
-        "Minute": 132,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 143,
+        "Minute": 141,
         "Tile": "7,42"
       }
     ]

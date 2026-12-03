@@ -10,6 +10,10 @@ static class TestKit
         Fire.Minute(w, []);
     }
 
+    /// The bedding on the tile, read as sleep reads it: through its location feature.
+    internal static BeddingProps? BeddingAt(World w, TileId tile) =>
+        LocationFeatures.BeddingAt(w, tile) is { } bedding ? Shelters.Bedding(w, bedding) : null;
+
     /// Sleep, food and water full, for tests about something other than the days between.
     public static void TopUp(BodyState body)
     {

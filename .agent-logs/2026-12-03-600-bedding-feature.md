@@ -1,0 +1,15 @@
+# #600: Bedding is a location feature
+
+Hypothesis:
+- Changes: Shelter.cs (BeddingState: kind and cause; PlaceBedding takes a cause; Bedding(world, feature) reads the props), World.cs (Beddings holds BeddingState), LocationFeatures.cs (LocationFeatureKind.Bedding, BeddingAt, Exists; Index is (int)Kind, so a ref to a replaced bed no longer exists without a new id counter), Signs.cs (SignKind.Bedding), Report.cs (the bedding row comes from the sign), Fauna.MadeBy, Verbs (Seen, NameOf, no verbs), Conditions.PlacementHeightM, Make.cs (places with the maker's cause), Sim.cs (sleep reads the bedding feature under the agent), Memory.cs (TileMemory.Bedding, set beside it in Receipt), Web host (PlaceMarkDto.Bedding, MapView, Observer), map.js/observe-map.js/main.js (bed icon), sample-save.json.
+- Affects: sleep quality, warmth and ground protection from bedding (must stay identical); the find report's bedding row (gains a cause); the verb menu lists a bedding entry with no verbs, as trodden ground does; the map's place marks.
+- Stays green: ShelterTests, CampBuildsTests, InjuryHealingTests, FeelsTests, SaveTests, SubstrateTests, MemoryTests, GameHostTests, the fast suite; the world fingerprint changes only in the save's Beddings shape and the menu line.
+- First red: a new ShelterTests test, making bedding leaves a Bedding location feature caused by the maker, fails to compile (no LocationFeatureKind.Bedding).
+Revised (review): camp bedding was to take the overhang's natural cause → takes the starting camp's cause ("left at camp", Items.StartingCampCause), as the camp's pile does.
+Revised (review): no free corner on the map tile → the bed icon goes mid-left, between the shelter (top-left) and the pile (bottom-left); seams decided myself (unattended run): Sim tests at ShelterTests/CampBuildsTests/SubstrateTests, host tests at GameHostTests, save at SaveFixtureTests.
+Revised (review): Index = (int)Kind holds only because makeable beds replace each other upward → a one-line comment says so, no new id counter.
+Revised: regenerating the fixture on main itself already rewrites ~80 lines (tracks, NPC work order: earlier changes left it stale, the load/save test does not catch that) → regenerated on both builds and diffed: the only difference is the bedding (its shape, the cause, two memory entries); committed the regenerated file.
+Revised: Signs.cs fell to 10% comments with the new switch arm → took it off the comment ratchet, as its test asks.
+Revised: the world fingerprint differs on purpose (the save's Beddings shape, a "[sleeping area] - nothing to do" menu line) → compared the four seeds' saves with the bedding fields set aside: identical, so sleep and everything else is unchanged.
+Follow-up: bedding is remembered only from beside it (Receipt), like the station and pile; a bed seen from afar is #606's noticing.
+Follow-up: on the map the camp's actors stand over the mid-left bed icon, so it is seen mostly in the tile panel and on other tiles; #601 sets the corner scheme for the new icons and can revisit its place.

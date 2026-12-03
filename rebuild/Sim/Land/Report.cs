@@ -163,6 +163,9 @@ public static class Report
                     var s = Shelters.At(w, t)!;
                     Add(t, "shelter", FindCategory.Structure, age, Invariant($"{s.Name} ({s.Kind}), quality {Shelters.Quality(s):P0}"), sign.Cause);
                     break;
+                case SignKind.Bedding:
+                    Add(t, "bedding", FindCategory.Structure, age, Shelters.Bedding(w, sign.LocationFeature).Name, sign.Cause);
+                    break;
                 case SignKind.Prints:
                     var p = Tracks.Read(w, t).First(x => (int)x.Maker == sign.LocationFeature.Index);
                     Add(t, "tracks", FindCategory.Sign, age,
@@ -182,8 +185,6 @@ public static class Report
             }
         }
 
-        foreach (var (t, b) in w.Beddings)
-            Add(t, "bedding", FindCategory.Structure, null, Shelters.Beddings[b].Name);
         foreach (var group in Groups(w))
         {
             var a = group[0];

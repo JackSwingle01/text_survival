@@ -240,7 +240,7 @@ public class ShelterTests
     public void SleepingBag_WarmsTheSleeper()
     {
         var w = At(Mild);
-        Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.SleepingBag);
+        Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.SleepingBag, new Cause(P, "test"));
         double awake = Sim.Surroundings(w, w.Agent(P), new Rest(P)).AirTempF;
         Assert.Equal(awake + 5, Sim.Surroundings(w, w.Agent(P), new Sleep(P)).AirTempF, Digits);
     }
@@ -255,7 +255,7 @@ public class ShelterTests
         var r = Sim.Step(w, new Make(P, "makeshift_bedding"), 60);
         Assert.Equal(0, r.MinutesElapsed);
         Assert.Contains("as good as", r.InterruptedReason);
-        Assert.Equal(BeddingKind.Camp, w.Beddings[camp]);
+        Assert.Equal(BeddingKind.Camp, w.Beddings[camp].Kind);
         Assert.Empty(w.Projects);
         // A sleeping bag is as good to sleep on and warmer: it replaces the sleeping area.
         TestKit.GivePieces(Items.Pack(w, P), Resource.CuredHide, 4);
@@ -264,15 +264,40 @@ public class ShelterTests
         Assert.Null(Sim.Refusal(w, new Make(P, "sleeping_bag")));
     }
 
+    /// Bedding is the tile's one bedding location feature, with who made it and a sign (#600): the camp's
+    /// was left there; a sleeping bag sewn over it replaces it, made by the sewer.
+    [Fact]
+    public void MadeBedding_IsTheTilesOneBeddingFeature_WithItsMakerAndASign()
+    {
+        var w = At(Mild);
+        var camp = Map.Of(w).Camp;
+        var bed = Assert.Single(LocationFeatures.At(w, camp), f => f.Kind == LocationFeatureKind.Bedding);
+        Assert.Contains(Signs.At(w, camp), s => s.Kind == SignKind.Bedding && s.LocationFeature == bed && s.Cause == new Cause(null, Items.StartingCampCause));
+
+        var pack = Items.Pack(w, P);
+        TestKit.GivePieces(pack, Resource.CuredHide, 4);
+        TestKit.GivePieces(pack, Resource.Sinew, 6);
+        pack.Gear.Add(Items.Make("bone_needle"));
+        w.Minute = 3 * 60;
+        for (int i = 0; i < 10 && w.Beddings[camp].Kind != BeddingKind.SleepingBag; i++) Sim.Step(w, new Make(P, "sleeping_bag"), 60);
+
+        var bag = Assert.Single(LocationFeatures.At(w, camp), f => f.Kind == LocationFeatureKind.Bedding);
+        Assert.False(LocationFeatures.Exists(w, bed));
+        Assert.Equal("Sleeping bag", Shelters.Bedding(w, bag).Name);
+        var sign = Assert.Single(Signs.At(w, camp), s => s.Kind == SignKind.Bedding);
+        Assert.Equal((bag, (AgentId?)P), (sign.LocationFeature, sign.Cause?.Who));
+    }
+
     /// old game: new bedding went in behind the old and GetFeature found the old one, so crafting a
     /// better bed at camp did nothing (bug, fixed).
     [Fact]
     public void NewBedding_ReplacesTheOld()
     {
         var w = At(Mild);
-        Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Makeshift);
-        Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Padded);
-        Assert.Equal(0.8, Shelters.BeddingAt(w, Map.Of(w).Camp)!.QualityPct);
+        Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Makeshift, new Cause(P, "test"));
+        Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Padded, new Cause(P, "test"));
+        Assert.Equal(0.8, TestKit.BeddingAt(w, Map.Of(w).Camp)!.QualityPct);
+        Assert.Single(LocationFeatures.At(w, Map.Of(w).Camp), f => f.Kind == LocationFeatureKind.Bedding);
     }
 
     // ---- building ----

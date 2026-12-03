@@ -5,11 +5,12 @@ namespace Survival;
 /// Switches over it have no default arm and CS8509 is an error in Sim, so a new kind fails the build
 /// wherever it is not handled.
 [JsonConverter(typeof(JsonStringEnumConverter<LocationFeatureKind>))]
-public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Sign, Item, Trodden, Rack, Cache }
+public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Sign, Item, Trodden, Rack, Cache, Bedding }
 
 /// Index must survive save and load and never shift when another is removed, so Sign and Item (a list
 /// position shifts on removal) are reserved. Track: (int)Species, or TrailIndexBase + (int)Direction
-/// for a desire path named from its west or north end.
+/// for a desire path named from its west or north end. Bedding: (int)BeddingKind, which a bed made over it
+/// always changes (Make refuses one no better).
 public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId Tile, int Index) : IComparable<LocationFeature>
 {
     public const int TrailIndexBase = 64;
@@ -75,6 +76,7 @@ public static class LocationFeatures
         foreach (var rack in Stations.RacksAt(world, tile)) found.Add(new(LocationFeatureKind.Rack, tile, rack.Value));
         foreach (var cache in Caches.At(world, tile)) found.Add(new(LocationFeatureKind.Cache, tile, cache.Value));
         if (ShelterAt(world, tile) is LocationFeature shelter) found.Add(shelter);
+        if (BeddingAt(world, tile) is LocationFeature bedding) found.Add(bedding);
         if (state?.Tracks != null)
             foreach (var sign in Tracks.Read(world, tile)) found.Add(new(LocationFeatureKind.Track, tile, (int)sign.Maker));
         foreach (var dir in (ReadOnlySpan<Direction>)[Direction.East, Direction.South])
@@ -101,6 +103,7 @@ public static class LocationFeatures
             LocationFeatureKind.Pile => PileAt(world, t.Tile) == t,
             LocationFeatureKind.Fire => world.Fires.TryGetValue(new FireId(t.Index), out var f) && f.CarriedBy == null && f.Tile == t.Tile,
             LocationFeatureKind.Shelter => ShelterAt(world, t.Tile) == t,
+            LocationFeatureKind.Bedding => BeddingAt(world, t.Tile) == t,
             LocationFeatureKind.Rack => world.Racks.TryGetValue(new RackId(t.Index), out var rack) && rack.Tile == t.Tile,
             LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Tile == t.Tile,
             LocationFeatureKind.Track => t.TrailDirection is Direction dir ? LocationFeature.Trail(t.Tile, dir) == t && TrailTo(world, t.Tile, dir) != TrailTier.None
@@ -125,6 +128,9 @@ public static class LocationFeatures
 
     public static LocationFeature? ShelterAt(World world, TileId tile) =>
         Shelters.At(world, tile) is { } s ? new(LocationFeatureKind.Shelter, tile, s.Id) : null;
+
+    public static LocationFeature? BeddingAt(World world, TileId tile) =>
+        world.Beddings.TryGetValue(tile, out var b) ? new(LocationFeatureKind.Bedding, tile, (int)b.Kind) : null;
 
     static bool IsTrodden(World world, TileId tile) => Ground.Within(world, tile).TroddenLevel >= Tracks.TroddenTileAt;
 

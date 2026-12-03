@@ -328,7 +328,7 @@ public static class Making
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.Dark;
         if (world.Projects.TryGetValue(tile, out var other) && other.Recipe != r.Id) return new($"a {Names.Lower(Recipes.Get(other.Recipe).Name)} is half-built here");
         if (r.Requires.Contains(Requirement.NoShelter) && BlockingShelter(world, tile, r) is { } s) return new($"there is already a shelter here ({s.Name})");
-        if (r.Result.Bedding is BeddingKind bed && Shelters.BeddingAt(world, tile) is { } there
+        if (r.Result.Bedding is BeddingKind bed && LocationFeatures.BeddingAt(world, tile) is { } feature && Shelters.Bedding(world, feature) is var there
             && there.QualityPct >= Shelters.Beddings[bed].QualityPct && there.WarmthBonusF >= Shelters.Beddings[bed].WarmthBonusF)
             return new($"the {there.Name.ToLowerInvariant()} here is as good as a {Shelters.Beddings[bed].Name.ToLowerInvariant()}");
         if (r.Result.Cache is CacheKind cache && Caches.At(world, tile).Any(c => world.Caches[c].Kind == cache))
@@ -601,7 +601,7 @@ public static class Making
             if (station != StationKind.Rack) throw new InvalidOperationException($"{r.Id} places a {station}: only a rack is built");
             Stations.Build(world, tile);
         }
-        else if (r.Result.Bedding is BeddingKind bed) Shelters.PlaceBedding(world, tile, bed);
+        else if (r.Result.Bedding is BeddingKind bed) Shelters.PlaceBedding(world, tile, bed, new Cause(agent.Id, $"made by {Cause.Describe(world, agent.Id)}"));
         else if (r.Result.Pit is PitType pit) Fire.Dig(world, agent, pit);
         else if (r.Result.Cache is CacheKind cache) Caches.Place(world, tile, cache, new Cause(agent.Id, $"built by {Cause.Describe(world, agent.Id)}"));
         else if (p.Materials.Gear.FirstOrDefault(g => Shelters.Tents.ContainsKey(g.Kind)) is Gear tent)

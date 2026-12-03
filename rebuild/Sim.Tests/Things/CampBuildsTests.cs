@@ -291,8 +291,8 @@ public class CampBuildsTests
         Assert.Equal(Work.Dark.Reason, Sim.Refusal(w, new Make(P, "sleeping_bag"))?.Reason);
         w.Minute = 3 * 60;
         int minutes = 0;
-        for (int i = 0; i < 10 && Shelters.BeddingAt(w, tile)?.Name != "Sleeping bag"; i++) minutes += Sim.Step(w, new Make(P, "sleeping_bag"), 60).MinutesElapsed;
-        Assert.Equal(("Sleeping bag", 196), (Shelters.BeddingAt(w, tile)?.Name, minutes)); // #444: was 195, the hands cooling by the new wind curve
+        for (int i = 0; i < 10 && TestKit.BeddingAt(w, tile)?.Name != "Sleeping bag"; i++) minutes += Sim.Step(w, new Make(P, "sleeping_bag"), 60).MinutesElapsed;
+        Assert.Equal(("Sleeping bag", 196), (TestKit.BeddingAt(w, tile)?.Name, minutes)); // #444: was 195, the hands cooling by the new wind curve
         Assert.Equal((0, 0), (Items.Count(pack, Resource.CuredHide), Items.Count(pack, Resource.Sinew)));
     }
 
@@ -312,7 +312,7 @@ public class CampBuildsTests
         Assert.Equal(Work.Dark.Reason, Sim.Refusal(w, new Make(P, recipe))?.Reason);
         w.Minute = 3 * 60;
         Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, recipe), 60).Stop);
-        Assert.Equal(bed, Shelters.BeddingAt(w, tile)?.Name);
+        Assert.Equal(bed, TestKit.BeddingAt(w, tile)?.Name);
         Assert.Equal((1, 0), (Items.Count(pack, Resource.Hide), Items.Count(pack, Resource.CuredHide)));
     }
 

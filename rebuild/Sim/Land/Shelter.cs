@@ -59,6 +59,9 @@ public enum BeddingKind { Camp, Makeshift, Padded, MossPadded, SleepingBag }
 /// Quality is sleep efficiency and keeps you off wet ground; warmth is felt asleep.
 public sealed record BeddingProps(string Name, double QualityPct, double WarmthBonusF);
 
+/// The bedding on a tile, at most one (World.Beddings), and who made it. Owned by Shelters.
+public sealed record BeddingState(BeddingKind Kind, Cause Cause);
+
 /// Shelter false is a material recipes use that cannot be worked into a shelter (sinew: sewing only).
 /// Item counts become kilos through a nominal piece (PieceKg).
 public sealed record ShelterMaterial(double PieceKg, double Insulating, double Waterproof, double Structural, bool Shelter = true);
@@ -261,9 +264,14 @@ public static class Shelters
     public static readonly IReadOnlyDictionary<BeddingKind, BeddingProps> Beddings = Content.Tables.Beddings;
     // Bedding has no wind or ground flags: ground protection comes from quality alone.
 
-    public static void PlaceBedding(World world, TileId tile, BeddingKind kind) => world.Beddings[tile] = kind;
-    public static BeddingProps? BeddingAt(World world, TileId tile) =>
-        world.Beddings.TryGetValue(tile, out var k) ? Beddings[k] : null;
+    /// A bed made here replaces the one there.
+    public static void PlaceBedding(World world, TileId tile, BeddingKind kind, Cause cause) => world.Beddings[tile] = new(kind, cause);
+
+    public static BeddingProps Bedding(World world, LocationFeature bedding)
+    {
+        LocationFeatures.Require(world, bedding);
+        return Beddings[world.Beddings[bedding.Tile].Kind];
+    }
 
     public static double GroundProtectionLevel(BeddingProps? bedding) => bedding == null ? 0 : Math.Clamp(0.5 + bedding.QualityPct * 0.4, 0, 0.95);
 
