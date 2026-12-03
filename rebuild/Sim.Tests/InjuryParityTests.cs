@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Survival.Tests;
 
 /// The table in Fixtures/injury-parity.txt was written by the code before #343, when each tissue stored its
-/// condition: blows of each kind, size and aim, three to a body, then a day of mending a wolf. A day of healing a
-/// person was in it until #344 gave each injury its kind's pace (InjuryHealingTests).
+/// condition: blows of each kind, size and aim, three to a body. A day of healing a person left it
+/// when each injury took its kind's pace (#344, InjuryHealingTests), and a day of mending a wolf when each species took its own (#537).
 /// The condition read from injuries must give it back: conditions and effect severities at 1e-12 (a sum of losses
 /// is a different float from a running subtraction), and destroyed, whole, the regions hit and the effects' kinds exactly.
 public class InjuryParityTests
@@ -72,30 +72,7 @@ public class InjuryParityTests
             Body.Damage(starving, new DamageInfo(0.003, DamageType.Internal, m % 2 == 0 ? BodyTarget.Stomach : BodyTarget.Brain), srng);
             if (m % 30 == 29) lines.Add($"internal {m} | {Conditions(starving)}");
         }
-
-        var wolf = Wounded(BodyState.Create(BodyKind.Quadruped, 40, 0.1, 0.4), 11);
-        lines.Add($"mend start | {Conditions(wolf)}");
-        for (int m = 1; m <= 24 * 60; m++)
-        {
-            if (Body.IsMended(wolf)) break;
-            Fauna.Mend(wolf);
-            if (m % 60 == 0) lines.Add($"mend {m} | {Conditions(wolf)}");
-        }
         return lines;
-    }
-
-    /// A spread of blows a fight might leave, short of death.
-    static BodyState Wounded(BodyState body, int seed)
-    {
-        var rng = Rng.ForSystem(seed, "parity-wounds");
-        DamageInfo[] blows =
-        [
-            new(1.2, DamageType.Sharp, BodyTarget.AnyLeg), new(0.8, DamageType.Blunt, BodyTarget.Random),
-            new(2.5, DamageType.Blunt, BodyTarget.AnyLeg), new(0.6, DamageType.Pierce, BodyTarget.Random),
-            new(1.0, DamageType.Sharp, BodyTarget.AnyLeg), new(0.3, DamageType.Burn, BodyTarget.Random),
-        ];
-        foreach (var hit in blows) if (Body.IsAlive(body)) Body.Damage(body, hit, rng);
-        return body;
     }
 
     /// The blow's bleeding first, where the Bleeding effect it replaced was triggered.
