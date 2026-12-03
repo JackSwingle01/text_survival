@@ -61,7 +61,7 @@ public class WastingTests
     static BodyState FedFull(Sex sex = Sex.Male)
     {
         var b = BodyState.BaselineHuman(sex);
-        (b.CaloriesKcal, b.HydrationMl, b.SleepDebtMinutes) = (Body.CaloriesCapacityKcal(b), Body.MaxHydrationMlOf(b), 0);
+        TestKit.TopUp(b);
         return b;
     }
 

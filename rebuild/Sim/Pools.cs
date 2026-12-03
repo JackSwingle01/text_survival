@@ -457,9 +457,8 @@ public static class Pools
 
     static void AddUnit(Inventory to, StockItem item)
     {
-        if (!Items.IsDiscrete(item.Resource)) Items.Add(to, item.Resource, item.KgPerUnit);
-        else if (item.PieceKgs != null) Items.AddPieces(to, item.Resource, item.PieceKgs);
-        else Items.AddPiece(to, item.Resource, item.KgPerUnit);
+        if (item.PieceKgs != null && Items.IsDiscrete(item.Resource)) Items.AddPieces(to, item.Resource, item.PieceKgs);
+        else Items.AddUnit(to, item.Resource, item.KgPerUnit);
     }
 
     static TileState TileOf(World world, TileId tile)
@@ -783,8 +782,7 @@ public static class Pools
             for (int i = 0; i < n; i++)
             {
                 double kg = pieces.Kg![0] + rng.NextDouble() * (pieces.Kg[1] - pieces.Kg[0]);
-                if (Items.IsDiscrete(resource)) Items.AddPiece(got, resource, kg);
-                else Items.Add(got, resource, kg);
+                Items.AddUnit(got, resource, kg);
             }
         }
         s.Trunk = trunk;
