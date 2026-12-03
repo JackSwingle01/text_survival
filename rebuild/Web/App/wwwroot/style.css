@@ -471,7 +471,7 @@ button { font: inherit; color: inherit; }
   .t-light .num { flex: 0 0.001 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* shrinks only once the bar is at its least */
   .dock .verbs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 122px;
     overflow-x: auto; overflow-y: hidden; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  .drawer { inset: auto 0 0 0; width: auto; height: 55%; border-width: 2px 0 0; clip-path: none; }
+  .drawer { inset: auto 0 0 0; width: auto; height: 50%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
   .combatside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; }
 }
 @media (max-height: 500px) and (max-width: 1000px) {
