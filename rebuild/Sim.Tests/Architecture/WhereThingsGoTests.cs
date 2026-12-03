@@ -93,18 +93,6 @@ public class WhereThingsGoTests
         ["Wear"] = "no Act for putting on a garment",
     };
 
-    /// The text from `start` up to the first `close` after it: one member's body.
-    static string Body(string code, string start, string close, string where)
-    {
-        int at = code.IndexOf(start, StringComparison.Ordinal);
-        Assert.True(at >= 0, $"{where}: '{start}' not found; the facet moved, so point this test at its new home");
-        int end = code.IndexOf(close, at, StringComparison.Ordinal);
-        Assert.True(end > at, $"{where}: the end of '{start}' not found");
-        return code[at..end];
-    }
-
-    static bool NamesType(string text, string type) => Regex.IsMatch(text, $@"(?<![\w.])(Survival\.)?{type}\b(?!\s*\()");
-
     [Fact]
     public void EveryActivity_HasEveryFacet()
     {
@@ -115,16 +103,11 @@ public class WhereThingsGoTests
             problems.Add($"{name} is not an Activity any more: take it off HerdActivities");
         var person = types.Where(n => !HerdActivities.ContainsKey(n)).ToList();
 
-        string holdOf = Body(CodeOf(Path.Combine(ArchitectureTests.SimSourceDir(), "Sim.cs")), "static Hold HoldOf(", "\n    }\n", "Sim.cs");
-        problems.AddRange(SetRatchet(person.Where(n => !NamesType(holdOf, n)).Select(n => (n, $"{n} has no body profile in Sim.HoldOf")),
-            NoBodyProfileYet, nameof(NoBodyProfileYet), "Give it an arm in Sim.HoldOf's profile switch (Sim/Sim.cs), and a ground contact if it is not walking"));
-
-        // The kinds are string literals, so this one reads the source as written, not the code-only text.
-        string kindOf = Body(File.ReadAllText(Path.Combine(RebuildDir, "Web", "Host", "ViewBuilder.cs")), "KindOf(Activity a)", "};", "Web/Host/ViewBuilder.cs");
-        string? KindFor(string n) =>
-            Regex.Match(kindOf, $@"(?<![\w.])(?:Survival\.)?{n}\b(?:\s+or\s+(?:Survival\.)?\w+)*\s*=>\s*""(\w+)""") is { Success: true } m ? m.Groups[1].Value : null;
-        problems.AddRange(SetRatchet(person.Where(n => KindFor(n) is null or "other").Select(n => (n, $"{n} has no UI kind: ViewBuilder.KindOf gives it \"other\"")),
-            NoUiKindYet, nameof(NoUiKindYet), "Give it an arm in ViewBuilder.KindOf (Web/Host/ViewBuilder.cs) and its icon on the page"));
+        var declared = Activities.All.ToDictionary(d => d.Type.Name);
+        problems.AddRange(SetRatchet(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasHold).Select(n => (n, $"{n} has no body profile")),
+            NoBodyProfileYet, nameof(NoBodyProfileYet), "Give its declaration (its owner's Activities) a Holds, or a HoldWhere where the place decides it"));
+        problems.AddRange(SetRatchet(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasPageKind).Select(n => (n, $"{n} has no UI kind: the page gives it \"other\"")),
+            NoUiKindYet, nameof(NoUiKindYet), "Give its declaration (its owner's Activities) a Page, and its icon on the page"));
 
         string actionGen = CodeOf(Path.Combine(RebuildDir, "Sim.Tests", "Verification", "ActionGen.cs"));
         problems.AddRange(SetRatchet(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\(")).Select(n => (n, $"{n} is never made by ActionGen.Resolve")),
@@ -147,7 +130,7 @@ public class WhereThingsGoTests
         {
             if (!seen.Add(type) || type.Namespace != typeof(World).Namespace || type.IsEnum) continue;
             if (type.GetCustomAttribute<JsonConverterAttribute>() != null) continue;
-            foreach (var derived in type.GetCustomAttributes<JsonDerivedTypeAttribute>()) queue.Enqueue(derived.DerivedType);
+            foreach (var derived in RegisteredDerived(type)) queue.Enqueue(derived);
             foreach (var prop in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (prop.GetMethod?.IsPublic != true || prop.GetIndexParameters().Length > 0) continue;
@@ -157,6 +140,11 @@ public class WhereThingsGoTests
             }
         }
     }
+
+    /// A polymorphic type's derived types as the save registers them: by attribute, or from declarations (Activity's).
+    static IEnumerable<Type> RegisteredDerived(Type type) =>
+        type.GetCustomAttribute<JsonPolymorphicAttribute>() == null ? []
+            : Save.Options.GetTypeInfo(type).PolymorphismOptions?.DerivedTypes.Select(d => d.DerivedType) ?? [];
 
     static IEnumerable<Type> Parts(Type t) =>
         t.IsArray ? [t.GetElementType()!] : t.IsGenericType ? t.GetGenericArguments() : [];
@@ -173,10 +161,10 @@ public class WhereThingsGoTests
         Assert.Contains(typeof(WorldEvent), roots);
         foreach (var root in roots)
         {
-            var registered = root.GetCustomAttributes<JsonDerivedTypeAttribute>().Select(a => a.DerivedType).ToHashSet();
+            var registered = RegisteredDerived(root).ToHashSet();
             foreach (var sub in SimTypes.Where(t => t != root && !t.IsAbstract && root.IsAssignableFrom(t) && !registered.Contains(t)).OrderBy(t => t.Name))
-                problems.Add($"{sub.Name} is a {root.Name} with no [JsonDerivedType(typeof({sub.Name}), \"...\")] on {root.Name}: " +
-                    "saving or loading one throws. Register it beside the others");
+                problems.Add($"{sub.Name} is a {root.Name} the save does not register: " +
+                    "saving or loading one throws. Register it beside the others ([JsonDerivedType], or for an activity its declaration)");
         }
         // A saved property typed as a base with subtypes keeps only the base's fields unless the base is polymorphic.
         foreach (var t in SavedProperties().SelectMany(p => Closure(p.Prop.PropertyType)).Distinct().OrderBy(t => t.Name))

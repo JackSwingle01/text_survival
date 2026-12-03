@@ -14,7 +14,20 @@ public static class Save
     /// issue and a few words. Shape changes need nothing here.
     const string MeaningChange = "#107: a GroundMemory record holds the tile's trodden hundredths, eleven bytes";
 
-    static readonly JsonSerializerOptions Options = new() { WriteIndented = false, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+    /// Internal for the tests that walk the saved types as the serializer sees them.
+    internal static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = false,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RegisterActivities } },
+    };
+
+    /// Each activity by its declaration's save name, in the declarations' order (Activities).
+    static void RegisterActivities(JsonTypeInfo info)
+    {
+        if (info.Type != typeof(Activity)) return;
+        info.PolymorphismOptions ??= new() { TypeDiscriminatorPropertyName = "kind" };
+        foreach (var def in Activities.All) info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(def.Type, def.Save));
+    }
 
     /// A hash of the saved types (Describe) and MeaningChange: no branch picks a number, so no two clash.
     public static string Format { get; } = Fingerprint(Describe(typeof(World), Options), MeaningChange);

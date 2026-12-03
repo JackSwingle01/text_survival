@@ -61,6 +61,23 @@ public static class Traversal
 
     public const string CannotWalkPrefix = "you cannot walk: ";
 
+    /// The same for a person and a herd: a crossing begun, then advanced each minute.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<Travel>("travel")
+        {
+            Refuse = Refusal,
+            Begin = (world, t, _) => { Begin(world, t); return default; },
+            Minute = (world, agent, _, events) => Advance(world, agent, events),
+            Crosses = true,
+            Holds = Hold.Walking,
+            Chunking = Chunking.InChunks,
+            Page = _ => "walk",
+            Offer = (world, agent, t, v) => v.Refused != null ? v
+                : v with { Trip = Trip.Time(world, agent.Id, t.Dir, t.Pace), Risk = Trip.Risk(world, agent.Id, t.Dir, t.Pace) },
+        },
+    ];
+
     /// A crossing in another direction, at another pace, or from a tile the agent is no longer on, is abandoned.
     public static Crossing Begin(World world, Travel t)
     {
