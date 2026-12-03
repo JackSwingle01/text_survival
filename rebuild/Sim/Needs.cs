@@ -79,8 +79,7 @@ public static partial class Fauna
             if (world.Minute % SenseEveryMinutes == 0) Sense(world, animal, mind);
             return GiveWay(world, animal, mind);
         }
-        // A raven, fox or hyena at a kill a predator holds waits it out over it, or keeps off, unless starving (Scavenging.cs).
-        // One only passing over it on the way to food elsewhere walks on: fled, it would plan the same way back.
+        // A raven, fox or hyena at a kill a predator holds waits or keeps off unless starving; one passing on to food elsewhere walks on.
         if (stat == Stat.Food && priority < Priority.Critical && HeldKill(world, animal) && (mind.Plan?.At is not TileId goal || goal == animal.Tile))
             return KeepOff(world, animal, mind);
         if (stat == Stat.Food && WouldComeForSomeone(world, animal)) return null;
