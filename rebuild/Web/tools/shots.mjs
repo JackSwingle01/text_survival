@@ -425,6 +425,23 @@ try {
     console.log(`  spawned ${spawned.npcs}, inspected ${spawned.inspected} with ${spawned.people} there`);
     if (spawned.npcs !== 1 || !spawned.inspected) throw new Error(`spawn or inspect failed: ${JSON.stringify(spawned)}`);
     await shot(cdp, 'observe-03-spawned');
+    // Inspect a person who has been living a while (not the one just spawned, who has not yet decided): the priorities panel.
+    const looked = await cdp.evaluate(`(async () => {
+      const S = ${O}, a = S.view.actors.find(a => a.kind === 'npc' && a.id !== S.inspected?.actors[0]?.id) ?? S.view.actors.find(a => a.kind === 'npc');
+      S.cam = { x: a.x + 0.5, y: a.y + 0.5, scale: 64 };
+      await new Promise(r => setTimeout(r, 300));
+      const r = document.getElementById('world').getBoundingClientRect();
+      const ev = (type) => document.getElementById('world').dispatchEvent(new PointerEvent(type, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1 }));
+      ev('pointerdown'); ev('pointerup');
+      for (let i = 0; i < 50 && !(S.inspected && S.inspected.x === a.x && S.inspected.y === a.y); i++) await new Promise(r => setTimeout(r, 100));
+      await new Promise(r => setTimeout(r, 300));
+      const rows = [...document.querySelectorAll('#inspector .actor li')].map(li => li.textContent)
+        .filter(t => /^(Warmth|Food|Water|Rest): /.test(t));
+      return { name: a.name, rows };
+    })()`);
+    console.log(`  inspected ${looked.name}: ${looked.rows.join(' | ')}`);
+    if (looked.rows.length < 4 || looked.rows.some(t => /: undecided\b/.test(t))) throw new Error(`the priorities panel shows no priorities: ${JSON.stringify(looked.rows)}`);
+    await shot(cdp, 'observe-04-priorities');
     // What a call costs through the worker, as the page pays it (view JSON and messaging included).
     const ms = await cdp.evaluate(`(async () => {
       const c = window.obs.client, t = () => performance.now();
@@ -441,7 +458,7 @@ try {
     if (!edge) throw new Error('the observer map has no ravines or cliffs');
     await cdp.evaluate(`(${O}.cam = { x: ${(edge.ax + edge.bx) / 2 + 0.5}, y: ${(edge.ay + edge.by) / 2 + 0.5}, scale: 48 }, true)`);
     await new Promise(r => setTimeout(r, 2500));
-    await shot(cdp, 'observe-04-ravine');
+    await shot(cdp, 'observe-05-ravine');
   }
   if (phone) for (const p of await phoneTaps(cdp)) { console.error(`  taps: ${p}`); failed = true; }
   const wanted = args.includes('--all') ? Object.keys(STATES) : args.flatMap((a, i) => a === '--shot' ? [args[i + 1]] : []);
