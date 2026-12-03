@@ -125,6 +125,7 @@ sealed class ViewBuilder(World world, int gen)
         Bury => "putdown",
         RepairCache => "repair",
         DigOut => "dig",
+        BreakFree => "breakfree",
         Wear => "wear",
         TakeOff => "takeoff",
         Fight => "fight",

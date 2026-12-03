@@ -66,7 +66,14 @@ public static class Work
     public static int DigMinutes(World world, TileId tile) =>
         Math.Max(MinDigMinutes, (int)Math.Ceiling(Ground.SnowOverPlacementsM(world, tile) * DigMinutesPerMetre - 1e-9));
 
-    public static bool Handles(Activity a) => a is Gather or Butcher or Eat or UseRemedy or Drink or Wash or PutDown or PickUp or Bury or RepairCache or DigOut or Wear or TakeOff or WalkAbout;
+    public const string NotFrozenIn = "it is not frozen to the ground", NothingToBreakItFreeWith = "you have nothing to break it free with";
+    public const int MinBreakFreeMinutes = 5;
+
+    /// Breaking a carcass free: by the cube root of what lies there, never quicker than the least.
+    public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
+        ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
+
+    public static bool Handles(Activity a) => a is Gather or Butcher or Eat or UseRemedy or Drink or Wash or PutDown or PickUp or Bury or RepairCache or DigOut or BreakFree or Wear or TakeOff or WalkAbout;
 
     /// Keep Walking: five minutes walking the ground to notice new clues.
     public const int WalkAboutMinutes = 5;
@@ -79,7 +86,8 @@ public static class Work
 
     public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
         Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
-        ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out");
+        ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out"),
+        BrokeFree = StopReason.Finished("broken free");
 
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
@@ -339,6 +347,16 @@ public static class Work
             case DigOut:
                 if (!Conditions.AnyBuriedAt(world, agent.Id, agent.Tile)) return new(NothingBuried);
                 return Conditions.CanDig(agent) ? null : new(NothingToDigWith, new MissingCapability(Capability.Digging));
+            case BreakFree f:
+                {
+                    if (Carcasses.Find(world, agent.Tile, f.Carcass) is null) return new("no such carcass here");
+                    var carcass = new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, f.Carcass);
+                    var conditions = Conditions.Of(world, agent.Id, carcass);
+                    if (conditions.FirstOrDefault(c => c.Kind == ConditionKind.FrozenIn) is not { } frozenIn) return new(NotFrozenIn);
+                    // Anything else in the way (who occupies it) bars breaking it free as it bars butchering.
+                    if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
+                    return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
+                }
             case RepairCache r:
                 if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
                 if (!world.Caches[r.Cache].TornOpen) return new("it is not torn open");
@@ -600,6 +618,8 @@ public static class Work
                 return new WorkSession { Activity = activity, TargetMinutes = WashMinutes };
             case DigOut:
                 return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
+            case BreakFree f:
+                return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(Carcasses.Find(world, agent.Tile, f.Carcass)!) };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
@@ -696,6 +716,11 @@ public static class Work
                 if (s.Minutes < s.TargetMinutes) return null;
                 Ground.DigOut(world, agent.Tile);
                 return DugOut;
+            case BreakFree f:
+                if (s.Minutes < s.TargetMinutes) return null;
+                if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Interrupted("there's nothing left to break free");
+                freed.LooseMinute = world.Minute;
+                return BrokeFree;
             case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:
@@ -745,6 +770,7 @@ public static class Work
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
         var props = Carcasses.ModeProps(mode);
+        c.LooseMinute = world.Minute; // worked on, it is not lying still to freeze to the ground
         bool handsImpaired = Body.Dexterity(agent.Body, Fire.AbilityContextFor(world, agent)) < 0.7;
         bool blade = Items.HasCuttingTool(Items.PackOf(agent)!);
         Carcasses.Cut(c, Carcasses.Prepare(c, effective, mode), blade, handsImpaired, mode,

@@ -246,6 +246,7 @@ public class SaveFixtureTests
         var hare = Carcasses.Create(w, new TileId(camp.X - 1, camp.Y), "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute);
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.Effects = [new(EffectKind.Spoiling, 0.25, false), new(EffectKind.Frozen, 0.6, false)];
+        hare.LooseMinute = w.Minute - 30; // broken free of the ground half an hour ago (#469)
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
