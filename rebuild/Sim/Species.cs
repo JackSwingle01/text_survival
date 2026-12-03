@@ -40,6 +40,7 @@ public sealed record SpeciesStats(
     PersonBuild? Female,
     double SmellFactor,
     double BaseScent,
+    InjuryHealing Healing,
     int? FlightMinutesPerTile = null,
     double PerceptionFactor = 1,
     double StealthFactor = 1,

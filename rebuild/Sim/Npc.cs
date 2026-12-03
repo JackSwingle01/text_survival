@@ -11,7 +11,6 @@ public sealed partial record NpcMind
     public NpcPlan? Plan { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
-    public long TargetFatMinute { get; set; }
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
 }
 
@@ -31,8 +30,7 @@ public sealed record NpcPlan(
 public static class Npc
 {
 
-    // The NPC's own numbers. A plan looks SearchTiles from it and its camp; a source is
-    // planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
+    // A source is planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
     const int SearchTiles = 10;
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
     const double BudgetFactor = 1.5;
@@ -40,7 +38,6 @@ public static class Npc
     /// A new fire site must be clearly quicker than the camp: the forecasts are too rough to split hairs over.
     const double SiteMoveFactor = 0.5;
     const int SiteMoveMinutes = 30, SiteCandidates = 6;
-    /// Minutes of walking a certain injury is worth avoiding.
     const double InjuryPriceMinutes = 60;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
@@ -77,21 +74,18 @@ public static class Npc
         var pack = Items.StartingPack();
         pack.Gear.Add(Items.Make("ground_stone_axe"));
         pack.Gear.Add(Items.Make("flint_knife"));
-        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile, TargetFatMinute = world.Minute };
+        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile };
         var body = SpeciesTable.NewBody(Species.Human, world.Birth("person", id));
         world.Agents[id] = new Agent { Id = id, Tile = tile, Mind = mind, Members = [body] };
         mind.TargetFatKg = Math.Clamp(body.FatKg, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
         return id;
     }
 
-    /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline.
-    public static void AdaptTargetFat(NpcMind mind, BodyState body, long minute)
+    /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline: one minute's step.
+    public static void AdaptTargetFat(NpcMind mind, BodyState body)
     {
-        long minutes = minute - mind.TargetFatMinute;
-        if (minutes < 0) throw new InvalidOperationException($"TargetFatKg is at minute {mind.TargetFatMinute}, ahead of {minute}");
-        double keep = Math.Pow(0.5, minutes / (TargetFatHalfLifeDays * 1440));
+        double keep = Math.Pow(0.5, 1 / (TargetFatHalfLifeDays * 1440));
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
-        mind.TargetFatMinute = minute;
     }
 
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
@@ -99,7 +93,6 @@ public static class Npc
         var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
         if (!Sim.IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot decide");
         Memories.Observe(world, agent);
-        AdaptTargetFat(mind, agent.Body, world.Minute);
         var next = new Mind(world, agent, mind, events).Decide();
         return (next.Activity, next.Minutes);
     }
@@ -765,7 +758,7 @@ public static class Npc
             {
                 if (Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && IfAllowed(new TakeFinished(Id)) is { } take) return take;
                 if (BurningHere)
-                    foreach (var r in CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0 && Stations.FinishMinute(world, id, r, 0) != null))
+                    foreach (var r in CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0 && Stations.FinishMinute(world, id, r, 0, Stations.WorkFactorIfPut(pack, r)) != null))
                     {
                         var put = new PutOn(Id, r.Id);
                         var refused = Sim.Refusal(world, put);
@@ -958,12 +951,15 @@ public static class Npc
         bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(new Gather(Id, 0), pool) : gathers ??= Able(new Gather(Id, 0), pool);
         bool Butchers => butchers ??= Able(new Butcher(Id, 0), null);
 
+        /// Who stands at a place it is not at is for its threat memory, not its plan.
+        bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f) : Conditions.BlockedFromAfar(world, Id, f);
+
         IEnumerable<Leaf> Offers(TileId t, Req req, double want, int startIn, TileId? site)
         {
             var seen = memory.Places.GetValueOrDefault(t);
             double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
             var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-            if (t != site && pile != null)
+            if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
                 foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg))
                 {
                     double kg = Math.Min(pile[r] - unsure, want / req.PerKg(r));
@@ -976,7 +972,7 @@ public static class Npc
                 var id = new PoolId(t, i);
                 if (!Pools.Knows(world, Id, id)) continue;
                 // Buried under the snow: no plan here digs it out yet.
-                if (Conditions.Blocked(world, Id, new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+                if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
                 int minutes = pools[i] switch
                 {
                     ForagePool => MaxStintMinutes,
@@ -999,11 +995,21 @@ public static class Npc
             }
             if (req.AnyOf.Contains(Resource.RawMeat) && Butchers)
                 foreach (var seenCarcass in seen?.Carcasses ?? [])
-                    if (Carcasses.Find(world, t, seenCarcass.Id) is { } c && !Carcasses.IsButchered(c) && Carcasses.MeatKg(c) > 0)
+                    if (Carcasses.Find(world, t, seenCarcass.Id) is { } c && !Carcasses.IsButchered(c) && Carcasses.MeatKg(c) > 0
+                        && FrozenInCost(new LocationFeature(LocationFeatureKind.Carcass, t, c.Id), c) is int freeing)
                         yield return new Leaf(Via.Butcher, t, c.Id, req, Math.Min(want, Carcasses.MeatKg(c) * req.PerKg(Resource.RawMeat)),
                             Math.Min(Carcasses.MeatKg(c), want / req.PerKg(Resource.RawMeat)),
-                            (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
+                            freeing + (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
                                 * Work.BodyTimeFactor(world, agent, t, new Butcher(Id, c.Id)) * Carcasses.FrozenTimeFactor(c)));
+        }
+
+        /// Null: something in the way it cannot clear.
+        int? FrozenInCost(LocationFeature carcass, Carcass c)
+        {
+            // Who stands there is for its threat memory, not its plan, at a tile it is not on (Barred).
+            var blocking = Conditions.Of(world, Id, carcass).Where(x => x.Blocking && (carcass.Tile == Here || x.Kind != ConditionKind.Occupied)).ToList();
+            if (blocking.Count == 0) return 0;
+            return blocking.All(x => x.Kind == ConditionKind.FrozenIn && x.Missing == null) ? Work.BreakFreeMinutes(c) : null;
         }
 
         IReadOnlyDictionary<Resource, double> Expected(PoolId id, ForageFocus focus, int minutes, int startIn, TileMemory? seen)
@@ -1080,6 +1086,8 @@ public static class Npc
         Next? Do(Leaf leaf)
         {
             var act = ActivityFor(leaf);
+            if (act is Butcher b && Sim.Refusal(world, act) != null && new BreakFree(Id, b.Carcass) is var free && Sim.Refusal(world, free) == null)
+                return new(free, Verbs.UntilDoneMinutes, Work.BreakFreeMinutes(world, Here, b.Carcass));
             if (act is PickUp take) return PileHere is { } s && Items.Have(s, take.Resource) > DustKg ? Take(take.Resource, Math.Min(take.Kg, Items.Have(s, take.Resource)), leaf.For.AnyOf) : null;
             if (Sim.Refusal(world, act) is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(leaf.For.AnyOf.ToHashSet()) : null;
             int minutes = act is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);

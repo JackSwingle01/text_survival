@@ -6,13 +6,17 @@
   <title>Text Survival</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+  <!-- The old web game's faces: Oswald for heads and buttons, JetBrains Mono for the rest, Material Symbols for icons. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+  <link rel="stylesheet" href="old-web.css">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="icons/fire.png">
 </head>
 <body>
   <div class="app" id="app">
     <header class="top" id="top"></header>
+    <aside class="left-sidebar panels" id="panels" aria-label="Status"></aside>
     <section class="map" id="mapArea" aria-label="The valley">
       <canvas id="world"></canvas>
       <canvas id="grid" hidden></canvas>
@@ -25,10 +29,11 @@
       <div class="plate tcard" id="tcard" hidden></div>
       <div class="plate tip" id="tip" hidden></div>
       <div class="veil" id="veil" hidden></div>
-      <div class="plate toast" id="toast" hidden></div>
+      <div class="progress-bar-container" id="progress" hidden></div>
       <div class="loading" id="loading"><div class="plate"><img class="ico x2" src="icons/fire.png" alt=""><b>Kindling the world</b><span class="muted" id="loadingNote">Starting the game</span></div></div>
     </section>
     <nav class="dock" id="dock" aria-label="Actions"></nav>
+    <section class="narrative-area" id="narrative" aria-label="What happened" aria-live="polite"></section>
   </div>
   <div class="plate ftip" id="ftip" hidden></div>
   <script type="module" src="main.js"></script>

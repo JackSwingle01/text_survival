@@ -203,6 +203,16 @@ public class ContentTests
         Assert.Contains("locations.json", Broken(Edit(Locations, "\"terrain\": [ \"Forest\" ]", "\"terrain\": [ \"Jungle\" ]")));
 
     [Fact]
+    public void KrummholzZone_HasAStuntedStandOfItsOwn_NotTheForestsTrees()
+    {
+        var stand = Assert.Single(Content.ById["krummholz_zone"].All.OfType<SiteTrees>());
+        double forest = Content.Tables.Terrains[Terrain.Forest].Trees!.MinutesToFell;
+        Assert.NotEqual("Forest Trees", stand.Name);
+        Assert.True(stand.MinutesToFell <= forest / 4, $"{stand.MinutesToFell} min a tree is not far quicker than the forest's {forest}");
+        Assert.True(stand.Trees is <= 4, "a stunted stand holds a few trees, not a forest's worth of wood");
+    }
+
+    [Fact]
     public void Loader_RefusesADuplicateKey()
     {
         Assert.Contains("hazard", Broken(Edit(Locations, "\"hazard\": 0.2,", "\"hazard\": 0.2, \"hazard\": 0.9,")));

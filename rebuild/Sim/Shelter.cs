@@ -282,7 +282,7 @@ public static class Shelters
             {
                 Resource = i.Material,
                 Variants = Verbs.Ways(world, Verbs.ShelterMaterials(Items.Totals(Items.PackOf(agent)!).Select(x => x.Resource))
-                    .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r })))),
+                    .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r }))), v.Minutes),
             },
         },
         new ActivityDef<PackTent>("packtent")

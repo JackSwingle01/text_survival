@@ -97,6 +97,8 @@ public static class Narration
             TransformationStopped x => (x.Why switch
             {
                 TransformationStop.FireOut => $"The fire goes out with {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on it.",
+                TransformationStop.Raining => $"Rain stops the drying of {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on the rack.",
+                TransformationStop.Snowing => $"Snow stops the drying of {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on the rack.",
             }, Tone.Bad),
             Moved x => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
             Injured x => (Me(x.Who) ? $"You hurt your {x.Region.ToLowerInvariant()}."

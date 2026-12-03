@@ -49,7 +49,7 @@ public class StationFeedingTests
         Assert.False(Senses.Now(w, wolf).Sees(w, tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
-        Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Pile && s.Tile == tile) == true);
+        Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
         if (!downwind) return;
         Sim.Advance(w, 240);
         Assert.True(Working(w, rack, Resource.RawMeat) < 3, "the wolf smelled the meat on the rack and did not eat it");
@@ -77,7 +77,7 @@ public class StationFeedingTests
         Assert.Equal(!fire, wolf.Tile == tile);
         if (!fire) return;
         Assert.Equal(3, Working(w, rack, Resource.RawMeat));
-        Assert.Contains(Fauna.MindOf(wolf).Sightings ?? [], s => s.Pile && s.Tile == tile);
+        Assert.Contains(Fauna.MindOf(wolf).Sightings ?? [], s => s.Kind == SensedKind.Pile && s.Tile == tile);
         Assert.Null(Combat.EncounterOf(w, P));
     }
 
@@ -134,7 +134,7 @@ public class StationFeedingTests
         }
         var wolf = Hungry(w, Species.Wolf, T(30), hunger: 0.85);
         Fauna.Decide(w, wolf);
-        Assert.Equal(!dried, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Pile && s.Tile == tile) == true);
+        Assert.Equal(!dried, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
     }
 
     /// A bare world's camp, with nothing in the player's pack, which the player has stood on and remembers.
@@ -184,11 +184,12 @@ public class StationFeedingTests
         work.ReadyAmounts = 2;
         TestKit.GivePieces(Items.Pack(w, P), Resource.RawMeat, 4);
         Assert.NotNull(Stations.Refusal(w, new PutOn(P, "dry_meat", rack))); // full
-        Hungry(w, Species.Bear, camp, hunger: 0.9);
+        var bear = Hungry(w, Species.Bear, camp, hunger: 0.9).Id;
         TripAway(w, camp, 240);
         Assert.True(w.Racks.ContainsKey(rack));
         Assert.Empty(work.Working);
         Assert.False(Items.HasResources(work.Ready), "the bear left food on the rack");
+        Agents.Remove(w, bear); // gone: a bear still at the rack occupies it
         for (int i = 0; i < Stations.RackRoom; i++)
             Assert.Equal(Stations.HandlingMinutes, Sim.Step(w, new PutOn(P, "dry_meat", rack), 1).MinutesElapsed);
         Assert.Equal(Stations.RackRoom, work.Working.Count);

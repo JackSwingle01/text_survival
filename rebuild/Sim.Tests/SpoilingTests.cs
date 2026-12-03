@@ -43,6 +43,24 @@ public class SpoilingTests
     }
 
     [Fact]
+    public void RawMeatLeftInAHalfMadeProject_SpoilsAsItWouldInAPile_InAPackAndOnATile()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 15);
+        var camp = Map.Of(w).Camp;
+        var reference = Items.PileAt(w, camp);
+        var inPack = new MakeProject { Recipe = "stone_club" };
+        var onTile = new TileProject { Recipe = "snow_shelter" };
+        foreach (var inv in new[] { reference, inPack.Materials, onTile.Materials }) Items.AddPiece(inv, Resource.RawMeat, 0.4);
+        (pack.Projects ??= []).Add(inPack);
+        w.Projects[camp] = onTile;
+        Sim.Advance(w, 12 * 60);
+        double pile = Spoiling(reference, Resource.RawMeat);
+        Assert.True(pile > 0, $"pile {pile}");
+        Assert.Equal(pile, Spoiling(onTile.Materials, Resource.RawMeat), 6);
+        Assert.True(Spoiling(inPack.Materials, Resource.RawMeat) > 0);
+    }
+
+    [Fact]
     public void CookedMeatSpoilsSlowerThanRaw_UnderTheSameAir_AndDriedMeatNever()
     {
         var w = MakeTests.Noon(out var pack, tempC: 5);
@@ -126,10 +144,11 @@ public class SpoilingTests
 
     /// Through a thaw, meat buried in a snow cache feels the snow's air, never above freezing, and spoils slower than the
     /// same meat on the pile beside it (#433): under about a metre of snow at 8 C (46 F), and under about 35 cm, just
-    /// over the cache's depth, at 12 C (54 F).
+    /// over the cache's depth, at 12 C (54 F), and a 35 cm cache in a 40 F (4.4 C) thaw, where the snow's air sits at exactly freezing (#539).
     [Theory]
     [InlineData(8, 0.15)]
     [InlineData(12, 0.06)]
+    [InlineData(4.4, 0.06)]
     public void ThroughAThaw_MeatInASnowCache_SpoilsSlowerThanOnAPile(double tempC, double snowWaterEquivalentM)
     {
         var w = MakeTests.Noon(out _, tempC);

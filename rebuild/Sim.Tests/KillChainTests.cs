@@ -502,10 +502,9 @@ public class KillChainTests
         }
     }
 
-    /// A starving fox on a kill a pack holds, beside a pile of meat: the pile is what makes it feed, so it eats the
-    /// pile and leaves the pack's carcass alone (review of #295).
+    /// A starving fox on a kill a pack holds, beside a pile of meat: the pack occupies both (#468), so it eats neither.
     [Fact]
-    public void A_StarvingFox_OnAHeldKill_EatsThePileBesideIt_NotTheCarcass()
+    public void A_StarvingFox_OnAHeldKill_EatsNeitherTheCarcassNorThePileBesideIt()
     {
         var w = Bare();
         var camp = Map.Of(w).Camp;
@@ -523,7 +522,7 @@ public class KillChainTests
             Sim.Advance(w, 1);
         }
         Assert.Equal(carcass, Fauna.MeatHere(w, tile), 9);
-        Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < pile, "the fox did not eat the pile");
+        Assert.Equal(pile, Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat), 9);
     }
 
     [Fact]
@@ -574,8 +573,7 @@ public class KillChainTests
         Assert.Equal("people it will not come at are here", Fauna.Refusal(w, new Feed(ravens))?.Reason); // an awake person is too much for a raven
         w.Agent(P).Tile = camp;
         Animals.Spawn(w, Species.Wolf, tile, 2);
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens))); // occupied bars nothing until #468
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, LocationFeatures.PileAt(w, tile)!.Value)?.Reason);
+        Assert.Equal("a wolf pack occupies it", Fauna.Refusal(w, new Feed(ravens))?.Reason);
         foreach (var id in w.Agents.Values.Where(a => a.Species == Species.Wolf).Select(a => a.Id).ToList()) Agents.Remove(w, id);
         Sim.Advance(w, 5 * 1440);
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "five days unwatched and nothing taken");
@@ -600,9 +598,9 @@ public class KillChainTests
 
     // ---- occupied, for the herds ----
 
-    /// Occupied is computed for a herd as for a person, but bars nothing until #468: the pack changes no refusal.
+    /// Occupied bars a herd that is no predator as it bars a person: ravens off the kill, caribou off the forage.
     [Fact]
-    public void Feeding_And_Grazing_SeeTheOccupants()
+    public void Feeding_And_Grazing_AreBarredByTheOccupants()
     {
         var w = Bare();
         var camp = Map.Of(w).Camp;
@@ -613,8 +611,8 @@ public class KillChainTests
         Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
         Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
-        Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
+        Assert.NotNull(Fauna.Refusal(w, new Feed(ravens)));
+        Assert.Equal("a wolf pack occupies it", Fauna.Refusal(w, new Graze(caribou))?.Reason);
         var kill = new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id);
         var forage = new LocationFeature(LocationFeatureKind.Pool, tile, 0);
         Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, kill)?.Reason);
@@ -623,6 +621,8 @@ public class KillChainTests
         foreach (var wolf in wolves.In(w)) Fauna.MindOf(wolf).Fear = 0.9; // an afraid pack holds nothing
         Assert.Null(Conditions.Occupied(w, ravens, kill));
         Assert.Null(Conditions.Occupied(w, caribou, forage));
+        Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
+        Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
     }
 
     /// Putting down is one rule, begun or not: a pack occupies someone else's pile, never your own.
@@ -641,8 +641,8 @@ public class KillChainTests
         var pile = LocationFeatures.PileAt(w, camp)!.Value;
         Assert.Null(Conditions.Occupied(w, P, pile)); // the player's own
         Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, npc, pile)?.Reason); // someone else's
-        Assert.Null(Work.Refusal(w, new PutDown(npc, Resource.PineBranch, 1))); // barring nothing until #468
-        Assert.Null(Work.Refusal(w, new PickUp(npc, Resource.PineBranch, 1)));
+        Assert.Null(Work.Refusal(w, new PutDown(npc, Resource.PineBranch, 1))); // what is put down lies on top
+        Assert.Equal("a wolf pack occupies it", Work.Refusal(w, new PickUp(npc, Resource.PineBranch, 1))?.Reason);
     }
 
     // ---- the caches ----

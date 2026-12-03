@@ -10,13 +10,13 @@
       "Tracks": {
         "Human": {
           "Minute": 112,
-          "Heading": 1,
-          "Traffic": 2.798307154632799,
+          "Heading": "East",
+          "Traffic": 2.8081105759313356,
           "HeaviestIndividual": 1,
-          "DirectionX": 0.14383959817523462,
+          "DirectionX": 0.1376115079240613,
           "DirectionY": 0,
           "NorthSouthTraffic": 0,
-          "EastWestTraffic": 1.8561604018247655,
+          "EastWestTraffic": 1.8623884920759388,
           "SnowFallenM": 0.8045502394421388
         }
       },
@@ -35,7 +35,7 @@
             1.8208234634481677,
             1.8147764876458663
           ],
-          "TrunkWood": 10,
+          "TrunkWood": "BirchFirewood",
           "TrunkPieces": 8
         }
       },
@@ -51,21 +51,22 @@
           "Animal": "Hare",
           "BodyWeightKg": 2,
           "DiedMinute": 142,
-          "EffectiveHours": 0.006621136597923509,
+          "EffectiveHours": 0.006634417120430128,
           "Effects": [
             {
-              "Kind": 20,
-              "Severity": 0.25024829262242215,
+              "Kind": "Spoiling",
+              "Severity": 0.25024879064201616,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 21,
-              "Severity": 0.605463608249179,
+              "Kind": "Frozen",
+              "Severity": 0.6038699455483846,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
           ],
+          "LooseMinute": 112,
           "Remaining": {
             "RawMeat": 0.7150000000000001,
             "RawFat": 0.132,
@@ -89,13 +90,13 @@
       "Tracks": {
         "Human": {
           "Minute": 137,
-          "Heading": 0,
-          "Traffic": 5.0270200518022214,
+          "Heading": "North",
+          "Traffic": 5.059976758870224,
           "HeaviestIndividual": 1,
-          "DirectionX": 0.12230139842699908,
-          "DirectionY": -0.7803105183937478,
-          "NorthSouthTraffic": 2.6715850417944518,
-          "EastWestTraffic": 1.7657423182887277,
+          "DirectionX": 0.11681349890579011,
+          "DirectionY": -0.7906746343258122,
+          "NorthSouthTraffic": 2.6860355106518563,
+          "EastWestTraffic": 1.7763109966216337,
           "SnowFallenM": 0.8079729052662655
         }
       },
@@ -115,7 +116,7 @@
             3.804638898672621,
             4.191777031344841
           ],
-          "TrunkWood": 11,
+          "TrunkWood": "OakFirewood",
           "TrunkPieces": 9
         }
       }
@@ -124,12 +125,12 @@
       "Tracks": {
         "Human": {
           "Minute": 137,
-          "Heading": 0,
-          "Traffic": 4.688434478158303,
+          "Heading": "North",
+          "Traffic": 4.704766473860607,
           "HeaviestIndividual": 1,
           "DirectionX": 0,
-          "DirectionY": -0.7195601234008826,
-          "NorthSouthTraffic": 2.5658928527080396,
+          "DirectionY": -0.7250219189664211,
+          "NorthSouthTraffic": 2.5738747943745874,
           "EastWestTraffic": 0,
           "SnowFallenM": 1.1311620673727647
         }
@@ -183,7 +184,7 @@
       "Tracks": {
         "Wolf": {
           "Minute": 135,
-          "Heading": 0,
+          "Heading": "North",
           "Traffic": 3.321396860068244,
           "HeaviestIndividual": 0.8017837257372732,
           "DirectionX": 0,
@@ -203,17 +204,17 @@
     "0": {
       "Id": 0,
       "Tile": "7,42",
-      "Species": 0,
+      "Species": "Human",
       "Members": [
         {
-          "Kind": 0,
+          "Kind": "Human",
           "Regions": [
             {
               "Name": "Head",
               "Coverage": 10,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -221,7 +222,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -229,7 +230,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 4,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -238,41 +239,41 @@
               "Organs": [
                 {
                   "Name": "Brain",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 4,
+                  "Provides": "Consciousness",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 },
                 {
                   "Name": "Left Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 }
@@ -284,7 +285,7 @@
               "Coverage": 25,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -292,7 +293,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -300,7 +301,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -309,25 +310,25 @@
               "Organs": [
                 {
                   "Name": "Heart",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 3,
+                  "Provides": "Blood",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Right Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 }
@@ -346,7 +347,7 @@
               "Coverage": 20,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -354,7 +355,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -362,7 +363,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -371,23 +372,23 @@
               "Organs": [
                 {
                   "Name": "Liver",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.6,
                   "IsExternal": false
                 },
                 {
                   "Name": "Stomach",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.4,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Kidney",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.4,
                   "Provides": null,
                   "ProvidesAmount": 0,
@@ -395,7 +396,7 @@
                 },
                 {
                   "Name": "Right Kidney",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.4,
                   "Provides": null,
                   "ProvidesAmount": 0,
@@ -409,7 +410,7 @@
               "Coverage": 10,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -417,7 +418,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -425,7 +426,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -442,7 +443,7 @@
                   },
                   "BleedingLevel": 0.027340364919780872,
                   "Dressed": {
-                    "Remedy": 55,
+                    "Remedy": "MossBandage",
                     "MinutesLeft": 1198
                   },
                   "InfectionLevel": 0.6003333333333333
@@ -454,7 +455,7 @@
               "Coverage": 10,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -462,7 +463,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -470,7 +471,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -484,7 +485,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -492,7 +493,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -500,7 +501,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -514,7 +515,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -522,7 +523,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -530,7 +531,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -552,49 +553,49 @@
           "ClothingHeatBufferPct": 1,
           "Effects": [
             {
-              "Kind": 11,
+              "Kind": "Dirty",
               "Severity": 0.3001333333333333,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 16,
+              "Kind": "Sore",
               "Severity": 0.14983333333333335,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 8,
+              "Kind": "Shock",
               "Severity": 0.6966666666666665,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 6,
+              "Kind": "Pain",
               "Severity": 0.5950000000000001,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 13,
+              "Kind": "Fever",
               "Severity": 0.20333333333333337,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 12,
+              "Kind": "Nauseous",
               "Severity": 0.3933333333333333,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 14,
+              "Kind": "Eased",
               "Severity": 1,
               "RequiresTreatment": false,
               "MinutesLeft": 178
             },
             {
-              "Kind": 10,
+              "Kind": "WellFed",
               "Severity": 1,
               "RequiresTreatment": false,
               "MinutesLeft": null
@@ -702,28 +703,28 @@
             "RawMeat": [
               [
                 {
-                  "Kind": 20,
-                  "Severity": 0.0008312644125884368,
+                  "Kind": "Spoiling",
+                  "Severity": 0.0008308803565516522,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
-                  "Kind": 21,
-                  "Severity": 0.004977734511432113,
+                  "Kind": "Frozen",
+                  "Severity": 0.005901756851747332,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
               ],
               [
                 {
-                  "Kind": 20,
-                  "Severity": 0.6004156840180161,
+                  "Kind": "Spoiling",
+                  "Severity": 0.6004155599607068,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
-                  "Kind": 21,
-                  "Severity": 0.004728420953055665,
+                  "Kind": "Frozen",
+                  "Severity": 0.00532537407622408,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -732,13 +733,13 @@
             "RawFish": [
               [
                 {
-                  "Kind": 20,
+                  "Kind": "Spoiling",
                   "Severity": 0.00016492167132850033,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
-                  "Kind": 21,
+                  "Kind": "Frozen",
                   "Severity": 0.8041983838861417,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
@@ -749,7 +750,7 @@
           "AmountEffects": {
             "BirchBark": [
               {
-                "Kind": 4,
+                "Kind": "Wet",
                 "Severity": 0.020000000000000004,
                 "RequiresTreatment": false,
                 "MinutesLeft": null
@@ -757,7 +758,7 @@
             ],
             "Berries": [
               {
-                "Kind": 20,
+                "Kind": "Spoiling",
                 "Severity": 0.30015624999999996,
                 "RequiresTreatment": false,
                 "MinutesLeft": null
@@ -799,6 +800,11 @@
               "Kind": "bone_needle",
               "Durability": 20,
               "MaxDurability": 20
+            },
+            {
+              "Kind": "stone",
+              "Durability": -1,
+              "MaxDurability": -1
             }
           ],
           "Projects": [
@@ -842,6 +848,25 @@
                     "MaxDurability": 80
                   }
                 ]
+              }
+            },
+            {
+              "Recipe": "flint_axe",
+              "MinutesDone": 0,
+              "Materials": {
+                "Amounts": {},
+                "Pieces": {
+                  "OakBranch": [
+                    2
+                  ],
+                  "Sinew": [
+                    0.1
+                  ],
+                  "Flint": [
+                    0.3
+                  ]
+                },
+                "Gear": []
               }
             }
           ]
@@ -914,7 +939,7 @@
               "SeenMinute": 144,
               "VisitedMinute": 144,
               "ForageDensity": 0.38,
-              "Fire": 5,
+              "Fire": "Dying",
               "FireHours": 0.7,
               "Station": "Ready",
               "Pile": {
@@ -981,7 +1006,7 @@
           "Sightings": {
             "1": {
               "Tile": "7,41",
-              "Species": 0,
+              "Species": "Human",
               "Count": 1,
               "Minute": 142
             }
@@ -999,22 +1024,38 @@
           }
         }
       },
-      "Crossing": null
+      "Crossing": null,
+      "Doing": {
+        "Plain": {
+          "kind": "make",
+          "Recipe": "flint_axe",
+          "Target": null,
+          "Prefer": [
+            "OakBranch",
+            "Sinew"
+          ],
+          "Who": 0
+        },
+        "Work": null,
+        "MinutesLeft": 30,
+        "Acted": null,
+        "Held": true
+      }
     },
     "1": {
       "Id": 1,
       "Tile": "7,41",
-      "Species": 0,
+      "Species": "Human",
       "Members": [
         {
-          "Kind": 0,
+          "Kind": "Human",
           "Regions": [
             {
               "Name": "Head",
               "Coverage": 10,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1022,7 +1063,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1030,7 +1071,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 4,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1039,41 +1080,41 @@
               "Organs": [
                 {
                   "Name": "Brain",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 4,
+                  "Provides": "Consciousness",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 },
                 {
                   "Name": "Left Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.5,
                   "IsExternal": true
                 }
@@ -1085,7 +1126,7 @@
               "Coverage": 25,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1093,7 +1134,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1101,7 +1142,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1110,25 +1151,25 @@
               "Organs": [
                 {
                   "Name": "Heart",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 3,
+                  "Provides": "Blood",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Right Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 }
@@ -1140,7 +1181,7 @@
               "Coverage": 20,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1148,7 +1189,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1156,7 +1197,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1165,23 +1206,23 @@
               "Organs": [
                 {
                   "Name": "Liver",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.6,
                   "IsExternal": false
                 },
                 {
                   "Name": "Stomach",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.4,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Kidney",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.4,
                   "Provides": null,
                   "ProvidesAmount": 0,
@@ -1189,7 +1230,7 @@
                 },
                 {
                   "Name": "Right Kidney",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.4,
                   "Provides": null,
                   "ProvidesAmount": 0,
@@ -1203,7 +1244,7 @@
               "Coverage": 10,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1211,7 +1252,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1219,7 +1260,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1233,7 +1274,7 @@
               "Coverage": 10,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1241,7 +1282,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1249,7 +1290,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1263,7 +1304,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1271,7 +1312,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1279,7 +1320,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1293,7 +1334,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1301,7 +1342,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1309,7 +1350,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1331,31 +1372,31 @@
           "ClothingHeatBufferPct": 0.3779288974945195,
           "Effects": [
             {
-              "Kind": 16,
+              "Kind": "Sore",
               "Severity": 0.017533333333333363,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 11,
+              "Kind": "Dirty",
               "Severity": 0.009599999999999968,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 4,
+              "Kind": "Wet",
               "Severity": 0.03502602665484805,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 9,
+              "Kind": "Asleep",
               "Severity": 0.4222222222222222,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 17,
+              "Kind": "Stiff",
               "Severity": 0.45249999999999996,
               "RequiresTreatment": false,
               "MinutesLeft": null
@@ -1397,7 +1438,6 @@
           "At": null
         },
         "TargetFatKg": 8.554727280554182,
-        "TargetFatMinute": 138,
         "Pack": {
           "Amounts": {
             "Tinder": 0.41103722832676326,
@@ -1532,7 +1572,7 @@
               "SeenMinute": 138,
               "VisitedMinute": 133,
               "ForageDensity": 0.38,
-              "Fire": 5,
+              "Fire": "Dying",
               "FireHours": 0.9,
               "Pile": {
                 "PineBranch": 1.7000000000000002,
@@ -1607,7 +1647,7 @@
           "Sightings": {
             "0": {
               "Tile": "7,42",
-              "Species": 0,
+              "Species": "Human",
               "Count": 1,
               "Minute": 138
             }
@@ -1621,17 +1661,17 @@
     "2": {
       "Id": 2,
       "Tile": "19,42",
-      "Species": 1,
+      "Species": "Wolf",
       "Members": [
         {
-          "Kind": 1,
+          "Kind": "Quadruped",
           "Regions": [
             {
               "Name": "Head",
               "Coverage": 15,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1639,7 +1679,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1647,7 +1687,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 4,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1656,41 +1696,41 @@
               "Organs": [
                 {
                   "Name": "Brain",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 4,
+                  "Provides": "Consciousness",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Left Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 }
@@ -1702,7 +1742,7 @@
               "Coverage": 35,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1710,7 +1750,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1718,7 +1758,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1727,41 +1767,41 @@
               "Organs": [
                 {
                   "Name": "Heart",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 3,
+                  "Provides": "Blood",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Right Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Liver",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.6,
                   "IsExternal": false
                 },
                 {
                   "Name": "Stomach",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.4,
                   "IsExternal": false
                 }
@@ -1773,7 +1813,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1781,7 +1821,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1789,7 +1829,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1803,7 +1843,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1811,7 +1851,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1819,7 +1859,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1833,7 +1873,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1841,7 +1881,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1849,7 +1889,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1863,7 +1903,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1871,7 +1911,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1879,7 +1919,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1920,26 +1960,22 @@
         },
         "Sightings": [
           {
-            "Who": null,
+            "Kind": "Quarry",
             "Tile": "22,42",
             "Minute": 144,
-            "Carcass": null,
             "Quarry": "Caribou",
             "Count": 1
           },
           {
-            "Who": null,
+            "Kind": "Pile",
             "Tile": "7,42",
             "Minute": 144,
-            "Carcass": null,
-            "Count": 0,
-            "Pile": true
+            "Count": 0
           },
           {
-            "Who": null,
+            "Kind": "Cache",
             "Tile": "8,42",
             "Minute": 144,
-            "Carcass": null,
             "Count": 0,
             "Cache": 0
           }
@@ -1950,17 +1986,17 @@
     "3": {
       "Id": 3,
       "Tile": "19,42",
-      "Species": 1,
+      "Species": "Wolf",
       "Members": [
         {
-          "Kind": 1,
+          "Kind": "Quadruped",
           "Regions": [
             {
               "Name": "Head",
               "Coverage": 15,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1968,7 +2004,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1976,7 +2012,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 4,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -1985,41 +2021,41 @@
               "Organs": [
                 {
                   "Name": "Brain",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 4,
+                  "Provides": "Consciousness",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Left Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 }
@@ -2031,7 +2067,7 @@
               "Coverage": 35,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2039,7 +2075,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2047,7 +2083,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2056,41 +2092,41 @@
               "Organs": [
                 {
                   "Name": "Heart",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 3,
+                  "Provides": "Blood",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Right Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Liver",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.6,
                   "IsExternal": false
                 },
                 {
                   "Name": "Stomach",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.4,
                   "IsExternal": false
                 }
@@ -2102,7 +2138,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2110,7 +2146,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2118,7 +2154,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2132,7 +2168,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2140,7 +2176,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2148,7 +2184,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2162,7 +2198,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2170,7 +2206,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2178,7 +2214,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2192,7 +2228,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2200,7 +2236,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2208,7 +2244,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2253,17 +2289,17 @@
     "4": {
       "Id": 4,
       "Tile": "22,42",
-      "Species": 6,
+      "Species": "Caribou",
       "Members": [
         {
-          "Kind": 1,
+          "Kind": "Quadruped",
           "Regions": [
             {
               "Name": "Head",
               "Coverage": 15,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2271,7 +2307,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2279,7 +2315,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 4,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2288,41 +2324,41 @@
               "Organs": [
                 {
                   "Name": "Brain",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 4,
+                  "Provides": "Consciousness",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Eye",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.2,
-                  "Provides": 5,
+                  "Provides": "Sight",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Left Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 },
                 {
                   "Name": "Right Ear",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.3,
-                  "Provides": 6,
+                  "Provides": "Hearing",
                   "ProvidesAmount": 0.6,
                   "IsExternal": true
                 }
@@ -2334,7 +2370,7 @@
               "Coverage": 35,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2342,7 +2378,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2350,7 +2386,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2359,41 +2395,41 @@
               "Organs": [
                 {
                   "Name": "Heart",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 3,
+                  "Provides": "Blood",
                   "ProvidesAmount": 1,
                   "IsExternal": false
                 },
                 {
                   "Name": "Left Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Right Lung",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 2,
+                  "Provides": "Breath",
                   "ProvidesAmount": 0.5,
                   "IsExternal": false
                 },
                 {
                   "Name": "Liver",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.6,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.6,
                   "IsExternal": false
                 },
                 {
                   "Name": "Stomach",
-                  "Kind": 3,
+                  "Kind": "Organ",
                   "Toughness": 0.5,
-                  "Provides": 7,
+                  "Provides": "Digestion",
                   "ProvidesAmount": 0.4,
                   "IsExternal": false
                 }
@@ -2405,7 +2441,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2413,7 +2449,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2421,7 +2457,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2435,7 +2471,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2443,7 +2479,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2451,7 +2487,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2465,7 +2501,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2473,7 +2509,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2481,7 +2517,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2495,7 +2531,7 @@
               "Coverage": 12.5,
               "Skin": {
                 "Name": "Skin",
-                "Kind": 0,
+                "Kind": "Skin",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2503,7 +2539,7 @@
               },
               "Muscle": {
                 "Name": "Muscle",
-                "Kind": 1,
+                "Kind": "Muscle",
                 "Toughness": 1,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2511,7 +2547,7 @@
               },
               "Bone": {
                 "Name": "Bone",
-                "Kind": 2,
+                "Kind": "Bone",
                 "Toughness": 3,
                 "Provides": null,
                 "ProvidesAmount": 0,
@@ -2553,18 +2589,18 @@
         },
         "Sightings": [
           {
-            "Who": 2,
+            "Kind": "Threat",
             "Tile": "19,42",
             "Minute": 144,
-            "Carcass": null,
+            "Who": 2,
             "Count": 0
           }
         ]
       },
       "Crossing": {
         "From": "22,42",
-        "Dir": 1,
-        "Pace": 0,
+        "Dir": "East",
+        "Pace": "Quick",
         "Covered": 366503875925,
         "ElapsedMinutes": 2,
         "RiskPct": 0
@@ -2600,7 +2636,7 @@
   "Fires": {
     "0": {
       "Tile": "7,42",
-      "Pit": 0,
+      "Pit": "Open",
       "UnburnedKg": {
         "PineBranch": 1
       },
@@ -2651,7 +2687,7 @@
     "7,42": {
       "Id": 0,
       "Name": "Overhang",
-      "Kind": 8,
+      "Kind": "NaturalShelter",
       "InsulationLevel": 0.55,
       "OverheadLevel": 0.3,
       "WindLevel": 0.4,
@@ -2661,14 +2697,14 @@
       "Cause": {
         "What": "natural"
       },
-      "WorkingPiece": 27,
+      "WorkingPiece": "Hide",
       "WorkingPieceLeftPct": 0.5,
-      "WorkingPieceStat": 0
+      "WorkingPieceStat": "Insulation"
     },
     "7,44": {
       "Id": 1,
       "Name": "Lean-to",
-      "Kind": 0,
+      "Kind": "LeanTo",
       "InsulationLevel": 0.15,
       "OverheadLevel": 0.25,
       "WindLevel": 0.2,
@@ -2696,7 +2732,7 @@
     }
   },
   "Beddings": {
-    "7,42": 0
+    "7,42": "Camp"
   },
   "Projects": {},
   "Stations": {
@@ -2704,18 +2740,18 @@
       "Working": [
         {
           "Recipe": "cook_meat",
-          "Input": 14,
+          "Input": "RawMeat",
           "InputKg": 0.4,
           "InputEffects": [
             {
-              "Kind": 20,
-              "Severity": 0.5012399858357118,
+              "Kind": "Spoiling",
+              "Severity": 0.5012392125685329,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
-              "Kind": 21,
-              "Severity": 0.4097728240028517,
+              "Kind": "Frozen",
+              "Severity": 0.41052745552566,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -2749,11 +2785,11 @@
         "Working": [
           {
             "Recipe": "dry_berries",
-            "Input": 20,
+            "Input": "Berries",
             "InputKg": 0.3,
             "InputEffects": [
               {
-                "Kind": 20,
+                "Kind": "Spoiling",
                 "Severity": 0.0003125,
                 "RequiresTreatment": false,
                 "MinutesLeft": null
@@ -2815,7 +2851,7 @@
         "kind": "fueladded",
         "Fire": 0,
         "By": 0,
-        "Fuel": 7,
+        "Fuel": "BirchBranch",
         "Kg": 2,
         "Pieces": 1,
         "Minute": 6,
@@ -2824,7 +2860,7 @@
       {
         "kind": "putonpile",
         "Who": 0,
-        "Resource": 6,
+        "Resource": "PineBranch",
         "Kg": 1.6666666666666667,
         "Pieces": 1,
         "Minute": 7,
@@ -2833,7 +2869,7 @@
       {
         "kind": "putonpile",
         "Who": 1,
-        "Resource": 11,
+        "Resource": "OakFirewood",
         "Kg": 3.724277607823165,
         "Pieces": 1,
         "Minute": 118,
@@ -2855,7 +2891,7 @@
       {
         "kind": "putonpile",
         "Who": 1,
-        "Resource": 10,
+        "Resource": "BirchFirewood",
         "Kg": 2.0070267331771845,
         "Pieces": 1,
         "Minute": 119,
@@ -2871,7 +2907,7 @@
         },
         "SetBy": 1,
         "Recipe": "melt_snow",
-        "Made": 25,
+        "Made": "Water",
         "Kg": 1,
         "Minute": 132,
         "Tile": "7,42"
@@ -2886,7 +2922,7 @@
         },
         "SetBy": 1,
         "Recipe": "melt_snow",
-        "Made": 25,
+        "Made": "Water",
         "Kg": 1,
         "Minute": 143,
         "Tile": "7,42"

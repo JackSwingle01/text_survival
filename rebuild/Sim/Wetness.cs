@@ -41,6 +41,14 @@ public static class Wetness
 
     public static double Of(Inventory inv, Resource r) => Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Wet);
 
+    public static double Of(Inventory inv, Resource r, ChosenPieces? chosen)
+    {
+        if (chosen == null) return Of(inv, r);
+        var named = new Inventory();
+        Items.Move(Items.CopyResources(inv), named, r, 0, chosen: chosen);
+        return Of(named, r);
+    }
+
     public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
 
     public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelowLevel;

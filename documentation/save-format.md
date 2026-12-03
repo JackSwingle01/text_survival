@@ -44,7 +44,7 @@ If they touch the same lines, regenerate the fixture on the merged branch. There
 
 The sample world has a little of most saved state: a fire, a pile, a shelter and bedding, a
 crossing, an NPC, a wolf pack, memory, explored and remembered ground, a remembered route, rng streams, a journal, a made spear
-with its recorded parts and an unfinished one in the pack, a well-fed, sore player with a festering cut on the arm, a fever, eased by willow bark tea and carrying a cup of chaga tea, and harm to the heart, and an NPC asleep and stiff where it dropped,
+with its recorded parts and an unfinished one in the pack, a flint axe held mid-making with its chosen branch and sinew (Doing), a well-fed, sore player with a festering cut on the arm, a fever, eased by willow bark tea and carrying a cup of chaga tea, and harm to the heart, and an NPC asleep and stiff where it dropped,
 a caribou part way across a tile on its way to water with a wolf in mind, and a wolf with a caribou herd and the
 camp's pile on its sightings list.
 
@@ -57,8 +57,8 @@ lives in code, and changing any of them is a `MeaningChange`:
   then eleven bytes per tile seen (minute, snow and standing water in millimetres, mud in hundredths, crust and
   ice flags, and in the flags' spare bits the `TrailTier` of the tile's east and south edges, two bits each,
   then the tile's trodden level in hundredths).
-- `EffectKind` and some other enums are written as numbers, so a new kind is appended, never inserted. Enums
-  marked with `JsonStringEnumConverter` (`Stat`, `Priority`, `LuckTier`, `Tutorial`) are written by name.
+- Every enum is written by name (one `JsonStringEnumConverter` in `Save.Options`), so members may be reordered
+  or inserted; renaming a member changes the format by itself.
 - An `Asleep` severity is the sleep left in ninetieths of the longest collapse (`MaxCollapseMinutes`).
 - `Tissue.Toughness` is units of damage to destroy the tissue whole; `BodyState.BloodPct` is of 70 ml a kilo.
 - Ids (`AgentId`, `TileId`, `FireId`, `EdgeId`, `PoolId`, `StreamName`) are written by their own converters.
