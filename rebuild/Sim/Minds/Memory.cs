@@ -210,9 +210,7 @@ public static class Memories
         {
             if (t == agent.Tile) continue;
             var mem = memory.Places.GetValueOrDefault(t);
-            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens);
-            // A pit gone cold is seen from afar only by someone who knew of it.
-            if (glimpse.Fire == FirePhase.Cold && mem?.Fire == null) glimpse = glimpse with { Fire = null };
+            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens, knowsPit: mem?.Fire != null);
             if (mem == null && glimpse.IsBare) continue;
             if (mem == null) memory.Places[t] = mem = new TileMemory();
             mem.SeenMinute = now;
@@ -370,11 +368,13 @@ public static class Memories
 
 
     /// What a look from a distance takes in of a tile in sight now (Glance notes the same): its trees, open water, fire, shelter and den.
-    public static Glimpsed Glimpse(World world, TileId t) => Glimpse(world, t, Fire.PitAt(world, t), Dens(world));
+    public static Glimpsed Glimpse(World world, TileId t, bool knowsPit) => Glimpse(world, t, Fire.PitAt(world, t), Dens(world), knowsPit);
 
-    static Glimpsed Glimpse(World world, TileId t, FireId? pit, HashSet<TileId> dens) =>
+    /// A pit gone cold is seen from afar only by someone who knew of it (knowsPit).
+    static Glimpsed Glimpse(World world, TileId t, FireId? pit, HashSet<TileId> dens, bool knowsPit) =>
         new(Pools.HasStandingTrees(world, t), Map.Of(world).TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t),
-            pit is FireId p ? Fire.Phase(world.Fires[p]) : null, Shelters.At(world, t)?.Name, dens.Contains(t));
+            pit is FireId p && Fire.Phase(world.Fires[p]) is var phase && (phase != FirePhase.Cold || knowsPit) ? phase : null,
+            Shelters.At(world, t)?.Name, dens.Contains(t));
 
     static HashSet<TileId> Dens(World world) =>
         world.Agents.Values.Where(a => a.Mind is HerdMind { Den: not null } && Fauna.IsPredator(a.Species))
