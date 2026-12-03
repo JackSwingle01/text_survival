@@ -613,7 +613,7 @@ public static class Fire
     {
         Refuse = Refusal,
         Begin = (world, a, events) => new Begun(Acted: Act(world, a, events)),
-        Holds = Hold.Kneeling,
+        Holds = Hold.Busy,
         Page = _ => page,
         Offer = offer,
     };

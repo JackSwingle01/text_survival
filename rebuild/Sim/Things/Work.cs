@@ -83,19 +83,19 @@ public static class Work
             (world, tile, g) => Pools.Def(world, new PoolId(tile, g.Pool)) switch
             {
                 TreePool => Hold.Chopping,
-                StockPool { Kind: StockKind.Detail } => Hold.Examining,
+                StockPool { Kind: StockKind.Detail } => Hold.Busy,
                 _ => Hold.Labouring, // foraging, harvesting, salvaging
             }),
-        Worked<Butcher>("butcher", "butcher", Hold.Cutting, Chunking.HeldInChunks),
-        Worked<Eat>("eat", "eat", Hold.Kneeling, offer: (world, agent, e, v) => v with
+        Worked<Butcher>("butcher", "butcher", Hold.Labouring, Chunking.HeldInChunks),
+        Worked<Eat>("eat", "eat", Hold.Busy, offer: (world, agent, e, v) => v with
         {
             Resource = e.Food,
             Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
                 a => EatMinutesFor(Items.PackOf(agent)!, (Eat)a)),
         }),
-        Worked<UseRemedy>("useremedy", "remedy", Hold.Kneeling, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
-        Worked<Drink>("drink", "drink", Hold.Kneeling),
-        Worked<Wash>("wash", "wash", Hold.Kneeling),
+        Worked<UseRemedy>("useremedy", "remedy", Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
+        Worked<Drink>("drink", "drink", Hold.Busy),
+        Worked<Wash>("wash", "wash", Hold.Busy),
         Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, Chunking.HeldInChunks),
         Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
         {
@@ -114,8 +114,8 @@ public static class Work
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<RepairCache>("repaircache", "repair", Hold.Busy),
-        Worked<DigOut>("digout", "dig", Hold.Cutting),
-        Worked<BreakFree>("breakfree", "breakfree", Hold.Cutting),
+        Worked<DigOut>("digout", "dig", Hold.Labouring),
+        Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring),
         Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
     ];

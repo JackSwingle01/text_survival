@@ -125,6 +125,32 @@ public class WetTests
         Assert.Equal(0, Wet(pile, Resource.Stone));
     }
 
+    // ---- what wets a body ----
+
+    /// The ground wets a body the same however it is held (#588); only bedding slept on keeps it off.
+    [Fact]
+    public void WetGround_SoaksStandingKneelingAndLyingAlike_AndLessAsleepOnBedding()
+    {
+        var w = Under(WeatherCondition.Cloudy, tempC: 5);
+        var camp = Camp(w);
+        TestKit.EditGround(w, camp, (g, _) =>
+        {
+            g.Layers[0].FrozenFractionPct = 0;
+            g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = 0.05 });
+        });
+        var me = w.Agent(P);
+        Assert.Equal(camp, me.Tile);
+        Assert.NotNull(Shelters.BeddingAt(w, camp));
+        double WetAfterAMinute(Activity a) =>
+            Body.Process(me.Body, Sim.Surroundings(w, me, a), 1, Rng.ForSystem(1, "test")).Effects.Where(e => e.Kind == EffectKind.Wet).Sum(e => e.Severity);
+
+        double standing = WetAfterAMinute(new Wait(P));
+        Assert.True(standing > 0);
+        Assert.Equal(standing, WetAfterAMinute(new Drink(P)), 9); // kneeling
+        Assert.Equal(standing, WetAfterAMinute(new Rest(P)), 9); // lying awake
+        Assert.True(WetAfterAMinute(new Sleep(P)) < standing * 0.5, "asleep on the camp's bedding");
+    }
+
     // ---- drying ----
 
     [Fact]

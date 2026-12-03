@@ -211,7 +211,7 @@ public class ShelterTests
         var sleep = Sim.Surroundings(w, w.Agent(P), new Sleep(P));
         Assert.Equal(1.0, sleep.BeddingQualityPct);
         Assert.Equal(0.9, sleep.GroundProtectionLevel, Digits); // old 0.5 + quality * 0.4
-        Assert.Equal(0.0, Sim.Surroundings(w, w.Agent(P), new Wait(P)).GroundProtectionLevel); // on your feet
+        Assert.Equal(0.0, Sim.Surroundings(w, w.Agent(P), new Wait(P)).GroundProtectionLevel); // awake
         w.Agent(P).Tile = Open(w);
         sleep = Sim.Surroundings(w, w.Agent(P), new Sleep(P));
         Assert.Equal(SurvivalContext.NoBeddingQualityPct, sleep.BeddingQualityPct);

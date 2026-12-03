@@ -169,7 +169,7 @@ static class Gens
     /// Clothing 0..4 clo (naked to full megafauna furs) and 0..10 kg of it.
     public static readonly Gen<double> ClothingClo = Gen.Double[0, 4];
     public static readonly Gen<double> ClothingWeightKg = Gen.Double[0, 10];
-    /// Ground wetting 0..0.12 per minute: Ground.ContactWettingRate's largest rate (walking ankle-deep water).
+    /// Ground wetting 0..0.12 per minute: Ground.ContactWettingRate's rate on soaked ground.
     public static readonly Gen<double> GroundWettingPctPerMinute = Gen.Frequency((1, Gen.Const(0.0)), (2, Gen.Double[0, 0.12]));
     /// Metabolic multiplier 0.5 (asleep) .. 2 (hard labour).
     public static readonly Gen<double> ActivityFactor = Gen.Double[0.5, 2.0];
@@ -195,9 +195,8 @@ static class Gens
             // Weather reports no intensity when nothing falls.
             PrecipitationPct = precip == Precipitation.None ? 0 : pct,
             GroundWettingPctPerMinute = ground,
-            // Sleep lies down (Sim.HoldOf); awake, the body stands.
-            Contact = asleep ? SurfaceContact.RestingOnGround : SurfaceContact.Walking,
-            GroundProtectionLevel = bed,
+            // Bedding keeps the ground off only a sleeper (Sim.Surroundings).
+            GroundProtectionLevel = asleep ? bed : 0,
             BeddingQualityPct = quality,
             ActivityFactor = asleep ? 0.5 : activity,
             IsSleeping = asleep,
