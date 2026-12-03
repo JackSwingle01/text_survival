@@ -208,8 +208,7 @@ public class CarcassTests
             Sim.Step(w, new PutDown(P, Resource.RawMeat, 99), 1);
             foreach (var res in new[] { Resource.Bone, Resource.Hide, Resource.Sinew, Resource.RawFat }) Sim.Step(w, new PutDown(P, res, 99), 1);
             Sim.Step(w, new Butcher(P, c.Id), 60);
-            w.Agent(P).Body.SleepDebtMinutes = 0;
-            w.Agent(P).Body.CaloriesKcal = 1500; w.Agent(P).Body.HydrationMl = 3000;
+            TestKit.TopUp(w.Agent(P).Body);
         }
         Assert.True(Carcasses.IsButchered(c));
     }
@@ -243,14 +242,6 @@ public class CarcassTests
         var pack = Items.Pack(w, P);
         pack.Gear.Add(Items.Make("flint_knife"));
         for (int i = 0; i < 10; i++) pack.Gear.Add(Items.Make("large_bag"));
-    }
-
-    static void Refresh(World w)
-    {
-        var body = w.Agent(P).Body;
-        body.SleepDebtMinutes = 0;
-        body.CaloriesKcal = 1500;
-        body.HydrationMl = 3000;
     }
 
     /// The world's results do not depend on how a caller chunks the work: one long butchering
@@ -370,7 +361,7 @@ public class CarcassTests
             Sim.Step(small, new Butcher(P, c2.Id, ButcherMode.QuickStrip), 24 * 60);
             var pack = Items.Pack(small, P);
             foreach (var r in new[] { Resource.RawMeat, Resource.Bone, Resource.RawFat }) Items.MoveAll(pack, pile, r);
-            Refresh(small);
+            TestKit.TopUp(small.Agent(P).Body);
         }
         Assert.Null(Carcasses.Find(small, Map.Of(small).Camp, c2.Id));
         // Bone and fat are cut at half weight in a quick strip, and do not rot: what was put back

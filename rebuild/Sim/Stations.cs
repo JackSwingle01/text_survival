@@ -375,7 +375,7 @@ public static class Stations
                     var t = Piece(s, a)!;
                     s.Working.Remove(t);
                     var back = new Inventory();
-                    AddByForm(back, t.Input, t.InputKg, t.InputEffects);
+                    Items.AddUnit(back, t.Input, t.InputKg, t.InputEffects);
                     Items.Receive(world, agent, back, events);
                     break;
                 }
@@ -384,12 +384,6 @@ public static class Stations
                 break;
         }
         if (site.Pit is FireId emptied && Empty(s)) world.Stations.Remove(emptied);
-    }
-
-    static void AddByForm(Inventory inv, Resource r, double kg, HeldEffect[]? effects)
-    {
-        if (Items.IsDiscrete(r)) Items.AddPiece(inv, r, kg, effects);
-        else Items.Add(inv, r, kg, effects);
     }
 
 
@@ -421,7 +415,7 @@ public static class Stations
                 all = new Inventory();
                 if (pile != null) Items.AddAll(all, pile);
             }
-            foreach (var t in s.Working) AddByForm(all, t.Input, t.InputKg, t.InputEffects);
+            foreach (var t in s.Working) Items.AddUnit(all, t.Input, t.InputKg, t.InputEffects);
             Items.AddAll(all, s.Ready);
         }
         return all ?? pile;
@@ -514,7 +508,7 @@ public static class Stations
             s.Working.Remove(t);
             var made = r.Result.Resource!.Value;
             double kg = t.InputKg * r.Result.SharePct;
-            AddByForm(s.Ready, made, kg, ItemEffects.MadeFrom(t.InputEffects, made, heated: r.Driver == StationDriver.Heat));
+            Items.AddUnit(s.Ready, made, kg, ItemEffects.MadeFrom(t.InputEffects, made, heated: r.Driver == StationDriver.Heat));
             if (!Items.IsDiscrete(made)) s.ReadyAmounts++;
             events.Add(new TransformationFinished(world.Minute, at.Tile, at, t.SetBy, t.Recipe, made, kg));
             bool cooked = r.Driver == StationDriver.Heat && Items.Resources[made].Category == ResourceCategory.Food;
