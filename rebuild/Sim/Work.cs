@@ -308,7 +308,7 @@ public static class Work
         Butcher => [Faculty.Dexterity],
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy => [Faculty.Dexterity],
+        UseRemedy or Wash or PickUp or PutDown => [Faculty.Dexterity],
         _ => [],
     };
 

@@ -296,6 +296,7 @@ public static class Stations
     {
         var agent = world.Agent(activity.Who);
         if (Items.PackOf(agent) is not Inventory pack) return new("carries nothing to put on or take");
+        if (activity is PutOn && Crippled.Refusal(world, agent, Faculty.Dexterity) is { } crippled) return crippled;
         var rack = RackOf(activity);
         if (SiteOf(world, agent.Tile, rack) is not { } site)
             return rack == null ? new(NoFire, new MissingState(Lack.BurningFire)) : new(NoRack);
