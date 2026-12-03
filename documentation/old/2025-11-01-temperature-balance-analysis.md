@@ -476,7 +476,7 @@ The temperature system demonstrates that **realism and engaging gameplay are com
 
 **Related Documentation:**
 - [survival-processing.md](survival-processing.md) - Implementation details
-- SESSION-SUMMARY-2025-11-01.md (deleted 2026-12-03; see the `docs-before-sort` tag) - Balance fixes
+- SESSION-SUMMARY-2025-11-01.md (deleted 2026-12-03; see commit 59a1d0e3, main before the docs were sorted) - Balance fixes
 - [ISSUES.md](../ISSUES.md) - Balance testing results
 
 **Last Updated:** 2025-11-01
