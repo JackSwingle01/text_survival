@@ -41,11 +41,14 @@ public static class Scenarios
                     Fauna.BeginHunt(w, AgentId.Player, wolf);
                     break;
                 }
+            // Bled out from a wolf's deep cut to the left leg: the blood already near the line, the wolf gone (#603).
             case "dead":
                 {
-                    var rng = w.Rng("scenario", AgentId.Player);
-                    for (int i = 0; i < 50 && Body.IsAlive(p.Body); i++)
-                        Body.Damage(p.Body, new DamageInfo(1.0, DamageType.Blunt, BodyTarget.Chest, By: new Cause(null, "the cold and the dark")), rng);
+                    var wolf = new Cause(new AgentId(int.MaxValue), "a wolf");
+                    Body.Damage(p.Body, new DamageInfo(2.0, DamageType.Sharp, BodyTarget.LeftLeg, wolf), w.Rng("scenario", AgentId.Player));
+                    p.Body.WoundedBy = wolf; // as a fight's blow leaves it (Combat.Hurt)
+                    p.Body.BloodPct = 0.55;
+                    for (int i = 0; i < 120 && Body.IsAlive(p.Body); i++) Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
             // Two bleeding cuts, a moss bandage and a handful of sphagnum: the remedies on offer (#346).

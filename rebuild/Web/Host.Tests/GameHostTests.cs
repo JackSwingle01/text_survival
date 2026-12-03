@@ -662,13 +662,67 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         dead.NewGame(Seed);
         var d = Parse(Scenarios.Apply(dead, "dead"));
         Assert.Equal("died", d.Outcome);
-        Assert.NotNull(d.DeathCause);
+        Assert.NotNull(d.Death);
 
         var won = new GameHost();
         won.NewGame(Seed);
         var w = Parse(Scenarios.Apply(won, "won"));
         Assert.Equal("crossed", w.Outcome);
         Assert.All(w.Map.Surface, s => Assert.NotEqual('.', w.Map.Known[s.I])); // in sight from a tile never looked around: no ground for the unknown
+    }
+
+    /// A player who bleeds out from a wolf's bite reads the cause, the wolf, the wound and its bleeding, and
+    /// how much blood was left (#603: "the death screen gives every fact of the death").
+    [Fact]
+    public void A_wolf_bite_bled_out_reads_its_cause_the_wolf_the_wound_and_the_blood()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var death = Parse(Scenarios.Apply(h, "dead")).Death!;
+
+        Assert.Equal("Blood loss", death.Cause);
+        Assert.Equal("a wolf", death.By);
+        Assert.Contains(death.Injuries, i => i.StartsWith("a deep cut on the left") && i.Contains(", bleeding"));
+        Assert.Contains(death.Effects, e => e.Name == "Bleeding");
+        var blood = Assert.Single(death.Needs, n => n.Label == "Blood");
+        double bloodPct = h.World.Agent(AgentId.Player).Body.BloodPct;
+        Assert.True(bloodPct <= 0.5, $"blood {bloodPct:P0}: not bled out");
+        Assert.Equal($"{Math.Round(bloodPct * 100)}%", blood.Value);
+    }
+
+    /// A player dead of the cold reads the cause and their core temperature, and no need that was still well (#603).
+    [Fact]
+    public void A_death_by_cold_reads_the_core_temperature_and_no_need_that_was_well()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        var rng = h.World.Rng("test", AgentId.Player);
+        var cold = new SurvivalContext { AirTempF = -40, WindLevel = 1, ClothingClo = 0, ActivityFactor = 1.0 };
+        for (int i = 0; i < 48 * 60 && Body.IsAlive(body); i++) Body.Update(body, cold, rng);
+        var death = Parse(h.View()).Death!;
+
+        Assert.Equal("The cold", death.Cause);
+        Assert.Null(death.By);
+        var core = Assert.Single(death.Needs);
+        Assert.Equal("Core temperature", core.Label);
+        Assert.Equal($"{body.CoreTempF:0.0}°F", core.Value);
+    }
+
+    /// The death screen places the death in the run: the place's name, the day and the time it died.
+    [Fact]
+    public void A_death_gives_the_place_and_the_day_and_time()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "dead"));
+        var died = h.World.Agent(AgentId.Player).Body.DiedMinute!.Value;
+
+        Assert.Equal(v.Place.Name, v.Death!.Place);
+        Assert.False(string.IsNullOrWhiteSpace(v.Death.Place));
+        Assert.Equal(Weather.DayNumber(died), v.Death.Day);
+        Assert.Equal(Weather.MinuteOfDay(died), v.Death.MinuteOfDay);
+        Assert.True(died > 0, "died at the first minute: the scenario did not live through its bleeding");
     }
 
     /// The daylight countdown is the light work goes by: while it shows light left, nothing is too dark

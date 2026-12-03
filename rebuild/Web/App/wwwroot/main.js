@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -856,10 +856,17 @@ function renderEnd() {
   if (v.outcome === 'surviving') { if ($('veil').dataset.kind === 'end') { $('veil').hidden = true; $('veil').dataset.kind = ''; } return; }
   const died = v.outcome === 'died';
   const days = v.clock.day;
+  // A death is its facts, striped one to a row (ui-rules), and nothing about what to have done.
+  const rows = rs => rs.map(([l, val]) => val
+    ? `<div class="fact"><span>${esc(l)}</span><span>${esc(val)}</span></div>` : `<div class="fact whole"><span>${esc(l)}</span></div>`).join('');
+  const body = died
+    ? `</header><div class="death">${deathFacts(v.death).map(([head, rs]) =>
+        `${head ? `<div class="facts-head">${esc(head)}</div>` : ''}<div class="facts striped">${rows(rs)}</div>`).join('')}</div>`
+    : `<div class="span muted">Day ${days} · ${clock(v.clock.minuteOfDay)} · ${esc(v.clock.season)}</div></header>
+    <div class="lines"><div class="line rare"><span class="t"></span>${img('ui/sun', 'who')}<span>Over the mountains, with ${days} ${days === 1 ? "day" : "days"} behind you. The run is won.</span><span></span></div>
+      <div class="line"><span class="t"></span>${img('ui/location', 'who')}<span>${esc(v.place.name)}</span><span></span></div></div>`;
   $('veil').innerHTML = `<div class="plate end ${v.outcome}" role="dialog"><header>${img(died ? 'body' : 'overlook', 'ico x2')}<h3>${died ? 'You died' : 'You crossed the pass'}</h3>
-    <div class="span muted">Day ${days} · ${clock(v.clock.minuteOfDay)} · ${esc(v.clock.season)}</div></header>
-    <div class="lines">${died ? `<div class="line bad"><span class="t"></span>${img('ui/blood', 'who')}<span>${esc(cap(v.deathCause ?? 'Your body gave out'))}</span><span></span></div>` : `<div class="line rare"><span class="t"></span>${img('ui/sun', 'who')}<span>Over the mountains, with ${days} ${days === 1 ? "day" : "days"} behind you. The run is won.</span><span></span></div>`}
-      <div class="line"><span class="t"></span>${img('ui/location', 'who')}<span>${esc(v.place.name)}</span><span></span></div></div>
+    ${body}
     <footer><button class="act" data-act="new">New game</button><button class="act quiet" data-act="resume">Continue from your last save</button></footer></div>`;
   $('veil').hidden = false; $('veil').dataset.kind = 'end';
 }

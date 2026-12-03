@@ -335,11 +335,13 @@ button { font: inherit; color: inherit; }
 .result-line.bad { color: var(--minus); } .result-line.good { color: var(--ochre); }
 .tween { color: var(--bone-2); font-size: 13px; }
 .big-stat { font: 600 16px/1 var(--f-num); font-variant-numeric: tabular-nums; }
-.end { width: min(520px, 100%); display: grid; text-align: center; }
+.end { width: min(520px, 100%); max-height: 100%; overflow: auto; display: grid; text-align: center; }
 .end header { padding: 22px 22px 14px; display: grid; gap: 8px; justify-items: center; background: var(--ink-2); border-bottom: 2px solid var(--seam); }
 .end h3 { margin: 0; font: 600 24px/1 var(--f-pixel); }
 .end.died h3 { color: var(--minus); } .end.crossed h3 { color: var(--ochre); }
 .end .lines { padding: 14px 22px; text-align: left; }
+.end .death { padding: 12px 22px; text-align: left; display: grid; gap: 4px; }
+.end .facts-head { margin-top: 8px; color: var(--bone-2); font: 500 14px/1 var(--f-pixel); }
 .end footer { padding: 12px 18px 18px; display: flex; gap: 8px; justify-content: center; }
 .slot-meta { font-size: 13px; color: var(--bone-2); }
 .combatside { position: absolute; top: 12px; right: 12px; width: min(330px, calc(100% - 24px)); display: grid; gap: 0; z-index: 3; max-height: calc(100% - 24px); overflow: auto; }
@@ -700,6 +702,10 @@ button { font: inherit; color: inherit; }
 .facts { display: grid; gap: 3px; }
 .fact { display: grid; grid-template-columns: 130px 1fr; gap: 10px; font-size: 13px; }
 .fact span:first-child { color: var(--bone-3); }
+/* one faint band every other entry, so the eye follows a row from label to value (ui-rules) */
+.striped > :nth-child(even) { background: rgba(232,224,208,.05); }
+.striped > * { padding: 3px 6px; }
+.fact.whole { grid-template-columns: 1fr; } .fact.whole span:first-child { color: inherit; }
 .mi-wrap { display: grid; gap: 4px; }
 .vchips { padding-left: 28px; }
 /* ---------- the fire: how it burns, what is in it ---------- */
