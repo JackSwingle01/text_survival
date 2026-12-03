@@ -10,8 +10,8 @@ public sealed record Wait(AgentId Who) : Activity(Who);
 public sealed record Rest(AgentId Who) : Activity(Who);
 public sealed record Sleep(AgentId Who) : Activity(Who);
 
-public sealed record StartFire(AgentId Who, ToolType Tool, Resource Tinder, double TinderKg, double KindlingKg, PitType Pit = PitType.Open) : Activity(Who);
-public sealed record AddFuel(AgentId Who, Resource Fuel, double Kg) : Activity(Who);
+public sealed record StartFire(AgentId Who, ToolType Tool, Resource Tinder, double TinderKg, double KindlingKg, PitType Pit = PitType.Open, ChosenPieces? Pieces = null) : Activity(Who);
+public sealed record AddFuel(AgentId Who, Resource Fuel, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record LightTorch(AgentId Who) : Activity(Who);
 public sealed record GatherCharcoal(AgentId Who) : Activity(Who);
 
