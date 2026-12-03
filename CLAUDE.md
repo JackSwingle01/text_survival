@@ -170,8 +170,8 @@ to keep it off your branch.
 
 ### The blocker agent
 
-The blocker agent (`.github/workflows/stuck-watch.yml`) looks hourly for work that stopped moving and
-keeps the list on one open issue, "Stuck work" (label `stuck-watch`), mentioning Jack when an item
+The blocker agent (`.github/workflows/blocker-agent.yml`) looks hourly for work that stopped moving and
+keeps the list on one open issue, "Blockers" (label `blocker-report`), mentioning Jack when an item
 first shows and again past 48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
 or PRs that have since closed, closes a done ratchet issue or finished map, pushes a fix to a PR red
 only from merging main, and dispatches a missing nightly. The rest it reports. Close the items, not

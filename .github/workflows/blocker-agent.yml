@@ -1,8 +1,8 @@
 name: Blocker agent
 
 # Finds work that has stopped moving, unsticks what it safely can, and tells Jack about the rest on
-# one standing issue, "Stuck work" (label `stuck-watch`). Every check is a case that sat stuck here;
-# .github/scripts/stuck_watch.py holds the rules and their thresholds.
+# one standing issue, "Blockers" (label `blocker-report`). Every check is a case that sat stuck here;
+# .github/scripts/blocker_agent.py holds the rules and their thresholds.
 #
 # Fixes itself (each one undoable, and commented where it happened):
 # 1. A ticket an agent parked with `needs-user` whose note names only issues and PRs that have since
@@ -46,7 +46,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: stuck-watch
+  group: blocker-agent
   cancel-in-progress: false
 
 env:
@@ -72,7 +72,7 @@ jobs:
         id: scan
         run: |
           set -euo pipefail
-          python3 .github/scripts/stuck_watch.py scan > "$RUNNER_TEMP/scan.json"
+          python3 .github/scripts/blocker_agent.py scan > "$RUNNER_TEMP/scan.json"
           echo "judge=$(jq -c '[.judge[].number]' "$RUNNER_TEMP/scan.json")" >> "$GITHUB_OUTPUT"
           echo "fix=$(jq -c '[.fix[] | {number, branch, sha, run}]' "$RUNNER_TEMP/scan.json")" >> "$GITHUB_OUTPUT"
           {
@@ -378,5 +378,5 @@ jobs:
           # find each file wherever it landed.
           find "$a" -name fixed.json -exec cat {} + | jq -s 'add // []' > "$RUNNER_TEMP/fixed.json"
           judged=$(find "$a" -name judged.json | head -n1)
-          python3 .github/scripts/stuck_watch.py report "$(find "$a" -name scan.json | head -n1)" \
+          python3 .github/scripts/blocker_agent.py report "$(find "$a" -name scan.json | head -n1)" \
             "${judged:-/dev/null}" "$RUNNER_TEMP/fixed.json" >> "$GITHUB_STEP_SUMMARY"
