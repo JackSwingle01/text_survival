@@ -301,7 +301,7 @@ public class WorkTests
     }
 
     /// Darkness is checked every minute of the work, not only when it begins: one long step from
-    /// 20:30 stops at the dark, 20:41 on a July evening under this cloud, as short steps do (old: a long session chopped on into the night).
+    /// 20:30 stops at the dark, 20:41 on a July evening under this cloud, as short steps do.
     [Fact]
     public void ChoppingIntoTheNight_StopsAtDark_HoweverTheStepsAreCut()
     {
@@ -352,8 +352,8 @@ public class WorkTests
         }
     }
 
-    /// A tile whose last carcass goes, with nothing else on it, leaves World.Tiles (old: only a
-    /// track sweep removed it, so it stayed as an empty {} in the save).
+    /// A tile whose last carcass goes, with nothing else on it, leaves World.Tiles, so no
+    /// empty {} stays in the save.
     [Fact]
     public void ATileWhoseLastCarcassGoes_IsGone()
     {

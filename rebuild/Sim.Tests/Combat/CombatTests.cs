@@ -567,7 +567,6 @@ public class CombatTests
         Combat.Apply(w, e, Me(e), CombatAction.Flee, []);
         Assert.False(Me(e).InField);
         // Running for it empties the sprint reserve, which costs a little sleep and the run's calories.
-        // Old: a flat twenty minutes of sleep, and nothing else.
         Assert.Equal(0, Body.SprintReservePct(body), 9);
         Assert.Equal(debt + Body.SpentReserveDebtMinutes, body.SleepDebtMinutes, 9);
         Assert.True(body.CaloriesKcal < kcal - 3, $"the run cost {kcal - body.CaloriesKcal:0.0} kcal");
@@ -782,7 +781,7 @@ public class CombatTests
 
     /// Review 2 J1: a fight holds only who is in its field (Sim.Held), so an NPC that fled the
     /// player's fight lives on its own mind; when that mind hunts, the hunt admits it and releases it
-    /// from the fight it ran from (old: "already in another fight" thrown from the scheduler).
+    /// from the fight it ran from.
     [Fact]
     public void AFledNpc_CanHuntElsewhere_AndBothFightsResolve()
     {
@@ -860,8 +859,7 @@ public class CombatTests
     }
 
     /// Review 2 F1: Advance while the player is in a fight waits it out round by round, so the
-    /// fight goes on: a bleeding player dies in it and the wolves are free again (old: no round ran,
-    /// the fight never ended and held the wolves for good).
+    /// fight goes on: a bleeding player dies in it and the wolves are free again.
     [Fact]
     public void AdvanceWhileInAFight_FightsWaitingRounds_UntilItEnds()
     {

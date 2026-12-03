@@ -151,7 +151,7 @@ public class CrossingPaceTests
     /// The crossing is not priced once at the start: a quadruped that sets off with legs at a hundredth of their
     /// condition and is mended to nine tenths after a minute walks the rest at nearly its fresh speed. One such leg
     /// (the issue's case) leaves three sound ones, and the caribou sets off barely slowed; all four set it off at the
-    /// floor, ten times the fresh crossing, which it used to owe all the way across.
+    /// floor, ten times the fresh crossing, which it does not owe all the way across.
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
@@ -233,8 +233,8 @@ public class CrossingPaceTests
                 }
     }
 
-    /// At the floor a crossing is at most ten times a fresh one, so the one leg at a hundredth that used to be quoted
-    /// days is quoted hours.
+    /// At the floor a crossing is at most ten times a fresh one, so one leg at a hundredth is
+    /// quoted hours, not days.
     [Fact]
     public void OneLegGoneAndTheOtherAtAHundredth_WalksAtTheFloor()
     {

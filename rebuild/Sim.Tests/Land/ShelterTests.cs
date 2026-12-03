@@ -98,12 +98,12 @@ public class ShelterTests
         w.Agent(P).Tile = tile;
         Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter, Wind: 1.0, WindCap: 1.0));
         Assert.True(Sim.Surroundings(w, w.Agent(P), new Wait(P)).WindLevel < 0.01);
-        // Rebuild: tile wind reaches the body (decision 2026-11-21): the open plain's 1.2 (old: the sky's 0.6).
+        // Tile wind reaches the body (decision 2026-11-21): the open plain's 1.2.
         Assert.Equal(0.6 * 1.2, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North)).WindLevel, Digits);
 
         var camp = Map.Of(w).Camp;
         w.Agent(P).Tile = camp;
-        // Rebuild: tile wind reaches the body (decision 2026-11-21): the camp's 0.4 (old: 0.6 x 0.6).
+        // Tile wind reaches the body (decision 2026-11-21): the camp's 0.4.
         Assert.Equal(0.6 * 0.4 * (1 - Overhang.WindLevel), Sim.Surroundings(w, w.Agent(P), new Wait(P)).WindLevel, Digits);
         var s = Weather.At(w, 0);
         Assert.True(Exposure.At(w, camp, Cover.In(Overhang)).AirBeforeFireF > Exposure.At(w, camp, Cover.In(Overhang with { WindLevel = 0 })).AirBeforeFireF);
@@ -140,8 +140,7 @@ public class ShelterTests
         var byFire = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         var warmth = Fire.WarmthFor(w, P, Shelters.CoverNow(w, camp, stationary: true));
         Assert.True(byFire.FireBonusF > 0);
-        // Rebuild: tile wind reaches the body (decision 2026-11-21): the camp lets 0.4 of it through
-        // (old: the open wind less the pit's walls).
+        // Tile wind reaches the body (decision 2026-11-21): the camp lets 0.4 of it through.
         Assert.Equal(campWind * (1 - warmth.WindProtectionLevel), byFire.FireDryingWindLevel!.Value, Digits);
         Assert.True(byFire.WindLevel < byFire.FireDryingWindLevel.Value - 1e-6);
         Assert.Equal(WetAfter(byFire with { WindLevel = byFire.FireDryingWindLevel.Value }), WetAfter(byFire), Digits);
@@ -161,7 +160,7 @@ public class ShelterTests
         }
         var sheltered = new SurvivalContext { AirTempF = 46, WindLevel = 0.05, FireDryingWindLevel = 0.6 };
 
-        // A torch in a shelter: the shelter's wind, not the open wind (old: any heat read FireDryingWindLevel).
+        // A torch in a shelter: the shelter's wind, not the open wind.
         var torch = sheltered with { TorchHeatF = 15 };
         Assert.Equal(WetAfter(torch with { FireDryingWindLevel = null }, Body.BaseCoreTempF), WetAfter(torch, Body.BaseCoreTempF), Digits);
 
@@ -728,8 +727,8 @@ public class ShelterTests
             && f.Text.EndsWith(waits ? "waiting for the tile" : "the In the way stands in its place"));
     }
 
-    /// Report.cs used to hide a waiting find whose name matched the standing shelter's, as if it
-    /// stood: a find named like the tent in its way vanished from the report while it waited.
+    /// The report tells a waiting find from the standing shelter by its pool, not its name: a find named
+    /// like the tent in its way stays in the report while it waits.
     [Fact]
     public void Report_KnowsAWaitingFindByItsPool_NotItsName()
     {

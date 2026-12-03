@@ -77,8 +77,8 @@ public class RenewalTests
         Assert.True(CaribouIn(w) <= full, $"{CaribouIn(w)} caribou in a valley carrying {full}");
     }
 
-    /// Hunger kills from the body, one animal at a time, the leanest first (spec "Bodies"): renewal no longer starves a
-    /// pack for days unfed. Old: a pack fourteen days unfed lost a wolf a day to a renewal roll, fat or not.
+    /// Hunger kills from the body, one animal at a time, the leanest first (spec "Bodies"): no renewal roll starves a
+    /// pack for days unfed.
     [Trait("Category", TestCategories.Slow)]
     [Fact]
     public void A_PackLongUnfed_StarvesFromItsBodies_TheLeanestFirst()

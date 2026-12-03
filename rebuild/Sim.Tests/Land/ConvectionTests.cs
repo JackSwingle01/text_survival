@@ -33,9 +33,7 @@ public class ConvectionTests(ITestOutputHelper output)
     }
 
     /// Wind through the clothing grows on the square root past a gale too (Body.ClothingWind), so past a gale the body's heat loss grows
-    /// with about the square root of the wind: Wind Gap's 2.5 strips about 1.4x a gale's heat. Old (this rebuild): the
-    /// clothing term was linear in the wind and floored past a gale, so at 2.5 the body cooled 2.0x as fast as in a
-    /// gale (-9.98 against -4.98 F/h). The cooling rate itself rises a little more than the loss (about 1.5-1.6x), the
+    /// with about the square root of the wind: Wind Gap's 2.5 strips about 1.4x a gale's heat. The cooling rate itself rises a little more than the loss (about 1.5-1.6x), the
     /// metabolism being the same in both winds. At a gale and under, ClothingWind is the wind itself.
     [Theory]
     [InlineData(1.33)]

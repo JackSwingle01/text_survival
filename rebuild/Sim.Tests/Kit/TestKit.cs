@@ -1,6 +1,6 @@
 using Survival;
 
-/// Gives an agent the gear and fuel the fire tests used to take for granted.
+/// Gives an agent the gear and fuel the fire tests need.
 static class TestKit
 {
     /// The clock moved on a minute by hand, nobody living it: only the fires burn it, as the world's minute would.

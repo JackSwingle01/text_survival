@@ -76,8 +76,8 @@ public class ExposureTests
         Assert.True(Body.TemperatureChangeFPerHour(body, gap) < Body.TemperatureChangeFPerHour(body, forest) - 0.1);
     }
 
-    /// Wind is counted once: the body's air holds none of it, whatever the tile's wind (old: the air was the wind chill
-    /// at the body's wind, and the convection read that wind again). No sun at night and no precipitation, so the air
+    /// Wind is counted once: the body's air holds none of it, whatever the tile's wind: the air is no wind chill,
+    /// and only the convection reads the wind. No sun at night and no precipitation, so the air
     /// is the sky's with the place's own cold.
     [Theory]
     [InlineData("forest")]

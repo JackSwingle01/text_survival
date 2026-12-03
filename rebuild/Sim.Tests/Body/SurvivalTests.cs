@@ -323,9 +323,7 @@ public class SurvivalTests
         return -1;
     }
 
-    /// Body review B4 (decided 2026-11-21): about three days without water at rest. Old (pinned here as
-    /// 15-120 minutes from dry): thirst's harm was divided by the brain's toughness and ran away as it
-    /// failed, so a dry body died within the hour, about 29 hours after its last drink.
+    /// Body review B4 (decided 2026-11-21): about three days without water at rest.
     [Fact]
     public void Dehydration_KillsInAboutThreeDays_AtRest()
     {
@@ -340,8 +338,7 @@ public class SurvivalTests
         Assert.InRange(MinutesToDeath(dry, Room(), 10 * 1440) / 60.0, 24, 48); // from dry: a day and a half
     }
 
-    /// Body review B4: starving takes weeks, through fat and muscle together, then the heart. Old:
-    /// once both were spent an organ drawn at random failed within a couple of hours.
+    /// Body review B4: starving takes weeks, through fat and muscle together, then the heart.
     [Fact]
     public void Starvation_TakesWeeks_ThenTheHeart_OnceHalfTheMuscleIsGone()
     {
@@ -361,8 +358,7 @@ public class SurvivalTests
         Assert.InRange(minutes / 1440.0 - halfGoneDay!.Value, 0.5, 2); // the heart lasts about a day
     }
 
-    /// Body review B4: the cold harms from 95 °F core and kills around 82 °F, within hours. Old: mild
-    /// cold killed at 94 °F through the brain, 5.5 hours after crossing 95.
+    /// Body review B4: the cold harms from 95 °F core and kills around 82 °F, within hours.
     [Theory]
     [InlineData(-40, 2.5, false)]
     [InlineData(-40, 0, true)]
@@ -397,8 +393,8 @@ public class SurvivalTests
         Assert.InRange(hours, minHours, maxHours);
     }
 
-    /// Body review A13: the cold's harm rises continuously as the core falls, with no jump (old: from
-    /// 0.30 to 0.50 an hour at 87.5 °F), and is nothing at or above 95 °F.
+    /// Body review A13: the cold's harm rises continuously as the core falls, with no jump, and is
+    /// nothing at or above 95 °F.
     [Fact]
     public void ColdHarm_IsContinuous_AndRisesAsTheCoreFalls()
     {
@@ -416,8 +412,7 @@ public class SurvivalTests
     }
 
     /// Body review A8: what LethalRates says a body is suffering is exactly what the next minute charges,
-    /// including the minute the core crosses 95 °F. Old: the cold was charged off the core the minute
-    /// would end at.
+    /// including the minute the core crosses 95 °F.
     [Fact]
     public void LethalRates_AreWhatTheNextMinuteCharges()
     {
@@ -464,7 +459,6 @@ public class SurvivalTests
         return Body.Process(b, ctx ?? Room(), 1, TestRng());
     }
 
-    /// #336. Old: an awake body past half its waking day without sleep healed nothing.
     [Fact]
     public void AnAwakeBody_WithLowEnergy_HealsAsARestedOne()
     {
@@ -476,8 +470,7 @@ public class SurvivalTests
     }
 
     /// #336: healing × (1 − 0.5 hungry)(1 − 0.5 thirsty). Thirst is full only at an empty store, which
-    /// heals nothing, so full thirst is read a millilitre above it. Old: nothing healed below a tenth of
-    /// either store, and healing scaled with how full the calorie store was.
+    /// heals nothing, so full thirst is read a millilitre above it.
     [Fact]
     public void HungerAndThirst_EachHalveHealingAtFull_AndBothQuarterIt()
     {
@@ -501,7 +494,6 @@ public class SurvivalTests
         return b;
     }
 
-    /// #336. Old: nothing healed with the calorie store below a tenth.
     [Fact]
     public void BelowATenthOfTheCalorieStore_StillHeals_AtTheHungryRate()
     {
@@ -545,8 +537,7 @@ public class SurvivalTests
         }
     }
 
-    /// Body review A1: no healing outpaces the harm of the cold, thirst or hunger, asleep or awake. Old: a
-    /// naked sleeper at -40 °F in a gale was alive after 24 hours at a core of -3 °F, brain whole.
+    /// Body review A1: no healing outpaces the harm of the cold, thirst or hunger, asleep or awake.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -581,8 +572,7 @@ public class SurvivalTests
     }
 
     /// Body review A7: once a person has mended, whoever hurt them no longer counts, and a death with no
-    /// mortal wound is never theirs. Old: a person bitten once and frozen days later was killed by the
-    /// wolf pack.
+    /// mortal wound is never theirs.
     [Fact]
     public void APersonWhoMends_ForgetsWhoHurtThem_AndFreezesOfTheCold()
     {
@@ -896,7 +886,6 @@ public class SurvivalTests
     }
 
     /// No remedy clears Frostbite, so it keeps no floor (#348; decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
-    /// Old (pinned here): it needed treatment and stopped at a 5% floor for good.
     [Fact]
     public void Effects_DecayAndClear()
     {
@@ -907,8 +896,7 @@ public class SurvivalTests
     }
 
     /// Body review A5 and decisions/2026-11-21-no-effect-needs-a-missing-treatment.md: no treatment
-    /// exists, so severe shock fades away on its own. Old (pinned here): shock above 0.5 needed treatment
-    /// and stopped at a 5% floor for good.
+    /// exists, so severe shock fades away on its own.
     [Fact]
     public void Shock_FadesAwayUntreated_HoweverSevere()
     {
@@ -920,8 +908,7 @@ public class SurvivalTests
     }
 
     /// Body review A5 and the decision record: blood on you dries away on its own over a few hours, faster
-    /// by a fire. Old: it faded at 0.02 an hour to a 5% floor only a missing washing cleared, so one
-    /// butchering made a person a scent source for the rest of the run.
+    /// by a fire, so one butchering does not make a person a scent source for the rest of the run.
     [Fact]
     public void Bloody_DriesAwayOnItsOwn_FasterByAFire()
     {
@@ -937,7 +924,6 @@ public class SurvivalTests
     }
 
     /// Body review A6: a level set this minute reads as computed: at 96.9 °F, Shivering is (97 - 96.9)/5.
-    /// Old: it was set, then faded a minute, and so absent until 96.83 °F.
     [Fact]
     public void ALevelSetThisMinute_ReadsAsTheStepComputedIt()
     {

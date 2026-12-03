@@ -119,7 +119,6 @@ public class InjuryHealingTests
         }
     }
 
-    /// Old: the worst region healed first, so a broken leg held a scratched arm open.
     [Fact]
     public void TwoInjuries_HealAtTheSameTime_ABadOneDoesNotHoldAScratchOpen()
     {

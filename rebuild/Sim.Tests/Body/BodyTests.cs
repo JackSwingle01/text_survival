@@ -118,9 +118,7 @@ public class BodyTests
     }
 
     /// Body review A2. An organ supplies its capacity in proportion to its own condition, and a region
-    /// does its work only as far as its weakest layer lets it. Old (pinned here as a "known weakness"):
-    /// every tissue in a region was averaged, so both lungs destroyed left breathing at 0.6-0.7, a
-    /// brain at 0.02 left 0.88 consciousness, and a leg with no bone still walked at 0.55.
+    /// does its work only as far as its weakest layer lets it: a region's tissues are not averaged.
     [Fact]
     public void LostOrgans_TakeTheirCapacityWithThem()
     {
@@ -295,8 +293,8 @@ public class BodyTests
         Assert.True(Body.Speed(b, new AbilityContext(EncumbrancePct: 1.0)) < Body.Speed(b));
     }
 
-    /// Body review B5 (decided 2026-11-21): effects disable but never kill. Old: Tired, Thirsty and
-    /// Hungry at full brought consciousness to 0 and killed a body with water left and no organ harmed.
+    /// Body review B5 (decided 2026-11-21): effects disable but never kill: Tired, Thirsty and
+    /// Hungry at full leave a body with water left and no organ harmed alive.
     [Fact]
     public void Effects_DisableButNeverKill()
     {
@@ -397,9 +395,8 @@ public class BodyTests
         Assert.True(Body.Fitness(b, Species.Human) < Body.Fitness(rested, Species.Human));
     }
 
-    /// Body review A3. Sight and hearing are half each, and darkness takes sight's half away. Old (pinned
-    /// here): hearing's weight grew as sight's fell, so the healthy perceived as well in pitch dark (1.0)
-    /// as at noon, and worse at dusk (0.875) than in either.
+    /// Body review A3. Sight and hearing are half each, and darkness takes sight's half away:
+    /// hearing's weight does not grow as sight's falls.
     [Fact]
     public void Perception_FallsWithDarkness_HearingKeepsItsHalf()
     {
@@ -532,7 +529,7 @@ public class BodyTests
     }
 
     /// Clothing protects only the region it lies over: leg wraps, however thick, do nothing for a blow
-    /// to the head. Old: combat summed everything worn for a blow anywhere.
+    /// to the head.
     [Fact]
     public void ClothingOnTheLegs_DoesNothingForAHeadBlow()
     {
@@ -558,8 +555,7 @@ public class BodyTests
     static double Whole(Region r) => r.Layers.Sum(t => t.Condition);
 
     /// Body review B4: internal harm takes condition at its rate, whatever the organ's toughness or what
-    /// it has already lost, so a failing organ does not fail faster. Old: divided by toughness times
-    /// condition, so the brain (0.25) took four times a hit, and more as it failed.
+    /// it has already lost, so a failing organ does not fail faster.
     [Fact]
     public void InternalHarm_TakesConditionDirectly()
     {
@@ -574,8 +570,8 @@ public class BodyTests
         Assert.Equal(0.1, OrganOf(b, "Brain").Condition, 9);
     }
 
-    /// Body review A4: a deep wound to the head can reach the brain. Old: any eye or ear came first, so
-    /// 2,000 head stabs never touched it. A wound the skull stops reaches no organ.
+    /// Body review A4: a deep wound to the head can reach the brain, past
+    /// the eyes and ears. A wound the skull stops reaches no organ.
     [Fact]
     public void ADeepHeadWound_CanReachTheBrain_AShallowOneCannot()
     {

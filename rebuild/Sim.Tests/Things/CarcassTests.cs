@@ -277,9 +277,7 @@ public class CarcassTests
     }
 
     /// One step, an hour at a time, or a minute at a time: the same pack, the same carcass, the same
-    /// world, exactly. Old (and before this fix): the scrap minimum and the meat floor were applied to
-    /// each step's cut, so a caribou butchered a minute at a time gave meat and nothing else, and a
-    /// hare nothing at all but floored meat.
+    /// world, exactly: the scrap minimum and the meat floor are not applied to each step's cut.
     [Theory, InlineData("Caribou"), InlineData("Hare")]
     public void Butchering_InOneStepHoursOrMinutes_YieldsExactlyTheSame(string animal)
     {
