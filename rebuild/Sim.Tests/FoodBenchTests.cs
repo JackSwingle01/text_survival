@@ -62,6 +62,7 @@ public class FoodBenchTests
         double perDay = 1440 * Fauna.BurnKcalPerMinute(caribou.Body);
         var seed = FoodBench.Run(w, seed: 0, days: 1);
         Assert.InRange(seed.NetBurn[(Species.Caribou, 0)], 0.9 * perDay, 1.3 * perDay);
+        Assert.Equal(perDay, seed.Burn[(Species.Caribou, 0)], tolerance: 0.05 * perDay);
     }
 
     [Fact]
@@ -78,6 +79,7 @@ public class FoodBenchTests
             s.Encounters[(Species.Hyena, 0)] = 2;
             s.KcalIn[(Species.Wolf, FoodSource.Hunted, 0)] = 9000;
             s.NetBurn[(Species.Wolf, 0)] = 8000;
+            s.Burn[(Species.Wolf, 0)] = 7000;
             return s;
         }
         string text = FoodBenchText.Format([Seed(2, 14), Seed(4, 14)], days: 14);
@@ -86,6 +88,8 @@ public class FoodBenchTests
         Assert.Contains("Wolf", text.Split("== Energy", 2)[1]);
         Assert.Matches(@"Hyena -> Caribou +0\.00 \(0\.00-0\.00\)", text); // a predator that never killed it still has its cell
         Assert.Contains("Hyena encounters", text);
+        Assert.Contains("Wolf burned (metabolic)", text);
+        Assert.Contains("Wolf burned (net)", text);
         Assert.Contains("week 1", text);
         Assert.Contains("week 2", text);
     }
