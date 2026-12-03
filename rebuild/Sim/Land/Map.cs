@@ -311,11 +311,7 @@ public static class Map
 
     public static string? DiscoveryText(World world, TileId t)
     {
-        var site = Of(world).SiteAt(t);
-        if (site?.DiscoveryText is not { } text) return null;
-        if (site.Stories is not { Count: > 0 } stories) return text;
-        var rng = Survival.Rng.ForSystem(world.Seed, $"story {TileIdConverter.Format(t)}");
-        return text.Replace("{story}", stories[rng.NextInt(stories.Count)]);
+        return Of(world).SiteAt(t)?.DiscoveryText;
     }
 
     /// The tile's terrain as the place it is, seen at this minute: a lake frozen or open, a cave's mouth or passage.

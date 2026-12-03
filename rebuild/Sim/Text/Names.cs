@@ -13,7 +13,7 @@ public static class Names
         typeof(Resource), typeof(ToolType), typeof(Capability), typeof(WeatherCondition), typeof(Precipitation), typeof(BodyTarget),
         typeof(EffectKind), typeof(Deprivation), typeof(BodyFunction), typeof(Species), typeof(ButcherMode), typeof(FirePhase),
         typeof(PitType), typeof(ShelterStat), typeof(Terrain), typeof(Skill),
-        typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection),
+        typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
         typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
         typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind),

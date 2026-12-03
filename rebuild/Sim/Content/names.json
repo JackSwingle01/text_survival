@@ -353,6 +353,15 @@
   "Summer": "summer",
   "Fall": "fall"
  },
+ "FrontType": {
+  "ClearSpell": "clear spell",
+  "StormSystem": "storm system",
+  "ColdSnap": "cold snap",
+  "Warming": "warming",
+  "UnsettledPeriod": "unsettled period",
+  "ProlongedBlizzard": "prolonged blizzard",
+  "IceStorm": "ice storm"
+ },
  "WindDirection": {
   "North": "north",
   "Northeast": "northeast",

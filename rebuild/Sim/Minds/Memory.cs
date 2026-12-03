@@ -54,6 +54,8 @@ public sealed class TileMemory
     /// The pile by resource, to a tenth of a kilo.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? Pile { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shelter { get; set; }
+    /// The bedding's name, as of VisitedMinute: seen beside it, never from afar.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Bedding { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Danger Danger { get; set; }
     /// Perception-weighted hours spent searching here, foraging or walking through (Pools.Search): effort, whatever was found.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double SearchedHours { get; set; }
@@ -333,6 +335,7 @@ public static class Memories
         mem.Carcasses = carcasses;
         mem.Pile = pile;
         mem.Shelter = shelter;
+        mem.Bedding = Shelters.BeddingOn(world, tile)?.Name;
         mem.Danger = Dens(world).Contains(tile) ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
         return new Receipt(agent.Id, tile, since, full, happened, changes, signs);
     }
@@ -386,6 +389,7 @@ public static class Journal
         for (; filed < events.Count; filed++)
         {
             var e = events[filed];
+            world.Tap?.Add(e);
             if (e is Injured hurt && world.Agents.TryGetValue(hurt.Who, out var who) && who.Mind is PersonMind)
                 Memories.Hurt(who, hurt.Tile, hurt.Minute);
             if (!Files(e) || !Staked(world, e.Tile)) continue;

@@ -11,5 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="$(SimProject)" />
     <InternalsVisibleTo Include="Host.Tests" />
+    <!-- The CLI's dev mode reads the world behind the view (GameHost.World); its default mode reads only views. -->
+    <InternalsVisibleTo Include="Cli" />
   </ItemGroup>
 </Project>

@@ -148,9 +148,6 @@ public static class Report
                     var b = Carcasses.Find(w, t, sign.LocationFeature.Index)!;
                     Add(t, "bones", FindCategory.DeadMatter, age, Invariant($"{b.Animal} bones, {Carcasses.TotalRemainingKg(b):0.0} kg"), sign.Cause);
                     break;
-                case SignKind.RavensOver:
-                    Add(t, "ravens", FindCategory.Sign, age, $"ravens over {sign.Cause?.What ?? "something"}", sign.Cause);
-                    break;
                 case SignKind.Pile:
                     var pile = w.Tiles[t].Pile!;
                     Add(t, "pile", FindCategory.Resource, age, "pile: " + Items.Describe(pile), sign.Cause);
@@ -162,6 +159,9 @@ public static class Report
                 case SignKind.Shelter:
                     var s = Shelters.At(w, t)!;
                     Add(t, "shelter", FindCategory.Structure, age, Invariant($"{s.Name} ({s.Kind}), quality {Shelters.Quality(s):P0}"), sign.Cause);
+                    break;
+                case SignKind.Bedding:
+                    Add(t, "bedding", FindCategory.Structure, age, Shelters.Bedding(w, sign.LocationFeature).Name, sign.Cause);
                     break;
                 case SignKind.Prints:
                     var p = Tracks.Read(w, t).First(x => (int)x.Maker == sign.LocationFeature.Index);
@@ -182,8 +182,6 @@ public static class Report
             }
         }
 
-        foreach (var (t, b) in w.Beddings)
-            Add(t, "bedding", FindCategory.Structure, null, Shelters.Beddings[b].Name);
         foreach (var group in Groups(w))
         {
             var a = group[0];

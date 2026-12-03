@@ -21,6 +21,13 @@ public class ContentStrictTests
         return Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message;
     }
 
+    [Fact]
+    public void ADiscoveryText_RefusesAStorySlot()
+    {
+        var msg = BrokenIn("locations.json", "Someone was here.\"", "Someone was here. {story}\"");
+        Assert.Contains("{story} is not a slot", msg);
+    }
+
     // ---- 1. an enum value inside a row is one of its names, exactly ----
 
     [Theory]
