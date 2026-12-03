@@ -10,9 +10,9 @@ public static partial class Fauna
 
     public static bool IsRaven(Species s) => BehaviorOf(s) == HerdBehavior.Opportunist && Flies(s);
 
-    /// A fox goes to no flesh a predator holds, here or seen from afar.
+    /// A fox or a hyena goes to no flesh a predator of another kind holds, here or seen from afar: HeldKill would turn it off on arrival.
     static bool WalkerKeepsOff(World world, Agent herd, TileId tile) =>
-        BehaviorOf(herd.Species) == HerdBehavior.Opportunist && !Flies(herd.Species) && PredatorAt(world, tile);
+        BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && !Flies(herd.Species) && PredatorAt(world, tile, herd.Species);
 
     /// A scavenger's rules: off a held kill; an opportunist's carrion, and on the look clock to an attractor, perching there.
     static (Activity, int)? Scavenge(World world, Agent herd, HerdMind mind)

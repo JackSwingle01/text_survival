@@ -904,6 +904,27 @@ public class HerdTests(ITestOutputHelper output)
         Assert.True(wolves.In(w).Sum(a => a.Body.CaloriesKcal) > before, "the pack never ate");
     }
 
+    /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it neither plans to that kill nor turns back
+    /// at it on the way to food elsewhere. Either way it bounced off the wolves' tile and planned straight back,
+    /// every eleven minutes for days (nightly #441, HerdLongRun seed 42).
+    [Fact]
+    public void AHungryHyena_GoesPastAKillAPackHolds()
+    {
+        var w = TestWorlds.New(1);
+        var tile = Quiet(w);
+        foreach (var id in w.Agents.Values.Where(x => x.Mind is HerdMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
+        Animals.Spawn(w, Species.Wolf, tile, 3);
+        Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
+        var hyena = w.Agent(Agents.Spawn(w, Species.Hyena, Map.Step(Map.Step(tile, Direction.East), Direction.East)));
+        TestKit.SetHunger(hyena, 0.8);
+        for (int minute = 0; minute < 180; minute++)
+        {
+            Sim.Advance(w, 1);
+            Assert.NotEqual(tile, Fauna.MindOf(hyena).Plan?.At);
+        }
+        Assert.True(MapGen.Manhattan(hyena.Tile, tile) > 2, $"the hyena is still {MapGen.Manhattan(hyena.Tile, tile)} tiles from the wolves' kill after three hours");
+    }
+
 }
 
 /// Months of the populated valley: nothing in it gets stuck, and every pack hunts (#96). Each seed is
