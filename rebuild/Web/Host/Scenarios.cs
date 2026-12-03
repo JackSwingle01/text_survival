@@ -236,11 +236,13 @@ public static class Scenarios
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = pitTile };
                     w.Racks[new RackId(w.NextRackId++)] = new RackState { Tile = pitTile };
                     var kill = Open(1, 2);
-                    Lay(kill, Species.Caribou);
+                    var bitten = SpeciesTable.Average(Species.Caribou); // a wolf's kill, a fox at it since (#605)
+                    Body.Damage(bitten, new DamageInfo(1, DamageType.Pierce, Maker: new WoundMaker(Species.Wolf)), w.Rng("scenario"));
+                    Carcasses.Create(w, kill, nameof(Species.Caribou), bitten, w.Minute).EatenBy = [Species.Wolf, Species.Fox];
                     Lay(kill, Species.Caribou).EffectiveHours = Remains.GoneHours / 2;
                     var dead = w.Agent(Npc.Spawn(w, Open(1, -2)));
                     dead.Body.BloodPct = 0;
-                    Body.MarkDead(dead.Body, w.Minute, new Cause(null, "the cold"));
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
                     var store = Open(3, 0);
                     Caches.Place(w, store, CacheKind.RockCleft);
                     Items.AddPieces(Items.PileAt(w, store), Resource.Stone, [0.3]);

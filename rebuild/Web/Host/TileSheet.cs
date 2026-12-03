@@ -32,7 +32,7 @@ static class TileSheet
         if (Map.PlaceName(m, t) is { } name) entries.Add(One("ui/location", "Name", name));
         entries.Add(One("ui/location", "Terrain", Names.Title(Map.LandformOf(m, t, minute))));
         if (m.BesideRiver(t)) entries.Add(One("ui/water", "River", Map.IsFrozen(m, t, minute) ? "Frozen" : "Open"));
-        if (passable)
+        if (passable && Traversal.CannotWalk(person) == null)
         {
             double speed = SpeciesTable.WalkingSpeed(person.Species, Traversal.PaceBody(person)); // unloaded: what is in the pack is not the tile's
             entries.Add(One("ui/clock", "To cross", $"{Trip.AcrossMinutes(m, t, minute, speed, ground.TraversalFactor)} min"));
@@ -45,7 +45,7 @@ static class TileSheet
     static List<SheetEntryDto> Here(World world, Agent person, TileId t, bool inSight, TileMemory? mem, SeenSurface ground)
     {
         bool underfoot = t == person.Tile;
-        var glimpse = inSight ? Memories.Glimpse(world, t)
+        var glimpse = inSight ? Memories.Glimpse(world, t, knowsPit: underfoot || mem?.Fire != null)
             : mem is { } r ? new Glimpsed(r.Trees, r.Water, r.Fire, r.Shelter, r.Danger.HasFlag(Danger.Den)) : default;
         long? visited = underfoot ? null : mem?.VisitedMinute;
         var entries = new List<SheetEntryDto>();
@@ -62,8 +62,10 @@ static class TileSheet
         }
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
         if ((underfoot ? Shelters.BeddingOn(world, t)?.Name : mem?.Bedding) is { } bedding) entries.Add(One("bed", "Bedding", bedding));
-        foreach (var c in mem?.Carcasses ?? []) entries.Add(c.Bones ? One("bones", "Bones", c.Animal, visited) : One("carcass", "Carcass", c.Animal, visited));
-        if (mem?.Body == true) entries.Add(One("body", "A body", null, visited));
+        foreach (var c in mem?.Carcasses ?? [])
+            entries.Add(c.Bones ? BonesEntry(new("bones", "Bones", c.Animal, visited), c.DiedMinute) : FleshEntry(new("carcass", "Carcass", c.Animal, visited), c.Read));
+        foreach (var b in mem?.Bodies ?? [])
+            entries.Add(b.Read is { } read ? FleshEntry(new("body", "A body", null, visited), read) : BonesEntry(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
@@ -83,6 +85,22 @@ static class TileSheet
                 ]));
         return entries;
     }
+
+    /// Remains with flesh on them, from the reading alone (RemainsReading holds no cause, so none reaches the page): each wound
+    /// by its maker, or none, the condition, then who has eaten from it.
+    static SheetEntryDto FleshEntry(SheetFactDto head, RemainsReading? read)
+    {
+        var lines = new List<SheetFactDto>();
+        if (read is null) return new(head, lines);
+        foreach (var (label, value) in read.Wounds.Select(Names.Wound)) lines.Add(new("ui/blood", label, value));
+        if (read.Wounds.Count == 0) lines.Add(new("ui/blood", "No wounds"));
+        if (read.Look is { } look) lines.Add(new("ui/vitality", "Condition", Names.Title(look)));
+        foreach (var eater in read.EatenBy) lines.Add(new("ui/food", "Eaten by", Names.Title(eater)));
+        return new(head, lines);
+    }
+
+    /// Bones show only that they are bones and how old.
+    static SheetEntryDto BonesEntry(SheetFactDto head, long diedMinute) => new(head, [new("ui/clock", "Died", null, diedMinute)]);
 
     static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
         [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>

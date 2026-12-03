@@ -242,7 +242,7 @@ public static class Population
     static void Lose(World world, Agent animal, List<WorldEvent> events)
     {
         var body = animal.Body;
-        Combat.LeaveCarcass(world, animal.Tile, animal.Species, body, new Cause(null, "starvation"));
+        Combat.LeaveCarcass(world, animal.Tile, animal.Species, body, Body.Starvation);
         events.Add(new Killed(world.Minute, animal.Id, animal.Species, body.WeightKg, animal.Tile, By: null));
         Agents.Remove(world, animal.Id);
     }

@@ -415,6 +415,11 @@
   "Internal": "harm",
   "Frostbite": "frostbite"
  },
+ "DeathLook": {
+  "Starved": "starved",
+  "Parched": "parched",
+  "Frozen": "frozen"
+ },
  "InjurySite": {
   "Whole": "whole",
   "Hand": "hand",

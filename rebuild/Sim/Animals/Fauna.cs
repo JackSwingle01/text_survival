@@ -473,7 +473,7 @@ public static partial class Fauna
         foreach (var c in held ? [] : Edible(world, herd))
             if (want > eaten)
             {
-                double kg = Carcasses.EatMeat(c, want - eaten);
+                double kg = Carcasses.EatMeat(c, herd.Species, want - eaten);
                 eaten += kg;
                 if (kg > 0) world.Intake?.Took(herd, IntakeKind.Carcass, kg * MeatKcalPerKg, c.Cause);
             }
@@ -481,7 +481,7 @@ public static partial class Fauna
             foreach (var body in PickableBodies(world, herd))
                 if (want > eaten)
                 {
-                    double kg = Remains.Pick(world, body, want - eaten);
+                    double kg = Remains.Pick(world, body, herd.Species, want - eaten);
                     eaten += kg;
                     if (kg > 0) world.Intake?.Took(herd, IntakeKind.Remains, kg * MeatKcalPerKg, null);
                 }
