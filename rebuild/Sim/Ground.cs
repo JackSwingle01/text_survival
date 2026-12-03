@@ -37,7 +37,7 @@ public sealed class GroundState
     public double WaterOverflowedM { get; set; }
     /// Fresh snow fallen since the history start, as deep as it landed. Only rises.
     public double SnowFallenM { get; set; }
-    /// The world minute this state describes. Always a multiple of Ground.StepMinutes.
+    /// Always a multiple of Ground.StepMinutes.
     public long LastUpdatedMinute { get; set; }
 }
 
@@ -77,7 +77,6 @@ public sealed record SubstrateProfile(
 /// A tile's ground is its class's, caught up lazily, so when or how often it is looked at never changes what it holds.
 public static class Ground
 {
-    /// Sub-step of the lazy catch-up, aligned to world minutes divisible by it.
     public const int StepMinutes = 15;
 
     const double IceExpansion = 1000.0 / 917.0;
@@ -103,7 +102,6 @@ public static class Ground
     /// Per-call step bound, also the percolation window for arriving water.
     const int MaxStepMinutes = 15;
 
-    /// Caves and the pass stages are rock.
     public static SubstrateProfile Substrate(GeneratedMap m, TileId t) =>
         m.StageAt(t) != null || m.CaveAt(t) != Cave.None ? SubstrateProfile.Rock : SubstrateProfile.For(m.TerrainAt(t));
 
@@ -118,8 +116,7 @@ public static class Ground
         return state;
     }
 
-    /// A tile's ground: its GroundClass's state now (OfClass), a copy the caller may change without changing the
-    /// world. Nothing per tile is stored; an edge's trodden amount is read over it (Underfoot at an edge's half).
+    /// A copy the caller may change without changing the world. Nothing per tile is stored: trodden snow is read over it.
     public static GroundState At(World world, TileId tile) =>
         OfClass(world, tile, Substrate(Map.Of(world), tile), world.Minute / StepMinutes * StepMinutes);
 
@@ -141,9 +138,8 @@ public static class Ground
         state.LastUpdatedMinute = Math.Max(state.LastUpdatedMinute, target);
     }
 
-    /// Every tile of a GroundClass shares ground, so the class's latest is cached (World.GroundCache,
-    /// never saved) and carried on: a whole-map pass pays once per class, with the result the long way gives.
-    /// The ground at a minute before the cache's is lived again from the history start.
+    /// Every tile of a GroundClass shares ground, so a whole-map pass pays once per class, with the result the long
+    /// way gives. A minute before the cache's is lived again from the history start.
     static GroundState OfClass(World world, TileId tile, SubstrateProfile sub, long target)
     {
         var m = Map.Of(world);
@@ -184,9 +180,8 @@ public static class Ground
 
     // ---- the one read: looking and crossing write nothing, so they read the same ground ----
 
-    /// The ground at a tile as it is. Every tile of a class shares it, so it is kept per class for the step
-    /// (World.SurfaceCache, never saved). On an open lake the water is waded at the deepest the ground holds,
-    /// so the ground's own rules apply; snow on the lake's ice waits, unread, for the freeze.
+    /// An open lake is waded at the deepest the ground holds, so the ground's own rules apply; snow on the lake's
+    /// ice waits, unread, for the freeze.
     public static Surface Underfoot(World world, TileId tile)
     {
         var m = Map.Of(world);
@@ -215,16 +210,14 @@ public static class Ground
             ? known.SnowFallenM : OfClass(world, tile, sub, target).SnowFallenM;
     }
 
-    /// An edge's half of a tile: the tile's ground with its top snow packed by the edge to other (Tracks.TroddenLevel);
-    /// the tile itself for no other.
+    /// An edge's half of a tile: its top snow packed by the edge to other; the whole tile for no other.
     public static Surface Underfoot(World world, TileId tile, TileId? other)
     {
         var surface = Underfoot(world, tile);
         return other is { } o ? surface.Trodden(Tracks.TroddenLevel(world, tile, o, surface.SnowDepthM)) : surface;
     }
 
-    /// Within the tile, where people work and rest and animals graze and bed: its ground with the top snow packed by
-    /// the time spent on it (Tracks.TroddenLevel). A crossing reads the tile or an edge's half, never this.
+    /// Where people work and rest and animals graze and bed, packed by time spent on it. A crossing never reads this.
     public static Surface Within(World world, TileId tile)
     {
         var surface = Underfoot(world, tile);
@@ -259,7 +252,6 @@ public static class Ground
     }
 
     public static double StoredWaterM(GroundState s, SubstrateProfile sub) => s.Layers.Sum(l => TotalWaterM(l, sub));
-
 
     static double SnowIceFraction(double compactionPct) =>
         LooseSnowIceFraction + Math.Clamp(compactionPct, 0, 1) * (DenseSnowIceFraction - LooseSnowIceFraction);
@@ -351,7 +343,6 @@ public static class Ground
             }
         }
 
-
         public double SurfaceHeightM
         {
             get
@@ -369,7 +360,6 @@ public static class Ground
         public Surface Surface => new(SnowDepthM, TopSnowCompaction, TopSnowLiquidFraction, TopSnowFrozenLiquid, MudLevel,
             GroundLayer.WaterSaturationPct * (1 - GroundLayer.FrozenFractionPct), StandingLiquidDepthM, Pond is { } p ? IceThicknessM(p) : 0,
             Pond is { } q && q.FrozenFractionPct > 0.5, SurfaceHeightM, GroundFrozenLevel: GroundLayer.FrozenFractionPct);
-
 
         public void AddSnow(double waterEquivalentM)
         {
@@ -597,7 +587,6 @@ public static class Ground
             state.WaterEvaporatedM += lost;
         }
 
-        /// A foot of liquid is as deep as this goes; the rest leaves through a named sink. Ice is never capped.
         void CapPonding()
         {
             var pond = Pond;
@@ -641,7 +630,6 @@ public static class Ground
             Displace(water - StoredLayerWaterM(layer, sub));
         }
 
-        /// Rebuild a snow layer around a new amount of skeleton ice, keeping its water.
         /// A crumb of skeleton too small to keep as a layer melts into the water it leaves behind.
         void ResizeSnow(SurfaceLayer layer, double skeletonWeM, double waterM, double frozenM)
         {

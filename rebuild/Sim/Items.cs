@@ -1,6 +1,5 @@
 namespace Survival;
 
-/// Fuels are resources too (Fire.Props says how they burn): a branch is one thing in a pack, on a pile or on the fire.
 /// Firewood comes only from axe work (felling, and the axe items of a wood find), never from foraging or loot.
 public enum Resource
 {
@@ -34,8 +33,7 @@ public sealed record ThrownWeapon(double RangeM, double Accuracy, double Damage)
 
 public enum ResourceForm { Discrete, Continuous }
 
-/// GLOSSARY: Resource, Piece. Form is null only in a row the loader refuses.
-/// ScentLevel: what a kilo of it gives off to an animal's nose (Scent), stated for every food and nothing else.
+/// Form is null only in a row the loader refuses. ScentLevel: what a kilo gives off to an animal's nose, on every food only.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
     double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false)
@@ -47,9 +45,8 @@ public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0
 
 public readonly record struct PieceRange(double Min, double Max);
 
-/// A remedy on one open injury: a dressing, or a cleanser (GLOSSARY, Remedy). StanchLevel: the share of its injury's
-/// bleeding stopped at once. CleanseLevel: the infection taken off at once. InfectionFactor: of an undressed wound's
-/// infection build, what still builds while it is dressed (Infection). DoseKg: one use of a continuous remedy; a discrete one is a piece.
+/// StanchLevel: the share of its injury's bleeding stopped at once; CleanseLevel: the infection taken off at once. InfectionFactor:
+/// of an undressed wound's infection build, what still builds while dressed. DoseKg: a continuous remedy's one use; a discrete one's is a piece.
 public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null,
     double CleanseLevel = 0, double InfectionFactor = 0);
 
@@ -70,10 +67,8 @@ public sealed record DraughtDef(double? DoseKg = null, IReadOnlyDictionary<Effec
 
 public sealed record GivenEffect(double Severity, double Hours);
 
-/// Instances carry only their kind and wear. Insulation is in tenths of a clo over the covered part of the body.
-/// Capabilities is what carrying it lets someone do to a thing (Survival.Capabilities), stated on every row.
-/// BurnMinutes is how long a torch burns once lit.
-/// ChopFactor: how fast an axe fells and cuts up a tree, the ground stone axe's being 1; every axe states it, and nothing else.
+/// Insulation is in tenths of a clo over the covered part of the body. ChopFactor: how fast an axe fells and cuts up
+/// a tree, the ground stone axe's being 1; every axe states it, and nothing else.
 public sealed record GearDef(
     string Name, GearCategory Category, double BaseWeightKg, int MaxDurability, IReadOnlyList<Capability> Capabilities,
     ToolType? Tool = null, Weapon? Weapon = null, EquipSlot? Slot = null,
@@ -108,7 +103,7 @@ public sealed class MakeProject
     /// A repair's gear kind; the piece itself is in Materials until the work ends.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Target { get; init; }
-    /// The repaired piece was worn, and goes back on when the work ends.
+    /// The repaired piece goes back on when the work ends.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Worn { get; init; }
     /// As a whole, warm, dry person would count them (Recipe.Minutes is the total).
@@ -116,15 +111,13 @@ public sealed class MakeProject
     public Inventory Materials { get; init; } = new();
 }
 
-/// What one agent carries, or a pile on a tile.
 public sealed class Inventory
 {
     /// Continuous, kilos by resource. Sorted: a Dictionary's order after Remove-then-Add differs from its order freshly loaded.
     public SortedDictionary<Resource, double> Amounts { get; init; } = [];
     /// Discrete: each piece's kilos, lightest first, never an empty list. Both are changed only through Items.
     public SortedDictionary<Resource, List<double>> Pieces { get; init; } = [];
-    /// Each piece's effects (GLOSSARY: Effect) at its index in Pieces, kept only for a resource with some; null for none.
-    /// Each array is replaced, never changed, so copies may share it.
+    /// At each piece's index in Pieces. Each array is replaced, never changed, so copies may share it.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<Resource, List<HeldEffect[]>>? PieceEffects { get; set; }
     /// Each continuous amount's effects, mixed by weight as amounts join it; kept only for an amount with some; null for none.
@@ -136,7 +129,6 @@ public sealed class Inventory
     public List<MakeProject>? Projects { get; set; }
 }
 
-/// A piece as it moves: its kilos and its effects, which go wherever it goes.
 public readonly record struct Piece(double Kg, HeldEffect[]? Effects = null)
 {
     readonly HeldEffect[]? effects = Effects;
@@ -151,9 +143,8 @@ public readonly record struct Piece(double Kg, HeldEffect[]? Effects = null)
     public override int GetHashCode() => HashCode.Combine(Kg, Effects.Length);
 }
 
-/// The pieces a person names to eat, move or put on a station (#436), as they saw them; null on an activity is the lightest first. Matched to what is held when the move is made
-/// (Items.Move): each by its kilos, the nearest in its effects, which step on every minute. Equal when the pieces are,
-/// so the same choice is the same work (Sim.Step's held work).
+/// The pieces a person names, as they saw them; null on an activity is the lightest first. Matched by kilos and nearest
+/// effects, which step on every minute. Equal when the pieces are, so the same choice is the same held work.
 public sealed record ChosenPieces(IReadOnlyList<Piece> Pieces)
 {
     public bool Equals(ChosenPieces? other) => other is not null && Pieces.SequenceEqual(other.Pieces);
@@ -163,7 +154,6 @@ public sealed record ChosenPieces(IReadOnlyList<Piece> Pieces)
     public double SumKg() => Pieces.Sum(p => p.Kg);
 }
 
-/// One line of what an item is, for a screen: a label and its value (Items.Facts).
 public sealed record Fact(string Label, string Value);
 
 /// What carried gear lets someone do to a location feature. Each gear row in Content/items.json lists its own.
@@ -178,7 +168,6 @@ public enum Capability
 
 public static class Capabilities
 {
-    /// Everything the working gear in the pack can do, OR'd over its gear rows. Broken gear does nothing.
     // Light (a burning torch) and Bait (meat) are not gear rows; they join when verbs need them.
     public static Capability Of(Inventory pack)
     {
@@ -192,8 +181,7 @@ public static class Capabilities
 
 public static class Items
 {
-    /// What a resource is, read from the systems that own each number: food and water here, burning (Fire), building
-    /// (Shelters), treating (Remedies). Nothing written by hand.
+    /// Read from the systems that own each number; nothing written by hand.
     public static IReadOnlyList<Fact> Facts(Resource r)
     {
         var def = Resources[r];
@@ -208,7 +196,6 @@ public static class Items
         return facts;
     }
 
-    /// What a piece of gear is and does: its weight and wear, what it is for, as a weapon, as clothing.
     public static IReadOnlyList<Fact> Facts(Gear g)
     {
         var def = Def(g);
@@ -242,7 +229,6 @@ public static class Items
     public static GearDef Def(Gear g) =>
         GearKinds.TryGetValue(g.Kind, out var d) ? d : throw new KeyNotFoundException($"No gear kind '{g.Kind}'");
 
-    /// A piece of a kind, whole or worn to the durability given; a worn piece keeps its kind's maximum.
     public static Gear Make(string kind, int? durability = null)
     {
         if (!GearKinds.TryGetValue(kind, out var d)) throw new KeyNotFoundException($"No gear kind '{kind}'");
@@ -254,9 +240,7 @@ public static class Items
 
     public static double ConditionPct(Gear g) => g.MaxDurability <= 0 ? 1.0 : g.Durability <= 0 ? 0.0 : (double)g.Durability / g.MaxDurability;
     public static bool Works(Gear g) => g.Durability != 0;
-    /// Worn things lose a quarter of their weight as they fall apart.
     public static double WeightKg(Gear g) => Def(g).BaseWeightKg * (0.75 + 0.25 * ConditionPct(g));
-    /// Returns whether the tool still works afterwards.
     public static bool Use(Gear g)
     {
         if (g.Durability == -1) return true;
@@ -281,7 +265,6 @@ public static class Items
     /// The clo of what is worn in one slot, over that slot's own skin (not weighted by SlotCoverage).
     public static double SlotClo(IEnumerable<Gear> worn, EquipSlot slot) => worn.Where(g => Def(g).Slot == slot).Sum(CloValue);
 
-    /// Area-weighted: a bare slot costs its share.
     public static double ClothingClo(IEnumerable<Gear> worn) => worn.Sum(g => SlotCoverage[Def(g).Slot!.Value] * CloValue(g));
     /// The thermal mass that holds warmth.
     public static double ClothingWeightKg(IEnumerable<Gear> worn) => worn.Sum(WeightKg);
@@ -291,12 +274,10 @@ public static class Items
     public static double Have(Inventory inv, Resource r) =>
         inv.Pieces.TryGetValue(r, out var pieces) ? pieces.Sum() : inv.Amounts.GetValueOrDefault(r);
 
-    /// Pieces of a discrete r held; 0 for a continuous one.
     public static int Count(Inventory inv, Resource r) => inv.Pieces.TryGetValue(r, out var pieces) ? pieces.Count : 0;
 
     public static double? LightestKg(Inventory inv, Resource r) => inv.Pieces.TryGetValue(r, out var pieces) ? pieces[0] : null;
 
-    /// Every resource held with its kilos, in resource order, discrete and continuous alike.
     public static IEnumerable<(Resource Resource, double Kg)> Totals(Inventory inv) =>
         inv.Amounts.Select(kv => (kv.Key, kv.Value)).Concat(inv.Pieces.Select(kv => (kv.Key, kv.Value.Sum()))).OrderBy(x => x.Item1);
 
@@ -304,7 +285,7 @@ public static class Items
 
     public static bool HasResources(Inventory inv) => inv.Amounts.Count > 0 || inv.Pieces.Count > 0;
 
-    /// No resources and no gear (projects aside).
+    /// No resources and no gear, projects aside.
     public static bool IsEmpty(Inventory inv) => !HasResources(inv) && inv.Gear.Count == 0;
 
     /// A continuous amount, with its effects mixed into what is held by weight. A discrete resource comes in pieces (AddPiece).
@@ -319,7 +300,6 @@ public static class Items
         SetAmountEffects(inv, r, ItemEffects.Mix(AmountEffectsOf(inv, r), have, effects ?? [], kg));
     }
 
-    /// A continuous amount's effects; empty for none.
     public static HeldEffect[] AmountEffectsOf(Inventory inv, Resource r) => inv.AmountEffects?.GetValueOrDefault(r) ?? [];
 
     internal static void SetAmountEffects(Inventory inv, Resource r, HeldEffect[] effects)
@@ -328,8 +308,7 @@ public static class Items
         else if (inv.AmountEffects?.Remove(r) == true && inv.AmountEffects.Count == 0) inv.AmountEffects = null;
     }
 
-    /// The minute's step over every piece and amount held (ItemEffects.Minute): next gives a thing's effects after it,
-    /// from its resource, kilos and effects, or null where nothing changes.
+    /// next gives a thing's effects after the minute, or null where nothing changes.
     internal static void StepEffects(Inventory inv, Func<Resource, double, HeldEffect[], HeldEffect[]?> next)
     {
         foreach (var (r, pieces) in inv.Pieces)
@@ -392,7 +371,6 @@ public static class Items
         for (int i = 0; i < pieces.Count; i++) yield return new(pieces[i], all?[i]);
     }
 
-    /// Each piece's severity of an effect, or a continuous amount's as one; empty when none of r is held.
     public static IEnumerable<double> SeveritiesOf(Inventory inv, Resource r, EffectKind kind) =>
         IsDiscrete(r) ? PiecesOf(inv, r).Select(p => p.Severity(kind))
         : inv.Amounts.ContainsKey(r) ? [Effects.Severity(AmountEffectsOf(inv, r), kind)] : [];
@@ -475,8 +453,7 @@ public static class Items
     static List<Piece> TakeLightest(Inventory inv, Resource r, int n) =>
         !inv.Pieces.TryGetValue(r, out var pieces) || n <= 0 ? [] : RemovePieces(inv, r, 0, Math.Min(n, pieces.Count));
 
-    /// The held pieces of r that chosen names, as indexes, lightest first; null when one of them is not held. Each named
-    /// piece is a held one of its very kilos, the nearest in its effects, and no held piece is matched twice.
+    /// Indexes, lightest first; null when one is not held. Each is of its very kilos, nearest in effects, none twice.
     static List<int>? Match(Inventory inv, Resource r, ChosenPieces chosen)
     {
         var held = PiecesOf(inv, r).ToList();
@@ -498,10 +475,8 @@ public static class Items
     static double EffectsApart(Piece a, Piece b) =>
         a.Effects.Select(e => e.Kind).Union(b.Effects.Select(e => e.Kind)).Sum(k => Math.Abs(a.Severity(k) - b.Severity(k)));
 
-    /// Whether every piece chosen names is held; true when none is named.
     public static bool Holds(Inventory inv, Resource r, ChosenPieces? chosen) => chosen == null || Match(inv, r, chosen) != null;
 
-    /// The lightest piece a move would start from: of those chosen names, or of all held when none is named.
     public static double? LightestKg(Inventory inv, Resource r, ChosenPieces? chosen) =>
         chosen == null ? LightestKg(inv, r) : Match(inv, r, chosen) is [int first, ..] ? inv.Pieces[r][first] : null;
 
@@ -512,10 +487,9 @@ public static class Items
         return (moved.Count, moved.Sum(p => p.Kg));
     }
 
-    /// The one rule for taking by weight. A continuous amount moves min(kg, limitKg, held). A discrete one moves
-    /// whole pieces, lightest first or in the order given: always the first if it fits limitKg (so asking for less
-    /// than a piece gives one piece), then more while the load stays within both kg and limitKg. Returns the kilos moved.
-    /// Chosen pieces (a person's choice) move instead, lightest first while they fit limitKg; kg is then theirs.
+    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first moves if it fits
+    /// limitKg (so asking for less than a piece gives one piece), then more within both kg and limitKg. Chosen pieces
+    /// move instead, kg aside, while they fit limitKg.
     public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
         Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)
     {
@@ -565,7 +539,6 @@ public static class Items
     public static double WouldMoveKg(Inventory from, Resource r, double kg, double limitKg = double.PositiveInfinity) =>
         Have(WouldMove(from, r, kg, limitKg), r);
 
-    /// The pieces Move(kg, limitKg) would move; 0 for a continuous resource.
     public static int WouldMovePieces(Inventory from, Resource r, double kg, double limitKg = double.PositiveInfinity) =>
         Count(WouldMove(from, r, kg, limitKg), r);
 
@@ -616,7 +589,6 @@ public static class Items
     public static Gear? Axe(Inventory inv) =>
         inv.Gear.Where(g => Def(g).Tool == ToolType.Axe && Works(g)).OrderByDescending(ChopFactor).FirstOrDefault();
 
-    /// How fast an axe chops, against the ground stone axe's 1 (items.json chopFactor); 1 for no axe.
     public static double ChopFactor(Gear? axe) => axe == null ? 1 : Def(axe).ChopFactor ?? 1;
 
     public static double WeightKg(Inventory inv) =>
@@ -631,15 +603,13 @@ public static class Items
     public static double CapacityKg(Inventory pack) =>
         BaseCapacityKg + pack.Gear.Where(g => Def(g).Category == GearCategory.Accessory).Sum(g => Def(g).CapacityBonusKg);
 
-    /// Worn clothing included.
     public static double CarriedKg(Agent agent) =>
         (PackOf(agent) is { } pack ? WeightKg(pack) : 0) + agent.Members.Sum(b => ClothingWeightKg(b.Worn));
 
     public static double EncumbrancePct(Agent agent) =>
         PackOf(agent) is { } pack ? CarriedKg(agent) / CapacityKg(pack) : 0;
 
-    /// What does not fit drops on the tile's pile, or with dropExcess false is only handed back. Null events reports nothing.
-    /// Returns what did not fit.
+    /// Returns what did not fit, dropped on the tile's pile unless dropExcess is false.
     public static Inventory Receive(World world, Agent agent, Inventory gained, List<WorldEvent>? events, bool dropExcess = true)
     {
         var pack = PackOf(agent) ?? throw new InvalidOperationException($"{agent.Id} carries nothing");
@@ -692,16 +662,14 @@ public static class Items
         return state.Pile ??= new Inventory();
     }
 
-    /// Index over World.Tiles, built on first use after a load and kept by PileOrNew and TidyPile, the only ways a pile comes or goes.
-    /// What looks for piles across many tiles walks this, not the map.
+    /// Kept by PileOrNew and TidyPile, the only ways a pile comes or goes; a search across many tiles walks this, not the map.
     public static IReadOnlyCollection<TileId> PileTilesOf(World world) => PileTiles(world);
 
     static SortedSet<TileId> PileTiles(World world) =>
         world.PileTiles ??= [.. world.Tiles.Where(t => t.Value.Pile != null).Select(t => t.Key)];
 
-    /// The one way anything leaves a pile or a cache (from), for people and animals alike, raising PickedUp with who took it.
-    /// Into a pack (into): Move's rule, within limitKg, the chosen pieces when a person names them. Into a mouth (into null): kg torn off the lightest pieces, what would
-    /// be left under a least piece going too, then (a pile) off the tile's stations (Stations.Eat). Taken: not at the taker's own camp.
+    /// The one way anything leaves a pile or a cache, for people and animals alike. Into a pack: Move's rule. Into a
+    /// mouth (into null): bitten (Bite), then off the tile's stations. Taken: not at the taker's own camp.
     public static double TakeFrom(World world, AgentId who, CacheId? from, Resource r, double kg, List<WorldEvent> events,
         Inventory? into = null, double limitKg = double.PositiveInfinity, ChosenPieces? chosen = null)
     {
@@ -771,7 +739,6 @@ public static class Items
 
     static Gear Make(KitGear k) => Make(k.Kind, k.Durability);
 
-    /// The firewood lying at a new run's camp (items.json startingCamp), on the camp's pile.
     internal static void LayStartingCamp(World world, TileId camp)
     {
         var pile = PileAt(world, camp, new Cause(null, StartingCampCause));
