@@ -53,7 +53,7 @@ public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Ra
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
 
 /// How an activity holds the body; Resting: where shock fades faster by a fire.
-internal readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, bool Resting)
+public readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, bool Resting)
 {
     public static readonly Hold Asleep = new(0.5, 2.0, true, true, true);
     public static readonly Hold Idle = new(1.0, 2.0, false, true, true);
@@ -148,6 +148,11 @@ public static class Activities
 
     public static IReadOnlyList<ActivityDef> All => Registry.Value.All;
 
-    public static ActivityDef Of(Activity a) =>
-        Registry.Value.ByType.TryGetValue(a.GetType(), out var d) ? d : throw new NotSupportedException($"No declaration for activity {a.GetType().Name}");
+    public static ActivityDef Of(Activity a) => Of(a.GetType());
+
+    static ActivityDef Of(Type t) =>
+        Registry.Value.ByType.TryGetValue(t, out var d) ? d : throw new NotSupportedException($"No declaration for activity {t.Name}");
+
+    public static Hold HoldOf<T>() where T : Activity =>
+        Of(typeof(T)).Holds ?? throw new NotSupportedException($"{typeof(T).Name}'s hold depends on where it is done");
 }

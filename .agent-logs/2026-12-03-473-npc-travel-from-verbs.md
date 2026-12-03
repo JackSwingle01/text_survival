@@ -1,0 +1,22 @@
+# #473: NPC travel chooses from the verbs, and the NPC builds no activity
+
+Hypothesis:
+- Changes: `rebuild/Sim/Minds/Npc.cs`: the walk (StepTo) picks the offered `Travel` from `Verbs.At` (Quick in every direction, Careful where Trip.PaceMatters, which is what it built itself), priced by the verb's own Trip and Risk. Every other activity it built was a forecast probe, never run: the survival filter's legs (WalkLegs, Survives, the Drink and Wash it judges trips by, Explore's Wait at the edge), the able-bodied probes (Able, Gathers, Butchers) and the work forecasts (BodyTimeFactor, ExpectedGather). Those go to activity-free asks: forecast legs by Hold (`Activities.HoldOf<T>()`, `Work.GatherHold`), `Work.GatherNeeds`/`ButcherNeeds`, `Work.GatherTimeFactor`/`ButcherTimeFactor`, `Work.ExpectedGather(world, agent, PoolId, focus, minutes)`.
+- Affects: nothing the NPC does is meant to change: the same holds reach the same forecast, the same walk is taken. Cost: a decision that only walks now builds Verbs.At (most already did).
+- New: `NpcBuildsNoActivityTests`: the IL of Npc, every type nested in it (closures, iterators, the Mind) and NpcMind holds no `newobj` of an Activity type. No exception list.
+- Stays green: NpcTests, NpcFireTests, NpcNeedTests, NpcHealthTests, NpcWashTests, ForecastTests, WorkSlowingTests, FeelsTests, the fast suite; the NPC bench as on `baselines`; the world fingerprint unchanged.
+
+Revised: no scout sub-agent: the mind is one file (Npc.cs, read whole), as for #472; the design review sub-agent was briefed with the construction sites instead.
+Revised (design review): a first design had a closed `TripGoal` set (Walk, Wait, Rest, Gather, Butcher, Drink, Wash) that Trip turned into acts → the review read it as the activity list under another name, the mind still choosing and parameterising acts → dropped: forecasts take holds and pools, which name no act, and the walk is the offered one.
+Revised (design review): "trip goals" in the spec are destinations, which the mind already plans (the planner's At, the leaf's tile) → no new goal type.
+Revised (design review): a `with` copy compiles to `<Clone>$`, not `newobj` → the test allows it, as #472 does: an amount set on an offered act, the way a verb's own ways set one. Said in the test's comment.
+Revised (design review): `Work.ExpectedGather` keeps its own Gather for its refusal: given a pool and focus, Work builds it, so a focus the pool's offers lack still forecasts as main does.
+Revised: `WhereThingsGoTests.NpcUsesOnlyThePublicInterface` holds the mind to Sim's public interface, and `Hold` was internal → `Hold`, `Activities.HoldOf<T>`, `Work.GatherHold` and the hold-legs `Sim.CoreAfterF` are public: a forecast is among what the NPC may read (verbs, refusals, forecasts, memory). No entry in that test's ratchet.
+Revised: the world fingerprint against origin/main: same on seeds 1 2 3 4.
+Revised: NPC bench against `baselines` differs on most seeds (seed 7 dead day 21 vs alive; 1111 thirst day 39.4 vs the cold day 34) → `baselines` is main at f14a511d, before #563, #586 and #591 merged; main at 94c78d41 benched beside the branch on seeds 7, 17, 1111, 1212 gives identical lines, so the difference is main's, not this change. The full 20-seed run did not finish in the 30-minute limit (18 seeds); 101 and 606 run separately.
+Follow-up: `baselines`' npc-bench.txt is behind main (measured at f14a511d): the next nightly run on main refreshes it.
+Revised (review): Planner.cs is NPC mind code too (WhereThingsGoTests' PublicInterfaceOnly) → the scan covers Planner and its nested types.
+Revised (review): SleepHere was the only caller left of the activity-legs `Sim.CoreAfterF` → it forecasts by `HoldOf<Sleep>()` like every other leg, and that overload is deleted. Fingerprint still the same on seeds 1 to 4; fast suite green.
+Revised (review): `Work.ExpectedGather(PoolId, focus)` builds the Gather in Work, past the scan → kept: a forecast asked by pool and focus, as `ExpectedGatherAt` already is; the offered Gather would forecast a focus the pool's offers lack as General, a behaviour change. Named in the PR.
+Revised (review): the spec's "small set of trip goals" is read as the destinations the planner picks, no new type → named in the PR for Jack.
+Follow-up: the other review notes left as they were: Gather's three pool-kind switches in Work (hold, time, needs), predating this; `ButcherNeeds` as a property beside `GatherNeeds(pool)`.
