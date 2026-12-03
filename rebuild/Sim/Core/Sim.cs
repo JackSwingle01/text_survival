@@ -467,13 +467,9 @@ public static class Sim
         _ => sky.TemperatureC > Weather.RainAboveC ? "Rain" : "Snow",
     };
 
-    /// A forecast: the core after living these legs in turn, each an activity on a tile for some minutes, if the sky,
-    /// the fires and how wet the person is stay as they are now. Reads only, as Feels does; the ground's wetting is left
-    /// out, since reading it would observe the ground.
-    public static double CoreAfterF(World world, AgentId who, IEnumerable<(Activity Activity, TileId Tile, int Minutes)> legs) =>
-        CoreAfterF(world, who, legs.Select(l => (HoldOf(world, l.Tile, l.Activity), l.Tile, l.Minutes)));
-
-    /// The same, each leg held as the activity it stands for would hold the body there.
+    /// A forecast: the core after living these legs in turn, each held as an activity holds the body (Activities.HoldOf) on
+    /// a tile for some minutes, if the sky, the fires and how wet the person is stay as they are now. Reads only, as Feels
+    /// does; the ground's wetting is left out, since reading it would observe the ground.
     public static double CoreAfterF(World world, AgentId who, IEnumerable<(Hold Hold, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);

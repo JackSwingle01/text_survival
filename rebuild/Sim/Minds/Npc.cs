@@ -567,7 +567,7 @@ public static class Npc
                 return new(sleep, minutes, minutes);
             }
             for (int minutes = MaxSleepMinutes; minutes >= MinSleepMinutes; minutes /= 2)
-                if (Sim.CoreAfterF(world, Id, [(sleep, Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(sleep, minutes, minutes);
+                if (CoreAfterF([(Activities.HoldOf<Sleep>(), Here, minutes)]) > HypothermiaCoreF + ColdSleepBufferF) return new(sleep, minutes, minutes);
             return null;
         }
 

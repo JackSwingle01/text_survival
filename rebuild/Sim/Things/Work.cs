@@ -170,11 +170,11 @@ public static class Work
     static int LightLeft(World world, TileId tile, int litMinutes, int startInMinutes) =>
         Map.IsDark(Map.Of(world), tile) ? litMinutes : litMinutes + Weather.MinutesUntilDark(world, world.Minute + startInMinutes + litMinutes);
 
-    /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, PoolId pool, ForageFocus focus, int minutes) =>
         pool.Tile == agent.Tile ? ExpectedGather(world, agent, new Gather(agent.Id, pool.Index, focus), minutes)
             : throw new ArgumentException($"{agent.Id} is not at {pool.Tile}: forecast a gather away with ExpectedGatherAt", nameof(pool));
 
+    /// A forecast of what the minutes bring in, stopping for the dark; a tree only if it comes down, a harvest by whole cycles.
     public static IReadOnlyDictionary<Resource, double> ExpectedGather(World world, Agent agent, Gather g, int minutes)
     {
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
