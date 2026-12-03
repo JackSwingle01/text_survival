@@ -27,6 +27,20 @@ public class FrozenTests
         Assert.Equal(1, Frozen(pack, Resource.RawMeat));
     }
 
+    /// Spec story 28: conduction scales with size squared, so a big carcass takes days where a cut takes an hour.
+    [Fact]
+    public void A300KgCarcass_AtZeroF_TakesDaysToFreezeThrough()
+    {
+        var w = MakeTests.Noon(out _, C(0));
+        var bull = Carcasses.Create(w, Map.Of(w).Camp, "Bull", BodyState.Create(BodyKind.Quadruped, 300, 0.15, 0.6), w.Minute);
+        Sim.Advance(w, 24 * 60);
+        Assert.InRange(Effects.Severity(bull.Effects, EffectKind.Frozen), 0.05, 0.5);
+        Sim.Advance(w, 2 * 24 * 60);
+        Assert.True(Effects.Severity(bull.Effects, EffectKind.Frozen) < 1);
+        Sim.Advance(w, 7 * 24 * 60);
+        Assert.Equal(1, Effects.Severity(bull.Effects, EffectKind.Frozen));
+    }
+
     [Fact]
     public void ASmallCut_FreezesThroughFaster_ThanABigCarcass_InTheSameAir()
     {

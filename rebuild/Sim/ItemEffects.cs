@@ -86,14 +86,14 @@ public static class ItemEffects
         return Next(effects, growths, here.ItemAirF, drives);
     }
 
-    /// Frozen is slower by the cube root of the weight and by insulation.
+    /// Frozen is slower by the weight to the two thirds (conduction scales with size squared) and by insulation.
     internal static EffectGrowth[] Growths(Resource r, double kg, double insulationLevel, bool spoils = true)
     {
         var def = Items.Resources[r];
         var growths = new List<EffectGrowth>(2);
         if (spoils && def.SpoilingRateFactor > 0) growths.Add(new(EffectKind.Spoiling, def.SpoilingRateFactor));
         if (def.Freezes)
-            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Cbrt(Math.Max(kg, 1e-3) / Freezing.AtKg)));
+            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Pow(Math.Max(kg, 1e-3) / Freezing.AtKg, 2.0 / 3)));
         return growths.Count == 0 ? NoGrowth : [.. growths];
     }
 
