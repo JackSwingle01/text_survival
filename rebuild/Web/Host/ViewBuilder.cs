@@ -37,8 +37,10 @@ sealed class ViewBuilder(World world, int gen)
 
         var features = here.LocationFeatures.Select(t =>
         {
-            var menu = t.Menu.Select(Dto).ToList();
-            string? action = t.Action is { } a ? menu[IndexIn(t.Menu, a)].Id : null;
+            // A clearing verb leads the menu, so the action shown for it can be run.
+            List<Verb> verbs = [.. t.Verbs];
+            var menu = verbs.Select(Dto).ToList();
+            string? action = t.Action is { } a ? menu[IndexIn(verbs, a)].Id : null;
             return new LocationFeatureDto(Words.Code(t.LocationFeature.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu);
         }).ToList();
         var walk = here.Walk.Select(Dto).ToList();
@@ -122,6 +124,7 @@ sealed class ViewBuilder(World world, int gen)
         PickUp => "take",
         Bury => "putdown",
         RepairCache => "repair",
+        DigOut => "dig",
         Wear => "wear",
         TakeOff => "takeoff",
         Fight => "fight",

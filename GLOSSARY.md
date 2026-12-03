@@ -75,8 +75,8 @@ only past a normal waking day, and it repays faster the deeper it runs.
 _Avoid_: energy, fatigue, rest meter
 
 **Condition**:
-What a verb sees about a location feature or an item: a fact read from its effects and its place
-(frozen to the ground, buried under snow, occupied), never stored. A blocking condition stands in
+What a verb sees about a location feature or an item: a fact read from its effects, its place and the
+minds near it (frozen to the ground, buried under snow, occupied, shut), never stored. A blocking condition stands in
 front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
 condition blocks nothing and only changes how the verb goes.
 _Avoid_: tag, flag, status

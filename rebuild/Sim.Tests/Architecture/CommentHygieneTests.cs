@@ -60,7 +60,6 @@ public class CommentHygieneTests
         ["Signs.cs"] = 11,
         ["Sim.cs"] = 27,
         ["Skills.cs"] = 15,
-        ["Tags.cs"] = 13,
         ["Priorities.cs"] = 14,
         ["Tracks.cs"] = 18,
         ["Trip.cs"] = 20,

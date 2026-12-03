@@ -58,7 +58,15 @@ public static class Work
     public const string NoWashingWater = "no water or snow here";
     public const double ChopMinutesPerAxeUse = 60;
 
-    public static bool Handles(Activity a) => a is Gather or Butcher or Eat or UseRemedy or Drink or Wash or PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or WalkAbout;
+    /// Digging out what is buried: by the depth of snow over it, never quicker than the least.
+    public const double DigMinutesPerMetre = 60;
+    public const int MinDigMinutes = 10;
+    public const string NothingBuried = "nothing buried here", NothingToDigWith = "you have nothing to dig with";
+
+    public static int DigMinutes(World world, TileId tile) =>
+        Math.Max(MinDigMinutes, (int)Math.Ceiling(Ground.SnowOverPlacementsM(world, tile) * DigMinutesPerMetre - 1e-9));
+
+    public static bool Handles(Activity a) => a is Gather or Butcher or Eat or UseRemedy or Drink or Wash or PutDown or PickUp or Bury or RepairCache or DigOut or Wear or TakeOff or WalkAbout;
 
     /// Keep Walking: five minutes walking the ground to notice new clues.
     public const int WalkAboutMinutes = 5;
@@ -71,7 +79,7 @@ public static class Work
 
     public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
         Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
-        ButcheredReason = StopReason.Finished("butchered");
+        ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out");
 
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
@@ -262,7 +270,7 @@ public static class Work
                     if (g.Pool < 0 || g.Pool >= pools.Count) return new("nothing like that here");
                     var id = new PoolId(agent.Tile, g.Pool);
                     if (!Pools.Knows(world, agent.Id, id)) return new("nothing like that here"); // a hidden pool names nothing yet
-                    if (Access.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Pool, agent.Tile, g.Pool)) is { } barred) return barred;
+                    if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Pool, agent.Tile, g.Pool)) is { } barred) return barred;
                     var def = pools[g.Pool];
                     if (NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent)) return Dark;
                     return def switch
@@ -281,7 +289,7 @@ public static class Work
                 {
                     var c = Carcasses.Find(world, agent.Tile, b.Carcass);
                     if (c == null) return new("no such carcass here");
-                    if (Access.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, c.Id)) is { } barred) return barred;
+                    if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, c.Id)) is { } barred) return barred;
                     if (Carcasses.IsButchered(c)) return new("there's nothing left to butcher");
                     if (b.Mode is ButcherMode asked && c.Mode is ButcherMode started && asked != started)
                         return new($"this carcass is being butchered {Names.Of(started)}, not {Names.Of(asked)}");
@@ -312,7 +320,7 @@ public static class Work
             case PutDown { Into: CacheId into } s:
                 if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put in a positive amount");
                 if (CacheHere(world, agent, into) is not { } putIn) return new("no such cache here");
-                if (Access.Refusal(world, agent.Id, putIn) is { } putInBarred) return putInBarred;
+                if (Conditions.Refusal(world, agent.Id, putIn) is { } putInBarred) return putInBarred;
                 if (Caches.RoomKg(world.Caches[into]) <= 0) return new($"the {Names.Of(world.Caches[into].Kind)} is full");
                 if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put in", new MissingResource(s.Resource, s.Kg));
                 return NotHeld(pack, s.Resource, s.Pieces, "your pack")
@@ -328,27 +336,30 @@ public static class Work
                 if (snowRoom <= 0) return new("the snow cache here is full");
                 if (Items.Have(pack, b.Resource) <= 0) return new($"no {Names.Of(b.Resource)} to bury", new MissingResource(b.Resource, b.Kg));
                 return NotHeld(pack, b.Resource, b.Pieces, "your pack") ?? CacheRoomRefusal(pack, b.Resource, b.Pieces, snowRoom, "the snow cache here");
+            case DigOut:
+                if (!Conditions.AnyBuriedAt(world, agent.Id, agent.Tile)) return new(NothingBuried);
+                return Conditions.CanDig(agent) ? null : new(NothingToDigWith, new MissingCapability(Capability.Digging));
             case RepairCache r:
                 if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
                 if (!world.Caches[r.Cache].TornOpen) return new("it is not torn open");
-                return Access.Refusal(world, agent.Id, mend);
+                return Conditions.Refusal(world, agent.Id, mend);
             case PickUp { From: CacheId from } u:
                 if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), u.Kg, "Take a positive amount");
                 if (CacheHere(world, agent, from) is not { } takeFrom) return new("no such cache here");
                 if (Items.Have(world.Caches[from].Contents, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the {Names.Of(world.Caches[from].Kind)}");
-                return Access.Refusal(world, agent.Id, takeFrom) ?? NotHeld(world.Caches[from].Contents, u.Resource, u.Pieces, $"the {Names.Of(world.Caches[from].Kind)}")
+                return Conditions.Refusal(world, agent.Id, takeFrom) ?? NotHeld(world.Caches[from].Contents, u.Resource, u.Pieces, $"the {Names.Of(world.Caches[from].Kind)}")
                     ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, u.Pieces, agent, pack);
             case PutDown s:
                 if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put down a positive amount");
                 // Putting down, on a pile already here or the first thing that makes one: one gate.
-                if (Access.PutDownRefusal(world, agent.Id, agent.Tile) is { } pileBarred) return pileBarred;
+                if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } pileBarred) return pileBarred;
                 if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put down", new MissingResource(s.Resource, s.Kg));
                 return NotHeld(pack, s.Resource, s.Pieces, "your pack");
             case PickUp u:
                 if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), u.Kg, "Take a positive amount");
                 var pile = world.Tiles.GetValueOrDefault(agent.Tile)?.Pile;
                 if (pile == null || Items.Have(pile, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the pile here");
-                return Access.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? NotHeld(pile, u.Resource, u.Pieces, "the pile here")
+                return Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? NotHeld(pile, u.Resource, u.Pieces, "the pile here")
                     ?? PackRoomRefusal(pile, u.Resource, u.Pieces, agent, pack);
             case Wear w:
                 var gear = pack.Gear.FirstOrDefault(x => x.Kind == w.Gear);
@@ -587,6 +598,8 @@ public static class Work
                 }
             case Wash:
                 return new WorkSession { Activity = activity, TargetMinutes = WashMinutes };
+            case DigOut:
+                return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
@@ -679,6 +692,10 @@ public static class Work
                     events.Add(new Washed(world.Minute, agent.Id, agent.Tile, source));
                     return WashedReason;
                 }
+            case DigOut:
+                if (s.Minutes < s.TargetMinutes) return null;
+                Ground.DigOut(world, agent.Tile);
+                return DugOut;
             case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:

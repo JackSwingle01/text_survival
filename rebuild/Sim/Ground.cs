@@ -227,7 +227,22 @@ public static class Ground
     /// The depth snow of this water equivalent lies when it has just fallen.
     public static double FreshSnowDepthM(double waterEquivalentM) => waterEquivalentM * IceExpansion / LooseSnowIceFraction;
 
-    // Not built: burial access and digging (a per-placement elevation, footprint and hole depth), and route packing (Column.Compact).
+    /// The snow over what stands on the tile's ground (a hidden stock, a found shelter): the class's, or, where it was
+    /// dug off, no more than what has fallen since. Melting lowers it with the class's; new snow fills the hole as it lands.
+    public static double SnowOverPlacementsM(World world, TileId tile)
+    {
+        double depth = Underfoot(world, tile).SnowDepthM;
+        return world.Tiles.GetValueOrDefault(tile)?.SnowFallenWhenDugM is double dug ? Math.Min(depth, Math.Max(0, SnowFallenM(world, tile) - dug)) : depth;
+    }
+
+    /// Digging the snow off the tile's placements: one hole for the tile, whatever stands in it.
+    public static void DigOut(World world, TileId tile)
+    {
+        if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
+        state.SnowFallenWhenDugM = SnowFallenM(world, tile);
+    }
+
+    // Not built: a per-placement elevation, footprint and hole depth, and route packing (Column.Compact).
 
     public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
     {
