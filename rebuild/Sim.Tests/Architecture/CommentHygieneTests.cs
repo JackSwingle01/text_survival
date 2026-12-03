@@ -8,11 +8,6 @@ namespace Survival.Tests;
 /// belongs in commits and decision records, not in the source.
 public class CommentHygieneTests
 {
-    /// Files other work is rewriting right now: not yet swept. Empty this list as each is cleaned.
-    static readonly Dictionary<string, string> NotYetSwept = new()
-    {
-    };
-
     /// History, not design. Each pattern is matched against comment text only.
     static readonly (string Name, Regex Pattern)[] HistoryPatterns =
     [
@@ -68,7 +63,7 @@ public class CommentHygieneTests
     [Fact]
     public void SimComments_RecordNoHistory()
     {
-        var violations = SweptFiles()
+        var violations = ArchitectureTests.SimFiles()
             .SelectMany(f => HistoryIn(Path.GetFileName(f), File.ReadAllText(f)))
             .ToList();
         Assert.True(violations.Count == 0,
@@ -127,8 +122,6 @@ public class CommentHygieneTests
             problems.Add($"{gone} no longer exists: take it off OverCommentLimit");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
-
-    static IEnumerable<string> SweptFiles() => ArchitectureTests.SimFiles().Where(f => !NotYetSwept.ContainsKey(Path.GetFileName(f)));
 
     static IEnumerable<string> HistoryIn(string file, string src)
     {
