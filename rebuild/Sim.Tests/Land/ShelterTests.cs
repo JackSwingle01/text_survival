@@ -296,8 +296,10 @@ public class ShelterTests
         var w = At(Mild);
         Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Makeshift, new Cause(P, "test"));
         Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Padded, new Cause(P, "test"));
-        Assert.Equal(0.8, TestKit.BeddingAt(w, Map.Of(w).Camp)!.QualityPct);
+        Assert.Equal(0.8, Shelters.BeddingOn(w, Map.Of(w).Camp)!.QualityPct);
         Assert.Single(LocationFeatures.At(w, Map.Of(w).Camp), f => f.Kind == LocationFeatureKind.Bedding);
+        // Its kind is its feature's index: one of the same kind cannot stand in for it.
+        Assert.Throws<InvalidOperationException>(() => Shelters.PlaceBedding(w, Map.Of(w).Camp, BeddingKind.Padded, new Cause(P, "test")));
     }
 
     // ---- building ----

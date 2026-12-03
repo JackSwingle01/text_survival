@@ -10,7 +10,7 @@ public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelte
 /// Index must survive save and load and never shift when another is removed, so Sign and Item (a list
 /// position shifts on removal) are reserved. Track: (int)Species, or TrailIndexBase + (int)Direction
 /// for a desire path named from its west or north end. Bedding: (int)BeddingKind, which a bed made over it
-/// always changes (Make refuses one no better).
+/// always changes (Shelters.PlaceBedding).
 public readonly record struct LocationFeature(LocationFeatureKind Kind, TileId Tile, int Index) : IComparable<LocationFeature>
 {
     public const int TrailIndexBase = 64;

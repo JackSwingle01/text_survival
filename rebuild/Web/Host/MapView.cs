@@ -35,7 +35,7 @@ static class MapView
         var pitIdHere = Fire.PitAt(world, person.Tile);
         var pitHere = pitIdHere is FireId pid ? world.Fires[pid] : null;
         var stationHere = Stations.MarkAt(world, person.Tile);
-        string? beddingHere = LocationFeatures.BeddingAt(world, person.Tile) is { } bed ? Shelters.Bedding(world, bed).Name : null;
+        string? beddingHere = Shelters.BeddingOn(world, person.Tile)?.Name;
         foreach (var (t, mem) in memory.Places)
         {
             bool underfoot = t == person.Tile;

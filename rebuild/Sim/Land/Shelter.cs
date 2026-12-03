@@ -264,8 +264,16 @@ public static class Shelters
     public static readonly IReadOnlyDictionary<BeddingKind, BeddingProps> Beddings = Content.Tables.Beddings;
     // Bedding has no wind or ground flags: ground protection comes from quality alone.
 
-    /// A bed made here replaces the one there.
-    public static void PlaceBedding(World world, TileId tile, BeddingKind kind, Cause cause) => world.Beddings[tile] = new(kind, cause);
+    /// Replaces the bed there, never with one of its own kind: the kind is the feature's index (LocationFeatures.BeddingAt).
+    public static void PlaceBedding(World world, TileId tile, BeddingKind kind, Cause cause)
+    {
+        if (world.Beddings.TryGetValue(tile, out var was) && was.Kind == kind) throw new InvalidOperationException($"{tile} already has {kind} bedding");
+        world.Beddings[tile] = new(kind, cause);
+    }
+
+    /// The bedding on the tile, read through its location feature.
+    public static BeddingProps? BeddingOn(World world, TileId tile) =>
+        LocationFeatures.BeddingAt(world, tile) is { } bedding ? Bedding(world, bedding) : null;
 
     public static BeddingProps Bedding(World world, LocationFeature bedding)
     {

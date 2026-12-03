@@ -171,7 +171,7 @@ public sealed class Observer
         foreach (var t in w.Stations.Keys.Select(id => w.Fires[id].Tile).Concat(w.Racks.Values.Select(r => r.Tile)).Distinct())
             if (Stations.MarkAt(w, t) is { } mark) marks[t] = At(t) with { Station = Words.Code(mark) };
         foreach (var (t, s) in w.Shelters) marks[t] = At(t) with { Shelter = s.Name };
-        foreach (var (t, b) in w.Beddings) marks[t] = At(t) with { Bedding = Shelters.Beddings[b.Kind].Name };
+        foreach (var t in w.Beddings.Keys) marks[t] = At(t) with { Bedding = Shelters.BeddingOn(w, t)!.Name };
         foreach (var (t, s) in w.Tiles)
         {
             if (s.Carcasses is { Count: > 0 }) marks[t] = At(t) with { Carcass = true };

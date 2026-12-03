@@ -331,7 +331,7 @@ public static class Memories
         mem.Carcasses = carcasses;
         mem.Pile = pile;
         mem.Shelter = shelter;
-        mem.Bedding = LocationFeatures.BeddingAt(world, tile) is { } bedding ? Shelters.Bedding(world, bedding).Name : null;
+        mem.Bedding = Shelters.BeddingOn(world, tile)?.Name;
         mem.Danger = Dens(world).Contains(tile) ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
         return new Receipt(agent.Id, tile, since, full, happened, changes, signs);
     }
