@@ -666,8 +666,8 @@ public class HerdTests(ITestOutputHelper output)
         // and omnivores weigh their ground on the sensing tick while grazing (#404, kept on purpose for every species that
         // grazes), which doubled moves and cost from 11,289 MB. Raised only by Jack, to 20% over a fresh measurement.
         Assert.True(allocatedMB < 26_300, $"allocated {allocatedMB} MB");
-        // The wall-clock backstop rose with the cap (#441): 133 s on CI's runner at 20,531 MB, 2026-12-01.
-        Assert.True(clock.Elapsed.TotalSeconds < 180, $"took {clock.Elapsed.TotalSeconds:F1}s");
+        // The wall-clock backstop rose with the cap (#441, Jack): 52.6 s alone, 133 to 207 s on CI beside the other Slow tests.
+        Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
         Assert.True(json < 1_000_000, $"save is {json} bytes");
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(w)); // everyone read the ground; no tile stored any
     }
