@@ -39,8 +39,9 @@ name: Cleanup
 on:
   schedule:
     - cron: "37 * * * *"
-  # Every push to main starts a run, so a merged cleanup PR starts the next at once, and the gate stops
-  # the rest within seconds. GitHub runs this repo's schedules hours late or not at all (on 2026-12-03 no
+  # A push to main dispatches a run when no cleanup PR is open, so a merged cleanup PR starts the next at
+  # once. claude-code-action refuses `push` events, so the push's run only dispatches (as in
+  # resolve-conflicts.yml). GitHub runs this repo's schedules hours late or not at all (on 2026-12-03 no
   # hourly run of this workflow came, and ratchet's 09:30 run came at 11:52), so the cron is only the
   # fallback, for a cleanup PR closed unmerged. Not pull_request_target: GitHub blocks it in public repos
   # since 2026-12-02 (every run ends in startup_failure).
@@ -55,12 +56,30 @@ permissions:
   actions: read
   id-token: write
 
+# A push's run only dispatches, in a group of its own, so it never waits behind a real run.
 concurrency:
-  group: cleanup
+  group: ${{ github.event_name == 'push' && format('cleanup-push-{0}', github.run_id) || 'cleanup' }}
   cancel-in-progress: false
 
 jobs:
+  dispatch:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      issues: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=cleanup&per_page=100" \
+                   --jq '[.[] | select(.pull_request)] | .[0].number // empty')
+          if [ -n "$open" ]; then echo "Cleanup PR #$open is still open: no run."; exit 0; fi
+          gh workflow run cleanup.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
+
   clean:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
