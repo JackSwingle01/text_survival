@@ -65,7 +65,7 @@ sealed class ViewBuilder(World world, int gen)
             Receipt: receipt,
             Log: [.. log.TakeLast(40)],
             Outcome: Words.Code(outcome),
-            DeathCause: outcome == RunOutcome.Died ? body.DeathCause?.What : null);
+            Death: outcome == RunOutcome.Died ? DeathOf(body, priorities) : null);
     }
 
     static int IndexIn(IReadOnlyList<Verb> menu, Verb v)
@@ -262,14 +262,41 @@ sealed class ViewBuilder(World world, int gen)
         var shown = BodyReadOut.Of(b);
         var skills = (_player.Mind as PersonMind)?.Skills ?? [];
         return new BodyDto(Math.Round(b.CoreTempF, 1), b.BloodPct, Math.Round(b.CaloriesKcal), Math.Round(b.HydrationMl), Rested(b),
-            [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2))),
-             .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2))),
-             .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2))] : Array.Empty<EffectDto>()],
+            [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2))), .. EffectsOf(b)],
             [.. shown.Where(c => c.Pct < 0.995).Select(c => new BodyFunctionDto(Names.Title(c.Function), Math.Round(c.Pct, 3)))],
             [.. Names.Injuries(b)],
             [.. skills.Where(s => s.Value.Level > 0).Select(s => new SkillDto(Names.Title(s.Key), s.Value.Level))],
             Math.Round(b.ClothingClo, 2));
     }
+
+    static IEnumerable<EffectDto> EffectsOf(BodyState b) =>
+    [
+        .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2))),
+        .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2))] : Array.Empty<EffectDto>(),
+    ];
+
+    /// A fight's wounds answer for the blood they let (BodySurvival's bleed), so a cause with an attacker is either the
+    /// blood they cost (Body.BledOut: too little left to stay conscious, whatever struck last) or the wounds themselves. Deprivations stay out of the effects: the needs say them, with values.
+    DeathDto DeathOf(BodyState b, StatPriorities priorities)
+    {
+        var cause = b.DeathCause ?? Body.UnnamedInjuries;
+        string what = cause.Who != null ? (Body.BledOut(b) ? BloodLoss : Wounds)
+            : cause == Body.UnnamedInjuries ? Wounds : Names.Cap(cause.What);
+        var needs = new List<FactDto>();
+        if (Priorities.CorePriority(b.CoreTempF, seeingTo: false) >= Priority.Need) needs.Add(new("Core temperature", $"{b.CoreTempF:0.0}°F"));
+        if (Priorities.WaterPriority(b.HydrationPct, seeingTo: false, lightLeftHours: 0) >= Priority.Need) needs.Add(new("Hydration", Names.Pct(b.HydrationPct)));
+        if (priorities.Food >= Priority.Need)
+        {
+            needs.Add(new("Calories", $"{b.CaloriesKcal:0} kcal"));
+            needs.Add(new("Fat", $"{b.FatKg:0.0} kg"));
+        }
+        if (b.BloodPct < Priorities.HealthNeedBloodPct) needs.Add(new("Blood", Names.Pct(b.BloodPct)));
+        long at = b.DiedMinute ?? world.Minute;
+        return new DeathDto(what, cause.Who != null ? cause.What : null, [.. Names.Injuries(b, dressingHours: false)], [.. EffectsOf(b)], needs,
+            Map.Describe(M, _player.Tile), Weather.DayNumber(at), Weather.MinuteOfDay(at));
+    }
+
+    const string BloodLoss = "Blood loss", Wounds = "Wounds";
 
     // ---- the fight ----
 

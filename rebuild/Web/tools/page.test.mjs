@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, placeIcons, fireIcon, MARK_ICON } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -152,6 +152,28 @@ test('the air row shows its own rounded value and the other shares make up the r
   assert.match(rows[0], /10°F/);
   const nums = rows.slice(1).map(r => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-')));
   assert.equal(10 + nums[0] + nums[1], 4);
+});
+
+test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {
+  const death = {
+    cause: 'Blood loss', by: 'a wolf', place: 'Pine forest', day: 3, minuteOfDay: 1085,
+    injuries: ['a deep cut on the left thigh, bleeding'], effects: [{ name: 'Bleeding', severity: 0.8 }, { name: 'Pain', severity: 0.42 }],
+    needs: [{ label: 'Blood', value: '50%' }],
+  };
+  assert.deepEqual(deathFacts(death), [
+    [null, [['Cause', 'Blood loss'], ['By', 'A wolf'], ['Where', 'Pine forest'], ['When', 'Day 3, 6:05 PM']]],
+    ['Injuries', [['A deep cut on the left thigh, bleeding', '']]],
+    ['Effects', [['Bleeding', '80%'], ['Pain', '42%']]],
+    ['Needs', [['Blood', '50%']]],
+  ]);
+});
+
+test('a death with no attacker, injury, effect or need in a bad state gives no row or heading for them', () => {
+  const death = { cause: 'The cold', by: null, place: 'Lake shore', day: 1, minuteOfDay: 0, injuries: [], effects: [], needs: [{ label: 'Core temperature', value: '81.9°F' }] };
+  assert.deepEqual(deathFacts(death), [
+    [null, [['Cause', 'The cold'], ['Where', 'Lake shore'], ['When', 'Day 1, 12:00 AM']]],
+    ['Needs', [['Core temperature', '81.9°F']]],
+  ]);
 });
 
 test('a place on the map gets one icon for each thing remembered there, each its own', () => {

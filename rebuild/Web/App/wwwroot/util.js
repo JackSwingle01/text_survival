@@ -54,6 +54,17 @@ export const deg = f => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
+/** The death plate's rows, one fact each, grouped under headings (ui-rules): [heading, [[label, value], ...]], the
+ *  first group unheaded. A group with nothing in it is left out. */
+export function deathFacts(d) {
+  return [
+    [null, [['Cause', d.cause], ...(d.by ? [['By', cap(d.by)]] : []), ['Where', d.place], ['When', `Day ${d.day}, ${clock(d.minuteOfDay)}`]]],
+    ['Injuries', d.injuries.map(i => [cap(i), ''])],
+    ['Effects', d.effects.map(e => [e.name, pct(e.severity)])],
+    ['Needs', d.needs.map(n => [n.label, n.value])],
+  ].filter(([, rows]) => rows.length);
+}
+
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
