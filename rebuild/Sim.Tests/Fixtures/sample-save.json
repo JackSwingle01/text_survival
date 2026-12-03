@@ -947,7 +947,8 @@
                 "BirchFirewood": 2,
                 "OakFirewood": 3.7
               },
-              "Shelter": "Overhang"
+              "Shelter": "Overhang",
+              "Bedding": "Sleeping area"
             },
             "7,43": {
               "SeenMinute": 142,
@@ -1597,6 +1598,7 @@
                 "OakFirewood": 3.7
               },
               "Shelter": "Overhang",
+              "Bedding": "Sleeping area",
               "SearchedHours": 0.031249999999999997
             },
             "7,43": {
@@ -2749,7 +2751,12 @@
     }
   },
   "Beddings": {
-    "7,42": "Camp"
+    "7,42": {
+      "Kind": "Camp",
+      "Cause": {
+        "What": "left at camp"
+      }
+    }
   },
   "Projects": {},
   "Stations": {

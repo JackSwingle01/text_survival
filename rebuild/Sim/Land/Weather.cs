@@ -9,6 +9,9 @@ public enum Season { Winter, Spring, Summer, Fall }
 public enum WindDirection { North, Northeast, East, Southeast, South, Southwest, West, Northwest, Calm }
 public enum FrontType { ClearSpell, StormSystem, ColdSnap, Warming, UnsettledPeriod, ProlongedBlizzard, IceStorm }
 
+/// A weather condition's row in weather.json.
+public sealed record WeatherRow(double FootingDelta);
+
 /// Air temperature is flat through a front state (no diurnal curve); the day/night swing reaches a
 /// person through the sun term of Exposure.WeatheredAirF.
 public readonly record struct WeatherSample(

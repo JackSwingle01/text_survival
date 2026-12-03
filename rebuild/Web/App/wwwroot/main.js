@@ -586,6 +586,7 @@ function renderPlace(d, v) {
   if (p?.fire) lines.push([fireIcon(p.fire), p.fire === 'Cold' ? 'A cold fire pit' : `Fire: ${p.fire}`, ago(v.minute - p.seenMinute)]);
   if (p?.station) lines.push([MARK_ICON.station, stationWords(p.station), '']);
   if (p?.shelter) lines.push([MARK_ICON.shelter, p.shelter, '']);
+  if (p?.bedding) lines.push([MARK_ICON.bedding, p.bedding, '']);
   if (p?.rack) lines.push([MARK_ICON.rack, 'A rack', '']);
   if (p?.body) lines.push([MARK_ICON.body, 'A body', '']);
   if (p?.carcass) lines.push([MARK_ICON.carcass, 'A carcass', '']);
@@ -929,6 +930,7 @@ function hoverTile(t, e) {
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
     if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
+    if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);

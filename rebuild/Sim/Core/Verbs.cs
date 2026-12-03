@@ -268,7 +268,7 @@ public static class Verbs
     {
         LocationFeatureKind.Agent or LocationFeatureKind.Body => t.Index != who.Value,
         LocationFeatureKind.Pool => Pools.Knows(world, who, new PoolId(t.Tile, t.Index)) && !Pools.LaysItsOwnFeature(Pools.Def(world, new PoolId(t.Tile, t.Index))),
-        LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Sign or LocationFeatureKind.Item or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache => true,
+        LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Sign or LocationFeatureKind.Item or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
     };
 
     /// What a thing on a tile is called, the same whoever looks (and with no one there to look).
@@ -286,6 +286,7 @@ public static class Verbs
         LocationFeatureKind.Trodden => "trodden ground",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),
+        LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
         LocationFeatureKind.Sign => throw new InvalidOperationException("LocationFeatures.At listed a sign, which has no ids yet"),
         LocationFeatureKind.Item => throw new InvalidOperationException("LocationFeatures.At listed an item, which has no ids yet"),
     };
@@ -297,7 +298,7 @@ public static class Verbs
         return (NameOf(world, t), t.Kind switch
         {
             LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is HerdMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)] : [],
-            LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden => [],
+            LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, who, t),
             LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),
             LocationFeatureKind.Pile => [.. Items.Totals(world.Tiles[t.Tile].Pile!).Select(x => ($"Take {Names.Held(world.Tiles[t.Tile].Pile!, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg), 1))],

@@ -59,4 +59,5 @@ jobs:
           set -euo pipefail
           gh label create ratchet --color 5319E7 \
             --description "A batch from dev/ratchets.md, filed by the daily ratchet run" 2>/dev/null || true
+          gh label create agent:ratchet --color D4C5F9 --description "Opened by the daily ratchet run" 2>/dev/null || true
           python3 .github/scripts/ratchets.py run

@@ -187,12 +187,12 @@ public static class Map
         if (!m.InBounds(to)) return "the edge of the world";
         if (!m.TerrainAt(to).IsPassable()) return m.TerrainAt(to) == Terrain.Mountain ? "mountains block the way" : "deep water blocks the way";
         if (CaveWall(m, from, to)) return "solid rock blocks the way";
-        return m.EdgeBetween(from, to) switch
+        return m.EdgeBetween(from, to) is { } e && e.IsBlocking() ? e switch
         {
             EdgeType.Ravine => "a deep ravine blocks the way",
             EdgeType.Cliff => "a sheer cliff blocks the way",
-            _ => null,
-        };
+            _ => throw new InvalidOperationException($"No words for the blocking edge {e}"),
+        } : null;
     }
 
     /// On the wing water, ravines and cliffs are nothing; the mountain wall and the rock round a cave still are.
