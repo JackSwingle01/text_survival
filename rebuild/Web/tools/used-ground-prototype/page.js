@@ -1,11 +1,37 @@
 // PROTOTYPE (issue #612): bakes every scene in the page with the prototype baker, a tile at a time.
 import { createBaker, textureNames, CELL } from './terrain-core.prototype.js';
-import { scene, SEASONS, TERRAINS, COLUMNS, W, H } from './scenes.js';
+import { scene, SEASONS, TERRAINS, COLUMNS, KINDS, STYLES, compareColumns, W, H } from './scenes.js';
 
 const LEVELS = { light: 0.35, half: 0.65, heavy: 1 };
 const ZOOMS = [1, 2, 3];
+const VIEWS = { worked: 'Worked A/B/C', grazed: 'Grazed A/B/C', felled: 'Felled A/B/C', picked: 'Picked A/B/C', grid: 'Combinations' };
+/** What each style draws, for the key. */
+const NOTES = {
+  worked: {
+    A: 'Holes dug through the snow (or turned earth), the spoil heaped beside each; boot dimples or clods between.',
+    B: 'Broad patches scraped back in strokes, all one way: snow thinned to streaks of earth, turf scuffed to soil.',
+    C: 'Many small digging-stick pits, linked by the forager\'s wandering footpath.',
+  },
+  grazed: {
+    A: 'Feeding craters pawed down to the plants, with a thrown rim. Bare ground cropped pale and bitten, droppings.',
+    B: 'One even, crisp-edged patch: snow trampled flat and grey, or a cropped lawn. No individual marks.',
+    C: 'Barely there: droppings, a few hoof dimples, browsed shrubs gone. The ground itself unchanged.',
+  },
+  felled: {
+    A: 'Stumps, a trunk lying here and there, slash and pale chips strewn among them.',
+    B: 'A clean clearing: stumps alone, each in a halo of chips. Open ground between.',
+    C: 'Stumps, the brush piled in heaps, the ground scored where trunks were dragged out.',
+  },
+  picked: {
+    A: 'Stick-shaped hollows where deadwood was lifted out of the snow; pale flattened strips on bare ground.',
+    B: 'A gatherer\'s round: round scuffs where pieces were lifted, a boot track wandering between them.',
+    C: 'A swept floor: on bare ground plainer and smoother than round it; in snow, hardly a mark.',
+  },
+};
 const q = new URLSearchParams(location.search);
-const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'heavy', zoom: Number(q.get('zoom') ?? 1) };
+const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'heavy', zoom: Number(q.get('zoom') ?? 1), view: q.get('view') ?? 'worked' };
+for (const k of KINDS) opts[k] = q.get(k) ?? 'A';
+const styles = () => Object.fromEntries(KINDS.map(k => [k, opts[k]]));
 
 const textures = new Map();
 function load(name) {
@@ -26,8 +52,7 @@ function load(name) {
   return p;
 }
 
-function segment(id, entries, key, after) {
-  const el = document.getElementById(id);
+function segment(el, entries, key, after) {
   el.replaceChildren(...entries.map(([value, label]) => {
     const b = document.createElement('button');
     b.textContent = label;
@@ -42,25 +67,40 @@ function segment(id, entries, key, after) {
   }));
 }
 
-const canvases = [];
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+function buildKey() {
+  const key = document.getElementById('key');
+  const kinds = opts.view === 'grid' ? KINDS : [opts.view];
+  key.replaceChildren(...kinds.map(k => el('div', { className: 'kind' },
+    el('h2', { textContent: k[0].toUpperCase() + k.slice(1) }),
+    ...Object.entries(STYLES[k]).map(([s, name]) => el('p', { className: opts.view === 'grid' && opts[k] === s ? 'on' : '' },
+      el('b', { textContent: `${s}. ${name}: ` }), NOTES[k][s])))));
+  const picks = document.getElementById('picks');
+  picks.hidden = opts.view !== 'grid';
+  picks.replaceChildren(...KINDS.map(k => {
+    const seg = el('span', { className: 'seg' });
+    segment(seg, ['A', 'B', 'C'].map(s => [s, s]), k, () => { buildKey(); redraw(); });
+    return el('label', {}, k[0].toUpperCase() + k.slice(1), seg);
+  }));
+}
+
+let canvases = [];
 function buildGrid() {
-  const t = document.getElementById('grid');
-  const head = document.createElement('tr');
-  head.append(document.createElement('th'), ...COLUMNS.map(c => Object.assign(document.createElement('th'), { textContent: c.label })));
-  t.append(head);
+  const t = document.getElementById('grid'), columns = opts.view === 'grid' ? COLUMNS : compareColumns(opts.view);
+  canvases = [];
+  t.replaceChildren(el('tr', {}, el('th'), ...columns.map(c => el('th', { textContent: c.label }))));
   for (const terrain of TERRAINS) {
-    const tr = document.createElement('tr');
-    tr.append(Object.assign(document.createElement('th'), { className: 'row', textContent: terrain[0].toUpperCase() + terrain.slice(1) }));
-    for (const column of COLUMNS) {
-      const td = document.createElement('td'), c = document.createElement('canvas');
-      c.width = W * CELL; c.height = H * CELL;
-      c.title = `${terrain}: ${column.label}`;
+    const tr = el('tr', {}, el('th', { className: 'row', textContent: terrain[0].toUpperCase() + terrain.slice(1) }));
+    for (const column of columns) {
+      const c = el('canvas', { width: W * CELL, height: H * CELL, title: `${terrain}: ${column.label}` });
       c.onclick = () => enlarge(c);
-      td.append(c); tr.append(td);
+      tr.append(el('td', {}, c));
       canvases.push({ c, terrain, column });
     }
     t.append(tr);
   }
+  applyZoom();
 }
 function applyZoom() { for (const { c } of canvases) c.style.width = `${c.width * opts.zoom}px`; }
 
@@ -88,7 +128,7 @@ async function render() {
     status.textContent = `Painting ${i + 1} of ${canvases.length}…`;
     await new Promise(r => setTimeout(r, 0));
     const { c, terrain, column } = canvases[i];
-    const { map, stateAt, world: w } = scene(terrain, column, LEVELS[opts.level], opts.season);
+    const { map, stateAt, world: w } = scene(terrain, column, LEVELS[opts.level], opts.season, styles());
     const baker = createBaker(map, stateAt, w, tex);
     const out = new Uint8ClampedArray(W * CELL * H * CELL * 4);
     for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) baker.bakeCell(out, 0, 0, W, cx, cy);
@@ -97,10 +137,13 @@ async function render() {
   }
   status.textContent = `${SEASONS[opts.season].label}, ${opts.level} use`;
 }
+const fail = e => { document.getElementById('status').textContent = `Failed: ${e.message}`; throw e; };
+const redraw = () => render().catch(fail);
 
+segment(document.getElementById('view'), Object.entries(VIEWS), 'view', () => { buildKey(); buildGrid(); redraw(); });
+segment(document.getElementById('season'), Object.entries(SEASONS).map(([k, s]) => [k, s.label]), 'season', redraw);
+segment(document.getElementById('level'), Object.keys(LEVELS).map(k => [k, k[0].toUpperCase() + k.slice(1)]), 'level', redraw);
+segment(document.getElementById('zoom'), ZOOMS.map(z => [z, `${z}x`]), 'zoom', applyZoom);
+buildKey();
 buildGrid();
-segment('season', Object.entries(SEASONS).map(([k, s]) => [k, s.label]), 'season', render);
-segment('level', Object.keys(LEVELS).map(k => [k, k[0].toUpperCase() + k.slice(1)]), 'level', render);
-segment('zoom', ZOOMS.map(z => [z, `${z}x`]), 'zoom', applyZoom);
-applyZoom();
-render().catch(e => { document.getElementById('status').textContent = `Failed: ${e.message}`; throw e; });
+redraw();

@@ -31,8 +31,23 @@ export const COLUMNS = [
 
 const inBlock = (x, y) => x >= 1 && x <= 4 && y <= 2;
 
-/** The baker's inputs for one scene: map, stateAt and world. level scales every used number. */
-export function scene(terrain, column, level, seasonKey) {
+export const KINDS = ['worked', 'grazed', 'felled', 'picked'];
+/** Each kind's three styles, A, B and C, as the key names them. */
+export const STYLES = {
+  worked: { A: 'Dug holes', B: 'Scraped', C: 'Pits and path' },
+  grazed: { A: 'Craters and cropping', B: 'Grazed lawn', C: 'Droppings only' },
+  felled: { A: 'Stumps, trunks, slash', B: 'Clean stumps', C: 'Brush piles' },
+  picked: { A: 'Stick hollows', B: 'Gatherer\'s round', C: 'Swept floor' },
+};
+/** The compare view's columns: the kind untouched, then in each style. */
+export const compareColumns = kind => [{ label: 'Untouched', used: {} },
+  ...Object.entries(STYLES[kind]).map(([k, name]) => ({ label: `${k}: ${name}`, used: { [kind]: 1 }, style: { [kind]: k } }))];
+
+/**
+ * The baker's inputs for one scene: map, stateAt and world. level scales every used number; styles
+ * picks each kind's style ({ worked: 'B', ... }), and a column's own style wins.
+ */
+export function scene(terrain, column, level, seasonKey, styles = {}) {
   const season = SEASONS[seasonKey];
   const trails = [];
   for (let x = 0; x < W - 1; x++) trails.push({ ax: x, ay: 3, bx: x + 1, by: 3, tier: 'trail' });
@@ -51,5 +66,5 @@ export function scene(terrain, column, level, seasonKey) {
     states.set(k, s);
     return s;
   };
-  return { map: { width: W, height: H, terrainAt: () => terrain, trails }, stateAt, world: season.world };
+  return { map: { width: W, height: H, terrainAt: () => terrain, trails }, stateAt, world: { ...season.world, used: { ...styles, ...column.style } } };
 }

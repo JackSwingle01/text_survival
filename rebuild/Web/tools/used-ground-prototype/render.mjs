@@ -1,24 +1,25 @@
 // PROTOTYPE (issue #612): renders the used-ground sheet for one season to a PNG with no browser.
-//   node render.mjs <season> <level> <out.png>
+//   node render.mjs <season> <level> <out.png> [grid | worked | grazed | felled | picked]
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createBaker, textureNames, CELL } from './terrain-core.prototype.js';
 import { decodePng } from '../png.mjs';
-import { scene, SEASONS, TERRAINS, COLUMNS, W, H } from './scenes.js';
+import { scene, SEASONS, TERRAINS, COLUMNS, compareColumns, W, H } from './scenes.js';
 
-const [seasonKey = 'winter', level = '1', out = 'sheet.png'] = process.argv.slice(2);
+const [seasonKey = 'winter', level = '1', out = 'sheet.png', view = 'grid'] = process.argv.slice(2);
+const columns = view === 'grid' ? COLUMNS : compareColumns(view);
 const icons = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../assets/icons');
 const world = SEASONS[seasonKey].world;
 const textures = new Map(textureNames(world).map(n => [n, decodePng(path.join(icons, `${n}.png`))]));
 const tex = name => textures.get(name) ?? (() => { throw new Error(`missing ${name}`); })();
 
 const GAP = 8, SW = W * CELL, SH = H * CELL;
-const OW = COLUMNS.length * (SW + GAP), OH = TERRAINS.length * (SH + GAP);
+const OW = columns.length * (SW + GAP), OH = TERRAINS.length * (SH + GAP);
 const sheet = new Uint8Array(OW * OH * 4);
 const t0 = performance.now();
-TERRAINS.forEach((terrain, row) => COLUMNS.forEach((column, col) => {
+TERRAINS.forEach((terrain, row) => columns.forEach((column, col) => {
   const { map, stateAt, world } = scene(terrain, column, Number(level), seasonKey);
   const baker = createBaker(map, stateAt, world, tex);
   const px = new Uint8Array(SW * SH * 4);

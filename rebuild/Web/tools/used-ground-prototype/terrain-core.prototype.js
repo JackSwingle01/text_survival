@@ -194,13 +194,15 @@ function art(rows, keys) {
   }));
   return { w, h, data };
 }
-const WOOD = { c: '#e2cb92', r: '#b8955c', b: '#5c4329', B: '#3a2a1a', L: '#7d6040', s: '#f4f6f4', S: '#ccd7dd' };
+const WOOD = { c: '#e2cb92', r: '#b8955c', b: '#5c4329', B: '#3a2a1a', L: '#7d6040', s: '#f4f6f4', S: '#ccd7dd', g: '#2f3a26', x: '#4a3a26', G: '#22291c' };
 const STUMP = art(['.cc.', 'bcrb', 'bBBb'], WOOD);
 const STUMP_SNOW = art(['.ss.', 'bcrb', 'bBBb'], WOOD);
 const LOG_ROWS = [
   ['.LLLLLLLL..', 'cbbbbbbbbbB', '.BBBBBBBB..'],
   ['...LLLL....', '.LLbbbbLL..', 'cbbbBBBbbbB', '.BBB...BB..'],
 ];
+const BRUSH = art(['..xgx..', '.gxgxgx', 'xgGxgGg', 'gGxgGxx'], WOOD);
+const BRUSH_SNOW = art(['..sss..', '.sxsxsS', 'xgSxgSg', 'gGxgGxx'], WOOD);
 const turn = rows => rows[0].split('').map((_, x) => rows.map(r => r[x]).reverse().join(''));
 const snowTop = rows => rows.map((r, y) => y === 0 ? r.replace(/L/g, 's') : r);
 const LOGS = [art(LOG_ROWS[0], WOOD), art(LOG_ROWS[1], WOOD), art(turn(LOG_ROWS[0]), WOOD)];
@@ -854,14 +856,19 @@ export function createBaker(map, stateAt, world, tex) {
   const STRAW = { summer: hex('#a49a62'), autumn: hex('#9b8a62'), winter: hex('#9b8a62') };
   const DUNG = hex('#2a2116'), CHIP = [hex('#e6d29c'), hex('#c8a96c')], SLASH = [hex('#2f3a26'), hex('#4a3a26')];
 
+  /** Which style (A, B or C) each kind is drawn in: world.used, else A. */
+  const STYLE = { worked: 'A', grazed: 'A', felled: 'A', picked: 'A', ...(world.used ?? {}) };
+  /** A pit lit from the top left: its upper-left wall in shadow, the rim below-right catching light. */
+  const pitAt = (px, py, scale, seed, cut) => {
+    const pit = (x, y) => vnoise(x, y, scale, seed) > cut;
+    return pit(px, py) ? (pit(px - 1, py - 1) ? 'floor' : 'wall') : pit(px - 1, py - 1) ? 'rim' : null;
+  };
+  const snowPit = k => k === 'floor' ? PACKED[2] : k === 'wall' ? PACKED[3] : k === 'rim' ? C.s0 : null;
+
   /**
-   * Used ground over the ground's own colour, under worn routes. Lit from the top left like the rest.
-   *   worked: holes dug through the snow (or turned earth) with their spoil heaped beside, boot dimples.
-   *   grazed: feeding craters pawed through the snow to the plants, with a thrown rim; bare ground cropped
-   *           pale and short, droppings, browsed shrubs gone (spriteAt).
-   *   felled: stumps and fallen trunks (spriteAt), slash and pale chips strewn round them.
-   *   picked: hollows the shape of sticks lifted out of the snow; on bare ground pale flattened strips
-   *           where they lay.
+   * Used ground over the ground's own colour, under worn routes, lit from the top left like the rest.
+   * Each kind has three styles, A, B and C (the page's key says what each is); felled's sprites are in
+   * spriteAt.
    */
   function used(col, p, px, py, snowy, s, n) {
     if (p.water || p.mountain) return col;
@@ -871,96 +878,217 @@ export function createBaker(map, stateAt, world, tex) {
       const any = USED.some(k => [[-8, 0], [8, 0], [0, -8], [0, 8]].some(([ox, oy]) => usedAt(Math.max(0, px + ox), Math.max(0, py + oy))[k] > 0));
       if (!any) return col;
     }
-    const pal = world.palette, E = EARTH[pal === 'summer' ? 'summer' : 'autumn'];
-    const bare = () => sample(`terrain/ground/${p.kind}_${n}_${pal}`, px, py) ?? E[1];
-
-    // felled: slash and chips
-    if (u.felled > 0 && inRegion(px, py, u.felled, 340)) {
-      if (hash01(px, py, 341) < 0.008 * u.felled) return CHIP[hash01(px, py, 342) < 0.6 ? 0 : 1];
-      if (snowy && vnoise(px, py, 2.4, 343) > 0.85) return PACKED[2];
-    }
-    // slash only where trees stood thick; scattered trees on open ground leave just a stump
-    if (p.kind === 'forest' || p.kind === 'clearing') for (const m of marks(px, py, 8, 350, 4, 'felled', l => l * 0.5)) {
-      const k = stroke(m, 3 + m.a * 4);
-      if (k.d < 0.55 && !(snowy && vnoise(px, py, 2, 351) > 0.72)) return SLASH[m.b < 0.6 ? 0 : 1];
-    }
-
-    // worked: dug holes with spoil
-    let best = null;
-    for (const m of marks(px, py, 15, 400, 9, 'worked', l => 0.15 + l * 0.4)) {
-      const r = 3 + m.a * 2.2, ang = m.c * Math.PI * 2, hx = Math.cos(ang) * r * 1.25, hy = Math.sin(ang) * r * 1.25;
-      const rough = (vnoise(px, py, 2.5, 401) - 0.5) * 0.45;
-      const dh = Math.hypot(m.dx, m.dy) / r + rough;
-      if (dh < 1 && (!best || best.k !== 'hole' || dh < best.d)) { best = { k: 'hole', d: dh, m, r }; continue; }
-      const sx = m.dx - hx, sy = m.dy - hy, ds = Math.hypot(sx, sy) / (r * 0.85) + rough;
-      if (ds < 1 && !best) best = { k: 'heap', d: ds, lit: sx + sy > 0, m };
-    }
-    if (best?.k === 'hole') {
-      const wall = best.d > 0.55 && best.m.dx + best.m.dy < 0;
-      if (snowy) return wall ? (best.d > 0.8 ? C.s4 : PACKED[3]) : ramp(E, 2.4 + (vnoise(px, py, 2, 402) - 0.5) * 2.2, px, py, 40);
-      return wall ? E[4] : ramp(E, 2.8 + (vnoise(px, py, 2, 402) - 0.5) * 1.8, px, py, 40);
-    }
-    if (best?.k === 'heap') {
-      if (snowy) return hash01(px, py, 403) < 0.12 ? E[2] : best.lit ? (best.d < 0.6 ? C.s1 : C.s0) : PACKED[best.d > 0.7 ? 2 : 1];
-      return best.lit ? (hash01(px, py, 404) < 0.3 ? E[0] : E[1]) : E[3];
-    }
-    if (u.worked > 0 && inRegion(px, py, u.worked, 410)) {
-      if (snowy) {
-        const pit = (x, y) => vnoise(x, y, 2.4, 411) > 0.83;
-        if (pit(px, py)) return pit(px - 1, py - 1) ? PACKED[2] : PACKED[3];
-        if (pit(px - 1, py - 1)) return C.s0;
-      } else {
-        // turned clods between the holes
-        const clod = (x, y) => vnoise(x, y, 1.8, 412) > 0.7 && vnoise(x, y, 7, 413) > 0.5;
-        if (clod(px, py)) return clod(px - 1, py - 1) ? E[2] : E[0];
-        if (clod(px - 1, py - 1)) return E[4];
-        if (hash01(px, py, 414) < 0.012) return STRAW[pal].map(v => Math.min(255, v + 40)); // pulled plants
-      }
-    }
-
-    // grazed: craters in snow, cropped ground on bare
-    if (snowy) {
-      let cr = null;
-      for (const m of marks(px, py, 9, 450, 6, 'grazed', l => 0.2 + l * 0.65)) {
-        const rx = 2.4 + m.a * 1.6, ry = 1.7 + m.b * 1.0;
-        const d = Math.hypot(m.dx / rx, m.dy / ry) + (vnoise(px, py, 2, 451) - 0.5) * 0.3;
-        if (d < 1.55 && (!cr || d < cr.d)) cr = { d, m, rx, ry };
-      }
-      if (cr && cr.d < 1) {
-        if (cr.d > 0.55 && cr.m.dx / cr.rx + cr.m.dy / cr.ry < -0.3) return PACKED[3];
-        const g = bare();
-        return hash01(px, py, 452) < 0.35 ? mix(g, STRAW[pal], 0.5) : g.map(v => Math.round(v * 0.82));
-      }
-      if (cr) return cr.m.dx + cr.m.dy > 0 ? C.s0 : PACKED[1];
-      if (u.grazed > 0 && inRegion(px, py, u.grazed, 460)) {
-        const pit = (x, y) => vnoise(x, y, 2.6, 461) > 0.84;
-        if (pit(px, py)) return pit(px - 1, py - 1) ? PACKED[2] : PACKED[3];
-        if (pit(px - 1, py - 1)) return C.s0;
-      }
-    } else if (u.grazed > 0 && inRegion(px, py, u.grazed, 460)) {
-      if (vnoise(px, py, 3, 462) > 0.74) return mix(col, E[1], 0.7); // bitten to the earth
-      if (vnoise(px, py, 6, 463) > 0.36) col = mix(col, STRAW[pal], 0.5); // cropped short
-    }
-    for (const m of marks(px, py, 6, 470, 1, 'grazed', l => l * 0.22))
-      if (Math.abs(m.dx) < 1 && Math.abs(m.dy) < 1) return Math.round(m.dx + 0.5) === 0 ? DUNG : DUNG.map(v => v + 18);
-
-    // picked: where sticks were lifted
-    for (const m of marks(px, py, 9, 500, 5, 'picked', l => 0.15 + l * 0.6)) {
-      const k = stroke(m, 3 + m.a * 4);
-      if (snowy) {
-        if (k.d < 0.9) return k.side < 0 ? PACKED[3] : PACKED[2];
-        if (k.d < 1.7 && k.side > 0) return C.s0;
-      } else {
-        if (k.d < 1.0) return mix(col, STRAW[pal], 0.7).map(v => Math.min(255, Math.round(v * 1.22)));
-        if (k.d < 1.8 && k.side < 0) return col.map(v => Math.round(v * 0.7));
-      }
-    }
-    if (u.picked > 0 && inRegion(px, py, u.picked, 510) && snowy) {
-      const pit = (x, y) => vnoise(x, y, 2.4, 511) > 0.86;
-      if (pit(px, py)) return PACKED[2];
-      if (pit(px - 1, py - 1)) return C.s0;
+    const ctx = { px, py, p, u, snowy, s, n, pal: world.palette, E: EARTH[world.palette === 'summer' ? 'summer' : 'autumn'],
+      bare: () => sample(`terrain/ground/${p.kind}_${n}_${world.palette}`, px, py) ?? EARTH.autumn[1] };
+    for (const kind of ['felled', 'worked', 'grazed', 'picked']) {
+      const r = PAINT[kind][STYLE[kind]](col, ctx);
+      if (r.stop) return r.col;
+      col = r.col;
     }
     return col;
+  }
+  const done = col => ({ col, stop: true }), keep = col => ({ col, stop: false });
+
+  const PAINT = {
+    felled: {
+      // A: slash and pale chips strewn among the stumps and trunks.
+      A(col, { px, py, p, u, snowy }) {
+        if (u.felled > 0 && inRegion(px, py, u.felled, 340)) {
+          if (hash01(px, py, 341) < 0.008 * u.felled) return done(CHIP[hash01(px, py, 342) < 0.6 ? 0 : 1]);
+          if (snowy && vnoise(px, py, 2.4, 343) > 0.85) return done(PACKED[2]);
+        }
+        if (p.kind === 'forest' || p.kind === 'clearing') for (const m of marks(px, py, 8, 350, 4, 'felled', l => l * 0.5)) {
+          const k = stroke(m, 3 + m.a * 4);
+          if (k.d < 0.55 && !(snowy && vnoise(px, py, 2, 351) > 0.72)) return done(SLASH[m.b < 0.6 ? 0 : 1]);
+        }
+        return keep(col);
+      },
+      // B: a clean clearing: stumps alone, each in a halo of sawdust and chips; open ground between.
+      B(col, { px, py, u, snowy }) {
+        for (const m of stumpsNear(px, py)) {
+          const d = Math.hypot(m.dx, m.dy - 1);
+          if (d < 3.2 && hash01(px, py, 361) < 0.32 - d * 0.08) return done(CHIP[hash01(px, py, 362) < 0.5 ? 0 : 1]);
+          if (snowy && d < 4.5 && d >= 2 && hash01(px, py, 363) < 0.3) return done(PACKED[1]);
+        }
+        return keep(col);
+      },
+      // C: the brush piled in heaps (spriteAt), and the ground between scored where trunks were dragged.
+      C(col, { px, py, p, u, snowy, E }) {
+        if (u.felled > 0 && (p.kind === 'forest' || p.kind === 'clearing') && inRegion(px, py, u.felled, 370)) {
+          const drag = Math.abs(vnoise(px * 0.9 + py * 0.3, py * 0.15, 9, 371) - 0.5);
+          if (drag < 0.025) return done(snowy ? PACKED[3] : E[3]);
+          if (drag < 0.045) return done(snowy ? PACKED[1] : col.map(v => Math.round(v * 0.85)));
+          if (hash01(px, py, 372) < 0.004) return done(CHIP[0]);
+        }
+        return keep(col);
+      },
+    },
+    worked: {
+      // A: holes dug with their spoil heaped beside; boot dimples or turned clods between.
+      A(col, { px, py, u, snowy, E, pal }) {
+        let best = null;
+        for (const m of marks(px, py, 15, 400, 9, 'worked', l => 0.15 + l * 0.4)) {
+          const r = 3 + m.a * 2.2, ang = m.c * Math.PI * 2, hx = Math.cos(ang) * r * 1.25, hy = Math.sin(ang) * r * 1.25;
+          const rough = (vnoise(px, py, 2.5, 401) - 0.5) * 0.45;
+          const dh = Math.hypot(m.dx, m.dy) / r + rough;
+          if (dh < 1 && (!best || best.k !== 'hole' || dh < best.d)) { best = { k: 'hole', d: dh, m }; continue; }
+          const sx = m.dx - hx, sy = m.dy - hy, ds = Math.hypot(sx, sy) / (r * 0.85) + rough;
+          if (ds < 1 && !best) best = { k: 'heap', d: ds, lit: sx + sy > 0 };
+        }
+        if (best?.k === 'hole') {
+          const wall = best.d > 0.55 && best.m.dx + best.m.dy < 0;
+          if (snowy) return done(wall ? (best.d > 0.8 ? C.s4 : PACKED[3]) : ramp(E, 2.4 + (vnoise(px, py, 2, 402) - 0.5) * 2.2, px, py, 40));
+          return done(wall ? E[4] : ramp(E, 2.8 + (vnoise(px, py, 2, 402) - 0.5) * 1.8, px, py, 40));
+        }
+        if (best?.k === 'heap') {
+          if (snowy) return done(hash01(px, py, 403) < 0.12 ? E[2] : best.lit ? (best.d < 0.6 ? C.s1 : C.s0) : PACKED[best.d > 0.7 ? 2 : 1]);
+          return done(best.lit ? (hash01(px, py, 404) < 0.3 ? E[0] : E[1]) : E[3]);
+        }
+        if (u.worked > 0 && inRegion(px, py, u.worked, 410)) {
+          if (snowy) { const k = snowPit(pitAt(px, py, 2.4, 411, 0.83)); if (k) return done(k); }
+          else {
+            const clod = (x, y) => vnoise(x, y, 1.8, 412) > 0.7 && vnoise(x, y, 7, 413) > 0.5;
+            if (clod(px, py)) return done(clod(px - 1, py - 1) ? E[2] : E[0]);
+            if (clod(px - 1, py - 1)) return done(E[4]);
+            if (hash01(px, py, 414) < 0.012) return done(STRAW[pal].map(v => Math.min(255, v + 40)));
+          }
+        }
+        return keep(col);
+      },
+      // B: scraped: broad patches where the snow (or the turf) was scraped back in strokes, all one way.
+      B(col, { px, py, u, snowy, E, bare }) {
+        if (!(u.worked > 0 && inRegion(px, py, u.worked, 420))) return keep(col);
+        const patch = vnoise(px, py, 11, 421) * 0.7 + vnoise(px, py, 4, 422) * 0.3;
+        if (patch < 0.5) return keep(col);
+        const streak = vnoise(px * 0.35 + py * 0.35, (py - px) * 1.4, 3, 423); // strokes run down-right
+        if (snowy) {
+          if (streak > 0.62) return done(mix(bare(), E[2], 0.35));
+          if (streak > 0.5) return done(PACKED[3]);
+          return done(patch > 0.62 ? PACKED[1] : PACKED[0]);
+        }
+        if (streak > 0.58) return done(ramp(E, 2.2 + (vnoise(px, py, 2, 424) - 0.5) * 1.6, px, py, 41));
+        return done(mix(col, E[1], 0.45));
+      },
+      // C: small digging-stick pits, dense, linked by the forager's wandering footpath.
+      C(col, { px, py, u, snowy, E }) {
+        for (const m of marks(px, py, 6, 430, 2, 'worked', l => 0.1 + l * 0.35)) {
+          const d = Math.hypot(m.dx, m.dy);
+          if (d < 1.1) return done(snowy ? E[3] : E[4]);
+          if (d < 1.9 && m.dx + m.dy > 0) return done(snowy ? C.s0 : E[0]);
+          if (d < 1.9) return done(snowy ? PACKED[3] : E[3]);
+        }
+        if (u.worked > 0 && inRegion(px, py, u.worked, 431)) {
+          const path = Math.abs(vnoise(px, py, 16, 432) - 0.5);
+          if (path < 0.03) return done(snowy ? PACKED[2] : col.map(v => Math.round(v * 0.8)));
+        }
+        return keep(col);
+      },
+    },
+    grazed: {
+      // A: feeding craters pawed through the snow, with a thrown rim; bare ground cropped pale and bitten.
+      A(col, { px, py, u, snowy, E, pal, bare }) {
+        if (snowy) {
+          let cr = null;
+          for (const m of marks(px, py, 9, 450, 6, 'grazed', l => 0.2 + l * 0.65)) {
+            const rx = 2.4 + m.a * 1.6, ry = 1.7 + m.b * 1.0;
+            const d = Math.hypot(m.dx / rx, m.dy / ry) + (vnoise(px, py, 2, 451) - 0.5) * 0.3;
+            if (d < 1.55 && (!cr || d < cr.d)) cr = { d, m, rx, ry };
+          }
+          if (cr && cr.d < 1) {
+            if (cr.d > 0.55 && cr.m.dx / cr.rx + cr.m.dy / cr.ry < -0.3) return done(PACKED[3]);
+            const g = bare();
+            return done(hash01(px, py, 452) < 0.35 ? mix(g, STRAW[pal], 0.5) : g.map(v => Math.round(v * 0.82)));
+          }
+          if (cr) return done(cr.m.dx + cr.m.dy > 0 ? C.s0 : PACKED[1]);
+          if (u.grazed > 0 && inRegion(px, py, u.grazed, 460)) { const k = snowPit(pitAt(px, py, 2.6, 461, 0.84)); if (k) return done(k); }
+        } else if (u.grazed > 0 && inRegion(px, py, u.grazed, 460)) {
+          if (vnoise(px, py, 3, 462) > 0.74) return done(mix(col, E[1], 0.7));
+          if (vnoise(px, py, 6, 463) > 0.36) col = mix(col, STRAW[pal], 0.5);
+        }
+        return dung(col, px, py, 0.22);
+      },
+      // B: a grazed lawn: one even cropped tone with a crisp edge; in snow, trampled flat and grey all over.
+      B(col, { px, py, u, snowy, pal }) {
+        if (!(u.grazed > 0 && inRegion(px, py, u.grazed, 470 + 3))) return keep(col);
+        if (snowy) {
+          const k = pitAt(px, py, 2, 474, 0.78);
+          if (k) return done(snowPit(k));
+          return done(mix(col, ramp(PACKED, 1.1 + (vnoise(px, py, 5, 475) - 0.5) * 1.4, px, py, 42), 0.6));
+        }
+        const even = mix(col, STRAW[pal], 0.55);
+        return keep(mix(even, STRAW[pal].map(v => v * 0.9), hash01(px, py, 476) * 0.25));
+      },
+      // C: barely there: the ground untouched but for droppings and browsed shrubs, and a few hoof dimples.
+      C(col, { px, py, u, snowy }) {
+        if (snowy && u.grazed > 0 && inRegion(px, py, u.grazed, 480)) { const k = snowPit(pitAt(px, py, 2.6, 481, 0.88)); if (k) return done(k); }
+        return dung(col, px, py, 0.45);
+      },
+    },
+    picked: {
+      // A: stick-shaped hollows lifted out of the snow; pale flattened strips where they lay.
+      A(col, { px, py, u, snowy, pal }) {
+        for (const m of marks(px, py, 9, 500, 5, 'picked', l => 0.15 + l * 0.6)) {
+          const k = stroke(m, 3 + m.a * 4);
+          if (snowy) {
+            if (k.d < 0.9) return done(k.side < 0 ? PACKED[3] : PACKED[2]);
+            if (k.d < 1.7 && k.side > 0) return done(C.s0);
+          } else {
+            if (k.d < 1.0) return done(mix(col, STRAW[pal], 0.7).map(v => Math.min(255, Math.round(v * 1.22))));
+            if (k.d < 1.8 && k.side < 0) return done(col.map(v => Math.round(v * 0.7)));
+          }
+        }
+        if (u.picked > 0 && inRegion(px, py, u.picked, 510) && snowy) {
+          const k = pitAt(px, py, 2.4, 511, 0.86);
+          if (k === 'floor' || k === 'wall') return done(PACKED[2]);
+          if (k) return done(C.s0);
+        }
+        return keep(col);
+      },
+      // B: a gatherer's round: a boot track wandering from one round scuff to the next.
+      B(col, { px, py, u, snowy, E }) {
+        for (const m of marks(px, py, 12, 520, 4, 'picked', l => 0.2 + l * 0.6)) {
+          const d = Math.hypot(m.dx, m.dy);
+          if (d < 2.4) return done(snowy ? (m.dx + m.dy < 0 ? PACKED[3] : PACKED[2]) : mix(col, E[1], 0.5));
+          if (d < 3.2) return done(snowy ? (m.dx + m.dy > 0 ? C.s0 : PACKED[1]) : col.map(v => Math.round(v * 0.82)));
+        }
+        if (u.picked > 0 && inRegion(px, py, u.picked, 521)) {
+          const line = Math.abs(vnoise(px, py, 13, 522) - 0.5);
+          if (line < 0.022 && hash01(Math.floor(px / 2), Math.floor(py / 2), 523) < 0.7) return done(snowy ? PACKED[3] : col.map(v => Math.round(v * 0.72)));
+        }
+        return keep(col);
+      },
+      // C: a swept floor: the litter gone, the ground smoother and plainer than round it.
+      C(col, { px, py, p, n, u, snowy }) {
+        if (!(u.picked > 0 && inRegion(px, py, u.picked, 530))) return keep(col);
+        if (snowy) {
+          const k = pitAt(px, py, 3, 531, 0.9);
+          if (k) return done(snowPit(k));
+          return keep(col);
+        }
+        // the ground's own colour, flattened toward its local average
+        const avg = [0, 0, 0], kind = `terrain/ground/${p.kind}_${n}_${world.palette}`;
+        for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) { const c2 = sample(kind, Math.max(0, px + ox), Math.max(0, py + oy)) ?? col; avg[0] += c2[0]; avg[1] += c2[1]; avg[2] += c2[2]; }
+        const flat = mix(col, mix(STRAW[world.palette], [avg[0] / 4, avg[1] / 4, avg[2] / 4], 0.6), 0.6);
+        return keep(flat.map(v => Math.min(255, Math.round(v * 1.06))));
+      },
+    },
+  };
+  /** Droppings: small dark pellets, 1-2 px, scattered where animals fed. */
+  function dung(col, px, py, rate) {
+    for (const m of marks(px, py, 6, 470, 1, 'grazed', l => l * rate))
+      if (Math.abs(m.dx) < 1 && Math.abs(m.dy) < 1) return done(Math.round(m.dx + 0.5) === 0 ? DUNG : DUNG.map(v => v + 18));
+    return keep(col);
+  }
+  /** Stump anchors near a pixel (spriteAt's grid), as offsets: for the chips round them. */
+  function stumpsNear(px, py) {
+    const out = [];
+    for (let gy = Math.floor((py - 5) / STEP); gy <= Math.floor((py + 5) / STEP); gy++)
+      for (let gx = Math.floor((px - 5) / STEP); gx <= Math.floor((px + 5) / STEP); gx++) {
+        if (gx < 0 || gy < 0) continue;
+        const s = spriteAt(gx, gy);
+        if (s && (s.art === STUMP || s.art === STUMP_SNOW)) out.push({ dx: px - s.x, dy: py - s.y });
+      }
+    return out;
   }
 
   /**
@@ -1026,10 +1154,13 @@ export function createBaker(map, stateAt, world, tex) {
     // where it fell. A few stumps where scattered trees stood on open ground.
     const u = usedAt(ax, ay);
     if (u.grazed > 0 && (what === 'H' || what === 'R') && lattice(gx, gy, 311) < u.grazed * 0.75) what = null;
-    if (u.felled > 0 && 'LMS'.includes(what ?? '-') && lattice(gx, gy, 312) < u.felled * 0.85) what = lattice(gx, gy, 313) < 0.16 ? 'G' : 'T';
+    // A: stumps, a trunk lying here and there; B: stumps alone; C: stumps, the brush piled in heaps.
+    const fallen = { A: 'G', B: 'T', C: 'P' }[STYLE.felled], fallenShare = { A: 0.16, B: 0, C: 0.12 }[STYLE.felled];
+    if (u.felled > 0 && 'LMS'.includes(what ?? '-') && lattice(gx, gy, 312) < u.felled * 0.85) what = lattice(gx, gy, 313) < fallenShare ? fallen : 'T';
     else if (u.felled > 0 && !what && lattice(gx, gy, 314) < u.felled * 0.035) what = 'T';
     if (what === 'T') return { x: ax, y: ay, art: laden ? STUMP_SNOW : STUMP, shadow: true, laden };
     if (what === 'G') return { x: ax, y: ay, art: (laden ? LOGS_SNOW : LOGS)[Math.floor(lattice(gx, gy, 315) * 3)], shadow: true, laden };
+    if (what === 'P') return { x: ax, y: ay, art: laden ? BRUSH_SNOW : BRUSH, shadow: true, laden };
     if (!what) return null;
     let name, shadow;
     if ('LMS'.includes(what)) { name = `spruce_${what.toLowerCase()}`; shadow = true; }

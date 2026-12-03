@@ -25,9 +25,14 @@
   th.row { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; color: var(--text); font-size: 14px; }
   td { padding: 0; vertical-align: top; }
   canvas { display: block; image-rendering: pixelated; border-radius: 3px; background: #0d0f12; cursor: zoom-in; }
-  .key { max-width: 1100px; padding: 0 24px 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 22px; }
-  .key div { color: var(--dim); }
+  .key { max-width: 1400px; padding: 0 24px 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 26px; }
+  .key h2 { font-size: 15px; margin: 6px 0 2px; }
+  .key p { margin: 3px 0; color: var(--dim); padding-left: 8px; border-left: 3px solid transparent; }
+  .key p.on { border-left-color: var(--accent); color: var(--text); }
   .key b { color: var(--text); }
+  .picks { display: flex; flex-wrap: wrap; gap: 14px; }
+  .picks[hidden] { display: none; }
+  .picks label { color: var(--dim); display: flex; gap: 6px; align-items: center; }
   dialog { padding: 0; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 6px; max-width: 96vw; max-height: 94vh; }
   dialog::backdrop { background: rgba(0, 0, 0, .7); }
   dialog canvas { cursor: zoom-out; }
@@ -40,15 +45,14 @@
   <p>Throwaway (issue #612). Each tile is 6 × 4 map cells in the map's own renderer. The used ground is the middle block
     (four cells wide, three deep). Untouched ground lies either side, a bedding ground's trodden earth at the top left,
     a trail along the bottom and a path up the right edge.</p>
-  <p>Click a tile to see it larger. Nothing here is decided: pick, mix or ask for changes on the issue.</p>
+  <p>Each kind comes in three styles, A, B and C. "Kind A/B/C" shows one kind's three side by side; "Combinations"
+    shows the kinds together, in the styles you pick. Click a tile to see it larger. Nothing here is decided: pick, mix
+    or ask for changes on the issue.</p>
 </header>
-<div class="key">
-  <div><b>Worked</b>: holes dug through the snow, or turned earth, with the spoil heaped beside; boot dimples between.</div>
-  <div><b>Grazed</b>: feeding craters pawed through the snow to the plants, with a thrown rim. On bare ground: cropped pale, bitten patches, droppings. Browsed shrubs and reeds are gone.</div>
-  <div><b>Felled</b>: stumps and fallen trunks where trees stood, slash and pale chips strewn among them. On open ground, a stump or two.</div>
-  <div><b>Picked</b>: hollows the shape of sticks lifted out of the snow. On bare ground: pale flattened strips where they lay.</div>
-</div>
+<div class="key" id="key"></div>
 <div class="bar">
+  <label>Show <span class="seg" id="view"></span></label>
+  <span class="picks" id="picks"></span>
   <label>Season <span class="seg" id="season"></span></label>
   <label>Amount <span class="seg" id="level"></span></label>
   <label>Zoom <span class="seg" id="zoom"></span></label>
