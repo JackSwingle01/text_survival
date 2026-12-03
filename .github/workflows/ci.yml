@@ -132,10 +132,11 @@ jobs:
       - shell: bash
         run: ${{ steps.get_actionlint.outputs.executable }} -color
       # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes, and
-      # the stuck watch's rules.
+      # the stuck watch's rules, and the cleanup agent's proof on the changes that need no build.
       - run: python3 .github/scripts/nightly_report_test.py
       - run: python3 .github/scripts/stuck_watch_test.py
       - run: python3 .github/scripts/node_test_durations_test.py
+      - run: python3 .github/scripts/cleanup_proof_test.py
 
   # Formats the PR's C# whitespace and pushes the result to its branch as one commit, so nobody has to
   # (locally: dotnet format whitespace . --folder). It checks out the PR's head, not the merge with main,

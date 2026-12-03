@@ -1,0 +1,29 @@
+look
+inv
+forage 60
+fire
+verbs
+gather 0 120
+fuel Stick 1
+n
+forage 90
+s
+e
+w
+drink
+eat Berries 0.2
+wait 120
+build lean_to
+sleep 480
+forage 120
+wait 240
+sleep 600
+w
+w
+forage 60
+e
+e
+sleep 600
+wait 600
+sleep 600
+status
