@@ -31,7 +31,8 @@ export const SYMBOL = {
   'ui/tinder': 'grass', 'ui/torch': 'emoji_objects', 'ui/tracks': 'footprint', 'ui/vitality': 'monitor_heart', 'ui/warning': 'warning',
   'ui/water': 'water_drop', 'ui/wind': 'air',
   construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
-  danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest',
+  danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
+  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
 export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
@@ -53,6 +54,17 @@ export const pct = v => `${Math.round(v * 100)}%`;
 export const deg = f => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+/** The death plate's rows, one fact each, grouped under headings (ui-rules): [heading, [[label, value], ...]], the
+ *  first group unheaded. A group with nothing in it is left out. */
+export function deathFacts(d) {
+  return [
+    [null, [['Cause', d.cause], ...(d.by ? [['By', cap(d.by)]] : []), ['Where', d.place], ['When', `Day ${d.day}, ${clock(d.minuteOfDay)}`]]],
+    ['Injuries', d.injuries.map(i => [cap(i), ''])],
+    ['Effects', d.effects.map(e => [e.name, pct(e.severity)])],
+    ['Needs', d.needs.map(n => [n.label, n.value])],
+  ].filter(([, rows]) => rows.length);
+}
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
@@ -186,6 +198,22 @@ export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { ki
 /** A stack's icon: its own when the resource has one (by the view's `resource` id), else its category's (the view's `kind`: fuel, tinder, food, water, medicine or material). */
 const OWN_ICON = { Hide: 'ui/hide', ScrapedHide: 'ui/hide', CuredHide: 'ui/hide', MammothHide: 'ui/hide', Bone: 'ui/bone', Charcoal: 'ui/charcoal' };
 export const stackIcon = (category, resource) => OWN_ICON[resource] ?? ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';
+
+
+/** The tile sheet (ViewDto.Sheet) as the drawer shows it (documentation/ui-rules.md): each group under its heading, a
+ *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
+ *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
+export function sheetHtml(sheet, now) {
+  const when = f => f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '';
+  const line = (f, cls) => `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
+  const entry = e => `<div class="se">${line(e.fact, 'sf')}${e.lines.map(l => line(l, 'sf sub')).join('')}</div>`;
+  const body = g => g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
+  const head = g => `<span class="label">${esc(g.title)}</span>`;
+  const group = g => g.open ? `<div class="sec sheet-g"><div class="sec-h">${head(g)}</div>${body(g)}</div>`
+    : `<details class="sec sheet-g"><summary class="sec-h">${head(g)}</summary>${body(g)}</details>`;
+  const stale = sheet.seenMinute != null ? `<p class="stale">As you last saw it</p><p class="note">Seen ${ago(now - sheet.seenMinute)}</p>` : '';
+  return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
+}
 
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
 export const fireIcon = phase => phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire';

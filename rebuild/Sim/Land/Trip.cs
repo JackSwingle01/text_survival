@@ -62,6 +62,15 @@ public static class Trip
         }
     }
 
+    /// The minutes to walk into a tile and out the other side over this ground (Surface.TraversalFactor), in still air at
+    /// this speed: two of its halves, joined as a crossing joins them. Seen at minute, for the ice the date gives.
+    public static int AcrossMinutes(GeneratedMap m, TileId tile, long minute, double speed, double groundFactor)
+    {
+        var still = new WeatherSample(minute, default, 0, 0, 0, 0, default);
+        var half = new Half(Traversal.SegmentMinutes(m, tile, speed, still), groundFactor, false);
+        return Total(Join(half, half, 0));
+    }
+
     /// One tile's half of a crossing: its segment minutes at this speed under this sky, how much its ground slows
     /// that, and whether care slows it.
     internal readonly record struct Half(int Minutes, double GroundFactor, bool Slow);

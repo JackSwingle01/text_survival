@@ -73,6 +73,11 @@ public sealed class TileMemory
 public readonly record struct SeenCarcass(int Id, string Animal,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Bones = false);
 
+public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, string? Shelter, bool Den)
+{
+    public bool IsBare => !Trees && !Water && !Den && Fire == null && Shelter == null;
+}
+
 /// A herd or a person, seen on Tile at Minute: how many, and of what kind. Kept under its first animal's id;
 /// Others are the rest of the herd, so seeing any of them again updates this one sighting.
 public sealed record Sighting(TileId Tile, Species Species, int Count, long Minute)
@@ -204,17 +209,14 @@ public static class Memories
         foreach (var t in look)
         {
             if (t == agent.Tile) continue;
-            bool trees = Pools.HasStandingTrees(world, t), water = m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t), den = dens.Contains(t);
             var mem = memory.Places.GetValueOrDefault(t);
-            FirePhase? fire = pits.TryGetValue(t, out var pit) && Fire.Phase(world.Fires[pit]) is var phase
-                && (phase != FirePhase.Cold || mem?.Fire != null) ? phase : null;
-            string? shelter = Shelters.At(world, t)?.Name;
-            if (mem == null && !trees && !water && !den && fire == null && shelter == null) continue;
+            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens, knowsPit: mem?.Fire != null);
+            if (mem == null && glimpse.IsBare) continue;
             if (mem == null) memory.Places[t] = mem = new TileMemory();
             mem.SeenMinute = now;
-            (mem.Trees, mem.Water, mem.Fire, mem.Shelter) = (trees, water, fire, shelter);
-            if (!Fire.Burns(fire)) mem.FireHours = null;
-            mem.Danger = den ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
+            (mem.Trees, mem.Water, mem.Fire, mem.Shelter) = (glimpse.Trees, glimpse.Water, glimpse.Fire, glimpse.Shelter);
+            if (!Fire.Burns(glimpse.Fire)) mem.FireHours = null;
+            mem.Danger = glimpse.Den ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
         }
         bool nearer = false;
         var seen = memory.Sightings;
@@ -364,6 +366,15 @@ public static class Memories
         world.Agents.Values.Where(a => view.Set.Contains(a.Tile)).Select(a => a.Tile).Distinct().Order()
             .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]));
 
+
+    /// What a look from a distance takes in of a tile in sight now (Glance notes the same): its trees, open water, fire, shelter and den.
+    public static Glimpsed Glimpse(World world, TileId t, bool knowsPit) => Glimpse(world, t, Fire.PitAt(world, t), Dens(world), knowsPit);
+
+    /// A pit gone cold is seen from afar only by someone who knew of it (knowsPit).
+    static Glimpsed Glimpse(World world, TileId t, FireId? pit, HashSet<TileId> dens, bool knowsPit) =>
+        new(Pools.HasStandingTrees(world, t), Map.Of(world).TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t),
+            pit is FireId p && Fire.Phase(world.Fires[p]) is var phase && (phase != FirePhase.Cold || knowsPit) ? phase : null,
+            Shelters.At(world, t)?.Name, dens.Contains(t));
 
     static HashSet<TileId> Dens(World world) =>
         world.Agents.Values.Where(a => a.Mind is HerdMind { Den: not null } && Fauna.IsPredator(a.Species))

@@ -1,0 +1,197 @@
+using System.Text.Json;
+
+namespace Survival.Web.Tests;
+
+/// The tile sheet (#602, spec 2026-12-03 "what the player reads"): what the player is shown of a tile they know, read
+/// through the view the host builds. Oracles are the spec's groups and rules (documentation/ui-rules.md) and the world as
+/// the test set it up, never the sheet's own code.
+public class TileSheetTests
+{
+    const int Seed = 1;
+    static readonly string[] Groups = ["The place", "Here", "Animals", "Forage", "Ground", "Shelter from the weather"];
+
+    static ViewDto Parse(string json) => JsonSerializer.Deserialize(json, HostJson.Default.ViewDto)!;
+
+    static TileSheetDto Look(GameHost h, TileId t) =>
+        Parse(h.Act($"{{\"look\":{{\"x\":{t.X},\"y\":{t.Y}}}}}")).Sheet ?? throw new Xunit.Sdk.XunitException($"No sheet for {t}");
+
+    static string Json(TileSheetDto s) => JsonSerializer.Serialize(s, HostJson.Default.TileSheetDto);
+
+    static IEnumerable<SheetFactDto> Facts(SheetGroupDto g) => g.Entries.SelectMany(e => e.Lines.Prepend(e.Fact));
+
+    static SheetGroupDto Group(TileSheetDto s, string title) => s.Groups.Single(g => g.Title == title);
+
+    static (GameHost Host, World World, Agent Player) Scenario(string name)
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        Scenarios.Apply(h, name);
+        return (h, h.World, h.World.Agent(AgentId.Player));
+    }
+
+    /// The old camp in the sheet scenario: the tile with the lean-to.
+    static TileId OldCamp(World w) => w.Shelters.Single(s => s.Value.Name == "Lean-to").Key;
+
+    static IEnumerable<TileId> Known(World w, Agent p)
+    {
+        var m = Map.Of(w);
+        return Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y))).Where(t => MapView.Explored(w, p, t));
+    }
+
+    [Fact]
+    public void A_known_tile_opens_with_the_six_groups_in_order_and_Ground_and_Shelter_closed()
+    {
+        var (h, w, _) = Scenario("sheet");
+        var sheet = Look(h, OldCamp(w));
+        Assert.Equal(Groups, sheet.Groups.Select(g => g.Title));
+        Assert.Equal([true, true, true, true, false, false], sheet.Groups.Select(g => g.Open));
+    }
+
+    /// Each location feature once under Here, with its facts beneath it: the cold pit, the lean-to, the carcass.
+    [Fact]
+    public void The_old_camp_lists_its_pit_shelter_and_carcass_once_each()
+    {
+        var (h, w, _) = Scenario("sheet");
+        var here = Group(Look(h, OldCamp(w)), "Here").Entries.Select(e => e.Fact).ToList();
+        Assert.Equal("Cold", Assert.Single(here, f => f.Label == "Fire pit").Value);
+        Assert.Equal("Lean-to", Assert.Single(here, f => f.Label == "Shelter").Value);
+        Assert.Equal("Caribou", Assert.Single(here, f => f.Label == "Carcass").Value);
+    }
+
+    /// A body that cannot walk has no time to cross a tile, and its sheet still opens.
+    [Fact]
+    public void A_player_who_cannot_walk_gets_the_sheet_without_a_time_to_cross()
+    {
+        var (h, w, p) = Scenario("sheet");
+        foreach (var leg in p.Body.Regions.Where(r => r.Name.EndsWith("Leg")))
+            foreach (var layer in leg.Layers) Body.SetCondition(p.Body, layer, 0);
+        Assert.DoesNotContain(Group(Look(h, OldCamp(w)), "The place").Entries, e => e.Fact.Label == "To cross");
+    }
+
+    [Fact]
+    public void Prints_and_a_herd_in_sight_show_with_their_count_and_when()
+    {
+        var (h, w, p) = Scenario("sheet");
+        var wolves = Known(w, p).Select(t => Look(h, t)).SelectMany(s => Group(s, "Here").Entries)
+            .Where(e => e.Fact.Label == "Prints" && e.Fact.Value == "Wolf").Select(e => e.Lines.ToDictionary(l => l.Label, l => l.Value)).ToList();
+        Assert.Contains(wolves, l => l["Count"] == "4" && l["Heading"] == "North"); // four walked in from the tile south of it
+        var herd = w.Agents.Values.First(a => a.Species == Species.Caribou && Sight.InSight(w, p, a.Tile));
+        var animals = Group(Look(h, herd.Tile), "Animals").Entries.Single();
+        Assert.Equal(("Caribou", "6"), (animals.Fact.Label, animals.Fact.Value));
+        Assert.Equal(w.Minute, animals.Lines.Single(l => l.Label == "Seen").Minute);
+    }
+
+    /// ui-rules: one fact to a line, never joined by a separator.
+    [Fact]
+    public void Every_fact_is_its_own_line_with_no_separator()
+    {
+        var (h, w, p) = Scenario("sheet");
+        foreach (var t in Known(w, p).Where((_, i) => i % 7 == 0).Append(OldCamp(w)))
+            foreach (var f in Look(h, t).Groups.SelectMany(Facts))
+            {
+                Assert.False(string.IsNullOrEmpty(f.Icon), $"{f.Label} has no icon");
+                foreach (var text in new[] { f.Label, f.Value ?? "" })
+                    Assert.DoesNotMatch("[·;|•]| - ", text);
+            }
+    }
+
+    /// WLD-15: the terrain as the place it is, not the flattened code word ("water", "rock").
+    [Fact]
+    public void Terrain_is_named_as_the_place_not_a_flattened_category()
+    {
+        var (h, w, p) = Scenario("sheet");
+        var m = Map.Of(w);
+        var expected = new Dictionary<Terrain, string> { [Terrain.Water] = "Frozen lake", [Terrain.Rock] = "Rocky ground", [Terrain.Plain] = "Open plain", [Terrain.Forest] = "Forest" };
+        int checkedTiles = 0;
+        foreach (var t in Known(w, p).Where(t => m.CaveAt(t) == Cave.None && expected.ContainsKey(m.TerrainAt(t)) && m.SiteAt(t) == null).Take(60))
+        {
+            var place = Group(Look(h, t), "The place");
+            Assert.Equal(expected[m.TerrainAt(t)], place.Entries.Single(e => e.Fact.Label == "Terrain").Fact.Value);
+            checkedTiles++;
+        }
+        Assert.True(checkedTiles > 10, $"{checkedTiles} tiles");
+    }
+
+    /// Ground gives the snow in cm, what lies on top, standing water in cm and the footing in a word, only what is there:
+    /// bare in July, snow in January, and the footing word follows the ground.
+    [Fact]
+    public void Ground_gives_snow_and_water_in_cm_and_a_footing_word_that_changes_with_the_ground()
+    {
+        var july = new GameHost();
+        july.NewGame(Seed);
+        var camp = july.World.Agent(AgentId.Player).Tile;
+        var bare = Group(Look(july, camp), "Ground").Entries.Select(e => e.Fact).ToList();
+        Assert.Equal(["Footing"], bare.Select(f => f.Label));
+        Assert.Equal("Good", bare[0].Value);
+
+        var (h, w, p) = Scenario("sheet");
+        var footings = new HashSet<string>();
+        foreach (var t in Known(w, p).Where(t => Map.Of(w).TerrainAt(t).IsPassable()))
+        {
+            var ground = Group(Look(h, t), "Ground").Entries.Select(e => e.Fact).ToList();
+            Assert.Equal("Footing", ground[^1].Label);
+            footings.Add(ground[^1].Value!);
+            var labels = ground.Select(f => f.Label).ToList();
+            Assert.Equal(labels.OrderBy(l => Array.IndexOf<string>(["Snow", "Surface", "Standing water", "Footing"], l)), labels);
+            foreach (var f in ground.Where(f => f.Label is "Snow" or "Standing water")) Assert.Matches(@"^[1-9]\d* cm$", f.Value);
+            foreach (var f in ground.Where(f => f.Label == "Surface")) Assert.Contains(f.Value, (string[])["Crust", "Slush", "Ice", "Mud"]);
+            if (t == p.Tile)
+                Assert.Equal($"{Math.Round(Ground.Within(w, t).SnowDepthM * 100)} cm", ground.Single(f => f.Label == "Snow").Value);
+        }
+        Assert.True(footings.Count >= 2, $"one footing word across the winter's ground: {string.Join(", ", footings)}");
+    }
+
+    [Fact]
+    public void Out_of_sight_the_sheet_says_when_it_was_last_seen_and_in_sight_it_does_not()
+    {
+        var (h, w, p) = Scenario("trails"); // walked out along the route and back: ground behind them out of sight
+        Assert.Null(Look(h, p.Tile).SeenMinute);
+        var away = Known(w, p).First(t => !Sight.InSight(w, p, t) && t != p.Tile);
+        var sheet = Look(h, away);
+        Assert.Equal(Memories.Of(p).Explored!.At(away)!.Value.SeenMinute, sheet.SeenMinute);
+        Assert.True(sheet.SeenMinute < w.Minute);
+    }
+
+    [Fact]
+    public void A_look_runs_no_time_and_a_tile_never_seen_has_no_sheet()
+    {
+        var h = new GameHost();
+        var before = Parse(h.NewGame(Seed));
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var m = Map.Of(w);
+        var unseen = Enumerable.Range(0, m.Width).Select(x => new TileId(x, 0)).First(t => !MapView.Explored(w, p, t));
+        var v = Parse(h.Act($"{{\"look\":{{\"x\":{unseen.X},\"y\":{unseen.Y}}}}}"));
+        Assert.Equal(before.Minute, v.Minute);
+        Assert.Null(v.Sheet);
+    }
+
+    /// Property (spec, "Checks by risk"): after the player looks, any change to the world on a tile out of sight leaves
+    /// that tile's sheet as it was. Few cases here, one per kind of change, on every known tile out of sight it can reach.
+    [Fact]
+    public void A_change_on_a_tile_out_of_sight_leaves_its_sheet_unchanged()
+    {
+        Action<World, TileId>[] changes =
+        [
+            (w, t) => w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = t, BurningKg = { [Resource.BirchBranch] = 2 } },
+            (w, t) => Shelters.Place(w, t, new ShelterDef("Lean-to", ShelterKind.LeanTo)),
+            (w, t) => Carcasses.Create(w, t, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("test")), w.Minute),
+            (w, t) => Items.AddPiece(Items.PileAt(w, t), Resource.BirchBranch, 3),
+            (w, t) => Agents.SpawnGroup(w, Species.Wolf, t, 4),
+            (w, t) => { for (int i = 0; i < 5; i++) Tracks.RecordMove(w, Map.Step(t, Direction.West), t, Species.Caribou); },
+            (w, t) => { var g = Ground.At(w, t); g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.5, CompactionPct = 0.2, FrozenFractionPct = 1 }); Ground.SetClassState(w, t, g); },
+        ];
+        var (h, w0, p0) = Scenario("trails");
+        var awayTiles = Known(w0, p0).Where(t => !Sight.InSight(w0, p0, t) && Map.Of(w0).TerrainAt(t).IsPassable()).ToList();
+        Assert.True(awayTiles.Count > 3, $"{awayTiles.Count} known tiles out of sight");
+        for (int c = 0; c < changes.Length; c++)
+        {
+            var (host, w, p) = Scenario("trails");
+            var t = awayTiles[c * 7919 % awayTiles.Count];
+            var before = Json(Look(host, t));
+            changes[c](w, t);
+            Assert.False(Sight.InSight(w, p, t));
+            Assert.Equal(before, Json(Parse(host.View()).Sheet!));
+        }
+    }
+}

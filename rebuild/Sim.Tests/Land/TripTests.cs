@@ -46,6 +46,30 @@ public class TripTests
         Assert.True(checkedCrossings > 5000, $"{checkedCrossings} crossings");
     }
 
+    /// A tile's crossing time (Trip.AcrossMinutes) is a crossing between two halves like its own: between two neighbours
+    /// alike in their walk and their ground, it is the crossing's own minutes.
+    [Fact]
+    public void ATilesCrossingTime_IsTheCrossingBetweenTwoTilesLikeIt()
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        var still = new WeatherSample(w.Minute, default, 0, 0, 0, 0, default);
+        var body = BodyState.BaselineHuman();
+        double speed = SpeciesTable.WalkingSpeed(Species.Human, body);
+        int compared = 0;
+        for (int x = 0; x + 1 < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                var (a, b) = (new TileId(x, y), new TileId(x + 1, y));
+                if (!m.TerrainAt(a).IsPassable() || Map.Blocked(m, a, b) != null || m.EdgeBetween(a, b) != null || Tracks.IsTrodden(w, a, b)) continue;
+                double factor = Ground.Underfoot(w, a).TraversalFactor;
+                if (Traversal.SegmentMinutes(m, a, speed, still) != Traversal.SegmentMinutes(m, b, speed, still) || Ground.Underfoot(w, b).TraversalFactor != factor) continue;
+                Assert.Equal(Trip.Terms(w, body, a, b, Pace.Quick, still).TotalMinutes, Trip.AcrossMinutes(m, a, w.Minute, speed, factor));
+                compared++;
+            }
+        Assert.True(compared > 20, $"{compared} pairs");
+    }
+
     [Fact]
     public void ThePreview_ChangesNothing()
     {

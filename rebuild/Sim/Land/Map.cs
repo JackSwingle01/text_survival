@@ -6,6 +6,9 @@ public enum Terrain
     Mountain, DeepWater, // impassable
 }
 
+/// A tile's terrain as the place it is (Map.LandformOf), as a person names it.
+public enum Landform { Forest, Clearing, Plain, Hills, Lake, FrozenLake, Marsh, Rock, Mountain, DeepWater, CaveMouth, CavePassage }
+
 /// A cave floor connects only to its own floor or a mouth.
 public enum Cave { None, Floor, Entrance }
 
@@ -311,8 +314,31 @@ public static class Map
         return Of(world).SiteAt(t)?.DiscoveryText;
     }
 
+    /// The tile's terrain as the place it is, seen at this minute: a lake frozen or open, a cave's mouth or passage.
+    public static Landform LandformOf(GeneratedMap m, TileId t, long minute) => m.CaveAt(t) switch
+    {
+        Cave.Entrance => Landform.CaveMouth,
+        Cave.Floor => Landform.CavePassage,
+        _ => m.TerrainAt(t) switch
+        {
+            Terrain.Forest => Landform.Forest,
+            Terrain.Clearing => Landform.Clearing,
+            Terrain.Plain => Landform.Plain,
+            Terrain.Hills => Landform.Hills,
+            Terrain.Water => IsFrozen(m, t, minute) ? Landform.FrozenLake : Landform.Lake,
+            Terrain.Marsh => Landform.Marsh,
+            Terrain.Rock => Landform.Rock,
+            Terrain.Mountain => Landform.Mountain,
+            Terrain.DeepWater => Landform.DeepWater,
+            var other => throw new ArgumentOutOfRangeException(nameof(t), other, "A terrain with no landform"),
+        },
+    };
+
+    /// A named place's name, or the camp's; null for a tile with no name of its own.
+    public static string? PlaceName(GeneratedMap m, TileId t) => m.SiteAt(t)?.Name ?? (t == m.Camp ? "Forest Camp" : null);
+
     public static string Describe(GeneratedMap m, TileId t) =>
-        m.SiteAt(t)?.Name ?? (t == m.Camp ? "Forest Camp" : m.CaveAt(t) switch
+        PlaceName(m, t) ?? (m.CaveAt(t) switch
         {
             Cave.Entrance => "Cave Entrance",
             Cave.Floor => "Cave Passage",
