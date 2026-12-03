@@ -688,19 +688,31 @@ const cellOf = (out, W, cx, cy) => {
 const alone = (p, cx, cy, world, stateAt = p.stateAt) => bakeAlone({ width: p.W, height: p.H, cx, cy, world,
   terrain: around(p.W, p.H, cx, cy, p.terrainAt), states: around(p.W, p.H, cx, cy, stateAt) }, n => tex(n));
 
-// One test a world, so each stays well under the quick tier's 5 s.
-for (const world of [WINTER_WORLD, SUMMER_WORLD]) test(`a cell baked on its own is pixel for pixel the cell of the whole map baked at once in ${world.palette}`, () => {
-  const p = patchwork();
+// CI runs these beside the .NET suites, which can more than double a test's time, so each test checks a
+// share of the cells (every PARTS-th of them) against a whole map baked once for all its parts.
+const PARTS = 4;
+const share = (cells, part) => cells.filter((_, i) => i % PARTS === part);
+const once = make => { let v; return () => (v ??= make()); };
+const bakeWhole = (p, world, cells) => {
   const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
   const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt }, p.stateAt, world, n => tex(n));
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
+  for (const [cx, cy] of cells) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
   baker.bakeSprites(whole, 0, 0, p.W, p.H);
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++)
-    assert.ok(Buffer.from(alone(p, cx, cy, world)).equals(Buffer.from(cellOf(whole, p.W, cx, cy))), `cell (${cx}, ${cy}) in ${world.palette}`);
-});
+  return whole;
+};
 
-// Two tests, each on every other cell, so each stays well under the quick tier's 5 s.
-for (const half of [0, 1]) test(`a cell baked on its own with the edge pieces in its reach is the cell of the whole map with its ravines and cliffs (half ${half + 1} of 2)`, () => {
+for (const world of [WINTER_WORLD, SUMMER_WORLD]) {
+  const p = patchwork(), cells = [];
+  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) cells.push([cx, cy]);
+  const whole = once(() => bakeWhole(p, world, cells));
+  for (let part = 0; part < PARTS; part++)
+    test(`a cell baked on its own is pixel for pixel the cell of the whole map baked at once in ${world.palette} (part ${part + 1} of ${PARTS})`, () => {
+      for (const [cx, cy] of share(cells, part))
+        assert.ok(Buffer.from(alone(p, cx, cy, world)).equals(Buffer.from(cellOf(whole(), p.W, cx, cy))), `cell (${cx}, ${cy}) in ${world.palette}`);
+    });
+}
+
+for (let part = 0; part < PARTS; part++) test(`a cell baked on its own with the edge pieces in its reach is the cell of the whole map with its ravines and cliffs (part ${part + 1} of ${PARTS})`, () => {
   const p = patchwork(), edges = [];
   // A ravine down column 6's east side, a ring of cliff round cells 11..12, an open cliff along row 3.
   for (let y = 2; y < 12; y++) edges.push({ ax: 6, ay: y, bx: 7, by: y, type: 'ravine' });
@@ -711,8 +723,9 @@ for (const half of [0, 1]) test(`a cell baked on its own with the edge pieces in
   const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
   const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt, edges }, p.stateAt, WINTER_WORLD, n => tex(n));
   // Only the cells with a piece in reach differ from the cells the test above covers, so only those are baked.
-  const reached = [];
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) if (piecesNear(pieces, cx, cy).length && (cx + cy) % 2 === half) reached.push([cx, cy]);
+  const inReach = [];
+  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) if (piecesNear(pieces, cx, cy).length) inReach.push([cx, cy]);
+  const reached = share(inReach, part);
   for (const [cx, cy] of reached) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
   baker.bakeSprites(whole, 0, 0, p.W, p.H);
   for (const [cx, cy] of reached) {
