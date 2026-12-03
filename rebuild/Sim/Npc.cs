@@ -441,7 +441,7 @@ public static class Npc
             bool wanted = Cold || Weather.IsDarkOut(world, world.Minute);
             if (wanted && Light(HoursWanted(priority)) is { } light) return light;
             if (wanted && Tend(HoursWanted(priority)) is { } tend) return tend;
-            if (BurningHere && Cold) return Idle();
+            if (BurningHere && Cold) return RestHere();
             return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings) : null;
         }
 
@@ -464,7 +464,7 @@ public static class Npc
         {
             if (!LitHere || FireHereHours >= hoursWanted || ForecastAt(Here, 0).Next is not { } next) return null;
             if (Items.Have(pack, next.Fuel) > DustKg
-                && Allowed<AddFuel>(f => f.Fuel == next.Fuel, f => f with { Kg = Math.Min(next.Kg, Items.Have(pack, next.Fuel)), Pieces = null }) is { } add)
+                && Allowed<AddFuel>(f => f.Fuel == next.Fuel, f => f with { Kg = Math.Min(next.Kg, Items.Have(pack, next.Fuel)) }) is { } add)
                 return new(add, 1, 1);
             if (PileHere is not { } pile || Items.Have(pile, next.Fuel) <= DustKg) return null;
             return Take(next.Fuel, Math.Min(Items.Have(pile, next.Fuel), Math.Max(next.Kg, Math.Min(RoomKg, PickUpFuelKg))), []);
@@ -645,8 +645,7 @@ public static class Npc
 
         Next? Use(Resource remedy, Region region, int index)
         {
-            var use = Allowed<UseRemedy>(u => u.Remedy == remedy && u.Region == region.Name && u.Injury == index);
-            return use != null ? new(use, Work.DressMinutes, Work.DressMinutes) : null;
+            return Allowed<UseRemedy>(u => u.Remedy == remedy && u.Region == region.Name && u.Injury == index) is { } use ? new(use, Work.DressMinutes, Work.DressMinutes) : null;
         }
 
         int DressingsCarried() => DressingRecipes.Sum(r => Items.Count(pack, r.Result.Resource!.Value));
@@ -784,7 +783,7 @@ public static class Npc
         Next? Eat(Resource food)
         {
             if (Offer<Eat>(e => e.Food == food)?.Activity is not Eat offered) return null;
-            var eat = offered with { Kg = Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg), Pieces = null };
+            var eat = offered with { Kg = Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg) };
             int minutes = Work.EatMinutesFor(pack, eat);
             return new(eat, minutes, minutes);
         }
@@ -1061,7 +1060,7 @@ public static class Npc
         /// A full pack makes room first: the heaviest thing that is not makings, water, food or what the same requirement wants goes down.
         Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
         {
-            if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg, Pieces = null }) is not var (take, refused)) return null;
+            if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
             if (refused?.Missing is MissingState { Lack: Lack.PackRoomKg }) return MakeRoom(wanted.Append(r).ToHashSet());
             return refused == null ? new(take, 1, 1) : null;
         }
@@ -1074,7 +1073,7 @@ public static class Npc
                 .Select(x => (x.Key, Kg: Math.Max(0, x.Value - StrikeReserveKg)))
                 .Select(x => (x.Key, Kg: x.Kg > 0 ? Items.WouldMoveKg(pack, x.Key, x.Kg) : 0))
                 .OrderByDescending(x => x.Kg).ThenBy(x => x.Key).FirstOrDefault();
-            if (kg > FullPackKg && Allowed<PutDown>(p => p.Resource == spare && p.Into == null, p => p with { Kg = kg, Pieces = null }) is { } put) return new(put, 1, 1);
+            if (kg > FullPackKg && Allowed<PutDown>(p => p.Resource == spare && p.Into == null, p => p with { Kg = kg }) is { } put) return new(put, 1, 1);
             packFull = true;
             return null;
         }
@@ -1121,14 +1120,13 @@ public static class Npc
 
         Next? SharpenNext(string kind)
         {
-            var make = Allowed<Make>(m => MakesIt(m, Sharpening.Id, kind));
-            return make != null ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
+            return Allowed<Make>(m => MakesIt(m, Sharpening.Id, kind)) is { } make ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
         }
 
         /// What it does when nothing is wanted: keep the camp going through the night, washing before it sleeps or rests.
         Next Keep()
         {
-            if (!AtCamp) return WalkTo(Camp) ?? WashBeforeIdling() ?? Idle();
+            if (!AtCamp) return WalkTo(Camp) ?? WashBeforeIdling() ?? RestHere();
             if (StopMelting() is { } stop) return stop;
             if (Weather.IsDarkOut(world, world.Minute))
             {
@@ -1136,7 +1134,7 @@ public static class Npc
                 if (WashBeforeIdling() is { } nightWash) return nightWash;
                 if (SleepHere() is { } sleep) return sleep;
             }
-            return WashBeforeIdling() ?? Idle();
+            return WashBeforeIdling() ?? RestHere();
         }
 
         // ---- the verbs offered here, asked once a decision (deciding changes nothing): every act here is one ----
@@ -1147,7 +1145,7 @@ public static class Npc
         Verb? Offer<T>(Func<T, bool>? match = null) where T : Activity =>
             Offered.All.FirstOrDefault(v => v.Activity is T a && (match == null || match(a)));
 
-        /// The offered act and its refusal; amount: how much, its to choose, as a verb's ways choose it, refused at that amount or not.
+        /// The offered act and its refusal; given an amount (its own choice, as a verb's ways choose one), refused at that amount.
         (T Act, Refusal? Refused)? Pick<T>(Func<T, bool>? match = null, Func<T, T>? amount = null) where T : Activity
         {
             if (Offer(match) is not { } v) return null;
@@ -1163,7 +1161,7 @@ public static class Npc
 
         Activity WaitHere => Offer<Wait>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Wait at {Here}");
 
-        Next Idle() => new(Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), StintMinutes, StintMinutes);
+        Next RestHere() => new(Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), StintMinutes, StintMinutes);
 
         PutDown? PutDownAll(Resource r) => Allowed<PutDown>(p => p.Resource == r && p.Into == null);
 
