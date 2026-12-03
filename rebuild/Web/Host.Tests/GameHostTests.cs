@@ -1067,7 +1067,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(start + 60, v.Minute);
         Assert.Single(v.Log, l => l.Icon == "ui/foraging" && l.Minute > start);
         Assert.NotNull(v.Job!.Finds);
-        Assert.Equal(v.Job.Finds!.Sum(x => x.Kg), v.Job.FoundKg!.Value, 1);
+        Assert.All(v.Job.Finds!, x => Assert.EndsWith(" " + x.Name, x.Amount)); // each find's own amount in the game's words, not one summed kg
         Assert.NotNull(v.Forage!.Quality); // foraged here now: the ground has its word
     }
 
