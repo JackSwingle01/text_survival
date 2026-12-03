@@ -62,8 +62,10 @@ static class TileSheet
         }
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
         if ((underfoot ? Shelters.BeddingOn(world, t)?.Name : mem?.Bedding) is { } bedding) entries.Add(One("bed", "Bedding", bedding));
-        foreach (var c in mem?.Carcasses ?? []) entries.Add(c.Bones ? One("bones", "Bones", c.Animal, visited) : One("carcass", "Carcass", c.Animal, visited));
-        if (mem?.Body == true) entries.Add(One("body", "A body", null, visited));
+        foreach (var c in mem?.Carcasses ?? [])
+            entries.Add(c.Bones ? BonesEntry(new("bones", "Bones", c.Animal, visited), c.DiedMinute) : FleshEntry(new("carcass", "Carcass", c.Animal, visited), c.Read));
+        foreach (var b in mem?.Bodies ?? [])
+            entries.Add(b.Read is { } read ? FleshEntry(new("body", "A body", null, visited), read) : BonesEntry(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
@@ -84,12 +86,36 @@ static class TileSheet
         return entries;
     }
 
+    /// Remains with flesh on them, from the reading alone (RemainsReading holds no cause, so none reaches the page): each wound
+    /// by its maker, or none, the condition, then who has eaten from it.
+    static SheetEntryDto FleshEntry(SheetFactDto head, RemainsReading? read)
+    {
+        var lines = new List<SheetFactDto>();
+        if (read is null) return new(head, lines);
+        foreach (var (label, value) in read.Wounds.Select(Names.Wound)) lines.Add(new("ui/blood", label, value));
+        if (read.Wounds.Count == 0) lines.Add(new("ui/blood", "No wounds"));
+        if (read.Look is { } look) lines.Add(new("ui/vitality", "Condition", Names.Title(look)));
+        foreach (var eater in read.EatenBy) lines.Add(new("ui/food", "Eaten by", Names.Title(eater)));
+        return new(head, lines);
+    }
+
+    /// Bones show only that they are bones and how old.
+    static SheetEntryDto BonesEntry(SheetFactDto head, long diedMinute) => new(head, [new("ui/clock", "Died", null, diedMinute)]);
+
     static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
         [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
-            new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species),
-                MapView.PersonSeen(world, s.Key, s.Value) ?? Names.Title(s.Value.Species),
-                s.Value.Count > 1 ? s.Value.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : null),
-                [new("ui/inspect", "Seen", null, s.Value.Minute)]))];
+        {
+            var name = MapView.PersonSeen(world, s.Key, s.Value);
+            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, herd: name == null)]);
+        })];
+
+    /// A herd's count and what it was doing; a person's only when.
+    static IEnumerable<SheetFactDto> SightingLines(Sighting s, bool herd)
+    {
+        if (herd) yield return new("ui/beasts", "Count", s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (s.Activity is { } a) yield return new(Words.ActivityIcon(a), "Activity", Names.Title(a));
+        yield return new("ui/inspect", "Seen", null, s.Minute);
+    }
 
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)
     {

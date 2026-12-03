@@ -97,7 +97,8 @@ const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land
 
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
-const SHEET_CAMP = `(() => { const p = window.ui.S.view.map.places.find(q => q.shelter === 'Lean-to'); return window.ui.openSheet(p.x, p.y).then(() => true); })()`;
+const placeSheet = which => `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
+const SHEET_CAMP = placeSheet("q.shelter === 'Lean-to'");
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
@@ -162,6 +163,10 @@ const STATES = {
   'sheet-open': { scenario: 'sheet', steps: [SHEET_CAMP, `(document.querySelectorAll('#drawer details').forEach(d => d.open = true), true)`] },
   'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },
+  // A caribou herd in sight (#604): its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
+  'sheet-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`] },
+  'hover-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name), r = document.getElementById('mapArea').getBoundingClientRect();
+    window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`] },
   // A hare dead eight hours beside the player (#430): the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
   // Mid-January (#434): the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
@@ -181,6 +186,10 @@ const STATES = {
   trails: { scenario: 'trails', steps: [] },
   // One of each mark around camp (#601): a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
+  // Found remains read (#605): the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
+  'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
+  'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
+  'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
   // Mid-January, walked away from camp and the game saved and loaded: the ground behind, out of
   // sight, is the Sim's memory of it.
   remembered: { scenario: 'winter', steps: ['away', `window.ui.doSave().then(() => true)`, `window.ui.doLoad().then(() => true)`, page.idle, 'remembered', page.key('Escape')] },

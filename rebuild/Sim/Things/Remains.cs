@@ -3,6 +3,24 @@ namespace Survival;
 /// Flesh, bones, gone; a dead person is a body, a skeleton, then scattered bones (emergent-world-design §5).
 public enum RemainsStage { Flesh, Skeletal, Bones, Gone }
 
+/// What a deprivation that killed leaves a body looking like.
+public enum DeathLook { Starved, Parched, Frozen }
+
+/// Who left a wound, as its marks show: never who they were. No weapon: hands or a stone.
+public readonly record struct WoundMaker(Species Species,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ToolType? Weapon = null);
+
+/// What a survivor reads on remains with flesh on them. It holds no cause and no one's identity, so neither can reach the page.
+public sealed record RemainsReading(IReadOnlyList<WoundMaker> Wounds,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] DeathLook? Look,
+    IReadOnlyList<Species> EatenBy)
+{
+    public bool Equals(RemainsReading? other) => other is not null && Look == other.Look
+        && Wounds.SequenceEqual(other.Wounds) && EatenBy.SequenceEqual(other.EatenBy);
+
+    public override int GetHashCode() => HashCode.Combine(Look, Wounds.Count, EatenBy.Count);
+}
+
 /// Stage reads the hours stepped each minute (ItemEffects.Minute); world changes settle only at the top of each clock
 /// hour (Hour), so they happen at the same minute however the clock is stepped and whoever looks.
 // A grave (not built yet) is exempt: Hour skips it once burial exists.
@@ -45,6 +63,25 @@ public static class Remains
         return RemainsStage.Flesh;
     }
 
+    /// Null with none. Mended wounds took their marks with them.
+    public static WoundMaker[]? WoundsOf(BodyState body)
+    {
+        var makers = body.Regions.SelectMany(r => r.Injuries).Select(i => i.Maker).OfType<WoundMaker>().Distinct().ToArray();
+        return makers.Length > 0 ? makers : null;
+    }
+
+    public static DeathLook? LookOf(Cause? cause) =>
+        cause == Body.TheCold ? DeathLook.Frozen : cause == Body.Starvation ? DeathLook.Starved : cause == Body.Thirst ? DeathLook.Parched : null;
+
+    public static RemainsReading? ReadingOf(World world, TileId tile, Carcass c) =>
+        StageOf(world, tile, c) == RemainsStage.Flesh ? new([.. c.Wounds ?? []], c.Look, [.. c.EatenBy ?? []]) : null;
+
+    public static RemainsReading? ReadingOf(World world, Agent dead) =>
+        StageOf(world, dead) == RemainsStage.Flesh ? new(WoundsOf(dead.Body) ?? [], LookOf(dead.Body.DeathCause), [.. dead.Body.EatenBy ?? []]) : null;
+
+    internal static List<Species> WithEater(List<Species>? eaters, Species eater) =>
+        eaters?.Contains(eater) == true ? eaters : [.. eaters ?? [], eater];
+
     public static double MeatKg(World world, TileId tile, Carcass c) =>
         StageOf(world, tile, c) == RemainsStage.Flesh ? Carcasses.MeatKg(c) : 0;
 
@@ -59,7 +96,7 @@ public static class Remains
         return hours >= skeletal ? RemainsStage.Skeletal : RemainsStage.Flesh;
     }
 
-    public static double Pick(World world, AgentId deadId, double kg)
+    public static double Pick(World world, AgentId deadId, Species eater, double kg)
     {
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot pick a negative amount");
         var dead = world.Agent(deadId);
@@ -67,6 +104,7 @@ public static class Remains
         if (StageOf(world, dead) != RemainsStage.Flesh) return 0;
         double bite = Math.Min(kg, Math.Max(0, FleshKg(dead.Body) - dead.Body.PickedKg));
         dead.Body.PickedKg += bite;
+        if (bite > 0) dead.Body.EatenBy = WithEater(dead.Body.EatenBy, eater);
         return bite;
     }
 

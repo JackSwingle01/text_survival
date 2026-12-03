@@ -311,6 +311,12 @@
   "Ice": "ice",
   "Mud": "mud"
  },
+ "HerdActivity": {
+  "Resting": "resting",
+  "Grazing": "grazing",
+  "Hunting": "hunting",
+  "Traveling": "traveling"
+ },
  "Skill": {
   "Firecraft": "firecraft",
   "Foraging": "foraging",
@@ -408,6 +414,11 @@
   "Fracture": "fracture",
   "Internal": "harm",
   "Frostbite": "frostbite"
+ },
+ "DeathLook": {
+  "Starved": "starved",
+  "Parched": "parched",
+  "Frozen": "frozen"
  },
  "InjurySite": {
   "Whole": "whole",

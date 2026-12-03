@@ -459,6 +459,33 @@ public class MemoryTests
         Assert.Equal((near[0], looked), (last.Tile, last.Minute));
     }
 
+    /// A herd seen grazing is remembered grazing, wherever it went and whatever it took to doing after.
+    [Fact]
+    public void AGrazingHerdSeen_IsRememberedGrazing_AfterItMovesOn()
+    {
+        var w = Mild17();
+        var me = w.Agent(P);
+        var m = Map.Of(w);
+        var near = Sight.InView(w, me).First(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null);
+        var herd = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
+        Fauna.MindOf(w.Agent(herd)).Choice = new Graze(herd);
+        Assert.Equal(HerdActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
+        Memories.Glance(w, me);
+
+        Put(w, P, OutOfView(w, near));
+        foreach (var a in w.Agents.Values.Where(a => a.Species == Species.Caribou))
+        {
+            Put(w, a.Id, OutOfView(w, me.Tile));
+            Fauna.MindOf(a).Choice = new Travel(a.Id, Direction.North);
+        }
+        w.Minute += 60;
+        Memories.Glance(w, me);
+        var last = Assert.Single(Memories.Seen(w, me)).Value;
+        Assert.Equal((near, HerdActivity.Grazing), (last.Tile, last.Activity));
+        var loaded = TestWorlds.Load(Save.ToJson(w));
+        Assert.Equal(HerdActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[herd].Activity);
+    }
+
     /// A field tile visited before and after a herd passed shows the herd's sign; after enough
     /// erosion it shows nothing. No journal in the field: nobody was there to tell.
     [Fact]
@@ -651,21 +678,24 @@ public class MemoryTests
         Sim.Step(w, new Wait(P), 1);
 
         var mem = Memory(w, P, tile)!;
-        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal), new SeenCarcass(old.Id, old.Animal, Bones: true)], mem.Carcasses);
-        Assert.True(mem.Body);
+        Assert.Equal([new SeenCarcass(fresh.Id, fresh.Animal, fresh.DiedMinute, Read: new([], null, [])),
+            new SeenCarcass(old.Id, old.Animal, old.DiedMinute, Bones: true)], mem.Carcasses);
+        Assert.Equal(new SeenBody(w.Agent(npc).Body.DiedMinute!.Value, new([], DeathLook.Frozen, [])), Assert.Single(mem.Bodies!));
         Assert.True(mem.Rack);
         Assert.True(mem.Cache);
 
         Put(w, P, OutOfView(w, tile));
         Sim.Step(w, new Wait(P), 1);
         fresh.EffectiveHours = Remains.GoneHours / 2;
+        fresh.EatenBy = [Species.Fox];
         w.Racks.Remove(rack);
         w.Caches.Remove(cache);
         w.Agents.Remove(npc);
         Sim.Step(w, new Wait(P), 60);
         mem = Memory(w, P, tile)!;
         Assert.False(mem.Carcasses![0].Bones);
-        Assert.True(mem.Body && mem.Rack && mem.Cache);
+        Assert.Empty(mem.Carcasses[0].Read!.EatenBy);
+        Assert.True(mem.Bodies != null && mem.Rack && mem.Cache);
     }
 
     /// A cache buried under snow is not seen by standing on it: only the person who made it knows it is there.

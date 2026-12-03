@@ -203,6 +203,8 @@ public sealed class BodyState
     /// Kg of flesh scavengers have picked off since it died (Remains.Pick); a picked body goes to bones sooner.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double PickedKg { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Species>? EatenBy { get; set; }
     /// Clothing belongs to the body it is on.
     public List<Gear> Worn { get; init; } = [];
     [JsonIgnore] public double ClothingClo => Items.ClothingClo(Worn);
@@ -239,7 +241,7 @@ public sealed class BodyState
 /// spear"). Null names nothing in particular: "its injuries".
 /// Amount is in units of tissue condition (GLOSSARY.md, Damage); blood loss is in ml.
 public sealed record DamageInfo(
-    double Amount, DamageType Type = DamageType.Blunt, BodyTarget Target = BodyTarget.Random, Cause? By = null);
+    double Amount, DamageType Type = DamageType.Blunt, BodyTarget Target = BodyTarget.Random, Cause? By = null, WoundMaker? Maker = null);
 
 public sealed class DamageResult
 {
@@ -422,7 +424,7 @@ public static partial class Body
         result.HitRegion = region.Name;
         result.RegionConditionBefore = region.Condition;
         bool wasDestroyed = region.IsDestroyed;
-        var blow = new Blow(region, InjuryFor(body, region, hit.Type, rng));
+        var blow = new Blow(region, InjuryFor(body, region, hit.Type, hit.Maker, rng));
 
         if (organ != null)
         {

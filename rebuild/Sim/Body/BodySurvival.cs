@@ -446,7 +446,7 @@ public static partial class Body
     const double DehydratedDamagePerHour = 0.03, StarvingDamagePerHour = 1 / 24.0;
     const double ColdHeartFailurePerHour = 0.8, ColdHeartFailureF = 82.0;
 
-    static readonly Cause TheCold = new(null, "the cold"), Thirst = new(null, "thirst"), Starvation = new(null, "starvation"),
+    public static readonly Cause TheCold = new(null, "the cold"), Thirst = new(null, "thirst"), Starvation = new(null, "starvation"),
         BloodLoss = new(null, "blood loss");
 
     /// Read as the minute begins, so a forecast is exactly what the survival step charges.
