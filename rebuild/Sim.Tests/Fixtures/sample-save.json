@@ -800,6 +800,11 @@
               "Kind": "bone_needle",
               "Durability": 20,
               "MaxDurability": 20
+            },
+            {
+              "Kind": "stone",
+              "Durability": -1,
+              "MaxDurability": -1
             }
           ],
           "Projects": [
@@ -843,6 +848,25 @@
                     "MaxDurability": 80
                   }
                 ]
+              }
+            },
+            {
+              "Recipe": "flint_axe",
+              "MinutesDone": 0,
+              "Materials": {
+                "Amounts": {},
+                "Pieces": {
+                  "OakBranch": [
+                    2
+                  ],
+                  "Sinew": [
+                    0.1
+                  ],
+                  "Flint": [
+                    0.3
+                  ]
+                },
+                "Gear": []
               }
             }
           ]
@@ -1000,7 +1024,23 @@
           }
         }
       },
-      "Crossing": null
+      "Crossing": null,
+      "Doing": {
+        "Plain": {
+          "kind": "make",
+          "Recipe": "flint_axe",
+          "Target": null,
+          "Prefer": [
+            8,
+            29
+          ],
+          "Who": 0
+        },
+        "Work": null,
+        "MinutesLeft": 30,
+        "Acted": null,
+        "Held": true
+      }
     },
     "1": {
       "Id": 1,
