@@ -1,7 +1,7 @@
 # NPC hunting: go find prey, don't wait for it
 
 **Status:** planned (noted 2026-11-20 during the clean-room rebuild, phase 3)
-**Where:** `rebuild/Sim/Npc.cs` (`FindFood`, hunt candidates), `rebuild/Sim/Fauna.cs` (`BeginHunt`), `rebuild/Sim/Tracks.cs` (`Read`).
+**Where:** `rebuild/Sim/Minds/Npc.cs` (`FindFood`, hunt candidates), `rebuild/Sim/Animals/Fauna.cs` (`BeginHunt`), `rebuild/Sim/Land/Tracks.cs` (`Read`).
 
 ## What happens now
 

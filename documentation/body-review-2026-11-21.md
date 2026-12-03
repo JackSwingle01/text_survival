@@ -1,6 +1,6 @@
 # Body and survival review (2026-11-21)
 
-A read-only design review of `rebuild/Sim/Body.cs` and `rebuild/Sim/BodySurvival.cs`, done before
+A read-only design review of `rebuild/Sim/Body/Body.cs` and `rebuild/Sim/Body/BodySurvival.cs`, done before
 any of it is pinned with tests. It also covers what those files call: `Effects.cs` with
 `Content/effects.json`, the parts of `Exposure.cs` the body reads, the activity profiles in
 `Sim.Surroundings`, and the body side of `Combat.cs`.

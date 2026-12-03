@@ -127,7 +127,7 @@ then one frame per round (round 0 is the opening placement):
 
 Grid y runs north (up). Numbers a fighter no longer has (a herd member removed when it died) are null.
 
-## The combat trace hook (in Sim: `rebuild/Sim/CombatObserver.cs`)
+## The combat trace hook (in Sim: `rebuild/Sim/Combat/CombatObserver.cs`)
 
 One observer on the encounter, called once at placement and once at the end of every round, by every fight
 loop (headless and stepped). Used for replays only, never in tuning or play.
