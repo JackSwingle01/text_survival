@@ -3,7 +3,7 @@
 The first slice of `dev/active/ui-design.md` on the clean-room Sim: the map drawn from what the player
 knows, the always-on layer, the tile's verbs, odds sheets, paced time, the fight, save and load, death
 and the crossing. Sim runs in-browser as AOT WebAssembly in a Web Worker (the decision in
-`dev/active/rebuild-roadmap.md`, measured in `rebuild/Web.Spike/REPORT.md`).
+`dev/active/rebuild-roadmap.md`, measured in `documentation/wasm-hosting-spike-2026-11-21.md`).
 
 ```
 Host/        GameHost: NewGame, Act, View, Save, Load. Plain net10.0, no wasm. Views are DTOs (Dto.cs).
