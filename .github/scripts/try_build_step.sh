@@ -2,7 +2,9 @@
 # Tries the issue build's Claude step before a change to it merges. issue-build.yml runs only from
 # main, so a change to that step's `env` or `claude_args` is otherwise first run by a real build.
 #
-#   .github/scripts/try_build_step.sh    exits 0 when the toy build answered `built`
+#   .github/scripts/try_build_step.sh [STEP_ID]    exits 0 when the toy build answered `built`
+#
+# STEP_ID is the step to try: `implement` (the default) or `implement_light`, the light lane's.
 #
 # It reads the step's env and its --json-schema from the workflow in this checkout and runs
 # `claude -p` with them, on Haiku, on a toy task with the two things a build depends on: a sub-agent's
@@ -11,17 +13,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 out=$(mktemp -d)
-python3 - "$out" <<'PY'
+python3 - "$out" "${1:-implement}" <<'PY'
 import json, re, shlex, sys, yaml
 steps = yaml.safe_load(open(".github/workflows/issue-build.yml"))["jobs"]["build"]["steps"]
-step = next(s for s in steps if s.get("id") == "implement")
+step = next(s for s in steps if s.get("id") == sys.argv[2])
 with open(f"{sys.argv[1]}/env.sh", "w") as f:
     for k, v in step.get("env", {}).items():
         f.write(f"export {k}={shlex.quote(str(v))}\n")
 schema = re.search(r"--json-schema '(.*?)'", step["with"]["claude_args"], re.S).group(1)
 json.dump(json.loads(schema), open(f"{sys.argv[1]}/schema.json", "w"))
 PY
-echo "The step's env:"; sed 's/^export /  /' "$out/env.sh"
+echo "The ${1:-implement} step's env:"; sed 's/^export /  /' "$out/env.sh"
 # shellcheck disable=SC1091
 source "$out/env.sh"
 prompt='This is a test of a harness, not real work. Do exactly these steps in order, then answer.
