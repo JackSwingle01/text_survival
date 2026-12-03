@@ -41,8 +41,9 @@ public sealed record ViewDto(
 /// LightAtMinute and DarkAtMinute are the minutes of day the sky next comes light and next goes dark (Weather.IsDark);
 /// DaylightLeftMinutes counts down to the dark, 0 in it. DuskFromMinute is when this evening's light first dims, to come or past (Weather.DuskAt);
 /// Light is Weather.LightPhaseAt's word and DimLevel how dim the sky is for eyes and hands (Weather.DimLevel).
+/// Front names the weather pattern the sky is in ("Storm system"), never what it will do next.
 public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sky, double AirF, double WindMph, string WindDirection,
-    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel);
+    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel, string Front);
 
 /// What the air feels like on the player: the base air, then each thing that moves it, summing to TotalF.
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);

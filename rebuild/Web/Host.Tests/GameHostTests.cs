@@ -944,6 +944,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(new[] { "caribou", "hare", "human", "wolf" }, v.Map.Tracks.Select(t => t.Maker).Distinct().Order());
     }
 
+    /// The weather view names the front the sky is in, in words, and gives no forecast.
+    [Fact]
+    public void The_clock_names_the_front()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "dusk"));
+        Assert.Equal(Names.Title(Weather.At(h.World, h.World.Minute).Front), v.Clock.Front);
+        foreach (var front in Enum.GetValues<FrontType>()) Assert.Matches("^[A-Z][a-z ]+$", Names.Title(front));
+    }
+
     /// The dusk scenario opens in a winter evening with the light going, not yet dark.
     [Fact]
     public void The_dusk_scenario_opens_with_the_light_going()
