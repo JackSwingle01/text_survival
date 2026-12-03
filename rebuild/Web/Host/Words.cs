@@ -16,6 +16,16 @@ static class Words
     /// The species' icon basename under icons/animals (humans are drawn as people).
     public static string SpeciesIcon(Species s) => s == Species.Human ? "npc/male_0" : "animals/" + s.ToString().ToLowerInvariant();
 
+    /// The icon beside a herd's activity word, on the map's hover and the tile sheet.
+    public static string ActivityIcon(HerdActivity a) => a switch
+    {
+        HerdActivity.Resting => "ui/moon",
+        HerdActivity.Grazing => "ui/foraging",
+        HerdActivity.Hunting => "ui/spear",
+        HerdActivity.Traveling => "ui/follow",
+        _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this activity"),
+    };
+
     /// How a species' prints are drawn (terrain-core.js PRINTS) and which icon stands for them: the screen's choice, not the Sim's.
     public static string PrintOf(Species s) => s switch
     {

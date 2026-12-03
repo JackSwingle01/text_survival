@@ -5,6 +5,9 @@ public enum HerdBehavior { Prey, Pack, Solitary, Scavenger, Opportunist }
 
 public enum Diet { Carnivore, Omnivore, Herbivore }
 
+/// What a herd is seen doing, in one word (Fauna.ActivityOf): what a player times a hunt or an escape by.
+public enum HerdActivity { Resting, Grazing, Hunting, Traveling }
+
 /// Its hunger is its body's calorie store (Fauna.Hunger), never stored apart from it.
 public sealed record HerdMind : Mind
 {
@@ -88,6 +91,17 @@ public static partial class Fauna
 
     public static bool LyingUp(HerdMind mind) => mind.Choice is Rest;
     public static bool Eating(HerdMind mind) => mind.Choice is Graze or Feed;
+
+    /// Every choice Decide makes, as the word a watcher reads it by; a flight is a Travel. Null before its first choice.
+    public static HerdActivity? ActivityOf(HerdMind mind) => mind.Choice switch
+    {
+        null => null,
+        Survival.Rest or Survival.Wait => HerdActivity.Resting,
+        Graze or Feed or Watering => HerdActivity.Grazing,
+        Hunt => HerdActivity.Hunting,
+        Travel => HerdActivity.Traveling,
+        var c => throw new InvalidOperationException($"No word for a herd's {c.GetType().Name}"),
+    };
 
     /// 0 fed to 1 starving: how far its calorie stores are from full, derived, so every minute lived costs it food.
     public static double Hunger(Agent herd)

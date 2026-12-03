@@ -459,6 +459,33 @@ public class MemoryTests
         Assert.Equal((near[0], looked), (last.Tile, last.Minute));
     }
 
+    /// A herd seen grazing is remembered grazing, wherever it went and whatever it took to doing after.
+    [Fact]
+    public void AGrazingHerdSeen_IsRememberedGrazing_AfterItMovesOn()
+    {
+        var w = Mild17();
+        var me = w.Agent(P);
+        var m = Map.Of(w);
+        var near = Sight.InView(w, me).First(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null);
+        var herd = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
+        Fauna.MindOf(w.Agent(herd)).Choice = new Graze(herd);
+        Assert.Equal(HerdActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
+        Memories.Glance(w, me);
+
+        Put(w, P, OutOfView(w, near));
+        foreach (var a in w.Agents.Values.Where(a => a.Species == Species.Caribou))
+        {
+            Put(w, a.Id, OutOfView(w, me.Tile));
+            Fauna.MindOf(a).Choice = new Travel(a.Id, Direction.North);
+        }
+        w.Minute += 60;
+        Memories.Glance(w, me);
+        var last = Assert.Single(Memories.Seen(w, me)).Value;
+        Assert.Equal((near, HerdActivity.Grazing), (last.Tile, last.Activity));
+        var loaded = TestWorlds.Load(Save.ToJson(w));
+        Assert.Equal(HerdActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[herd].Activity);
+    }
+
     /// A field tile visited before and after a herd passed shows the herd's sign; after enough
     /// erosion it shows nothing. No journal in the field: nobody was there to tell.
     [Fact]
