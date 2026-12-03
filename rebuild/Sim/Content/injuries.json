@@ -5,6 +5,12 @@
 //     hunger and thirst move the pace, not these days.
 //   skinDays: the days skin takes instead, for the kinds whose wound through the skin alone (a shallow one,
 //     Names.Wound) closes sooner than a deep one.
+//   infection: the rates Infection.cs steps by (InfectionRates).
+//     festerAboveLevel, feverAboveLevel: past the first an infection grows and its injury stops healing; past the second a fever builds.
+//     buildPerOpenHour: per hour, of skin wholly open on a clean body: a deep cut two or three days unwashed festers in about two days.
+//     dirtyBuildDelta, bloodyBuildDelta: what a full Dirty or Bloody adds to the body's factor on the build.
+//     fadePerHour, festerPerHour: below the threshold a dressed or closed wound fades; past it, it festers, dressed or not.
+//     painPerLevel: pain a festering wound adds, per level; feverPerHour: how fast the fever rises or falls.
 // Internal harm (starvation, thirst, cold, poison to the organs) has no time in the treatment spec; 6 is a choice.
 {
  "healDays": {
@@ -19,5 +25,16 @@
  "skinDays": {
   "Cut": 2.5,
   "Puncture": 2.5
+ },
+ "infection": {
+  "festerAboveLevel": 0.4,
+  "feverAboveLevel": 0.5,
+  "buildPerOpenHour": 0.01,
+  "dirtyBuildDelta": 2,
+  "bloodyBuildDelta": 2,
+  "fadePerHour": 0.01,
+  "festerPerHour": 0.01,
+  "painPerLevel": 0.5,
+  "feverPerHour": 0.1
  }
 }
