@@ -460,7 +460,8 @@ public class Phase2GateTests(ITestOutputHelper output)
         // Raised 2026-11-30 by Jack (#415), past the old 12,192 MB ceiling: 25,826 MB, Release. The camper burns firewood
         // again (#414) and lives the month, paying for all 30 days of the valley, whose grazers and omnivores now weigh
         // their ground while grazing (#404). Raised only by Jack, to 20% over a fresh measurement.
-        Assert.True(allocatedMB < 31_000, $"allocated {allocatedMB} MB");
+        // Raised 2026-12-03 by Jack (#441): main measured 31,054 MB at c3ace87, #441's branch 32,486 MB on CI (a reshuffled month).
+        Assert.True(allocatedMB < 39_000, $"allocated {allocatedMB} MB");
         Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
     }
 

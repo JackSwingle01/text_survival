@@ -461,22 +461,20 @@ public class NpcTests(ITestOutputHelper output)
         var body = BodyState.BaselineHuman();
         var mind = new NpcMind { TargetFatKg = body.FatKg };
         body.FatKg = 7.0;
-        Npc.AdaptTargetFat(mind, body, 7 * 1440);
+        for (int m = 0; m < 7 * 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.InRange(mind.TargetFatKg, 7.0, 7.3);
         body.FatKg = 5.0;
-        Npc.AdaptTargetFat(mind, body, 14 * 1440);
+        for (int m = 0; m < 7 * 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.Equal(Priorities.FatFloorKg(body), mind.TargetFatKg, 9);
     }
 
     [Fact]
-    public void TargetFat_OneLongUpdate_IsManyShortOnes()
+    public void TargetFat_OverADay_MovesAThirdOfTheGapAtAThreeDayHalfLife()
     {
         var body = BodyState.BaselineHuman();
-        body.FatKg = 9.5;
-        var once = new NpcMind { TargetFatKg = 10.5 };
-        var often = new NpcMind { TargetFatKg = 10.5 };
-        Npc.AdaptTargetFat(once, body, 3000);
-        for (long m = 1; m <= 3000; m++) Npc.AdaptTargetFat(often, body, m);
-        Assert.Equal(once.TargetFatKg, often.TargetFatKg, 9);
+        body.FatKg = 7.5;
+        var mind = new NpcMind { TargetFatKg = 8.0 };
+        for (int m = 0; m < 1440; m++) Npc.AdaptTargetFat(mind, body);
+        Assert.Equal(7.5 + 0.5 * Math.Pow(0.5, 1 / Npc.TargetFatHalfLifeDays), mind.TargetFatKg, 9);
     }
 }

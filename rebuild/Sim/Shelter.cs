@@ -373,7 +373,7 @@ public static class Shelters
                         if (s.WorkingPieceLeftPct <= 1e-9) (s.WorkingPiece, s.WorkingPieceStat) = (null, null);
                     }
                     Improve(s, i.Stat, i.Material, pieces);
-                    if (Items.Have(pack, i.Material) <= 0 && s.WorkingPiece == null) return StopReason.Interrupted($"out of {Names.Of(i.Material)}");
+                    if (Items.Have(pack, i.Material) <= 0 && !IsWorking(s, i)) return StopReason.Interrupted($"out of {Names.Of(i.Material)}");
                     return Cap(s, i.Stat) - Level(s, i.Stat) < 1e-9 ? AsGoodAsItGets : null;
                 }
             case PackTent: return Packed;

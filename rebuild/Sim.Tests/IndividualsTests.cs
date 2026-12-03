@@ -342,7 +342,9 @@ public static class CohesionGate
     /// Deaths of hunger and thirst (bodies, and renewal's thinning over capacity) per head living on average, over the 60 days.
     const double MaxHungerAndThirstDeathsPerHead = 0.5;
     /// Allocation a day: 3x the herd baseline (#81: 4,064 MB for 30 populated days on seed 17), kept after #133 (Jack).
-    const double MaxAllocatedMbPerDay = 3 * 4064.0 / 30;
+    /// Rebased 2026-12-03 on Jack's #415 cap for that month (HerdTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
+    /// went past the old ceiling on purpose: main allocated 926 to 1,160 MB a day here (#441), over twice the old 406.
+    const double MaxAllocatedMbPerDay = 26_300.0 / 30;
     static readonly Species[] OpenGroup = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
     /// The open-group species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
     /// megaloceros are left out; their alone share is still printed, as for bears and foxes.

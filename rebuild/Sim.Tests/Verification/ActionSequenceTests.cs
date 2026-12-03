@@ -78,6 +78,25 @@ public class ActionSequenceTests
              new(Act.LightTorch, 7, 4), new(Act.Gather, 20, 44), new(Act.Rest, 59, 145), new(Act.AddFuel, 26, 13), new(Act.Travel, 40, 26)],
             Chunks: [17], Saves: [])));
 
+    /// Found by the nightly search (CsCheck seed cW-T9aR6hST3), minimised: a stick left part-worked, then tinder
+    /// worked into the same stat. The minute's stop asked whether any piece was part-worked, the step's refusal
+    /// whether one of this material was, so the tinder ran out at minute 37 and the work went on for nothing: one
+    /// long step lived all 57 minutes, the same minutes cut at 54 were refused there ("you have no tinder").
+    [Fact]
+    public void Regression_OutOfMaterial_WithAnotherPiecePartWorked_StopsWhereverTheStepsAreCut() =>
+        Assert.Null(Failure(new Script(new(17, Kit: false, Npc: false, Carcass: true, Fight: false, Mild: true),
+            [new(Act.Improve, 46, 1), new(Act.Improve, 25, 57)], Chunks: [54], Saves: [])));
+
+    /// Found by the nightly search (CsCheck seed dNoLn24OxqA1), minimised: chopping until the next piece won't fit.
+    /// The minute checked the room before chopping and the refusal before the step, so one long step lived a 45th
+    /// minute only to stop, where the same minutes cut at 44 were refused at once. The room is checked after the chop.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void Regression_PackFullOfWood_StopsWhereverTheStepsAreCut() =>
+        Assert.Null(Failure(new Script(new(17, Kit: true, Npc: false, Carcass: true, Fight: true, Mild: false),
+            [new(Act.Travel, 7, 5), new(Act.WalkAbout, 57, 1), new(Act.WalkAbout, 11, 2), new(Act.Butcher, 1, 60), new(Act.Travel, 30, 28),
+             new(Act.Gather, 32, 124), new(Act.Wait, 21, 138), new(Act.Gather, 23, 54)], Chunks: [44], Saves: [])));
+
     static long Iterations(string variable, long fallback) =>
         long.TryParse(Environment.GetEnvironmentVariable(variable), out var n) && n > 0 ? n : fallback;
 }

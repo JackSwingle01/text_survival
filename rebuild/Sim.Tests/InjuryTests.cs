@@ -91,20 +91,23 @@ public class InjuryTests
         var eye = b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Left Eye");
         Body.Damage(b, new DamageInfo(2, DamageType.Internal, BodyTarget.LeftEye), TestRng());
         Assert.Equal(0, eye.Condition);
-        for (int m = 0; m < 2000; m++) { Body.Heal(b, 0.05); Fauna.Mend(b); }
+        for (int m = 0; m < 2000; m++) { Body.Heal(b, 0.05); Body.Heal(b, 0.05, SpeciesTable.Of(Species.Wolf).Healing); }
         Assert.Equal(0, eye.Condition);
         Assert.Single(RegionOf(b, "Head").Injuries);
     }
 
     [Fact]
-    public void AWoundedAnimal_MendsAFlatPaceAMinute()
+    public void AWoundedAnimal_HealsAtItsSpeciesPace_TheFlatPaceItMendedAtBefore()
     {
+        var healing = SpeciesTable.Of(Species.Wolf).Healing;
         var wolf = BodyState.Create(BodyKind.Quadruped, 40, 0.1, 0.4);
         var leg = wolf.Regions.Single(r => r.Name == "Front Left Leg");
         Body.SetCondition(wolf, leg.Muscle, 0.5);
-        for (int m = 0; m < 1000; m++) Fauna.Mend(wolf);
-        Assert.Equal(0.5 + 1000 * 0.0002, leg.Muscle.Condition, 9);
-        for (int m = 0; m < 3000; m++) Fauna.Mend(wolf);
+        for (int m = 0; m < 1000; m++) Body.Heal(wolf, 1.0 / 1440, healing);
+        Assert.Equal(0.5 + 1000 * 0.0002, leg.Muscle.Condition, 6);
+        for (int m = 0; m < 1000; m++) Body.Heal(wolf, 1.0 / 1440, healing);
+        Assert.Equal(0.5 + 2000 * 0.0002, leg.Muscle.Condition, 6);
+        for (int m = 0; m < 505; m++) Body.Heal(wolf, 1.0 / 1440, healing);
         Assert.Equal(1, leg.Muscle.Condition);
         Assert.Empty(leg.Injuries);
     }

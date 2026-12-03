@@ -37,6 +37,8 @@
 //     watches less and is warier (Fauna.ActiveNow); the spec's list, with the hare crepuscular (D).
 //   perceptionFactor (optional, 1): its sight budget against a person's, for sensing what moves (Fauna.Sense).
 //   stealthFactor (optional, 1): how hard a hunter of its kind is to notice coming (Fauna.PreyNotices; the old herd stealth).
+//   healDays (optional, 3.47): the days a full-depth injury takes to heal, the same for every kind (Body.Heal with its Healing);
+//     the default is the flat mending animals had, 0.0002 of condition a minute (Fauna.DefaultHealDays).
 //   abilities (optional, none): what its body lets it do to get at food (GLOSSARY: Ability): flies, climbs, digs,
 //     strong, hands. A cache lets in the abilities it lists (caches.json). Hands: it eats and drinks with its
 //     hands and needs dexterity for it; without, it eats with its mouth and needs speed (Crippled.ToEat). People only.
