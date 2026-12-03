@@ -4,7 +4,7 @@ using ArchUnitNET.Domain.Dependencies;
 
 namespace Survival.Tests;
 
-/// A body is read in tiers, each reading only the ones below it (Sim/BodyTiers.cs; the decision record "A body
+/// A body is read in tiers, each reading only the ones below it (Sim/Body/BodyTiers.cs; the decision record "A body
 /// is read in tiers, and the world reads only its faculties"). Read from the compiled code (ArchUnitNET):
 /// capacities do not depend on faculties, faculties do not depend on fitness, and nothing in the tiers reads
 /// Body, the interface over them, so no tier reaches a higher one through it. There are no cycles among them.
@@ -88,7 +88,7 @@ public class BodyTierTests
 
     static IEnumerable<IType> AllTypes => CapacityReadTests.Compiled.Value.Types;
 
-    const string TierFix = "A tier reads only the tiers below it (Sim/BodyTiers.cs): move the read down, or the formula up";
+    const string TierFix = "A tier reads only the tiers below it (Sim/Body/BodyTiers.cs): move the read down, or the formula up";
 
     static List<string> TierProblems(IEnumerable<string> breaches, IEnumerable<string> listed) =>
         WhereThingsGoTests.SetRatchet(breaches.Distinct().Select(b => (b, $"{b} reads a tier of its rank or above")),

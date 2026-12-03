@@ -92,7 +92,7 @@ and treatment.
 - Factors include the player's condition and the environment (dexterity: cold hands, wetness,
   darkness; impaired consciousness), not just tool and tinder.
 - Shown as a segmented bar (green adds, red subtracts), with the numbers beside it.
-- **Rebuild hook:** `Fire.StartChancePct` (`rebuild/Sim/Fire.cs:337`).
+- **Rebuild hook:** `Fire.StartChancePct` (`rebuild/Sim/Fire/Fire.cs:337`).
 - **Done when:** the fire screen shows every term that moves the total; a test checks the terms add
   up to the total for some extreme cases.
 
@@ -170,8 +170,8 @@ creek." It gives NPCs meaningful things to say with no dialogue system, and make
 valuable as a scout. Later, NPCs read the journal too: the commented-out `WitnessedTheft` and
 `StoleFrom` memories come back.
 
-- **Rebuild hooks:** `WorldEvent` stream (`rebuild/Sim/WorldEvent.cs`), lazy catch-up (decision 3),
-  `StepResult.Events` (`rebuild/Sim/Sim.cs`).
+- **Rebuild hooks:** `WorldEvent` stream (`rebuild/Sim/Core/WorldEvent.cs`), lazy catch-up (decision 3),
+  `StepResult.Events` (`rebuild/Sim/Core/Sim.cs`).
 - **Done when:**
   - After 4 h away, the camp receipt lists an NPC's `FuelAdded` and the `FireDied` at the minutes they
     happened.
@@ -296,7 +296,7 @@ Cheap now, expensive later. These should land during the rebuild, not after.
 
 | Ask | Where | Why |
 |---|---|---|
-| Every `WorldEvent` carries a `TileId` | `rebuild/Sim/WorldEvent.cs` (`FuelAdded` has a fire but no tile) | So events can be filed in tile journals and knowledge |
+| Every `WorldEvent` carries a `TileId` | `rebuild/Sim/Core/WorldEvent.cs` (`FuelAdded` has a fire but no tile) | So events can be filed in tile journals and knowledge |
 | Catch-up stamps events with the minute they happened | Lazy catch-up (decision 3) | "Fire burned out at 2pm," not at the moment you arrived |
 | Chance functions return factors | `Fire.StartChancePct` (`Fire.cs:337`) | Odds sheet (feature 1) |
 | Pass skill and dexterity into the fire chance | `Fire.cs:389` calls `StartChancePct(a.Tool, a.Tinder)` with neither | The port currently ignores the player's condition (clear bug) |

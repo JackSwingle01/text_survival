@@ -1,6 +1,6 @@
 # Combat survey, 2026-11-21
 
-A measurement of the rebuild's combat grid (`rebuild/Sim/Combat.cs`, `CombatAI.cs`,
+A measurement of the rebuild's combat grid (`rebuild/Sim/Combat/Combat.cs`, `CombatAI.cs`,
 `CombatAftermath.cs`). It asks why most fights end as "can't catch it" or "brawl to the death", and
 what fixing the grid would cost compared with replacing it with an abstract model. It measures; it
 does not decide.

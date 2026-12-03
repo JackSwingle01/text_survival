@@ -117,7 +117,7 @@ public class WhereThingsGoTests
 
         string holdOf = Body(CodeOf(ArchitectureTests.SimFile("Sim.cs")), "static Hold HoldOf(", "\n    }\n", "Sim.cs");
         problems.AddRange(SetRatchet(person.Where(n => !NamesType(holdOf, n)).Select(n => (n, $"{n} has no body profile in Sim.HoldOf")),
-            NoBodyProfileYet, nameof(NoBodyProfileYet), "Give it an arm in Sim.HoldOf's profile switch (Sim/Sim.cs), and a ground contact if it is not walking"));
+            NoBodyProfileYet, nameof(NoBodyProfileYet), "Give it an arm in Sim.HoldOf's profile switch (Sim/Core/Sim.cs), and a ground contact if it is not walking"));
 
         // The kinds are string literals, so this one reads the source as written, not the code-only text.
         string kindOf = Body(File.ReadAllText(Path.Combine(RebuildDir, "Web", "Host", "ViewBuilder.cs")), "KindOf(Activity a)", "};", "Web/Host/ViewBuilder.cs");

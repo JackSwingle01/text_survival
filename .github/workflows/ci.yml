@@ -61,7 +61,7 @@ jobs:
           cat "$RUNNER_TEMP/pages.log"
           [ -f "$RUNNER_TEMP/pages.exit" ] || { echo "The page's suites did not finish within 90 s of the dotnet tests."; exit 1; }
           exit "$(cat "$RUNNER_TEMP/pages.exit")"
-      # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/TestCategories.cs).
+      # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/Kit/TestCategories.cs).
       # On a PR this only warns: a test a hair over the limit blocks nobody. The nightly run gates
       # (nightly.yml, quick-durations).
       - name: Quick tests stay quick (warns only)
