@@ -416,7 +416,10 @@ function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, op
   return vb.variants && !open ? `<div class="mi-wrap">${button}${variantChips(vb)}</div>` : button;
 }
 /** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
-const variantChips = vb => `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}</button>`).join('')}</div>`;
+const variantChips = vb => {
+  const timed = new Set(vb.variants.map(w => w.minutes)).size > 1; // a time worth saying only where the ways differ in it
+  return `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}${timed && w.minutes != null ? ` · ${dur(w.minutes)}` : ''}</button>`).join('')}</div>`;
+};
 function menuButton(vb, { name, sub, pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
     ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? `<small>${esc(cap(vb.does))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;

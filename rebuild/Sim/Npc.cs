@@ -765,7 +765,7 @@ public static class Npc
             {
                 if (Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && IfAllowed(new TakeFinished(Id)) is { } take) return take;
                 if (BurningHere)
-                    foreach (var r in CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0 && Stations.FinishMinute(world, id, r, 0) != null))
+                    foreach (var r in CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0 && Stations.FinishMinute(world, id, r, 0, Stations.WorkFactorIfPut(pack, r)) != null))
                     {
                         var put = new PutOn(Id, r.Id);
                         var refused = Sim.Refusal(world, put);
