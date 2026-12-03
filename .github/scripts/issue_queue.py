@@ -9,7 +9,11 @@ The `ready-for-agent` label is the hand-off: triage adds it, the build takes onl
   issue_queue.py check N    exit 0 if N is still eligible for triage, else print why and exit 1.
   issue_queue.py ready [N]  the build's queue: JSON {"eligible": [...], "stale": [...]}, oldest first
                             (only N if given). Stale issues carry the label but fail a rule now (a PR
-                            opened, a blocker linked); the build takes the label off them.
+                            opened, a blocker linked); the build takes the label off them. An issue
+                            held with `agent-working` is neither: it keeps its label and waits.
+  issue_queue.py built [N]  issues whose `agent-working` label a build added (only N if given), one
+                            number a line: the labels the build may take off. A label a person or
+                            another agent added is theirs to remove.
   issue_queue.py brief N    the issue and its comments from people with write access, then the facts
                             an agent would otherwise fetch: referenced issues and their state, GitHub
                             links, open PRs, whether each repo path it names exists, and, for a
@@ -148,15 +152,32 @@ def from_workflow(issue):
 
 
 def triage_skip_reason(issue, repo):
-    """An issue triage already found ready waits for the build; remove the label to triage it again.
-    An issue a build is working on has no pushed branch yet, so only its label says it is taken. A label
-    left by a killed build holds its issue back until the next build run clears it, at most an hour."""
+    """An issue triage already found ready waits for the build; remove the label to triage it again."""
     labels = labels_of(issue)
     if READY in labels:
         return f"labelled {READY}: waiting for the build"
-    if WORKING in labels:
+    return working_reason(issue) or skip_reason(issue, repo)
+
+
+def working_reason(issue):
+    """`agent-working` takes an issue out of both queues. A build adds it while it works (it has no
+    pushed branch yet, so only the label says the issue is taken) and takes it off itself; a label
+    left by a killed build is cleared by the next build run, at most an hour later. A person or an
+    agent outside the queue adds it by hand to claim an issue, and it stays until they remove it."""
+    if WORKING not in labels_of(issue):
+        return None
+    labeller = working_labeller(issue["number"])
+    if labeller == WORKFLOW_BOT:
         return f"labelled {WORKING}: a build is working on it"
-    return skip_reason(issue, repo)
+    return f"labelled {WORKING} by {labeller or 'someone'}: held until they remove it"
+
+
+def working_labeller(number):
+    """Who last added `agent-working` to the issue, or None if its events don't say. The build adds it
+    with the workflow's GITHUB_TOKEN, as WORKFLOW_BOT; nobody else acts as that bot here."""
+    events = api(f"repos/{REPO}/issues/{number}/events?per_page=100")
+    added = [e for e in events if e.get("event") == "labeled" and (e.get("label") or {}).get("name") == WORKING]
+    return ((added[-1].get("actor") or {}).get("login")) if added else None
 
 
 def try_api(path, what):
@@ -379,10 +400,19 @@ def main(argv):
         for issue in open_issues():
             if READY not in labels_of(issue) or (number is not None and issue["number"] != number):
                 continue
+            if held := working_reason(issue):
+                print(f"#{issue['number']} {issue['title']}: {held}", file=sys.stderr)
+                continue
             reason = skip_reason(issue, repo)
             print(f"#{issue['number']} {issue['title']}: {reason or 'ready'}", file=sys.stderr)
             (stale if reason else eligible).append(issue["number"])
         print(json.dumps({"eligible": eligible, "stale": stale}))
+    elif command == "built":
+        numbers = [number] if number is not None else [
+            i["number"] for i in api(f"repos/{REPO}/issues?state=all&labels={WORKING}&per_page=100")]
+        for n in numbers:
+            if working_labeller(n) == WORKFLOW_BOT:
+                print(n)
     elif command == "check":
         issue = api(f"repos/{REPO}/issues/{number}")
         reason = "closed" if issue["state"] != "open" else triage_skip_reason(issue, Repo())
