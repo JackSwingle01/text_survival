@@ -1,99 +1,104 @@
-Cohesion gate: main at c20c1b6c8023986eec46a026d9470b8350c6c5c0, 2026-12-01, Release
+Cohesion gate: main at f14a511d038609cfd6192922241eea1ab6a6bd6d, 2026-12-03, Release
 CohesionGateSeed123Tests.SixtyDays_PassesTheCohesionGate: Failed
-seed 123: 888 MB a day allocated
-seed 123 Wolf: 3.6 living on average; alone 44.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.96/animal-day; moves 8.85/animal-day; busiest water tile 51.7 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [4 1]
-seed 123 Bear: 2.1 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.20/animal-day; busiest water tile 39.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
-seed 123 CaveBear: 5.0 living on average; alone 88.8 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.27/animal-day; moves 4.82/animal-day; busiest water tile 21.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1 1]
-seed 123 SaberTooth: 1.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 6.75/animal-day; busiest water tile 27.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1]
-seed 123 Hyena: 4.3 living on average; alone 0.1 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.84/animal-day; moves 50.36/animal-day; busiest water tile 65.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3]
-seed 123 Caribou: 23.3 living on average; alone 0.5 %; biggest herd 57 % (day 17, 2 tiles, water True; over 60 % at 0.0 % of looks); regroups 0.93/animal-day; moves 8.56/animal-day; busiest water tile 27.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [9 7 3 2]
-seed 123 Megaloceros: 5.9 living on average; alone 16.5 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.85/animal-day; moves 9.02/animal-day; busiest water tile 35.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 2]
-seed 123 Bison: 21.1 living on average; alone 0.4 %; biggest herd 43 % (day 59, 4 tiles, water False; over 60 % at 0.0 % of looks); regroups 1.69/animal-day; moves 11.73/animal-day; busiest water tile 18.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [5 4 3 3 2 2 2]
-seed 123 Mammoth: 10.0 living on average; alone 3.8 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 23.27/animal-day; moves 48.50/animal-day; busiest water tile 13.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [5 3 1 1]
-seed 123 Fox: 4.0 living on average; alone 50.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.49/animal-day; busiest water tile 49.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1]
-seed 123 Raven: 17.0 living on average; alone 0.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.64/animal-day; moves 7.16/animal-day; busiest water tile 36.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [11 6]
-seed 123 Wolf pack of 2 on day 3: 1 living on day 60, killed off
+seed 123: 1069 MB a day allocated
+seed 123 Wolf: 3.0 living on average; alone 62.4 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 2.61/animal-day; moves 19.23/animal-day; busiest water tile 33.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
+seed 123 Bear: 2.1 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 5.80/animal-day; busiest water tile 33.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
+seed 123 CaveBear: 5.0 living on average; alone 91.5 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.34/animal-day; moves 4.55/animal-day; busiest water tile 20.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1 1]
+seed 123 SaberTooth: 1.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 6.74/animal-day; busiest water tile 21.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1]
+seed 123 Hyena: 3.6 living on average; alone 4.1 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.90/animal-day; moves 42.40/animal-day; busiest water tile 50.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1]
+seed 123 Caribou: 10.9 living on average; alone 0.1 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.82/animal-day; moves 7.60/animal-day; busiest water tile 39.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6 6 3]
+seed 123 Megaloceros: 6.5 living on average; alone 12.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.16/animal-day; moves 8.19/animal-day; busiest water tile 33.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 3]
+seed 123 Bison: 21.9 living on average; alone 0.2 %; biggest herd 36 % (day 16, 1 tiles, water True; over 60 % at 0.0 % of looks); regroups 1.93/animal-day; moves 12.90/animal-day; busiest water tile 17.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [5 5 4 4 4]
+seed 123 Mammoth: 10.0 living on average; alone 3.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 24.69/animal-day; moves 42.02/animal-day; busiest water tile 14.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [10]
+seed 123 Fox: 4.0 living on average; alone 34.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.01/animal-day; moves 1.16/animal-day; busiest water tile 52.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 1]
+seed 123 Raven: 16.8 living on average; alone 0.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 2.19/animal-day; moves 15.74/animal-day; busiest water tile 35.8 %; hunger and thirst deaths 3 (0.18 a head); herds at the end [8 6]
+seed 123 Wolf pack of 2 on day 3: 2 living on day 60, dissolved
 seed 123 Hyena pack of 5 on day 3: 3 living on day 60, still a pack
-seed 123 Wolf: 2.1 kills a week; longest without prey in reach while hungry 2.9 days
+seed 123 Wolf: 2.0 kills a week; longest without prey in reach while hungry 2.7 days
 seed 123 Wolf: packs 1 at first, 0-1 over the run; rival packs within a tile at 0.00 % of looks
-seed 123 Hyena: 0.9 kills a week; longest without prey in reach while hungry 5.2 days
+seed 123 Hyena: 1.1 kills a week; longest without prey in reach while hungry 5.7 days
 seed 123 Hyena: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
-seed 123 outside its band: 888 MB a day allocated, over 406
-seed 123 outside its band: Wolf 51.7 % on its busiest water tile
-seed 123 outside its band: Hyena 65.5 % on its busiest water tile
-seed 123 outside its band: Hyena moved 50.4 tiles an animal-day
-seed 123 outside its band: Mammoth moved 48.5 tiles an animal-day
-seed 123 outside its band: Fox moved 0.5 tiles an animal-day
-CohesionGateSeed17Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 17: 692 MB a day allocated
-seed 17 Wolf: 5.2 living on average; alone 0.1 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.44/animal-day; moves 12.38/animal-day; busiest water tile 71.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2]
-seed 17 Bear: 2.6 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 3.40/animal-day; busiest water tile 29.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
-seed 17 CaveBear: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.64/animal-day; busiest water tile 39.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
-seed 17 SaberTooth: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 7.97/animal-day; busiest water tile 36.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
-seed 17 Hyena: 6.8 living on average; alone 4.5 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 2.05/animal-day; moves 71.21/animal-day; busiest water tile 43.9 %; hunger and thirst deaths 3 (0.44 a head); herds at the end [3]
-seed 17 Caribou: 32.4 living on average; alone 0.0 %; biggest herd 39 % (day 23, 2 tiles, water True; over 60 % at 0.0 % of looks); regroups 0.96/animal-day; moves 8.90/animal-day; busiest water tile 25.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [11 10 9 5]
-seed 17 Megaloceros: 3.9 living on average; alone 38.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.02/animal-day; moves 3.07/animal-day; busiest water tile 39.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1]
-seed 17 Bison: 29.7 living on average; alone 0.3 %; biggest herd 58 % (day 22, 7 tiles, water True; over 60 % at 0.0 % of looks); regroups 6.72/animal-day; moves 26.10/animal-day; busiest water tile 17.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [7 6 4 4 3]
+seed 123 outside its band: 1069 MB a day allocated, over 406
+seed 123 outside its band: Hyena moved 42.4 tiles an animal-day
+seed 123 outside its band: Megaloceros regrouped 0.16 times an animal-day
+seed 123 outside its band: Mammoth moved 42.0 tiles an animal-day
+seed 123 outside its band: Fox 52.6 % on its busiest water tile
+seed 123 BROKEN: Wolf pack [agent1 agent2] dissolved with 2 living
+CohesionGateSeed17Tests.SixtyDays_PassesTheCohesionGate: Failed
+seed 17: 970 MB a day allocated
+seed 17 Wolf: 6.0 living on average; alone 0.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.04/animal-day; moves 9.91/animal-day; busiest water tile 92.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6]
+seed 17 Bear: 2.6 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 3.36/animal-day; busiest water tile 32.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
+seed 17 CaveBear: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.54/animal-day; busiest water tile 41.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
+seed 17 SaberTooth: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 8.75/animal-day; busiest water tile 36.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
+seed 17 Hyena: 8.1 living on average; alone 15.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 2.66/animal-day; moves 95.26/animal-day; busiest water tile 28.7 %; hunger and thirst deaths 9 (1.11 a head); herds at the end [1]
+seed 17 Caribou: 32.1 living on average; alone 0.5 %; biggest herd 37 % (day 29, 3 tiles, water True; over 60 % at 0.0 % of looks); regroups 1.26/animal-day; moves 7.33/animal-day; busiest water tile 25.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [10 9 6 5 5]
+seed 17 Megaloceros: 4.4 living on average; alone 46.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 3.05/animal-day; busiest water tile 35.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1]
+seed 17 Bison: 31.2 living on average; alone 0.2 %; biggest herd 55 % (day 13, 6 tiles, water True; over 60 % at 0.0 % of looks); regroups 6.05/animal-day; moves 21.71/animal-day; busiest water tile 15.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [5 4 3 3 3 3 3 2 2]
 seed 17 Fox: 5.0 living on average; alone 20.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.00/animal-day; busiest water tile 40.1 %; hunger and thirst deaths 1 (0.20 a head); herds at the end [2 1 1]
-seed 17 Raven: 11.0 living on average; alone 0.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.40/animal-day; moves 4.26/animal-day; busiest water tile 45.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [8 3]
-seed 17 Wolf pack of 6 on day 3: 2 living on day 60, still a pack
-seed 17 Hyena pack of 6 on day 3: 3 living on day 60, still a pack
+seed 17 Raven: 11.0 living on average; alone 0.4 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 1.39/animal-day; moves 5.54/animal-day; busiest water tile 50.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [8 3]
+seed 17 Wolf pack of 6 on day 3: 6 living on day 60, still a pack
+seed 17 Hyena pack of 6 on day 3: 0 living on day 60, killed off
 seed 17 Hyena pack of 4 on day 3: 0 living on day 60, killed off
-seed 17 Wolf: 1.5 kills a week; longest without prey in reach while hungry 4.5 days
+seed 17 Wolf: 1.0 kills a week; longest without prey in reach while hungry 4.5 days
 seed 17 Wolf: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
-seed 17 Hyena: 0.4 kills a week; longest without prey in reach while hungry 30.1 days
-seed 17 Hyena: packs 2 at first, 1-2 over the run; rival packs within a tile at 0.08 % of looks
-seed 17 outside its band: 692 MB a day allocated, over 406
-seed 17 outside its band: Wolf 71.9 % on its busiest water tile
-seed 17 outside its band: Hyena moved 71.2 tiles an animal-day
-seed 17 outside its band: Megaloceros regrouped 0.02 times an animal-day
+seed 17 Hyena: 0.1 kills a week; longest without prey in reach while hungry 31.3 days
+seed 17 Hyena: packs 2 at first, 0-2 over the run; rival packs within a tile at 0.01 % of looks
+seed 17 outside its band: 970 MB a day allocated, over 406
+seed 17 outside its band: Wolf 92.9 % on its busiest water tile
+seed 17 outside its band: Hyena lost 9 to hunger and thirst, 8.1 living on average
+seed 17 outside its band: Hyena moved 95.3 tiles an animal-day
+seed 17 outside its band: Megaloceros regrouped 0.00 times an animal-day
 seed 17 outside its band: Fox moved 0.0 tiles an animal-day
-seed 17 outside its band: Hyena made 0.4 kills a week
-seed 17 outside its band: Hyena went 30.1 days hungry with no prey in reach
-CohesionGateSeed23Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 23: 704 MB a day allocated
-seed 23 Wolf: 9.0 living on average; alone 0.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.14/animal-day; moves 6.34/animal-day; busiest water tile 52.7 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6 3]
-seed 23 Bear: 4.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 5.59/animal-day; busiest water tile 21.7 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
-seed 23 CaveBear: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 2.08/animal-day; busiest water tile 44.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
-seed 23 SaberTooth: 1.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 2.63/animal-day; busiest water tile 16.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1]
-seed 23 Hyena: 6.8 living on average; alone 9.4 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 1.90/animal-day; moves 65.15/animal-day; busiest water tile 36.1 %; hunger and thirst deaths 1 (0.15 a head); herds at the end [3 2 1 1]
-seed 23 Caribou: 37.1 living on average; alone 0.0 %; biggest herd 48 % (day 4, 1 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.85/animal-day; moves 6.02/animal-day; busiest water tile 21.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [7 6 6 5 4 3 3 2 2]
-seed 23 Megaloceros: 6.5 living on average; alone 4.5 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.22/animal-day; moves 6.98/animal-day; busiest water tile 34.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 3 2]
-seed 23 Bison: 28.9 living on average; alone 0.3 %; biggest herd 36 % (day 53, 3 tiles, water True; over 60 % at 0.0 % of looks); regroups 2.61/animal-day; moves 15.26/animal-day; busiest water tile 16.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [5 4 3 3 3 3 2]
-seed 23 Fox: 4.0 living on average; alone 51.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.13/animal-day; moves 0.86/animal-day; busiest water tile 40.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
-seed 23 Raven: 10.8 living on average; alone 0.4 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 1.25/animal-day; moves 16.29/animal-day; busiest water tile 51.8 %; hunger and thirst deaths 4 (0.37 a head); herds at the end [6 3 3 3]
-seed 23 Wolf pack of 3 on day 3: 3 living on day 60, still a pack
+seed 17 outside its band: Raven 50.4 % on its busiest water tile
+seed 17 outside its band: Hyena made 0.1 kills a week
+seed 17 outside its band: Hyena went 31.3 days hungry with no prey in reach
+CohesionGateSeed23Tests.SixtyDays_PassesTheCohesionGate: Failed
+seed 23: 848 MB a day allocated
+seed 23 Wolf: 8.1 living on average; alone 6.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 1.09/animal-day; moves 8.98/animal-day; busiest water tile 43.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6 1]
+seed 23 Bear: 4.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 5.00/animal-day; busiest water tile 23.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
+seed 23 CaveBear: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 2.25/animal-day; busiest water tile 45.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
+seed 23 SaberTooth: 1.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 2.53/animal-day; busiest water tile 18.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1]
+seed 23 Hyena: 6.5 living on average; alone 5.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 13.05/animal-day; moves 62.36/animal-day; busiest water tile 48.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 2 1]
+seed 23 Caribou: 37.4 living on average; alone 0.0 %; biggest herd 48 % (day 4, 1 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.97/animal-day; moves 5.99/animal-day; busiest water tile 18.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [10 7 6 5 5 3 2 2]
+seed 23 Megaloceros: 8.9 living on average; alone 3.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.40/animal-day; moves 7.55/animal-day; busiest water tile 25.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 3 3 2]
+seed 23 Bison: 26.8 living on average; alone 0.2 %; biggest herd 58 % (day 12, 4 tiles, water True; over 60 % at 0.0 % of looks); regroups 3.62/animal-day; moves 18.73/animal-day; busiest water tile 15.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6 5 3 3 2 2]
+seed 23 Fox: 4.0 living on average; alone 50.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.01/animal-day; busiest water tile 50.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1]
+seed 23 Raven: 9.0 living on average; alone 0.4 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.04/animal-day; moves 0.93/animal-day; busiest water tile 80.8 %; hunger and thirst deaths 6 (0.67 a head); herds at the end [7 6]
+seed 23 Wolf pack of 3 on day 3: 1 living on day 60, killed off
 seed 23 Wolf pack of 6 on day 3: 6 living on day 60, still a pack
-seed 23 Hyena pack of 4 on day 3: 2 living on day 60, still a pack
-seed 23 Wolf: 2.2 kills a week; longest without prey in reach while hungry 1.8 days
-seed 23 Wolf: packs 2 at first, 2-2 over the run; rival packs within a tile at 0.00 % of looks
-seed 23 Hyena: 0.7 kills a week; longest without prey in reach while hungry 14.5 days
+seed 23 Hyena pack of 4 on day 3: 3 living on day 60, still a pack
+seed 23 Wolf: 2.1 kills a week; longest without prey in reach while hungry 1.5 days
+seed 23 Wolf: packs 2 at first, 1-2 over the run; rival packs within a tile at 0.94 % of looks
+seed 23 Hyena: 0.5 kills a week; longest without prey in reach while hungry 5.9 days
 seed 23 Hyena: packs 1 at first, 1-2 over the run; rival packs within a tile at 0.00 % of looks
-seed 23 outside its band: 704 MB a day allocated, over 406
-seed 23 outside its band: Wolf 52.7 % on its busiest water tile
-seed 23 outside its band: Hyena moved 65.1 tiles an animal-day
-seed 23 outside its band: Megaloceros regrouped 0.22 times an animal-day
-seed 23 outside its band: Raven 51.8 % on its busiest water tile
+seed 23 outside its band: 848 MB a day allocated, over 406
+seed 23 outside its band: Hyena moved 62.4 tiles an animal-day
+seed 23 outside its band: Megaloceros regrouped 0.40 times an animal-day
+seed 23 outside its band: Fox 50.0 % on its busiest water tile
+seed 23 outside its band: Fox moved 0.0 tiles an animal-day
+seed 23 outside its band: Raven lost 6 to hunger and thirst, 9.0 living on average
+seed 23 outside its band: Raven 80.8 % on its busiest water tile
+seed 23 outside its band: Hyena made 0.5 kills a week
 CohesionGateSeed42Tests.SixtyDays_PassesTheCohesionGate: Failed
-seed 42: 877 MB a day allocated
-seed 42 Wolf: 1.8 living on average; alone 37.1 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.44/animal-day; moves 7.80/animal-day; busiest water tile 75.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1]
-seed 42 Bear: 3.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.15/animal-day; busiest water tile 30.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
-seed 42 CaveBear: 6.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 3.47/animal-day; busiest water tile 16.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1 1 1]
-seed 42 SaberTooth: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 9.18/animal-day; busiest water tile 27.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
-seed 42 Hyena: 5.0 living on average; alone 1.9 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 6.47/animal-day; moves 43.62/animal-day; busiest water tile 42.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 2]
-seed 42 Caribou: 23.5 living on average; alone 0.1 %; biggest herd 100 % (day 11, 2 tiles, water False; over 60 % at 37.1 % of looks); regroups 2.23/animal-day; moves 16.22/animal-day; busiest water tile 32.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [9 5 3]
-seed 42 Megaloceros: 16.0 living on average; alone 6.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.10/animal-day; moves 7.51/animal-day; busiest water tile 17.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 3 2 2 2 1 1]
-seed 42 Bison: 47.3 living on average; alone 0.3 %; biggest herd 41 % (day 40, 4 tiles, water True; over 60 % at 0.0 % of looks); regroups 6.95/animal-day; moves 28.28/animal-day; busiest water tile 9.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [7 5 5 4 4 3 3 3 2 2 2 2 2 2]
-seed 42 Fox: 3.4 living on average; alone 76.4 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.50/animal-day; moves 2.84/animal-day; busiest water tile 34.1 %; hunger and thirst deaths 1 (0.29 a head); herds at the end [1 1 1]
-seed 42 Raven: 18.0 living on average; alone 0.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.76/animal-day; moves 11.66/animal-day; busiest water tile 33.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6 6 6]
+seed 42: 969 MB a day allocated
+seed 42 Wolf: 2.8 living on average; alone 14.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.81/animal-day; moves 19.39/animal-day; busiest water tile 46.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1]
+seed 42 Bear: 3.0 living on average; alone 96.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.06/animal-day; moves 5.82/animal-day; busiest water tile 29.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1]
+seed 42 CaveBear: 6.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.32/animal-day; busiest water tile 15.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1 1 1]
+seed 42 SaberTooth: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 10.26/animal-day; busiest water tile 23.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
+seed 42 Hyena: 5.0 living on average; alone 0.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 3.24/animal-day; moves 31.80/animal-day; busiest water tile 45.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 2 1]
+seed 42 Caribou: 21.3 living on average; alone 3.0 %; biggest herd 86 % (day 25, 3 tiles, water True; over 60 % at 36.2 % of looks); regroups 2.24/animal-day; moves 9.66/animal-day; busiest water tile 25.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [7 2 1]
+seed 42 Megaloceros: 16.0 living on average; alone 6.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.11/animal-day; moves 6.81/animal-day; busiest water tile 17.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 3 3 2 2 2 1]
+seed 42 Bison: 46.4 living on average; alone 0.2 %; biggest herd 42 % (day 34, 5 tiles, water True; over 60 % at 0.0 % of looks); regroups 5.75/animal-day; moves 22.95/animal-day; busiest water tile 9.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [7 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2]
+seed 42 Fox: 3.4 living on average; alone 82.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.26/animal-day; moves 2.92/animal-day; busiest water tile 35.1 %; hunger and thirst deaths 1 (0.29 a head); herds at the end [1 1 1]
+seed 42 Raven: 14.1 living on average; alone 0.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 2.54/animal-day; moves 7.33/animal-day; busiest water tile 51.3 %; hunger and thirst deaths 8 (0.57 a head); herds at the end [9 4]
 seed 42 Wolf pack of 4 on day 3: 1 living on day 60, killed off
 seed 42 Hyena pack of 3 on day 3: 3 living on day 60, still a pack
 seed 42 Hyena pack of 2 on day 3: 2 living on day 60, still a pack
-seed 42 Wolf: 0.6 kills a week; longest without prey in reach while hungry 0.4 days
+seed 42 Wolf: 0.9 kills a week; longest without prey in reach while hungry 0.4 days
 seed 42 Wolf: packs 1 at first, 0-1 over the run; rival packs within a tile at 0.00 % of looks
-seed 42 Hyena: 3.8 kills a week; longest without prey in reach while hungry 3.2 days
-seed 42 Hyena: packs 2 at first, 2-2 over the run; rival packs within a tile at 3.85 % of looks
-seed 42 outside its band: 877 MB a day allocated, over 406
-seed 42 outside its band: Wolf 75.6 % on its busiest water tile
-seed 42 outside its band: Hyena moved 43.6 tiles an animal-day
-seed 42 outside its band: Megaloceros regrouped 0.10 times an animal-day
+seed 42 Hyena: 3.9 kills a week; longest without prey in reach while hungry 0.8 days
+seed 42 Hyena: packs 2 at first, 2-2 over the run; rival packs within a tile at 0.84 % of looks
+seed 42 outside its band: 969 MB a day allocated, over 406
+seed 42 outside its band: Megaloceros regrouped 0.11 times an animal-day
+seed 42 outside its band: Raven lost 8 to hunger and thirst, 14.1 living on average
+seed 42 outside its band: Raven 51.3 % on its busiest water tile
