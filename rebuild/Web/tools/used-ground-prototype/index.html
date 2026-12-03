@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Used ground textures (prototype, #612)</title>
+<style>
+  :root { --bg: #15181c; --panel: #1f2328; --line: #343a42; --text: #dfe3e6; --dim: #9aa3ab; --accent: #d9b56a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { padding: 20px 24px 8px; max-width: 1100px; }
+  h1 { font-size: 20px; margin: 0 0 6px; font-weight: 600; }
+  header p { margin: 4px 0; color: var(--dim); }
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 10px 24px;
+    background: rgba(21, 24, 28, .94); border-bottom: 1px solid var(--line); backdrop-filter: blur(4px); }
+  .bar label { color: var(--dim); display: flex; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { background: var(--panel); color: var(--text); border: 0; padding: 6px 10px; font: inherit; cursor: pointer; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: #1a1408; font-weight: 600; }
+  #status { color: var(--dim); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .wrap { overflow-x: auto; padding: 16px 24px 40px; }
+  table { border-collapse: separate; border-spacing: 8px; }
+  th { font-weight: 600; text-align: left; color: var(--dim); font-size: 13px; padding: 0 2px; white-space: nowrap; }
+  th.row { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; color: var(--text); font-size: 14px; }
+  td { padding: 0; vertical-align: top; }
+  canvas { display: block; image-rendering: pixelated; border-radius: 3px; background: #0d0f12; cursor: zoom-in; }
+  .key { max-width: 1100px; padding: 0 24px 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 22px; }
+  .key div { color: var(--dim); }
+  .key b { color: var(--text); }
+  dialog { padding: 0; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 6px; max-width: 96vw; max-height: 94vh; }
+  dialog::backdrop { background: rgba(0, 0, 0, .7); }
+  dialog canvas { cursor: zoom-out; }
+  dialog p { margin: 8px 12px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Used ground on the map: a prototype to judge</h1>
+  <p>Throwaway (issue #612). Each tile is 6 × 4 map cells in the map's own renderer. The used ground is the middle block
+    (four cells wide, three deep). Untouched ground lies either side, a bedding ground's trodden earth at the top left,
+    a trail along the bottom and a path up the right edge.</p>
+  <p>Click a tile to see it larger. Nothing here is decided: pick, mix or ask for changes on the issue.</p>
+</header>
+<div class="key">
+  <div><b>Worked</b>: holes dug through the snow, or turned earth, with the spoil heaped beside; boot dimples between.</div>
+  <div><b>Grazed</b>: feeding craters pawed through the snow to the plants, with a thrown rim. On bare ground: cropped pale, bitten patches, droppings. Browsed shrubs and reeds are gone.</div>
+  <div><b>Felled</b>: stumps and fallen trunks where trees stood, slash and pale chips strewn among them. On open ground, a stump or two.</div>
+  <div><b>Picked</b>: hollows the shape of sticks lifted out of the snow. On bare ground: pale flattened strips where they lay.</div>
+</div>
+<div class="bar">
+  <label>Season <span class="seg" id="season"></span></label>
+  <label>Amount <span class="seg" id="level"></span></label>
+  <label>Zoom <span class="seg" id="zoom"></span></label>
+  <span id="status"></span>
+</div>
+<div class="wrap"><table id="grid"></table></div>
+<dialog id="big"><canvas></canvas><p></p></dialog>
+<script type="module" src="page.js"></script>
+</body>
+</html>
