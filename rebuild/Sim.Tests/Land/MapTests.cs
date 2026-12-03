@@ -133,7 +133,7 @@ public class MapTests
         Assert.Equal(site.Wind, Map.WindFactor(m, t));
         Assert.Equal(site.Cover, Map.OverheadCover(m, t));
         Assert.Equal(site.Visibility, Map.Visibility(m, t));
-        Assert.Equal(site.Traversal, Map.TraversalModifier(m, t));
+        Assert.Equal(site.Traversal, Map.TileTraversalFactor(m, t));
         // Old Location.BaseTraversalMinutes: the tile's terrain plus the site's hazard, by its modifier.
         Assert.Equal(Math.Max(1, (int)Math.Round((m.TerrainAt(t).BaseTraversalMinutes() + (int)Math.Floor(site.Hazard * 5)) * site.Traversal)),
             Map.BaseTraversalMinutes(m, t));
@@ -312,7 +312,7 @@ public class MapTests
     {
         var m = TestWorlds.Map(17);
         var t = new TileId(x, y);
-        Assert.Equal(modifier, Map.TraversalModifier(m, t), 12);
+        Assert.Equal(modifier, Map.TileTraversalFactor(m, t), 12);
         Assert.Equal(baseMinutes, Map.BaseTraversalMinutes(m, t));
         Assert.Equal(hazard, Map.TravelHazardLevel(m, t, TestKit.JanuaryMinute), 12); // the old game's ice never thawed
     }
