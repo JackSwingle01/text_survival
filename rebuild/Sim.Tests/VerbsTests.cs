@@ -79,7 +79,10 @@ public class VerbsTests
         var verbs = All(Verbs.At(w, who)).ToList();
         Assert.Equal(before, Save.ToJson(w));
         Assert.NotEmpty(verbs);
-        foreach (var v in verbs)
+        // A fight move's variants are its cells: each is a move of its own, so each is checked too.
+        var checks = verbs.Concat(verbs.Where(v => v.Activity is Fight).SelectMany(v => v.Variants ?? [])
+            .Select(x => new Verb($"{x.Label}", x.Activity, 1, x.Refused))).ToList();
+        foreach (var v in checks)
         {
             var copy = TestWorlds.Load(before);
             copy.GeneratedMap = Map.Of(w); // never saved: the seed's own terrain, which a load would generate again for every verb
@@ -292,15 +295,57 @@ public class VerbsTests
         Assert.Equal("wooden_spear", Combat.UnitOf(Combat.EncounterOf(w, P)!, P).Weapon!.Kind);
     }
 
-    /// In a fight nothing but the fight's own actions can start (they are the combat screen's, Combat.Actions).
+    /// In an encounter only the fight moves can start: every other verb is refused as Step refuses it, and each
+    /// move, every cell Move offers included, is refused exactly when Step refuses it.
     [Fact]
-    public void InAFight_EveryVerbIsRefused_AsStepWouldRefuseIt()
+    public void InAnEncounter_OnlyTheFightMovesCanStart_EachRefusedExactlyWhenStepRefusesIt()
     {
         var w = Camp(out var camp);
         Sim.Step(w, new Wait(P), 1);
         var wolf = Agents.Spawn(w, Species.Wolf, camp);
         Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], camp, 10, Awareness.Engaged, Awareness.Engaged);
-        Assert.All(Verbs.At(w, P).All, v => Assert.Equal(Sim.InAnEncounter, v.Refused?.Reason));
+        var here = Verbs.At(w, P);
+        Assert.All(here.All.Except(here.Fight), v => Assert.Equal(Sim.InAnEncounter, v.Refused?.Reason));
+        Assert.Contains(here.Fight, v => v.Allowed);
+        AssertEveryVerbIsTrue(w, P);
+    }
+
+    /// The fight moves offered: face each enemy, every action, then Move to a cell in reach; each costs the round.
+    [Fact]
+    public void InAnEncounter_TheVerbsOfferFacingEachEnemy_EveryAction_AndAMoveToEachCellInReach()
+    {
+        var w = Camp(out var camp);
+        Sim.Step(w, new Wait(P), 1);
+        var wolf = Agents.Spawn(w, Species.Wolf, camp);
+        var fox = Agents.Spawn(w, Species.Fox, camp);
+        var enc = Combat.Create(w, [new Fighter(P)], [new Fighter(wolf), new Fighter(fox)], camp, 10, Awareness.Engaged, Awareness.Engaged);
+        var fight = Verbs.At(w, P).Fight;
+        Assert.All(fight, v => Assert.Equal(Combat.RoundSeconds, v.Seconds));
+        var moves = fight.Select(v => (Fight)v.Activity).ToList();
+        var faces = moves.TakeWhile(m => m.Action == CombatAction.Turn).Select(m => m.Target!.Value).ToList();
+        Assert.Equal(Combat.Targets(w, enc, Combat.UnitOf(enc, P)).Select(t => t.Index), faces);
+        Assert.Equal(Enum.GetValues<CombatAction>().Where(a => a is not (CombatAction.Move or CombatAction.Turn)),
+            moves.Skip(faces.Count).SkipLast(1).Select(m => m.Action));
+        var move = fight[^1];
+        Assert.Equal(new Fight(P, CombatAction.Move), move.Activity);
+        var me = Combat.UnitOf(enc, P);
+        Assert.NotEmpty(move.Variants!);
+        Assert.All(move.Variants!, x => Assert.InRange(me.Position.DistanceTo(((Fight)x.Activity).To!.Value), 0.5, Combat.Allowance(w, me)));
+    }
+
+    /// Lame in an encounter, every step is refused, the moves' cells too, as Step refuses them.
+    [Fact]
+    public void InAnEncounter_ALameBody_IsRefusedEveryStep_ExactlyWhenStepRefusesIt()
+    {
+        var w = Camp(out var camp);
+        Sim.Step(w, new Wait(P), 1);
+        var wolf = Agents.Spawn(w, Species.Wolf, camp);
+        Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], camp, 10, Awareness.Engaged, Awareness.Engaged);
+        foreach (var leg in w.Agent(P).Body.Regions.Where(r => r.Name.EndsWith("Leg")))
+            foreach (var layer in leg.Layers) Body.SetCondition(w.Agent(P).Body, layer, 0);
+        var fight = Verbs.At(w, P).Fight;
+        Assert.False(fight.Single(v => v.Activity is Fight { Action: CombatAction.Advance }).Allowed);
+        Assert.False(fight[^1].Allowed);
         AssertEveryVerbIsTrue(w, P);
     }
 
