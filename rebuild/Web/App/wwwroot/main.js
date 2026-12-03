@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, foundList, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -750,12 +750,12 @@ function renderForage(d, v) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
-        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num">${showFinds && finds.length ? `${esc(foundList(finds))} found · ` : ''}<span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
+        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
-    ${ended ? `<p class="note">${finds.length ? `${job.outcome === 'stopped' ? 'Stopped' : 'Done'}: ${esc(foundList(finds))}${full ? ', what fit is in your pack and the rest is on the ground' : ', in your pack'}.` : 'Nothing found this time.'} Search again, or close.</p>` : ''}
-    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : 'Finds appear here as you search.'}</span>`}
+    ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
+    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
+      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>

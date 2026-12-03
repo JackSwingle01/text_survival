@@ -49,7 +49,7 @@ static class MapView
                 mem.Carcasses is { Count: > 0 }, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm) : null,
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null));
         }
-        var sightings = memory.Sightings.Where(s => s.Key != person.Id)
+        var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
                 world.Agents.TryGetValue(s.Key, out var a) && a.Mind is PersonMind ? Names.Person(world, s.Key) : null)).ToList();
 
