@@ -78,6 +78,15 @@ public class ActionSequenceTests
              new(Act.LightTorch, 7, 4), new(Act.Gather, 20, 44), new(Act.Rest, 59, 145), new(Act.AddFuel, 26, 13), new(Act.Travel, 40, 26)],
             Chunks: [17], Saves: [])));
 
+    /// Found by the nightly search (CsCheck seed cW-T9aR6hST3), minimised: a stick left part-worked, then tinder
+    /// worked into the same stat. The minute's stop asked whether any piece was part-worked, the step's refusal
+    /// whether one of this material was, so the tinder ran out at minute 37 and the work went on for nothing: one
+    /// long step lived all 57 minutes, the same minutes cut at 54 were refused there ("you have no tinder").
+    [Fact]
+    public void Regression_OutOfMaterial_WithAnotherPiecePartWorked_StopsWhereverTheStepsAreCut() =>
+        Assert.Null(Failure(new Script(new(17, Kit: false, Npc: false, Carcass: true, Fight: false, Mild: true),
+            [new(Act.Improve, 46, 1), new(Act.Improve, 25, 57)], Chunks: [54], Saves: [])));
+
     static long Iterations(string variable, long fallback) =>
         long.TryParse(Environment.GetEnvironmentVariable(variable), out var n) && n > 0 ? n : fallback;
 }
