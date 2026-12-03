@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -67,7 +67,7 @@ static class ActionGen
             (3, Gen.Const(Act.Wait)), (1, Gen.Const(Act.Rest)), (1, Gen.Const(Act.Sleep)), (3, Gen.Const(Act.Travel)),
             (4, Gen.Const(Act.Gather)), (2, Gen.Const(Act.StartFire)), (2, Gen.Const(Act.AddFuel)), (1, Gen.Const(Act.LightTorch)), (1, Gen.Const(Act.WalkAbout)),
             (1, Gen.Const(Act.Eat)), (1, Gen.Const(Act.UseRemedy)), (1, Gen.Const(Act.Drink)), (1, Gen.Const(Act.Wash)),
-            (1, Gen.Const(Act.PutDown)), (1, Gen.Const(Act.PickUp)), (1, Gen.Const(Act.Bury)), (1, Gen.Const(Act.RepairCache)), (1, Gen.Const(Act.DigOut)), (2, Gen.Const(Act.Butcher)), (1, Gen.Const(Act.Build)),
+            (1, Gen.Const(Act.PutDown)), (1, Gen.Const(Act.PickUp)), (1, Gen.Const(Act.Bury)), (1, Gen.Const(Act.RepairCache)), (1, Gen.Const(Act.DigOut)), (1, Gen.Const(Act.BreakFree)), (2, Gen.Const(Act.Butcher)), (1, Gen.Const(Act.Build)),
             (1, Gen.Const(Act.Improve)), (1, Gen.Const(Act.Fight)), (2, Gen.Const(Act.Make)), (1, Gen.Const(Act.Abandon)),
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
@@ -172,6 +172,11 @@ static class ActionGen
                 return new RepairCache(P, Caches.At(w, tile).FirstOrDefault()); // none torn open: refused
             case Act.DigOut:
                 return new DigOut(P);
+            case Act.BreakFree:
+                {
+                    var here = w.Tiles.GetValueOrDefault(tile)?.Carcasses?.Select(c => c.Id).ToList() ?? [];
+                    return new BreakFree(P, PickOf(here, pick, 0));
+                }
             case Act.Butcher:
                 {
                     var here = w.Tiles.GetValueOrDefault(tile)?.Carcasses?.Select(c => c.Id).ToList() ?? [];

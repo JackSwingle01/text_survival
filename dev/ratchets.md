@@ -75,3 +75,65 @@ minute is gone, and its entry comes off. `LazyCatchUpTests` passes, and the fast
 When empty: delete `GoingBy` and `Necessary` from `LazyCatchUpTests.CatchUp`, and have
 `OnlyTheGroundAndPrints_AreNecessary` check every entry on `CatchUps` against its list of keys, so a new
 entry needs the measurement and decision the decision record asks for.
+
+## not-in-actiongen
+
+- **batch:** 2
+
+```bash
+awk '/NotInActionGenYet = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
+  { grep -oP '\["\K[^"]+' || true; }
+```
+
+Each item is an Activity named on `NotInActionGenYet` in
+`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, with no Act that makes it. Add the Act for it
+and resolve it in `ActionGen.Resolve` (`rebuild/Sim.Tests/Verification/ActionGen.cs`), and in
+`Splittable` there if its minutes split, so the action-sequence law drives it. Then take its entry
+off `NotInActionGenYet`. `EveryActivity_HasEveryFacet` passes, and the action-sequence law's tests
+(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~ActionSequence"`) stay green.
+
+When empty: delete `NotInActionGenYet` and the `SetRatchet` call that reads it in
+`EveryActivity_HasEveryFacet`, and assert there that no Activity is missing from `ActionGen` with no
+exception list.
+
+## weather-condition-numbers
+
+- **batch:** 1
+
+```bash
+awk '/WeatherConditionNumbers = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
+  { grep -oP '\["\K[^"]+' || true; }
+```
+
+Each item is a file on `WeatherConditionNumbers` in
+`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, with numbers chosen by weather condition in
+code (a switch arm, a ternary or a table entry on `WeatherCondition`). Move each such number into
+content data (`Content.cs` or `Content.Tables.cs`, the Weather type's content) and read it by
+condition, as "Where things go" says (`documentation/clean-room-architecture.md`). Change no
+behaviour: the values are the same. Then take the file off `WeatherConditionNumbers`, or lower its
+count to what is left. `NoWeatherConditionNumbersInCode` passes, and the fast suite
+(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`) stays green.
+
+When empty: delete `WeatherConditionNumbers`, so `NoWeatherConditionNumbersInCode` holds every Sim
+file to no per-condition numbers in code.
+
+## burn-time-outside-fire
+
+- **batch:** 3
+
+```bash
+awk '/BurnTimeOutsideFire = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
+  { grep -oP '\["\K[^"]+' || true; }
+```
+
+Each item is a `file:member` on `BurnTimeOutsideFire` in
+`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, a member outside `Fire.cs` that works out
+hours of fire itself. Make it ask Fire for the hours (`Fire.FuelHours`, `Fire.HoursItWillBurn`)
+instead of reading a fuel's burn rate, as "Where things go" says (Forecast,
+`documentation/clean-room-architecture.md`). Change no behaviour: the report's numbers stay the
+same. Then take its entry off `BurnTimeOutsideFire`. `OnlyFire_EstimatesBurnTime` passes, and the
+fast suite (`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`)
+stays green.
+
+When empty: delete `BurnTimeOutsideFire`, so `OnlyFire_EstimatesBurnTime` holds every file outside
+`Fire.cs`, `Content.cs` and `Content.Tables.cs` to no hours of fire worked out.

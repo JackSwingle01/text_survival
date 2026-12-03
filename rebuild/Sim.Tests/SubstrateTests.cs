@@ -337,10 +337,10 @@ public class SubstrateTests
         Assert.Equal(new Refusal(Conditions.BuriedReason), Work.Refusal(w, gather));
     }
 
-    /// Occupied is computed but off in play (#468 turns it on): a pack on the tile changes no refusal, while
-    /// Conditions.Occupied names the pack against someone who made none of it.
+    /// Occupied is on (#468): a pack on the tile bars every verb on what it holds against someone who made none of it,
+    /// except putting down, which lies on top.
     [Fact]
-    public void Occupied_IsComputed_ButBarsNothingYet()
+    public void Occupied_BarsEveryVerbOnWhatThePackHolds()
     {
         var w = Camp(out var camp);
         TestKit.Supply(w);
@@ -367,10 +367,11 @@ public class SubstrateTests
         };
         var before = refusals.Select(r => r.Refusal()).ToList();
         Herd(w, Species.Wolf, 3, camp);
-        Assert.Equal(before, refusals.Select(r => r.Refusal()).ToList());
+        const string held = "a wolf pack occupies it";
+        var after = refusals.Select(r => (r.Name, r.Refusal())).ToList();
+        Assert.Equal(refusals.Select((r, i) => (r.Name, r.Name == "put down" ? before[i] : held)), after);
         var kill = new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id);
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, npc, kill)?.Reason);
-        Assert.DoesNotContain(Conditions.Of(w, npc, kill), x => x.Kind == ConditionKind.Occupied);
+        Assert.Contains(Conditions.Of(w, npc, kill), x => x is { Kind: ConditionKind.Occupied, Blocking: true, Reason: held });
     }
 
     /// Occupied's exemptions: a pack does not hold what the viewer made (a pile, a fire, a shelter), and a pack that

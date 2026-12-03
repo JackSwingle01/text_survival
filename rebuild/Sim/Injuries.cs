@@ -77,6 +77,10 @@ public sealed record InjuryHealing(IReadOnlyDictionary<InjuryKind, double> HealD
         tissue == TissueKind.Skin && SkinDays.TryGetValue(kind, out double skin) ? skin : HealDays[kind];
 }
 
+/// The rates Infection.cs steps by (injuries.json "infection" says what each is).
+public sealed record InfectionRates(double FesterAboveLevel, double FeverAboveLevel, double BuildPerOpenHour, double DirtyBuildDelta,
+    double BloodyBuildDelta, double FadePerHour, double FesterPerHour, double PainPerLevel, double FeverPerHour);
+
 /// A dressing on an injury: what it is, and the minutes it has left while dry (Remedies.WearFactor).
 public sealed record Dressed(Resource Remedy, double MinutesLeft);
 

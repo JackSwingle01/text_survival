@@ -66,6 +66,15 @@ public static class Work
     public static int DigMinutes(World world, TileId tile) =>
         Math.Max(MinDigMinutes, (int)Math.Ceiling(Ground.SnowOverPlacementsM(world, tile) * DigMinutesPerMetre - 1e-9));
 
+    public const string NotFrozenIn = "it is not frozen to the ground", NothingToBreakItFreeWith = "you have no stone or blade to break it free with";
+    public const int MinBreakFreeMinutes = 5;
+
+    /// Breaking a carcass free: by the cube root of what lies there, never quicker than the least.
+    public static int BreakFreeMinutes(World world, TileId tile, int carcass) => BreakFreeMinutes(Carcasses.Find(world, tile, carcass)!);
+
+    public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
+        ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
+
     /// Each opens a work session (Begin), lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
@@ -81,7 +90,8 @@ public static class Work
         Worked<Eat>("eat", "eat", Hold.Kneeling, offer: (world, agent, e, v) => v with
         {
             Resource = e.Food,
-            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
+                a => EatMinutesFor(Items.PackOf(agent)!, (Eat)a)),
         }),
         Worked<UseRemedy>("useremedy", "remedy", Hold.Kneeling, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
         Worked<Drink>("drink", "drink", Hold.Kneeling),
@@ -90,21 +100,22 @@ public static class Work
         Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
-            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<PickUp>("pickup", "take", Hold.Busy, offer: (world, agent, u, v) => v with
         {
             Resource = u.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
-                kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c })),
+                kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<Bury>("bury", "putdown", Hold.Busy, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
-            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c })),
+            Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
         Worked<RepairCache>("repaircache", "repair", Hold.Busy),
         Worked<DigOut>("digout", "dig", Hold.Cutting),
+        Worked<BreakFree>("breakfree", "breakfree", Hold.Cutting),
         Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
     ];
@@ -123,7 +134,6 @@ public static class Work
             Page = _ => page,
             Offer = offer,
         };
-
     /// Keep Walking: five minutes walking the ground to notice new clues.
     public const int WalkAboutMinutes = 5;
 
@@ -135,7 +145,8 @@ public static class Work
 
     public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
         Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
-        ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out");
+        ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out"),
+        BrokeFree = StopReason.Finished("broken free");
 
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
@@ -395,6 +406,16 @@ public static class Work
             case DigOut:
                 if (!Conditions.AnyBuriedAt(world, agent.Id, agent.Tile)) return new(NothingBuried);
                 return Conditions.CanDig(agent) ? null : new(NothingToDigWith, new MissingCapability(Capability.Digging));
+            case BreakFree f:
+                {
+                    if (Carcasses.Find(world, agent.Tile, f.Carcass) is null) return new("no such carcass here");
+                    var carcass = new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, f.Carcass);
+                    var conditions = Conditions.Of(world, agent.Id, carcass);
+                    if (conditions.FirstOrDefault(c => c.Kind == ConditionKind.FrozenIn) is not { } frozenIn) return new(NotFrozenIn);
+                    // Anything else in the way (who occupies it) bars breaking it free as it bars butchering.
+                    if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
+                    return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
+                }
             case RepairCache r:
                 if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
                 if (!world.Caches[r.Cache].TornOpen) return new("it is not torn open");
@@ -603,8 +624,8 @@ public static class Work
                     if (Items.Have(pack, Resource.Water) > 0) liters = Items.Take(pack, Resource.Water, liters);
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
-                    if (body.Effects.FirstOrDefault(x => x.Kind == EffectKind.Hyperthermia) is { } hot)
-                        hot.Severity = Math.Max(0, hot.Severity - 0.15 * (liters / 0.25));
+                    if (Effects.Has(body, EffectKind.Hyperthermia))
+                        Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
                     events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
@@ -656,6 +677,8 @@ public static class Work
                 return new WorkSession { Activity = activity, TargetMinutes = WashMinutes };
             case DigOut:
                 return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
+            case BreakFree f:
+                return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
@@ -752,6 +775,11 @@ public static class Work
                 if (s.Minutes < s.TargetMinutes) return null;
                 Ground.DigOut(world, agent.Tile);
                 return DugOut;
+            case BreakFree f:
+                if (s.Minutes < s.TargetMinutes) return null;
+                if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Interrupted("there's nothing left to break free");
+                freed.LooseMinute = world.Minute;
+                return BrokeFree;
             case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:
@@ -801,6 +829,7 @@ public static class Work
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
         var props = Carcasses.ModeProps(mode);
+        c.LooseMinute = world.Minute; // worked on, it is not lying still to freeze to the ground
         bool handsImpaired = Body.Dexterity(agent.Body, Fire.AbilityContextFor(world, agent)) < 0.7;
         bool blade = Items.HasCuttingTool(Items.PackOf(agent)!);
         Carcasses.Cut(c, Carcasses.Prepare(c, effective, mode), blade, handsImpaired, mode,

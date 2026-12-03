@@ -540,15 +540,17 @@ public static class Fire
                 {
                     if (Reach() is { } barred) return barred;
                     if (!CanAddFuel(pit, a.Tinder)) return Full(pit, a.TinderKg);
-                    if (Items.LightestKg(pack, a.Tinder) is double tinderPieceKg && tinderPieceKg > RoomKg(pit) + 1e-9)
+                    if (Items.LightestKg(pack, a.Tinder, a.Pieces) is double tinderPieceKg && tinderPieceKg > RoomKg(pit) + 1e-9)
                         return new($"the fire has no room for a whole {Names.PieceWord(a.Tinder)}", new MissingState(Lack.FireRoomKg, tinderPieceKg, RoomKg(pit)));
                     if (IsActive(pit)) return new("the fire is already burning");
                 }
                 if (Items.Tool(pack, a.Tool) == null) return new($"no working {Names.Of(a.Tool)}", new MissingTool(a.Tool));
                 if (Items.Have(pack, a.Tinder) < a.TinderKg - 1e-9)
                     return new($"not enough {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg - Items.Have(pack, a.Tinder)));
-                if (Wetness.TooWetToLight(Wetness.Of(pack, a.Tinder)))
-                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, Wetness.Of(pack, a.Tinder)));
+                if (NotHeld(pack, a.Tinder, a.Pieces) is { } tinderGone) return tinderGone;
+                double tinderWet = Wetness.Of(pack, a.Tinder, a.Pieces);
+                if (Wetness.TooWetToLight(tinderWet))
+                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWet));
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -558,8 +560,9 @@ public static class Fire
                 if (pit == null) return new("no fire here", new MissingState(Lack.BurningFire));
                 if (Reach() is { } fuelBarred) return fuelBarred;
                 if (Items.Have(pack, a.Fuel) <= 0) return new($"no {Names.Of(a.Fuel)} to add", new MissingResource(a.Fuel, a.Kg));
+                if (NotHeld(pack, a.Fuel, a.Pieces) is { } fuelGone) return fuelGone;
                 // A piece goes on whole or not at all: a nearly full fire refuses one that won't fit.
-                if (Items.LightestKg(pack, a.Fuel) is double pieceKg && pieceKg > RoomKg(pit) + 1e-9)
+                if (Items.LightestKg(pack, a.Fuel, a.Pieces) is double pieceKg && pieceKg > RoomKg(pit) + 1e-9)
                     return new($"the fire has no room for a whole {Names.PieceWord(a.Fuel)}", new MissingState(Lack.FireRoomKg, pieceKg, RoomKg(pit)));
                 double topUpKg = Math.Min(a.Kg, Items.Have(pack, a.Fuel));
                 if (!Items.IsDiscrete(a.Fuel) && IsSliver(pit, topUpKg)) return Full(pit, Math.Min(topUpKg, SliverKg));
@@ -577,6 +580,10 @@ public static class Fire
         }
     }
 
+    /// A piece a person named that the pack no longer holds.
+    static Refusal? NotHeld(Inventory pack, Resource r, ChosenPieces? chosen) =>
+        Items.Holds(pack, r, chosen) ? null : new($"that {Names.PieceWord(r)} is no longer in your pack");
+
     /// Less room than this, when the top-up offered is bigger, is a sliver: too little to matter, so the pit counts as full.
     public const double SliverKg = 0.25;
 
@@ -588,8 +595,16 @@ public static class Fire
 
     internal static readonly ActivityDef[] Activities =
     [
-        Tended<StartFire>("startfire", "fire", (world, agent, s, v) => v with { Odds = Items.PackOf(agent) is { } pack && Items.Tool(pack, s.Tool) != null ? StartOdds(world, agent, s.Tool, s.Tinder) : null }),
-        Tended<AddFuel>("addfuel", "fuel", (_, _, f, v) => v with { Resource = f.Fuel }),
+        Tended<StartFire>("startfire", "fire", (world, agent, s, v) => v with
+        {
+            Odds = Items.PackOf(agent) is { } pack && Items.Tool(pack, s.Tool) != null ? StartOdds(world, agent, s.Tool, s.Tinder) : null,
+            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, s.Tinder, c => s with { TinderKg = c.SumKg(), Pieces = c }), v.Minutes),
+        }),
+        Tended<AddFuel>("addfuel", "fuel", (world, agent, f, v) => v with
+        {
+            Resource = f.Fuel,
+            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, f.Fuel, c => f with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
+        }),
         Tended<LightTorch>("lighttorch", "torch"),
         Tended<GatherCharcoal>("gathercharcoal", "charcoal"),
     ];
@@ -629,7 +644,7 @@ public static class Fire
         double chance = StartOdds(world, agent, a.Tool, a.Tinder).TotalPct;
         // A discrete tinder (chaga) is spent in whole pieces, no more than the pit has room for.
         double roomKg = PitAt(world, tile) is FireId there ? RoomKg(world.Fires[there]) : MaxFuelKg(a.Pit);
-        var tinder = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg);
+        var tinder = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg, a.Pieces);
         var tool = Items.Tool(pack, a.Tool)!;
         Items.Use(tool);
         if (world.Rng("fire", a.Who).NextDouble() >= chance)
@@ -665,10 +680,10 @@ public static class Fire
     }
 
     /// The tinder a strike spends, whether or not it catches: whole pieces of a discrete one, no more than the pit has room for.
-    static TakenTinder TakeTinder(Inventory pack, Resource tinder, double kg, double roomKg)
+    static TakenTinder TakeTinder(Inventory pack, Resource tinder, double kg, double roomKg, ChosenPieces? chosen = null)
     {
         var taken = new Inventory();
-        double moved = Items.Move(pack, taken, tinder, kg, Items.IsDiscrete(tinder) ? roomKg : double.PositiveInfinity);
+        double moved = Items.Move(pack, taken, tinder, kg, Items.IsDiscrete(tinder) ? roomKg : double.PositiveInfinity, chosen: chosen);
         return new(moved, Wetness.Of(taken, tinder));
     }
 
@@ -683,7 +698,7 @@ public static class Fire
         var f = world.Fires[id];
         bool wasEmbers = f.HasEmbers;
         int had = Items.Count(pack, a.Fuel);
-        double added = PutOn(f, pack, a.Fuel, a.Kg);
+        double added = PutOn(f, pack, a.Fuel, a.Kg, a.Pieces);
         events.Add(new FuelAdded(world.Minute, id, tile, a.Who, a.Fuel, added, had - Items.Count(pack, a.Fuel)));
         if (added > 0) PayLighter(world, f, events);
         if (wasEmbers && !f.HasEmbers) events.Add(new FireLit(world.Minute, id, tile, a.Who));
@@ -691,13 +706,13 @@ public static class Fire
     }
 
     /// Returns what left the pack; a sliver Items.Take takes with the rest goes on the fire, never nowhere.
-    static double PutOn(FireState f, Inventory pack, Resource fuel, double kg)
+    static double PutOn(FireState f, Inventory pack, Resource fuel, double kg, ChosenPieces? chosen = null)
     {
         if (Items.IsDiscrete(fuel))
         {
             if (!CanAddFuel(f, fuel)) return 0;
             var goingOn = new Inventory();
-            double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f));
+            double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f), chosen: chosen);
             if (moved <= 0) return 0;
             double inPit = AddFuel(f, fuel, moved, Wetness.Of(goingOn, fuel));
             f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + moved - inPit; // rounding at the brim
@@ -793,7 +808,7 @@ public static class Fire
         var tile = world.Agent(a.Who).Tile;
         var lit = PitAt(world, tile) is FireId id ? BurnCopy(world.Fires[id]) : new FireState { Tile = tile, Pit = a.Pit };
         var pack = Items.CopyResources(Items.Pack(world, a.Who));
-        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit)), a.KindlingKg);
+        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit), a.Pieces), a.KindlingKg);
         return lit;
     }
 

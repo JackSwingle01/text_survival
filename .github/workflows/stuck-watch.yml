@@ -374,6 +374,9 @@ jobs:
         run: |
           set -euo pipefail
           a="$RUNNER_TEMP/a"
-          jq -s 'add // []' "$a"/stuck-fixed-*/fixed.json > "$RUNNER_TEMP/fixed.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/fixed.json"
-          python3 .github/scripts/stuck_watch.py report "$a/stuck-scan/scan.json" \
-            "$a/stuck-judged/judged.json" "$RUNNER_TEMP/fixed.json" >> "$GITHUB_STEP_SUMMARY"
+          # download-artifact puts a lone match straight in the path and several in folders by name:
+          # find each file wherever it landed.
+          find "$a" -name fixed.json -exec cat {} + | jq -s 'add // []' > "$RUNNER_TEMP/fixed.json"
+          judged=$(find "$a" -name judged.json | head -n1)
+          python3 .github/scripts/stuck_watch.py report "$(find "$a" -name scan.json | head -n1)" \
+            "${judged:-/dev/null}" "$RUNNER_TEMP/fixed.json" >> "$GITHUB_STEP_SUMMARY"
