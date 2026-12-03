@@ -48,7 +48,7 @@ static class ViewText
     {
         "surviving" => null,
         "crossed" => $"You crossed the pass on {Clock(v, v.Minute)}. The run is won.",
-        _ => $"You are dead{(v.DeathCause is { } cause ? $" ({cause})" : "")}. The run is over.",
+        _ => $"You are dead{(v.Death is { } d ? $" ({d.Cause}{(d.By is { } by ? $", by {by}" : "")})" : "")}. The run is over.",
     };
 
     public static IEnumerable<string> Receipt(ViewDto v, ReceiptDto r)
