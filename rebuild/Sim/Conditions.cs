@@ -1,6 +1,6 @@
 namespace Survival;
 
-public enum ConditionKind { Buried, Shut, Occupied, Effect }
+public enum ConditionKind { Buried, Shut, Occupied, Effect, FrozenIn }
 
 /// GLOSSARY: Condition. Effect: a modifying one ("40% spoiled"). Missing: what fetching would let the agent clear it.
 public sealed record Condition(ConditionKind Kind, string Name, bool Blocking, string? Reason = null, Missing? Missing = null, Verb? Clear = null);
@@ -9,7 +9,10 @@ public sealed record Condition(ConditionKind Kind, string Name, bool Blocking, s
 public static class Conditions
 {
     public const string OutOfReach = "it is out of reach", BuriedReason = "it is buried under the snow",
-        ShutReason = "it is shut in a cache it cannot get into";
+        ShutReason = "it is shut in a cache it cannot get into",
+        FrozenInReason = "it is frozen to the ground; a stone or a blade breaks it free";
+
+    public const Capability FreesIt = Capability.Striking | Capability.Cutting;
 
     /// Wherever the agent stands: a planner asks of a feature it is not beside.
     public static IReadOnlyList<Condition> Of(World world, AgentId who, LocationFeature t)
@@ -19,6 +22,7 @@ public static class Conditions
         if (Occupied(world, who, t) is { } occupied) conditions.Add(occupied);
         if (Buried(world, who, t) is { } buried) conditions.Add(buried);
         if (Shut(world, who, t) is { } shut) conditions.Add(shut);
+        if (FrozenIn(world, who, t) is { } frozenIn) conditions.Add(frozenIn);
         if (t.Kind == LocationFeatureKind.Carcass && Carcasses.Find(world, t.Tile, t.Index) is { } c && Carcasses.HasSoftTissue(c))
             conditions.AddRange(Names.EffectsOf(c.Effects).Select(name => new Condition(ConditionKind.Effect, name, Blocking: false)));
         return conditions;
@@ -73,6 +77,18 @@ public static class Conditions
         var c = world.Caches[new CacheId(t.Index)];
         if (Caches.Open(world, c) || (Caches.Row(c.Kind).LetsIn & AbilitiesOf(world.Agent(who))) != 0) return null;
         return new Condition(ConditionKind.Shut, "shut", Blocking: true, ShutReason);
+    }
+
+    /// It bars lifting and turning it, which is what hands do: an animal gnaws it where it lies.
+    static Condition? FrozenIn(World world, AgentId who, LocationFeature t)
+    {
+        if (t.Kind != LocationFeatureKind.Carcass || Carcasses.Find(world, t.Tile, t.Index) is not { } c) return null;
+        var agent = world.Agent(who);
+        var freezing = ItemEffects.Freezing;
+        if (!AbilitiesOf(agent).HasFlag(Ability.Hands) || Carcasses.Frozen(c) < freezing.FrozenInAt
+            || world.Minute - (c.LooseMinute ?? c.DiedMinute) < freezing.FreezeOnHours * 60) return null;
+        bool canFree = Items.PackOf(agent) is { } pack && (Capabilities.Of(pack) & FreesIt) != 0;
+        return new Condition(ConditionKind.FrozenIn, "frozen in", Blocking: true, FrozenInReason, canFree ? null : new MissingCapability(FreesIt));
     }
 
     internal static Ability AbilitiesOf(Agent a) => SpeciesTable.Of(a.Species).Abilities;

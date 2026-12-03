@@ -323,6 +323,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TITLE: Nightly tests failed
+      # Each needed job's result, so a job that failed outside its tests (a build, an upload) is named too.
+      NEEDS_JSON: ${{ toJSON(needs) }}
     steps:
       - uses: actions/checkout@v7
       - name: Open or rewrite the issue

@@ -11,13 +11,14 @@ public class ConditionsArchitectureTests
 {
     static bool IsOrIsIn(IType t, Type of) => BodyTierTests.IsOrIsIn(t, of);
 
-    /// What deciding a blocking condition takes: making a Condition, and reading who occupies a feature or which
-    /// abilities a cache lets in. Each as (declaring type, member name prefix).
+    /// What deciding a blocking condition takes: making a Condition, and reading who occupies a feature, which
+    /// abilities a cache lets in, or how long a carcass has lain still. Each as (declaring type, member name prefix).
     static readonly (Type Type, string Member)[] Decisions =
     [
         (typeof(Condition), ".ctor"),
         (typeof(Fauna), "Occupants("),
         (typeof(CacheRow), "get_LetsIn("),
+        (typeof(Carcass), "get_LooseMinute("),
     ];
 
     /// Each member of these types, other than Conditions' own, that makes a decision only Conditions makes,

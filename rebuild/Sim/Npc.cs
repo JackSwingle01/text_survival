@@ -1003,11 +1003,20 @@ public static class Npc
             if (req.AnyOf.Contains(Resource.RawMeat) && Butchers)
                 foreach (var seenCarcass in seen?.Carcasses ?? [])
                     if (Carcasses.Find(world, t, seenCarcass.Id) is { } c && !Carcasses.IsButchered(c) && Carcasses.MeatKg(c) > 0
-                        && !Barred(new LocationFeature(LocationFeatureKind.Carcass, t, c.Id)))
+                        && FrozenInCost(new LocationFeature(LocationFeatureKind.Carcass, t, c.Id), c) is int freeing)
                         yield return new Leaf(Via.Butcher, t, c.Id, req, Math.Min(want, Carcasses.MeatKg(c) * req.PerKg(Resource.RawMeat)),
                             Math.Min(Carcasses.MeatKg(c), want / req.PerKg(Resource.RawMeat)),
-                            (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
+                            freeing + (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
                                 * Work.BodyTimeFactor(world, agent, t, new Butcher(Id, c.Id)) * Carcasses.FrozenTimeFactor(c)));
+        }
+
+        /// Null: something in the way it cannot clear.
+        int? FrozenInCost(LocationFeature carcass, Carcass c)
+        {
+            // Who stands there is for its threat memory, not its plan, at a tile it is not on (Barred).
+            var blocking = Conditions.Of(world, Id, carcass).Where(x => x.Blocking && (carcass.Tile == Here || x.Kind != ConditionKind.Occupied)).ToList();
+            if (blocking.Count == 0) return 0;
+            return blocking.All(x => x.Kind == ConditionKind.FrozenIn && x.Missing == null) ? Work.BreakFreeMinutes(c) : null;
         }
 
         IReadOnlyDictionary<Resource, double> Expected(PoolId id, ForageFocus focus, int minutes, int startIn, TileMemory? seen)
@@ -1084,6 +1093,8 @@ public static class Npc
         Next? Do(Leaf leaf)
         {
             var act = ActivityFor(leaf);
+            if (act is Butcher b && Sim.Refusal(world, act) != null && new BreakFree(Id, b.Carcass) is var free && Sim.Refusal(world, free) == null)
+                return new(free, Verbs.UntilDoneMinutes, Work.BreakFreeMinutes(world, Here, b.Carcass));
             if (act is PickUp take) return PileHere is { } s && Items.Have(s, take.Resource) > DustKg ? Take(take.Resource, Math.Min(take.Kg, Items.Have(s, take.Resource)), leaf.For.AnyOf) : null;
             if (Sim.Refusal(world, act) is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(leaf.For.AnyOf.ToHashSet()) : null;
             int minutes = act is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);

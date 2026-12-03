@@ -103,7 +103,9 @@ _Avoid_: energy, fatigue, rest meter
 What a verb sees about a location feature or an item: a fact read from its effects, its place and the
 minds near it (frozen to the ground, buried under snow, occupied, shut), never stored. A blocking condition stands in
 front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
-condition blocks nothing and only changes how the verb goes.
+condition blocks nothing and only changes how the verb goes. A condition can hold for some and not others: a cache shuts
+out who lacks the abilities it lets in, and a carcass frozen to the ground bars only hands (an animal gnaws it where it
+lies).
 _Avoid_: tag, flag, status
 
 **Occupied**:
@@ -227,7 +229,8 @@ _Avoid_: spoilage, going off, decay (a carcass's rot is its Spoiling)
 The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
 carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
 freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
-Frozen meat is slower to eat, butcher and cook, never refused. Read as "60% frozen".
+Frozen meat is slower to eat, butcher and cook, never refused for being frozen; a carcass lying still on the ground can
+be frozen in (a condition, read from its Frozen). Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small

@@ -43,6 +43,24 @@ public class SpoilingTests
     }
 
     [Fact]
+    public void RawMeatLeftInAHalfMadeProject_SpoilsAsItWouldInAPile_InAPackAndOnATile()
+    {
+        var w = MakeTests.Noon(out var pack, tempC: 15);
+        var camp = Map.Of(w).Camp;
+        var reference = Items.PileAt(w, camp);
+        var inPack = new MakeProject { Recipe = "stone_club" };
+        var onTile = new TileProject { Recipe = "snow_shelter" };
+        foreach (var inv in new[] { reference, inPack.Materials, onTile.Materials }) Items.AddPiece(inv, Resource.RawMeat, 0.4);
+        (pack.Projects ??= []).Add(inPack);
+        w.Projects[camp] = onTile;
+        Sim.Advance(w, 12 * 60);
+        double pile = Spoiling(reference, Resource.RawMeat);
+        Assert.True(pile > 0, $"pile {pile}");
+        Assert.Equal(pile, Spoiling(onTile.Materials, Resource.RawMeat), 6);
+        Assert.True(Spoiling(inPack.Materials, Resource.RawMeat) > 0);
+    }
+
+    [Fact]
     public void CookedMeatSpoilsSlowerThanRaw_UnderTheSameAir_AndDriedMeatNever()
     {
         var w = MakeTests.Noon(out var pack, tempC: 5);

@@ -141,6 +141,72 @@ public class RackTests
         Assert.Equal(0.5, w.Racks.Values.Single().Work.Working.Single().InputKg);
     }
 
+    /// The rack's tile, open to the seeded sky, with meat on it.
+    static World StormyRack(int seed)
+    {
+        var w = TestWorlds.Bare(seed);
+        TestKit.ClearResources(Pack(w));
+        RackMaterials(w);
+        Build(w);
+        Shelters.At(w, Map.Of(w).Camp)!.OverheadLevel = 0;
+        TestKit.ClearResources(Pack(w));
+        Items.AddPiece(Pack(w), Resource.RawMeat, 0.5);
+        PutOn(w, _ => true);
+        return w;
+    }
+
+    [Fact]
+    public void Meat_OnARack_WhenWetWeatherBegins_RaisesAStopOnTheTile_AndItIsNarratedThere()
+    {
+        // The first seed whose sky turns wet while the meat is still drying.
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            if (FirstWetOnset(seed)) return;
+        }
+        throw new Xunit.Sdk.XunitException("no seed's sky turned wet while the meat dried");
+    }
+
+    static bool FirstWetOnset(int seed)
+    {
+        var w = StormyRack(seed);
+        var camp = Map.Of(w).Camp;
+        for (int i = 0; i < 24 * 60; i++)
+        {
+            long minute = w.Minute + 1;
+            var sky = Exposure.Surface(w, camp, minute);
+            var before = Exposure.Surface(w, camp, minute - 1);
+            bool begins = w.Racks.Values.Single().Work.Working.Count > 0 && sky.SnowfallWeMPerMinute + sky.RainfallMPerMinute > 0 && before.SnowfallWeMPerMinute + before.RainfallMPerMinute <= 0;
+            var stops = Sim.Advance(w, 1).OfType<TransformationStopped>().ToList();
+            if (!begins) { Assert.Empty(stops); continue; }
+            var stop = Assert.Single(stops);
+            Assert.Equal((minute, camp, sky.RainfallMPerMinute > 0 ? TransformationStop.Raining : TransformationStop.Snowing), (stop.Minute, stop.Tile, stop.Why));
+            Assert.Equal([Resource.RawMeat], stop.Left);
+            Assert.Matches("^(Rain|Snow) stops the drying of raw meat on the rack\\.$", Narration.Of(w, stop)!.Text);
+            Assert.Contains(stop, Journal.Between(w, camp, 0, w.Minute + 1));
+            return true;
+        }
+        return false;
+    }
+
+    [Theory]
+    [InlineData(TransformationStop.Raining, "Rain stops the drying of raw meat on the rack.")]
+    [InlineData(TransformationStop.Snowing, "Snow stops the drying of raw meat on the rack.")]
+    public void AStopForWetWeather_IsNarratedOnTheRackTile(TransformationStop why, string text)
+    {
+        var w = WithRack();
+        var stop = new TransformationStopped(w.Minute, Map.Of(w).Camp, [Resource.RawMeat], why);
+        Assert.Equal(text, Narration.Of(w, stop)!.Text);
+    }
+
+    [Fact]
+    public void Meat_PutOnInTheSnow_RaisesNoStop()
+    {
+        var w = WithRack(Blizzard);
+        Items.AddPiece(Pack(w), Resource.RawMeat, 0.5);
+        PutOn(w, _ => true);
+        Assert.DoesNotContain(Sim.Advance(w, 60), e => e is TransformationStopped);
+    }
+
     [Fact]
     public void Meat_UnderCover_DriesInFallingSnow()
     {
