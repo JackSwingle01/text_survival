@@ -958,12 +958,17 @@ public static class Npc
         bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(new Gather(Id, 0), pool) : gathers ??= Able(new Gather(Id, 0), pool);
         bool Butchers => butchers ??= Able(new Butcher(Id, 0), null);
 
+        /// Here, every blocking condition; elsewhere, what it can know from afar: not who stands there now, which its
+        /// threat memory keeps it away from.
+        bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f)
+            : Conditions.Of(world, Id, f).Any(c => c.Blocking && c.Kind != ConditionKind.Occupied);
+
         IEnumerable<Leaf> Offers(TileId t, Req req, double want, int startIn, TileId? site)
         {
             var seen = memory.Places.GetValueOrDefault(t);
             double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
             var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-            if (t != site && pile != null)
+            if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
                 foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg))
                 {
                     double kg = Math.Min(pile[r] - unsure, want / req.PerKg(r));
@@ -976,7 +981,7 @@ public static class Npc
                 var id = new PoolId(t, i);
                 if (!Pools.Knows(world, Id, id)) continue;
                 // Buried under the snow: no plan here digs it out yet.
-                if (Conditions.Blocked(world, Id, new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+                if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
                 int minutes = pools[i] switch
                 {
                     ForagePool => MaxStintMinutes,
@@ -999,7 +1004,8 @@ public static class Npc
             }
             if (req.AnyOf.Contains(Resource.RawMeat) && Butchers)
                 foreach (var seenCarcass in seen?.Carcasses ?? [])
-                    if (Carcasses.Find(world, t, seenCarcass.Id) is { } c && !Carcasses.IsButchered(c) && Carcasses.MeatKg(c) > 0)
+                    if (Carcasses.Find(world, t, seenCarcass.Id) is { } c && !Carcasses.IsButchered(c) && Carcasses.MeatKg(c) > 0
+                        && !Barred(new LocationFeature(LocationFeatureKind.Carcass, t, c.Id)))
                         yield return new Leaf(Via.Butcher, t, c.Id, req, Math.Min(want, Carcasses.MeatKg(c) * req.PerKg(Resource.RawMeat)),
                             Math.Min(Carcasses.MeatKg(c), want / req.PerKg(Resource.RawMeat)),
                             (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))

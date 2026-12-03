@@ -16,6 +16,8 @@ public static class Conditions
     {
         LocationFeatures.Require(world, t);
         var conditions = new List<Condition>();
+        // Outermost first: the occupants stand over what is buried or shut.
+        if (Occupied(world, who, t) is { } occupied) conditions.Add(occupied);
         if (Buried(world, who, t) is { } buried) conditions.Add(buried);
         if (Shut(world, who, t) is { } shut) conditions.Add(shut);
         if (t.Kind == LocationFeatureKind.Carcass && Carcasses.Find(world, t.Tile, t.Index) is { } c && Carcasses.HasSoftTissue(c))
@@ -72,12 +74,12 @@ public static class Conditions
 
     internal static Ability AbilitiesOf(Agent a) => SpeciesTable.Of(a.Species).Abilities;
 
-    /// Computed but not yet blocking, so neither Of nor the menus list it.
+    /// No verb of its own: the occupants leave, take fright, or are met in an encounter.
     public static Condition? Occupied(World world, AgentId who, LocationFeature t)
     {
         LocationFeatures.Require(world, t);
         var occupants = Fauna.Occupants(world, t, who);
         return occupants.Count == 0 ? null
-            : new Condition(ConditionKind.Occupied, "occupied", Blocking: false, $"{Cause.Describe(world, occupants.Min())} occupies it");
+            : new Condition(ConditionKind.Occupied, "occupied", Blocking: true, $"{Cause.Describe(world, occupants.Min())} occupies it");
     }
 }

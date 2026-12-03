@@ -184,11 +184,12 @@ public class StationFeedingTests
         work.ReadyAmounts = 2;
         TestKit.GivePieces(Items.Pack(w, P), Resource.RawMeat, 4);
         Assert.NotNull(Stations.Refusal(w, new PutOn(P, "dry_meat", rack))); // full
-        Hungry(w, Species.Bear, camp, hunger: 0.9);
+        var bear = Hungry(w, Species.Bear, camp, hunger: 0.9).Id;
         TripAway(w, camp, 240);
         Assert.True(w.Racks.ContainsKey(rack));
         Assert.Empty(work.Working);
         Assert.False(Items.HasResources(work.Ready), "the bear left food on the rack");
+        Agents.Remove(w, bear); // gone: a bear still at the rack occupies it
         for (int i = 0; i < Stations.RackRoom; i++)
             Assert.Equal(Stations.HandlingMinutes, Sim.Step(w, new PutOn(P, "dry_meat", rack), 1).MinutesElapsed);
         Assert.Equal(Stations.RackRoom, work.Working.Count);

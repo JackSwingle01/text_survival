@@ -81,6 +81,18 @@ public class ConditionsArchitectureTests
         Assert.NotEmpty(ReadsOfConditions(CapacityReadTests.Compiled.Value.Types.Where(t => IsOrIsIn(t, typeof(BreachingSample)))));
     }
 
+    /// Every blocking condition is on in play and in tests (#468): no switch turns one off, on the world or anywhere.
+    [Fact]
+    public void NoGateSwitch_Remains()
+    {
+        var gates = typeof(World).Assembly.GetTypes().Where(t => t.Name is "Gate" or "Access" or "AccessGate")
+            .Select(t => t.FullName!)
+            .Concat(typeof(World).GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static)
+                .Where(m => m.Name.Contains("Gate", StringComparison.Ordinal)).Select(m => $"World.{m.Name}"))
+            .ToList();
+        Assert.True(gates.Count == 0, "Conditions are always on:\n" + string.Join("\n", gates));
+    }
+
     // ---- nothing saved is a condition ----
 
     /// The conditions' names, and the retired tags; whole words of an identifier, so a Stage is not a tag.
