@@ -138,3 +138,6 @@ export const feelsShares = f => f.terms.map((t, i) => `<div class="kv ${i === 0 
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };
+
+/** A stack's icon from its category (the view's `kind`: fuel, tinder, food, water, medicine or material). */
+export const stackIcon = category => ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';

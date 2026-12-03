@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -106,4 +106,13 @@ test('the popup lists the air, then each share signed and coloured by which way 
   assert.match(rows[1], /class="kv minus"[\s\S]*Place[\s\S]*−6°/);
   assert.match(rows[2], /class="kv minus"[\s\S]*Wind[\s\S]*−14°/);
   assert.match(rows[3], /class="kv plus"[\s\S]*Sun[\s\S]*\+3°/);
+});
+
+test('a stack, in the pack or found, takes its icon from its category', () => {
+  assert.equal(stackIcon('fuel'), 'ui/sticks');
+  assert.equal(stackIcon('tinder'), 'ui/tinder');
+  assert.equal(stackIcon('food'), 'ui/food');
+  assert.equal(stackIcon('water'), 'ui/water');
+  assert.equal(stackIcon('medicine'), 'ui/medicine');
+  assert.equal(stackIcon('material'), 'ui/materials');
 });

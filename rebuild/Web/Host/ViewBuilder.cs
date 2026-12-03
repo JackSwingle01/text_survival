@@ -104,6 +104,9 @@ sealed class ViewBuilder(World world, int gen)
     }
 
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
+    /// What sort of thing a resource is, for the page's colour and icon: its category, or tinder.
+    static string StackKind(Resource r) => Fire.Tinders.Contains(r) ? "tinder" : Words.Code(Items.Resources[r].Category);
+
     public static string KindOf(Activity a) => Activities.Of(a).PageKind(a);
 
     /// Sim's odds names their base and factors in the player's words (Names): passed on as they are.
@@ -251,7 +254,7 @@ sealed class ViewBuilder(World world, int gen)
             Math.Round(Items.WeightKg(g), 2), Words.Code(Items.Def(g).Category), Facts(Items.Facts(g)));
         return new PackDto(Math.Round(Items.CarriedKg(_player), 2), Items.CapacityKg(pack),
             [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource),
-                Fire.Tinders.Contains(x.Resource) ? "tinder" : Words.Code(Items.Resources[x.Resource].Category), Facts(Items.Facts(x.Resource))))],
+                StackKind(x.Resource), Facts(Items.Facts(x.Resource))))],
             [.. pack.Gear.Select(G)], [.. _player.Body.Worn.Select(G)],
             [.. (pack.Projects ?? []).Select(p => new ProjectDto(p.Recipe, Making.Label(Recipes.Get(p.Recipe), p.Target),
                 Math.Clamp(p.MinutesDone / Recipes.Get(p.Recipe).Minutes, 0, 1)))]);
@@ -390,7 +393,7 @@ sealed class ViewBuilder(World world, int gen)
         var session = job.Session;
         var finds = session?.LuckFactor > 0
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
-                .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), Words.Code(Items.Resources[g.Key].Category), g.Count(), Math.Round(g.Sum(x => x.Kg), 2))).ToList()
+                .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2))).ToList()
             : null;
         return new JobDto(job.Label, job.Kind, job.Done, total, job.Finished, job.Outcome, job.Reason, job.From.X, job.From.Y, job.Dir is { } dir ? Words.Code(dir) : null,
             finds, finds == null ? null : Math.Round(session!.Finds.Sum(x => x.Kg), 2), session == null ? null : Work.Mood(session),

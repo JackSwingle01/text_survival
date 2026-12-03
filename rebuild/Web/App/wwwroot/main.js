@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter } from './util.js';
+import { startsAtOnce, icon, img, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -588,7 +588,7 @@ function renderPack(d, v) {
   head('ui/backpack', 'Pack', `<span class="cost num">${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
   // One list of everything carried and worn; a click opens a row: what it is, then what you can do with it.
   const rows = [
-    ...p.stacks.map(s => ({ key: `r:${s.resource}`, icon: stackIcon(s.resource), name: s.name, amount: s.amount, kg: s.kg, kind: s.kind, facts: s.facts, verbs: v.packVerbs.filter(x => x.resource === s.resource) })),
+    ...p.stacks.map(s => ({ key: `r:${s.resource}`, icon: stackIcon(s.kind), name: s.name, amount: s.amount, kg: s.kg, kind: s.kind, facts: s.facts, verbs: v.packVerbs.filter(x => x.resource === s.resource) })),
     ...[...p.gear.map(g => ({ g, worn: false })), ...p.worn.map(g => ({ g, worn: true }))].map(({ g, worn }, i) => ({ key: `g:${i}:${g.kind}`, icon: 'ui/gear', name: g.name,
       amount: worn ? `worn${g.slot ? `, ${g.slot.toLowerCase()}` : ''}` : g.conditionPct < 1 ? `${pct(g.conditionPct)} wear left` : '', kg: g.kg, kind: g.category, facts: g.facts,
       verbs: v.packVerbs.filter(x => x.gear === g.kind && (worn ? x.kind === 'takeoff' : x.kind !== 'takeoff')) })),
@@ -604,8 +604,6 @@ function renderPack(d, v) {
     ${others.length ? section('Also', `<div class="menu">${others.map(x => menuItem(x)).join('')}</div>`) : ''}`);
 }
 const Names = { kg: kg => kg >= 1 ? `${kg.toFixed(1)} kg` : `${Math.round(kg * 1000)} g` };
-const stackIcon = r => /Bandage|Wrap|Poultice|Sphagnum/.test(r) ? 'ui/medicine' : /Tinder|Bark|Usnea|Amadou|Chaga/.test(r) ? 'ui/tinder' : /Stick|Branch|Firewood|Peat/.test(r) ? 'ui/sticks' : /Meat|Fish|Berr|Nut|Root/.test(r) ? 'ui/food'
-  : r === 'Water' ? 'ui/water' : /Hide/.test(r) ? 'ui/hide' : /Bone/.test(r) ? 'ui/bone' : /Charcoal/.test(r) ? 'ui/charcoal' : 'ui/materials';
 
 function renderLog(d, v) {
   head('ui/journal', 'Journal', '');
@@ -664,7 +662,7 @@ function renderForage(d, v) {
     ${ended ? `<p class="note">${finds.length ? `${job.outcome === 'stopped' ? 'Stopped' : 'Done'}: ${(job.foundKg ?? 0).toFixed(2)} kg${full ? ', what fit is in your pack and the rest is on the ground' : ' is in your pack'}.` : 'Nothing found this time.'} Search again, or close.</p>` : ''}
     <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
+      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
