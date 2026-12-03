@@ -187,9 +187,13 @@ public static class Stations
     }
 
     /// GLOSSARY: Forecast. On a rack under the sky and shelter as they are now, beside the pit as its own forecast burns
-    /// it down; null if it will not finish. The minute now has already been worked.
-    static long? RackFinishMinute(World world, TileId tile, Recipe r, double donePct, double workFactor)
+    /// it down; null if it will not finish. The minute now has already been worked. A piece too wet to work (Wetness.TooWetToWork)
+    /// dries first, by the item step's rule, and cures only after.
+    static long? RackFinishMinute(World world, TileId tile, Recipe r, Transformation t)
     {
+        double donePct = t.DonePct, workFactor = t.WorkFactor ?? 1;
+        double wet = Effects.Severity(t.InputEffects ?? [], EffectKind.Wet);
+        bool wets = Items.Resources[t.Input].GetsWet;
         if (r.Station != StationKind.Rack) throw new ArgumentException($"{r.Id} is not worked on a rack", nameof(r));
         var shelter = Shelters.CoverNow(world, tile, stationary: true);
         FireState? pit = null;
@@ -203,15 +207,19 @@ public static class Stations
         {
             bool burning = ahead?.MoveNext() == true;
             if (burning) pit = ahead!.Current; // the last copy stays: the cold pit the real minute reads
-            double rate = DryingFactor(Exposure.Standing(world, tile, world.Minute, pit, shelter));
+            var here = Exposure.Standing(world, tile, world.Minute, pit, shelter);
+            double rate = DryingFactor(here);
             if (!burning && rate <= 0) return null; // nothing left to change
-            if (Advance(ref donePct, rate / workFactor, r)) return minute;
+            // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
+            bool tooWet = Wetness.TooWetToWork(wet);
+            if (wets) wet = Wetness.ItemNext(wet, here, 1);
+            if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
     }
 
     static long? Forecast(World world, Site site, Transformation t) => site.Pit is FireId pit
         ? FinishMinute(world, pit, Recipes.Get(t.Recipe), t.DonePct, t.WorkFactor ?? 1)
-        : RackFinishMinute(world, site.Feature.Tile, Recipes.Get(t.Recipe), t.DonePct, t.WorkFactor ?? 1);
+        : RackFinishMinute(world, site.Feature.Tile, Recipes.Get(t.Recipe), t);
 
     public static long? Forecast(World world, FireId pit, Transformation t) => FinishMinute(world, pit, Recipes.Get(t.Recipe), t.DonePct, t.WorkFactor ?? 1);
 
