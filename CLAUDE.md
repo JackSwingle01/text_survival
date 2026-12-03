@@ -62,6 +62,9 @@ For the clean-room rebuild (`rebuild/`):
 How to run the changed thing for `mp:verification`'s agent-driven run. Use the one the change reaches;
 a test run is not this check.
 
+- **A change that should alter no behaviour (a refactor, a rename, dead code): the world
+  fingerprint.** `rebuild/Tools/Fingerprint/fingerprint.sh --against origin/main` plays four seeds for two
+  days on both builds and fails on any difference in the CLI's output or the final save.
 - **A Sim balance or behaviour change: the reports.** Each is a `ReportFact` that runs only when its
   variable is set, and prints with `--logger "console;verbosity=detailed"`:
   `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
@@ -156,3 +159,15 @@ with it, on each push to `main` and hourly: Sonnet reads both sides' PRs and iss
 tests and pushes one merge commit, then comments its confidence (0 to 100) and what to check first.
 A PR it can't resolve gets a comment and `needs-user`; remove the label to try again. Mark a PR draft
 to keep it off your branch.
+
+### The cleanup agent
+
+`.github/workflows/cleanup.yml` keeps the codebase in line with the docs and principles. With no
+`cleanup` PR open, Opus looks over the whole codebase, picks the single highest-impact problem (slop,
+smells, dead code, excess comments, names, duplication, structure, doc drift) and opens one PR that
+fixes that one concept, labelled `cleanup`. It checks hourly and starts the next once that PR merges or
+closes; it never returns to a PR it opened. It never changes behaviour, and
+`.github/scripts/cleanup_proof.py` proves it, run by the agent and again by the workflow: identical
+assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
+page, its node suites and no new complaint from shots.mjs). A fix that would change behaviour becomes an `arch-review` issue for the
+queue. To turn a fix down for good, close its PR unmerged, or its issue as not planned.

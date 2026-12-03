@@ -8,7 +8,7 @@
 //                                                   its log replayed on a fresh page: the same world, or fail
 // --phone also shoots each state on phones (portrait 390×664 and 402×714, landscape 844×390 and 932×430, touch on) and
 // fails when the layout does not fit the screen there (PHONE_LAYOUT).
-// Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>.
+// Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,6 +25,9 @@ const out = path.resolve(opt('--out', path.join(here, '..', 'shots')));
 const seed = +opt('--seed', 1);
 const chrome = opt('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const phone = args.includes('--phone');
+// --still: reduced motion, so the flames and the snow draw the same every time and two builds' shots compare
+// pixel for pixel (.github/scripts/cleanup_proof.py).
+const still = args.includes('--still');
 const replaying = args.includes('--replay');
 fs.mkdirSync(out, { recursive: true });
 
@@ -198,7 +201,7 @@ async function launch() {
   const port = 9400 + Math.floor(Math.random() * 400);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-shots-'));
   const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run',
-    '--window-size=1280,860', '--hide-scrollbars', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+    '--window-size=1280,860', '--hide-scrollbars', ...(still ? ['--force-prefers-reduced-motion'] : []), ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   let target;
   for (let i = 0; i < 60 && !target; i++) {
     await new Promise(r => setTimeout(r, 200));
