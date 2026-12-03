@@ -76,7 +76,7 @@ class Answered(unittest.TestCase):
         self.assertIsNone(sw.answered(i, [comment("Decided: x", "stranger", 30, assoc="NONE")], NOW))
 
 
-def pr(n=435, draft=False, labels=(), repo="o/r"):
+def pr(n=435, draft=False, labels=(), repo=sw.REPO):
     return {"number": n, "draft": draft, "labels": [{"name": x} for x in labels], "updated_at": ago(1),
             "title": f"PR {n}", "head": {"ref": f"{n}-x", "sha": "abc", "repo": {"full_name": repo}}}
 
