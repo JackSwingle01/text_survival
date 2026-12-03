@@ -3,7 +3,7 @@
 // are terrain.js's, drawn under the camera's scale; zoomed out it is one pixel a tile, coloured by terrain
 // and snow, so the whole map never has to be baked at 48 px a cell.
 // Actors ease from where they were drawn toward where the latest view puts them.
-import { icon } from './util.js';
+import { icon, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
@@ -98,12 +98,7 @@ export function createObserverMap(canvas, get) {
         ctx.fillStyle = g; ctx.fillRect(px - s * 1.5, py - s * 1.5, s * 4, s * 4);
       }
       if (!icons) continue;
-      if (p.shelter) sprite('shelter', px + 2, py + 2, sp * 0.8);
-      if (p.carcass) sprite('carcass', px + s - sp * 0.7, py + s - sp * 0.7, sp * 0.6);
-      if (p.pile) sprite('cache', px + 4, py + s - sp * 0.6, sp * 0.5);
-      if (p.bedding) sprite('bed', px + 4, py + s / 2 - sp * 0.25, sp * 0.5);
-      if (p.station) sprite('ui/meat', px + 2, py + 2, sp * 0.45, p.station === 'ready' ? 1 : 0.5);
-      if (p.fire && p.fire !== 'Cold') sprite(burning ? 'fire' : 'embers', px + s - sp * 0.8, py + s - sp * 0.8, sp * 0.75);
+      for (const i of placeIcons(p, { cell: s, sp })) sprite(i.name, px + i.x, py + i.y, i.size, i.alpha);
     }
 
     // actors, eased toward where the latest view puts them (mid-crossing: part way to the next tile)

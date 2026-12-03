@@ -174,9 +174,14 @@ public sealed class Observer
         foreach (var t in w.Beddings.Keys) marks[t] = At(t) with { Bedding = Shelters.BeddingOn(w, t)!.Name };
         foreach (var (t, s) in w.Tiles)
         {
-            if (s.Carcasses is { Count: > 0 }) marks[t] = At(t) with { Carcass = true };
+            foreach (var c in s.Carcasses ?? [])
+                marks[t] = Remains.StageOf(w, t, c) == RemainsStage.Bones ? At(t) with { Bones = true } : At(t) with { Carcass = true };
             if (s.Pile is { } st && !Items.IsEmpty(st)) marks[t] = At(t) with { Pile = true };
         }
+        foreach (var a in Nearby.People(w))
+            if (!Sim.IsAlive(a)) marks[a.Tile] = At(a.Tile) with { Body = true };
+        foreach (var r in w.Racks.Values) marks[r.Tile] = At(r.Tile) with { Rack = true };
+        foreach (var c in w.Caches.Values) marks[c.Tile] = At(c.Tile) with { Cache = true };
         return [.. marks.Values];
     }
 }
