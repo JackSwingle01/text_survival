@@ -164,8 +164,9 @@ public sealed record SurfaceDto(int I,
 /// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now (null when not known to be burning). SeenMinute: when.
 /// Station: "working" or "ready" (ready wins), as last seen beside it; null with nothing at its fire.
+/// Bedding: its name, as last seen beside it.
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
-    bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null);
+    bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, string? Bedding = null);
 /// Name: a person's, where it is one.
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null);
 /// Prints on a tile in sight near the player. Maker: the species' name (human, hare, cave bear...); Print: how they are

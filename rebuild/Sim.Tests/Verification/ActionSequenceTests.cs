@@ -4,7 +4,7 @@ namespace Survival.Tests.Verification;
 
 /// The core is deterministic, and what it does never depends on how a caller cuts time into steps or
 /// on a save and load between them (documentation/decisions). A random script of real player
-/// activities, in a world with herds and sometimes an NPC, a carcass or a fight, is run four ways
+/// activities, in a world with herds and sometimes an NPC, a carcass, a caribou at camp or a fight, is run four ways
 /// from the same start: (a) each activity in one step, (b) each splittable activity's minutes cut
 /// into random chunks, (c) as (a) with saves and loads between steps, and (d) as (b) with saves and
 /// loads between chunks, mid-activity. All four must end in the same save, byte for byte, and live

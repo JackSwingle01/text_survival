@@ -176,7 +176,10 @@ public static class Fire
     public static double EmberHoursLeft(FireState f) => f.HasEmbers ? f.EmberHoursRemaining : 0;
 
     // Reckoned as a woodpile is judged: ignores a stone pit's efficiency and a small fire's slower burn; both under 15%.
-    public static double FuelHours(Resource fuel, double kg) => kg / (Props[fuel].BurnRateKgPerHour * ReckonedBurnSizeFactor);
+    public static double FuelHours(Resource fuel, double kg) => TableHours(fuel, kg) / ReckonedBurnSizeFactor;
+
+    /// Hours kg of fuel lasts at its table rate, before the fire's size and pit: what a report compares fuel by.
+    public static double TableHours(Resource fuel, double kg) => kg / Props[fuel].BurnRateKgPerHour;
 
     /// Radiant heat in °F added to the ambient temperature. Embers radiate too.
     public static double HeatOutputF(FireState f, double ambientF)

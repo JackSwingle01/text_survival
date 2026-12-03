@@ -46,7 +46,8 @@ internal sealed record ContentTables(
     IReadOnlyList<string> PersonNames,
     ForagingTables Foraging,
     InjuryHealing InjuryHealing,
-    InfectionRates Infection);
+    InfectionRates Infection,
+    IReadOnlyDictionary<WeatherCondition, WeatherRow> Weather);
 
 // ---- rows that have no home in a system's own file ----
 
@@ -132,12 +133,13 @@ public static partial class Content
         var nameRows = Deserialize<Dictionary<string, Dictionary<string, string>>>(Text("names.json"), "names.json");
         var foraging = Deserialize<ForagingFile>(Text("foraging.json"), "foraging.json");
         var injuries = Deserialize<InjuriesFile>(Text("injuries.json"), "injuries.json");
+        var weather = Deserialize<WeatherFile>(Text("weather.json"), "weather.json");
 
         // Nulls first: every later check would trip over one.
         var problems = LocationNullProblems(locations, loot).ToList();
         foreach (var (file, root) in new (string, object)[] { ("items.json", items), ("fire.json", fire), ("species.json", species),
             ("effects.json", effects), ("shelters.json", shelters), ("butchering.json", butchering), ("terrain.json", terrain),
-            ("forage.json", forage), ("discoveries.json", discoveries), ("accidents.json", accidents), ("recipes.json", recipeRows), ("names.json", nameRows), ("foraging.json", foraging), ("injuries.json", injuries) })
+            ("forage.json", forage), ("discoveries.json", discoveries), ("accidents.json", accidents), ("recipes.json", recipeRows), ("names.json", nameRows), ("foraging.json", foraging), ("injuries.json", injuries), ("weather.json", weather) })
             problems.AddRange(NullsIn(root, file));
         Fail(problems);
 
@@ -187,6 +189,7 @@ public static partial class Content
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
         var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
         var skinDays = Keyed<InjuryKind, double>(injuries.SkinDays, "injuries.json skinDays", problems);
+        var conditions = Keyed<WeatherCondition, WeatherRow>(weather.Conditions, "weather.json conditions", problems);
         Fail(problems);
 
         // Then references, shapes and ranges.
@@ -207,6 +210,7 @@ public static partial class Content
         problems.AddRange(ForagingProblems(foraging, luck));
         problems.AddRange(InjuryProblems(healDays, skinDays));
         problems.AddRange(InfectionProblems(injuries.Infection));
+        problems.AddRange(WeatherProblems(conditions));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
@@ -253,10 +257,16 @@ public static partial class Content
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
             new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
-            injuries.Infection);
+            injuries.Infection,
+            ReadOnly(conditions));
     }
 
+    sealed record WeatherFile(Dictionary<string, WeatherRow> Conditions);
     sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays, InfectionRates Infection);
+
+    /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer.
+    static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions) =>
+        conditions.Where(c => c.Value.FootingDelta < 0).Select(c => $"weather.json conditions {c.Key}: footingDelta {c.Value.FootingDelta} is below 0");
 
     /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
     static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, Dictionary<InjuryKind, double> skinDays)

@@ -169,7 +169,7 @@ public class SaveFixtureTests
         w.Agents[P] = new Agent { Id = P, Tile = camp };
         var shelter = Shelters.Place(w, camp, Shelters.CampOverhang);
         (shelter.WorkingPiece, shelter.WorkingPieceStat, shelter.WorkingPieceLeftPct) = (Resource.Hide, ShelterStat.Insulation, 0.5); // a hide half worked in
-        Shelters.PlaceBedding(w, camp, BeddingKind.Camp);
+        Shelters.PlaceBedding(w, camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));
         // A lean-to built beside camp, keeping its branches to give back if a hut goes up over it (#151).
         var leanTo = new Inventory();
         TestKit.GivePieces(leanTo, Resource.PineBranch, 6);

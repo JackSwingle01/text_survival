@@ -1,0 +1,13 @@
+// What each weather condition (WeatherCondition, Weather.cs) does, read by condition.
+// Loaded once by Content; ContentTests checks every name in here resolves.
+//
+// conditions: a row only for a condition that has something here.
+//   footingDelta: how much the weather worsens the footing on a crossing (Traversal.InjuryOdds): the ground's hazard
+//     is scaled by 1 + footingDelta. A condition with no row falls back to heavy precipitation's own delta there.
+{
+ "conditions": {
+  "LightSnow": { "footingDelta": 0.15 },
+  "Blizzard": { "footingDelta": 0.25 },
+  "Stormy": { "footingDelta": 0.25 }
+ }
+}

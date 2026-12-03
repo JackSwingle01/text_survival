@@ -24,7 +24,9 @@ if [ -n "$failed" ]; then
   else
     gh label create main-red --repo "$GITHUB_REPOSITORY" --color B60205 \
       --description "main's CI is failing; the issue build builds only this" 2>/dev/null || true
-    url=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "CI is red on main" --label main-red --body "$line
+    gh label create agent:ci --repo "$GITHUB_REPOSITORY" --color 5A5A5A \
+      --description "Opened by CI's red-main watch" 2>/dev/null || true
+    url=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "CI is red on main" --label main-red --label agent:ci --body "$line
 
 Every PR branched from main inherits the failing check, and the issue build builds nothing else while this issue is open. The next green push to main closes it; closing it by hand lets the builds go on.
 
