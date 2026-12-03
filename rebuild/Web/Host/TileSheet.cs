@@ -86,13 +86,15 @@ static class TileSheet
 
     static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
         [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
-            new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species),
-                MapView.PersonSeen(world, s.Key, s.Value) ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value)]))];
+        {
+            var name = MapView.PersonSeen(world, s.Key, s.Value);
+            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, herd: name == null)]);
+        })];
 
     /// A herd's count and what it was doing; a person's only when.
-    static IEnumerable<SheetFactDto> SightingLines(Sighting s)
+    static IEnumerable<SheetFactDto> SightingLines(Sighting s, bool herd)
     {
-        if (s.Species != Species.Human) yield return new("ui/beasts", "Count", s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (herd) yield return new("ui/beasts", "Count", s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (s.Activity is { } a) yield return new(Words.ActivityIcon(a), "Activity", Names.Title(a));
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }

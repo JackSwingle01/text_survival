@@ -15,3 +15,9 @@ Revised (review): wolves or ravens at a carcass (Feed) read grazing → kept: th
 Revised (review): each animal decides alone, so the herd's first animal can be resting while the rest graze → kept: a sighting already takes its tile and species from its first animal; the word comes from the same one.
 Follow-up: a pack poised to hunt (Wait when held off by people, `Fauna.Decide`, or waiting to strike, `Needs.cs` HuntAt) reads "resting"; a distinct choice for it in the sim would let it read "hunting".
 Follow-up: in a fight with the player the herd's `Choice` is not refreshed (its animals skip deciding), so a sighting then keeps the word from before the fight.
+Revised: `TileSheetTests.Prints_and_a_herd_in_sight_show_with_their_count_and_when` (pre-existing) asserted the count as the entry's value → rewritten to read Count, Activity and Seen as the entry's lines, as the ticket asks, and renamed for the activity.
+Revised: `SaveTests.SampleWorld` (pre-existing) held no herd sighting, so regenerating the fixture changed nothing → the player's memory gains the wolf pack, last seen hunting.
+Revised (review): the sheet's Count line was kept from people by a species check → keyed on the sighting being unnamed (MapView.PersonSeen), the one place that tells a person apart.
+Revised (review): `Words.ActivityIcon` gave Traveling through its default arm → an explicit arm, and an unknown activity throws.
+Revised (review): "Activity" in GLOSSARY.md is a person's chosen verb; the new word a herd is read by is `HerdActivity`, and `Sighting.Activity` keeps the ticket's word → kept: the enum's name says whose it is.
+Revised (review): Watering reads grazing while `Fauna.Eating` (watchfulness) leaves it out → kept: the word is what a watcher reads, head down at water or grass; watchfulness is its own rule.

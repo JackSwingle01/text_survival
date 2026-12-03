@@ -22,7 +22,8 @@ static class Words
         HerdActivity.Resting => "ui/moon",
         HerdActivity.Grazing => "ui/foraging",
         HerdActivity.Hunting => "ui/spear",
-        _ => "ui/follow",
+        HerdActivity.Traveling => "ui/follow",
+        _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this activity"),
     };
 
     /// How a species' prints are drawn (terrain-core.js PRINTS) and which icon stands for them: the screen's choice, not the Sim's.
