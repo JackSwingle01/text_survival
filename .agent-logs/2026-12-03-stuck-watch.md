@@ -17,6 +17,8 @@ Revised: a failed fix no longer lingers as its own item; the scan reports every 
 `needs-user`, which also covers the resolver's give-ups (#481 sat 25 hours).
 Checked: 24 tests pass; the live scan finds #489 and #78 to judge, no PR to fix, and the report lists
 the four answered tickets and the 9-run nightly streak.
-Follow-up: actionlint wasn't run locally (no binary in the container); CI's actionlint job runs it.
+Revised (CI): actionlint's shellcheck flagged backticks inside single-quoted printf formats (SC2016); a
+file-wide directive doesn't reach them because actionlint wraps each script, so the Markdown label is
+passed as an argument (`LABEL_MD`). Checked with shellcheck from shellcheck-py on the extracted scripts.
 Follow-up: the fix and judge steps use the Claude app token, so they are proven only on main, by the
 first run after the merge.
