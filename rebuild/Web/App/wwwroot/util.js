@@ -187,3 +187,31 @@ export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { ki
 const OWN_ICON = { Hide: 'ui/hide', ScrapedHide: 'ui/hide', CuredHide: 'ui/hide', MammothHide: 'ui/hide', Bone: 'ui/bone', Charcoal: 'ui/charcoal' };
 export const stackIcon = (category, resource) => OWN_ICON[resource] ?? ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';
 
+
+/** A remembered fire as the map draws it: lit, embers, or a cold pit. */
+export const fireIcon = phase => phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire';
+
+/** The icons a remembered place (a view.map.places entry) is drawn with, in the map's corner scheme: shelter, rack and
+ *  station top left; den and find top right; pile and cache bottom left; fire, body, bones and carcass bottom right.
+ *  Those sharing a corner step in toward the middle, squeezed together when a row has more than the cell holds.
+ *  Out of sight (vis false) they are dimmed, as last seen. Each: { name, x, y, size, alpha }, x and y within the cell. */
+export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
+  const dim = a => vis ? 1 : a, pad = 4;
+  const rows = [
+    [[p.shelter && ['shelter', 0.8, dim(0.6)], p.rack && ['curing', 0.5, dim(0.6)], p.station && ['ui/meat', 0.5, p.station === 'ready' ? 1 : 0.4]],
+      [p.den && ['danger', 0.5, dim(0.7)], p.find && ['ui/inspect', 0.5, dim(0.6)]]],
+    [[p.pile && ['loot', 0.5, dim(0.6)], p.cache && ['cache', 0.5, dim(0.6)]],
+      [p.fire && [fireIcon(p.fire), 0.75, dim(0.55)], p.body && ['body', 0.5, dim(0.6)], p.bones && ['bones', 0.5, dim(0.6)], p.carcass && ['carcass', 0.6, dim(0.6)]]],
+  ];
+  const out = [];
+  rows.forEach(([left, right], bottom) => {
+    const l = left.filter(Boolean), r = right.filter(Boolean), width = [...l, ...r].reduce((a, [, k]) => a + k * sp, 0);
+    const squeeze = Math.min(1, (cell - 2 * pad) / width);
+    const y = size => bottom ? cell - pad - size : pad;
+    let x = pad;
+    for (const [name, k, alpha] of l) { const size = k * sp; out.push({ name, x: Math.round(x), y: Math.round(y(size)), size, alpha }); x += size * squeeze; }
+    x = cell - pad;
+    for (const [name, k, alpha] of r) { const size = k * sp; out.push({ name, x: Math.round(x - size), y: Math.round(y(size)), size, alpha }); x -= size * squeeze; }
+  });
+  return out;
+}

@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, fireIcon } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -583,11 +583,16 @@ function renderPlace(d, v) {
   head('ui/location', named?.name ?? terr, named ? `<span class="terrain-chip">${esc(terr)}</span>` : '');
   const p = m.places.find(q => q.x === x && q.y === y), sights = m.sightings.filter(s => s.x === x && s.y === y);
   const lines = [];
-  if (p?.fire) lines.push([p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire', `Fire: ${p.fire}`, ago(v.minute - p.seenMinute)]);
+  if (p?.fire) lines.push([fireIcon(p.fire), p.fire === 'Cold' ? 'A cold fire pit' : `Fire: ${p.fire}`, ago(v.minute - p.seenMinute)]);
   if (p?.station) lines.push(['ui/meat', stationWords(p.station), '']);
   if (p?.shelter) lines.push(['shelter', p.shelter, '']);
+  if (p?.rack) lines.push(['curing', 'A rack', '']);
+  if (p?.body) lines.push(['body', 'A body', '']);
   if (p?.carcass) lines.push(['carcass', 'A carcass', '']);
-  if (p?.pile) lines.push(['cache', 'A pile', '']);
+  if (p?.bones) lines.push(['bones', 'Bones', '']);
+  if (p?.cache) lines.push(['cache', 'A cache', '']);
+  if (p?.pile) lines.push(['loot', 'A pile', '']);
+  if (p?.find) lines.push(['ui/inspect', 'A find', '']);
   if (p?.den) lines.push(['danger', 'A den', '']);
   if (p?.forage) lines.push(['ui/foraging', `Forage: ${p.forage}, when you last searched`, '']);
   if (p?.hurt) lines.push(['ui/blood', 'You were hurt here', '']);
