@@ -103,10 +103,10 @@ sealed class ViewBuilder(World world, int gen)
             Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason))] : null);
     }
 
-    /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
     /// What sort of thing a resource is, for the page's colour and icon: its category, or tinder.
     static string StackKind(Resource r) => Fire.Tinders.Contains(r) ? "tinder" : Words.Code(Items.Resources[r].Category);
 
+    /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
     public static string KindOf(Activity a) => Activities.Of(a).PageKind(a);
 
     /// Sim's odds names their base and factors in the player's words (Names): passed on as they are.
