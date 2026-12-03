@@ -191,7 +191,7 @@ public class ArchitectureTests
     [Fact]
     public void EveryActivity_IsRegisteredForTheSave()
     {
-        var registered = typeof(Activity).GetCustomAttributes<JsonDerivedTypeAttribute>().Select(a => a.DerivedType).ToHashSet();
+        var registered = Save.Options.GetTypeInfo(typeof(Activity)).PolymorphismOptions!.DerivedTypes.Select(d => d.DerivedType).ToHashSet();
         var activities = typeof(Activity).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Activity)) && !t.IsAbstract).ToList();
         Assert.True(activities.Count >= 25);
         var missing = activities.Where(t => !registered.Contains(t)).Select(t => t.Name).OrderBy(n => n).ToList();
@@ -234,7 +234,7 @@ public class ArchitectureTests
             if (!Sim.IsAlive(npc)) npc.Members[0] = BodyState.BaselineHuman(); // the pack may come for it again (#84: bolder on its kill)
         }
         Assert.True(npc.Doing?.Work != null, $"no work in hand at minute {world.Minute}: {npc.Doing?.Activity} at {npc.Tile}, alive {Sim.IsAlive(npc)}");
-        string json = JsonSerializer.Serialize(world, new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.Preserve });
+        string json = JsonSerializer.Serialize(world, new JsonSerializerOptions(Save.Options) { ReferenceHandler = ReferenceHandler.Preserve });
         int at = json.IndexOf("\"$ref\"", StringComparison.Ordinal);
         Assert.True(at < 0, at < 0 ? "" : $"an object reachable twice: ...{json.Substring(Math.Max(0, at - 300), 400)}...");
     }

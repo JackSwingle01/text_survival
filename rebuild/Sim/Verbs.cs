@@ -31,12 +31,9 @@ public enum Lack { Light, BurningFire, FireHeatF, FireRoomKg, PackRoomKg, FrostF
 /// A faculty at zero (GLOSSARY: Crippled), and why: what would have to mend or be put down.
 public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> Because) : Missing;
 
-/// One thing a person can do now, ready to run (Sim.Step(world, Activity, Minutes)). An activity that
-/// stops itself (a crossing, a butchering) gets a budget it never reaches. A refused verb is still listed, so the player sees why.
-/// Trip is the one number dock and preview show; Risk the injury odds the crossing rolls. Durations, where how long
-/// is the person's choice (a forage), include Minutes. Progress, on a Take back, is the piece's forecast finish and why.
-/// Remedy, on a remedy's use, is what it would do (Remedies.Would). Resource and Gear: what it uses or acts on.
-/// Variants: the ways to do it where there is a choice (Variant).
+/// One thing a person can do now, ready to run (Sim.Step); one that stops itself gets a budget it never reaches, and a
+/// refused one is still listed, so the player sees why. Trip is the one number dock and preview show; Risk, the crossing's
+/// injury odds; Durations, where how long is the person's choice, include Minutes. Its activity's declaration fills the rest.
 public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal? Refused, Odds? Odds = null, TripTime? Trip = null,
     MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null,
     RemedyEffect? Remedy = null, Resource? Resource = null, string? Gear = null, IReadOnlyList<Variant>? Variants = null)
@@ -68,9 +65,8 @@ public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureV
     public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make);
 }
 
-/// The one source of "what can I do here" (emergent-world-design §3.5), for player, NPCs, CLI, UI and
-/// tests. A verb is listed when what it acts on is there; whether it can start now is its Refused.
-/// Reads only.
+/// The one source of "what can I do here" (emergent-world-design §3.5), for everyone; reads only. A verb is listed when
+/// what it acts on is there; whether it can start now is its Refused.
 public static class Verbs
 {
     public const int WaitMinutes = 10, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,
@@ -181,61 +177,24 @@ public static class Verbs
             (false, _, true) => $"Go on making {Names.Lower(r.Name)}",
         };
 
-        Verb Ready((string Label, Activity Activity, int Minutes) v)
-        {
-            var refused = Sim.Refusal(world, v.Activity);
-            return new(v.Label, v.Activity, v.Minutes, refused, v.Activity is StartFire s ? StartOdds(world, agent, s) : null,
-                v.Activity is Travel go && refused == null ? Trip.Time(world, who, go.Dir, go.Pace) : null,
-                v.Activity is Make m ? Making.Odds(world, agent, Recipes.Get(m.Recipe)) : null,
-                v.Activity is Travel walk && refused == null ? Trip.Risk(world, who, walk.Dir, walk.Pace) : null,
-                v.Activity is Gather g && Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? ForageDurations : v.Activity is Sleep ? SleepDurations : null,
-                v.Activity is TakeBack back ? Stations.Progress(world, who, back) : v.Activity is StopWork stop ? Stations.Progress(world, who, stop) : null,
-                v.Activity is UseRemedy use ? Remedies.Would(agent.Body, use) : null,
-                ResourceOf(v.Activity), GearOf(v.Activity), VariantsOf(world, agent, v.Activity));
-        }
+        Verb Ready((string Label, Activity Activity, int Minutes) v) =>
+            Activities.Of(v.Activity).Offers(world, agent, new Verb(v.Label, v.Activity, v.Minutes, Sim.Refusal(world, v.Activity)));
     }
 
-    static IEnumerable<Resource> ShelterMaterials(IEnumerable<Resource> held) =>
+    internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways)
+    {
+        var list = ways.ToList();
+        return list.Count > 1 ? [.. list.Select(w => new Variant(w.Label, w.Activity, Sim.Refusal(world, w.Activity)))] : null;
+    }
+
+    internal static List<(string, Activity)> AmountWays(Inventory inv, Resource r, Func<double, Activity> kg, Func<ChosenPieces, Activity> pieces) =>
+        [.. Portions(inv, r).Select(x => (x.Label, kg(x.Kg))), .. PieceWays(inv, r, pieces)];
+
+    internal static IEnumerable<Resource> ShelterMaterials(IEnumerable<Resource> held) =>
         held.Where(r => Shelters.Materials.TryGetValue(r, out var mat) && mat.Shelter);
 
-    static Resource? ResourceOf(Activity a) => a switch
-    {
-        Eat e => e.Food,
-        UseRemedy u => u.Remedy,
-        PutDown p => p.Resource,
-        PickUp p => p.Resource,
-        Bury b => b.Resource,
-        ImproveShelter i => i.Material,
-        AddFuel f => f.Fuel,
-        _ => null,
-    };
-
-    static string? GearOf(Activity a) => a switch { Wear w => w.Gear, TakeOff t => t.Gear, _ => null };
-
-    /// Null where there is one way.
-    static IReadOnlyList<Variant>? VariantsOf(World world, Agent agent, Activity a)
-    {
-        var pack = Items.PackOf(agent);
-        var from = a is PickUp { From: var f } ? f is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile) : pack;
-        List<(string, Activity)>? ways = a switch
-        {
-            Eat e => Each(PieceChoices(pack!, e.Food), c => e with { Kg = c.SumKg(), Pieces = c }),
-            PutDown p => [.. Portions(pack!, p.Resource).Select(x => (x.Label, (Activity)(p with { Kg = x.Kg }))),
-                .. Each(PieceChoices(pack!, p.Resource), c => p with { Kg = c.SumKg(), Pieces = c })],
-            Bury b => [.. Portions(pack!, b.Resource).Select(x => (x.Label, (Activity)(b with { Kg = x.Kg }))),
-                .. Each(PieceChoices(pack!, b.Resource), c => b with { Kg = c.SumKg(), Pieces = c })],
-            PickUp u => [.. Portions(from!, u.Resource).Select(x => (x.Label, (Activity)(u with { Kg = x.Kg }))),
-                .. Each(PieceChoices(from!, u.Resource), c => u with { Kg = c.SumKg(), Pieces = c })],
-            PutOn o when pack != null && !Stations.FromNothing(o.Recipe) =>
-                Each(PieceChoices(pack, Stations.InputOf(Recipes.Get(o.Recipe))), c => o with { Pieces = c }),
-            ImproveShelter i => ShelterMaterials(Items.Totals(pack!).Select(x => x.Resource))
-                .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r }))).ToList(),
-            Make m when pack != null => Making.Alternatives(pack, Recipes.Get(m.Recipe))
-                .Select(r => ($"with {Names.Of(r)}", (Activity)(m with { Prefer = r }))).ToList(),
-            _ => null,
-        };
-        return ways is { Count: > 1 } ? [.. ways.Select(w => new Variant(w.Item1, w.Item2, Sim.Refusal(world, w.Item2)))] : null;
-    }
+    internal static List<(string, Activity)> PieceWays(Inventory inv, Resource r, Func<ChosenPieces, Activity> with) =>
+        [.. PieceChoices(inv, r).Select(x => (x.Label, with(x.Pieces)))];
 
     static readonly int[] PieceCounts = [1, 2, 5, 10];
     static readonly double[] AmountShares = [0.25, 0.5];
@@ -256,8 +215,7 @@ public static class Verbs
 
     const int MostPieceChoices = 8;
 
-    /// Each piece, to choose it by (#436), when what a person can see of the pieces differs (their effects): the most
-    /// affected first, and of more than MostPieceChoices, the most and the least affected. Pieces that read the same are one.
+    /// Each piece to choose by (#436) where their effects differ: most affected first, of many the extremes; alike ones are one.
     static IEnumerable<(string Label, ChosenPieces Pieces)> PieceChoices(Inventory inv, Resource r)
     {
         if (!Items.IsDiscrete(r)) return [];
@@ -269,14 +227,8 @@ public static class Verbs
         return shown.Count > MostPieceChoices ? [.. shown.Take(MostPieceChoices / 2), .. shown.TakeLast(MostPieceChoices / 2)] : shown;
     }
 
-    static List<(string, Activity)> Each(IEnumerable<(string Label, ChosenPieces Pieces)> choices, Func<ChosenPieces, Activity> with) =>
-        [.. choices.Select(x => (x.Label, with(x.Pieces)))];
-
     static double Portion(BodyState body, Resource food, double haveKg) =>
         Math.Min(haveKg, Math.Max(Body.CaloriesCapacityKcal(body) - body.CaloriesKcal, MealKcal) / Items.Resources[food].KcalPerKg);
-
-    static Odds? StartOdds(World world, Agent agent, StartFire s) =>
-        Items.PackOf(agent) is { } pack && Items.Tool(pack, s.Tool) != null ? Fire.StartOdds(world, agent, s.Tool, s.Tinder) : null;
 
     static StartFire Light(AgentId who, Inventory pack, PitType pit)
     {
