@@ -389,7 +389,8 @@ document.addEventListener('click', e => {
   else if (act === 'download') doDownload();
   else if (act === 'downloadsave') savesNewestFirst().then(([s]) => s && download(s.bytes, saveName(s.meta.day)));
   else if (act === 'upload') doUpload();
-  else if (act === 'new') newGame(Math.floor(Math.random() * 1e6));
+  else if (act === 'new') S.view?.outcome === 'surviving' ? confirmNew() : newGame(Math.floor(Math.random() * 1e6));
+  else if (act === 'newsure') newGame(Math.floor(Math.random() * 1e6));
   else if (act === 'resume') resume();
   else if (act === 'mark') markLog();
   else if (act === 'logfile') download(JSON.stringify(log.toJSON()), log.fileName());
@@ -717,7 +718,7 @@ async function renderSave(d) {
     ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)} · ${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
       <div class="row"><button class="act" data-act="save">Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>Load</button></div>`)}
     ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">Download</button><button class="act quiet" data-act="upload">Upload</button></div>`)}
-    ${section('Start again', `<div class="row"><button class="act quiet" data-act="new">New game</button></div>`)}
+    ${section('Start again', `<div class="row again"><button class="act quiet" data-act="new">New game</button></div>`)}
     ${d.note ? `<p class="note" id="saveNote">${esc(d.note)}</p>` : ''}`);
 }
 
@@ -833,6 +834,20 @@ function showReceipt(r) {
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
     <footer><button class="act" data-act="continue">Continue <span class="key">Space</span></button></footer></div>`;
   $('veil').hidden = false; $('veil').dataset.kind = 'receipt';
+}
+/** New game over a run still going: a plate that asks first, so a stray tap cannot end the run. Keep playing
+ *  leads; the button that ends the run wakes only after a moment, so the second tap of a double tap lands on nothing. */
+const SURE_MS = 600;
+async function confirmNew() {
+  const v = S.view, kept = await getSave().catch(() => null);
+  $('veil').innerHTML = `<div class="plate end confirm" role="alertdialog" aria-label="Start a new game?"><header>${img('ui/warning', 'ico x2')}<h3>Start a new game?</h3>
+    <div class="span muted">Day ${v.clock.day} · ${clock(v.clock.minuteOfDay)} · ${esc(v.place.name)}</div></header>
+    <div class="lines"><div class="line bad"><span class="t"></span>${img('ui/storage', 'who')}<span>${kept
+      ? `This run ends here. Your save from day ${kept.meta.day}, ${esc(kept.meta.time)} stays in this browser: Load brings it back.`
+      : 'This run ends here, and nothing of it is saved.'}</span><span></span></div></div>
+    <footer><button class="act" data-act="continue">Keep playing</button><button class="act quiet" data-act="newsure" disabled>New game</button></footer></div>`;
+  $('veil').hidden = false; $('veil').dataset.kind = 'confirm';
+  setTimeout(() => { const b = $('veil').querySelector('[data-act="newsure"]'); if (b) b.disabled = false; }, SURE_MS);
 }
 function closeVeil() { if ($('veil').dataset.kind === 'end') return; $('veil').hidden = true; $('veil').dataset.kind = ''; }
 

@@ -172,6 +172,7 @@ button { font: inherit; color: inherit; }
 .act.quiet .key { background: var(--ink-3); border-color: var(--seam); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row .act { flex: 1 1 auto; white-space: nowrap; } /* too long for one line: the next button wraps below */
+.row.again .act { flex: 0 0 auto; } /* on a phone the save sheet ends where its button sat: a second tap must not land on New game */
 .note { font-size: 13px; color: var(--bone-3); margin: 0; }
 
 /* fire */
@@ -508,6 +509,7 @@ button { font: inherit; color: inherit; }
 .alert.warn { border-color: var(--warning-amber); color: var(--warning-amber); }
 /* receipts and the start: the old overlay and modal */
 .veil { background: var(--overlay-bg); }
+.veil[data-kind="confirm"] { z-index: 7; } /* above the save sheet it was asked from */
 .receipt header, .end header { background: transparent; border-bottom: 1px solid var(--border-dim); }
 .line { border-bottom: 1px solid var(--border-subtle); }
 .log .e { border-bottom: 1px solid var(--border-subtle); }

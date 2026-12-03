@@ -21,6 +21,11 @@ test('the end of the run is not dismissed by a key', () => {
   for (const k of ['Escape', ' ', 'g']) assert.equal(veilKey('end', k), 'keep', k);
 });
 
+test('the question before a new game closes on Escape alone, and no key starts the new game', () => {
+  assert.equal(veilKey('confirm', 'Escape'), 'close');
+  for (const k of [' ', 'Enter', 'g', 'ArrowUp', 'Shift']) assert.equal(veilKey('confirm', k), 'keep', k);
+});
+
 test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {
   assert.ok(paceMs(60, 'gather') > paceMs(15, 'gather'));
   assert.equal(paceMs(1000, 'wait'), 30000); // capped
