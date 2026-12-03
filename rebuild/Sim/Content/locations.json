@@ -2597,7 +2597,8 @@
       { "animal": "Ptarmigan", "weight": 2 },
       { "animal": "Hare", "weight": 0.8 }
      ]
-    }
+    },
+    { "kind": "trees", "name": "Stunted Pines", "wood": "PineFirewood", "minutesToFell": 15, "trees": 3 }
    ]
   },
   {
