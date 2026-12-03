@@ -148,3 +148,6 @@ export const feelsShares = f => roundShares(f).map((n, i) => [f.terms[i], n]).ma
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };
+
+/** A forage's haul in words, per resource as the game names its amount ("120 g plant fibre, 2 litres water"); "" when nothing was found. */
+export const foundList = finds => (finds ?? []).map(x => x.amount).join(', ');

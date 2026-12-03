@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, foundList } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -106,6 +106,13 @@ test('the popup lists the air, then each share signed and coloured by which way 
   assert.match(rows[1], /class="kv minus"[\s\S]*Place[\s\S]*−6°/);
   assert.match(rows[2], /class="kv minus"[\s\S]*Wind[\s\S]*−14°/);
   assert.match(rows[3], /class="kv plus"[\s\S]*Sun[\s\S]*\+3°/);
+});
+
+test('a forage lists what it found per resource in the game\'s amounts, water in litres, not one summed weight', () => {
+  const finds = [{ resource: 'PlantFiber', amount: '120 g plant fibre' }, { resource: 'Water', amount: '1.5 litres water' }];
+  assert.equal(foundList(finds), '120 g plant fibre, 1.5 litres water');
+  assert.equal(foundList([]), '');
+  assert.equal(foundList(null), '');
 });
 
 test('the popup rows sum to the shown felt temperature, rounded by largest remainder', () => {
