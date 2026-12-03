@@ -323,9 +323,6 @@ public class WhereThingsGoTests
     /// Members outside Fire.cs that work out hours of fire themselves, by file and member.
     static readonly Dictionary<string, string> BurnTimeOutsideFire = new()
     {
-        ["Report.cs:FireHoursPerDensity"] = "the distribution report turns forage into fire hours by burn rate",
-        ["Report.cs:FuelFireHoursPerWorkHour"] = "the same, for a tile's stock",
-        ["Report.cs:TreeFireHours"] = "the same, for a felled tree",
     };
 
     static readonly string[] FireFiles = ["Fire.cs", "Content.cs", "Content.Tables.cs"];
