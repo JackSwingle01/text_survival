@@ -44,8 +44,8 @@ public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal?
 }
 
 /// One way to do a verb, chosen at act time: how much to move, which material, which ingredient (Make.Prefer).
-/// The verb's own Activity is what is done when none is chosen.
-public sealed record Variant(string Label, Activity Activity, Refusal? Refused);
+/// The verb's own Activity is what is done when none is chosen. Minutes: what this way runs for, as the verb's Minutes is for its own.
+public sealed record Variant(string Label, Activity Activity, Refusal? Refused, int Minutes);
 
 /// Conditions are outermost first. Action is the one shown (emergent-world-design §3.5): the outermost
 /// blocking condition's clearing verb; otherwise the only verb; otherwise null, which is
@@ -95,9 +95,13 @@ public static class Verbs
             if (Seen(world, who, t))
             {
                 var (name, menu) = Describe(world, who, t, pack);
-                // Buried is cleared by digging out (Work's DigOut).
-                List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind == ConditionKind.Buried
-                    ? c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) } : c)];
+                // Buried is cleared by digging out, Frozen in by breaking it free (Work's DigOut, BreakFree).
+                List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
+                {
+                    ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
+                    ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
+                    _ => c,
+                })];
                 features.Add(new LocationFeatureVerbs(t, name, conditions, [.. menu.Select(Ready)]));
             }
 
@@ -196,16 +200,16 @@ public static class Verbs
             string label = m.Action == CombatAction.Turn ? $"Face {Names.Of(world.Agent(enc.Units[m.Target!.Value].Agent).Species)}" : Names.Title(m.Action);
             IReadOnlyList<Variant>? cells = m.Action == CombatAction.Move
                 ? [.. Combat.MoveCells(world, enc, me, m.ReachM).Select(c => fight with { To = c })
-                    .Select(f => new Variant($"to {f.To!.Value.X},{f.To.Value.Y}", f, Sim.Refusal(world, f)))]
+                    .Select(f => new Variant($"to {f.To!.Value.X},{f.To.Value.Y}", f, Sim.Refusal(world, f), 1))]
                 : null;
             return Activities.Of(fight).Offers(world, world.Agent(who), new Verb(label, fight, 1, Sim.Refusal(world, fight), Variants: cells, Seconds: Combat.RoundSeconds));
         })];
     }
 
-    internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways)
+    internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways, int minutes, Func<Activity, int>? minutesOf = null)
     {
         var list = ways.ToList();
-        return list.Count > 1 ? [.. list.Select(w => new Variant(w.Label, w.Activity, Sim.Refusal(world, w.Activity)))] : null;
+        return list.Count > 1 ? [.. list.Select(w => new Variant(w.Label, w.Activity, Sim.Refusal(world, w.Activity), minutesOf?.Invoke(w.Activity) ?? minutes))] : null;
     }
 
     internal static List<(string, Activity)> AmountWays(Inventory inv, Resource r, Func<double, Activity> kg, Func<ChosenPieces, Activity> pieces) =>

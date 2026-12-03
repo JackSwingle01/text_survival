@@ -91,7 +91,8 @@ a test run is not this check.
 
 ## Domain Language and Decisions
 
-- `GLOSSARY.md` defines the project's terms (stat tiers, effects, conditions, contest...). Use them.
+- `GLOSSARY.md` defines the project's terms (stat tiers, effects, conditions, contest...). Use them. It
+  holds concepts, not content rows; the rule for what gets an entry is at its top.
 - `documentation/decisions/` holds decision records (`YYYY-MM-DD-short-name.md`, a paragraph each)
   for hard-to-reverse, surprising choices. Read them before reopening a design question.
 - Before adding any feature to the rebuild, read "Where things go" in
@@ -104,6 +105,7 @@ a test run is not this check.
 - Each ticket gets its own branch off `main`, named `<issue#>-short-name`, worked in its own git
   worktree. Agents touch only their own worktree.
 - One PR per ticket, into `main`. Merge when CI and the Claude review are green.
+- Every PR's body uses the `mp:pr` skill's format, the queue's PRs and hand-made ones alike.
 - A change that is proven only on `main` (a workflow that runs from the default branch) says so in its
   PR, and its author schedules the watch when the PR opens: read the first run after the merge, its
   transcript included, and report it. `issue-build.yml`'s header names the script that tries its
@@ -141,6 +143,10 @@ get the outcome you want from an issue you write:
   issues it mentions. Put decisions there, not in a PR thread.
 - **The build queue is the `ready-for-agent` label.** Add it by hand to build an issue without
   triage; remove it to take an issue out of the build queue and send it back to triage.
+- **Light issues** (`light` label) are built on Sonnet with a short loop instead of `mp:implement` on
+  Opus: small, well-scoped or mechanical changes. Triage adds it when it marks such an issue ready;
+  add it by hand to send an issue there, remove it to send one to the full build. A light build that
+  finds the issue too big, fails or times out hands it to the full build once.
 - **A red main is a ticket.** CI opens one `main-red` issue while a check fails on `main`
   (`.github/scripts/main_red.sh`), and the build queue builds nothing else until it closes. Triage
   marks it ready only when the failed jobs' log shows a small, obvious fix; otherwise it gets
@@ -156,3 +162,12 @@ with it, on each push to `main` and hourly: Sonnet reads both sides' PRs and iss
 tests and pushes one merge commit, then comments its confidence (0 to 100) and what to check first.
 A PR it can't resolve gets a comment and `needs-user`; remove the label to try again. Mark a PR draft
 to keep it off your branch.
+
+### The stuck watch
+
+`.github/workflows/stuck-watch.yml` looks hourly for work that stopped moving and keeps the list on one
+open issue, "Stuck work" (label `stuck-watch`), mentioning Jack when an item first shows and again past
+48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
+or PRs that have since closed, closes a done ratchet issue or finished map, pushes a fix to a PR red
+only from merging main, and dispatches a missing nightly. The rest it reports. Close the items, not
+that issue. It skips drafts, `needs-user` PRs, branches with a run going, and hand-set `agent-working`.

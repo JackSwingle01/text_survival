@@ -7,10 +7,10 @@ static class CarcassRot
 {
     public static double Factor(double airF) => airF switch
     {
-        < 0 => 0.1,
-        < 15 => 0.25,
-        < 32 => 0.5,
-        < 50 => 1.0,
+        <= 0 => 0.1,
+        <= 15 => 0.25,
+        <= 32 => 0.5,
+        <= 50 => 1.0,
         _ => 2.0,
     };
 
@@ -24,12 +24,12 @@ static class CarcassRot
     };
 
     /// Frozen's reference (item effects spec, "Frozen"): a thing of the row's kilos freezes or thaws through in its hours
-    /// at its distance from 32 F, in a straight line, faster the further the air is from 32 F and slower by the cube root
-    /// of the weight, and slower by the insulation it sits under. Up in cold air, down in warm.
+    /// at its distance from 32 F, in a straight line, faster the further the air is from 32 F, slower by the weight to the two thirds (conduction scales with
+    /// size squared) and slower by the insulation it sits under. Up in cold air, down in warm.
     public static double FrozenPerHour(double airF, double kg, double insulationLevel = 0)
     {
         var f = ItemEffects.Freezing;
-        return (32 - airF) / f.AtDeltaF / f.HoursThrough / Math.Cbrt(kg / f.AtKg) * (1 - insulationLevel);
+        return (32 - airF) / f.AtDeltaF / f.HoursThrough / Math.Pow(kg / f.AtKg, 2.0 / 3) * (1 - insulationLevel);
     }
 
     /// Hours rotted under steady air from fresh and unfrozen: rot stands still by how frozen it is, so in cold air it

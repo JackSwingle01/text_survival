@@ -27,6 +27,20 @@ public class FrozenTests
         Assert.Equal(1, Frozen(pack, Resource.RawMeat));
     }
 
+    /// Spec story 28: conduction scales with size squared, so a big carcass takes days where a cut takes an hour.
+    [Fact]
+    public void A300KgCarcass_AtZeroF_TakesDaysToFreezeThrough()
+    {
+        var w = MakeTests.Noon(out _, C(0));
+        var bull = Carcasses.Create(w, Map.Of(w).Camp, "Bull", BodyState.Create(BodyKind.Quadruped, 300, 0.15, 0.6), w.Minute);
+        Sim.Advance(w, 24 * 60);
+        Assert.InRange(Effects.Severity(bull.Effects, EffectKind.Frozen), 0.05, 0.5);
+        Sim.Advance(w, 2 * 24 * 60);
+        Assert.True(Effects.Severity(bull.Effects, EffectKind.Frozen) < 1);
+        Sim.Advance(w, 7 * 24 * 60);
+        Assert.Equal(1, Effects.Severity(bull.Effects, EffectKind.Frozen));
+    }
+
     [Fact]
     public void ASmallCut_FreezesThroughFaster_ThanABigCarcass_InTheSameAir()
     {
@@ -106,6 +120,33 @@ public class FrozenTests
         Assert.True(frozenEat.Minutes > thawedEat.Minutes, $"{frozenEat.Minutes} against {thawedEat.Minutes}");
         Assert.Equal(frozenEat.Minutes, frozenMinutes);
         Assert.True(frozenKcal < thawedKcal - 20, $"{frozenKcal} against {thawedKcal}");
+    }
+
+    [Fact]
+    public void EachEatChip_CarriesTheTimeOfItsOwnPiece_NotTheDefaultPicks()
+    {
+        var w = MakeTests.Noon(out var pack, -10);
+        Items.AddPiece(pack, Resource.RawMeat, 0.3, FrozenAt(1));
+        Items.AddPiece(pack, Resource.RawMeat, 0.5);
+        var eat = Verbs.At(w, P).Pack.Single(v => v.Activity is Eat);
+        Assert.Equal(2, eat.Variants!.Count);
+        foreach (var way in eat.Variants) Assert.Equal(Work.EatMinutesFor(pack, (Eat)way.Activity), way.Minutes);
+        Assert.Equal(Work.EatMinutes, eat.Variants.Single(x => x.Label.Contains("0.5 kg")).Minutes);
+        Assert.True(eat.Variants.Single(x => x.Label.Contains("0.3 kg")).Minutes > Work.EatMinutes);
+    }
+
+    [Fact]
+    public void ThePieceAPutOnWouldTake_SetsItsWorkFactor_BeforeItIsOn()
+    {
+        var cook = Recipes.Get("cook_meat");
+        var pack = new Inventory();
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, FrozenAt(1));
+        double frozen = Stations.WorkFactorIfPut(pack, cook);
+        Assert.True(frozen > 1, $"{frozen}");
+        var thawed = new Inventory();
+        Items.AddPiece(thawed, Resource.RawMeat, 0.4);
+        Assert.Equal(1, Stations.WorkFactorIfPut(thawed, cook));
+        Assert.Single(Items.PiecesOf(pack, Resource.RawMeat));
     }
 
     [Fact]

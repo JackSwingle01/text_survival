@@ -3,6 +3,12 @@
 An Ice Age survival game: a person alone in a valley, surviving until the pass clears. These are the
 terms the design and the simulation share.
 
+An entry names a concept, not a piece of content. A word gets its own entry when it carries a rule of
+its own: something the simulation does differently because of what it is. A thing that differs from its
+siblings only by its numbers (one species, recipe, pit, effect or resource) is a member of a kind. Its
+content row is its definition, and the glossary names it, if at all, inside its kind's entry. The test:
+if another one could be added by editing a content file alone, it is a member.
+
 ## Needs
 
 **Stat**:
@@ -62,6 +68,25 @@ wet, frozen, spoiling, and for bodies only pain, shivering. The same kind of sta
 three.
 _Avoid_: status, debuff
 
+**Wet**:
+The effect of water on a body or on a wettable thing (tinder, fuel, a dressing, a garment), read as "x%
+wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
+cooler and wears out faster.
+_Avoid_: damp, moisture
+
+**Desperation**:
+How far an animal's hunger has pushed it past caution: 0 at or below its species' hungry mark, 1 at or
+above its starving mark, between them in proportion. It is read from hunger, never kept. It does not
+change what a hunt would cost, only what the animal will risk: the more desperate, the worse the odds of
+getting hurt it will take for a meal.
+_Avoid_: hunger (that is the stat), boldness, aggression
+
+**Injury chance**:
+How likely a hunt is to leave the hunter hurt, worked out from its species, the hunters it has with it
+and the quarry. A hunt is a food source to an animal only if its kill chance clears a floor and its
+injury chance is no more than the animal will risk at its desperation.
+_Avoid_: danger, risk score
+
 **Deprivation**:
 A state from an unmet need for food, water or rest: hungry, thirsty, tired. It wears a body down
 without harming it, and it lifts when the need is met; nothing treats it. It is read each minute from
@@ -78,12 +103,16 @@ _Avoid_: energy, fatigue, rest meter
 What a verb sees about a location feature or an item: a fact read from its effects, its place and the
 minds near it (frozen to the ground, buried under snow, occupied, shut), never stored. A blocking condition stands in
 front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
-condition blocks nothing and only changes how the verb goes.
+condition blocks nothing and only changes how the verb goes. A condition can hold for some and not others: a cache shuts
+out who lacks the abilities it lets in, and a carcass frozen to the ground bars only hands (an animal gnaws it where it
+lies).
 _Avoid_: tag, flag, status
 
 **Occupied**:
 The blocking condition of a location feature predators are attending right now: wolves feeding on a
-carcass, a bear in a den.
+carcass, a bear in a den. It holds off people and animals that are no predators (a predator meets another in
+a fight), never over what you made, and clears when the occupants leave, take fright (a flame does it), or are
+met in an encounter.
 _Avoid_: guarded, claimed, owned
 
 **Light**:
@@ -91,6 +120,18 @@ How much there is to see and work by at a place, from full dark to full day. It 
 for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
 light makes work slower and riskier; only dark, with no flame, stops it.
 _Avoid_: daylight or night as a yes or no, work hours
+
+**Light phase**:
+The part of the day the light puts it in, named from how dim the open sky is for eyes and hands and
+which half of the day it is: **Day** (in full sight), **Dawn** (dim, before noon), **Dusk** (dim, after
+noon, less than half dim), **Last light** (after noon, half dim or more, not yet dark) and **Night** (too
+dark to work by without a flame). It follows the light, not the clock.
+_Avoid_: morning, evening, twilight
+
+**Companion**:
+The one person who made the crossing with the player: named, spawned at the player's camp at the start
+of a run, and living from its fire and pile like any NPC with a camp.
+_Avoid_: partner, ally, follower
 
 **Interact**:
 The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
@@ -188,21 +229,13 @@ _Avoid_: spoilage, going off, decay (a carcass's rot is its Spoiling)
 The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
 carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
 freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
-Frozen meat is slower to eat, butcher and cook, never refused. Read as "60% frozen".
+Frozen meat is slower to eat, butcher and cook, never refused for being frozen; a carcass lying still on the ground can
+be frozen in (a condition, read from its Frozen). Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
 tool.
 _Avoid_: kindling (that is a stick's job in a fire), twig
-
-**Branch**:
-A dead limb or pole, gathered by hand: the wood for spears, hafts and frames, and fuel before you have an
-axe.
-_Avoid_: log, pole, limb
-
-**Hide strip**:
-A piece cut from a cured hide, a few to a hide: for small garments and for mending.
-_Avoid_: scrap, patch, leather
 
 **Firewood**:
 Wood cut to burn, only ever made with an axe, from a felled tree or big deadfall.
@@ -212,11 +245,6 @@ _Avoid_: log, chopped wood, split wood
 A felled tree lying where it fell: the firewood still to cut from it, a piece at a time, over as many
 trips as it takes.
 _Avoid_: log, felled log
-
-**Deadfall**:
-A common find of dead, wind-thrown wood: branches and sticks by hand, firewood with an axe. Like every
-wood find, it runs out.
-_Avoid_: fallen log, windfall
 
 **Gear**:
 A tool, weapon, garment or accessory, held one at a time, with its own condition that wears down.
@@ -534,7 +562,7 @@ _Avoid_: food poisoning, sick, vomiting
 **Cough**:
 An effect a long chill brings on: it builds each hour by how hypothermic the body is, spoils sleep (it
 heals and rests less) and costs a little breath, and fades slowly on its own, over a day or more. Pine
-needles, chewed or as tea, leave the body **Soothed**, and a cough fades three times as fast.
+needles, chewed or as tea, leave the body soothed, and a cough fades three times as fast.
 _Avoid_: cold, chest infection, sick
 
 **Dressed**:

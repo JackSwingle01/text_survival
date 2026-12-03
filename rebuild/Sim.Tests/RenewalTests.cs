@@ -267,8 +267,8 @@ public class RenewalTests
         Assert.Contains(w.Tiles.Values.SelectMany(t => t.Carcasses ?? []), c => c.Animal == "Hyena" && c.Cause?.What == "starvation");
     }
 
-    /// The wolves took my kill: a pack on the player's own kill occupies it against the player (it bars nothing
-    /// until #468; the rule is what it will be). What the player made is still the player's.
+    /// The wolves took my kill: a pack on the player's own kill occupies it against the player. What the player
+    /// made is still the player's.
     [Fact]
     public void A_Pack_OnYourKill_OccupiesIt()
     {

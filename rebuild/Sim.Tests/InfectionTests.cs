@@ -49,6 +49,25 @@ public class InfectionTests
         Assert.True(wrapped > undressed * 1.5, $"fibre-wrapped {wrapped} h, undressed {undressed} h");
     }
 
+    /// Spec story 76 through the whole body: the cut heals at its kind's pace as Body.Update steps it, awake and fed, and the
+    /// two-or-three-days-unwashed body still festers it in about two days.
+    [Fact]
+    public void ADirtyUndressedDeepCut_FestersInAboutTwoDays_ThroughBodyUpdate_WithRealHealing()
+    {
+        var (body, _, cut) = ADeepCut();
+        Effects.Set(body, EffectKind.Dirty, DirtyLevel);
+        double skin = cut.Damage["Skin"];
+        var rng = Rng.ForSystem(2, "infection");
+        int m = 0;
+        for (; m < 6 * 24 * 60 && !cut.Festers; m++)
+        {
+            if (m % 60 == 0) { body.HydrationMl = Body.MaxHydrationMl; body.CaloriesKcal = Body.CaloriesCapacityKcal(body); }
+            Body.Update(body, Mild, rng);
+        }
+        Assert.InRange(m / 60.0, 36, 60);
+        Assert.True(cut.Damage["Skin"] < skin, "the wound was healing all the while, and festering stopped it");
+    }
+
     [Fact]
     public void ADirtyBodysWound_FestersFasterThanACleanOnes()
     {

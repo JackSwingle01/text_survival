@@ -15,6 +15,8 @@ internal sealed class FoodBenchSeed(int seed, int days)
     public Dictionary<(Species Species, int Day), double> AnimalDays { get; } = [];
     public Dictionary<(Species Species, FoodSource Source, int Day), double> KcalIn { get; } = [];
     public Dictionary<(Species Species, int Day), double> NetBurn { get; } = [];
+    /// Metabolic burn, what was spent at the animal's rate: unlike NetBurn, mending and wasting do not count in it.
+    public Dictionary<(Species Species, int Day), double> Burn { get; } = [];
 }
 
 internal static class FoodBench
@@ -39,6 +41,12 @@ internal static class FoodBench
             seed.KcalIn[key] = seed.KcalIn.GetValueOrDefault(key) + kcal;
             IntakeToday[animal.Id] = IntakeToday.GetValueOrDefault(animal.Id) + kcal;
         }
+
+        void IIntakeSink.Spent(Agent animal, double kcal)
+        {
+            var key = (animal.Species, Day);
+            seed.Burn[key] = seed.Burn.GetValueOrDefault(key) + kcal;
+        }
     }
 
     internal static double Held(BodyState b) => b.CaloriesKcal + Body.KcalPerKgFat * b.FatKg + Body.KcalPerKgMuscle * b.MuscleKg;
@@ -47,7 +55,7 @@ internal static class FoodBench
 
     static void Add<K>(Dictionary<K, double> d, K key, double by) where K : notnull => d[key] = d.GetValueOrDefault(key) + by;
 
-    /// Steps the world and counts. Burn is what the body took in less what it kept, so it is net of mending and wasting.
+    /// Steps the world and counts. NetBurn is what the body took in less what it kept, so it is net of mending and wasting; Burn is what it spent.
     internal static FoodBenchSeed Run(World w, int seed, int days, Action<WorldEvent>? observe = null)
     {
         var result = new FoodBenchSeed(seed, days);

@@ -29,6 +29,7 @@ public sealed record PickUp(AgentId Who, Resource Resource, double Kg, CacheId? 
 public sealed record Bury(AgentId Who, Resource Resource, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record RepairCache(AgentId Who, CacheId Cache) : Activity(Who);
 public sealed record DigOut(AgentId Who) : Activity(Who);
+public sealed record BreakFree(AgentId Who, int Carcass) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
 
@@ -42,7 +43,7 @@ public sealed record ImproveShelter(AgentId Who, ShelterStat Stat, Resource Mate
 public sealed record PackTent(AgentId Who) : Activity(Who);
 
 /// A new project takes its materials at the start; one in the pack takes none when picked up again. Target: a repair's gear kind.
-public sealed record Make(AgentId Who, string Recipe, string? Target = null, Resource? Prefer = null) : Activity(Who);
+public sealed record Make(AgentId Who, string Recipe, string? Target = null, IReadOnlyList<Resource>? Prefer = null) : Activity(Who);
 public sealed record Abandon(AgentId Who, string Recipe, string? Target = null) : Activity(Who);
 
 /// At a station here: Rack names a rack, null the fire. TakeBack names the very thing put on: its input and kilos; StopWork, a recipe with no input.

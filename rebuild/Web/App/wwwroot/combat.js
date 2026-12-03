@@ -1,11 +1,12 @@
 // The fight's grid: one metre a cell, drawn from view.combat only. Thin on purpose: the combat rules
 // are being rebuilt, so this draws whatever units and actions the host lists and decides nothing.
-import { icon } from './util.js';
+import { icon, gridFit } from './util.js';
 
 const ZONES = [[1, 'close'], [3, 'near'], [15, 'mid']];
 
-/** state(): { view }. onCell(cell) is a click on the grid, in metres. */
-export function createGrid(canvas, state, { onCell }) {
+/** state(): { view }. cover(): how far in from the canvas's top, right and bottom edges the panel and status strip
+ *  reach, in CSS px (the map's measure). onCell(cell) is a click on the grid, in metres. */
+export function createGrid(canvas, state, { onCell, cover }) {
   const ctx = canvas.getContext('2d');
   let dpr = 1, hover = null, geo = null;
   function resize() {
@@ -22,9 +23,7 @@ export function createGrid(canvas, state, { onCell }) {
     if (!c || canvas.hidden || w === 0) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
-    const sideRoom = w > 860 ? 350 : 0;
-    const cell = Math.max(6, Math.floor(Math.min((w - sideRoom - 32) / c.size, (h - 32) / c.size)));
-    const ox = Math.round((w - sideRoom - cell * c.size) / 2), oy = Math.round((h - cell * c.size) / 2);
+    const { cell, ox, oy } = gridFit(w, h, c.size, cover());
     geo = { cell, ox, oy, size: c.size };
     // the ground: snow-dulled earth, a line every five metres, the edges you can flee from
     ctx.fillStyle = '#c9cfd1'; ctx.fillRect(ox, oy, cell * c.size, cell * c.size);

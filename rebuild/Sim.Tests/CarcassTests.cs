@@ -348,8 +348,9 @@ public class CarcassTests
         BigPack(w);
         w.Minute = 3 * 60;
         Carcasses.FreezeThrough(c);
+        Assert.Equal(Work.BrokeFree.Words, Sim.Step(w, new BreakFree(P, c.Id), Verbs.UntilDoneMinutes).InterruptedReason); // frozen to the ground
         Sim.Step(w, new Butcher(P, c.Id), 1);
-        Assert.Equal(1 / 1.5, c.SetupMinutes, 4); // a minute's soreness takes a little off
+        Assert.Equal(1 / 1.5, c.SetupMinutes, 3); // the soreness of a minute and of breaking it free takes a little off
     }
 
     /// What a full pack could not hold goes back on the carcass as the share of it it was cut from,

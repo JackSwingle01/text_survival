@@ -196,4 +196,48 @@ public class BodyTierTests
         Assert.Contains("Tests.BodyTierTests+ReadOutSample.Moving calls BodyReadOut. BodyReadOut is the screen's alone: read a faculty instead (Body.Speed, Body.Strength, Body.Dexterity, Body.Perception)",
             ReadOutProblems(calls));
     }
+
+    // The effects' body-function table.
+
+    /// The tests that read EffectDef.BodyFunctions to check the tiers' arithmetic against it.
+    static readonly string[] BodyFunctionsReaders = ["EffectsPropertyTests.Readouts_AreSeverityScaledSumsOfTheTable"];
+
+    /// Each member outside the body's types that reads EffectDef.BodyFunctions, as "Type.Member".
+    internal static IEnumerable<string> BodyFunctionsReads(IEnumerable<IType> types)
+    {
+        foreach (var type in types.Where(t => !TheBodysTypes.Any(b => IsOrIsIn(t, b)) && !IsOrIsIn(t, typeof(EffectDef))))
+            foreach (var member in type.Members)
+                if (member.MemberDependencies.OfType<IMemberMemberDependency>().Any(d =>
+                        IsOrIsIn(d.Target, typeof(EffectDef)) && d.TargetMember.Name == "get_" + nameof(EffectDef.BodyFunctions) + "()"))
+                {
+                    string typeName = type.FullName.StartsWith("Survival.", StringComparison.Ordinal) ? type.FullName["Survival.".Length..] : type.FullName;
+                    typeName = typeName.Split('+')[0];
+                    yield return $"{typeName}.{member.Name.Split('(')[0]}";
+                }
+    }
+
+    static List<string> BodyFunctionsProblems(IEnumerable<string> reads) =>
+        WhereThingsGoTests.SetRatchet(reads.Distinct().Select(c => (c, $"{c} reads EffectDef.BodyFunctions")),
+            BodyFunctionsReaders.ToDictionary(k => k, _ => ""), nameof(BodyFunctionsReaders),
+            "An effect's body functions are read by the body's tiers alone: read a faculty instead (Body.Speed, Body.Strength, Body.Dexterity, Body.Perception)");
+
+    [Fact]
+    public void OnlyTheBodysTypes_ReadAnEffectsBodyFunctions()
+    {
+        var problems = BodyFunctionsProblems(BodyFunctionsReads(AllTypes.Where(t => !IsOrIsIn(t, typeof(BodyFunctionsSample)))));
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    static class BodyFunctionsSample
+    {
+        public static int Reading(EffectDef def) => def.BodyFunctions.Count;
+    }
+
+    [Fact]
+    public void AnyOtherReadOfBodyFunctions_Fails()
+    {
+        var reads = BodyFunctionsReads(AllTypes.Where(t => IsOrIsIn(t, typeof(BodyFunctionsSample)))).ToList();
+        Assert.Equal(["Tests.BodyTierTests.Reading"], reads);
+        Assert.Single(BodyFunctionsProblems(reads), p => p.StartsWith("Tests.BodyTierTests.Reading reads EffectDef.BodyFunctions", StringComparison.Ordinal));
+    }
 }
