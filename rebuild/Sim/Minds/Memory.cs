@@ -52,8 +52,8 @@ public sealed class TileMemory
     /// What was at the tile's stations (its fire and racks), as of VisitedMinute (Stations.MarkAt): seen beside them, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StationMark? Station { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenCarcass>? Carcasses { get; set; }
-    /// A dead person lying here, flesh or skeleton (scattered, they are a carcass's bones).
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Body { get; set; }
+    /// The dead people lying here, flesh or skeleton (scattered, they are a carcass's bones).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenBody>? Bodies { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Rack { get; set; }
     /// A cache in plain sight, or one under snow this person made.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Cache { get; set; }
@@ -70,8 +70,15 @@ public sealed class TileMemory
     [JsonIgnore] public bool Visited => VisitedMinute != null;
 }
 
+/// Read is what its flesh showed (null once bones); DiedMinute gives bones their age.
 public readonly record struct SeenCarcass(int Id, string Animal,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Bones = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Bones = false,
+    long DiedMinute = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RemainsReading? Read = null);
+
+/// A dead person as seen: what their flesh showed, null once a skeleton.
+public readonly record struct SeenBody(long DiedMinute,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RemainsReading? Read = null);
 
 public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, string? Shelter, bool Den)
 {
@@ -300,7 +307,8 @@ public static class Memories
         FirePhase? fire = pit != null ? Fire.Phase(pit) : null;
         var state = world.Tiles.GetValueOrDefault(tile);
         var carcasses = state?.Carcasses is { Count: > 0 } cs
-            ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, Remains.StageOf(world, tile, c) == RemainsStage.Bones)).OrderBy(c => c.Id).ToList() : null;
+            ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, Remains.StageOf(world, tile, c) == RemainsStage.Bones, c.DiedMinute,
+                Remains.ReadingOf(world, tile, c))).OrderBy(c => c.Id).ToList() : null;
         SortedDictionary<Resource, double>? pile = null;
         if (state?.Pile is { } st)
             foreach (var (r, kg) in Items.Totals(st))
@@ -342,7 +350,9 @@ public static class Memories
         mem.FireHours = pit != null && Fire.IsActive(pit) ? Math.Round(Fire.HoursItWillBurn(pit), 1) : null;
         mem.Station = Stations.MarkAt(world, tile);
         mem.Carcasses = carcasses;
-        mem.Body = Nearby.At(world, tile).Any(a => a.Mind is PersonMind && a.Id != agent.Id && !Sim.IsAlive(a));
+        var bodies = Nearby.At(world, tile).Where(a => a.Mind is PersonMind && a.Id != agent.Id && !Sim.IsAlive(a)).OrderBy(a => a.Id)
+            .Select(a => new SeenBody(a.Body.DiedMinute ?? now, Remains.ReadingOf(world, a))).ToList();
+        mem.Bodies = bodies.Count > 0 ? bodies : null;
         mem.Rack = Stations.RacksAt(world, tile).Any();
         mem.Cache = Caches.At(world, tile).Select(id => world.Caches[id])
             .Any(c => Caches.SnowOverM(world, c) == null || c.Cause?.Who == agent.Id);

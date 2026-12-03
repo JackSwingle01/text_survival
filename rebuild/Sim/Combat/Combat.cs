@@ -786,7 +786,8 @@ public static partial class Combat
         var (amount, type) = Luck(AverageThrow(world, attacker, Stone), rng);
         amount *= AwarenessDamageFactor(target.Awareness);
         Engage(world, enc, target);
-        var damage = Hurt(world, enc, target, amount, type, StrikerOf(world, attacker, thrown: "thrown stone"), events);
+        var damage = Hurt(world, enc, target, amount, type, StrikerOf(world, attacker, thrown: "thrown stone"),
+            new WoundMaker(SpeciesOf(world, attacker)), events);
         AfterHit(world, enc, attacker, target, events);
         return new ActionResult(Hit: true, Damage: damage);
     }
@@ -804,7 +805,7 @@ public static partial class Combat
         }
         var (amount, type) = Luck(blow, world.Rng("combat", attacker.Agent));
         amount *= AwarenessDamageFactor(defender.Awareness);
-        var damage = Hurt(world, enc, defender, amount, type, StrikerOf(world, attacker), events);
+        var damage = Hurt(world, enc, defender, amount, type, StrikerOf(world, attacker), MakerOf(world, attacker), events);
         Engage(world, enc, defender);
         AfterHit(world, enc, attacker, defender, events);
         return new ActionResult(Hit: true, Damage: damage);
@@ -850,12 +851,17 @@ public static partial class Combat
         return new Cause(attacker.Agent, with == null ? who : $"{who}'s {with}");
     }
 
+    /// Read as the blow lands, as StrikerOf is: what the wound shows of them.
+    static WoundMaker MakerOf(World world, CombatUnit attacker) =>
+        new(SpeciesOf(world, attacker), attacker.Weapon is { } w ? Items.Def(w).Tool : null);
+
     /// The body keeps who hurt it, so whatever it dies of later names them.
-    static DamageResult Hurt(World world, Encounter enc, CombatUnit target, double amount, DamageType type, Cause by, List<WorldEvent> events)
+    static DamageResult Hurt(World world, Encounter enc, CombatUnit target, double amount, DamageType type, Cause by, WoundMaker maker,
+        List<WorldEvent> events)
     {
         var body = BodyOf(world, target);
         body.WoundedBy = by;
-        var result = Body.Damage(body, new DamageInfo(amount, type, BodyTarget.Random, by), world.Rng("body", target.Agent));
+        var result = Body.Damage(body, new DamageInfo(amount, type, BodyTarget.Random, by, maker), world.Rng("body", target.Agent));
         events.Add(new Injured(world.Minute, target.Agent, enc.Tile, result.HitRegion, type, amount));
         return result;
     }

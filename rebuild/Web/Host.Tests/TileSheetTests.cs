@@ -156,6 +156,108 @@ public class TileSheetTests
         Assert.Null(v.Sheet);
     }
 
+    /// Remains laid on the player's own tile and taken in (#605): each from a body hurt and killed as the world would.
+    static TileSheetDto Found(Action<World, TileId> lay)
+    {
+        var (h, w, p) = Scenario("sheet");
+        lay(w, p.Tile);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        return Look(h, p.Tile);
+    }
+
+    static BodyState Caribou(World w, DamageInfo? blow = null, Cause? died = null)
+    {
+        var body = SpeciesTable.NewBody(Species.Caribou, w.Rng("test"));
+        if (blow != null) Body.Damage(body, blow, w.Rng("test"));
+        if (died is { } cause) while (Body.IsAlive(body)) Body.Damage(body, new DamageInfo(0.05, DamageType.Internal, BodyTarget.Heart, By: cause), w.Rng("test"));
+        return body;
+    }
+
+    static IReadOnlyList<(string Label, string? Value)> Lines(TileSheetDto s, string label) =>
+        [.. Group(s, "Here").Entries.Single(e => e.Fact.Label == label).Lines.Select(l => (l.Label, l.Value))];
+
+    [Fact]
+    public void A_wolf_kill_shows_a_wolfs_tooth_marks()
+    {
+        var sheet = Found((w, t) => Carcasses.Create(w, t, "Caribou",
+            Caribou(w, new DamageInfo(1, DamageType.Pierce, Maker: new WoundMaker(Species.Wolf))), w.Minute));
+        Assert.Contains(("Tooth marks", "Wolf"), Lines(sheet, "Carcass"));
+    }
+
+    /// The spear is told, the one who held it never: not their name, not "a person".
+    [Fact]
+    public void A_speared_kill_shows_a_spear_wound_and_no_one_s_name()
+    {
+        string? name = null;
+        var sheet = Found((w, t) =>
+        {
+            var npc = Npc.Spawn(w, Map.Step(t, Direction.North));
+            name = Names.Person(w, npc);
+            Carcasses.Create(w, t, "Caribou", Caribou(w, new DamageInfo(1, DamageType.Pierce, Maker: new WoundMaker(Species.Human, ToolType.Spear))),
+                w.Minute, cause: new Cause(npc, $"{name}'s wooden spear"));
+        });
+        Assert.Equal([("Spear wound", null)], Lines(sheet, "Carcass"));
+        Assert.DoesNotContain(name!, Json(sheet));
+    }
+
+    [Fact]
+    public void A_starved_animal_shows_Starved_and_no_wounds()
+    {
+        var sheet = Found((w, t) => Carcasses.Create(w, t, "Caribou", Caribou(w, died: Body.Starvation), w.Minute, cause: Body.Starvation));
+        Assert.Equal([("No wounds", null), ("Condition", "Starved")], Lines(sheet, "Carcass"));
+    }
+
+    /// Animals do not die of the cold here (Body.LiveNeeds has no warmth); a person does, and is found frozen.
+    [Fact]
+    public void A_person_dead_of_the_cold_shows_Frozen()
+    {
+        var sheet = Found((w, t) =>
+        {
+            var dead = w.Agent(Npc.Spawn(w, t)).Body;
+            while (Body.IsAlive(dead)) Body.Damage(dead, new DamageInfo(0.05, DamageType.Internal, BodyTarget.Heart, By: Body.TheCold), w.Rng("test"));
+            Body.MarkDead(dead, w.Minute, Body.TheCold);
+        });
+        Assert.Contains(("Condition", "Frozen"), Lines(sheet, "A body"));
+    }
+
+    [Fact]
+    public void A_carcass_eaten_by_foxes_shows_their_marks()
+    {
+        var sheet = Found((w, t) =>
+        {
+            var c = Carcasses.Create(w, t, "Caribou", Caribou(w), w.Minute);
+            c.EatenBy = [Species.Fox];
+        });
+        Assert.Contains(("Eaten by", "Fox"), Lines(sheet, "Carcass"));
+    }
+
+    [Fact]
+    public void Bones_show_only_their_stage_and_age()
+    {
+        long died = 0;
+        var sheet = Found((w, t) =>
+        {
+            var c = Carcasses.Create(w, t, "Caribou", Caribou(w, new DamageInfo(1, DamageType.Pierce, Maker: new WoundMaker(Species.Wolf))), w.Minute - 2000);
+            c.EatenBy = [Species.Fox];
+            c.EffectiveHours = Remains.GoneHours / 2;
+            died = c.DiedMinute;
+        });
+        var bones = Group(sheet, "Here").Entries.Single(e => e.Fact.Label == "Bones");
+        Assert.Equal("Caribou", bones.Fact.Value);
+        Assert.Equal(new SheetFactDto("ui/clock", "Died", null, died), Assert.Single(bones.Lines));
+    }
+
+    /// Spec: "The remains entry has no field for a cause." The reading the entry is built from, and what memory keeps of
+    /// remains, hold no cause and no one's id at any depth.
+    [Fact]
+    public void The_remains_view_types_have_no_cause_field()
+    {
+        static IEnumerable<Type> Fields(Type t) => t.GetProperties().Select(p => Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType)
+            .SelectMany(p => p.IsGenericType ? p.GetGenericArguments() : [p]);
+        foreach (var type in new[] { typeof(RemainsReading), typeof(SeenCarcass), typeof(SeenBody), typeof(WoundMaker) })
+            Assert.All(Fields(type), f => Assert.True(f != typeof(Cause) && f != typeof(AgentId), $"{type.Name} holds a {f.Name}"));
+    }
+
     /// Property (spec, "Checks by risk"): after the player looks, any change to the world on a tile out of sight leaves
     /// that tile's sheet as it was. Few cases here, one per kind of change, on every known tile out of sight it can reach.
     [Fact]

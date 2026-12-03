@@ -117,6 +117,57 @@ public class KillChainTests
         Assert.Equal(Names.Person(w, c.Cause!.Value.Who!.Value), c.Cause!.Value.What);
     }
 
+    /// Found remains show their wounds by maker (#605): a wolf's bite is a wolf's, a spear's is a spear's, never who held it.
+    [Fact]
+    public void A_WolfKill_CarriesAWolfsWounds()
+    {
+        var (w, enc, prey) = Struck((w, tile) =>
+        {
+            var caribou = Agents.Spawn(w, Species.Caribou, tile);
+            var wolf = Agents.Spawn(w, Species.Wolf, tile);
+            var e = Combat.Create(w, [new Fighter(wolf)], [new Fighter(caribou)], tile, 1, Awareness.Engaged, Awareness.Unaware);
+            var biter = Combat.UnitOf(e, wolf);
+            var at = Combat.UnitOf(e, caribou).Position;
+            biter.Position = new Cell(at.X + 1, at.Y);
+            return (e, caribou, biter, CombatAction.Attack);
+        });
+        w.Agent(prey).Body.BloodPct = 0;
+        Combat.Finish(w, enc, []);
+        var c = w.Tiles[enc.Tile].Carcasses!.Single();
+        Assert.Equal([new WoundMaker(Species.Wolf)], c.Wounds!);
+        Assert.Null(c.Look);
+    }
+
+    [Fact]
+    public void A_SpearKill_CarriesASpearWound()
+    {
+        var (w, enc, prey) = Struck((w, tile) =>
+        {
+            var caribou = Agents.Spawn(w, Species.Caribou, tile);
+            var spear = Items.Make("wooden_spear");
+            Items.Pack(w, P).Gear.Add(spear);
+            var e = Combat.Create(w, [new Fighter(P) { Weapon = spear }], [new Fighter(caribou)], tile, 10, Awareness.Engaged, Awareness.Unaware);
+            return (e, caribou, Combat.UnitOf(e, P), CombatAction.Throw);
+        });
+        w.Agent(prey).Body.BloodPct = 0;
+        Combat.Finish(w, enc, []);
+        Assert.Equal([new WoundMaker(Species.Human, ToolType.Spear)], w.Tiles[enc.Tile].Carcasses!.Single().Wounds!);
+    }
+
+    /// An animal starved to death outside a fight is found starved, with no wounds (#605).
+    [Fact]
+    public void A_StarvedAnimal_IsFoundStarved_WithNoWounds()
+    {
+        var w = Bare();
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, Map.Step(Map.Of(w).Camp, Direction.East)));
+        var body = caribou.Members.Single();
+        while (Body.IsAlive(body)) Body.Damage(body, new DamageInfo(0.05, DamageType.Internal, BodyTarget.Heart, By: Body.Starvation), w.Rng("test"));
+        Sim.Advance(w, 1);
+        var c = w.Tiles.Values.SelectMany(t => t.Carcasses ?? []).Single();
+        Assert.Equal(DeathLook.Starved, c.Look);
+        Assert.Null(c.Wounds);
+    }
+
     /// Review: an animal that bled out after a fight was "its wounds", naming nobody.
     [Fact]
     public void An_AnimalThatBleedsOut_NamesItsHunter()
@@ -458,6 +509,7 @@ public class KillChainTests
         TestKit.SetHunger(w.Agent(fox), 1);
         Sim.Advance(w, 60);
         Assert.True(Carcasses.MeatKg(c) < meat, "the fox ate nothing");
+        Assert.Equal([Species.Fox], c.EatenBy!); // its marks, on a carcass it did not kill (#605)
     }
 
     /// While a pack holds its kill the ravens wait over it and take nothing.

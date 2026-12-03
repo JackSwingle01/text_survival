@@ -224,7 +224,7 @@ public class SaveFixtureTests
         Effects.Set(w.Agent(npc).Body, EffectKind.Stiff, 0.45);
         // A cut on the arm and a starving heart: a blow's injury with its site, and internal harm with none (#343).
         var hurt = Rng.ForSystem(3, "sample-injury");
-        Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm), hurt);
+        Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm, Maker: new WoundMaker(Species.Human, ToolType.Knife)), hurt);
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.01, DamageType.Internal, BodyTarget.Heart), hurt);
         // The cut dressed with a moss bandage, and a sealed bandage carried: a remedy item and an injury's dressing (#346).
         var arm = w.Agent(P).Body.Regions.Single(r => r.Name == "Left Arm");
@@ -247,6 +247,7 @@ public class SaveFixtureTests
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.Effects = [new(EffectKind.Spoiling, 0.25, false), new(EffectKind.Frozen, 0.6, false)];
         hare.LooseMinute = w.Minute - 30; // broken free of the ground half an hour ago (#469)
+        hare.EatenBy = [Species.Fox]; // a fox's marks on it (#605)
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
@@ -282,13 +283,15 @@ public class SaveFixtureTests
         var axe = new Make(P, "flint_axe", Prefer: [Resource.OakBranch, Resource.Sinew]);
         Making.Begin(w, axe, []);
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
-        // A tile remembered with bones, a body, a rack and a cache on it: what the map draws as last seen (#601).
+        // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
+        // tile sheet reads as last seen (#601, #605).
         Memories.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
             SeenMinute = w.Minute,
             VisitedMinute = w.Minute,
-            Carcasses = [new SeenCarcass(7, "Caribou", Bones: true)],
-            Body = true,
+            Carcasses = [new SeenCarcass(7, "Caribou", Bones: true, DiedMinute: w.Minute - 9000),
+                new SeenCarcass(8, "Caribou", DiedMinute: w.Minute - 60, Read: new([new WoundMaker(Species.Wolf)], null, [Species.Wolf, Species.Raven]))],
+            Bodies = [new SeenBody(w.Minute - 600, new([], DeathLook.Frozen, []))],
             Rack = true,
             Cache = true,
         };

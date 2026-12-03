@@ -14,6 +14,13 @@ public sealed class Carcass
     public required long DiedMinute { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
+    /// What a finder reads (Remains.ReadingOf), where Cause is what the world knows.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public WoundMaker[]? Wounds { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DeathLook? Look { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Species>? EatenBy { get; set; }
     /// Hours dead, each weighted by the air's rot factor: what its staging reads (Remains.StageOf).
     public double EffectiveHours { get; set; }
     /// Its Spoiling and Frozen: the meat cut from it starts here.
@@ -98,6 +105,8 @@ public static class Carcasses
             DiedMinute = diedMinute,
             Remaining = y,
             Cause = cause,
+            Wounds = Remains.WoundsOf(body),
+            Look = Remains.LookOf(body.DeathCause ?? cause),
             FleshAtDeathKg = y[Resource.RawMeat] + y[Resource.RawFat],
         };
         return Put(world, tile, c);

@@ -14,7 +14,7 @@ public static class Names
         typeof(EffectKind), typeof(Deprivation), typeof(BodyFunction), typeof(Species), typeof(ButcherMode), typeof(FirePhase),
         typeof(PitType), typeof(ShelterStat), typeof(Terrain), typeof(Skill),
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
-        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite),
+        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
         typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind),
     ];
@@ -43,6 +43,19 @@ public static class Names
             InjuryKind.Frostbite => $"{(deep ? "deeply " : "")}frostbitten {Digits(injury.Site)} on the {where}",
             _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
         };
+    }
+
+    /// What a wound on found remains shows of its maker, as a label and a value: an animal's marks by how it attacks ("Tooth
+    /// marks", "Wolf"), a person's by their weapon's kind ("Spear wound"), never who they were.
+    public static (string Label, string? Value) Wound(WoundMaker maker)
+    {
+        if (maker.Species == Species.Human)
+            return (maker.Weapon is ToolType.Spear or ToolType.Knife or ToolType.Axe or ToolType.Club ? $"{Title(maker.Weapon.Value)} wound" : "Blows", null);
+        var animal = SpeciesTable.Of(maker.Species);
+        string marks = animal.AttackType == DamageType.Sharp ? "Claw marks"
+            : animal.Diet != Diet.Herbivore ? "Tooth marks"
+            : animal.AttackType == DamageType.Pierce ? "Gore wounds" : "Hoof marks";
+        return (marks, Title(maker.Species));
     }
 
     public static string Where(string region, InjurySite? site) => (site is InjurySite s and not InjurySite.Whole

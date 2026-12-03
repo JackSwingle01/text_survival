@@ -51,6 +51,9 @@
           "Animal": "Hare",
           "BodyWeightKg": 2,
           "DiedMinute": 142,
+          "EatenBy": [
+            "Fox"
+          ],
           "EffectiveHours": 0.006634417120430128,
           "Effects": [
             {
@@ -436,6 +439,10 @@
                 {
                   "Kind": "Cut",
                   "Site": "UpperArm",
+                  "Maker": {
+                    "Species": "Human",
+                    "Weapon": "Knife"
+                  },
                   "Damage": {
                     "Skin": 0.6,
                     "Muscle": 0.11116970766484069
@@ -1010,10 +1017,36 @@
                 {
                   "Id": 7,
                   "Animal": "Caribou",
-                  "Bones": true
+                  "Bones": true,
+                  "DiedMinute": -8856
+                },
+                {
+                  "Id": 8,
+                  "Animal": "Caribou",
+                  "DiedMinute": 84,
+                  "Read": {
+                    "Wounds": [
+                      {
+                        "Species": "Wolf"
+                      }
+                    ],
+                    "EatenBy": [
+                      "Wolf",
+                      "Raven"
+                    ]
+                  }
                 }
               ],
-              "Body": true,
+              "Bodies": [
+                {
+                  "DiedMinute": -456,
+                  "Read": {
+                    "Wounds": [],
+                    "Look": "Frozen",
+                    "EatenBy": []
+                  }
+                }
+              ],
               "Rack": true,
               "Cache": true
             }

@@ -98,6 +98,7 @@ const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const SHEET_CAMP = `(() => { const p = window.ui.S.view.map.places.find(q => q.shelter === 'Lean-to'); return window.ui.openSheet(p.x, p.y).then(() => true); })()`;
+const placeSheet = which => `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
@@ -181,6 +182,10 @@ const STATES = {
   trails: { scenario: 'trails', steps: [] },
   // One of each mark around camp (#601): a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
+  // Found remains read (#605): the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
+  'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
+  'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
+  'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
   // Mid-January, walked away from camp and the game saved and loaded: the ground behind, out of
   // sight, is the Sim's memory of it.
   remembered: { scenario: 'winter', steps: ['away', `window.ui.doSave().then(() => true)`, `window.ui.doLoad().then(() => true)`, page.idle, 'remembered', page.key('Escape')] },
