@@ -109,8 +109,8 @@ public static class Clues
             sky = Weather.At(world, world.Minute);
         }
 
-        string Tags => m.SiteAt(tile)?.Tags ?? "";
-        bool Tagged(params string[] words) => words.Any(w => Tags.Contains(w, StringComparison.OrdinalIgnoreCase));
+        string Traits => m.SiteAt(tile)?.Traits ?? "";
+        bool HasTrait(params string[] words) => words.Any(w => Traits.Contains(w, StringComparison.OrdinalIgnoreCase));
 
         IReadOnlyList<Agent>? near;
         IReadOnlyList<Agent> Near => near ??= [.. AnimalsNear(world, tile)];
@@ -122,10 +122,10 @@ public static class Clues
         public bool Holds(ClueWhen when) => when switch
         {
             ClueWhen.Always => true,
-            ClueWhen.Forest => Pools.At(world, tile).Any(p => p is TreePool) || Tagged("forest", "birch", "pine", "wood"),
+            ClueWhen.Forest => Pools.At(world, tile).Any(p => p is TreePool) || HasTrait("forest", "birch", "pine", "wood"),
             ClueWhen.Rocky => Map.TerrainHazardLevel(m, tile) > RockyHazardLevel || m.SiteAt(tile)?.Vantage == true
-                || m.TerrainAt(tile) is Terrain.Rock or Terrain.Hills || Tagged("rock", "cliff", "overlook"),
-            ClueWhen.Water => m.BesideRiver(tile) || m.TerrainAt(tile) == Terrain.Water || m.SiteAt(tile)?.Water != null || Tagged("water", "river", "creek", "lake"),
+                || m.TerrainAt(tile) is Terrain.Rock or Terrain.Hills || HasTrait("rock", "cliff", "overlook"),
+            ClueWhen.Water => m.BesideRiver(tile) || m.TerrainAt(tile) == Terrain.Water || m.SiteAt(tile)?.Water != null || HasTrait("water", "river", "creek", "lake"),
             ClueWhen.Wind => sky.WindLevel > WindyLevel,
             ClueWhen.Rain => sky.PrecipitationPct > RainyPct,
             ClueWhen.Saturated => sky.PrecipitationPct > SaturatedPct,

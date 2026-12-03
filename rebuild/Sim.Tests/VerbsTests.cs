@@ -82,7 +82,6 @@ public class VerbsTests
         foreach (var v in verbs)
         {
             var copy = TestWorlds.Load(before);
-            copy.AccessGates = w.AccessGates; // never saved
             copy.GeneratedMap = Map.Of(w); // never saved: the seed's own terrain, which a load would generate again for every verb
             copy.GroundCache = w.GroundCache == null ? null : new(w.GroundCache); // never saved: a scene's ground (TestKit.EditGround)
             int minutes = v.Activity is Travel && v.Allowed ? v.Minutes : 1; // a walk to its end; anything else its first minute
@@ -228,10 +227,10 @@ public class VerbsTests
         Assert.Contains(pit.Menu, v => v.Label == "Take 1.5 L water" && v.Activity is TakeFinished);
     }
 
-    /// A thing behind a blocking condition shows it. With no clearing verb yet (step 4.4), the action
-    /// shown is the thing's own, refused with the condition's reason.
+    /// A thing behind a blocking condition shows it, from Conditions; the action shown is the verb that clears it,
+    /// digging out, refused for want of something to dig with.
     [Fact]
-    public void ABuriedFind_ShowsItsBlockingCondition_AndItsActionRefusedByIt()
+    public void ABuriedFind_ShowsItsBlockingCondition_AndDiggingOutAsItsAction()
     {
         var w = Camp(out var camp);
         var m = Map.Of(w);
@@ -241,14 +240,19 @@ public class VerbsTests
         ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(tile, pool));
         w.Agent(P).Tile = tile;
         Sim.Step(w, new Wait(P), 1);
+        var feature = new LocationFeature(LocationFeatureKind.Pool, tile, pool);
+        Assert.Empty(Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == feature).Conditions);
         TestKit.EditGround(w, tile, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 3, CompactionPct = 0.3, FrozenFractionPct = 1 }));
-        var unblocked = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == new LocationFeature(LocationFeatureKind.Pool, tile, pool));
-        Assert.Empty(unblocked.Conditions); // the gate is not wired: buried bars nothing yet
 
-        w.AccessGates = Access.Gate.All;
-        var find = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == new LocationFeature(LocationFeatureKind.Pool, tile, pool));
-        Assert.Equal([new Condition("buried", Blocking: true)], find.Conditions);
-        Assert.Equal(Access.BuriedReason, find.Action!.Refused?.Reason);
+        var find = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == feature);
+        Assert.Equal(Conditions.Of(w, P, feature).Select(c => (c.Kind, c.Name, c.Blocking)), find.Conditions.Select(c => (c.Kind, c.Name, c.Blocking)));
+        Assert.Equal((ConditionKind.Buried, "buried", true), (find.Conditions[0].Kind, find.Conditions[0].Name, find.Conditions[0].Blocking));
+        Assert.IsType<DigOut>(find.Action!.Activity);
+        Assert.Equal(new Refusal(Work.NothingToDigWith, new MissingCapability(Capability.Digging)), find.Action.Refused);
+        Assert.All(find.Menu, v => Assert.Equal(Conditions.BuriedReason, v.Refused?.Reason));
+        AssertEveryVerbIsTrue(w, P);
+        Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
+        Assert.Null(Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == feature).Action!.Refused);
         AssertEveryVerbIsTrue(w, P);
     }
 

@@ -63,8 +63,6 @@ public sealed class World
     public SortedSet<Tutorial>? Tutorials { get; set; }
     /// Owned by Pools.
     internal Dictionary<TileId, IReadOnlyList<PoolDef>>? PoolCache;
-    /// The access conditions in force; tests switch on the unwired ones to show every refusal asks Access.
-    internal Access.Gate AccessGates = Access.Wired;
     /// Read by the food chain bench (IntakeSinkTests); null in play, never saved.
     internal IIntakeSink? Intake;
     internal Dictionary<GroundClass, GroundState>? GroundCache;

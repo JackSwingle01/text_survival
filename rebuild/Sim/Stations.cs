@@ -299,7 +299,7 @@ public static class Stations
         var rack = RackOf(activity);
         if (SiteOf(world, agent.Tile, rack) is not { } site)
             return rack == null ? new(NoFire, new MissingState(Lack.BurningFire)) : new(NoRack);
-        if (Access.Refusal(world, activity.Who, site.Feature) is { } barred) return barred;
+        if (Conditions.Refusal(world, activity.Who, site.Feature) is { } barred) return barred;
         var s = site.State;
         string word = Word(site.Kind);
         switch (activity)

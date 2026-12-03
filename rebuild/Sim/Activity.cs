@@ -28,6 +28,7 @@ public sealed record PutDown(AgentId Who, Resource Resource, double Kg, CacheId?
 public sealed record PickUp(AgentId Who, Resource Resource, double Kg, CacheId? From = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record Bury(AgentId Who, Resource Resource, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record RepairCache(AgentId Who, CacheId Cache) : Activity(Who);
+public sealed record DigOut(AgentId Who) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
 

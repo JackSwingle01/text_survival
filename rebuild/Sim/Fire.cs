@@ -528,7 +528,7 @@ public static class Fire
         var pitId = PitAt(world, tile);
         var pit = pitId is FireId id ? world.Fires[id] : null;
         // The pit is the thing reached: asked first, once it is there.
-        Refusal? Reach() => Access.Refusal(world, activity.Who, new LocationFeature(LocationFeatureKind.Fire, tile, pitId!.Value.Value));
+        Refusal? Reach() => Conditions.Refusal(world, activity.Who, new LocationFeature(LocationFeatureKind.Fire, tile, pitId!.Value.Value));
         switch (activity)
         {
             case StartFire a:
@@ -981,7 +981,7 @@ public static class Fire
     {
         if (PitAt(world, agent.Tile) is not FireId id) return null;
         var pit = world.Fires[id];
-        if (Access.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Fire, agent.Tile, id.Value)) is { } barred) return barred;
+        if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Fire, agent.Tile, id.Value)) is { } barred) return barred;
         if (pit.Pit >= dug) return new($"the fire pit here is already as good ({Names.Of(pit.Pit)})");
         return IsActive(pit) ? new("put the fire out first") : null;
     }

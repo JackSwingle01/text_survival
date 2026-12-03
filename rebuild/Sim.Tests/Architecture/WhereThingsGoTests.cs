@@ -293,7 +293,7 @@ public class WhereThingsGoTests
         ["Weather.cs"] = (14, "visibility, sunlight cut, snowfall and rainfall per condition, and a random front's ranges by condition"),
     };
 
-    /// A condition (or several joined by `or`, with a guard) that yields a number: a switch arm, a ternary or
+    /// A condition (or several joined by `or`, with a `when` clause) that yields a number: a switch arm, a ternary or
     /// a table entry.
     static readonly Regex ConditionNumber = new(
         @"WeatherCondition\.\w+(?:\s+or\s+WeatherCondition\.\w+)*(?:\s+when\b[^=;]*)?\s*=>\s*\(?\s*[-+]?(?<![\w.])\d" +
@@ -567,7 +567,7 @@ public class WhereThingsGoTests
     {
         var members = RefusalMembers().ToList();
         foreach (var expected in new[] { "Sim.Refusal", "Fire.Refusal", "Work.Refusal", "Traversal.Refusal", "Making.Refusal", "Shelters.Refusal",
-                     "Combat.Refusal", "Fauna.Refusal", "Access.Refusal", "Verb.Refused", "ActionResult.Refused", "CombatTarget.TurnRefusal" })
+                     "Combat.Refusal", "Fauna.Refusal", "Conditions.Refusal", "Verb.Refused", "ActionResult.Refused", "CombatTarget.TurnRefusal" })
             Assert.Contains(members, m => m.Member == expected); // the scan still reaches every system's refusal
         AssertNone([.. members.Where(m => m.Type != typeof(Refusal)).Select(m => $"{m.Member} gives a {m.Type.Name}, not a Refusal. " +
             $"Return a Refusal: the reason, and what is missing as data where getting it would help ({Guide}, the rules)")]);

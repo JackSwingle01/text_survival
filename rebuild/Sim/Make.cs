@@ -412,7 +412,7 @@ public static class Making
                     return new("it is too wet here: this needs a roof or a dry sky", new MissingState(Lack.Dry));
                 case Requirement.NoShelter when BlockingShelter(world, tile, r) is { } s: return new($"there is already a shelter here ({s.Name})");
                 case Requirement.NoShelter when Shelters.At(world, tile) is { } replaced && Shelters.ReplacedBy(replaced, r.Result.Replaces)
-                    && Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred:
+                    && Conditions.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred:
                     return barred;
                 case Requirement.Trees when !Pools.HasStandingTrees(world, tile): return new("there are no trees here", new MissingState(Lack.Trees));
                 case Requirement.MoundPit when !(Fire.PitAt(world, tile) is FireId pit && world.Fires[pit].Pit == PitType.Mound):

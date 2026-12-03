@@ -271,6 +271,8 @@ public class SaveFixtureTests
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
+        // Snow dug off a tile's placements (#467): the snow fallen then, kept on the tile.
+        Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
         return w;
     }
 

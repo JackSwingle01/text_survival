@@ -156,6 +156,29 @@ public sealed record ChosenPieces(IReadOnlyList<Piece> Pieces)
 
 public sealed record Fact(string Label, string Value);
 
+/// What carried gear lets someone do to a location feature. Each gear row in Content/items.json lists its own.
+[Flags]
+public enum Capability
+{
+    None = 0,
+    Cutting = 1 << 0, Striking = 1 << 1, Prying = 1 << 2, Digging = 1 << 3, Smoke = 1 << 4, Light = 1 << 5,
+    Reaching = 1 << 6, Bait = 1 << 7, Spark = 1 << 8, Binding = 1 << 9, Carrying = 1 << 10, Piercing = 1 << 11, Sewing = 1 << 12,
+    WaterContainer = 1 << 13,
+}
+
+public static class Capabilities
+{
+    // Light (a burning torch) and Bait (meat) are not gear rows; they join when verbs need them.
+    public static Capability Of(Inventory pack)
+    {
+        var caps = Capability.None;
+        foreach (var g in pack.Gear)
+            if (Items.Works(g))
+                foreach (var c in Items.Def(g).Capabilities) caps |= c;
+        return caps;
+    }
+}
+
 public static class Items
 {
     /// Read from the systems that own each number; nothing written by hand.
