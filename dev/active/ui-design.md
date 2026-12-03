@@ -126,6 +126,12 @@ ui/
 
 ## Screen Layout
 
+> **Wide screens since 2026-12-03 (#565):** the old web game's layout. Status panels down the left (fire,
+> temperature, survival, effects, injuries, gear with the sheet buttons, capacities), the map in the middle, the
+> verbs as an Actions column on the right over a narrative pane that takes what toasts said. Drawers are centred
+> modals over the map, a job is a progress bar along the map's foot shown only while it runs, and the top strip adds
+> the day and the weather. Phones keep the layout below.
+
 ```
  1:05 PM  ☀ ▮▮▮▯▯ 3h35 light   🌡 −1°F feels like
 ┌───────────────────────────────────────────────┬─────────────────┐
@@ -258,6 +264,11 @@ tooltip of what you know.
 ---
 
 ## Visual Language
+
+> **Superseded 2026-12-03** (`documentation/decisions/2026-12-03-the-old-web-games-look-for-the-ui.md`, #565):
+> the page now takes the old web game's look and, on a wide screen, its layout. The tokens below keep their names in
+> `style.css` but map onto `old-web.css`; the type is Oswald and JetBrains Mono, the icons Material Symbols, the
+> corners square.
 
 **Concept:** the world is cold, and the interface is the warm inside of a hide shelter. The map keeps
 the art's pale snow; the panels around it are smoked hide.

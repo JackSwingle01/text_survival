@@ -10,7 +10,7 @@ internal static class FoodBenchText
     internal static string Format(IReadOnlyList<FoodBenchSeed> seeds, int days)
     {
         var text = new StringBuilder();
-        text.AppendLine($"seeds {seeds.Count}, days {days}. A cell is the mean over seeds (min-max of a seed's own mean); week 1 is shown by day. Burn is net: intake less the change in held store, so mending and wasting count in it.");
+        text.AppendLine($"seeds {seeds.Count}, days {days}. A cell is the mean over seeds (min-max of a seed's own mean); week 1 is shown by day. Burned (net) is intake less the change in held store, so mending and wasting count in it; burned (metabolic) is the kcal spent at the animal's rate.");
         text.AppendLine("Hunted: carcasses killed by its own species (not told apart from another pack's); Scavenged: any other kill, or none.");
 
         var species = seeds.SelectMany(s => s.AnimalDays.Keys).Select(k => k.Species).Distinct().Order().ToList();
@@ -35,6 +35,7 @@ internal static class FoodBenchText
             foreach (var source in Enum.GetValues<FoodSource>())
                 if (seeds.Any(s => s.KcalIn.Keys.Any(k => k.Species == sp && k.Source == source)))
                     Row(text, $"{sp} {source.ToString().ToLowerInvariant()}", seeds, days, (s, d) => PerAnimal(s.KcalIn.GetValueOrDefault((sp, source, d)), s.AnimalDays.GetValueOrDefault((sp, d))));
+            Row(text, $"{sp} burned (metabolic)", seeds, days, (s, d) => PerAnimal(s.Burn.GetValueOrDefault((sp, d)), s.AnimalDays.GetValueOrDefault((sp, d))));
             Row(text, $"{sp} burned (net)", seeds, days, (s, d) => PerAnimal(s.NetBurn.GetValueOrDefault((sp, d)), s.AnimalDays.GetValueOrDefault((sp, d))));
         }
         return text.ToString();

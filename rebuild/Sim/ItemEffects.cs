@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// Every piece and amount a pack, pile, cache or station holds, and every carcass, steps once a world minute through the
+/// Every piece and amount a pack, pile, cache, station or project's materials holds, and every carcass, steps once a world minute through the
 /// one kernel (Effects.Next), in the air, weather and ground where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
 public static class ItemEffects
 {
@@ -25,9 +25,16 @@ public static class ItemEffects
     {
         foreach (var agent in world.Agents.Values)
             if (agent.Mind is PersonMind person)
-                Step(person.Pack, () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed, packed: true);
+            {
+                Func<StandingExposure> packed = () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed;
+                Step(person.Pack, packed, packed: true);
+                foreach (var project in person.Pack.Projects ?? [])
+                    Step(project.Materials, packed, packed: true);
+            }
         foreach (var tile in Items.PileTilesOf(world))
             if (world.Tiles[tile].Pile is { } pile) Step(pile, () => Standing(world, tile, onGround: true));
+        foreach (var (tile, project) in world.Projects)
+            Step(project.Materials, () => Standing(world, tile, onGround: true));
         foreach (var c in world.Caches.Values)
             Step(c.Contents, () => Exposure.InCache(world, c, world.Minute));
         foreach (var (id, s) in world.Stations)
@@ -79,14 +86,14 @@ public static class ItemEffects
         return Next(effects, growths, here.ItemAirF, drives);
     }
 
-    /// Frozen is slower by the cube root of the weight and by insulation.
+    /// Frozen is slower by the weight to the two thirds (conduction scales with size squared) and by insulation.
     internal static EffectGrowth[] Growths(Resource r, double kg, double insulationLevel, bool spoils = true)
     {
         var def = Items.Resources[r];
         var growths = new List<EffectGrowth>(2);
         if (spoils && def.SpoilingRateFactor > 0) growths.Add(new(EffectKind.Spoiling, def.SpoilingRateFactor));
         if (def.Freezes)
-            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Cbrt(Math.Max(kg, 1e-3) / Freezing.AtKg)));
+            growths.Add(new(EffectKind.Frozen, (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Pow(Math.Max(kg, 1e-3) / Freezing.AtKg, 2.0 / 3)));
         return growths.Count == 0 ? NoGrowth : [.. growths];
     }
 

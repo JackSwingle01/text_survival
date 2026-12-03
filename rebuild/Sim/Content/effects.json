@@ -19,7 +19,7 @@
 // bodyFunctionsMaskLevels, coreTempMaskLevels: by effect, the share of that effect's body-function losses or core heat
 //   it takes away at full severity; scaled by its severity.
 // growth: an effect that grows on a thing by itself (Item rows only). curve: its rate per hour from each severity up;
-//   airBands: the factor on that rate for air below each temperature (°F), the last band, with no belowF, for warmer air.
+//   airBands: the factor on that rate for air at or below each temperature (°F), the last band, with no belowF, for warmer air.
 //   The thing's own factor is its item's (items.json spoilingRateFactor).
 // A treatment floor needs a remedy that clears the effect (decisions/2026-11-21-no-effect-needs-a-missing-treatment.md):
 //   the load check refuses one that none clears.
@@ -93,7 +93,10 @@
  // half-kilo cut freezes through in an hour at 0 F (32 F from freezing), a heavier thing slower by the cube root of its
  // weight, and a holder's insulation slows it (ItemEffects). Frozen meat is slower to eat (minutes a frozen kilo) and
  // costs the body the heat to thaw and warm it (about 70% water: 0.7 × 80 to melt, plus warming to 37 C); it is half as
- // slow again to butcher and twice as slow to cook. Starting values.
+ // slow again to butcher and twice as slow to cook. A carcass lying still this long, frozen past frozenInAt, is frozen to
+ // the ground (Conditions' Frozen in, #469); breaking it free takes breakFreeMinutes at breakFreeAtKg, by the cube root
+ // of its weight. Starting values.
  "Frozen": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
-  "freezing": { "hoursThrough": 1, "atKg": 0.5, "atDeltaF": 32, "eatMinutesPerKg": 20, "eatKcalPerKg": 85, "butcherFactor": 1.5, "cookFactor": 2 } }
+  "freezing": { "hoursThrough": 1, "atKg": 0.5, "atDeltaF": 32, "eatMinutesPerKg": 20, "eatKcalPerKg": 85, "butcherFactor": 1.5, "cookFactor": 2,
+   "frozenInAt": 0.5, "freezeOnHours": 2, "breakFreeMinutes": 10, "breakFreeAtKg": 50 } }
 }

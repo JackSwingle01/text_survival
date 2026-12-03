@@ -10,6 +10,8 @@ public class IntakeSinkTests
     {
         public readonly List<(AgentId Who, IntakeKind Kind, double Kcal, Cause? Cause)> Took = [];
         void IIntakeSink.Took(Agent animal, IntakeKind kind, double kcal, Cause? killedBy) => Took.Add((animal.Id, kind, kcal, killedBy));
+        public readonly List<(AgentId Who, double Kcal)> Spent = [];
+        void IIntakeSink.Spent(Agent animal, double kcal) => Spent.Add((animal.Id, kcal));
         public double Kcal(IntakeKind kind) => Took.Where(t => t.Kind == kind).Sum(t => t.Kcal);
     }
 
@@ -62,6 +64,61 @@ public class IntakeSinkTests
         double burned = minutes * Fauna.BurnKcalPerMinute(caribou.Body);
         Assert.True(log.Kcal(IntakeKind.Grazed) > 100, "the caribou never grazed");
         Assert.Equal(FoodBench.Held(caribou.Body) - before + burned, log.Kcal(IntakeKind.Grazed), tolerance: 0.01 * burned + 1);
+    }
+
+    /// A fox at the tile, hungry, with the sink on: the minutes it feeds, what it took in against what its body gained and burned.
+    static void AssertTakesInWhatItsBodyGainsPlusWhatItBurns(World w, Agent fox, Log log, IntakeKind kind, int minutes)
+    {
+        double before = FoodBench.Held(fox.Body);
+        Sim.Advance(w, minutes);
+        double burned = minutes * Fauna.BurnKcalPerMinute(fox.Body);
+        Assert.True(log.Kcal(kind) > 20, $"the fox never took in {kind}");
+        Assert.Equal(FoodBench.Held(fox.Body) - before + burned, log.Kcal(kind), tolerance: 0.01 * burned + 1);
+        Assert.All(log.Took, t => Assert.Equal(kind, t.Kind));
+    }
+
+    [Fact]
+    public void AFoxFeedingFromAPersonsRemains_TakesInWhatItsBodyGainsPlusWhatItBurns()
+    {
+        var w = PlannerTests.Strip();
+        var log = new Log();
+        w.Intake = log;
+        var tile = new TileId(20, 1);
+        var dead = w.Agent(Npc.Spawn(w, tile));
+        dead.Body.BloodPct = 0;
+        Body.MarkDead(dead.Body, w.Minute, new Cause(null, "a test"));
+        var fox = w.Agent(Agents.Spawn(w, Species.Fox, tile));
+        fox.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(fox.Body);
+        AssertTakesInWhatItsBodyGainsPlusWhatItBurns(w, fox, log, IntakeKind.Remains, 20);
+    }
+
+    [Fact]
+    public void AFoxFeedingFromACache_TakesInWhatItsBodyGainsPlusWhatItBurns()
+    {
+        var w = PlannerTests.Strip();
+        var log = new Log();
+        w.Intake = log;
+        var tile = new TileId(20, 1);
+        var id = Caches.Place(w, tile, CacheKind.BuriedInSnow);
+        w.Caches[id].TornOpen = true;
+        TestKit.GivePieces(w.Caches[id].Contents, Resource.RawMeat, 30);
+        var fox = w.Agent(Agents.Spawn(w, Species.Fox, tile));
+        fox.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(fox.Body);
+        AssertTakesInWhatItsBodyGainsPlusWhatItBurns(w, fox, log, IntakeKind.Store, 20);
+    }
+
+    [Fact]
+    public void ARestingCaribou_ReportsItsPerMinuteRateAsBurn()
+    {
+        var w = PlannerTests.Strip();
+        w.PoolCache = null;
+        var log = new Log();
+        w.Intake = log;
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(20, 1)));
+        double rate = Fauna.BurnKcalPerMinute(caribou.Body);
+        Sim.Advance(w, 1);
+        Assert.Equal(rate, Assert.Single(log.Spent).Kcal, tolerance: 1e-9);
+        Assert.Equal(caribou.Id, log.Spent[0].Who);
     }
 
     [Fact]

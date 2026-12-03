@@ -22,7 +22,8 @@ public readonly record struct TrackSign(Species Maker, double FreshnessPct, int 
 
 /// Footprints, faded by their tile's ground's snow and by weathering, and trodden edges and tiles, settling and buried
 /// by snowfall. The sky is a pure function of (seed, minute), so its clocks are derived (ErosionAt, WeatheringAt,
-/// SnowfallWeAt), never ticked or saved; prints and edges store the minute they were last added to and catch up on read.
+/// SnowfallWeAt), never ticked or saved; prints and edges store the minute they
+/// were last added to and catch up on read.
 public static class Tracks
 {
     // ---- erosion ----
@@ -32,7 +33,8 @@ public static class Tracks
     /// Snow a print survives per unit of Depth: a boot sinks about 5 cm into loose snow.
     public const double PrintDepthPerUnitM = 0.05;
     // A person's prints: ~4 days in dead calm cold, 2.5 to 10 hours of light snow, about an hour of blizzard.
-    const double StillAirUnits = 0.5, PrecipitationUnits = 6.0, WindUnits = 3.0, ThawUnits = 2.0, ThawAboveF = 34;
+    const double StillAirUnits = 0.5, PrecipitationUnits = 6.0, WindUnits = 3.0, ThawUnits = 2.0;
+    public const double ThawAboveF = 34;
 
     public static double ErosionPerMinute(WeatherSample s) =>
         StillAirUnits + s.PrecipitationPct * PrecipitationUnits + s.WindLevel * WindUnits + (s.TemperatureF > ThawAboveF ? ThawUnits : 0);
@@ -41,10 +43,20 @@ public static class Tracks
     public static double WeatheringPerMinute(WeatherSample s) =>
         ErosionPerMinute(s) - (s.SnowfallWeMPerMinute > 0 ? s.PrecipitationPct * PrecipitationUnits : 0);
 
-    /// Total erosion over minutes 1..minute, each under its own sky. Monotonic; an age is a difference of two.
+    /// The open sky's total erosion over minutes 1..minute, each under its own sky. Monotonic; an age is a difference of two.
     public static double ErosionAt(World world, long minute) => ClockAt(world, minute, ErosionPerMinute, ref world.ErosionCache);
 
-    public static double WeatheringAt(World world, long minute) => ClockAt(world, minute, WeatheringPerMinute, ref world.WeatheringCache);
+    /// Total weathering of a print on tile over minutes 1..minute: the sky as the tile lets it in (Exposure.ReachingTile).
+    public static double WeatheringAt(World world, TileId tile, long minute)
+    {
+        if (minute < 0) throw new ArgumentOutOfRangeException(nameof(minute), minute, "The sky's clocks start at minute 0");
+        var reach = Exposure.SkyReach(world, tile);
+        double PerMinute(WeatherSample s) => WeatheringPerMinute(Exposure.ReachingTile(s, reach));
+        if (world.FixedWeather is WeatherSample sky) return PerMinute(sky) * minute;
+        // Tiles with the same reach share a clock.
+        if (!world.WeatheringCaches.TryGetValue(reach, out var cache)) world.WeatheringCaches[reach] = cache = new SkyTimeline(PerMinute);
+        return cache.At(world, minute);
+    }
 
     static double ClockAt(World world, long minute, Func<WeatherSample, double> perMinute, ref SkyTimeline? cache)
     {
@@ -77,10 +89,10 @@ public static class Tracks
         if (from == to) return;
         if (individualDepth <= 0) throw new ArgumentOutOfRangeException(nameof(individualDepth), individualDepth, "a move needs feet");
         long now = world.Minute;
-        double weathering = SweepHourly(world, now);
+        SweepHourly(world, now);
         var heading = HeadingOf(from, to);
-        Stamp(world, from, maker, heading, 1, individualDepth, now, weathering);
-        Stamp(world, to, maker, heading, 1, individualDepth, now, weathering);
+        Stamp(world, from, maker, heading, 1, individualDepth, now);
+        Stamp(world, to, maker, heading, 1, individualDepth, now);
 
         // Only neighbours share an edge: crediting one arbitrary edge for a multi-tile hop would pack a route nothing walked.
         if (Math.Abs(from.X - to.X) + Math.Abs(from.Y - to.Y) != 1) return;
@@ -93,16 +105,12 @@ public static class Tracks
         Trip.Forget(world, from, to);
     }
 
-    /// At most hourly: with herds walking, a sweep per stamp dominates a long run's cost. Returns the weathering now.
-    static double SweepHourly(World world, long now)
+    /// At most hourly: with herds walking, a sweep per stamp dominates a long run's cost.
+    static void SweepHourly(World world, long now)
     {
-        double weathering = WeatheringAt(world, now);
-        if (now / 60 != world.TracksSweptHour)
-        {
-            world.TracksSweptHour = now / 60;
-            Sweep(world, now, weathering);
-        }
-        return weathering;
+        if (now / 60 == world.TracksSweptHour) return;
+        world.TracksSweptHour = now / 60;
+        Sweep(world, now);
     }
 
     // ---- time on a tile ----
@@ -133,11 +141,11 @@ public static class Tracks
             lots[key] = lot;
         }
         if (lots.Count == 0) return;
-        double weathering = SweepHourly(world, now);
+        SweepHourly(world, now);
         foreach (var ((tile, maker), (heads, heaviest, loosePct)) in lots)
         {
             if (heads == 0) continue;
-            Stamp(world, tile, maker, null, heads * ActivityTrafficPerLot, heaviest, now, weathering);
+            Stamp(world, tile, maker, null, heads * ActivityTrafficPerLot, heaviest, now);
             var state = world.Tiles[tile];
             double settled = SettledAmount(state.Trodden, now);
             state.Trodden = new TileTrodden(1 - (1 - settled) * loosePct, now);
@@ -148,11 +156,11 @@ public static class Tracks
     public static IReadOnlyList<TrackSign> Read(World world, TileId tile)
     {
         if (!world.Tiles.TryGetValue(tile, out var state) || state.Tracks == null) return [];
-        double weathering = WeatheringAt(world, world.Minute), snowFallenM = Ground.SnowFallenM(world, tile);
+        double snowFallenM = Ground.SnowFallenM(world, tile);
         var signs = new List<TrackSign>();
         foreach (var (maker, t) in state.Tracks)
         {
-            double f = Freshness(world, t, weathering, snowFallenM);
+            double f = Freshness(world, t, tile, world.Minute, snowFallenM);
             if (f > 0) signs.Add(Sign(maker, t, f, world.Minute));
         }
         signs.Sort((a, b) => b.FreshnessPct != a.FreshnessPct ? b.FreshnessPct.CompareTo(a.FreshnessPct) : a.Maker.CompareTo(b.Maker));
@@ -164,16 +172,16 @@ public static class Tracks
         Math.Clamp(t.HeaviestIndividual * (0.6 + 0.4 * Math.Sqrt(Math.Max(1, t.Traffic))), t.HeaviestIndividual < LightestWalkerDepth ? t.HeaviestIndividual : 0.5, 3.0);
 
     /// Snow is floored at none: a test seam can reset a class's ground.
-    static double Freshness(World world, Track t, double weatheringNow, double snowFallenNowM)
+    static double Freshness(World world, Track t, TileId tile, long now, double snowFallenNowM)
     {
         double depth = Depth(t);
         double buried = Math.Max(0, snowFallenNowM - t.SnowFallenM) / (PrintDepthPerUnitM * depth);
-        double worn = (weatheringNow - WeatheringAt(world, t.Minute)) / (BaseLifespanUnits * depth);
+        double worn = (WeatheringAt(world, tile, now) - WeatheringAt(world, tile, t.Minute)) / (BaseLifespanUnits * depth);
         return Math.Clamp(1 - buried - worn, 0, 1);
     }
 
     /// No heading for time spent on the tile.
-    static void Stamp(World world, TileId tile, Species maker, Direction? heading, double traffic, double individualDepth, long now, double weathering)
+    static void Stamp(World world, TileId tile, Species maker, Direction? heading, double traffic, double individualDepth, long now)
     {
         if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
         state.Tracks ??= [];
@@ -182,7 +190,7 @@ public static class Tracks
         var lastHeading = heading ?? Direction.North;
         // What the weather left of the earlier sign carries over: daily routes read busier, yet nothing piles up forever.
         // A dead sign is no sign, whether or not the sweep has dropped it yet.
-        if (state.Tracks.TryGetValue(maker, out var old) && Freshness(world, old, weathering, snowFallenM) is var f && f > 0)
+        if (state.Tracks.TryGetValue(maker, out var old) && Freshness(world, old, tile, now, snowFallenM) is var f && f > 0)
         {
             traffic += old.Traffic * f;
             heaviest = Math.Max(heaviest, old.HeaviestIndividual);
@@ -239,7 +247,7 @@ public static class Tracks
     /// Drop what the weather has finished with, and grazing that has grown back (Pools.DropRegrown), so the
     /// save holds only what is there; every clock only rises, so dropping a dead sign changes no reading.
     /// O(tiles + edges), hence the hourly cap.
-    static void Sweep(World world, long now, double weathering)
+    static void Sweep(World world, long now)
     {
         foreach (var (tile, state) in world.Tiles.ToList())
         {
@@ -249,7 +257,7 @@ public static class Tracks
             {
                 double snowFallenM = Ground.SnowFallenM(world, tile);
                 foreach (var (maker, t) in state.Tracks.ToList())
-                    if (Freshness(world, t, weathering, snowFallenM) <= 0) state.Tracks.Remove(maker);
+                    if (Freshness(world, t, tile, now, snowFallenM) <= 0) state.Tracks.Remove(maker);
                 if (state.Tracks.Count == 0) state.Tracks = null;
             }
             if (state.Trodden != null && SettledAmount(state.Trodden, now) <= 0) state.Trodden = null;

@@ -178,10 +178,32 @@ public class MakeTests
         TestKit.Give(pack, Resource.BirchBark, 0.2);
         TestKit.Give(pack, Resource.Tinder, 0.2);
         var torch = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "torch" });
-        Assert.Equal([Resource.BirchBark, Resource.Tinder], torch.Variants!.Select(x => ((Make)x.Activity).Prefer!.Value));
+        Assert.Equal([Resource.BirchBark, Resource.Tinder], torch.Variants!.Select(x => ((Make)x.Activity).Prefer!.Single()));
         Sim.Step(w, torch.Variants![1].Activity, 1);
         Assert.Equal(0.2, Items.Have(pack, Resource.BirchBark), 9);
         Assert.Equal(0.15, Items.Have(pack, Resource.Tinder), 9);
+    }
+
+    /// A recipe with two any-of inputs offers every pairing, and each input takes the one chosen for it.
+    [Fact]
+    public void ARecipeWithTwoAlternativeInputs_OffersEachPairing_AndTakesTheOneChosenForEach()
+    {
+        var w = Noon(out var pack);
+        TestKit.GivePieces(pack, Resource.Stone, 1);
+        pack.Gear.Add(Items.Make("stone")); // to strike with
+        TestKit.GivePieces(pack, Resource.PineBranch, 1);
+        TestKit.GivePieces(pack, Resource.BirchBranch, 1);
+        TestKit.GivePieces(pack, Resource.Sinew, 1);
+        TestKit.Give(pack, Resource.PlantFiber, 0.1);
+        var axe = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "ground_stone_axe" });
+        Assert.Equal(4, axe.Variants!.Count);
+        var pick = axe.Variants.Single(v => ((Make)v.Activity).Prefer!.SequenceEqual([Resource.BirchBranch, Resource.Sinew]));
+        Sim.Step(w, pick.Activity, 1);
+        var taken = pack.Projects!.Single().Materials;
+        Assert.Equal(1, Items.Count(taken, Resource.BirchBranch));
+        Assert.Equal(0, Items.Count(taken, Resource.PineBranch));
+        Assert.Equal(1, Items.Count(taken, Resource.Sinew));
+        Assert.Equal(0, Items.Have(taken, Resource.PlantFiber), 9);
     }
 
     /// An alternative held in too little to cover the input alone is no choice: picking it would take the other.
