@@ -184,5 +184,7 @@ fixes that one concept, labelled `cleanup`. It checks hourly and starts the next
 closes; it never returns to a PR it opened. It never changes behaviour, and
 `.github/scripts/cleanup_proof.py` proves it, run by the agent and again by the workflow: identical
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
-page, its node suites and no new complaint from shots.mjs). A fix that would change behaviour becomes an `arch-review` issue for the
-queue. To turn a fix down for good, close its PR unmerged, or its issue as not planned.
+page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the
+top problem's fix would change behaviour, the run files it as one `arch-review` issue for the queue
+instead, and files no other while that issue is open. To turn a fix down for good, close its PR
+unmerged, or its issue as not planned.

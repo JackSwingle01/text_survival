@@ -28,6 +28,8 @@ settle at their own pace). A page refactor is held to its node suites and to sho
 Revised: Jack wants every PR in the mp:pr format and babysat until green (2026-12-03): the agent installs the
 mp plugin and writes bodies with mp:pr. Babysitting meant this PR, not the agent's (Jack): the agent's
 babysit mode came out again; it checks hourly and opens the next PR once the last merges or closes.
+Revised: Jack: one issue or one PR a run, not up to three issues. The top problem is the run's PR when its fix
+changes no behaviour, else its one `arch-review` issue; while such an issue is open, a run only looks for a PR.
 Checked: fingerprint 22 s for 4 seeds × 2 days, same hash across processes; DrinkMinutes 2 → 3 changes it.
 Comment in Work.cs plus map.js stripped of comments: class comments. Deleting `Map.IsBlocking`: class
 refactor, fingerprint same. `cleanup_proof_test.py` 5 passed.
