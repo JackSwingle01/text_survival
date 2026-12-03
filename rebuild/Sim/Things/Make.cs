@@ -80,7 +80,7 @@ public static class Outcomes
                     {
                         var caps = Alternatives("capability").Select(c => Named<Capability>(line, c)).ToList();
                         if (caps.Contains(Capability.None)) throw Bad(line, "break_tool names no capability");
-                                int? uses = null;
+                        int? uses = null;
                         if (i < tokens.Length && int.TryParse(tokens[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n))
                         {
                             if (n <= 0) throw Bad(line, $"break_tool loses {n} uses");
