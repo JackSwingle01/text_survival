@@ -170,6 +170,7 @@ public class InjuryHealingTests
             return false;
         });
         Assert.InRange(healedMinute / (24.0 * 60), 0.85 * 0.5 * Table.HealDays[InjuryKind.Fracture], 1.15 * 0.5 * Table.HealDays[InjuryKind.Fracture]);
+        Effects.Set(b, EffectKind.Stiff, 0); // the night's, not the fracture's
         Assert.Equal(fresh, Body.Speed(b), 9);
     }
 }

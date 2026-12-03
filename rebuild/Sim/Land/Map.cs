@@ -138,7 +138,7 @@ public sealed class GeneratedMap(int width, int height, Terrain[,] terrain, Cave
     public EdgeType? EdgeBetween(TileId a, TileId b) => edges.TryGetValue(MapGen.EdgeKey(a, b), out var e) ? e : null;
 
     /// Map.BaseTraversalMinutes by tile, 0 until first read: a pure function of the map, read on every crossing
-    /// priced, and dear to work out (TraversalModifier seeds a LegacyRng). Two readers at once write the same value.
+    /// priced, and dear to work out (TileTraversalFactor seeds a LegacyRng). Two readers at once write the same value.
     readonly int[] baseTraversalMinutes = new int[width * height];
     internal ref int BaseTraversalMinutesCell(TileId t) => ref baseTraversalMinutes[t.Y * Width + t.X];
 }
@@ -243,7 +243,7 @@ public static class Map
         m.InBounds(t) && m.TerrainAt(t) == Terrain.Water && !IsFrozen(m, t, minute);
 
     /// Random 0.8-1.2 per terrain tile, from the position seed; the camp and caves are 1.
-    public static double TraversalModifier(GeneratedMap m, TileId t)
+    public static double TileTraversalFactor(GeneratedMap m, TileId t)
     {
         if (m.SiteAt(t) is { } site) return site.Traversal;
         if (t == m.Camp || m.CaveAt(t) != Cave.None) return 1.0;
@@ -261,7 +261,7 @@ public static class Map
     {
         int terrainBase = m.TerrainAt(t).BaseTraversalMinutes();
         int hazardBonus = (int)Math.Floor(TerrainHazardLevel(m, t) * 5);
-        return Math.Max(1, (int)Math.Round((terrainBase + hazardBonus) * TraversalModifier(m, t)));
+        return Math.Max(1, (int)Math.Round((terrainBase + hazardBonus) * TileTraversalFactor(m, t)));
     }
 
     public static double WindFactor(GeneratedMap m, TileId t) =>

@@ -6,15 +6,6 @@ namespace Survival;
 /// liquid; ice is the frozen fraction of whatever holds the water.
 public enum SurfaceMaterial { Ground, Snow, Water }
 
-/// Walking is brief per step through everything in the way; kneeling (digging, tending a fire) is long.
-public enum SurfaceContact
-{
-    Walking,
-    WorkingOnGround,
-    /// The longest contact there is, and the one bedding is for.
-    RestingOnGround,
-}
-
 /// One layer of a tile's ground, stored bottom-to-top. Saturation counts liquid and
 /// frozen pore water together, so freezing cannot conjure free space a thaw would un-conjure.
 public sealed class SurfaceLayer

@@ -306,9 +306,10 @@ condition, item, verb, terrain or discovery.
 _Avoid_: feature on its own for something at a place (say location feature)
 
 **Location feature**:
-Anything at a place that can be seen, used or taken from: a fire, a shelter, a pile, a cache, a carcass, a
-stand of trees, a berry bush, forage ground, a lake, a rock overhang. Location features are told apart
-by the verbs they offer, not by sub-kinds.
+Anything at a place that can be seen, used or taken from: a fire, a shelter, a bed, a pile, a cache, a
+carcass, a herd, prints, a stand of trees, a berry bush, forage ground, a lake, a rock overhang. What the
+place itself is (its terrain, or the named place it belongs to) is not a location feature. Location
+features are told apart by the verbs they offer, not by sub-kinds.
 _Avoid_: thing, structure, landmark, site feature, object
 
 **Harvestable**:
@@ -348,7 +349,10 @@ focus and pays off when that focus is chosen; a scavenge clue leaves remains whe
 _Avoid_: hint, sign (a sign is a real trace)
 
 **Sign**:
-A trace an agent left at a place that tells you about it: tracks, scat, a kill, a cold fire.
+What a location feature tells about the agent that left it and when: tracks, a kill, a cold fire,
+grazed ground. A sign is a reading of one location feature, never a thing of its own, and a person has
+it only once they have noticed it. It shows what can be seen of the trace (its kind, count, direction
+and age), never what it means. A living agent is noticed, not read as a sign.
 _Avoid_: clue, evidence
 
 **System**:
@@ -389,8 +393,9 @@ decided from it.
 _Avoid_: kill chance, hunt odds, kill table
 
 **Noticing**:
-One agent becoming aware of another by sight, scent or sound, decided the same way for people and
-animals: what the watcher can sense against what the other gives off.
+An agent becoming aware of another agent or of a sign by sight, scent or sound, decided the same way
+for people and animals: what the watcher can sense, and how closely it is looking, against what the
+other gives off or how plain the sign is.
 _Avoid_: detection, vigilance, spotting
 
 **Body plan**:

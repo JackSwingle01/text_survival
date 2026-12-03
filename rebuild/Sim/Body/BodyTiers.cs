@@ -103,7 +103,7 @@ internal static class TissueReads
         {
             var function = (BodyFunction)i;
             result[i] = Clamp01(result[i])
-                * WeakestOf(LayerMultiplier(region.Skin, function), LayerMultiplier(region.Muscle, function), LayerMultiplier(region.Bone, function));
+                * WeakestOf(LayerPct(region.Skin, function), LayerPct(region.Muscle, function), LayerPct(region.Bone, function));
         }
     }
 
@@ -118,7 +118,7 @@ internal static class TissueReads
     }
 
     /// 1 where the layer plays no part: skin carries a limb's work, not the organs' (a scalp wound does not dim the eyes).
-    static double LayerMultiplier(Tissue t, BodyFunction function)
+    static double LayerPct(Tissue t, BodyFunction function)
     {
         double c = t.Condition;
         return t.Kind switch
@@ -147,7 +147,7 @@ internal static class TissueReads
 }
 
 /// Blood and breath, and their scales (1 when whole): lost blood on consciousness and the limbs, short breath on consciousness.
-internal readonly record struct BloodAndBreath(double Blood, double Breath, double LostBloodScale, double ShortBreathScale)
+internal readonly record struct BloodAndBreath(double Blood, double Breath, double LostBloodPct, double ShortBreathPct)
 {
     internal const double CirculationFailsBloodPct = 0.5;
     const double BreathShortBelow = 0.3;
@@ -159,13 +159,13 @@ internal readonly record struct BloodAndBreath(double Blood, double Breath, doub
         return new(
             pumping * body.BloodPct * thirstBloodReadPct,
             breath,
-            CirculationScale(body.BloodPct) * CirculationScale(thirstBloodReadPct),
+            CirculationPct(body.BloodPct) * CirculationPct(thirstBloodReadPct),
             breath < BreathShortBelow ? breath / BreathShortBelow : 1);
     }
 
-    internal double Conscious(double unscaledConsciousness) => unscaledConsciousness * LostBloodScale * ShortBreathScale;
+    internal double Conscious(double unscaledConsciousness) => unscaledConsciousness * LostBloodPct * ShortBreathPct;
 
-    static double CirculationScale(double bloodPct) =>
+    static double CirculationPct(double bloodPct) =>
         bloodPct < 1.0 ? Math.Max(0, (bloodPct - CirculationFailsBloodPct) / (1 - CirculationFailsBloodPct)) : 1;
 }
 
@@ -220,7 +220,7 @@ internal static class Faculties
         internal static Capacities Scaled(in Capacities unscaled, in BloodAndBreath feed)
         {
             double consciousness = feed.Conscious(unscaled.Consciousness);
-            double limbs = consciousness > 0 ? feed.LostBloodScale : 0;
+            double limbs = consciousness > 0 ? feed.LostBloodPct : 0;
             return new Capacities(unscaled.Moving * limbs, unscaled.Manipulation * limbs, consciousness, unscaled.Sight, unscaled.Hearing);
         }
     }
@@ -250,14 +250,14 @@ internal static class Faculties
     static double Speed(BodyState body, in Capacities c, AbilityContext context)
     {
         var (shape, size) = Build(body);
-        return c.Moving * shape * size * LoadScale(body, c, context);
+        return c.Moving * shape * size * LoadPct(body, c, context);
     }
 
     static (double Shape, double Size) Build(BodyState body)
     {
         double fatPct = body.FatPct;
 
-        double muscleModifier = (body.MusclePct - SpeedReferenceMusclePct) / 1.5 + body.MuscleKg / 20 / 100;
+        double muscleDelta = (body.MusclePct - SpeedReferenceMusclePct) / 1.5 + body.MuscleKg / 20 / 100;
 
         double fatPenalty = fatPct < 0.10 ? -0.01
             : fatPct <= SpeedReferenceFatPct ? (fatPct - 0.10) * 0.20 - 0.01
@@ -266,14 +266,14 @@ internal static class Faculties
 
         double structuralRatio = body.StructuralKg / body.WeightKg / 0.45;
         double weightEffect = -(Math.Pow(structuralRatio, 0.7) - 1.0);
-        double sizeModifier = 1 - 0.03 * Math.Log2(body.WeightKg / SpeedReferenceWeightKg);
+        double sizeFactor = 1 - 0.03 * Math.Log2(body.WeightKg / SpeedReferenceWeightKg);
 
         // Each term held at zero: two below it would make a body faster under its pack.
-        return (Math.Max(0, 1 + muscleModifier - fatPenalty + weightEffect), Math.Max(0, sizeModifier));
+        return (Math.Max(0, 1 + muscleDelta - fatPenalty + weightEffect), Math.Max(0, sizeFactor));
     }
 
     /// Strength modulates load: a strong person feels 30kg less than a weak one.
-    static double LoadScale(BodyState body, in Capacities c, AbilityContext context)
+    static double LoadPct(BodyState body, in Capacities c, AbilityContext context)
     {
         double effectiveLoad = context.EncumbrancePct / (0.5 + Strength(body, c) * 0.5);
         double loadPenalty = Math.Max(0, (effectiveLoad - 0.5) * 0.8);
@@ -289,15 +289,15 @@ internal static class Faculties
         if (unscaled.Moving <= 0) why.Add(CrippledBy.NoWorkingLimb);
         AddOut(why, unscaled, feed);
         if (Build(body) is var (shape, size) && (shape <= 0 || size <= 0)) why.Add(CrippledBy.Build);
-        if (LoadScale(body, c, context) <= 0) why.Add(CrippledBy.Load);
+        if (LoadPct(body, c, context) <= 0) why.Add(CrippledBy.Load);
         return why;
     }
 
     /// Lost blood or no consciousness: what takes every faculty but strength, and the limbs with it (Capacities.Scaled).
     static void AddOut(List<CrippledBy> why, in Capacities unscaled, in BloodAndBreath feed)
     {
-        if (feed.LostBloodScale <= 0) why.Add(CrippledBy.LostBlood);
-        else if (unscaled.Consciousness * feed.ShortBreathScale <= 0) why.Add(CrippledBy.Unconscious);
+        if (feed.LostBloodPct <= 0) why.Add(CrippledBy.LostBlood);
+        else if (unscaled.Consciousness * feed.ShortBreathPct <= 0) why.Add(CrippledBy.Unconscious);
     }
 
     /// Empty exactly when Dexterity is above zero: darkness and wet hands only ever take part of it.

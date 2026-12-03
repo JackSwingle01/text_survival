@@ -21,8 +21,7 @@ public sealed record SurvivalContext
     public Precipitation Precipitation { get; init; }
     public double PrecipitationPct { get; init; }
     public double GroundWettingPctPerMinute { get; init; }
-    public SurfaceContact Contact { get; init; }
-    /// The bedding's ground protection: 0 standing and on bare ground.
+    /// The bedding's ground protection: 0 awake and on bare ground.
     public double GroundProtectionLevel { get; init; }
     public double BeddingQualityPct { get; init; } = NoBeddingQualityPct;
     public const double NoBeddingQualityPct = 0.3;
@@ -406,9 +405,7 @@ public static partial class Body
 
     static void ProcessStiff(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
-        double perHour = !ctx.IsSleeping ? -StiffFadePerAwakeHour
-            : ctx.Contact == SurfaceContact.RestingOnGround ? StiffPerGroundSleepingHour * (1 - ctx.GroundProtectionLevel)
-            : 0;
+        double perHour = ctx.IsSleeping ? StiffPerGroundSleepingHour * (1 - ctx.GroundProtectionLevel) : -StiffFadePerAwakeHour;
         Drift(body, EffectKind.Stiff, perHour, minutes, d);
     }
 

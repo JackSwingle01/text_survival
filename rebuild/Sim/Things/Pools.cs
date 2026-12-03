@@ -124,7 +124,7 @@ public sealed class StockState : PoolState
 public static class Pools
 {
     public const double ForageRespawnHours = 672;
-    const double MaxRevealMultiplier = 10.0;
+    const double MaxRevealFactor = 10.0;
 
     /// Generation is a pure function of (seed, tile). In index order; cached, never saved.
     public static IReadOnlyList<PoolDef> At(World world, TileId tile)
@@ -303,7 +303,7 @@ public static class Pools
     {
         double u = rng.NextDouble();
         if (u == 0) u = double.Epsilon;
-        return Math.Min(-Math.Log(u) * expectedHours, expectedHours * MaxRevealMultiplier);
+        return Math.Min(-Math.Log(u) * expectedHours, expectedHours * MaxRevealFactor);
     }
 
     static int Between(Rng rng, int min, int maxExclusive) => min + rng.NextInt(maxExclusive - min);

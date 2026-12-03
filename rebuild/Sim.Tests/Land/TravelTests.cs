@@ -471,7 +471,7 @@ public class TravelTests
         w.Minute = TestKit.JanuaryMinute;
         Assert.True(Map.IsFrozen(m, lake, w.Minute));
         Assert.Equal(0, Ground.Underfoot(w, lake).WaterDepthM);
-        Assert.Equal(0, Ground.Underfoot(w, lake).ContactWettingRate(SurfaceContact.Walking, 0));
+        Assert.Equal(0, Ground.Underfoot(w, lake).ContactWettingRate(0));
     }
 
     /// A shore drinks from the open lake beside it in July; in January the lake is ice and the shore is dry.

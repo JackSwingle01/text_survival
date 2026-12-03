@@ -53,20 +53,16 @@ public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Ra
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
 
 /// How an activity holds the body; Resting: where shock fades faster by a fire.
-public readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact, bool Resting)
+public readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, bool Resting)
 {
-    public static readonly Hold Asleep = new(0.5, 2.0, true, true, SurfaceContact.RestingOnGround, true);
-    public static readonly Hold Lying = new(1.0, 2.0, false, true, SurfaceContact.RestingOnGround, true);
-    public static readonly Hold Idle = new(1.0, 2.0, false, true, SurfaceContact.Walking, true);
-    public static readonly Hold Kneeling = new(1.0, 2.0, false, true, SurfaceContact.WorkingOnGround, false);
-    public static readonly Hold Busy = new(1.0, 2.0, false, true, SurfaceContact.Walking, false);
-    public static readonly Hold Walking = new(1.5, 0.0, false, false, SurfaceContact.Walking, false);
+    public static readonly Hold Asleep = new(0.5, 2.0, true, true, true);
+    public static readonly Hold Idle = new(1.0, 2.0, false, true, true);
+    public static readonly Hold Busy = new(1.0, 2.0, false, true, false);
+    public static readonly Hold Walking = new(1.5, 0.0, false, false, false);
     /// Fighting is basal only: a fight's strikes, dodges and sprints pay their own work as they happen (Body.Burst, Body.Sprint).
-    public static readonly Hold Fighting = new(1.0, 0.0, false, true, SurfaceContact.Walking, false);
-    public static readonly Hold Labouring = new(1.5, 0.0, false, false, SurfaceContact.Walking, false);
-    public static readonly Hold Cutting = new(1.5, 0.0, false, false, SurfaceContact.WorkingOnGround, false);
-    public static readonly Hold Chopping = new(1.8, 0.0, false, false, SurfaceContact.Walking, false);
-    public static readonly Hold Examining = new(1.0, 2.0, false, true, SurfaceContact.RestingOnGround, false);
+    public static readonly Hold Fighting = new(1.0, 0.0, false, true, false);
+    public static readonly Hold Labouring = new(1.5, 0.0, false, false, false);
+    public static readonly Hold Chopping = new(1.8, 0.0, false, false, false);
 }
 
 /// What beginning did: the work session opened, why its instant act stops it after a minute, or how long it lasts instead.
@@ -133,7 +129,7 @@ public static class Activities
     static readonly ActivityDef[] Idle =
     [
         new ActivityDef<Wait>("wait") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "wait" },
-        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Lying, Chunking = Chunking.InChunks, Page = _ => "rest" },
+        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "rest" },
         new ActivityDef<Sleep>("sleep")
         {
             Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Chunking = Chunking.InChunks, Page = _ => "sleep",

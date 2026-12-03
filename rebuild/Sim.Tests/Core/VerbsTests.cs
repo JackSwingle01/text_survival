@@ -58,8 +58,8 @@ public class VerbsTests
             here.Walk.Where(v => ((Travel)v.Activity).Pace == Pace.Quick).Select(v => ((Travel)v.Activity).Dir));
     }
 
-    /// A wait is for a fire to build or meat to cook: ten minutes, standing. Rest is never offered to the
-    /// player (it burns the same and repays no sleep, and lies on wet ground).
+    /// A wait is for a fire to build or meat to cook: ten minutes. Rest is for animals and NPCs, never offered:
+    /// it lives the same minute as a wait (the same Hold) and repays no sleep.
     [Fact]
     public void Wait_IsTenMinutes_AndThePlayerIsNeverOfferedRest()
     {
