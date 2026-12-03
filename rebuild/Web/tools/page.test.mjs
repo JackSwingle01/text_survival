@@ -115,4 +115,9 @@ test('a stack, in the pack or found, takes its icon from its category', () => {
   assert.equal(stackIcon('water'), 'ui/water');
   assert.equal(stackIcon('medicine'), 'ui/medicine');
   assert.equal(stackIcon('material'), 'ui/materials');
+  assert.equal(stackIcon('material', 'Flint'), 'ui/materials'); // an unknown material
+  assert.equal(stackIcon('material', 'Hide'), 'ui/hide');
+  assert.equal(stackIcon('material', 'CuredHide'), 'ui/hide');
+  assert.equal(stackIcon('fuel', 'Bone'), 'ui/bone');
+  assert.equal(stackIcon('material', 'Charcoal'), 'ui/charcoal');
 });
