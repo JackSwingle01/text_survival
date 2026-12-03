@@ -45,7 +45,8 @@ internal sealed record ContentTables(
     IReadOnlyDictionary<Resource, IReadOnlyList<string>> PieceWords,
     IReadOnlyList<string> PersonNames,
     ForagingTables Foraging,
-    InjuryHealing InjuryHealing);
+    InjuryHealing InjuryHealing,
+    InfectionRates Infection);
 
 // ---- rows that have no home in a system's own file ----
 
@@ -205,6 +206,7 @@ public static partial class Content
         problems.AddRange(AccidentProblems(accidents));
         problems.AddRange(ForagingProblems(foraging, luck));
         problems.AddRange(InjuryProblems(healDays, skinDays));
+        problems.AddRange(InfectionProblems(injuries.Infection));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
@@ -250,10 +252,11 @@ public static partial class Content
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
             new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
-            new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)));
+            new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
+            injuries.Infection);
     }
 
-    sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays);
+    sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays, InfectionRates Infection);
 
     /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
     static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, Dictionary<InjuryKind, double> skinDays)
@@ -262,6 +265,15 @@ public static partial class Content
             if (days <= 0) yield return $"injuries.json healDays {kind}: {days} is not above 0";
         foreach (var (kind, days) in skinDays)
             if (days <= 0 || days > healDays[kind]) yield return $"injuries.json skinDays {kind}: {days} is not above 0 and within its healDays";
+    }
+
+    /// injuries.json infection: the fever threshold above the fester one, both in 0-1, and no rate below 0.
+    static IEnumerable<string> InfectionProblems(InfectionRates r)
+    {
+        if (r.FesterAboveLevel is < 0 or > 1 || r.FeverAboveLevel is < 0 or > 1 || r.FeverAboveLevel < r.FesterAboveLevel)
+            yield return "injuries.json infection: festerAboveLevel and feverAboveLevel in 0-1, the fever one not below the fester one";
+        if (new[] { r.BuildPerOpenHour, r.DirtyBuildDelta, r.BloodyBuildDelta, r.FadePerHour, r.FesterPerHour, r.PainPerLevel, r.FeverPerHour }.Any(v => v < 0))
+            yield return "injuries.json infection: no rate below 0";
     }
 
     /// shelters.json caches: room, a break-in not below 0, levels in 0-1, hands let into each, and a bury depth for burying in snow alone.
