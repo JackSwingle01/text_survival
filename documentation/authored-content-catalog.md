@@ -15,7 +15,7 @@ not exist yet), or repeats `Left` or `Cut`. "Exists" in the Mechanism column mea
 
 Mechanism words used below: **real state** (an agent or system already holds the fact), **sign** (`Signs.At`
 over existing state), **moment** (a real dynamic crosses a threshold the player can perceive), **verb** (what a
-person can do at a location feature: `rebuild/Sim/Verbs.cs`; gear it needs is named as a Capability, e.g.
+person can do at a location feature: `rebuild/Sim/Core/Verbs.cs`; gear it needs is named as a Capability, e.g.
 Cutting), **universal verb** (investigate, take / take some, wait and watch, avoid,
 press on, detour), **world-gen** (placement by cause or as an attractor), **settling pass** (the sim run forward
 at world-gen).

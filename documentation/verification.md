@@ -42,7 +42,7 @@ the property filter above.
 
 - `rebuild/Sim.Tests/Verification/Gens.cs` has the generators and the `Check` helper (400
   iterations by default, single-threaded, fixed seed unless `SIM_PROPERTY_SEARCH=random`).
-- `rebuild/Sim.Tests/EffectsPropertyTests.cs` has the laws for the registry in `Effects.cs`.
+- `rebuild/Sim.Tests/Body/EffectsPropertyTests.cs` has the laws for the registry in `Effects.cs`.
 - `rebuild/Sim.Tests/Verification/BodySurvivalPropertyTests.cs` has the laws for wetness, drying
   and core temperature in `BodySurvival.cs`, and the wetness reference model.
 - `rebuild/Sim.Tests/stryker-config.json` and `stryker-config.body.json` are the two Stryker runs.

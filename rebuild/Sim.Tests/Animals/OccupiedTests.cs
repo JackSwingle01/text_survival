@@ -43,6 +43,25 @@ public class OccupiedTests
         Assert.Equal((0, PackHoldsIt), (theirs.MinutesElapsed, theirs.InterruptedReason));
     }
 
+    /// A hungry NPC with nothing to eat, standing at a kill a pack occupies, is refused it as the player is and does
+    /// something it may do instead: no butchering it would be refused, and no need left stuck.
+    [Fact]
+    public void AHungryNpc_AtAnOccupiedKill_ChoosesSomethingElse()
+    {
+        var (w, kill, _) = AKillWithAPackOnIt();
+        w.Agents.Remove(P);
+        var npc = w.Agent(Npc.Spawn(w, kill.Tile));
+        TestKit.ClearResources(((NpcMind)npc.Mind).Pack);
+        npc.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(npc.Body);
+        Memories.Observe(w, npc);
+        Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == kill).Conditions, c => c.Kind == ConditionKind.Occupied);
+        var events = new List<WorldEvent>();
+        var (chosen, _) = Npc.Decide(w, npc, events);
+        Assert.IsNotType<Butcher>(chosen);
+        Assert.Null(Sim.Refusal(w, chosen));
+        Assert.DoesNotContain(events, e => e is NeedStuck);
+    }
+
     /// No special case for the torch: its flame frightens the pack past the afraid level, and a frightened pack holds nothing.
     [Fact]
     public void ACarriedTorch_FrightensThePack_AndTheCarcassIsNoLongerOccupied()

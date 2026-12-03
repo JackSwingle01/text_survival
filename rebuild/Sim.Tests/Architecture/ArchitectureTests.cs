@@ -26,12 +26,28 @@ public class ArchitectureTests
         throw new DirectoryNotFoundException("Could not find rebuild/Sim above " + AppContext.BaseDirectory);
     }
 
+    /// Every Sim source file, in every folder, without the build's output.
+    internal static IEnumerable<string> SimFiles() =>
+        Directory.EnumerateFiles(SimSourceDir(), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Order(StringComparer.Ordinal);
+
+    /// A Sim source file by name, whichever folder holds it: names are unique across Sim, so a file can move
+    /// between folders without the checks that read it by name.
+    internal static string SimFile(string name) => SimFiles().Single(f => Path.GetFileName(f) == name);
+
+    [Fact]
+    public void SimFileNames_AreUniqueAcrossFolders()
+    {
+        var twice = SimFiles().GroupBy(Path.GetFileName).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        Assert.True(twice.Count == 0, "Sim files that share a name: " + string.Join(", ", twice));
+    }
+
     [Fact]
     public void SimSource_HasNoUiAsyncOrThreading()
     {
-        var violations = Directory.EnumerateFiles(SimSourceDir(), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+        var violations = SimFiles()
             .SelectMany(f => File.ReadLines(f).Select((line, i) => (f, i, line)))
             .SelectMany(x => ForbiddenPatterns.Where(p => Regex.IsMatch(x.line, p))
                 .Select(p => $"{Path.GetFileName(x.f)}:{x.i + 1} matches {p}: {x.line.Trim()}"))
@@ -50,7 +66,7 @@ public class ArchitectureTests
     [Fact]
     public void Fire_DoesNotDependOnWork()
     {
-        var uses = File.ReadLines(Path.Combine(SimSourceDir(), "Fire.cs"))
+        var uses = File.ReadLines(SimFile("Fire.cs"))
             .Select((line, i) => (line, i)).Where(x => !x.line.TrimStart().StartsWith("//") && Regex.IsMatch(x.line, @"\bWork\."))
             .Select(x => $"Fire.cs:{x.i + 1}: {x.line.Trim()}").ToList();
         Assert.True(uses.Count == 0, string.Join("\n", uses));
@@ -61,7 +77,7 @@ public class ArchitectureTests
     [Fact]
     public void OnlyCarcasses_ChangesWhatIsLeftOnACarcass()
     {
-        var writes = Directory.GetFiles(SimSourceDir(), "*.cs").Where(f => Path.GetFileName(f) != "Carcass.cs")
+        var writes = SimFiles().Where(f => Path.GetFileName(f) != "Carcass.cs")
             .SelectMany(f => File.ReadLines(f).Select((line, i) => (f, line, i)))
             .Where(x => !x.line.TrimStart().StartsWith("//") && Regex.IsMatch(x.line, @"\.Remaining(\[[^\]]*\]\s*[-+*/]?=[^=]|\.(Add|Remove|Clear|TryAdd)\()"))
             .Select(x => $"{Path.GetFileName(x.f)}:{x.i + 1}: {x.line.Trim()}").ToList();
@@ -133,7 +149,7 @@ public class ArchitectureTests
     [Fact]
     public void OnlyExposure_CombinesSkyTileShelterAndFire()
     {
-        var violations = Directory.GetFiles(SimSourceDir(), "*.cs")
+        var violations = SimFiles()
             .Where(f => Path.GetFileName(f) != "Exposure.cs")
             .SelectMany(f => ExposureViolations(Path.GetFileName(f), File.ReadLines(f)))
             .ToList();

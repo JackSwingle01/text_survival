@@ -11,3 +11,5 @@ restored, and the facts they carried move into the UI instead.
 
 **Considered Options:** restore the old warning text (the parity audit recommended it for sleep, the
 fire and foraging); facts in the UI and no predicting warnings (chosen).
+
+**Status:** superseded by "The UI shows what a competent survivor would perceive".

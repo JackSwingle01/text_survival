@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, foundList, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -389,7 +389,8 @@ document.addEventListener('click', e => {
   else if (act === 'download') doDownload();
   else if (act === 'downloadsave') savesNewestFirst().then(([s]) => s && download(s.bytes, saveName(s.meta.day)));
   else if (act === 'upload') doUpload();
-  else if (act === 'new') newGame(Math.floor(Math.random() * 1e6));
+  else if (act === 'new') S.view?.outcome === 'surviving' ? confirmNew() : newGame(Math.floor(Math.random() * 1e6));
+  else if (act === 'newsure') newGame(Math.floor(Math.random() * 1e6));
   else if (act === 'resume') resume();
   else if (act === 'mark') markLog();
   else if (act === 'logfile') download(JSON.stringify(log.toJSON()), log.fileName());
@@ -717,7 +718,7 @@ async function renderSave(d) {
     ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)} · ${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
       <div class="row"><button class="act" data-act="save">Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>Load</button></div>`)}
     ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">Download</button><button class="act quiet" data-act="upload">Upload</button></div>`)}
-    ${section('Start again', `<div class="row"><button class="act quiet" data-act="new">New game</button></div>`)}
+    ${section('Start again', `<div class="row again"><button class="act quiet" data-act="new">New game</button></div>`)}
     ${d.note ? `<p class="note" id="saveNote">${esc(d.note)}</p>` : ''}`);
 }
 
@@ -749,12 +750,12 @@ function renderForage(d, v) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
-        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num">${showFinds && finds.length ? `${esc(foundList(finds))} found · ` : ''}<span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
+        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
-    ${ended ? `<p class="note">${finds.length ? `${job.outcome === 'stopped' ? 'Stopped' : 'Done'}: ${esc(foundList(finds))}${full ? ', what fit is in your pack and the rest is on the ground' : ', in your pack'}.` : 'Nothing found this time.'} Search again, or close.</p>` : ''}
-    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : 'Finds appear here as you search.'}</span>`}
+    ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
+    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">×${x.count}</span></div>`).join('')}</div>
+      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
@@ -833,6 +834,20 @@ function showReceipt(r) {
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
     <footer><button class="act" data-act="continue">Continue <span class="key">Space</span></button></footer></div>`;
   $('veil').hidden = false; $('veil').dataset.kind = 'receipt';
+}
+/** New game over a run still going: a plate that asks first, so a stray tap cannot end the run. Keep playing
+ *  leads; the button that ends the run wakes only after a moment, so the second tap of a double tap lands on nothing. */
+const SURE_MS = 600;
+async function confirmNew() {
+  const v = S.view, kept = await getSave().catch(() => null);
+  $('veil').innerHTML = `<div class="plate end confirm" role="alertdialog" aria-label="Start a new game?"><header>${img('ui/warning', 'ico x2')}<h3>Start a new game?</h3>
+    <div class="span muted">Day ${v.clock.day} · ${clock(v.clock.minuteOfDay)} · ${esc(v.place.name)}</div></header>
+    <div class="lines"><div class="line bad"><span class="t"></span>${img('ui/storage', 'who')}<span>${kept
+      ? `This run ends here. Your save from day ${kept.meta.day}, ${esc(kept.meta.time)} stays in this browser: Load brings it back.`
+      : 'This run ends here, and nothing of it is saved.'}</span><span></span></div></div>
+    <footer><button class="act" data-act="continue">Keep playing</button><button class="act quiet" data-act="newsure" disabled>New game</button></footer></div>`;
+  $('veil').hidden = false; $('veil').dataset.kind = 'confirm';
+  setTimeout(() => { const b = $('veil').querySelector('[data-act="newsure"]'); if (b) b.disabled = false; }, SURE_MS);
 }
 function closeVeil() { if ($('veil').dataset.kind === 'end') return; $('veil').hidden = true; $('veil').dataset.kind = ''; }
 

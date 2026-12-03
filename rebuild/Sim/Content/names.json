@@ -250,6 +250,11 @@
  },
  "ResourceCategory": { "Fuel": "fuel", "Food": "food", "Water": "water", "Medicine": "medicine", "Material": "material" },
  "GearCategory": { "Tool": "tool", "Clothing": "clothing", "Accessory": "accessory" },
+ "CombatAction": {
+  "Wait": "wait", "Move": "move", "Advance": "advance", "Retreat": "retreat", "Attack": "attack", "Throw": "throw",
+  "ThrowStone": "throw stone", "Shove": "shove", "Intimidate": "intimidate", "Flee": "flee", "CallHelp": "call help",
+  "CallRetreat": "call retreat", "PickUp": "pick up", "Turn": "turn", "Chase": "chase"
+ },
  "FirePhase": {
   "Cold": "cold",
   "Igniting": "igniting",

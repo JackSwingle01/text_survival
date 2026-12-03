@@ -1,7 +1,7 @@
 # Bug: track traffic only fades when the track is walked again
 
 **Status:** open, deferred (noted 2026-11-20 during the clean-room rebuild, phase 2)
-**Where:** `rebuild/Sim/Tracks.cs` (port of old `Environments/Grid/TrackRegistry.cs`); same behaviour in the old game.
+**Where:** `rebuild/Sim/Land/Tracks.cs` (port of old `Environments/Grid/TrackRegistry.cs`); same behaviour in the old game.
 
 ## What happens
 

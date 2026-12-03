@@ -3,7 +3,7 @@ using ArchUnitNET.Domain.Dependencies;
 
 namespace Survival.Tests;
 
-/// Each activity is declared once, by its owning system, with every facet (Activities, Sim/Activity.cs): "Where
+/// Each activity is declared once, by its owning system, with every facet (Activities, Sim/Core/Activity.cs): "Where
 /// things go" in documentation/clean-room-architecture.md. Sim dispatches through the declarations, so the step's
 /// code, read compiled (ArchUnitNET), tests no activity's type: adding an activity touches its declaration alone.
 public class ActivityDeclarationTests

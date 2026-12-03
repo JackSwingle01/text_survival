@@ -145,6 +145,22 @@ public static class Memories
     public static long? LastSeenMinute(Agent person, AgentId other) =>
         Of(person).Sightings.Where(s => Holds(s, other)).Select(s => (long?)s.Value.Minute).FirstOrDefault();
 
+    /// The herds and people this person knows of: those in view as they are this minute, the rest as last
+    /// seen. Memory takes a look only every GlanceMinutes (Witness), while a map shows the ground in view as
+    /// it is now; drawn from memory alone, someone standing in plain sight would read as seen minutes ago.
+    /// Nothing is remembered here: what a look would note is answered, and the next look notes it.
+    public static List<KeyValuePair<AgentId, Sighting>> Seen(World world, Agent person)
+    {
+        var now = Sim.Looks(person, Sim.ActivityOf(person))
+            ? InView(world, person, Sight.ViewOf(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList()
+            : [];
+        var inView = now.SelectMany(s => s.Value.Others is { } others ? others.Prepend(s.Key) : [s.Key]).ToHashSet();
+        return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
+    }
+
+    static Sighting SightingOf(List<Agent> group, long minute) =>
+        new(group[0].Tile, group[0].Species, group.Count, minute) { Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null };
+
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
 
     /// An NPC's look as it decides: around it, then the tile underfoot. Nothing reads an NPC's receipts yet.
@@ -202,7 +218,7 @@ public static class Memories
             if (first.Mind is HerdMind && Fauna.IsPredator(first.Species)
                 && (was.Count == 0 || MapGen.Manhattan(first.Tile, agent.Tile) < was.Min(s => MapGen.Manhattan(s.Value.Tile, agent.Tile))))
                 nearer = true;
-            seen[first.Id] = new Sighting(first.Tile, first.Species, group.Count, now) { Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null };
+            seen[first.Id] = SightingOf(group, now);
         }
         foreach (var (id, s) in seen.ToList())
             if (now - s.Minute > SightingMemoryMinutes) seen.Remove(id);

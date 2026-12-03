@@ -63,7 +63,7 @@ jobs:
           # A page test takes at most 5 s too, as a quick C# test does (the screen below only warns).
           python3 .github/scripts/node_test_durations.py "$RUNNER_TEMP/pages.log"
           exit "$(cat "$RUNNER_TEMP/pages.exit")"
-      # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/TestCategories.cs).
+      # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/Kit/TestCategories.cs).
       # On a PR this only warns: a test a hair over the limit blocks nobody. The nightly run gates
       # (nightly.yml, quick-durations).
       - name: Quick tests stay quick (warns only)

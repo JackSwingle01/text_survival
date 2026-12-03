@@ -3,7 +3,7 @@
 *Status: the renderer and the art for every state are done; the Sim gaps below remain. The map
 should show the ground as it is: bare in July, snow arriving in autumn, mud in a thaw, ice on the
 ponds. The simulation already tracks every tile's snow depth, wetness and mud, and ice on water
-(`rebuild/Sim/Ground.cs`). The UI draws from that ground state, not from the calendar.*
+(`rebuild/Sim/Land/Ground.cs`). The UI draws from that ground state, not from the calendar.*
 
 ## Done: the world-space renderer and its art
 
