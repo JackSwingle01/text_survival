@@ -141,6 +141,11 @@ const STATES = {
   // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
   'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
   'teas-body': { scenario: 'teas', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of willow')`), page.idle, page.open('body')] },
+  // Two bleeding cuts, a moss bandage and sphagnum carried (#346): the alert chip and ", bleeding inside" on the body,
+  // the dressings on offer in the pack, then a cut dressed with the bandage.
+  'bleeding-body': { scenario: 'bleeding', steps: [page.open('body'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
+  'bleeding-pack': { scenario: 'bleeding', steps: [`(window.ui.S.openItem = 'r:MossBandage', window.ui.openDrawer({ kind: 'pack' }), true)`] },
+  'dressed-body': { scenario: 'bleeding', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Put a moss bandage')`), page.idle, page.open('body'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'sore-body': { scenario: 'sore', steps: [page.open('body')] },
   // Coughing after a long chill, with pine needle tea and pine needles carried (#352), then the body soothed by the tea.
   'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
