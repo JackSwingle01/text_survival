@@ -106,6 +106,23 @@ public sealed record Exposure(
             RainfallMPerMinute: s.RainfallMPerMinute * exposure);
     }
 
+    /// The share of the sky's rain, snow and wind a tile lets in, and its temperature delta.
+    public readonly record struct SkyReachOf(double Exposure, double DeltaF);
+
+    public static SkyReachOf SkyReach(World world, TileId tile)
+    {
+        var m = Map.Of(world);
+        return new(1 - Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile));
+    }
+
+    /// The sky as the tile lets it in: precipitation and wind by its exposure, so thaw reads the tile's own air.
+    public static WeatherSample ReachingTile(WeatherSample s, SkyReachOf reach) => s with
+    {
+        PrecipitationPct = s.PrecipitationPct * reach.Exposure,
+        WindLevel = s.WindLevel * reach.Exposure,
+        TemperatureC = s.TemperatureC + reach.DeltaF * 5 / 9,
+    };
+
     /// A roof this good keeps rain and snow off; Make's Dry requirement asks the same.
     public const double DryRoofLevel = 0.5;
 

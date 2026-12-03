@@ -155,6 +155,49 @@ public class TracksTests
         throw new InvalidOperationException("no open tile");
     }
 
+    // ---- prints are weathered by the tile's exposure ----
+
+    static readonly WeatherSample SteadyRain = new(0, WeatherCondition.Rainy, 1, 0, 0.5, 1, WindDirection.North);
+
+    /// A covered tile (a cave's roof keeps rain off) beside another that is just as covered, so a print can be laid between them.
+    static TileId CoveredTile(World w)
+    {
+        var m = Map.Of(w);
+        for (int y = 0; y < m.Height; y++)
+            for (int x = 0; x + 1 < m.Width; x++)
+            {
+                TileId t = new(x, y), next = new(x + 1, y);
+                if (m.CaveAt(t) != Cave.None && Map.OverheadCover(m, t) >= 0.8 && Map.OverheadCover(m, next) >= 0.8) return t;
+            }
+        throw new InvalidOperationException("no covered tile");
+    }
+
+    [Fact]
+    public void ARain_WearsAPrintInTheOpen_AndLeavesOneInACaveAlmostNew()
+    {
+        var w = Ground(SteadyRain);
+        TileId cave = CoveredTile(w), open = OpenTile(w);
+        Tracks.RecordMove(w, cave, new(cave.X + 1, cave.Y), Species.Human);
+        Tracks.RecordMove(w, open, new(open.X + 1, open.Y), Species.Human);
+        w.Minute = 1440;
+        Assert.Null(Sign(w, open));
+        Assert.True(FreshnessOf(w, cave) > 0.5, $"{FreshnessOf(w, cave)}");
+    }
+
+    [Fact]
+    public void AThaw_WearsAPrintOnlyWhereTheTilesOwnAirThaws()
+    {
+        // Just under freezing in the sky (-0.5 C, 31 F): a tile warmed by its site's delta thaws, an ordinary one does not.
+        var sky = CalmCold with { TemperatureC = -0.5 };
+        var (w, warm) = Enumerable.Range(1, 60).Select(seed => Ground(sky, seed)).SelectMany(world =>
+            Enumerable.Range(0, Map.Of(world).Width).SelectMany(x => Enumerable.Range(0, Map.Of(world).Height).Select(y => new TileId(x, y)))
+                .Where(t => Map.TemperatureDeltaF(Map.Of(world), t) >= 5).Select(t => (world, t))).First();
+        var m = Map.Of(w);
+        double thawF = sky.TemperatureF + Map.TemperatureDeltaF(m, warm);
+        Assert.True(thawF > Tracks.ThawAboveF, $"{thawF}");
+        Assert.Equal(Tracks.ErosionPerMinute(sky) + 2.0, Tracks.WeatheringAt(w, warm, 100) / 100, 9);
+    }
+
     [Fact]
     public void SnowDeeperThanAPrint_RemovesIt_AndShallowerSnowDoesNot()
     {

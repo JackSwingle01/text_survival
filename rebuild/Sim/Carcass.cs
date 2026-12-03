@@ -19,6 +19,8 @@ public sealed class Carcass
     /// Its Spoiling and Frozen: the meat cut from it starts here.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public HeldEffect[] Effects { get; set; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? LooseMinute { get; set; }
     public Dictionary<Resource, double> Remaining { get; init; } = [];
     /// Meat and fat when it died: how stripped it is now is the share of this left, and a stripped carcass goes to bones sooner.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -165,10 +167,12 @@ public static class Carcasses
     /// disagree. Its staging hours, like its Spoiling, stand still while frozen.
     internal static void Step(Carcass c, ItemEffects.ItemAir air)
     {
-        var growths = ItemEffects.Growths(Resource.RawMeat, TotalRemainingKg(c) + c.Pending.Values.Sum(), air.InsulationLevel, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
+        var growths = ItemEffects.Growths(Resource.RawMeat, LyingKg(c), air.InsulationLevel, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
         c.EffectiveHours += Remains.HoursPerMinute(air.AirF) * (1 - Effects.MeanSeverity(c.Effects, EffectKind.Frozen, growths, air.AirF, 1));
         c.Effects = ItemEffects.Next(c.Effects, growths, air.AirF);
     }
+
+    public static double LyingKg(Carcass c) => TotalRemainingKg(c) + c.Pending.Values.Sum();
 
     public const int FrozenThroughHours = 24;
 

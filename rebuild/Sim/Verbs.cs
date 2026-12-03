@@ -91,9 +91,13 @@ public static class Verbs
             if (Seen(world, who, t))
             {
                 var (name, menu) = Describe(world, who, t, pack);
-                // Buried is cleared by digging out (Work's DigOut).
-                List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind == ConditionKind.Buried
-                    ? c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) } : c)];
+                // Buried is cleared by digging out, Frozen in by breaking it free (Work's DigOut, BreakFree).
+                List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
+                {
+                    ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
+                    ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
+                    _ => c,
+                })];
                 features.Add(new LocationFeatureVerbs(t, name, conditions, [.. menu.Select(Ready)]));
             }
 
