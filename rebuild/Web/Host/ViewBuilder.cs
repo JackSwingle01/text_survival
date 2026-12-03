@@ -205,9 +205,8 @@ sealed class ViewBuilder(World world, int gen)
         }
         if (Items.EncumbrancePct(_player) > 1)
             list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried", "Moving slower"]));
-        var memory = Memories.Of(_player);
-        foreach (var (id, s) in memory.Sightings)
-            if (id != AgentId.Player && Fauna.IsPredator(s.Species) && world.Minute - s.Minute <= NearbyMinutes
+        foreach (var (id, s) in Memories.Seen(world, _player))
+            if (Fauna.IsPredator(s.Species) && world.Minute - s.Minute <= NearbyMinutes
                 && Math.Abs(s.Tile.X - _player.Tile.X) + Math.Abs(s.Tile.Y - _player.Tile.Y) <= NearbyTiles)
             {
                 list.Add(new("predator-" + id.Value, $"{Names.Title(s.Species)} nearby", "danger", 75, Words.SpeciesIcon(s.Species),
@@ -393,7 +392,7 @@ sealed class ViewBuilder(World world, int gen)
         var session = job.Session;
         var finds = session?.LuckFactor > 0
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
-                .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Names.Amount(g.Key, g.Sum(x => x.Kg), g.Count()))).ToList()
+                .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Items.IsDiscrete(g.Key) ? $"×{g.Count()}" : Names.Measure(g.Key, g.Sum(x => x.Kg)))).ToList()
             : null;
         return new JobDto(job.Label, job.Kind, job.Done, total, job.Finished, job.Outcome, job.Reason, job.From.X, job.From.Y, job.Dir is { } dir ? Words.Code(dir) : null,
             finds, session == null ? null : Work.Mood(session),

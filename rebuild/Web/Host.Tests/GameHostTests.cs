@@ -1050,6 +1050,27 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ---- the forage screen, and every timed job run in chunks ----
 
+    /// The companion in sight reads as seen this minute in every view, not as of the last look (every
+    /// GlanceMinutes): the map drew it "here now" and "Xm ago" by turns while it stood in plain view.
+    [Fact]
+    public void Someone_in_sight_is_seen_now_in_every_view()
+    {
+        var h = new GameHost();
+        var v = Parse(h.NewGame(Seed));
+        int checkedViews = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            v = Run(h, Find(v, x => x.Kind == "wait", "wait"));
+            var map = v.Map!;
+            foreach (var s in map.Sightings.Where(s => s.Name != null && map.Visible.Contains(s.Y * map.Width + s.X)))
+            {
+                Assert.Equal(v.Minute, s.Minute);
+                checkedViews++;
+            }
+        }
+        Assert.True(checkedViews > 0, "the companion should be in sight of camp");
+    }
+
     static VerbDto ForageVerb(ViewDto v) => Find(v, x => x.Kind == "gather" && x.Durations != null && x.Label.StartsWith("Forage", StringComparison.Ordinal) && !x.Label.Contains(" for "), "forage");
 
     [Fact]
@@ -1079,7 +1100,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(start + 60, v.Minute);
         Assert.Single(v.Log, l => l.Icon == "ui/foraging" && l.Minute > start);
         Assert.NotNull(v.Job!.Finds);
-        Assert.All(v.Job.Finds!, x => Assert.EndsWith(" " + x.Name, x.Amount)); // each find's own amount in the game's words, not one summed kg
+        Assert.All(v.Job.Finds!, x => Assert.Matches(@"^(×\d+|<?[\d.]+ (g|kg|L))$", x.Quantity)); // each find's own count or measure, not one summed kg
         Assert.NotNull(v.Forage!.Quality); // foraged here now: the ground has its word
     }
 

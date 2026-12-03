@@ -424,6 +424,30 @@ public class MemoryTests
         Assert.Contains(walk.Events.OfType<Moved>(), e => e.Who == herd && e.To == into);
     }
 
+    /// Someone in view between looks is seen where they stand this minute, not where the last look left
+    /// them; out of view again, they are where that look last saw them. Seen remembers nothing itself.
+    [Fact]
+    public void Seen_InView_IsNow_OutOfView_IsTheLastLook()
+    {
+        var w = Mild17();
+        var me = w.Agent(P);
+        var m = Map.Of(w);
+        var near = Sight.InView(w, me).Where(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null).Take(2).ToList();
+        var herd = Agents.SpawnGroup(w, Species.Caribou, near[0], 1)[0];
+        Memories.Glance(w, me);
+        long looked = w.Minute;
+
+        w.Minute += 7; // between looks
+        Put(w, herd, near[1]);
+        var now = Assert.Single(Memories.Seen(w, me)).Value;
+        Assert.Equal((near[1], w.Minute), (now.Tile, now.Minute));
+        Assert.Equal((near[0], looked), (Memories.Of(me).Sightings[herd].Tile, Memories.Of(me).Sightings[herd].Minute));
+
+        Put(w, herd, OutOfView(w, me.Tile));
+        var last = Assert.Single(Memories.Seen(w, me)).Value;
+        Assert.Equal((near[0], looked), (last.Tile, last.Minute));
+    }
+
     /// A field tile visited before and after a herd passed shows the herd's sign; after enough
     /// erosion it shows nothing. No journal in the field: nobody was there to tell.
     [Fact]
