@@ -3,7 +3,7 @@
 // seen. Fires, shelters and animals are drawn as last seen, with their age when out of sight.
 // The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL (48) wide on every
 // screen and stay crisp at a device pixel ratio of 1 or 2.
-import { icon, ago, cameraTarget } from './util.js';
+import { icon, ago, cameraTarget, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
@@ -111,23 +111,17 @@ export function createMap(canvas, state, { onHover, onClick }) {
     for (const p of m.places) {
       if (!onScreen(p.x, p.y)) continue;
       const [px, py] = at(p.x, p.y), vis = inSight(p.x, p.y), age = v.minute - p.seenMinute;
-      if (p.shelter && !(p.x === m.campX && p.y === m.campY)) sprite('shelter', px + 2, py + 2, sp * 0.8, vis ? 1 : 0.6);
-      if (p.carcass) sprite('carcass', px + TS - sp * 0.7, py + TS - sp * 0.7, sp * 0.6, vis ? 1 : 0.6);
-      if (p.pile) sprite('cache', px + 4, py + TS - sp * 0.6, sp * 0.5, vis ? 1 : 0.6);
-      if (p.den) sprite('danger', px + TS - sp * 0.55, py + 4, sp * 0.5, vis ? 1 : 0.7);
-      // the fire's station: something working (dim), something ready (bright)
-      if (p.station) sprite('ui/meat', px + 4, py + 4, sp * 0.5, p.station === 'ready' ? 1 : 0.4);
-      if (p.fire && p.fire !== 'Cold') {
-        const burning = p.fire !== 'Embers';
-        if (vis && burning) {
-          const fl = reduce ? 1 : 0.85 + Math.sin(now / 90) * 0.08 + Math.random() * 0.07;
-          const g = ctx.createRadialGradient(px + TS / 2, py + TS * 0.62, 2, px + TS / 2, py + TS * 0.62, TS * 1.4 * fl);
-          g.addColorStop(0, 'rgba(255,170,60,.42)'); g.addColorStop(1, 'rgba(255,120,30,0)');
-          ctx.fillStyle = g; ctx.fillRect(px - TS, py - TS, TS * 3, TS * 3);
-        }
-        sprite(burning ? 'fire' : 'embers', px + TS - sp * 0.8, py + TS - sp * 0.8, sp * 0.75, vis ? 1 : 0.55);
-        if (!vis) label(`${p.fire} · ${ago(age)}`, px + TS / 2, py - 8, '#b3a68e');
+      const lit = p.fire && p.fire !== 'Cold';
+      if (vis && lit && p.fire !== 'Embers') {
+        const fl = reduce ? 1 : 0.85 + Math.sin(now / 90) * 0.08 + Math.random() * 0.07;
+        const g = ctx.createRadialGradient(px + TS / 2, py + TS * 0.62, 2, px + TS / 2, py + TS * 0.62, TS * 1.4 * fl);
+        g.addColorStop(0, 'rgba(255,170,60,.42)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+        ctx.fillStyle = g; ctx.fillRect(px - TS, py - TS, TS * 3, TS * 3);
       }
+      // the camp's shelter is drawn above
+      const mark = p.x === m.campX && p.y === m.campY ? { ...p, shelter: null } : p;
+      for (const i of placeIcons(mark, { cell: TS, sp, vis })) sprite(i.name, px + i.x, py + i.y, i.size, i.alpha);
+      if (lit && !vis) label(`${p.fire} · ${ago(age)}`, px + TS / 2, py - 8, '#b3a68e');
     }
     // what was seen, where it was seen
     for (const s of m.sightings) {

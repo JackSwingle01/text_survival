@@ -95,4 +95,17 @@ public class NarrationTests
         Assert.Equal("You put down 1 L water.", Narration.ForPlayer(w, new PutOnPile(0, P, camp, Resource.Water, 1, 0))!.Text);
         Assert.Equal("You pick up 0.5 L water.", Narration.ForPlayer(w, new PickedUp(0, P, camp, Resource.Water, 0.5, false))!.Text);
     }
+
+    /// A kill an animal makes on the player's tile is told while they are awake; asleep or elsewhere it is not (#611).
+    [Fact]
+    public void AKillOnThePlayersTile_IsToldOnlyWhileTheyWatch()
+    {
+        var w = Camp(out var camp);
+        var wolf = Agents.Spawn(w, Species.Wolf, camp);
+        var kill = new Killed(0, AgentId.Player, Species.Caribou, 100, camp, wolf);
+        Assert.Equal("A wolf brings down a caribou.", Narration.ForPlayer(w, kill)!.Text);
+        Assert.Null(Narration.ForPlayer(w, kill with { Tile = new TileId(camp.X + 5, camp.Y) }));
+        Effects.Set(w.Agent(P).Body, EffectKind.Asleep, 40 / 90.0);
+        Assert.Null(Narration.ForPlayer(w, kill));
+    }
 }

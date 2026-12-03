@@ -110,7 +110,7 @@ public class ReportTests
                       let t = new TileId(x, y)
                       where Pools.At(w, t).Any(p => p is TreePool) && Pools.At(w, t).Any(p => p is ForagePool)
                       select t).First();
-        var (byHand, withAxe) = Report.FuelFireHoursPerWorkHour(w, forest);
+        var (byHand, withAxe) = Report.WorkHourTableHours(w, forest);
         Assert.True(withAxe > Report.MinFuelFireHours / 10, $"a stand of trees gave {withAxe:0.0} h of felled fire an hour");
         Assert.True(byHand > 0 && byHand < withAxe, $"by hand {byHand:0.00} h, felled {withAxe:0.0} h");
 
@@ -179,7 +179,7 @@ public class ReportTests
         }
         double mean = fire / trees;
         // Private on the old build, so reached by name; the same call either way.
-        var reported = (double)typeof(Report).GetMethod("TreeFireHours", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+        var reported = (double)typeof(Report).GetMethod("TreeTableHours", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
             .Invoke(null, [wood])!;
         Assert.True(Math.Abs(reported / mean - 1) < 0.01, $"report says {reported:0.00} h a tree, chopping gave {mean:0.00} h");
     }

@@ -195,6 +195,7 @@ public class SubstrateTests
                     SignKind.Pile => "pile",
                     SignKind.FirePit => "fire pit",
                     SignKind.Shelter => "shelter",
+                    SignKind.Bedding => "bedding",
                     SignKind.Prints => "tracks",
                     SignKind.Body when s.LocationFeature.Index != P.Value => "body",
                     SignKind.Trail when s.LocationFeature.TrailDirection is Direction.East or Direction.South => "trail",
@@ -467,7 +468,7 @@ public class SubstrateTests
     {
         var w = Camp(out var camp);
         Assert.Throws<ArgumentException>(() => Conditions.Refusal(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, 12345)));
-        Assert.Throws<ArgumentException>(() => Conditions.Of(w, P, new LocationFeature(LocationFeatureKind.Item, camp, 0)));
+        Assert.Throws<ArgumentException>(() => Conditions.Of(w, P, new LocationFeature(LocationFeatureKind.Pool, camp, 12345)));
     }
 
     // ---- the switch rule ----

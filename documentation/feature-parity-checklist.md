@@ -118,7 +118,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 
 | Area | Rows missing | What is there today |
 |---|---:|---|
-| Desktop front end | 26 | A debug CLI (`rebuild/Cli/Program.cs`); the reference prototype `dev/prototypes/ui/` |
+| Desktop front end | 26 | The CLI (`rebuild/Cli`), a text front end over the page's host; the reference prototype `dev/prototypes/ui/` |
 | Crafting | 13 | `Make` (`Make.cs`, `recipes.json`), its Camp recipes: bedding, the lean-to and branch hut, snow shelter, mound and stone pits, tents, pitching a tent |
 | Small game, trapping, fishing | 6 | Rabbit and Fox bodies (`Species.cs`) and `SiteSmallGame` carried as data, all unused |
 | NPCs and companions | 6 | The AI (`Npc.cs`) and its tests; never placed in a real game |
@@ -474,7 +474,7 @@ without it the rebuild has no events at all. Leftover authored content is being 
 
 The old UI is Raylib plus ImGui (`Desktop/`, `UI/`, `Core/Program.cs`). Phase 5 replaces it with
 the design in [dev/active/ui-design.md](../dev/active/ui-design.md), on the rebuild. The only
-rebuild front end is the CLI (`rebuild/Cli/Program.cs`): a debug driver, not a game UI.
+rebuild front ends are the web page and the CLI (`rebuild/Cli`), its text twin over the same host.
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
@@ -513,7 +513,7 @@ rebuild front end is the CLI (`rebuild/Cli/Program.cs`): a debug driver, not a g
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Scripted CLI for bots and bug reports (seed plus commands) | `tools/GameCli` | Partial | `rebuild/Cli` covers survival, fire, work, building and travel; `Phase2GateTests.Cli_SameSeedAndCommandsInTwoProcesses_SaveTheSameWorld`. Missing commands: hunt, fight, read tracks, NPCs | S | |
+| Scripted CLI for bots and bug reports (seed plus commands) | `tools/GameCli` | Partial | `rebuild/Cli` offers every verb the page does (it acts through `GameHost`); `Phase2GateTests.Cli_SameSeedAndCommandsInTwoProcesses_SaveTheSameWorld`. Missing commands: hunt, fight, read tracks, NPCs | S | |
 | Balance and distribution reports | (none) | Done | `Report.cs`, CLI `report`; `ReportTests.*` (emergent step 1) | | |
 | Determinism and replay | (none) | Done | `Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps_IsByteIdenticalToAStraightRun` | | |
 | NPC headless sim harness | `tools/NpcSim` | Replaced | `NpcTests.FourteenDaysAlone_*` and `Sim.Advance` drive the same thing headless | | |

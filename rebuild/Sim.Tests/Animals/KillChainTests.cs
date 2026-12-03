@@ -526,7 +526,7 @@ public class KillChainTests
     }
 
     [Fact]
-    public void Ravens_FollowAPredator_AndReadAsRavensOverIt()
+    public void Ravens_FollowAPredator_AndLeaveNoSign()
     {
         var w = Bare();
         var camp = Map.Of(w).Camp;
@@ -536,10 +536,7 @@ public class KillChainTests
         var ravens = Animals.Spawn(w, Species.Raven, start, 4);
         for (int i = 0; i < 6 * 60 && w.Agent(ravens).Tile != w.Agent(wolves).Tile; i++) Sim.Advance(w, 1);
         Assert.Equal(w.Agent(wolves).Tile, w.Agent(ravens).Tile);
-        var sign = Signs.At(w, w.Agent(ravens).Tile).Single(s => s.Kind == SignKind.RavensOver);
-        Assert.Equal(wolves, sign.Cause!.Value.Who);
-        Assert.Equal(LocationFeatures.OfAgent(w, ravens), sign.LocationFeature);
-        Assert.Contains(Report.Finds(w), f => f.Kind == "ravens" && f.Category == FindCategory.Sign);
+        Assert.DoesNotContain(Signs.At(w, w.Agent(ravens).Tile), s => s.LocationFeature.Kind == LocationFeatureKind.Agent);
     }
 
     /// The signs that read ravens read only ravens: a fox by a pack or at flesh is not ravens circling.
@@ -556,7 +553,7 @@ public class KillChainTests
         var by = Map.Step(tile, Direction.North);
         Animals.Spawn(w, Species.Wolf, by, 3);
         Animals.Spawn(w, Species.Fox, by, 1);
-        Assert.DoesNotContain(Signs.At(w, by), s => s.Kind == SignKind.RavensOver);
+        Assert.DoesNotContain(Signs.At(w, by), s => s.LocationFeature.Kind == LocationFeatureKind.Agent);
     }
 
     [Fact]

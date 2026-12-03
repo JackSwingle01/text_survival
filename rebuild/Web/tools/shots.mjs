@@ -173,6 +173,8 @@ const STATES = {
   nightfire: { scenario: 'nightfire', steps: [] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
+  // One of each mark around camp (#601): a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
+  remains: { scenario: 'remains', steps: [] },
   // Mid-January, walked away from camp and the game saved and loaded: the ground behind, out of
   // sight, is the Sim's memory of it.
   remembered: { scenario: 'winter', steps: ['away', `window.ui.doSave().then(() => true)`, `window.ui.doLoad().then(() => true)`, page.idle, 'remembered', page.key('Escape')] },
