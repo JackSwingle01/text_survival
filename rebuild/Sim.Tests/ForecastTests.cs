@@ -964,4 +964,43 @@ public class ForecastTests
         Assert.Null(forecast);
         Assert.Null(finished);
     }
+
+    /// A wet hide dries on the rack before it cures (Wetness.TooWetToWork), and the forecast counts those hours.
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.25)]
+    [InlineData(0.6)]
+    public void ARacksForecastFinish_CountsTheHoursAWetHideTakesToDry_AndAgreesWithWhatThenHappens(double wet)
+    {
+        var w = At();
+        w.FixedWeather = StillCold;
+        var rack = Stations.Build(w, Camp(w));
+        Items.AddPiece(Items.Pack(w, P), Resource.ScrapedHide, 2.4, wet > 0 ? [new(EffectKind.Wet, wet, false)] : []);
+        Sim.Advance(w, 1);
+        Sim.Step(w, new PutOn(P, "cure_hide", rack), 1);
+        var forecast = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature.Kind == LocationFeatureKind.Rack)
+            .Menu.Single(v => v.Activity is TakeBack).Progress!.FinishMinute;
+        long? finished = null;
+        for (int i = 0; i < 6 * 1440 && finished == null; i++)
+            finished = Sim.Advance(w, 1).OfType<TransformationFinished>().FirstOrDefault()?.Minute;
+        Assert.NotNull(finished);
+        Assert.Equal(finished, forecast);
+    }
+
+    [Fact]
+    public void ARacksForecast_ForAWetHide_IsLaterThanForTheSameHideDry()
+    {
+        long? Forecast(double wet)
+        {
+            var w = At();
+            w.FixedWeather = StillCold;
+            var rack = Stations.Build(w, Camp(w));
+            Items.AddPiece(Items.Pack(w, P), Resource.ScrapedHide, 2.4, wet > 0 ? [new(EffectKind.Wet, wet, false)] : []);
+            Sim.Advance(w, 1);
+            Sim.Step(w, new PutOn(P, "cure_hide", rack), 1);
+            return Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature.Kind == LocationFeatureKind.Rack)
+                .Menu.Single(v => v.Activity is TakeBack).Progress!.FinishMinute;
+        }
+        Assert.True(Forecast(0.6) > Forecast(0) + 60);
+    }
 }

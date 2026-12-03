@@ -40,7 +40,7 @@ public readonly record struct EffectDrive(EffectKind Kind, double Severity, bool
 public readonly record struct EffectGrowth(EffectKind Kind, double RateFactor);
 
 /// An effect that grows on a thing by itself (Spoiling): Curve is its rate per hour from each severity up, AirBands the
-/// factor on it for air below each temperature (the last, with no BelowF, for any warmer air). HeldBy: an effect on the
+/// factor on it for air at or below each temperature (the last, with no BelowF, for any warmer air). HeldBy: an effect on the
 /// same thing that holds it, its rate times (1 − that effect's severity) over the step.
 public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<AirBand> AirBands, EffectKind? HeldBy = null);
 
@@ -191,7 +191,7 @@ public static class Effects
     public static double AirFactor(GrowthDef growth, double airF)
     {
         foreach (var band in growth.AirBands)
-            if (band.BelowF is not double below || airF < below) return band.Factor;
+            if (band.BelowF is not double below || airF <= below) return band.Factor;
         throw new InvalidOperationException("A growth's last air band holds any air");
     }
 

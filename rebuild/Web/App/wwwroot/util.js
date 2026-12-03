@@ -15,7 +15,32 @@ export function icon(name) {
   return e.ok ? e.im : null;
 }
 export const src = name => `icons/${name}.png`;
-export const img = (name, cls = 'ico') => `<img class="${cls}" src="${src(name)}" alt="">`;
+
+/** The old web game's icons (its modules/icons.js): Material Symbols glyphs for the interface's own icons. The map
+ *  and what lives on it (species, tracks, the player) keep their pixel art. */
+export const SYMBOL = {
+  'ui/back': 'arrow_back', 'ui/backpack': 'backpack', 'ui/block': 'shield', 'ui/blocked': 'block', 'ui/blood': 'bloodtype', 'ui/bone': 'skeleton',
+  'ui/call-help': 'campaign', 'ui/call-retreat': 'logout', 'ui/cancel': 'close', 'ui/capacities': 'accessibility_new', 'ui/charcoal': 'fireplace',
+  'ui/clock': 'schedule', 'ui/confirm': 'check_circle', 'ui/continue': 'arrow_forward', 'ui/dodge': 'directions_run', 'ui/drop': 'download',
+  'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
+  'ui/follow': 'arrow_forward', 'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/help': 'help',
+  'ui/hide': 'pets', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
+  'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime',
+  'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
+  'ui/storage': 'inventory_2', 'ui/sun': 'wb_sunny', 'ui/target': 'my_location', 'ui/temperature': 'thermostat', 'ui/throw': 'sports_handball',
+  'ui/tinder': 'grass', 'ui/torch': 'emoji_objects', 'ui/tracks': 'footprint', 'ui/vitality': 'monitor_heart', 'ui/warning': 'warning',
+  'ui/water': 'water_drop', 'ui/wind': 'air',
+  construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
+  danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest',
+};
+/** The sky's word (Weather's condition) as the old weather strip drew it. */
+export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
+  rainy: 'rainy', 'freezing rain': 'weather_mix', blizzard: 'ac_unit', whiteout: 'ac_unit', stormy: 'thunderstorm' };
+export const skySymbol = sky => SKY_SYMBOL[String(sky).toLowerCase()] ?? 'partly_cloudy_day';
+/** A glyph by its Material Symbols name. */
+export const sym = (glyph, cls = 'ico') => `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
+/** An icon by its name under icons/: the old game's glyph where it had one, else the pixel art. */
+export const img = (name, cls = 'ico') => SYMBOL[name] ? sym(SYMBOL[name], cls) : `<img class="${cls}" src="${src(name)}" alt="">`;
 
 /** 12-hour clock: "1:05 PM". */
 export function clock(minuteOfDay) {
@@ -68,6 +93,14 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   const dx = shift(view.w / 2, m, view.w - coverPx.right - m);
   const dy = shift(view.h / 2, coverPx.top + m, view.h - coverPx.bottom - m);
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
+}
+
+/** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
+ *  cell that fits clear of `coverPx` (top, right, bottom, as for cameraTarget) with 16 px around, centred in what is left. */
+export function gridFit(w, h, size, coverPx) {
+  const aw = w - coverPx.right, ah = h - coverPx.top - coverPx.bottom;
+  const cell = Math.max(6, Math.floor(Math.min((aw - 32) / size, (ah - 32) / size)));
+  return { cell, ox: Math.round((aw - cell * size) / 2), oy: Math.round(coverPx.top + (ah - cell * size) / 2) };
 }
 
 /** The words of an odds line (an Odds as one line under its buttons): the base, unless `base` is false,
@@ -148,6 +181,10 @@ export const feelsShares = f => roundShares(f).map((n, i) => [f.terms[i], n]).ma
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };
+
+/** A stack's icon: its own when the resource has one (by the view's `resource` id), else its category's (the view's `kind`: fuel, tinder, food, water, medicine or material). */
+const OWN_ICON = { Hide: 'ui/hide', ScrapedHide: 'ui/hide', CuredHide: 'ui/hide', MammothHide: 'ui/hide', Bone: 'ui/bone', Charcoal: 'ui/charcoal' };
+export const stackIcon = (category, resource) => OWN_ICON[resource] ?? ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';
 
 /** A forage's haul in words, per resource as the game names its amount ("120 g plant fibre, 2 litres water"); "" when nothing was found. */
 export const foundList = finds => (finds ?? []).map(x => x.amount).join(', ');

@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           {
             code=0
-            node --test --test-timeout=60000 rebuild/Web/tools/*.test.mjs > "$RUNNER_TEMP/pages.log" 2>&1 || code=$?
+            node --test --test-reporter=spec --test-timeout=60000 rebuild/Web/tools/*.test.mjs > "$RUNNER_TEMP/pages.log" 2>&1 || code=$?
             echo "$code" > "$RUNNER_TEMP/pages.tmp" && mv "$RUNNER_TEMP/pages.tmp" "$RUNNER_TEMP/pages.exit"
           } > /dev/null 2>&1 &
       - uses: actions/setup-dotnet@v6
@@ -60,6 +60,8 @@ jobs:
           for _ in $(seq 90); do [ -f "$RUNNER_TEMP/pages.exit" ] && break; sleep 1; done
           cat "$RUNNER_TEMP/pages.log"
           [ -f "$RUNNER_TEMP/pages.exit" ] || { echo "The page's suites did not finish within 90 s of the dotnet tests."; exit 1; }
+          # A page test takes at most 5 s too, as a quick C# test does (the screen below only warns).
+          python3 .github/scripts/node_test_durations.py "$RUNNER_TEMP/pages.log"
           exit "$(cat "$RUNNER_TEMP/pages.exit")"
       # A quick test takes at most 5 s; one that needs longer is LongRun (rebuild/Sim.Tests/TestCategories.cs).
       # On a PR this only warns: a test a hair over the limit blocks nobody. The nightly run gates
@@ -133,6 +135,7 @@ jobs:
       # the stuck watch's rules.
       - run: python3 .github/scripts/nightly_report_test.py
       - run: python3 .github/scripts/stuck_watch_test.py
+      - run: python3 .github/scripts/node_test_durations_test.py
 
   # Formats the PR's C# whitespace and pushes the result to its branch as one commit, so nobody has to
   # (locally: dotnet format whitespace . --folder). It checks out the PR's head, not the merge with main,

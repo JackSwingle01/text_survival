@@ -3,16 +3,11 @@ namespace Survival;
 /// GLOSSARY, Infection. People only: Body.Update steps it, the animals' TickWounds does not.
 public static class Infection
 {
-    /// Past it an infection grows and its injury stops healing (Injury.Festers); past FeverAboveLevel a fever builds.
-    public const double FesterAboveLevel = 0.4, FeverAboveLevel = 0.5;
+    static InfectionRates Rates => Content.Tables.Infection;
 
-    /// Per hour, of skin wholly open on a clean body: a deep cut two or three days unwashed festers in about two days.
-    const double BuildPerOpenHour = 0.01;
-    const double DirtyBuildDelta = 2, BloodyBuildDelta = 2;
-    /// Below the threshold a dressed or closed wound fades; past it, it festers, dressed or not.
-    const double FadePerHour = 0.01, FesterPerHour = 0.01;
-    const double PainPerLevel = 0.5;
-    const double FeverPerHour = 0.1;
+    /// Past it an infection grows and its injury stops healing (Injury.Festers); past FeverAboveLevel a fever builds.
+    public static double FesterAboveLevel => Rates.FesterAboveLevel;
+    public static double FeverAboveLevel => Rates.FeverAboveLevel;
 
     public static double Worst(BodyState body)
     {
@@ -23,23 +18,23 @@ public static class Infection
         return worst;
     }
 
-    public static bool Festers(BodyState body) => Worst(body) > FesterAboveLevel;
+    public static bool Festers(BodyState body) => Worst(body) > Rates.FesterAboveLevel;
 
     internal static void Step(BodyState body, int minutes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         if (!AnyToStep(body)) return;
         double hours = minutes / 60.0;
-        double bodyFactor = 1 + DirtyBuildDelta * Effects.Severity(body, EffectKind.Dirty) + BloodyBuildDelta * Effects.Severity(body, EffectKind.Bloody);
+        double bodyFactor = 1 + Rates.DirtyBuildDelta * Effects.Severity(body, EffectKind.Dirty) + Rates.BloodyBuildDelta * Effects.Severity(body, EffectKind.Bloody);
         foreach (var r in body.Regions)
             foreach (var i in r.Injuries)
                 i.InfectionLevel = LevelAfter(i, bodyFactor, hours);
 
         double worst = Worst(body);
-        if (worst > FesterAboveLevel) Effects.Add(body, EffectKind.Pain, PainPerLevel * worst);
+        if (worst > Rates.FesterAboveLevel) Effects.Add(body, EffectKind.Pain, Rates.PainPerLevel * worst);
         double fever = Effects.Severity(body, EffectKind.Fever);
-        if (worst > FeverAboveLevel || fever > 0)
-            Effects.Set(body, EffectKind.Fever, fever + (worst > FeverAboveLevel ? 1 : -1) * FeverPerHour * hours);
+        if (worst > Rates.FeverAboveLevel || fever > 0)
+            Effects.Set(body, EffectKind.Fever, fever + (worst > Rates.FeverAboveLevel ? 1 : -1) * Rates.FeverPerHour * hours);
     }
 
     static bool AnyToStep(BodyState body)
@@ -53,10 +48,10 @@ public static class Infection
     static double LevelAfter(Injury injury, double bodyFactor, double hours)
     {
         double level = injury.InfectionLevel;
-        double build = injury.IsOpen ? BuildPerOpenHour * injury.Damage.GetValueOrDefault("Skin") * bodyFactor * DressedFactor(injury) : 0;
-        if (level > FesterAboveLevel) return Math.Min(1, level + (FesterPerHour + build) * hours);
+        double build = injury.IsOpen ? Rates.BuildPerOpenHour * injury.Damage.GetValueOrDefault("Skin") * bodyFactor * DressedFactor(injury) : 0;
+        if (level > Rates.FesterAboveLevel) return Math.Min(1, level + (Rates.FesterPerHour + build) * hours);
         bool fades = !injury.IsOpen || DressedFactor(injury) <= 0;
-        return Math.Clamp(level + (build - (fades ? FadePerHour : 0)) * hours, 0, 1);
+        return Math.Clamp(level + (build - (fades ? Rates.FadePerHour : 0)) * hours, 0, 1);
     }
 
     static double DressedFactor(Injury injury) => injury.Dressed is { } d ? Remedies.DressingOf(d.Remedy)!.InfectionFactor : 1;

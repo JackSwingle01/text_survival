@@ -178,10 +178,32 @@ public class MakeTests
         TestKit.Give(pack, Resource.BirchBark, 0.2);
         TestKit.Give(pack, Resource.Tinder, 0.2);
         var torch = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "torch" });
-        Assert.Equal([Resource.BirchBark, Resource.Tinder], torch.Variants!.Select(x => ((Make)x.Activity).Prefer!.Value));
+        Assert.Equal([Resource.BirchBark, Resource.Tinder], torch.Variants!.Select(x => ((Make)x.Activity).Prefer!.Single()));
         Sim.Step(w, torch.Variants![1].Activity, 1);
         Assert.Equal(0.2, Items.Have(pack, Resource.BirchBark), 9);
         Assert.Equal(0.15, Items.Have(pack, Resource.Tinder), 9);
+    }
+
+    /// A recipe with two any-of inputs offers every pairing, and each input takes the one chosen for it.
+    [Fact]
+    public void ARecipeWithTwoAlternativeInputs_OffersEachPairing_AndTakesTheOneChosenForEach()
+    {
+        var w = Noon(out var pack);
+        TestKit.GivePieces(pack, Resource.Stone, 1);
+        pack.Gear.Add(Items.Make("stone")); // to strike with
+        TestKit.GivePieces(pack, Resource.PineBranch, 1);
+        TestKit.GivePieces(pack, Resource.BirchBranch, 1);
+        TestKit.GivePieces(pack, Resource.Sinew, 1);
+        TestKit.Give(pack, Resource.PlantFiber, 0.1);
+        var axe = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "ground_stone_axe" });
+        Assert.Equal(4, axe.Variants!.Count);
+        var pick = axe.Variants.Single(v => ((Make)v.Activity).Prefer!.SequenceEqual([Resource.BirchBranch, Resource.Sinew]));
+        Sim.Step(w, pick.Activity, 1);
+        var taken = pack.Projects!.Single().Materials;
+        Assert.Equal(1, Items.Count(taken, Resource.BirchBranch));
+        Assert.Equal(0, Items.Count(taken, Resource.PineBranch));
+        Assert.Equal(1, Items.Count(taken, Resource.Sinew));
+        Assert.Equal(0, Items.Have(taken, Resource.PlantFiber), 9);
     }
 
     /// An alternative held in too little to cover the input alone is no choice: picking it would take the other.
@@ -590,7 +612,7 @@ public class MakeTests
         for (int i = 0; i < runs; i++)
         {
             KeepTheFireUp(w, pack);
-            (agent.Body.SleepDebtMinutes, agent.Body.HydrationMl, agent.Body.CaloriesKcal) = (0, Body.MaxHydrationMl, Body.CaloriesCapacityKcal(agent.Body));
+            TestKit.TopUp(agent.Body);
             ((PersonMind)agent.Mind).Skills.Clear();
             agent.Body.Effects.Clear();
             pack.Gear[0].Durability = Items.Def(pack.Gear[0]).MaxDurability;
@@ -794,7 +816,7 @@ public class MakeTests
                 Assert.True(hours < 2 * r.Minutes / 60, $"{r.Id}: not done on the rack");
                 KeepTheFireUp(w, pack);
                 var body = w.Agent(P).Body;
-                (body.SleepDebtMinutes, body.HydrationMl) = (0, Body.MaxHydrationMl);
+                TestKit.TopUp(body);
                 body.Effects.Clear();
                 done = Sim.Advance(w, 60).OfType<TransformationFinished>().Any(f => f.Recipe == r.Id);
             }
@@ -825,7 +847,7 @@ public class MakeTests
                 KeepTheFireUp(w, pack);
                 // The sleep, food and water between days of work, which this test is not about.
                 var body = w.Agent(P).Body;
-                (body.SleepDebtMinutes, body.HydrationMl) = (0, Body.MaxHydrationMl);
+                TestKit.TopUp(body);
                 body.Effects.Clear();
                 // A tool worn out on earlier work is made again, as a player would.
                 foreach (var cap in r.Tools.Where(c => !pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c))).ToList())

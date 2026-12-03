@@ -242,6 +242,24 @@ public class NpcFireTests(ITestOutputHelper output)
         StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 1));
     }
 
+    /// A fire with fuel for a thawed cut but not a frozen one (it cooks slower): the plan forecasts the piece it would put on.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Cooking_ForecastsWithTheFrozenPieceItWouldPutOn(bool frozen, bool putsOn)
+    {
+        var (w, npc) = Alone(-5);
+        Burning(w, Map.Of(w).Camp, Resource.Stick, 1);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Water, 2);
+        Items.AddPiece(pack, Resource.RawMeat, 0.4, frozen ? [new(EffectKind.Frozen, 1, false)] : []);
+        npc.Body.CaloriesKcal = 0;
+        MindOf(npc).Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
+        var (a, _) = Npc.Decide(w, npc, []);
+        output.WriteLine(a.ToString());
+        Assert.Equal(putsOn, a is PutOn);
+    }
+
     // ---- listed equals stepped ----
 
     public enum PitKind { None, Cold, Glowing, Burning }

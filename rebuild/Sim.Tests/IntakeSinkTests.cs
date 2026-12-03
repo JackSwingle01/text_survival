@@ -10,6 +10,8 @@ public class IntakeSinkTests
     {
         public readonly List<(AgentId Who, IntakeKind Kind, double Kcal, Cause? Cause)> Took = [];
         void IIntakeSink.Took(Agent animal, IntakeKind kind, double kcal, Cause? killedBy) => Took.Add((animal.Id, kind, kcal, killedBy));
+        public readonly List<(AgentId Who, double Kcal)> Spent = [];
+        void IIntakeSink.Spent(Agent animal, double kcal) => Spent.Add((animal.Id, kcal));
         public double Kcal(IntakeKind kind) => Took.Where(t => t.Kind == kind).Sum(t => t.Kcal);
     }
 
@@ -103,6 +105,20 @@ public class IntakeSinkTests
         var fox = w.Agent(Agents.Spawn(w, Species.Fox, tile));
         fox.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(fox.Body);
         AssertTakesInWhatItsBodyGainsPlusWhatItBurns(w, fox, log, IntakeKind.Store, 20);
+    }
+
+    [Fact]
+    public void ARestingCaribou_ReportsItsPerMinuteRateAsBurn()
+    {
+        var w = PlannerTests.Strip();
+        w.PoolCache = null;
+        var log = new Log();
+        w.Intake = log;
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(20, 1)));
+        double rate = Fauna.BurnKcalPerMinute(caribou.Body);
+        Sim.Advance(w, 1);
+        Assert.Equal(rate, Assert.Single(log.Spent).Kcal, tolerance: 1e-9);
+        Assert.Equal(caribou.Id, log.Spent[0].Who);
     }
 
     [Fact]

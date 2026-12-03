@@ -42,8 +42,8 @@ public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal?
 }
 
 /// One way to do a verb, chosen at act time: how much to move, which material, which ingredient (Make.Prefer).
-/// The verb's own Activity is what is done when none is chosen.
-public sealed record Variant(string Label, Activity Activity, Refusal? Refused);
+/// The verb's own Activity is what is done when none is chosen. Minutes: what this way runs for, as the verb's Minutes is for its own.
+public sealed record Variant(string Label, Activity Activity, Refusal? Refused, int Minutes);
 
 /// Conditions are outermost first. Action is the one shown (emergent-world-design §3.5): the outermost
 /// blocking condition's clearing verb; otherwise the only verb; otherwise null, which is
@@ -185,10 +185,10 @@ public static class Verbs
             Activities.Of(v.Activity).Offers(world, agent, new Verb(v.Label, v.Activity, v.Minutes, Sim.Refusal(world, v.Activity)));
     }
 
-    internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways)
+    internal static IReadOnlyList<Variant>? Ways(World world, IEnumerable<(string Label, Activity Activity)> ways, int minutes, Func<Activity, int>? minutesOf = null)
     {
         var list = ways.ToList();
-        return list.Count > 1 ? [.. list.Select(w => new Variant(w.Label, w.Activity, Sim.Refusal(world, w.Activity)))] : null;
+        return list.Count > 1 ? [.. list.Select(w => new Variant(w.Label, w.Activity, Sim.Refusal(world, w.Activity), minutesOf?.Invoke(w.Activity) ?? minutes))] : null;
     }
 
     internal static List<(string, Activity)> AmountWays(Inventory inv, Resource r, Func<double, Activity> kg, Func<ChosenPieces, Activity> pieces) =>

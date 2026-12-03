@@ -163,6 +163,88 @@ public class PieceChoiceTests
         Assert.Equal([0.05, 0.6], Spoiling(pack));
     }
 
+    // ---- the fire: a dry stick, not the wet one that is lightest ----
+
+    static readonly HeldEffect[] Soaked = [new(EffectKind.Wet, 0.7, false)];
+
+    static readonly Piece WetStick = new(0.2, Soaked);
+    static readonly Piece DryStick = new(0.4, []);
+
+    /// The player by a burning fire, holding a light wet stick and a heavier dry one.
+    static World ByAFire(out Inventory pack, out FireId id)
+    {
+        var w = MakeTests.Noon(out pack);
+        id = new FireId(w.NextFireId++);
+        w.Fires[id] = new FireState { Tile = w.Agent(P).Tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
+        Items.AddPiece(pack, Resource.Stick, WetStick);
+        Items.AddPiece(pack, Resource.Stick, DryStick);
+        return w;
+    }
+
+    [Fact]
+    public void AddingANamedDryStick_PutsThatStickOn_NotTheLightest()
+    {
+        var w = ByAFire(out var pack, out var id);
+        Sim.Step(w, new AddFuel(P, Resource.Stick, DryStick.Kg, Named(DryStick)), 1);
+        Assert.Equal([WetStick.Kg], Items.PiecesOf(pack, Resource.Stick).Select(p => p.Kg));
+        Assert.Equal(0, Fire.WetLevel(w.Fires[id], Resource.Stick), 9);
+    }
+
+    [Fact]
+    public void AddingWithNoStickNamed_PutsOnTheLightest_TheWetOne()
+    {
+        var w = ByAFire(out var pack, out var id);
+        Sim.Step(w, new AddFuel(P, Resource.Stick, WetStick.Kg), 1);
+        Assert.Equal([DryStick.Kg], Items.PiecesOf(pack, Resource.Stick).Select(p => p.Kg));
+        Assert.True(Fire.WetLevel(w.Fires[id], Resource.Stick) > 0.6);
+    }
+
+    [Fact]
+    public void AStickNamedThatIsNotHeld_IsRefusedOnTheFire()
+    {
+        var w = ByAFire(out _, out _);
+        Assert.NotNull(Sim.Refusal(w, new AddFuel(P, Resource.Stick, 0.3, Named(new Piece(0.3, [])))));
+    }
+
+    [Fact]
+    public void TheFireMenu_OffersEachStick_WhereTheyDifferInWetness_AndEachChoicePutsItsStickOn()
+    {
+        var w = ByAFire(out var pack, out _);
+        var add = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature.Kind == LocationFeatureKind.Fire).Menu
+            .Single(v => v.Activity is AddFuel { Fuel: Resource.Stick });
+        Assert.Equal(["the 0.2 kg stick, 70% wet", "the 0.4 kg stick"], add.Variants!.Select(x => x.Label));
+        Sim.Step(w, add.Variants![1].Activity, 1);
+        Assert.Equal([WetStick.Kg], Items.PiecesOf(pack, Resource.Stick).Select(p => p.Kg));
+    }
+
+    [Fact]
+    public void TheFireMenu_OffersNoChoice_WhereTheSticksAreAlike()
+    {
+        var w = MakeTests.Noon(out var pack);
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = w.Agent(P).Tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
+        Items.AddPiece(pack, Resource.Stick, 0.2);
+        Items.AddPiece(pack, Resource.Stick, 0.4);
+        var add = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature.Kind == LocationFeatureKind.Fire).Menu
+            .Single(v => v.Activity is AddFuel { Fuel: Resource.Stick });
+        Assert.Null(add.Variants);
+    }
+
+    [Fact]
+    public void StrikingWithANamedDryChaga_LightsOnThatPiece_WhereTheWetOneIsTooWet()
+    {
+        var w = MakeTests.Noon(out var pack);
+        pack.Gear.Add(Items.Make("hand_drill"));
+        var wet = new Piece(0.05, Soaked);
+        var dry = new Piece(0.1, []);
+        Items.AddPiece(pack, Resource.Chaga, wet);
+        Items.AddPiece(pack, Resource.Chaga, dry);
+        Assert.NotNull(Sim.Refusal(w, new StartFire(P, ToolType.HandDrill, Resource.Chaga, wet.Kg, 0, PitType.Open, Named(wet))));
+        var strike = new StartFire(P, ToolType.HandDrill, Resource.Chaga, dry.Kg, 0, PitType.Open, Named(dry));
+        Assert.Null(Sim.Refusal(w, strike));
+        Sim.Step(w, strike, 1);
+        Assert.Equal([wet.Kg], Items.PiecesOf(pack, Resource.Chaga).Select(p => p.Kg));
+    }
+
     // ---- the offer ----
 
     [Fact]

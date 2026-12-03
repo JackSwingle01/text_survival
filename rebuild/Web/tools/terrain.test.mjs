@@ -22,8 +22,10 @@ const tex = name => {
   if (!textures.has(name)) textures.set(name, decodePng(path.join(icons, `${name}.png`)));
   return textures.get(name);
 };
+const resolved = new Map();
 function sampleOf(name, px, py) {
-  const t = tex(resolveArt(name)), sx = Math.floor(px / SRC), sy = Math.floor(py / SRC);
+  if (!resolved.has(name)) resolved.set(name, tex(resolveArt(name)));
+  const t = resolved.get(name), sx = Math.floor(px / SRC), sy = Math.floor(py / SRC);
   const x = Math.floor((px - sx * SRC) * t.w / SRC), y = Math.floor((py - sy * SRC) * t.h / SRC), i = (y * t.w + x) * 4;
   return t.data[i + 3] ? [t.data[i], t.data[i + 1], t.data[i + 2]] : null;
 }
@@ -139,12 +141,13 @@ function snowArt(terrain, width, height, snowCmAt, world = WINTER_WORLD) {
     const c = { full: [0, 0], patchy: [0, 0], dust: [0, 0] };
     for (let py = 0; py < height * CELL; py++) {
       const n = variant(Math.floor(px / SRC), Math.floor(py / SRC), VARIANTS) + 1, i = (py * PW + px) * 4;
-      const got = String([out[i], out[i + 1], out[i + 2]]), at = name => String(sampleOf(name, px, py));
+      // Colours packed to one number (-1 where clear): the loop runs per pixel of the whole map.
+      const got = out[i] << 16 | out[i + 1] << 8 | out[i + 2], at = name => { const v = sampleOf(name, px, py); return v ? v[0] << 16 | v[1] << 8 | v[2] : -1; };
       const s = { full: at(`terrain/snow/full_${flav}_${n}`), patchy: at(`terrain/snow/patchy_${flav}_${n}`),
         dust: at(`terrain/snow/dust_${flav}_${n}`), ground: at(`terrain/ground/${terrain}_${n}_${world.palette}`) };
-      if (got === s.ground && !['full', 'patchy', 'dust'].some(k => s[k] === got)) counts.ground++;
+      if (got === s.ground && s.full !== got && s.patchy !== got && s.dust !== got) counts.ground++;
       for (const k of ARTS) {
-        if (s[k] === 'null' || Object.entries(s).some(([o, v]) => o !== k && v === s[k])) continue;
+        if (s[k] === -1 || ['full', 'patchy', 'dust', 'ground'].some(o => o !== k && s[o] === s[k])) continue;
         c[k][1]++;
         if (got === s[k]) { c[k][0]++; counts[k]++; }
       }
@@ -283,8 +286,10 @@ test('a lake reaching into a land cell freezes with the lake', () => {
     ground.stateAt, WINTER_WORLD, n => tex(n));
   const out = new Uint8ClampedArray(CELL * CELL * 4);
   let shore = 0;
+  // Only a land cell beside water has lake pixels, so only those are baked.
+  const wetBeside = (cx, cy) => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => WET(fixture.terrain[cy + dy]?.[cx + dx])));
   for (let cy = 0; cy < fixture.H; cy++) for (let cx = 0; cx < fixture.W; cx++) {
-    if (['water', 'deepwater', 'mountain'].includes(fixture.terrain[cy][cx])) continue;
+    if (['water', 'deepwater', 'mountain'].includes(fixture.terrain[cy][cx]) || !wetBeside(cx, cy)) continue;
     baker.bakeCell(out, cx, cy, cx + 1, cx, cy);
     for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
       const px = cx * CELL + x, py = cy * CELL + y, p = baker.classify(px, py), want = ice(px, py, 'thick');
@@ -638,9 +643,12 @@ test('a cell baked on its own with the trails in its reach is the cell of the wh
   }
   const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
   const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt, trails }, p.stateAt, WINTER_WORLD, n => tex(n));
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
+  // Only the cells with a trail in reach differ from the cells the test above covers, so only those are baked.
+  const reached = [];
+  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) if (trailsNear(trails, cx, cy).length) reached.push([cx, cy]);
+  for (const [cx, cy] of reached) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
   baker.bakeSprites(whole, 0, 0, p.W, p.H);
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) {
+  for (const [cx, cy] of reached) {
     const one = bakeAlone({ width: p.W, height: p.H, cx, cy, world: WINTER_WORLD, terrain: around(p.W, p.H, cx, cy, p.terrainAt),
       states: around(p.W, p.H, cx, cy, p.stateAt), trails: trailsNear(trails, cx, cy) }, n => tex(n));
     assert.ok(Buffer.from(one).equals(Buffer.from(cellOf(whole, p.W, cx, cy))), `cell (${cx}, ${cy})`);
@@ -680,19 +688,31 @@ const cellOf = (out, W, cx, cy) => {
 const alone = (p, cx, cy, world, stateAt = p.stateAt) => bakeAlone({ width: p.W, height: p.H, cx, cy, world,
   terrain: around(p.W, p.H, cx, cy, p.terrainAt), states: around(p.W, p.H, cx, cy, stateAt) }, n => tex(n));
 
-test('a cell baked on its own is pixel for pixel the cell of the whole map baked at once', () => {
-  const p = patchwork();
-  for (const world of [WINTER_WORLD, SUMMER_WORLD]) {
-    const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
-    const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt }, p.stateAt, world, n => tex(n));
-    for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
-    baker.bakeSprites(whole, 0, 0, p.W, p.H);
-    for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++)
-      assert.ok(Buffer.from(alone(p, cx, cy, world)).equals(Buffer.from(cellOf(whole, p.W, cx, cy))), `cell (${cx}, ${cy}) in ${world.palette}`);
-  }
-});
+// CI runs these beside the .NET suites, which can more than double a test's time, so each test checks a
+// share of the cells (every PARTS-th of them) against a whole map baked once for all its parts.
+const PARTS = 4;
+const share = (cells, part) => cells.filter((_, i) => i % PARTS === part);
+const once = make => { let v; return () => (v ??= make()); };
+const bakeWhole = (p, world, cells) => {
+  const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
+  const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt }, p.stateAt, world, n => tex(n));
+  for (const [cx, cy] of cells) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
+  baker.bakeSprites(whole, 0, 0, p.W, p.H);
+  return whole;
+};
 
-test('a cell baked on its own with the edge pieces in its reach is the cell of the whole map with its ravines and cliffs', () => {
+for (const world of [WINTER_WORLD, SUMMER_WORLD]) {
+  const p = patchwork(), cells = [];
+  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) cells.push([cx, cy]);
+  const whole = once(() => bakeWhole(p, world, cells));
+  for (let part = 0; part < PARTS; part++)
+    test(`a cell baked on its own is pixel for pixel the cell of the whole map baked at once in ${world.palette} (part ${part + 1} of ${PARTS})`, () => {
+      for (const [cx, cy] of share(cells, part))
+        assert.ok(Buffer.from(alone(p, cx, cy, world)).equals(Buffer.from(cellOf(whole(), p.W, cx, cy))), `cell (${cx}, ${cy}) in ${world.palette}`);
+    });
+}
+
+for (let part = 0; part < PARTS; part++) test(`a cell baked on its own with the edge pieces in its reach is the cell of the whole map with its ravines and cliffs (part ${part + 1} of ${PARTS})`, () => {
   const p = patchwork(), edges = [];
   // A ravine down column 6's east side, a ring of cliff round cells 11..12, an open cliff along row 3.
   for (let y = 2; y < 12; y++) edges.push({ ax: 6, ay: y, bx: 7, by: y, type: 'ravine' });
@@ -702,9 +722,13 @@ test('a cell baked on its own with the edge pieces in its reach is the cell of t
   const pieces = edgePieces(edges);
   const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
   const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt, edges }, p.stateAt, WINTER_WORLD, n => tex(n));
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
+  // Only the cells with a piece in reach differ from the cells the test above covers, so only those are baked.
+  const inReach = [];
+  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) if (piecesNear(pieces, cx, cy).length) inReach.push([cx, cy]);
+  const reached = share(inReach, part);
+  for (const [cx, cy] of reached) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
   baker.bakeSprites(whole, 0, 0, p.W, p.H);
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) {
+  for (const [cx, cy] of reached) {
     const one = bakeAlone({ width: p.W, height: p.H, cx, cy, world: WINTER_WORLD, terrain: around(p.W, p.H, cx, cy, p.terrainAt),
       states: around(p.W, p.H, cx, cy, p.stateAt), pieces: piecesNear(pieces, cx, cy) }, n => tex(n));
     assert.ok(Buffer.from(one).equals(Buffer.from(cellOf(whole, p.W, cx, cy))), `cell (${cx}, ${cy})`);

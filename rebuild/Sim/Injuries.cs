@@ -68,9 +68,18 @@ public sealed class Injury
 
 public sealed record InjuryHealing(IReadOnlyDictionary<InjuryKind, double> HealDays, IReadOnlyDictionary<InjuryKind, double> SkinDays)
 {
+    /// One time for every kind and tissue: an animal's.
+    public static InjuryHealing Flat(double days) =>
+        new(new System.Collections.ObjectModel.ReadOnlyDictionary<InjuryKind, double>(Enum.GetValues<InjuryKind>().ToDictionary(k => k, _ => days)),
+            new System.Collections.ObjectModel.ReadOnlyDictionary<InjuryKind, double>(new Dictionary<InjuryKind, double>()));
+
     public double DaysFor(InjuryKind kind, TissueKind tissue) =>
         tissue == TissueKind.Skin && SkinDays.TryGetValue(kind, out double skin) ? skin : HealDays[kind];
 }
+
+/// The rates Infection.cs steps by (injuries.json "infection" says what each is).
+public sealed record InfectionRates(double FesterAboveLevel, double FeverAboveLevel, double BuildPerOpenHour, double DirtyBuildDelta,
+    double BloodyBuildDelta, double FadePerHour, double FesterPerHour, double PainPerLevel, double FeverPerHour);
 
 /// A dressing on an injury: what it is, and the minutes it has left while dry (Remedies.WearFactor).
 public sealed record Dressed(Resource Remedy, double MinutesLeft);
