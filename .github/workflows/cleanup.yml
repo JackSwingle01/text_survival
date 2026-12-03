@@ -7,9 +7,9 @@ name: Cleanup
 # It never changes behaviour: when the top problem's fix would, the run files it as one issue
 # (`arch-review`) for the triage and build queue instead. Design: thread "Design a background architecture reviewer".
 #
-# Pace. Each run opens at most one thing: one PR or one issue. One cleanup PR at a time: hourly, a run
-# with a `cleanup` PR still open stops before calling Claude, so the next fix starts within the hour after
-# you merge or close the last. One `arch-review` issue at a time too: while one is open, a run only looks
+# Pace. Each run opens at most one thing: one PR or one issue. One cleanup PR at a time: a run
+# with a `cleanup` PR still open stops before calling Claude, and closing that PR (merged or not) starts
+# the next run at once, with the hourly cron as a fallback. One `arch-review` issue at a time too: while one is open, a run only looks
 # for a behaviour-free fix. The agent never touches its PRs again: CI, Claude Review and the conflict
 # resolver treat them like any other.
 #
@@ -39,6 +39,11 @@ name: Cleanup
 on:
   schedule:
     - cron: "37 * * * *"
+  # The cleanup PR closing starts the next at once: GitHub runs this repo's schedules hours late or not at
+  # all (on 2026-12-03 no hourly run of this workflow came, and ratchet's 09:30 run came at 11:52), so the
+  # cron is only the fallback. pull_request_target runs main's copy of this file, with the Claude app's token.
+  pull_request_target:
+    types: [closed]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +59,7 @@ concurrency:
 
 jobs:
   clean:
+    if: github.event_name != 'pull_request_target' || contains(github.event.pull_request.labels.*.name, 'cleanup')
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
