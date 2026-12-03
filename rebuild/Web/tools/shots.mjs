@@ -125,6 +125,9 @@ const STATES = {
   pack: { scenario: 'supplied', steps: [page.open('pack')] },
   log: { steps: [page.run(`v.kind === 'wait'`), page.idle, page.open('log')] },
   save: { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`] },
+  // New game tapped over a run still going: the question, its New game asleep for a moment against a double tap.
+  'confirm-new': { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`, `(document.querySelector('#drawer [data-act="new"]').click(), true)`,
+    `new Promise(r => setTimeout(() => r(true), 800))`] },
   receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle,
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
