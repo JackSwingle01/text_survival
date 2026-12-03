@@ -529,6 +529,7 @@ public static class Fire
         var pit = pitId is FireId id ? world.Fires[id] : null;
         // The pit is the thing reached: asked first, once it is there.
         Refusal? Reach() => Conditions.Refusal(world, activity.Who, new LocationFeature(LocationFeatureKind.Fire, tile, pitId!.Value.Value));
+        if (activity is Survival.AddFuel or LightTorch or GatherCharcoal && Crippled.Refusal(world, world.Agent(activity.Who), Faculty.Dexterity) is { } handless) return handless;
         switch (activity)
         {
             case StartFire a:
