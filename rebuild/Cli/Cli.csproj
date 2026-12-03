@@ -9,7 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Sim/Sim.csproj" />
+    <!-- The CLI is a text front end over the page's own boundary (GameHost), so a feature in the host reaches both. -->
+    <ProjectReference Include="../Web/Host/Host.csproj" />
+    <InternalsVisibleTo Include="Host.Tests" />
   </ItemGroup>
 
 </Project>
