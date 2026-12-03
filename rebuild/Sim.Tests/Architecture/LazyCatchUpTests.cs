@@ -11,14 +11,10 @@ public class LazyCatchUpTests
 {
     const string Decision = "documentation/decisions/2026-11-30-no-lazy-catch-up-unless-necessary.md";
 
-    /// Necessary: stepping every minute is measured too slow for it. Going: the ticket that moves it to stepping.
-    internal sealed record CatchUp(string What, int? GoingBy = null)
-    {
-        public bool Necessary => GoingBy == null;
-    }
+    /// A catch-up that stepping every minute is measured too slow for.
+    internal sealed record CatchUp(string What);
 
-    /// The ratchet: every catch-up there is. Only the going ones may leave, and nothing new joins without a
-    /// measurement and a decision.
+    /// Every catch-up there is. Nothing new joins without a measurement and a decision.
     internal static readonly Dictionary<string, CatchUp> CatchUps = new()
     {
         ["GroundState.LastUpdatedMinute"] = new("the ground: every tile's snow and water, too many to step each minute"),
@@ -121,20 +117,20 @@ public class LazyCatchUpTests
     }
 
     [Fact]
-    public void AGoingCatchUpThatIsGone_MustLeaveTheList()
+    public void ACatchUpThatIsGone_MustLeaveTheList()
     {
-        var catchUps = new Dictionary<string, CatchUp>(CatchUps) { ["Gone.Minute"] = new("a going catch-up", GoingBy: 1) };
+        var catchUps = new Dictionary<string, CatchUp>(CatchUps) { ["Gone.Minute"] = new("a catch-up") };
         var problems = Problems(StoredClocks(), catchUps, NotCatchUps);
 
         Assert.Equal(["Gone.Minute is fixed: take it off LazyCatchUpTests.CatchUps"], problems);
     }
 
     [Fact]
-    public void OnlyTheGroundAndPrints_AreNecessary()
+    public void OnlyTheGroundAndPrints_AreCatchUps()
     {
-        var necessary = CatchUps.Where(kv => kv.Value.Necessary).Select(kv => kv.Key).Order(StringComparer.Ordinal);
+        var keys = CatchUps.Keys.Order(StringComparer.Ordinal);
 
-        Assert.Equal(["EdgeTrodden.Minute", "GroundState.LastUpdatedMinute", "TileTrodden.Minute", "Track.Minute", "World.TracksSweptHour"], necessary);
+        Assert.Equal(["EdgeTrodden.Minute", "GroundState.LastUpdatedMinute", "TileTrodden.Minute", "Track.Minute", "World.TracksSweptHour"], keys);
     }
 
     [Fact]
