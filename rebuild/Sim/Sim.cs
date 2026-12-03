@@ -33,6 +33,9 @@ public sealed class Doing
     public StopReason? Acted { get; init; }
     /// Work left between two steps of one job (Sim.Step with more): the next step of the same activity carries it on.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Held { get; set; }
+    /// The activity's declaration, looked up once: Live reads it every minute.
+    [JsonIgnore] internal ActivityDef Def => _def ??= Activities.Of(Activity);
+    ActivityDef? _def;
 }
 
 /// A non-player agent's mind turned an activity down this minute: the activity was refused. It
@@ -77,8 +80,9 @@ public static class Sim
             return new StepResult(events, elapsed, OutcomeOf(stop), stop.Kind == StopKind.Done ? null : stop.Words, work, stop);
         }
         if (agent.Id == AgentId.Player && Crossed(world)) return new StepResult(events, 0, StepOutcome.Refused, RunOver);
+        var def = Activities.Of(activity);
         // A fight holds every agent with a member still in it: no walking off without fleeing.
-        if (activity is not Fight && Held(world, agent.Id))
+        if (!def.IsRound && Held(world, agent.Id))
             return new StepResult(events, 0, StepOutcome.Refused, InAnEncounter);
         Doing doing;
         // The same work held from this job's last step (and nothing refusing it now) is carried on, not begun again.
@@ -103,7 +107,7 @@ public static class Sim
             for (int elapsed = 1; elapsed <= minutes; elapsed++)
             {
                 // A round: the action at the start of its minute (refused once the fight moved on), the rest after.
-                if (activity is Fight act && Combat.Act(world, act, events) is string stale)
+                if (def.IsRound && def.StartsRound(world, activity, events) is string stale)
                 {
                     Stop(world, agent, doing, events);
                     return Result(elapsed - 1, StepOutcome.Refused, stale);
@@ -114,7 +118,7 @@ public static class Sim
                 var interrupt = !fighting && Held(world, agent.Id)
                     ? LiveBodies(world, agent, new Fight(agent.Id, CombatAction.Wait), events) ?? SetUpon
                     : Live(world, agent, doing, events);
-                if (EndMinute(world, agent, activity, events, ref filed) && interrupt == null && activity is not Fight) interrupt = PredatorInSight;
+                if (EndMinute(world, agent, activity, events, ref filed) && interrupt == null && !def.IsRound) interrupt = PredatorInSight;
                 if (interrupt is { Kind: StopKind.Done } && more && doing.Work != null && agent.Mind is PlayerMind)
                 {
                     (doing.Held, agent.Doing) = (true, doing);
@@ -159,7 +163,7 @@ public static class Sim
     }
 
     public static bool Looks(Agent agent, Activity? activity) =>
-        agent.Mind is PersonMind && activity is not Sleep && IsAlive(agent) && !Body.IsAsleep(agent.Body);
+        agent.Mind is PersonMind && (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && IsAlive(agent) && !Body.IsAsleep(agent.Body);
 
     public static Activity? ActivityOf(Agent agent) => agent.Doing?.Activity ?? agent.Stepping;
 
@@ -257,20 +261,11 @@ public static class Sim
     {
         var agent = world.Agent(activity.Who);
         doing = null!;
-        StopReason? acted = null;
-        WorkSession? work = null;
         if (ActivityRefusal(world, activity) is { } refused) return refused;
-        if (activity is StartFire or AddFuel or LightTorch or GatherCharcoal)
-            acted = Fire.Act(world, activity, events); // a failed ignition still costs its minute
-        else if (activity is Travel travel) Traversal.Begin(world, travel);
-        else if (Work.Handles(activity)) work = Work.Begin(world, activity, events);
-        else if (Shelters.Handles(activity)) Shelters.Begin(world, activity);
-        else if (Making.Handles(activity)) Making.Begin(world, activity, events);
-        else if (Stations.Handles(activity)) Stations.Act(world, activity, events);
-        else if (Fauna.Handles(activity) && Fauna.Begin(world, activity, events) is int fought) minutes = fought; // a hunt lasts as long as its fight
-
-        if (activity is not Travel) agent.Crossing = null; // turned back: it never left its tile
-        doing = new Doing { Plain = work == null ? activity : null, Work = work, MinutesLeft = minutes, Acted = acted };
+        var def = Activities.Of(activity);
+        var begun = def.Begins(world, activity, events);
+        if (!def.Crosses) agent.Crossing = null; // turned back: it never left its tile
+        doing = new Doing { Plain = begun.Work == null ? activity : null, Work = begun.Work, MinutesLeft = begun.Minutes ?? minutes, Acted = begun.Acted };
         return null;
     }
 
@@ -281,7 +276,7 @@ public static class Sim
         var agent = world.Agent(activity.Who);
         if (!IsAlive(agent)) return new("dead");
         if (agent.Id == AgentId.Player && Crossed(world)) return new(RunOver);
-        if (activity is not Fight && Held(world, agent.Id)) return new(InAnEncounter);
+        if (!Activities.Of(activity).IsRound && Held(world, agent.Id)) return new(InAnEncounter);
         return ActivityRefusal(world, activity);
     }
 
@@ -289,21 +284,14 @@ public static class Sim
 
     public const string Asleep = "You are asleep.";
 
-    /// The owning system's refusal for this activity: the one dispatch Start and Refusal share.
-    static Refusal? ActivityRefusal(World world, Activity activity) => activity switch
+    /// The owning system's refusal for this activity (its declaration's), after the one every activity shares: a
+    /// person asleep does only what may be done asleep.
+    static Refusal? ActivityRefusal(World world, Activity activity)
     {
-        not (Wait or Rest or Sleep or Fight { Action: CombatAction.Wait }) when world.Agent(activity.Who) is { Mind: PersonMind } person && Body.IsAsleep(person.Body) => new(Asleep),
-        StartFire or AddFuel or LightTorch or GatherCharcoal => Fire.Refusal(world, activity),
-        Travel travel => Traversal.Refusal(world, travel),
-        _ when Work.Handles(activity) => Work.Refusal(world, activity),
-        _ when Shelters.Handles(activity) => Shelters.Refusal(world, activity),
-        _ when Making.Handles(activity) => Making.Refusal(world, activity),
-        _ when Stations.Handles(activity) => Stations.Refusal(world, activity),
-        Fight fight => Combat.Refusal(world, fight),
-        _ when Fauna.Handles(activity) => Fauna.Refusal(world, activity),
-        Wait or Rest or Sleep => null,
-        _ => throw new NotSupportedException($"No step rule for activity {activity.GetType().Name}"),
-    };
+        var def = Activities.Of(activity);
+        if (!def.MayAsleep(activity) && world.Agent(activity.Who) is { Mind: PersonMind } person && Body.IsAsleep(person.Body)) return new(Asleep);
+        return def.Refuses(world, activity);
+    }
 
     /// One minute lived by the agent doing this, after world.Minute moved on. Returns why to stop:
     /// an interruption, or Done when the minutes given ran out.
@@ -317,8 +305,7 @@ public static class Sim
             interrupt = LiveBodies(world, agent, activity, events);
             // Its last member fell in a fight whose aftermath has not taken the dead yet: nobody walks or eats.
             if (interrupt == null && !IsAlive(agent)) interrupt = StopReason.Died;
-            if (interrupt == null && activity is Travel) interrupt = Traversal.Advance(world, agent, events);
-            if (interrupt == null && Fauna.Handles(activity)) Fauna.Minute(world, agent, activity, events);
+            if (interrupt == null) interrupt = d.Def.LivesMinute(world, agent, d, events);
         }
         else
         {
@@ -337,18 +324,16 @@ public static class Sim
     {
         droppedAsleep = false;
         var activity = d.Activity;
+        var def = d.Def;
         var interrupt = LivePersonsBody(world, agent, activity, events);
         // Before any of the minute runs: a fight may have held a waking activity through the drop.
-        if (interrupt is not { Kind: StopKind.Died } && activity is not (Wait or Rest or Sleep or Fight) && Body.IsAsleep(agent.Body))
+        if (interrupt is not { Kind: StopKind.Died } && !def.MayAsleep(activity) && !def.IsRound && Body.IsAsleep(agent.Body))
         {
             droppedAsleep = true;
             return Body.FellAsleep;
         }
-        if (activity is Travel && interrupt is not { Kind: StopKind.Died }) interrupt = Traversal.Advance(world, agent, events) ?? interrupt;
-        if (d.Work != null && interrupt is not { Kind: StopKind.Died }) interrupt = Work.Minute(world, agent, d.Work, events) ?? interrupt;
-        if (Shelters.Handles(activity) && interrupt is not { Kind: StopKind.Died }) interrupt = Shelters.Minute(world, agent, activity, events) ?? interrupt;
-        if (Making.Handles(activity) && interrupt is not { Kind: StopKind.Died }) interrupt = Making.Minute(world, agent, activity, events) ?? interrupt;
-        if (activity is Fight round) interrupt = Combat.EndRound(world, round, events) ?? interrupt; // also when the minute killed you: the fight ends
+        // A round's minute ends also when the minute killed you: the fight ends.
+        if (def.IsRound || interrupt is not { Kind: StopKind.Died }) interrupt = def.LivesMinute(world, agent, d, events) ?? interrupt;
         return interrupt;
     }
 
@@ -387,48 +372,13 @@ public static class Sim
 
     internal static void Stop(World world, Agent agent, Doing d, List<WorldEvent> events)
     {
-        if (d.Work != null) Work.End(world, agent, d.Work, events);
+        d.Def.Ends(world, agent, d, events);
     }
-
-    /// How an activity holds the body: its metabolic factor, how close to the fire it keeps you, whether
-    /// it is sleep, whether it keeps you put long enough for a shelter to help, how it touches the ground, and whether it is rest
-    /// (where shock fades faster by a fire).
-    readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact, bool Resting);
 
     /// The metabolic factor an activity holds the body at (HoldOf).
     internal static double ActivityFactor(World world, TileId tile, Activity activity) => HoldOf(world, tile, activity).ActivityFactor;
 
-    static Hold HoldOf(World world, TileId tile, Activity activity)
-    {
-        var gathering = activity is Gather g ? Pools.Def(world, new PoolId(tile, g.Pool)) : null;
-        var (activityFactor, fireProximityFactor, sleeping, stationary) = activity switch
-        {
-            Sleep => (0.5, 2.0, true, true),
-            Wait or Rest or StartFire or AddFuel or LightTorch or GatherCharcoal or PutDown or PickUp or Bury or RepairCache or Wear or TakeOff => (1.0, 2.0, false, true),
-            Eat or UseRemedy or Drink or Wash or PutOn or TakeFinished or TakeBack or StopWork => (1.0, 2.0, false, true), // eating, washing, tending the fire
-            ImproveShelter or PackTent or Make or Abandon => (1.0, 2.0, false, true), // crafting
-            Travel or WalkAbout => (1.5, 0.0, false, false), // walking: away from the fire's radiant heat
-            // Basal only: a fight's strikes, dodges, steps and sprints pay their own work as they happen (Body.Burst,
-            // Body.Cover, Body.Sprint); a flat factor would charge them twice.
-            Fight => (1.0, 0.0, false, true),
-            Hunt => (1.0, 0.0, false, true), // a person setting out on a stalk: its rounds are Fight activities
-            Gather when gathering is TreePool => (1.8, 0.0, false, false), // chopping
-            Gather when gathering is StockPool { Kind: StockKind.Detail } => (1.0, 2.0, false, true), // examining: resting
-            Gather or Butcher => (1.5, 0.0, false, false), // foraging, harvesting, salvaging, butchering
-
-            _ => throw new NotSupportedException($"No survival profile for activity {activity.GetType().Name}"),
-        };
-        // Idle and walking both go through the ground on foot.
-        var contact = activity switch
-        {
-            Sleep or Rest => SurfaceContact.RestingOnGround,
-            Gather when gathering is StockPool { Kind: StockKind.Detail } => SurfaceContact.RestingOnGround,
-            StartFire or AddFuel or LightTorch or GatherCharcoal or Eat or UseRemedy or Drink or Wash or PutOn or TakeFinished or TakeBack or StopWork or Butcher
-                => SurfaceContact.WorkingOnGround,
-            _ => SurfaceContact.Walking,
-        };
-        return new Hold(activityFactor, fireProximityFactor, sleeping, stationary, contact, Resting: activity is Sleep or Rest or Wait);
-    }
+    static Hold HoldOf(World world, TileId tile, Activity activity) => Activities.Of(activity).HoldAt(world, tile, activity);
 
     /// The radiant heat the activity takes from fires: the pit's by how close it keeps you, plus the
     /// heat a shelter holds, which rides with it (withheld as you warm to a sweat, by the body).

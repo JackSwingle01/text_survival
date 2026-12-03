@@ -2,42 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Saved while an NPC or herd is part-way through one: a new activity type needs its line here, or saving it throws.
+/// Saved while an NPC or herd is part-way through one: the save registers each by its declaration's Save name (Activities).
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
-[JsonDerivedType(typeof(Wait), "wait")]
-[JsonDerivedType(typeof(Rest), "rest")]
-[JsonDerivedType(typeof(Sleep), "sleep")]
-[JsonDerivedType(typeof(StartFire), "startfire")]
-[JsonDerivedType(typeof(AddFuel), "addfuel")]
-[JsonDerivedType(typeof(LightTorch), "lighttorch")]
-[JsonDerivedType(typeof(GatherCharcoal), "gathercharcoal")]
-[JsonDerivedType(typeof(Gather), "gather")]
-[JsonDerivedType(typeof(Butcher), "butcher")]
-[JsonDerivedType(typeof(Eat), "eat")]
-[JsonDerivedType(typeof(UseRemedy), "useremedy")]
-[JsonDerivedType(typeof(Drink), "drink")]
-[JsonDerivedType(typeof(Wash), "wash")]
-[JsonDerivedType(typeof(WalkAbout), "walkabout")]
-[JsonDerivedType(typeof(PutDown), "putdown")]
-[JsonDerivedType(typeof(PickUp), "pickup")]
-[JsonDerivedType(typeof(Bury), "bury")]
-[JsonDerivedType(typeof(RepairCache), "repaircache")]
-[JsonDerivedType(typeof(Wear), "wear")]
-[JsonDerivedType(typeof(TakeOff), "takeoff")]
-[JsonDerivedType(typeof(Fight), "fight")]
-[JsonDerivedType(typeof(Travel), "travel")]
-[JsonDerivedType(typeof(Graze), "graze")]
-[JsonDerivedType(typeof(Feed), "feed")]
-[JsonDerivedType(typeof(Watering), "watering")]
-[JsonDerivedType(typeof(Hunt), "hunt")]
-[JsonDerivedType(typeof(ImproveShelter), "improveshelter")]
-[JsonDerivedType(typeof(PackTent), "packtent")]
-[JsonDerivedType(typeof(Make), "make")]
-[JsonDerivedType(typeof(Abandon), "abandon")]
-[JsonDerivedType(typeof(PutOn), "puton")]
-[JsonDerivedType(typeof(TakeFinished), "takefinished")]
-[JsonDerivedType(typeof(TakeBack), "takeback")]
-[JsonDerivedType(typeof(StopWork), "stopwork")]
 public abstract record Activity(AgentId Who);
 
 public sealed record Wait(AgentId Who) : Activity(Who);
@@ -62,6 +28,7 @@ public sealed record PutDown(AgentId Who, Resource Resource, double Kg, CacheId?
 public sealed record PickUp(AgentId Who, Resource Resource, double Kg, CacheId? From = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record Bury(AgentId Who, Resource Resource, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record RepairCache(AgentId Who, CacheId Cache) : Activity(Who);
+public sealed record DigOut(AgentId Who) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
 
@@ -83,3 +50,107 @@ public sealed record PutOn(AgentId Who, string Recipe, RackId? Rack = null, Chos
 public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(Who);
 public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Rack = null) : Activity(Who);
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
+
+/// How an activity holds the body; Resting: where shock fades faster by a fire.
+internal readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, SurfaceContact Contact, bool Resting)
+{
+    public static readonly Hold Asleep = new(0.5, 2.0, true, true, SurfaceContact.RestingOnGround, true);
+    public static readonly Hold Lying = new(1.0, 2.0, false, true, SurfaceContact.RestingOnGround, true);
+    public static readonly Hold Idle = new(1.0, 2.0, false, true, SurfaceContact.Walking, true);
+    public static readonly Hold Kneeling = new(1.0, 2.0, false, true, SurfaceContact.WorkingOnGround, false);
+    public static readonly Hold Busy = new(1.0, 2.0, false, true, SurfaceContact.Walking, false);
+    public static readonly Hold Walking = new(1.5, 0.0, false, false, SurfaceContact.Walking, false);
+    /// Fighting is basal only: a fight's strikes, dodges and sprints pay their own work as they happen (Body.Burst, Body.Sprint).
+    public static readonly Hold Fighting = new(1.0, 0.0, false, true, SurfaceContact.Walking, false);
+    public static readonly Hold Labouring = new(1.5, 0.0, false, false, SurfaceContact.Walking, false);
+    public static readonly Hold Cutting = new(1.5, 0.0, false, false, SurfaceContact.WorkingOnGround, false);
+    public static readonly Hold Chopping = new(1.8, 0.0, false, false, SurfaceContact.Walking, false);
+    public static readonly Hold Examining = new(1.0, 2.0, false, true, SurfaceContact.RestingOnGround, false);
+}
+
+/// What beginning did: the work session opened, why its instant act stops it after a minute, or how long it lasts instead.
+internal readonly record struct Begun(WorkSession? Work = null, StopReason? Acted = null, int? Minutes = null);
+
+public enum Chunking { Whole, InChunks, HeldInChunks }
+
+/// One activity's every facet, declared once by its owning system: Sim.Step, Verbs and the page read it and never ask which activity it is.
+public abstract class ActivityDef
+{
+    private protected ActivityDef(Type type, string save) => (Type, Save) = (type, save);
+
+    public Type Type { get; }
+    public string Save { get; }
+    public Chunking Chunking { get; init; }
+    internal bool Crosses { get; init; }
+    internal Hold? Holds { get; init; }
+
+    internal abstract Refusal? Refuses(World world, Activity a);
+    internal abstract Begun Begins(World world, Activity a, List<WorldEvent> events);
+    internal abstract StopReason? LivesMinute(World world, Agent agent, Doing d, List<WorldEvent> events);
+    internal abstract void Ends(World world, Agent agent, Doing d, List<WorldEvent> events);
+    internal abstract Hold HoldAt(World world, TileId tile, Activity a);
+    internal abstract bool HasHold { get; }
+    internal abstract bool MayAsleep(Activity a);
+    /// A fight round: allowed while held in a fight, not stopped by a predator in sight, kept through dropping asleep, its minute run even by the dead.
+    internal abstract bool IsRound { get; }
+    internal abstract string? StartsRound(World world, Activity a, List<WorldEvent> events);
+    internal abstract Verb Offers(World world, Agent agent, Verb v);
+    public abstract string PageKind(Activity a);
+    internal abstract bool HasPageKind { get; }
+}
+
+internal sealed class ActivityDef<T>(string save) : ActivityDef(typeof(T), save) where T : Activity
+{
+    internal required Func<World, T, Refusal?> Refuse { get; init; }
+    internal Func<World, T, List<WorldEvent>, Begun>? Begin { get; init; }
+    internal Func<World, Agent, Doing, List<WorldEvent>, StopReason?>? Minute { get; init; }
+    internal Action<World, Agent, Doing, List<WorldEvent>>? End { get; init; }
+    internal Func<World, TileId, T, Hold>? HoldWhere { get; init; }
+    internal Func<T, bool>? AsleepMay { get; init; }
+    internal Func<World, T, List<WorldEvent>, string?>? Round { get; init; }
+    internal Func<World, Agent, T, Verb, Verb>? Offer { get; init; }
+    internal Func<T, string>? Page { get; init; }
+
+    internal override Refusal? Refuses(World world, Activity a) => Refuse(world, (T)a);
+    internal override Begun Begins(World world, Activity a, List<WorldEvent> events) => Begin?.Invoke(world, (T)a, events) ?? default;
+    internal override StopReason? LivesMinute(World world, Agent agent, Doing d, List<WorldEvent> events) => Minute?.Invoke(world, agent, d, events);
+    internal override void Ends(World world, Agent agent, Doing d, List<WorldEvent> events) => End?.Invoke(world, agent, d, events);
+    internal override Hold HoldAt(World world, TileId tile, Activity a) =>
+        HoldWhere?.Invoke(world, tile, (T)a) ?? Holds ?? throw new NotSupportedException($"No survival profile for activity {typeof(T).Name}");
+    internal override bool HasHold => Holds != null || HoldWhere != null;
+    internal override bool HasPageKind => Page != null;
+    internal override bool MayAsleep(Activity a) => AsleepMay?.Invoke((T)a) ?? false;
+    internal override bool IsRound => Round != null;
+    internal override string? StartsRound(World world, Activity a, List<WorldEvent> events) => Round?.Invoke(world, (T)a, events);
+    internal override Verb Offers(World world, Agent agent, Verb v) => Offer?.Invoke(world, agent, (T)v.Activity, v) ?? v;
+    public override string PageKind(Activity a) => Page?.Invoke((T)a) ?? "other";
+}
+
+/// Their order is the order of Activity's kinds in the save's format (Save.Format): a new one goes at the end of its owner's list.
+public static class Activities
+{
+    static readonly ActivityDef[] Idle =
+    [
+        new ActivityDef<Wait>("wait") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "wait" },
+        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Lying, Chunking = Chunking.InChunks, Page = _ => "rest" },
+        new ActivityDef<Sleep>("sleep")
+        {
+            Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Chunking = Chunking.InChunks, Page = _ => "sleep",
+            Offer = (_, _, _, v) => v with { Durations = Verbs.SleepDurations },
+        },
+    ];
+
+    static readonly Lazy<(IReadOnlyList<ActivityDef> All, Dictionary<Type, ActivityDef> ByType)> Registry = new(() =>
+    {
+        ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
+            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities];
+        var byType = new Dictionary<Type, ActivityDef>();
+        foreach (var d in all) byType.TryAdd(d.Type, d);
+        return (all, byType);
+    });
+
+    public static IReadOnlyList<ActivityDef> All => Registry.Value.All;
+
+    public static ActivityDef Of(Activity a) =>
+        Registry.Value.ByType.TryGetValue(a.GetType(), out var d) ? d : throw new NotSupportedException($"No declaration for activity {a.GetType().Name}");
+}

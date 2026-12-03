@@ -33,8 +33,11 @@ name: Issue build
 # retried by Claude Code itself.
 #
 # While a build works an issue, it carries `agent-working`; the job's last steps remove it however the
-# job ended. A job killed outright can't run them, so each run's select job clears the label from
-# every issue first: runs share one concurrency group, so no other run's build is working one then.
+# job ended. A job killed outright can't run them, so each run's select job first clears the label
+# from every issue a build labelled: runs share one concurrency group, so no other run's build is
+# working one then. Only labels the build added (as github-actions[bot], per the issue's events) come
+# off. A person or a Claude thread adds `agent-working` by hand to claim an issue: both queues skip it,
+# a `ready-for-agent` issue keeps that label and waits, and the claim stays until they remove it.
 #
 # Outcomes. A PR: the label comes off and the PR's `Closes #N` keeps the issue out of both queues. No
 # PR (the build needs a person, or failed): a comment, `needs-user`, and the label comes off.
@@ -119,7 +122,8 @@ jobs:
           gh label create agent-working --color 1D76DB \
             --description "The issue agent is working this issue now" 2>/dev/null || true
           # Left over from a run that was killed: no other build is active inside this concurrency group.
-          for n in $(gh issue list --label agent-working --state all --limit 100 --json number --jq '.[].number'); do
+          # Labels added by hand are claims, and stay.
+          for n in $(python3 .github/scripts/issue_queue.py built); do
             gh issue edit "$n" --remove-label agent-working || true
           done
           # A build branches from main, so while main's CI is red (ci.yml keeps a `main-red` issue open)
@@ -505,7 +509,11 @@ jobs:
 
       - name: Clear working
         if: always()
-        run: .github/scripts/retry.sh gh issue edit "$ISSUE" --remove-label agent-working || true
+        # Not when someone added the label by hand while this build ran: that claim is theirs.
+        run: |
+          if [ -n "$(python3 .github/scripts/issue_queue.py built "$ISSUE")" ]; then
+            .github/scripts/retry.sh gh issue edit "$ISSUE" --remove-label agent-working || true
+          fi
 
       - name: Stop the queue
         if: always() && steps.plan.outputs.stop == 'true'

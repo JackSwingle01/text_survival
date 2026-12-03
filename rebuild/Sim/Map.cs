@@ -38,9 +38,11 @@ public sealed class TileState
     /// Snow packed by time spent here. Owned by Tracks; null when nothing has stayed.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TileTrodden? Trodden { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? SnowFallenWhenDugM { get; set; }
     /// Nothing here differs from generation, so the tile can leave World.Tiles.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsEmpty => Tracks == null && Pools == null && Pile == null && PileCause == null && PileId == null && Carcasses == null && Trodden == null;
+    public bool IsEmpty => Tracks == null && Pools == null && Pile == null && PileCause == null && PileId == null && Carcasses == null && Trodden == null && SnowFallenWhenDugM == null;
 }
 
 /// Trees is stated on every row, null where none stand, so a forest cannot lose its timber to a typo.

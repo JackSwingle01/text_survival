@@ -528,7 +528,7 @@ public static class Fire
         var pitId = PitAt(world, tile);
         var pit = pitId is FireId id ? world.Fires[id] : null;
         // The pit is the thing reached: asked first, once it is there.
-        Refusal? Reach() => Access.Refusal(world, activity.Who, new LocationFeature(LocationFeatureKind.Fire, tile, pitId!.Value.Value));
+        Refusal? Reach() => Conditions.Refusal(world, activity.Who, new LocationFeature(LocationFeatureKind.Fire, tile, pitId!.Value.Value));
         switch (activity)
         {
             case StartFire a:
@@ -584,6 +584,23 @@ public static class Fire
     static double RoomKg(FireState f) => Math.Max(0, MaxFuelKg(f.Pit) - TotalKg(f));
 
     static Refusal Full(FireState pit, double needKg) => new("the fire is full", new MissingState(Lack.FireRoomKg, needKg, RoomKg(pit)));
+
+    internal static readonly ActivityDef[] Activities =
+    [
+        Tended<StartFire>("startfire", "fire", (world, agent, s, v) => v with { Odds = Items.PackOf(agent) is { } pack && Items.Tool(pack, s.Tool) != null ? StartOdds(world, agent, s.Tool, s.Tinder) : null }),
+        Tended<AddFuel>("addfuel", "fuel", (_, _, f, v) => v with { Resource = f.Fuel }),
+        Tended<LightTorch>("lighttorch", "torch"),
+        Tended<GatherCharcoal>("gathercharcoal", "charcoal"),
+    ];
+
+    static ActivityDef<T> Tended<T>(string save, string page, Func<World, Agent, T, Verb, Verb>? offer = null) where T : Activity => new(save)
+    {
+        Refuse = Refusal,
+        Begin = (world, a, events) => new Begun(Acted: Act(world, a, events)),
+        Holds = Hold.Kneeling,
+        Page = _ => page,
+        Offer = offer,
+    };
 
     /// A strike made and failed: the attempt is over, and cost its minute.
     public static readonly StopReason DidNotCatch = StopReason.Finished("fire did not catch");
@@ -964,7 +981,7 @@ public static class Fire
     {
         if (PitAt(world, agent.Tile) is not FireId id) return null;
         var pit = world.Fires[id];
-        if (Access.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Fire, agent.Tile, id.Value)) is { } barred) return barred;
+        if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Fire, agent.Tile, id.Value)) is { } barred) return barred;
         if (pit.Pit >= dug) return new($"the fire pit here is already as good ({Names.Of(pit.Pit)})");
         return IsActive(pit) ? new("put the fire out first") : null;
     }

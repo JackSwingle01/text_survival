@@ -458,8 +458,6 @@ public static partial class Combat
         }
         target = current;
         if (target == null) return new("No available target.");
-        // The fight is the confrontation: an occupant of the target does not bar striking at it.
-        if (Access.Refusal(world, unit.Agent, LocationFeatures.OfAgent(world, target.Agent), confronting: true) is { } barred) return barred;
         double distance = unit.Position.DistanceTo(target.Position);
         var zone = ZoneOf(distance);
         var nearestZone = ZoneOf(unit.Position.DistanceTo((NearestEnemy(enc, unit) ?? target).Position));
@@ -525,6 +523,20 @@ public static partial class Combat
         Sweep(world, enc, events, unit.Agent);
         return result;
     }
+
+    /// A round fought by the player: its action at the start of the minute, the rest of the fight after it.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<Fight>("fight")
+        {
+            Refuse = Refusal,
+            Round = Act,
+            Minute = (world, _, d, events) => EndRound(world, (Fight)d.Activity, events),
+            AsleepMay = f => f.Action == CombatAction.Wait,
+            Holds = Survival.Hold.Fighting,
+            Page = _ => "fight",
+        },
+    ];
 
     internal static Refusal? Refusal(World world, Fight fight)
     {

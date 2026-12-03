@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Survival.Tests;
 
 /// Build step 2 (emergent-world-design §9): one reference to any thing, Cause on what persists,
-/// signs as a view, one access gate, tags and capabilities read off the world.
+/// signs as a view, conditions and capabilities read off the world.
 public class SubstrateTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -175,7 +175,6 @@ public class SubstrateTests
         Assert.Equal(new Cause(wolves, "a wolf"), c.Cause);
         Assert.Equal(Save.ToJson(w), Save.ToJson(loaded));
         Assert.Contains(Signs.At(loaded, camp), s => s.Kind == SignKind.Carcass && s.Cause == c.Cause);
-        Assert.Equal(Tag.None, Tags.Of(loaded, new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id)) & Tag.Owned);
     }
 
     // ---- Signs ----
@@ -226,11 +225,11 @@ public class SubstrateTests
 
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
-    public void LocationFeaturesSignsAndTags_NeverChangeTheWorld()
+    public void LocationFeaturesSignsAndConditions_NeverChangeTheWorld()
     {
         var w = Phase3GateTests.BusyDay.Copy();
         var camp = Map.Of(w).Camp;
-        // Somewhere snowed under and never looked at: Tags peeks at the ground without keeping it.
+        // Somewhere snowed under and never looked at: Conditions peeks at the ground without keeping it.
         var hidden = HiddenStockTile(w, camp, 40, untouched: true);
         var tiles = w.Tiles.Keys.Concat(w.Agents.Values.Select(a => a.Tile)).Append(hidden).Distinct().ToList();
         string before = Save.ToJson(w);
@@ -240,9 +239,9 @@ public class SubstrateTests
             _ = Signs.At(w, t).ToList();
             foreach (var thing in LocationFeatures.At(w, t))
             {
-                Tags.Of(w, thing);
-                Tags.Of(w, thing, P);
-                Access.Refusal(w, P, thing, Access.Gate.All);
+                Conditions.Of(w, P, thing);
+                Conditions.Occupied(w, P, thing);
+                Conditions.Refusal(w, P, thing);
                 read++;
             }
         }
@@ -250,7 +249,7 @@ public class SubstrateTests
         Assert.Equal(before, Save.ToJson(w));
     }
 
-    // ---- tags and capabilities ----
+    // ---- capabilities ----
 
     [Fact]
     public void Capabilities_AreTheWorkingGearsRowsTogether()
@@ -264,48 +263,6 @@ public class SubstrateTests
         pack.Gear[1].Durability = 0; // broken: it does nothing
         Assert.Equal(Capability.Cutting | Capability.Striking, Capabilities.Of(pack));
         Assert.All(Items.GearKinds, g => Assert.NotNull(g.Value.Capabilities));
-    }
-
-    [Fact]
-    public void Carcass_Tags_ReadOffItsStateAndWhoIsThere()
-    {
-        var w = Camp(out var camp);
-        var c = PlayerKill(w, camp);
-        var t = new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id);
-        var tags = Tags.Of(w, t);
-        Assert.True(tags.HasFlag(Tag.Edible | Tag.Harvestable | Tag.Fresh | Tag.ScentSource), tags.ToString());
-        Assert.True(tags.HasFlag(Tag.Owned), "the player's kill, to anyone else");
-        Assert.False(Tags.Of(w, t, P).HasFlag(Tag.Owned), "not to the player");
-        Assert.False(tags.HasFlag(Tag.Occupied));
-
-        var wolves = Herd(w, Species.Wolf, 3, camp);
-        var occupied = Tags.Of(w, t);
-        Assert.True(occupied.HasFlag(Tag.Occupied | Tag.Contested), occupied.ToString());
-        Assert.False(Tags.Of(w, t, wolves).HasFlag(Tag.Occupied), "a pack does not guard its kill against itself");
-        Assert.True(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "a pack on the player's kill holds it against the player too");
-
-        CarcassRot.Age(c, 3 * 24 * 0.25); // three days in a hard frost: no longer fresh
-        Assert.False(Tags.Of(w, t).HasFlag(Tag.Fresh));
-    }
-
-    [Fact]
-    public void Agent_Tags_WoundedUnawareAndHostile()
-    {
-        var w = Camp(out var camp);
-        var caribou = Herd(w, Species.Caribou, 2, camp);
-        var t = LocationFeatures.OfAgent(w, caribou);
-        Assert.True(Tags.Of(w, t).HasFlag(Tag.Unaware));
-        Assert.False(Tags.Of(w, t).HasFlag(Tag.Wounded));
-        Body.SetCondition(w.Agent(caribou).Members[0], w.Agent(caribou).Members[0].Regions[0].Muscle, 0.5);
-        Assert.True(Tags.Of(w, t).HasFlag(Tag.Wounded));
-        Fauna.MindOf(w.Agent(caribou)).FleeFrom = camp;
-        Assert.False(Tags.Of(w, t).HasFlag(Tag.Unaware));
-
-        var wolves = Herd(w, Species.Wolf, 2, camp);
-        Combat.Create(w, [new Fighter(P)], [new Fighter(wolves)], camp, 8, Awareness.Engaged, Awareness.Engaged);
-        Assert.True(Tags.Of(w, LocationFeatures.OfAgent(w, wolves), P).HasFlag(Tag.Hostile));
-        Assert.False(Tags.Of(w, LocationFeatures.OfAgent(w, wolves)).HasFlag(Tag.Hostile), "hostile is to someone");
-        Assert.False(Tags.Of(w, LocationFeatures.OfAgent(w, caribou), P).HasFlag(Tag.Hostile));
     }
 
     /// A hidden stock near camp, found by the player, with the player standing on it. untouched:
@@ -344,9 +301,9 @@ public class SubstrateTests
     {
         var (w, tile, pool) = OnFoundStock();
         var t = new LocationFeature(LocationFeatureKind.Pool, tile, pool);
-        Assert.False(Tags.Of(w, t).HasFlag(Tag.Buried));
+        Assert.DoesNotContain(Conditions.Of(w, P, t), c => c.Kind == ConditionKind.Buried);
         SnowUnder(w, tile, 3);
-        Assert.True(Tags.Of(w, t).HasFlag(Tag.Buried));
+        Assert.Contains(Conditions.Of(w, P, t), c => c.Kind == ConditionKind.Buried && c.Blocking);
     }
 
     /// Every gear row states what it can do, through the strict loader.
@@ -365,25 +322,25 @@ public class SubstrateTests
         Assert.Contains(named, Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
     }
 
-    // ---- the access gate ----
+    // ---- conditions in the refusals ----
 
-    /// With every condition switched on, each refusal that reaches a thing says what Access says;
-    /// with the wired ones (none yet), the same scene refuses nothing new.
+    /// Buried is on in play, and a digging tool no longer excuses it: digging clears it (ConditionsTests).
     [Fact]
-    public void EveryLocationFeatureRefusal_AsksAccess_Gather()
+    public void ABuriedPool_RefusesGathering_ShovelOrNot()
     {
         var (w, tile, pool) = OnFoundStock();
         SnowUnder(w, tile, 3);
         var gather = new Gather(P, pool);
-        Assert.NotEqual(Access.BuriedReason, Work.Refusal(w, gather)?.Reason);
-        w.AccessGates = Access.Gate.All;
-        Assert.Equal(Access.BuriedReason, Work.Refusal(w, gather)?.Reason);
-        Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel")); // something to dig with
-        Assert.NotEqual(Access.BuriedReason, Work.Refusal(w, gather)?.Reason);
+        Assert.Equal(Conditions.BuriedReason, Work.Refusal(w, gather)?.Reason);
+        Assert.Equal(new MissingCapability(Capability.Digging), Work.Refusal(w, gather)?.Missing);
+        Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel")); // something to dig with: still buried, nothing missing
+        Assert.Equal(new Refusal(Conditions.BuriedReason), Work.Refusal(w, gather));
     }
 
+    /// Occupied is computed but off in play (#468 turns it on): a pack on the tile changes no refusal, while
+    /// Conditions.Occupied names the pack against someone who made none of it.
     [Fact]
-    public void EveryLocationFeatureRefusal_AsksAccess_WhatAPredatorOccupies()
+    public void Occupied_IsComputed_ButBarsNothingYet()
     {
         var w = Camp(out var camp);
         TestKit.Supply(w);
@@ -394,9 +351,6 @@ public class SubstrateTests
         for (int i = 0; i < 20 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
             Sim.Step(w, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 0.3), 1);
         Midday(w);
-        Assert.False(Fire.Burns(Fire.Phase(w.Fires[Fire.PitAt(w, camp)!.Value])), "the fire is down by noon: no fire to defend the tile");
-        // Everything here is the player's, and nothing is held against the one who made or killed it
-        // (Tags.Occupants): the one reaching for it is someone else, who made none of it.
         var npc = Npc.Spawn(w, camp);
         TestKit.Supply(w, npc);
         Items.Pack(w, npc).Gear.Add(Items.Make("flint_knife"));
@@ -411,21 +365,17 @@ public class SubstrateTests
             ("start fire", () => Fire.Refusal(w, new StartFire(npc, ToolType.FireStriker, Resource.BirchBark, 0.05, 0.3))?.Reason),
             ("improve shelter", () => Shelters.Refusal(w, new ImproveShelter(npc, ShelterStat.Insulation, Resource.PineBranch))?.Reason),
         };
-        var unguarded = refusals.Select(r => r.Refusal()).ToList();
-        var wolves = Herd(w, Species.Wolf, 3, camp);
-        // Wired as before: the pack on the tile changes no answer.
-        Assert.Equal(unguarded, refusals.Select(r => r.Refusal()).ToList());
-        w.AccessGates = Access.Gate.All;
-        foreach (var (name, refusal) in refusals) Assert.True(refusal() == "a wolf pack guards it", $"{name}: {refusal()}");
-        // A fight is the confrontation: a guard does not bar striking at it.
-        var enc = Combat.Create(w, [new Fighter(P)], [new Fighter(wolves)], camp, 1, Awareness.Engaged, Awareness.Engaged);
-        Assert.Null(Combat.Refusal(w, enc, Combat.UnitOf(enc, P), CombatAction.Attack));
+        var before = refusals.Select(r => r.Refusal()).ToList();
+        Herd(w, Species.Wolf, 3, camp);
+        Assert.Equal(before, refusals.Select(r => r.Refusal()).ToList());
+        var kill = new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id);
+        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, npc, kill)?.Reason);
+        Assert.DoesNotContain(Conditions.Of(w, npc, kill), x => x.Kind == ConditionKind.Occupied);
     }
 
-    /// The guard's exemptions (implemented with the gate, wired with it): a guard does not hold what
-    /// the viewer made (a pile, a fire, a shelter), a fire burning on the tile keeps it off, and a pack
-    /// that is afraid, running, or busy fighting someone else holds nothing. What the viewer killed is
-    /// not exempt: a pack can take your kill.
+    /// Occupied's exemptions: a pack does not hold what the viewer made (a pile, a fire, a shelter), and a pack that
+    /// is afraid, running, or busy fighting someone else holds nothing. What the viewer killed is not exempt: a pack
+    /// can take your kill. A fire on the tile is no exemption of its own: it clears them only through their fear.
     [Fact]
     public void Occupied_HasItsExemptions()
     {
@@ -434,37 +384,38 @@ public class SubstrateTests
         var theirs = Carcasses.Create(w, camp, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("test")), w.Minute, cause: new Cause(npc, "a person"));
         var t = new LocationFeature(LocationFeatureKind.Carcass, camp, theirs.Id);
         var pack = Group(w, Species.Wolf, 3, camp);
-        var wolves = pack[0];
-        Assert.True(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "someone else's kill, with a pack on it");
-        Assert.True(Tags.Of(w, t, npc).HasFlag(Tag.Occupied), "the viewer's own kill: the wolves have taken it");
+        bool Occupied(LocationFeature f, AgentId viewer) => Conditions.Occupied(w, viewer, f) != null;
+        Assert.True(Occupied(t, P), "someone else's kill, with a pack on it");
+        Assert.True(Occupied(t, npc), "the viewer's own kill: the wolves have taken it");
+        Assert.False(Occupied(t, pack[0]), "a pack does not occupy its kill against itself");
         var goods = Items.PileAt(w, camp, new Cause(npc, "put down by a person"));
         TestKit.Give(goods, Resource.PineBranch, 1);
         var pile = LocationFeatures.PileAt(w, camp)!.Value;
-        Assert.False(Tags.Of(w, pile, npc).HasFlag(Tag.Occupied), "what the viewer made");
-        Assert.True(Tags.Of(w, pile, P).HasFlag(Tag.Occupied), "what someone else made");
+        Assert.False(Occupied(pile, npc), "what the viewer made");
+        Assert.True(Occupied(pile, P), "what someone else made");
 
-        // Every wolf of the pack: each one guards on its own.
+        // Every wolf of the pack: each one attends on its own.
         var minds = pack.Select(id => Fauna.MindOf(w.Agent(id))).ToList();
         foreach (var mind in minds) mind.Fear = 0.9;
-        Assert.False(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "an afraid pack");
+        Assert.False(Occupied(t, P), "an afraid pack");
         foreach (var mind in minds) (mind.Fear, mind.FleeFrom) = (0, camp);
-        Assert.False(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "a running pack");
+        Assert.False(Occupied(t, P), "a running pack");
         foreach (var mind in minds) mind.FleeFrom = null;
         var enc = Combat.Create(w, [new Fighter(npc)], [.. pack.Select(id => new Fighter(id))], camp, 8, Awareness.Engaged, Awareness.Engaged);
-        Assert.False(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "a pack fighting someone else");
+        Assert.False(Occupied(t, P), "a pack fighting someone else");
         w.Encounters.Remove(enc);
-        Assert.True(Tags.Of(w, t, P).HasFlag(Tag.Occupied));
+        Assert.True(Occupied(t, P));
 
         TestKit.Supply(w);
         Midday(w);
         for (int i = 0; i < 20 && !(Fire.PitAt(w, camp) is FireId f && Fire.Burns(Fire.Phase(w.Fires[f]))); i++)
             Fire.Act(w, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 1.0), []);
         Assert.True(Fire.Burns(Fire.Phase(w.Fires[Fire.PitAt(w, camp)!.Value])));
-        Assert.False(Tags.Of(w, t, P).HasFlag(Tag.Occupied), "a fire burning on the tile");
+        Assert.True(Occupied(t, P), "a fire on the tile: no special case, until it frightens them");
     }
 
     [Fact]
-    public void EveryLocationFeatureRefusal_AsksAccess_PackingATent()
+    public void Occupied_NeverHoldsYourOwnTent()
     {
         var w = Camp(out var camp);
         var east = new TileId(camp.X + 1, camp.Y);
@@ -476,19 +427,17 @@ public class SubstrateTests
         Assert.Equal(new Cause(P, "pitched by the player"), w.Shelters[east].Cause);
         Herd(w, Species.Bear, 1, east);
         Assert.Null(Shelters.Refusal(w, new PackTent(P)));
-        w.AccessGates = Access.Gate.All;
-        // The player's own tent is not held against them (Occupied_HasItsExemptions); someone else's is.
-        Assert.Null(Shelters.Refusal(w, new PackTent(P)));
+        var tent = LocationFeatures.ShelterAt(w, east)!.Value;
+        Assert.Null(Conditions.Occupied(w, P, tent));
         var npc = Npc.Spawn(w, east);
-        Assert.Equal("a bear guards it", Shelters.Refusal(w, new PackTent(npc))?.Reason);
+        Assert.Equal("a bear occupies it", Conditions.Occupied(w, npc, tent)?.Reason);
     }
 
-    /// The things' own wording, from before the gate: unchanged.
+    /// The things' own wording: unchanged.
     [Fact]
     public void ExistingReasons_AreUnchanged()
     {
         var w = Camp(out var camp);
-        w.AccessGates = Access.Gate.All; // nothing there to gate: the thing's own refusal answers
         Assert.Equal("no such carcass here", Work.Refusal(w, new Butcher(P, 99))?.Reason);
         Assert.Equal("nothing like that here", Work.Refusal(w, new Gather(P, 99))?.Reason);
         Assert.Equal("no pine branches in the pile here", Work.Refusal(w, new PickUp(P, Resource.PineBranch, 1))?.Reason);
@@ -500,30 +449,24 @@ public class SubstrateTests
         Assert.Equal("there's no shelter here to improve", Shelters.Refusal(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.PineBranch))?.Reason);
     }
 
+    /// Every feature is acted on from its own tile: a neighbour's is as out of reach as a far one's.
     [Fact]
-    public void Access_ReachesOnlyTheTileAndNeighbours_NotAcrossWater()
+    public void Conditions_ReachOnlyTheTileItIsOn()
     {
         var w = Camp(out var camp);
-        var m = Map.Of(w);
         var far = Enumerable.Range(2, 20).Select(d => new TileId(camp.X + d, camp.Y)).First(t => Pools.At(w, t).Count > 0);
-        Assert.Equal(Access.OutOfReach, Access.Refusal(w, P, new LocationFeature(LocationFeatureKind.Pool, far, 0))?.Reason);
-        // A neighbour across open water: refused only with the condition in force.
-        var (water, land) = Enumerable.Range(1, m.Width - 2).SelectMany(x => Enumerable.Range(1, m.Height - 2).Select(y => new TileId(x, y)))
-            .Where(t => m.TerrainAt(t) == Terrain.Water)
-            .SelectMany(t => Enum.GetValues<Direction>().Select(d => (Water: t, Land: Map.Step(t, d))))
-            .First(p => m.TerrainAt(p.Land).IsPassable() && m.TerrainAt(p.Land) != Terrain.Water && Pools.At(w, p.Land).Count > 0);
-        w.Agent(P).Tile = water;
-        var across = new LocationFeature(LocationFeatureKind.Pool, land, 0);
-        Assert.Null(Access.Refusal(w, P, across));
-        Assert.Equal(Access.AcrossWaterReason, Access.Refusal(w, P, across, Access.Gate.All)?.Reason);
+        Assert.Equal(Conditions.OutOfReach, Conditions.Refusal(w, P, new LocationFeature(LocationFeatureKind.Pool, far, 0))?.Reason);
+        var next = Enum.GetValues<Direction>().Select(d => Map.Step(camp, d)).First(t => Pools.At(w, t).Count > 0);
+        Assert.Equal(Conditions.OutOfReach, Conditions.Refusal(w, P, new LocationFeature(LocationFeatureKind.Pool, next, 0))?.Reason);
+        Assert.Null(Conditions.Refusal(w, P, new LocationFeature(LocationFeatureKind.Pool, camp, 0)));
     }
 
     [Fact]
-    public void Access_AsksOnlyOfThingsThatAreThere()
+    public void Conditions_AskOnlyOfThingsThatAreThere()
     {
         var w = Camp(out var camp);
-        Assert.Throws<ArgumentException>(() => Access.Refusal(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, 12345)));
-        Assert.Throws<ArgumentException>(() => Tags.Of(w, new LocationFeature(LocationFeatureKind.Item, camp, 0)));
+        Assert.Throws<ArgumentException>(() => Conditions.Refusal(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, 12345)));
+        Assert.Throws<ArgumentException>(() => Conditions.Of(w, P, new LocationFeature(LocationFeatureKind.Item, camp, 0)));
     }
 
     // ---- the switch rule ----
@@ -564,21 +507,5 @@ public class SubstrateTests
         }
         Assert.True(switches >= 4, $"found only {switches} LocationFeatureKind switches");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
-    }
-
-    /// Each refusal that reaches a thing calls Access, the fights as the confrontation they are.
-    [Fact]
-    public void EveryLocationFeatureRefusal_CallsAccess_InTheSource()
-    {
-        var dir = ArchitectureTests.SimSourceDir();
-        // Work's put-down (PutDown) asks Access.PutDownRefusal; herds' Feed and Graze ask it too.
-        foreach (var (file, calls) in new[] { ("Work.cs", 3), ("Fire.cs", 1), ("Shelter.cs", 2), ("Combat.cs", 1), ("Fauna.cs", 5) })
-        {
-            int n = Regex.Matches(File.ReadAllText(Path.Combine(dir, file)), @"Access\.Refusal\(").Count;
-            Assert.True(n >= calls, $"{file} asks Access {n} times, not {calls}");
-        }
-        Assert.Contains("confronting: true", File.ReadAllText(Path.Combine(dir, "Combat.cs")));
-        Assert.Contains("confronting: true", File.ReadAllText(Path.Combine(dir, "Fauna.cs")));
-        Assert.Contains("Access.PutDownRefusal(", File.ReadAllText(Path.Combine(dir, "Work.cs")));
     }
 }

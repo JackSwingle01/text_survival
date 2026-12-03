@@ -975,6 +975,8 @@ public static class Npc
                 if (!Gathers(pools[i])) continue;
                 var id = new PoolId(t, i);
                 if (!Pools.Knows(world, Id, id)) continue;
+                // Buried under the snow: no plan here digs it out yet.
+                if (Conditions.Blocked(world, Id, new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
                 int minutes = pools[i] switch
                 {
                     ForagePool => MaxStintMinutes,

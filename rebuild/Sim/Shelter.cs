@@ -267,7 +267,33 @@ public static class Shelters
 
     public static double GroundProtectionLevel(BeddingProps? bedding) => bedding == null ? 0 : Math.Clamp(0.5 + bedding.QualityPct * 0.4, 0, 0.95);
 
-    public static bool Handles(Activity a) => a is ImproveShelter or PackTent;
+    /// Work on the shelter here, a minute at a time.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<ImproveShelter>("improveshelter")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, _) => { Begin(world, a); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Chunking = Chunking.InChunks,
+            Page = _ => "improve",
+            Offer = (world, agent, i, v) => v with
+            {
+                Resource = i.Material,
+                Variants = Verbs.Ways(world, Verbs.ShelterMaterials(Items.Totals(Items.PackOf(agent)!).Select(x => x.Resource))
+                    .Select(r => ($"with {Names.Of(r)}", (Activity)(i with { Material = r })))),
+            },
+        },
+        new ActivityDef<PackTent>("packtent")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, _) => { Begin(world, a); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Page = _ => "pack",
+        },
+    ];
 
     public static readonly StopReason BuiltReason = StopReason.Finished("built"), Packed = StopReason.Finished("packed"),
         AsGoodAsItGets = StopReason.Finished("as good as it gets");
@@ -285,7 +311,7 @@ public static class Shelters
                 {
                     if (Work.TooDarkToWork(world, agent)) return Work.Dark;
                     if (At(world, tile) is not { } s || IsDestroyed(s)) return new("there's no shelter here to improve", new MissingState(Lack.Shelter));
-                    if (Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred) return barred;
+                    if (Conditions.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred) return barred;
                     if (!ShelterMaterials.Contains(i.Material)) return new($"{Names.Cap(Names.Of(i.Material))} is no use on a shelter");
                     if (Items.Have(pack, i.Material) <= 0 && !IsWorking(s, i))
                         return new($"you have no {Names.Of(i.Material)}", new MissingResource(i.Material, Materials[i.Material].PieceKg));
@@ -294,7 +320,7 @@ public static class Shelters
                 }
             case PackTent:
                 if (At(world, tile)?.Tent == null) return new("there's no tent to pack up here");
-                return Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value);
+                return Conditions.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value);
             default: throw new NotSupportedException(activity.GetType().Name);
         }
     }

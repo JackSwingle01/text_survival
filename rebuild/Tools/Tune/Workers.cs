@@ -85,12 +85,12 @@ public static class Workers
         InProcess<ReplayJob, ReplayResult>("replay", job, scratchDir, Guid.NewGuid().ToString("N"));
 
     /// Runs `Tune <command> JOB OUT` and reads OUT back. A worker that fails fails the call, with its error output.
-    static TOut InProcess<TIn, TOut>(string command, TIn job, string scratchDir, string tag)
+    static TOut InProcess<TIn, TOut>(string command, TIn job, string scratchDir, string label)
     {
         Directory.CreateDirectory(scratchDir);
         // The tool itself, whoever called: its apphost beside Tune.dll, else the dll under dotnet.
         string dll = typeof(Workers).Assembly.Location, host = Path.ChangeExtension(dll, OperatingSystem.IsWindows() ? ".exe" : null);
-        string jobPath = Path.Combine(scratchDir, $"job{tag}.json"), outPath = Path.Combine(scratchDir, $"out{tag}.json");
+        string jobPath = Path.Combine(scratchDir, $"job{label}.json"), outPath = Path.Combine(scratchDir, $"out{label}.json");
         File.WriteAllText(jobPath, Specs.Write(job));
         var psi = new ProcessStartInfo(File.Exists(host) ? host : "dotnet") { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
         if (!File.Exists(host)) psi.ArgumentList.Add(dll);
@@ -100,7 +100,7 @@ public static class Workers
         p.StandardOutput.ReadToEnd();
         p.WaitForExit();
         string err = errTask.Result;
-        if (p.ExitCode != 0) throw new InvalidOperationException($"Worker {tag} failed ({p.ExitCode}):\n{err}");
+        if (p.ExitCode != 0) throw new InvalidOperationException($"Worker {label} failed ({p.ExitCode}):\n{err}");
         var result = Specs.Read<TOut>(File.ReadAllText(outPath));
         File.Delete(jobPath);
         File.Delete(outPath);

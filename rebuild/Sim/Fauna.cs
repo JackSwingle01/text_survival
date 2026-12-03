@@ -184,7 +184,25 @@ public static partial class Fauna
     }
 
 
-    public static bool Handles(Activity a) => a is Graze or Feed or Hunt or Watering;
+    internal static readonly ActivityDef[] Activities =
+    [
+        Herds<Graze>("graze"),
+        Herds<Feed>("feed"),
+        Herds<Watering>("watering"),
+        new ActivityDef<Hunt>("hunt")
+        {
+            Refuse = Refusal,
+            Begin = (world, h, events) => new Begun(Minutes: Begin(world, h, events)),
+            Holds = Hold.Fighting,
+            Page = _ => "hunt",
+        },
+    ];
+
+    static ActivityDef<T> Herds<T>(string save) where T : Activity => new(save)
+    {
+        Refuse = Refusal,
+        Minute = (world, herd, d, events) => { Minute(world, herd, d.Activity, events); return null; },
+    };
 
     public static Refusal? Refusal(World world, Activity activity)
     {
@@ -198,7 +216,6 @@ public static partial class Fauna
         if (activity is not Hunt h) return null;
         if (h.Prey == h.Who || !world.Agents.TryGetValue(h.Prey, out var prey) || prey.Tile != agent.Tile || !Sim.IsAlive(prey))
             return new("no such prey here");
-        if (Access.Refusal(world, h.Who, LocationFeatures.OfAgent(world, h.Prey), confronting: true) is { } barred) return barred;
         if (Combat.EncounterOf(world, h.Prey) != null || Combat.EncounterOf(world, h.Who) != null) return new("already fighting");
         return null;
     }
@@ -214,8 +231,7 @@ public static partial class Fauna
     {
         if (!world.Agents.TryGetValue(h.Prey, out var prey) || prey.Mind is not HerdMind || prey.Tile != hunter.Tile || !Sim.IsAlive(prey))
             return new("No such herd here.");
-        if (Combat.EncounterOf(world, h.Prey) != null) return new("They are already fighting.");
-        return Access.Refusal(world, h.Who, LocationFeatures.OfAgent(world, h.Prey), confronting: true);
+        return Combat.EncounterOf(world, h.Prey) != null ? new("They are already fighting.") : null;
     }
 
     /// The player's stalk lasts this minute of setting out (their Fight rounds are the stalk); anyone else's is fought headless.
@@ -366,7 +382,7 @@ public static partial class Fauna
     {
         if (GrazeHere(world, herd) == null) return new("nothing here it eats");
         return ForageHere(world, herd.Tile) is (PoolId id, _) && Grazes(herd.Species).Count > 0
-            ? Access.Refusal(world, herd.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
+            ? Conditions.Refusal(world, herd.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
     }
 
     /// Defending a kill: the one hunted, then each of its side holding it bold enough toward the hunter, up to MaxHunters, that boldness its morale.
@@ -384,9 +400,37 @@ public static partial class Fauna
         return defenders;
     }
 
-    /// Defending a kill: a predator attending (Tags.Attending) a carcass with meat on its tile.
+    /// Defending a kill: a predator attending a carcass with meat on its tile.
     public static bool HoldsAKill(World world, Agent animal) =>
-        animal.Mind is HerdMind mind && IsPredator(animal.Species) && MeatHere(world, animal.Tile) > 0 && Tags.Attending(world, animal, mind);
+        animal.Mind is HerdMind mind && IsPredator(animal.Species) && MeatHere(world, animal.Tile) > 0 && Attending(world, animal, mind);
+
+    public const double AfraidLevel = 0.5;
+
+    internal static bool Attending(World world, Agent a, HerdMind mind) =>
+        mind.Fear <= AfraidLevel && !Fleeing(mind) && Combat.EncounterOf(world, a.Id) == null;
+
+    /// None over what the viewer made; a kill is not made. Fire drives them off only through their fear.
+    internal static HashSet<AgentId> Occupants(World world, LocationFeature t, AgentId viewer)
+    {
+        if (MadeBy(world, t) == viewer) return [];
+        return Nearby.At(world, t.Tile)
+            .Where(a => !Ours(world, a, viewer) && a.Mind is HerdMind mind && IsPredator(a.Species) && Sim.IsAlive(a) && Attending(world, a, mind))
+            .Select(a => a.Id).ToHashSet();
+    }
+
+    static bool Ours(World world, Agent a, AgentId viewer) =>
+        a.Id == viewer || world.Agents.TryGetValue(viewer, out var them) && IsKin(them, a);
+
+    static AgentId? MadeBy(World world, LocationFeature t) => t.Kind switch
+    {
+        LocationFeatureKind.Pile => world.Tiles.GetValueOrDefault(t.Tile)?.PileCause?.Who,
+        LocationFeatureKind.Fire => world.Fires.GetValueOrDefault(new FireId(t.Index))?.Cause?.Who,
+        LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)?.Cause?.Who,
+        LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Cause?.Who,
+        LocationFeatureKind.Carcass => null, // a kill, which a pack takes from its killer
+        LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool or LocationFeatureKind.Track or LocationFeatureKind.Trodden
+            or LocationFeatureKind.Rack or LocationFeatureKind.Sign or LocationFeatureKind.Item => null,
+    };
 
     public static double MeatHere(World world, TileId tile) =>
         world.Tiles.GetValueOrDefault(tile)?.Carcasses?.Sum(c => Remains.MeatKg(world, tile, c)) ?? 0;
@@ -470,7 +514,7 @@ public static partial class Fauna
         Refusal? first = null;
         foreach (var s in eaten)
         {
-            var barred = Access.Refusal(world, herd.Id, s.Feature);
+            var barred = Conditions.Refusal(world, herd.Id, s.Feature);
             if (barred == null) return null;
             first ??= barred;
         }
@@ -488,11 +532,11 @@ public static partial class Fauna
 
     static IEnumerable<Carcass> Edible(World world, Agent herd) =>
         (world.Tiles.GetValueOrDefault(herd.Tile)?.Carcasses ?? []).Where(c => Remains.MeatKg(world, herd.Tile, c) > 0
-            && Access.Refusal(world, herd.Id, new LocationFeature(LocationFeatureKind.Carcass, herd.Tile, c.Id)) == null);
+            && Conditions.Refusal(world, herd.Id, new LocationFeature(LocationFeatureKind.Carcass, herd.Tile, c.Id)) == null);
 
     static IEnumerable<AgentId> PickableBodies(World world, Agent herd) =>
         Nearby.At(world, herd.Tile).Where(d => d.Mind is PersonMind && d.Id != AgentId.Player && !Sim.IsAlive(d)
-            && Remains.StageOf(world, d) == RemainsStage.Flesh && Access.Refusal(world, herd.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
+            && Remains.StageOf(world, d) == RemainsStage.Flesh && Conditions.Refusal(world, herd.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
 
     static bool CanFeed(World world, Agent herd) =>
         Edible(world, herd).Any() || BehaviorOf(herd.Species) == HerdBehavior.Opportunist && PickableBodies(world, herd).Any();
@@ -515,7 +559,7 @@ public static partial class Fauna
     {
         var hunters = new List<Agent> { lead };
         foreach (var a in Combat.Side(world, lead).Skip(1))
-            if (hunters.Count < MaxHunters && FoodDue(a) && MindOf(a).Fear <= Tags.AfraidLevel) hunters.Add(a);
+            if (hunters.Count < MaxHunters && FoodDue(a) && MindOf(a).Fear <= AfraidLevel) hunters.Add(a);
         return hunters;
     }
 
@@ -655,7 +699,7 @@ public static partial class Fauna
     /// A pack comes for a person it would come for on its tile; hungrier, it goes after one it senses, on its stalking clock.
     static (Activity, int)? ComeForPeople(World world, Agent pack, HerdMind mind)
     {
-        if (BehaviorOf(pack.Species) != HerdBehavior.Pack || mind.Fear > Tags.AfraidLevel) return null;
+        if (BehaviorOf(pack.Species) != HerdBehavior.Pack || mind.Fear > AfraidLevel) return null;
         double hunger = Hunger(pack);
         if (hunger <= ComesForPeopleHunger || !ActiveNow(world, pack.Species) && hunger <= StalksHunger) return null;
         if (!SideFoughtThisMinute(world, pack) && PersonHere(world, pack) is Agent person) return (new Hunt(pack.Id, person.Id), 1);

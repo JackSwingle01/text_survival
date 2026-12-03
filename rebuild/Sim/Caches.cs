@@ -64,7 +64,7 @@ public static class Caches
 
     /// Minutes the agent must spend breaking in before it eats: none with hands or into an open cache.
     public static int BreakInLeft(World world, CacheState c, Agent agent) =>
-        Open(world, c) || Access.AbilitiesOf(agent).HasFlag(Ability.Hands) ? 0 : Math.Max(0, Row(c.Kind).BreakInMinutes - c.BreakInMinutesSpent);
+        Open(world, c) || Conditions.AbilitiesOf(agent).HasFlag(Ability.Hands) ? 0 : Math.Max(0, Row(c.Kind).BreakInMinutes - c.BreakInMinutesSpent);
 
     public static void BreakIn(CacheState c)
     {

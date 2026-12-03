@@ -3,6 +3,9 @@
   "FixedWeather": null,
   "Minute": 144,
   "Tiles": {
+    "5,42": {
+      "SnowFallenWhenDugM": 1.4543512294792795
+    },
     "6,41": {
       "Tracks": {
         "Human": {

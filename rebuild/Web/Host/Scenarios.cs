@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "fed"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "fed"];
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -160,6 +160,22 @@ public static class Scenarios
             case "winter":
                 {
                     ToWinter(w);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // Mid-January on a found hidden stock under deeper snow than it stands (#467): buried, with digging out its action.
+            case "buried":
+                {
+                    ToWinter(w);
+                    var camp = Map.Of(w).Camp;
+                    var found = Enumerable.Range(1, 40).SelectMany(r => Enumerable.Range(-r, 2 * r + 1)
+                            .SelectMany(dx => new[] { new TileId(camp.X + dx, camp.Y + r - Math.Abs(dx)), new TileId(camp.X + dx, camp.Y - r + Math.Abs(dx)) }))
+                        .Where(t => Map.Of(w).InBounds(t))
+                        .SelectMany(t => Pools.At(w, t).Select((def, i) => (Tile: t, Index: i, Def: def)))
+                        .FirstOrDefault(x => x.Def is StockPool { RevealAtHours: > 0 } s && Ground.SnowOverPlacementsM(w, x.Tile) >= s.PlacementHeightM);
+                    if (found.Def == null) throw new InvalidOperationException($"The buried scenario needs a hidden stock under the snow near camp; seed {w.Seed} has none");
+                    ((PersonMind)p.Mind).Memory.Discovered.Add(new PoolId(found.Tile, found.Index));
+                    p.Tile = found.Tile;
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

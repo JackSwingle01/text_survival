@@ -228,7 +228,34 @@ public static class Making
 
     public static readonly StopReason MadeIt = StopReason.Finished("made"), Failed = StopReason.Finished("failed");
 
-    public static bool Handles(Activity a) => a is Make or Abandon;
+    /// Making and building, a minute's work at a time; abandoning a project.
+    internal static readonly ActivityDef[] Activities =
+    [
+        new ActivityDef<Make>("make")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, events) => { Begin(world, a, events); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Chunking = Chunking.InChunks,
+            Page = m => Recipes.Get(m.Recipe).Result.Placed ? "build" : "make", // camp work: the page lists it as building here
+            Offer = (world, agent, m, v) => v with
+            {
+                Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
+                Variants = Items.PackOf(agent) is { } pack
+                    ? Verbs.Ways(world, Alternatives(pack, Recipes.Get(m.Recipe)).Select(r => ($"with {Names.Of(r)}", (Activity)(m with { Prefer = r }))))
+                    : null,
+            },
+        },
+        new ActivityDef<Abandon>("abandon")
+        {
+            Refuse = Refusal,
+            Begin = (world, a, events) => { Begin(world, a, events); return default; },
+            Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
+            Holds = Hold.Busy,
+            Page = _ => "abandon",
+        },
+    ];
 
     public static MakeProject? ProjectFor(Inventory pack, string recipe, string? target = null) =>
         pack.Projects?.FirstOrDefault(p => p.Recipe == recipe && p.Target == target);
@@ -385,7 +412,7 @@ public static class Making
                     return new("it is too wet here: this needs a roof or a dry sky", new MissingState(Lack.Dry));
                 case Requirement.NoShelter when BlockingShelter(world, tile, r) is { } s: return new($"there is already a shelter here ({s.Name})");
                 case Requirement.NoShelter when Shelters.At(world, tile) is { } replaced && Shelters.ReplacedBy(replaced, r.Result.Replaces)
-                    && Access.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred:
+                    && Conditions.Refusal(world, agent.Id, LocationFeatures.ShelterAt(world, tile)!.Value) is { } barred:
                     return barred;
                 case Requirement.Trees when !Pools.HasStandingTrees(world, tile): return new("there are no trees here", new MissingState(Lack.Trees));
                 case Requirement.MoundPit when !(Fire.PitAt(world, tile) is FireId pit && world.Fires[pit].Pit == PitType.Mound):

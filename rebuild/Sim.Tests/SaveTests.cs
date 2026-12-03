@@ -47,7 +47,7 @@ public class SaveTests
     enum ToyNamed { Calm, Storm }
     record ToyHolder(ToyKind Kind, ToyNamed Named, Dictionary<AgentId, List<ToyV1>> ByAgent, Activity? Doing);
 
-    static string Describe(Type t) => Save.Describe(t, new JsonSerializerOptions { TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver() });
+    static string Describe(Type t) => Save.Describe(t, new JsonSerializerOptions(Save.Options));
 
     /// The format is the saved types' shape: what the serializer would read differently changes it.
     [Fact]
@@ -271,6 +271,8 @@ public class SaveFixtureTests
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
+        // Snow dug off a tile's placements (#467): the snow fallen then, kept on the tile.
+        Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
         return w;
     }
 
