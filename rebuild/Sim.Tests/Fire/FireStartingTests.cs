@@ -98,7 +98,6 @@ public class FireStartingTests
             if (wet > 0) Effects.Set(me.Body, EffectKind.Wet, wet);
             if (dazed) Effects.Set(me.Body, EffectKind.Dazed, 1.0);
             var strike = new StartFire(P, Fire.Starters[tool], Fuels[tinder], Verbs.TinderKg, 0);
-            Assert.InRange(Fire.ForecastLight(w, strike).StrikePct, 0.0, 0.95);
             Assert.InRange(Fire.StartOdds(w, me, strike.Tool, strike.Tinder).TotalPct, 0.0, 0.95);
         }, iter: 60);
     }

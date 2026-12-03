@@ -750,9 +750,6 @@ public static class Fire
         return false;
     }
 
-    /// A forecast: whether this fuel, put on now, catches. What a burning or glowing pit accepts catches the next minute.
-    public static bool WillCatch(FireState f, Resource fuel, double kg) => kg > 0 && (IsActive(f) || f.HasEmbers) && CanAddFuel(f, fuel);
-
     /// Counts the pit's fuel efficiency, and logs on a fire too cool to take them count for nothing.
     public static double HoursItWillBurn(FireState f) => MinutesItWillBurn(f) / 60.0;
 
@@ -793,26 +790,6 @@ public static class Fire
             if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(f));
         }
         return minutes;
-    }
-
-    /// Assumes nobody adds fuel; what fuel then does is Forecast's.
-    public sealed record LightForecast(double StrikePct, double FlameHours);
-
-    public static LightForecast ForecastLight(World world, StartFire a)
-    {
-        var agent = world.Agent(a.Who);
-        if (Refusal(world, a) != null) return new LightForecast(0, 0);
-        double strike = StartOdds(world, agent, a.Tool, a.Tinder).TotalPct;
-        return new LightForecast(strike, HoursItWillBurn(IfLit(world, a)));
-    }
-
-    static FireState IfLit(World world, StartFire a)
-    {
-        var tile = world.Agent(a.Who).Tile;
-        var lit = PitAt(world, tile) is FireId id ? BurnCopy(world.Fires[id]) : new FireState { Tile = tile, Pit = a.Pit };
-        var pack = Items.CopyResources(Items.Pack(world, a.Who));
-        Kindle(lit, pack, a.Tinder, TakeTinder(pack, a.Tinder, a.TinderKg, RoomKg(lit), a.Pieces), a.KindlingKg);
-        return lit;
     }
 
     public static readonly IReadOnlyList<ToolType> Starters = [ToolType.FireStriker, ToolType.BowDrill, ToolType.HandDrill];
