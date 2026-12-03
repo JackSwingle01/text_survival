@@ -463,12 +463,11 @@ public static class Npc
             return Take(next.Fuel, Math.Min(Items.Have(pile, next.Fuel), Math.Max(next.Kg, Math.Min(RoomKg, PickUpFuelKg))), []);
         }
 
-        double RememberedFireMinutes(TileId site) => memory.Places.GetValueOrDefault(site) is { FireHours: double h } seen
-            ? h * 60 - (world.Minute - (seen.VisitedMinute ?? seen.SeenMinute)) : 0;
+        double RememberedLitHours(TileId site) => memory.Places.GetValueOrDefault(site)?.LitHoursLeftAt(world.Minute) ?? 0;
 
-        bool OutlastsTheWalk(TileId site) => RememberedFireMinutes(site) > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
+        bool OutlastsTheWalk(TileId site) => RememberedLitHours(site) * 60 > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
 
-        double RememberedLeftAt(TileId site) => site != Here && OutlastsTheWalk(site) ? RememberedFireMinutes(site) / 60 : 0;
+        double RememberedLeftAt(TileId site) => site != Here && OutlastsTheWalk(site) ? RememberedLitHours(site) : 0;
 
         Next? LightOrTend(double hoursWanted) => Light(hoursWanted) ?? Tend(hoursWanted);
 
