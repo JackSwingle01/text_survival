@@ -142,6 +142,7 @@ jobs:
           python3 .github/scripts/cleanup_brief.py "$GH_REPO" "$RUNNER_TEMP/brief.md"
           gh label create cleanup --color BFD4F2 --description "A behaviour-free cleanup from the cleanup agent" 2>/dev/null || true
           gh label create arch-review --color BFD4F2 --description "Found by the cleanup agent; needs a behaviour change" 2>/dev/null || true
+          gh label create agent:cleanup --color 0CAEB0 --description "Opened by the cleanup agent" 2>/dev/null || true
           branch="cleanup/$(date -u +%Y-%m-%d-%H%M)"
           git switch -c "$branch" origin/main
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
@@ -212,7 +213,7 @@ jobs:
                Evidence is ${{ runner.temp }}/proof/proof.md and the fast suite's result; its Merge Danger is a
                two-way door. End the body with one line `<!-- cleanup: <rule>: <the concept in a few words> -->`.
                Then `git push -u origin ${{ steps.branch.outputs.branch }}` (never main) and
-               `gh pr create --base main --title "<title>" --body-file ${{ runner.temp }}/out/body.md --label cleanup`.
+               `gh pr create --base main --title "<title>" --body-file ${{ runner.temp }}/out/body.md --label cleanup --label agent:cleanup`.
                Do not merge it.
             7. When the top problem needs a behaviour change or a decision from Jack, write it as one issue in
                ${{ runner.temp }}/out/issue.md: the title on its first line, then the body: what is wrong, where,
@@ -264,7 +265,7 @@ jobs:
             gh pr ready "$pr" --undo || true
             echo "passed=false" >> "$GITHUB_OUTPUT"
           else
-            gh pr edit "$pr" --add-label cleanup
+            gh pr edit "$pr" --add-label cleanup --add-label agent:cleanup
             echo "passed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -289,7 +290,7 @@ jobs:
                    jq --arg k "$key" '[.[] | select((.body // "") | contains($k))] | length')
           if [ "$seen" != "0" ]; then echo "Skipped the issue: already filed." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           tail -n +2 "$F" > "$F.body"
-          url=$(gh issue create --title "$(head -n1 "$F")" --body-file "$F.body" --label arch-review)
+          url=$(gh issue create --title "$(head -n1 "$F")" --body-file "$F.body" --label arch-review --label agent:cleanup)
           echo "Filed $url" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the transcript
