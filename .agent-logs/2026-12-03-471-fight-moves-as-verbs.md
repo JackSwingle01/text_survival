@@ -28,3 +28,12 @@ Revised: the CLI numbers verbs in Here.All's order (Fight last) → its [fight] 
 Revised: the fight moves' labels come from Sim → CombatAction joins Names (names.json) with the words Words.Of gave; the face verb names the species by Names ("Face sabre-tooth", where the page's unit list still says "Saber tooth").
 Revised: GameHost.CombatJob also asked Combat.Refusal after Sim.Refusal, which already runs it for a Fight → only Sim.Refusal.
 Revised: the NPC bench (seeds 1, 101) saw no fights → the food bench (seeds 1, 5, 30 days), which has predators' encounters, also run on main and the branch: identical, as is the NPC bench.
+Revised (review): GLOSSARY's Encounter avoids "fight" for the meeting → comments and test names say encounter (InAnEncounter_...); "fight move" stays, as the Verb entry says it.
+Revised (review): the fight verbs skipped the declaration's Offer facet, which every other verb goes through → they go through Activities.Of(fight).Offers (Fight declares none, so nothing changes).
+Revised (review): the face verb said "sabre-tooth" (Names) and the unit list "Saber tooth" (Words.Of) → the page's units are named by Names too; Words.Cap had no caller left and went.
+Revised (review): GameHost.CombatJob sets the clicked cell on the Move verb's activity (`with { To }`), against "the page acts by verb id, never by building an activity" → kept: the cell is the click's argument, as minutes and choice are for other verbs, and any cell (one the variants leave out, such as an occupied one Walk nudges from) still gets Step's own refusal or move, as before.
+Revised (review): Verb carries Minutes 1 and Seconds 60 for one cost → kept (see above).
+Revised (review): the four places that sort moves by Target or Move (Actions, the mind's Allowed, FightMoves, CombatOf) → kept: each reads the one list for a different reader; a per-kind type would merge the move into a verb type the spec says stays as Fight's payload.
+Revised (review): every cell in reach occupied or off the grid leaves Move with no ways, so the dock shows "Choose where to move." where the old page left it open → kept: such a Move went nowhere.
+Follow-up: the combat mind still picks its Move cell and its Turn target itself (Pursue, Hold, WithinAllowance, BestTarget); reading them from the offers is #385's.
+Follow-up: main.js's FIGHT_ICON keys icons by the moves' labels; an icon facet on the fight moves would let the script name none.

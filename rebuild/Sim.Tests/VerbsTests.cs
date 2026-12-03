@@ -295,10 +295,10 @@ public class VerbsTests
         Assert.Equal("wooden_spear", Combat.UnitOf(Combat.EncounterOf(w, P)!, P).Weapon!.Kind);
     }
 
-    /// In a fight only the fight's own moves can start: every other verb is refused as Step refuses it, and each
+    /// In an encounter only the fight moves can start: every other verb is refused as Step refuses it, and each
     /// move, every cell Move offers included, is refused exactly when Step refuses it.
     [Fact]
-    public void InAFight_OnlyTheFightMovesCanStart_EachRefusedExactlyWhenStepRefusesIt()
+    public void InAnEncounter_OnlyTheFightMovesCanStart_EachRefusedExactlyWhenStepRefusesIt()
     {
         var w = Camp(out var camp);
         Sim.Step(w, new Wait(P), 1);
@@ -310,9 +310,9 @@ public class VerbsTests
         AssertEveryVerbIsTrue(w, P);
     }
 
-    /// The moves a fight offers: face each enemy, every action, then Move to a cell in reach; each costs the round.
+    /// The fight moves offered: face each enemy, every action, then Move to a cell in reach; each costs the round.
     [Fact]
-    public void InAFight_TheVerbsOfferFacingEachEnemy_EveryAction_AndAMoveToEachCellInReach()
+    public void InAnEncounter_TheVerbsOfferFacingEachEnemy_EveryAction_AndAMoveToEachCellInReach()
     {
         var w = Camp(out var camp);
         Sim.Step(w, new Wait(P), 1);
@@ -333,9 +333,9 @@ public class VerbsTests
         Assert.All(move.Variants!, x => Assert.InRange(me.Position.DistanceTo(((Fight)x.Activity).To!.Value), 0.5, Combat.Allowance(w, me)));
     }
 
-    /// Lame in a fight, every step is refused, the moves' cells too, as Step refuses them.
+    /// Lame in an encounter, every step is refused, the moves' cells too, as Step refuses them.
     [Fact]
-    public void InAFight_ALameBody_IsRefusedEveryStep_ExactlyWhenStepRefusesIt()
+    public void InAnEncounter_ALameBody_IsRefusedEveryStep_ExactlyWhenStepRefusesIt()
     {
         var w = Camp(out var camp);
         Sim.Step(w, new Wait(P), 1);

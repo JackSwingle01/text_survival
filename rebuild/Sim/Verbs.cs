@@ -61,7 +61,7 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 /// Walk adds a careful crossing only where quick risk is worth weighing (Trip.PaceMatters). Tile is what needs
 /// nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
 /// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
-/// Fight is the moves of the fight the person is in (Combat.Moves), empty outside one: Move is refused until its cell
+/// Fight is the person's moves in the encounter they are in (Combat.Moves), empty outside one: Move is refused until its cell
 /// is chosen, one variant per cell in reach.
 public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureVerbs> LocationFeatures, IReadOnlyList<Verb> Walk, IReadOnlyList<Verb> Tile,
     IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make, IReadOnlyList<Verb> Fight)
@@ -198,7 +198,7 @@ public static class Verbs
                 ? [.. Combat.MoveCells(world, enc, me, m.ReachM).Select(c => fight with { To = c })
                     .Select(f => new Variant($"to {f.To!.Value.X},{f.To.Value.Y}", f, Sim.Refusal(world, f)))]
                 : null;
-            return new Verb(label, fight, 1, Sim.Refusal(world, fight), Variants: cells, Seconds: Combat.RoundSeconds);
+            return Activities.Of(fight).Offers(world, world.Agent(who), new Verb(label, fight, 1, Sim.Refusal(world, fight), Variants: cells, Seconds: Combat.RoundSeconds));
         })];
     }
 

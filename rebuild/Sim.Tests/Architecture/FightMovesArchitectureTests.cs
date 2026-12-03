@@ -10,7 +10,7 @@ public class FightMovesArchitectureTests
 
     static string Code(string file) => CommentHygieneTests.CodeOnly(File.ReadAllText(Path.Combine(Rebuild, file)));
 
-    /// Walking the actions, asking a move's refusal of Combat itself, or building a fight move.
+    /// Walking CombatAction's values, asking a move's refusal of Combat itself, or building a fight move.
     static readonly Regex Lists = new(@"GetValues<CombatAction>|Combat\.Refusal\(|Combat\.Actions\(|new Fight\(");
 
     /// The host builds the view and starts the moves; the script lists combat.actions as the view gives them.

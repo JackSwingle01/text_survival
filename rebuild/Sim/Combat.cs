@@ -429,11 +429,11 @@ public static partial class Combat
         return CombatResult.AnimalDisengaged;
     }
 
-    /// The actions open now that need no target or cell (Moves, without the facings and Move).
+    /// The moves open now that need no target or cell (Moves, without the facings and Move).
     public static IReadOnlyList<CombatAction> Actions(World world, Encounter enc, CombatUnit unit) =>
         Moves(world, enc, unit).Where(m => m.Target == null && m.Action != CombatAction.Move && m.Refused == null).Select(m => m.Action).ToList();
 
-    /// Every move a fighter could make now, each with its refusal: facing each enemy (nearest first), every action
+    /// Every move a fighter could make now, each with its refusal: facing each enemy (nearest first), every move
     /// that needs neither a target nor a cell, then Move. The one list: Verbs offers the player's, the combat mind
     /// chooses among its own.
     public static IReadOnlyList<FightMove> Moves(World world, Encounter enc, CombatUnit unit)
@@ -443,7 +443,7 @@ public static partial class Combat
             moves.Add(new(CombatAction.Turn, t.Index, t.Facing ? new("You are already facing them.") : t.TurnRefusal));
         foreach (var a in Enum.GetValues<CombatAction>())
             if (a is not (CombatAction.Move or CombatAction.Turn)) moves.Add(new(a, null, Refusal(world, enc, unit, a)));
-        // A one-metre step is within any allowance, so its refusal is the one every cell shares.
+        // Move's refusal names no cell but for distance, and a one-metre step is within any allowance: what it says, every cell says.
         var refused = Refusal(world, enc, unit, CombatAction.Move, to: unit.Position with { X = unit.Position.X + 1 });
         moves.Add(new(CombatAction.Move, null, refused, refused == null ? Allowance(world, unit) : 0));
         return moves;

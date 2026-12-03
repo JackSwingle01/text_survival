@@ -11,7 +11,7 @@ sealed class ViewBuilder(World world, int gen)
     /// Every verb this view lists, by id, for the host to start.
     public readonly List<(string Id, Verb Verb)> Verbs = [];
     /// Every fight move this view lists (Here.Fight), by id.
-    public readonly List<(string Id, Verb Move)> CombatVerbs = [];
+    public readonly List<(string Id, Verb Verb)> CombatVerbs = [];
 
     /// Predators seen within this many tiles in the last few hours make an alert.
     public const int NearbyTiles = 6;
@@ -280,7 +280,7 @@ sealed class ViewBuilder(World world, int gen)
         {
             var agent = world.Agent(u.Agent);
             var body = Combat.BodyOf(world, u);
-            string name = u.Agent == AgentId.Player ? "You" : Words.Cap(Words.Of(agent.Species));
+            string name = u.Agent == AgentId.Player ? "You" : Names.Title(agent.Species);
             return new UnitDto(i, u.Team, Words.SpeciesIcon(agent.Species), name, u.Position.X, u.Position.Y, u.InField, Combat.IsPlayer(u),
                 Words.Of(Combat.StateOf(world, u)), Condition(body, agent.Species), u.Weapon is { } w ? Items.Def(w).Name : null);
         }).ToList();

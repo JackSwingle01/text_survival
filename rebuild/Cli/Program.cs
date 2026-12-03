@@ -158,7 +158,6 @@ static void PrintVerbs(Here here)
     }
     if (here.Fight.Count > 0)
     {
-        // The fight's moves, each a round; Move's cells are its ways (`do N K`).
         Console.WriteLine("  [fight]");
         foreach (var v in here.Fight) { Console.WriteLine($"     {Line(v)}"); Ways(v); }
     }
