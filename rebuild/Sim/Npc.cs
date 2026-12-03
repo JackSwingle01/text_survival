@@ -1090,7 +1090,7 @@ public static class Npc
         {
             var act = ActivityFor(leaf);
             if (act is Butcher b && Sim.Refusal(world, act) != null && new BreakFree(Id, b.Carcass) is var free && Sim.Refusal(world, free) == null)
-                return new(free, Verbs.UntilDoneMinutes, Work.BreakFreeMinutes(Carcasses.Find(world, Here, b.Carcass)!));
+                return new(free, Verbs.UntilDoneMinutes, Work.BreakFreeMinutes(world, Here, b.Carcass));
             if (act is PickUp take) return PileHere is { } s && Items.Have(s, take.Resource) > DustKg ? Take(take.Resource, Math.Min(take.Kg, Items.Have(s, take.Resource)), leaf.For.AnyOf) : null;
             if (Sim.Refusal(world, act) is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(leaf.For.AnyOf.ToHashSet()) : null;
             int minutes = act is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);

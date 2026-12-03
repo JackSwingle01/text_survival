@@ -99,7 +99,7 @@ public static class Verbs
                 List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
                 {
                     ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
-                    ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(Carcasses.Find(world, t.Tile, t.Index)!))) },
+                    ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
                     _ => c,
                 })];
                 features.Add(new LocationFeatureVerbs(t, name, conditions, [.. menu.Select(Ready)]));

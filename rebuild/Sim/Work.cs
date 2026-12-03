@@ -70,6 +70,8 @@ public static class Work
     public const int MinBreakFreeMinutes = 5;
 
     /// Breaking a carcass free: by the cube root of what lies there, never quicker than the least.
+    public static int BreakFreeMinutes(World world, TileId tile, int carcass) => BreakFreeMinutes(Carcasses.Find(world, tile, carcass)!);
+
     public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
         ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
 
@@ -619,7 +621,7 @@ public static class Work
             case DigOut:
                 return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
             case BreakFree f:
-                return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(Carcasses.Find(world, agent.Tile, f.Carcass)!) };
+                return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
