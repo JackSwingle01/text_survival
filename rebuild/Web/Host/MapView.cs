@@ -65,7 +65,8 @@ static class MapView
         }
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                PersonSeen(world, s.Key, s.Value))).ToList();
+                PersonSeen(world, s.Key, s.Value), s.Value.Activity is { } a ? Names.Title(a) : null,
+                s.Value.Activity is { } i ? Words.ActivityIcon(i) : null)).ToList();
 
         var tracks = new List<TrackDto>();
         foreach (var t in visible)

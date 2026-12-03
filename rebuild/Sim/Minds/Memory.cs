@@ -78,10 +78,12 @@ public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, 
     public bool IsBare => !Trees && !Water && !Den && Fire == null && Shelter == null;
 }
 
-/// A herd or a person, seen on Tile at Minute: how many, and of what kind. Kept under its first animal's id;
-/// Others are the rest of the herd, so seeing any of them again updates this one sighting.
+/// A herd or a person, seen on Tile at Minute: how many, of what kind, and what a herd was doing (Fauna.ActivityOf;
+/// null for a person). Kept under its first animal's id; Others are the rest of the herd, so seeing any of them again
+/// updates this one sighting.
 public sealed record Sighting(TileId Tile, Species Species, int Count, long Minute)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public HerdActivity? Activity { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<AgentId>? Others { get; init; }
 }
 
@@ -173,7 +175,11 @@ public static class Memories
     }
 
     static Sighting SightingOf(List<Agent> group, long minute) =>
-        new(group[0].Tile, group[0].Species, group.Count, minute) { Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null };
+        new(group[0].Tile, group[0].Species, group.Count, minute)
+        {
+            Activity = group[0].Mind is HerdMind herd ? Fauna.ActivityOf(herd) : null,
+            Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null,
+        };
 
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
 

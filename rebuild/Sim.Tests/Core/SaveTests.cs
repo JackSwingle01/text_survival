@@ -159,7 +159,7 @@ public class SaveFixtureTests
     }
 
     /// A small world with a bit of most of what a save holds: a fire burning, a pile, a shelter and
-    /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory, explored and remembered ground, rng
+    /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory (the pack seen hunting), explored and remembered ground, rng
     /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat spoiled in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous, sore player and an NPC asleep and stiff. Not World.New: its two dozen herds would make the fixture half a megabyte.
     internal static World SampleWorld()
     {
@@ -292,6 +292,9 @@ public class SaveFixtureTests
             Rack = true,
             Cache = true,
         };
+        // The pack remembered as last seen, hunting: a sighting's activity (#604).
+        var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
+        Memories.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Activity = HerdActivity.Hunting, Others = [.. pack.Skip(1)] };
         return w;
     }
 

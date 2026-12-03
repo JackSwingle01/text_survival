@@ -188,7 +188,7 @@ static class ViewText
                 p.Pile ? "pile" : null, p.Den ? "den" : null, p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Forage is { } fo ? $"forage {fo}" : null };
             yield return $"place {p.X},{p.Y}: {string.Join(", ", things.Where(t => t != null))} (seen {Clock(v, p.SeenMinute)})";
         }
-        foreach (var s in m.Sightings) yield return $"sighting {s.X},{s.Y}: {s.Count} {s.Name ?? s.Species} ({Clock(v, s.Minute)})";
+        foreach (var s in m.Sightings) yield return $"sighting {s.X},{s.Y}: {s.Count} {s.Name ?? s.Species}{(s.Activity is { } a ? $", {a.ToLowerInvariant()}" : "")} ({Clock(v, s.Minute)})";
         foreach (var t in m.Tracks) yield return $"tracks {t.X},{t.Y}: {t.Maker}, {t.Reading}, heading {t.Heading} ({t.Pattern}), {t.AgeMinutes / 60} h old";
     }
 }

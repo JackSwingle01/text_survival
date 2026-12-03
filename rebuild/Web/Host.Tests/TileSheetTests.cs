@@ -59,7 +59,7 @@ public class TileSheetTests
     }
 
     [Fact]
-    public void Prints_and_a_herd_in_sight_show_with_their_count_and_when()
+    public void Prints_and_a_herd_in_sight_show_with_their_count_activity_and_when()
     {
         var (h, w, p) = Scenario("sheet");
         var wolves = Known(w, p).Select(t => Look(h, t)).SelectMany(s => Group(s, "Here").Entries)
@@ -67,8 +67,11 @@ public class TileSheetTests
         Assert.Contains(wolves, l => l["Count"] == "4" && l["Heading"] == "North"); // four walked in from the tile south of it
         var herd = w.Agents.Values.First(a => a.Species == Species.Caribou && Sight.InSight(w, p, a.Tile));
         var animals = Group(Look(h, herd.Tile), "Animals").Entries.Single();
-        Assert.Equal(("Caribou", "6"), (animals.Fact.Label, animals.Fact.Value));
-        Assert.Equal(w.Minute, animals.Lines.Single(l => l.Label == "Seen").Minute);
+        Assert.Equal("Caribou", animals.Fact.Label);
+        Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
+        Assert.Equal("6", animals.Lines[0].Value);
+        Assert.Equal(Names.Title(Fauna.ActivityOf(Fauna.MindOf(herd))!.Value), animals.Lines[1].Value);
+        Assert.Equal(w.Minute, animals.Lines[2].Minute);
     }
 
     /// ui-rules: one fact to a line, never joined by a separator.

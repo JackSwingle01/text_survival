@@ -929,7 +929,10 @@ function hoverTile(t, e) {
     if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
-    for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
+    for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) {
+      rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
+      if (s.activity) rows.push(`${img(s.activityIcon)}${esc(s.activity)}`);
+    }
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');

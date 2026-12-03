@@ -311,6 +311,12 @@
   "Ice": "ice",
   "Mud": "mud"
  },
+ "HerdActivity": {
+  "Resting": "resting",
+  "Grazing": "grazing",
+  "Hunting": "hunting",
+  "Traveling": "traveling"
+ },
  "Skill": {
   "Firecraft": "firecraft",
   "Foraging": "foraging",
