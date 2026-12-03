@@ -107,3 +107,18 @@ test('the popup lists the air, then each share signed and coloured by which way 
   assert.match(rows[2], /class="kv minus"[\s\S]*Wind[\s\S]*−14°/);
   assert.match(rows[3], /class="kv plus"[\s\S]*Sun[\s\S]*\+3°/);
 });
+
+test('the popup rows sum to the shown felt temperature, rounded by largest remainder', () => {
+  const f = { totalF: 5, terms: [{ name: 'Air', deltaF: 10 }, { name: 'Place', deltaF: -2.5 }, { name: 'Wind', deltaF: -2.5 }] };
+  const rows = feelsShares(f).split('</div>').filter(r => r.includes('kv'));
+  const nums = rows.map(r => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-').replace('+', '')));
+  assert.equal(nums.reduce((a, b) => a + b, 0), 5);
+});
+
+test('the air row shows its own rounded value and the other shares make up the rest', () => {
+  const f = { totalF: 4, terms: [{ name: 'Air', deltaF: 9.6 }, { name: 'Place', deltaF: -2.8 }, { name: 'Wind', deltaF: -2.8 }] };
+  const rows = feelsShares(f).split('</div>').filter(r => r.includes('kv'));
+  assert.match(rows[0], /10°F/);
+  const nums = rows.slice(1).map(r => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-')));
+  assert.equal(10 + nums[0] + nums[1], 4);
+});
