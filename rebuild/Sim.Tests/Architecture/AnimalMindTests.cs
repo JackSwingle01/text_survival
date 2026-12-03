@@ -11,7 +11,7 @@ public class AnimalMindTests
     static readonly Assembly Sim = typeof(Fauna).Assembly;
 
     static string Code(string file) =>
-        CommentHygieneTests.CodeOnly(File.ReadAllText(Path.Combine(ArchitectureTests.SimSourceDir(), file)));
+        CommentHygieneTests.CodeOnly(File.ReadAllText(ArchitectureTests.SimFile(file)));
 
     /// The files of the animal mind: Fauna's partials.
     static readonly string[] MindFiles = ["Fauna.cs", "Needs.cs", "Kin.cs", "Scavenging.cs"];
@@ -47,7 +47,7 @@ public class AnimalMindTests
     [Fact]
     public void Population_IsNotAmongTheMindsFiles()
     {
-        var faunaFiles = Directory.GetFiles(ArchitectureTests.SimSourceDir(), "*.cs").Select(Path.GetFileName)
+        var faunaFiles = ArchitectureTests.SimFiles().Select(Path.GetFileName)
             .Where(f => Regex.IsMatch(Code(f!), @"\bpartial\s+class\s+Fauna\b")).Order();
         Assert.Equal(MindFiles.Order(), faunaFiles);
         foreach (var file in MindFiles) Assert.DoesNotMatch(@"\bclass\s+Population\b", Code(file));

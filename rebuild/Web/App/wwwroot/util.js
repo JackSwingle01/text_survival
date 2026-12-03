@@ -68,8 +68,9 @@ export const startsAtOnce = params => params.has('seed') || params.has('scenario
 
 /** What a key does while a popup covers the page. A receipt is news to read and go on from: Escape,
  * Space or Enter close it ('close'); an action key (a letter or an arrow) closes it and goes on to do
- * what it does ('pass'). Other keys (Shift, Tab) and the end of the run leave it be ('keep'). */
-export const veilKey = (kind, key) => kind !== 'receipt' ? 'keep' : key === 'Escape' || key === ' ' || key === 'Enter' ? 'close'
+ * what it does ('pass'). Other keys (Shift, Tab) and the end of the run leave it be ('keep'). The question
+ * before a new game closes only on Escape, as Keep playing: no key answers it the other way. */
+export const veilKey = (kind, key) => kind === 'confirm' ? (key === 'Escape' ? 'close' : 'keep') : kind !== 'receipt' ? 'keep' : key === 'Escape' || key === ' ' || key === 'Enter' ? 'close'
   : key.length === 1 || key.startsWith('Arrow') ? 'pass' : 'keep';
 
 /** How long a job's minutes play on screen, in ms, as the old game paced them (Pacing): 0.3 s a game minute,

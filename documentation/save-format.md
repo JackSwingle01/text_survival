@@ -1,7 +1,7 @@
 # The rebuild's save format
 
 A save is the `World` as JSON inside an envelope that names its format:
-`{"Format":"<12 hex digits>","World":{...}}` (`rebuild/Sim/Save.cs`). `Save.FromJson` refuses a save in any
+`{"Format":"<12 hex digits>","World":{...}}` (`rebuild/Sim/Core/Save.cs`). `Save.FromJson` refuses a save in any
 other format, one with no format, or one from before formats were derived (`"Version":N`), rather than read
 half of it.
 

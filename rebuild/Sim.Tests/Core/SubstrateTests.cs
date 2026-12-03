@@ -483,7 +483,7 @@ public class SubstrateTests
         var kinds = Enum.GetNames<LocationFeatureKind>();
         int switches = 0;
         var problems = new List<string>();
-        foreach (var file in Directory.GetFiles(dir, "*.cs"))
+        foreach (var file in ArchitectureTests.SimFiles())
         {
             var text = string.Join("\n", File.ReadLines(file).Select(l => Regex.Replace(l, @"//.*$", "")));
             if (Regex.IsMatch(text, @"case\s+LocationFeatureKind\.")) problems.Add($"{Path.GetFileName(file)}: a switch statement over LocationFeatureKind");

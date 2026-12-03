@@ -1,7 +1,7 @@
 # NPC food, forage balance and fire keeping: open for review
 
 **Status:** open, deferred (noted 2026-11-20, clean-room rebuild phase 3; "fine for now, review later")
-**Where:** `rebuild/Sim/Work.cs` (`FocusGain`), `rebuild/Sim/Npc.cs`, `rebuild/Sim/Pools.cs`.
+**Where:** `rebuild/Sim/Things/Work.cs` (`FocusGain`), `rebuild/Sim/Minds/Npc.cs`, `rebuild/Sim/Things/Pools.cs`.
 **Related:** `rebuild-npc-hunting.md` (hunting is the planned high-return food source).
 
 ## Where it stands

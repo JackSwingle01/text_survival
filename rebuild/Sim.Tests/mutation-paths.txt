@@ -10,7 +10,7 @@
 rebuild/Sim.Tests/mutation-paths.txt
 
 # stryker-config.json: FullyQualifiedName~EffectsPropertyTests
-rebuild/Sim.Tests/EffectsPropertyTests.cs
+rebuild/Sim.Tests/Body/EffectsPropertyTests.cs
 # stryker-config.body.json: FullyQualifiedName~Survival.Tests.Verification (the namespace of this
 # folder; EffectsPropertyTests also uses its generators in Gens.cs).
 rebuild/Sim.Tests/Verification/
@@ -19,4 +19,4 @@ rebuild/Sim.Tests/Verification/
 # through Effects.
 rebuild/Sim/Content/effects.json
 # BodySurvival.cs is mutated, and it reads capacities and body state from Body.cs.
-rebuild/Sim/Body.cs
+rebuild/Sim/Body/Body.cs

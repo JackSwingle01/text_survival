@@ -24,7 +24,7 @@ public class FightMovesArchitectureTests
     [Fact]
     public void TheCombatMind_ListsNoFightMoveItself()
     {
-        string mind = Code(Path.Combine("Sim", "CombatAI.cs"));
+        string mind = Code(ArchitectureTests.SimFile("CombatAI.cs"));
         Assert.DoesNotMatch(Lists, mind);
         Assert.DoesNotMatch(new Regex(@"\bRefusal\("), mind);
     }
