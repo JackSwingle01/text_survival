@@ -66,6 +66,7 @@
               "MinutesLeft": null
             }
           ],
+          "LooseMinute": 112,
           "Remaining": {
             "RawMeat": 0.7150000000000001,
             "RawFat": 0.132,
@@ -1919,26 +1920,22 @@
         },
         "Sightings": [
           {
-            "Who": null,
+            "Kind": "Quarry",
             "Tile": "22,42",
             "Minute": 144,
-            "Carcass": null,
             "Quarry": "Caribou",
             "Count": 1
           },
           {
-            "Who": null,
+            "Kind": "Pile",
             "Tile": "7,42",
             "Minute": 144,
-            "Carcass": null,
-            "Count": 0,
-            "Pile": true
+            "Count": 0
           },
           {
-            "Who": null,
+            "Kind": "Cache",
             "Tile": "8,42",
             "Minute": 144,
-            "Carcass": null,
             "Count": 0,
             "Cache": 0
           }
@@ -2552,10 +2549,10 @@
         },
         "Sightings": [
           {
-            "Who": 2,
+            "Kind": "Threat",
             "Tile": "19,42",
             "Minute": 144,
-            "Carcass": null,
+            "Who": 2,
             "Count": 0
           }
         ]

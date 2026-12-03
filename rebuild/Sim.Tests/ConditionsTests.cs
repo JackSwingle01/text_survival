@@ -1,7 +1,7 @@
 namespace Survival.Tests;
 
-/// Buried and Shut on in play (#467), through Verbs.At and Sim.Step: each refused, then cleared by a change to the world
-/// (digging, the snow melting, a cache torn open), never by a special action on the condition.
+/// Buried, Shut and Frozen in on in play (#467, #469), through Verbs.At and Sim.Step: each refused, then cleared by a change to the world
+/// (digging, the snow melting, a cache torn open, breaking a carcass free, a thaw), never by a special action on the condition.
 public class ConditionsTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -172,5 +172,112 @@ public class ConditionsTests
         foreach (var dir in Enum.GetValues<Direction>())
             if (LocationFeatures.PileAt(w, Map.Step(camp, dir)) is { } pile)
                 Assert.Equal(Conditions.OutOfReach, Conditions.Refusal(w, P, pile)?.Reason);
+    }
+
+    // ---- Frozen in (#469) ----
+
+    /// A caribou dead a day on the player's tile at camp, frozen through, in a pinned sky; the player has no gear.
+    static (World W, LocationFeature Carcass) AFrozenCarcass(double tempC = -10)
+    {
+        var w = MakeTests.Noon(out _, tempC);
+        var c = Carcasses.Create(w, Map.Of(w).Camp, "Caribou", BodyState.Create(BodyKind.Quadruped, 124, 0.15, 0.6), w.Minute - 24 * 60);
+        Carcasses.FreezeThrough(c);
+        return (w, new LocationFeature(LocationFeatureKind.Carcass, Map.Of(w).Camp, c.Id));
+    }
+
+    static bool FrozenIn(World w, LocationFeature t) => Conditions.Of(w, P, t).Any(c => c.Kind == ConditionKind.FrozenIn);
+
+    [Fact]
+    public void AFrozenCarcass_IsRefused_AndBreakingItFreeClearsIt()
+    {
+        var (w, carcass) = AFrozenCarcass();
+        Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
+        var menu = MenuOf(w, carcass);
+        Assert.Contains(menu.Conditions, c => c.Kind == ConditionKind.FrozenIn && c.Blocking);
+        var butcher = menu.Menu.First(v => v.Activity is Butcher);
+        Assert.Equal(Conditions.FrozenInReason, butcher.Refused?.Reason);
+        Assert.Equal(Conditions.FrozenInReason, Sim.Step(w, butcher.Activity, 30).InterruptedReason);
+
+        var free = MenuOf(w, carcass).Action!;
+        Assert.IsType<BreakFree>(free.Activity);
+        Assert.Null(free.Refused);
+        var result = Sim.Step(w, free.Activity, Verbs.UntilDoneMinutes);
+        Assert.Equal(Work.BrokeFree.Words, result.InterruptedReason);
+        Assert.Equal(free.Minutes, result.MinutesElapsed);
+
+        Assert.False(FrozenIn(w, carcass));
+        Assert.Contains(MenuOf(w, carcass).Conditions, c => c.Kind == ConditionKind.Effect); // still "100% frozen": slower, not refused
+        Assert.Null(Sim.Refusal(w, butcher.Activity));
+        // Worked on, it stays loose: a long butchering is never stopped by the ground.
+        var cut = Sim.Step(w, butcher.Activity, 3 * 60);
+        Assert.Equal(3 * 60, cut.MinutesElapsed);
+        Assert.False(FrozenIn(w, carcass));
+        // Left lying still in the frost, it freezes to the ground again.
+        Sim.Step(w, new Wait(P), (int)(ItemEffects.Freezing.FreezeOnHours * 60) + 1);
+        Assert.True(FrozenIn(w, carcass));
+    }
+
+    [Fact]
+    public void FrozenInsRefusal_NamesTheStrikingOrCuttingGearThatFreesIt()
+    {
+        var (w, carcass) = AFrozenCarcass();
+        var c = Conditions.Of(w, P, carcass).Single(c => c.Kind == ConditionKind.FrozenIn);
+        Assert.Contains("stone", c.Reason);
+        Assert.Contains("blade", c.Reason);
+        var missing = new MissingCapability(Capability.Striking | Capability.Cutting);
+        Assert.Equal(missing, c.Missing);
+        var free = new BreakFree(P, carcass.Index);
+        Assert.Equal(new Refusal(Work.NothingToBreakItFreeWith, missing), Sim.Refusal(w, free));
+        Assert.Contains("stone or blade", Work.NothingToBreakItFreeWith);
+        Assert.Equal(0, Sim.Step(w, free, 60).MinutesElapsed);
+
+        Items.Pack(w, P).Gear.Add(Items.Make("stone"));
+        Assert.Null(Conditions.Of(w, P, carcass).Single(c => c.Kind == ConditionKind.FrozenIn).Missing);
+        Assert.Null(Sim.Refusal(w, free));
+    }
+
+    /// No action: the thaw takes its Frozen down past the line, and the condition is gone.
+    [Fact]
+    public void AFrozenCarcass_ClearsAsItThaws_WithNoAction()
+    {
+        var (w, carcass) = AFrozenCarcass(tempC: 15);
+        Assert.True(FrozenIn(w, carcass));
+        int waited = 0;
+        while (FrozenIn(w, carcass) && waited < 4 * 1440)
+            waited += Sim.Step(w, new Wait(P), 60).MinutesElapsed;
+        Assert.False(FrozenIn(w, carcass), $"still frozen in after {waited} minutes of thaw");
+        Assert.Null(Sim.Refusal(w, new Butcher(P, carcass.Index, ButcherMode.QuickStrip)));
+    }
+
+    /// Lifting and turning it is what hands do: a wolf gnaws a frozen carcass where it lies.
+    [Fact]
+    public void AnAnimal_FeedsOnAFrozenCarcass_WhereItLies()
+    {
+        var (w, carcass) = AFrozenCarcass();
+        var wolf = PlannerTests.Animal(w, Species.Wolf, carcass.Tile);
+        Assert.Null(Conditions.Refusal(w, wolf.Id, carcass));
+    }
+
+    /// An NPC after meat breaks a frozen-in carcass free with its knife, then butchers it; with no stone or blade it passes it over.
+    [Fact]
+    public void AnNpc_BreaksAFrozenCarcassFree_ThenButchersIt()
+    {
+        var (w, carcass) = AFrozenCarcass();
+        w.Agents.Remove(P);
+        var npc = w.Agent(Npc.Spawn(w, carcass.Tile));
+        var pack = ((NpcMind)npc.Mind).Pack;
+        TestKit.ClearResources(pack);
+        pack.Gear.Clear();
+        npc.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(npc.Body);
+        Memories.Observe(w, npc);
+        Assert.IsNotType<BreakFree>(Npc.Decide(w, npc, []).Item1);
+        Assert.IsNotType<Butcher>(Npc.Decide(w, npc, []).Item1);
+
+        pack.Gear.Add(Items.Make("flint_knife"));
+        ((NpcMind)npc.Mind).Plan = null;
+        var (free, _) = Npc.Decide(w, npc, []);
+        Assert.Equal(new BreakFree(npc.Id, carcass.Index), free);
+        Assert.Equal(Work.BrokeFree.Words, Sim.Step(w, free, Verbs.UntilDoneMinutes).InterruptedReason);
+        Assert.IsType<Butcher>(Npc.Decide(w, npc, []).Item1);
     }
 }

@@ -398,6 +398,23 @@ public class WorkTests
     }
 
     [Fact]
+    public void ColdWater_EasesOverheating_ByAFixedShareOfALitre()
+    {
+        var w = WithPools(Forage);
+        var body = w.Agent(P).Body;
+        body.HydrationMl = 1000;
+        TestKit.Give(Items.Pack(w, P), Resource.Water, 1);
+        Effects.Add(body, EffectKind.Hyperthermia, 0.6);
+        double before = Effects.Severity(body, EffectKind.Hyperthermia);
+        var r = Sim.Step(w, new Drink(P, 0.25), 5);
+        double liters = r.Events.OfType<Drank>().Sum(d => d.Liters);
+        Assert.Equal(0.25, liters, 2);
+        // 0.15 per quarter litre, over the drink's minutes, less what overheating fades by itself.
+        double fade = Effects.SeverityPerHour(EffectKind.Hyperthermia) * r.MinutesElapsed / 60;
+        Assert.Equal(before - 0.15 + fade, Effects.Severity(body, EffectKind.Hyperthermia), 2);
+    }
+
+    [Fact]
     public void ARiverOrLake_GivesWaterWithoutAPack()
     {
         var w = TestWorlds.Bare(17);
