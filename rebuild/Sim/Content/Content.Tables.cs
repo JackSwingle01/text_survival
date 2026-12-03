@@ -264,10 +264,11 @@ public static partial class Content
     sealed record WeatherFile(Dictionary<string, WeatherRow> Conditions);
     sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays, InfectionRates Infection);
 
-    /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
+    /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer.
     static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions) =>
         conditions.Where(c => c.Value.FootingDelta < 0).Select(c => $"weather.json conditions {c.Key}: footingDelta {c.Value.FootingDelta} is below 0");
 
+    /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
     static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, Dictionary<InjuryKind, double> skinDays)
     {
         foreach (var (kind, days) in healDays)
