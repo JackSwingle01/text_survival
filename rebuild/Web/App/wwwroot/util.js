@@ -95,6 +95,14 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
+/** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
+ *  cell that fits clear of `coverPx` (top, right, bottom, as for cameraTarget) with 16 px around, centred in what is left. */
+export function gridFit(w, h, size, coverPx) {
+  const aw = w - coverPx.right, ah = h - coverPx.top - coverPx.bottom;
+  const cell = Math.max(6, Math.floor(Math.min((aw - 32) / size, (ah - 32) / size)));
+  return { cell, ox: Math.round((aw - cell * size) / 2), oy: Math.round(coverPx.top + (ah - cell * size) / 2) };
+}
+
 /** The words of an odds line (an Odds as one line under its buttons): the base, unless `base` is false,
  *  then each factor that moves it by a whole percent or more as shown, in lower case. */
 export function oddsWhy(o, { base = true } = {}) {
