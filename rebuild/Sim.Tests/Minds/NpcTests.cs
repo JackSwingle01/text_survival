@@ -262,6 +262,23 @@ public class NpcTests(ITestOutputHelper output)
     }
 
     /// Parched, with a fire and no open water: it sets snow melting at the fire, waits for it, takes the water and drinks there.
+
+    /// A pack full to a hair's room (float dust) takes nothing off the pile: it makes room, then drinks the camp's water (#720's bench, seed 808).
+    [Fact]
+    public void ThirstyWithWaterOnThePile_AndAPackFullToAHair_ItMakesRoomAndDrinks()
+    {
+        var (w, npc) = Alone(5);
+        var camp = Map.Of(w).Camp;
+        Assert.False(Work.CanDrinkHere(w, camp));
+        var pack = MindOf(npc).Pack;
+        TestKit.ClearResources(pack);
+        TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(pack) - 1e-15);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, 3);
+        npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 30);
+        output.WriteLine(string.Join("\n", log.Where(e => e is Drank or PickedUp or PutOnPile).Take(20)));
+        Assert.True(log.OfType<Drank>().Where(e => e.Who == npc.Id).Sum(e => e.Liters) >= 0.5);
+    }
     [Fact]
     public void AnNpc_ShortOfWater_WithAFireAndNoOpenWater_EndsUpHavingDrunk()
     {

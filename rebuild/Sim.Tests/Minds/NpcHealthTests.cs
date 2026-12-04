@@ -163,7 +163,7 @@ public class NpcHealthTests
         Assert.Equal(Resource.SealedBandage, Assert.IsType<UseRemedy>(act).Remedy);
     }
 
-    /// The criterion's run: dressed through the remedy-use activity alone, and two more made for the next wound.
+    /// The criterion's run: dressed through the remedy-use activity alone, and two more made for the next wound, kept at camp.
     [Fact]
     public void AtCamp_AnUndressedCut_WithTheMakings_IsDressed_AndTwoDressingsKept()
     {
@@ -181,7 +181,8 @@ public class NpcHealthTests
         var used = Assert.Single(log.OfType<UsedRemedy>(), u => u.Who == npc.Id);
         Assert.Equal(Resource.FibreWrap, used.Remedy);
         Assert.Equal(Resource.FibreWrap, cut.Dressed?.Remedy);
-        Assert.Equal(2, Items.Count(pack, Resource.FibreWrap));
+        // Kept at camp: a warmth trip's room may put them down on the camp pile (PutDownFor).
+        Assert.Equal(2, Items.Count(pack, Resource.FibreWrap) + Items.Count(Items.PileAt(w, Map.Of(w).Camp), Resource.FibreWrap));
     }
 
     [Fact]
