@@ -20,15 +20,15 @@ public abstract class WorldView
     public TileId? ThreatTo(TileId tile) => Nearest(tile)?.At;
 
     /// A way from here won't go onto a tile within reach of a threat, unless farther from one than here, so a way out stays open.
-    public bool Refused(TileId tile, TileId here) => Refused(tile, here, NearestThreatTiles(here));
+    public bool Avoids(TileId tile, TileId here) => Avoids(tile, here, NearestThreatTiles(here));
 
-    public Func<TileId, bool> Refusing(TileId here)
+    public Func<TileId, bool> Avoiding(TileId here)
     {
         int? hereTiles = NearestThreatTiles(here);
-        return t => Refused(t, here, hereTiles);
+        return t => Avoids(t, here, hereTiles);
     }
 
-    bool Refused(TileId tile, TileId here, int? hereTiles) => tile != here && NearestThreatTiles(tile) is int d && (hereTiles is not int h || d <= h);
+    bool Avoids(TileId tile, TileId here, int? hereTiles) => tile != here && NearestThreatTiles(tile) is int d && (hereTiles is not int h || d <= h);
 
     (TileId At, int Tiles)? Nearest(TileId tile)
     {
@@ -121,7 +121,7 @@ public static class Planner
     static Func<TileId, bool> Closed(WorldView view, bool careless, TileId here)
     {
         if (careless) return t => !view.InRange(t);
-        var refusing = view.Refusing(here);
-        return t => !view.InRange(t) || refusing(t);
+        var avoiding = view.Avoiding(here);
+        return t => !view.InRange(t) || avoiding(t);
     }
 }

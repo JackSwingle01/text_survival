@@ -579,7 +579,7 @@ public static partial class Fauna
 
     static bool ThreatOnTheWay(AnimalView view, List<TileId> route, TileId at, TileId here)
     {
-        foreach (var t in route) if (view.Refused(t, here)) return true;
+        foreach (var t in route) if (view.Avoids(t, here)) return true;
         return view.Threat(at);
     }
 }

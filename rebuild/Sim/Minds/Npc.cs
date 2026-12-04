@@ -1220,9 +1220,9 @@ public static class Npc
         /// Into a threatened site, no way at all.
         RouteMap Routes(TileId? into)
         {
-            var refusing = View.Refusing(Here);
+            var avoiding = View.Avoiding(Here);
             return Trip.Routes(world, Id, into: into, until: into is TileId site && View.Threat(site) ? (_, _) => true : null,
-                refused: n => !View.InRange(n) || refusing(n));
+                refused: n => !View.InRange(n) || avoiding(n));
         }
 
         Next? WalkTo(TileId target)

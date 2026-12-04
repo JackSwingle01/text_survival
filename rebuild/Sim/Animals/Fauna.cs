@@ -775,7 +775,7 @@ public static partial class Fauna
         var mind = MindOf(herd);
         // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
         bool wary = IsClosedGroup(herd.Species) && mind.Sightings != null;
-        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Refusing(herd.Tile) : null, until: Reached);
+        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
         if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
         return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
 
