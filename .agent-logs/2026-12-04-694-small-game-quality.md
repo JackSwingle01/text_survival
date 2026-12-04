@@ -12,3 +12,7 @@ Revised (review): a remembered tile with only a small-game reading would not rea
 Follow-up: the Hunt small game verb's Catch odds read the live stock (`SmallGame.cs:36`), so they show a drop made out of sight before the person hunts again; the odds could read the remembered reading.
 Revised: `LazyCatchUpTests` lists every stored clock → added `SmallGameSeen.Minute` to its NotCatchUps (only when it was hunted; nothing is worked out from it).
 Revised: `SaveFixtureTests.SampleWorld`'s remembered tile now carries a small-game reading, so the fixture holds the new field; fixture regenerated.
+Revised: the page's screenshots had no state with a hunted tile → the "sheet" scenario hunts a minute at the old camp, so its sheet shows the small-game word.
+Revised (review): that scenario hunt skipped itself quietly when refused → it throws, naming the seed and the refusal.
+Revised (review): small-game words skew low on forage's tiers (terrain densities 0.2 to 0.7) → kept, as the issue asks for forage's tiers; raised in the PR for Jack.
+Follow-up: the page's map draws neither the forage word nor the small-game word; both reach only the map's data and the CLI map. Drawing them is a UI choice for Jack.
