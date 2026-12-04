@@ -9,7 +9,6 @@ public static partial class Combat
     const double SpeedSpreadSd = 0.08;
     const double GoneAtOncePct = 0.05, AiChasesFromPct = 0.25, PersonRunsBelowPct = 0.5;
     const double ContactM = 1;
-    const double MetresPerTile = 100;
     const int MaxFlightTiles = 5;
     public const double BreakOffM = 30;
 
@@ -102,7 +101,7 @@ public static partial class Combat
     static void Gone(World world, Encounter enc, CombatUnit u, Direction heading, double metres, bool chasing = false)
     {
         u.FledHeading = heading;
-        u.FledTiles = Math.Min(MaxFlightTiles, (int)Math.Round(metres / MetresPerTile));
+        u.FledTiles = Math.Min(MaxFlightTiles, (int)Math.Round(metres / Map.MetresPerTile));
         u.LeftChasing = chasing;
         if (chasing) u.InField = false;
         else Flee(world, enc, u);

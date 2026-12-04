@@ -180,6 +180,10 @@
       "Trodden": {
         "Amount": 0.0040346444998854425,
         "Minute": 135
+      },
+      "SnowTaken": {
+        "WaterM": 3E-07,
+        "SnowFallenM": 1.1311620673727647
       }
     },
     "19,42": {

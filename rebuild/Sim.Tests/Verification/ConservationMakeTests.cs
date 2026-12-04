@@ -165,7 +165,7 @@ public class ConservationMakeTests
                     case TransformationFinished t:
                         {
                             var r = Recipes.Get(t.Recipe);
-                            if (!Stations.FromNothing(r)) Move([new(Stations.InputOf(r), t.Kg / r.Result.SharePct)], -1); // snow melts from nothing held
+                            if (!Stations.FromSnow(r)) Move([new(Stations.InputOf(r), t.Kg / r.Result.SharePct)], -1); // snow melts from nothing held
                             Move([new(t.Made, t.Kg)], +1);
                             break;
                         }

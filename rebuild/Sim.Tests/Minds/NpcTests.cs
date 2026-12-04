@@ -268,6 +268,7 @@ public class NpcTests(ITestOutputHelper output)
         var (w, npc) = Alone(5);
         var camp = Map.Of(w).Camp;
         Assert.False(Work.CanDrinkHere(w, camp));
+        TestKit.SnowOn(w, camp);
         Pit(w, camp, Resource.BirchFirewood, 6);
         var pack = MindOf(npc).Pack;
         TestKit.Remove(pack, Resource.Water);
@@ -287,6 +288,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var (w, npc) = Alone(5);
         var camp = Map.Of(w).Camp;
+        TestKit.SnowOn(w, camp);
         Pit(w, camp, Resource.BirchFirewood, 6);
         var pack = MindOf(npc).Pack;
         TestKit.ClearResources(pack);

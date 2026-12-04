@@ -27,7 +27,7 @@ static class TestKit
         ((NpcMind)agent.Mind).TargetFatKg = agent.Body.FatKg;
     }
 
-    /// Changes the ground a tile reads from now on. Nothing stores ground per tile, so this changes its whole ground
+    /// Changes the ground a tile reads from now on. Ground is kept per class, so this changes its whole ground
     /// class (Ground.SetClassState): every tile sharing it reads the change.
     public static void EditGround(World world, TileId tile, Action<GroundState, SubstrateProfile> edit)
     {
@@ -35,6 +35,10 @@ static class TestKit
         edit(state, Ground.Substrate(Map.Of(world), tile));
         Ground.SetClassState(world, tile, state);
     }
+
+    /// Snow of this water equivalent laid on the tile's ground class (EditGround): 0.1 m lies about a metre deep.
+    public static void SnowOn(World world, TileId tile, double waterEquivalentM = 0.1) =>
+        EditGround(world, tile, (g, sub) => new Ground.Column(g, sub).AddSnow(waterEquivalentM));
 
     public static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
 
