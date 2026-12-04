@@ -5,37 +5,41 @@ namespace Survival;
 /// The world as an agent knows it, read by every source listing and the planner: the slow world plus sensing for animals.
 public abstract class WorldView
 {
-    /// How near a known threat the mind's reflex flees: the planner, the reflex and a plan's "threat on the way" all read Threat
-    /// at this reach, so no plan walks where the reflex would turn it back.
+    /// How near a known threat its reflex flees: the planner, the routes and the reflex all read threats at this reach.
     protected abstract int ThreatReachTiles { get; }
 
-    /// The tiles where it knows threats are.
     protected abstract IReadOnlyList<TileId> Threats { get; }
 
-    /// A threat within reach holds off this tile (an NPC's fire where it stands).
+    /// A tile a threat within reach keeps off (an NPC's fire where it stands).
     protected virtual bool Deterred(TileId tile) => false;
 
-    /// A known threat within reach of the tile, unless something there holds it off.
-    public bool Threat(TileId tile)
+    /// The tiles to the nearest known threat within reach of the tile; null: none, or it is deterred there.
+    public int? NearestThreatTiles(TileId tile)
     {
+        int? nearest = null;
         var threats = Threats;
         for (int i = 0; i < threats.Count; i++)
-            if (MapGen.Manhattan(threats[i], tile) <= ThreatReachTiles) return !Deterred(tile);
-        return false;
+            if (MapGen.Manhattan(threats[i], tile) is var d && d <= ThreatReachTiles && !(d >= nearest)) nearest = d;
+        return nearest == null || Deterred(tile) ? null : nearest;
     }
 
-    /// The nearest known threat within reach of the tile, ties to the lower tile, unless something there holds it off: what the reflex flees.
+    public bool Threat(TileId tile) => NearestThreatTiles(tile) != null;
+
+    /// The tiles a way from here won't go onto: within reach of a threat, unless farther from one than here, so a way out stays open.
+    public Func<TileId, bool> Refusing(TileId here)
+    {
+        int? hereTiles = NearestThreatTiles(here);
+        return t => t != here && NearestThreatTiles(t) is int d && !(d > hereTiles);
+    }
+
+    /// The nearest known threat within reach of the tile, ties to the lower tile: what the reflex flees.
     public TileId? ThreatTo(TileId tile)
     {
-        if (!Threat(tile)) return null;
-        TileId? nearest = null;
-        int best = int.MaxValue;
+        if (NearestThreatTiles(tile) is not int nearest) return null;
+        TileId? first = null;
         foreach (var t in Threats)
-        {
-            int d = MapGen.Manhattan(t, tile);
-            if (d < best || d == best && t.CompareTo(nearest!.Value) < 0) (nearest, best) = (t, d);
-        }
-        return nearest;
+            if (MapGen.Manhattan(t, tile) == nearest && (first == null || t.CompareTo(first.Value) < 0)) first = t;
+        return first;
     }
 
     public abstract bool OpenWater(TileId tile);
@@ -93,7 +97,7 @@ public static class Planner
         if (!routeAway) return Stay();
         double best = double.PositiveInfinity;
         TileId? bestTile = null;
-        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, careless), until: (t, minutes) =>
+        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, careless, here), until: (t, minutes) =>
         {
             if ((minutes + ask.Amount / ask.BestPerMinute) * (1 - ask.Noise) >= Math.Min(best, stay / StayFactor)) return true;
             if (t == here || only is TileId o && t != o) return false;
@@ -108,12 +112,18 @@ public static class Planner
 
     public static Plan? Toward(World world, AgentId who, WorldView view, Stat stat, Priority priority, TileId to)
     {
-        if (world.Agent(who).Tile == to) return null;
+        var here = world.Agent(who).Tile;
+        if (here == to) return null;
         bool reached = false;
-        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, priority == Priority.Critical),
+        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, priority == Priority.Critical, here),
             until: (t, _) => reached = t == to);
         return reached ? new Plan(stat, priority, to, [.. routes.RouteTo(to)]) : null;
     }
 
-    static Func<TileId, bool> Closed(WorldView view, bool careless) => careless ? t => !view.InRange(t) : t => !view.InRange(t) || view.Threat(t);
+    static Func<TileId, bool> Closed(WorldView view, bool careless, TileId here)
+    {
+        if (careless) return t => !view.InRange(t);
+        var refusing = view.Refusing(here);
+        return t => !view.InRange(t) || refusing(t);
+    }
 }

@@ -1217,9 +1217,13 @@ public static class Npc
             return routes;
         }
 
-        /// Where it stands is never refused, whichever way the search runs; into a threatened site, no way at all.
-        RouteMap Routes(TileId? into) => Trip.Routes(world, Id, into: into, until: into is TileId site && View.Threat(site) ? (_, _) => true : null,
-            refused: n => n != Here && (!View.InRange(n) || View.Threat(n)));
+        /// Into a threatened site, no way at all.
+        RouteMap Routes(TileId? into)
+        {
+            var refusing = View.Refusing(Here);
+            return Trip.Routes(world, Id, into: into, until: into is TileId site && View.Threat(site) ? (_, _) => true : null,
+                refused: n => !View.InRange(n) || refusing(n));
+        }
 
         Next? WalkTo(TileId target)
         {

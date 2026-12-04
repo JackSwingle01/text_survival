@@ -409,7 +409,7 @@ public static partial class Fauna
         if (plan.At == null) return world.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
         if (Following(world, animal) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1))
             return KinLeaving;
-        if (priority < Priority.Critical && mind.Sightings != null && ThreatOnTheWay(new AnimalView(world, mind), plan)) return "a threat on the way";
+        if (priority < Priority.Critical && mind.Sightings != null && ThreatOnTheWay(new AnimalView(world, mind), plan, animal.Tile)) return "a threat on the way";
         if (plan.Route.Count == 0)
         {
             if (animal.Tile != plan.At) return "off its way";
@@ -577,9 +577,10 @@ public static partial class Fauna
                 : other.Species == animal.Species && IsClosedGroup(animal.Species) && !IsKin(animal, other)
             : IsPrey(animal.Species) && other.Mind is PersonMind && Sim.InTheWorld(world, other));
 
-    static bool ThreatOnTheWay(AnimalView view, Plan plan)
+    static bool ThreatOnTheWay(AnimalView view, Plan plan, TileId here)
     {
-        foreach (var t in plan.Route) if (view.Threat(t)) return true;
+        var refusing = view.Refusing(here);
+        foreach (var t in plan.Route) if (refusing(t)) return true;
         return view.Threat(plan.At!.Value);
     }
 }
