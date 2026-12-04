@@ -441,7 +441,9 @@ _Avoid_: beliefs, knowledge, explored
 
 **Familiarity**:
 How well one agent knows another particular agent: it grows with time spent together, fades apart,
-and falls when one attacks the other. A wolf pack is the wolves familiar with each other.
+and falls when one attacks the other. A wolf pack is the wolves familiar with each other. A person
+keeps the camp of the person it is most familiar with, above a threshold, while that camp is safe for
+it; a companion starts familiar with the player.
 _Avoid_: relationship, opinion, bond
 
 **Observer mode**:
