@@ -595,7 +595,7 @@ public class GroundTests
         var body = world.Agent(P).Body;
         var sky = Weather.At(world, world.Minute);
         int expected = Traversal.CrossingMinutes(world, body, from, to, Pace.Careful, sky);
-        double excess = Traversal.SurfaceExcessMinutes(world, from, Traversal.SegmentMinutes(Seed17, from, Body.Speed(body), sky));
+        double excess = Traversal.SegmentMinutes(Seed17, from, Body.Speed(body), sky) * (Ground.Underfoot(world, from).TraversalFactor - 1);
         Assert.True(excess > 2, $"snow adds only {excess:F1} min");
         var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
         Assert.Equal((Traversal.Arrived, expected), (r.Stop, r.MinutesElapsed));
