@@ -27,3 +27,6 @@ Revised (review): `sightM = -1` stood in for "cannot see" → a `sees` flag.
 Revised (review): `FoodTiles`/`Caches` repeated "underfoot or in reach" before `Underfoot` checked it again → the scan keeps only the reach check (distance 0 is always within it).
 Revised (review): GLOSSARY "Scent" still said "an animal's nose" → "a nose, an animal's or a person's".
 Revised (review): declined: PreyNotices reading Noticing's constants (the spec says it keeps its own copy until the combat rebuild), StrongestHerd moving to Scent (the spec moves the cache inside Noticing), and tiles inside in place of metres (the spec asks for metres inside).
+Revised: the bench's defaults are 30 days (NPC: also random seeds), the baselines 20 fixed seeds over 60 → ran the NPC bench as two 10-seed halves at 60 days (each fits the 30-minute cap) and the food bench at 60 days.
+Follow-up: the baselines on `baselines` are main at f14a511d (2026-12-03), before #655 and #667 merged, so the bench deltas mix those changes with this one; the next nightly baseline after merge separates them.
+Follow-up: the page was not screenshotted: a sighting now also comes from stealth and a person's nose, which shows only in rare states (a blind person, a sabre-tooth between 8.5 and 11 tiles); no shots.mjs state covers it.
