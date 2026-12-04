@@ -96,7 +96,7 @@ public static class Sight
         int? caveId = m.CaveIdAt(from);
         if (InCave(m, to) && m.CaveIdAt(to) != caveId) return false; // a cave's floor is seen only from that cave, its mouth included
         int dx = to.X - from.X, dy = to.Y - from.Y;
-        double distance = MapGen.StraightLine(from, to);
+        double distance = Math.Sqrt(dx * dx + dy * dy);
         if (budget <= 0 || distance > budget) return false;
 
         int stepX = Math.Sign(dx), stepY = Math.Sign(dy);

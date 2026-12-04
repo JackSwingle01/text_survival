@@ -388,7 +388,7 @@ public class ScentTests
         var at = new TileId(18, 9);
         var caribou = PlannerTests.Animal(w, Species.Caribou, at);
         var senses = Senses.Now(w, pack);
-        Assert.True(MapGen.Manhattan(pack.Tile, at) > Math.Ceiling(senses.AnimalScanTiles(w)), "within the old step-count scan");
+        Assert.True(MapGen.Manhattan(pack.Tile, at) > Math.Ceiling(senses.AnimalScanTiles(w)), "within a scan measured in steps");
         Assert.False(senses.Smells(at, Scent.OfHerd(w, at, Species.Caribou)));
         Assert.True(senses.Sees(w, at));
         Fauna.Decide(w, pack);

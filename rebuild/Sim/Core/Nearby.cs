@@ -75,7 +75,7 @@ public static class Nearby
         return found;
     }
 
-    /// Agents within a straight line of this many tiles, centre to centre (MapGen.Distance), living or dead, in id order.
+    /// Agents within a straight line of this many tiles, centre to centre (MapGen.StraightLine), living or dead, in id order.
     public static List<Agent> InReach(World world, TileId tile, double tiles)
     {
         var index = Index(world);
