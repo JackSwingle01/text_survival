@@ -162,6 +162,10 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             clusters.Add(merged);
         }
         text.AppendLine($"left in the valley: {left.Count} alive in {clusters.Count} clusters ({string.Join(", ", clusters.OrderByDescending(c => c.Count).Select(c => $"{c.Count} near {c[0].Tile.X},{c[0].Tile.Y}"))})");
+        var kept = households.Select(h => h.Where(p => left.Exists(a => a.Id == p)).Select(w.Agent).ToList()).Where(h => h.Count >= 2).ToList();
+        if (households.Count > 0)
+            text.AppendLine($"households with two or more left: {kept.Count}; all within 3 tiles of each other: {kept.Count(h => h.TrueForAll(a => h.TrueForAll(b => MapGen.Manhattan(a.Tile, b.Tile) <= 3)))}; " +
+                $"sharing one camp: {kept.Count(h => h.Select(a => ((NpcMind)a.Mind).Camp).Distinct().Count() == 1)}");
         foreach (var id in people)
         {
             string name = Names.Person(w, id);

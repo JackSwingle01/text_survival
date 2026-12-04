@@ -209,6 +209,11 @@ public static class Npc
                 mind.Marching = true;
                 return Chose(march, null, "on toward the pass");
             }
+            if (Regroup() is { } toKin)
+            {
+                mind.Plan = null;
+                return Chose(toKin, null, "to its kin");
+            }
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
             {
@@ -305,19 +310,33 @@ public static class Npc
         {
             if (mind.March is not { } rule) return null;
             bool committed = rule == MarchRule.Commit && map.OnPass(Here);
-            if (!committed)
-            {
-                if (Weather.IsDarkOut(world, world.Minute) || rule >= MarchRule.DayMarch && !OnTheMarch) return null;
-                bool held(Stat s) => PrioritiesNow[s] >= Priority.Need && !(rule >= MarchRule.PastHunger && s == Stat.Food && PrioritiesNow[s] == Priority.Need);
-                if (Ladder.Any(held)) return null;
-            }
             var box = PassRoutes.GetOrCreateValue(world);
             if (box.Value.Routes == null || world.Minute - box.Value.At > 120) box.Value = (world.Minute, Trip.Routes(world, Id, into: map.Exit, anyGround: true));
             var known = box.Value.Routes;
+            // No interrupt and no leader: kin it can make out ahead pull it on past anything short of Critical.
+            bool pulled = !committed && KinNear().Exists(k => known.MinutesTo(k.Tile) < known.MinutesTo(Here));
+            if (!committed)
+            {
+                if (Weather.IsDarkOut(world, world.Minute) || rule >= MarchRule.DayMarch && !OnTheMarch && !pulled) return null;
+                bool held(Stat s) => pulled ? PrioritiesNow[s] == Priority.Critical
+                    : PrioritiesNow[s] >= Priority.Need && !(rule >= MarchRule.PastHunger && s == Stat.Food && PrioritiesNow[s] == Priority.Need);
+                if (Ladder.Any(held)) return null;
+            }
             if (!known.Reaches(Here) || known.RouteBack(Here) is not [var to, ..]) return null;
-            // No interrupt and no leader: whoever is ahead does not walk on from kin it can make out behind it.
-            if (!committed && KinNear().Exists(k => known.MinutesTo(k.Tile) > known.MinutesTo(Here))) return null;
             if (rule == MarchRule.Commit && !committed && map.OnPass(to) && (Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - 0.2)) return null;
+            return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
+        }
+
+        /// Settled, with nothing at Need: its camp is the camp of its kin farthest east, and it walks there by daylight.
+        Next? Regroup()
+        {
+            if (mind.March != null || mind.Kin == null || PrioritiesNow.Worst >= Priority.Need || Weather.IsDarkOut(world, world.Minute)) return null;
+            var lead = KinNear().Where(k => k.Mind is NpcMind { March: null } && (k.Tile.X, -k.Id.CompareTo(Id)).CompareTo((Here.X, 0)) > 0).MaxBy(k => k.Tile.X);
+            if (lead?.Mind is not NpcMind theirs) return null;
+            mind.Camp = theirs.Camp;
+            if (MapGen.Manhattan(Here, Camp) <= 1) return null;
+            var routes = Trip.Routes(world, Id, into: Camp, anyGround: true);
+            if (!routes.Reaches(Here) || routes.RouteBack(Here) is not [var to, ..]) return null;
             return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
         }
 
@@ -459,8 +478,8 @@ public static class Npc
         TileId ChooseSite(Priority priority)
         {
             var here = FromHere();
-            // Issue 674's rule in small: the camp of the first of its kin, while a fire can be had there.
-            if (KinNear().FirstOrDefault(k => k.Id.CompareTo(Id) < 0 && k.Mind is NpcMind { March: null }) is { Mind: NpcMind theirs }
+            // Issue 674's rule in small: the camp of its kin farthest east, while a fire can be had there.
+            if (KinNear().Where(k => k.Mind is NpcMind { March: null } && (k.Tile.X, -k.Id.CompareTo(Id)).CompareTo((Here.X, 0)) > 0).MaxBy(k => k.Tile.X) is { Mind: NpcMind theirs }
                 && here.Reaches(theirs.Camp) && FirePlan(theirs.Camp, HoursWanted(priority)).Missing.Count == 0) return theirs.Camp;
             var candidates = here.Minutes.Keys.Where(t => t != Camp && memory.Places.GetValueOrDefault(t)?.Trees == true)
                 .OrderBy(t => here.Minutes[t]).ThenBy(t => t).Take(SiteCandidates).Prepend(Here).Where(t => t != Camp).Distinct().ToList();
@@ -590,7 +609,7 @@ public static class Npc
         }
 
         const double KinCohesion = 0.5;
-        const int KinSenseTiles = 8;
+        const int KinSenseTiles = 16;
         List<Agent>? kinNear;
         List<Agent> KinNear() => kinNear ??= [.. (mind.Kin ?? []).Where(world.Agents.ContainsKey).Select(world.Agent)
             .Where(k => Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).OrderBy(k => k.Id)];

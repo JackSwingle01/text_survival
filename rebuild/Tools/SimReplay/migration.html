@@ -132,7 +132,7 @@ function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=
     $('trails').onclick=e=>{showTrails=!showTrails;e.target.classList.toggle('on',showTrails);render();};}}
 $('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span><span><b style="color:#ff7a00">▲</b> fire pit left</span><span><b style="color:#7a4a22">■</b> pile left</span><span><b style="color:#2f7fc1">◗</b> shelter left</span><span><b>·</b> tracks still readable</span><span><b>◯</b> a settler camp</span><span><b>┄</b> one household</span>';
 $('files').addEventListener('change',e=>{Promise.all([...e.target.files].map(f=>f.text().then(t=>prep(JSON.parse(t))))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='Could not read the recordings: '+err.message;});});
-const q=new URLSearchParams(location.search);const names=(q.get('runs')||'House11.json,House7.json,House3.json,Alone3.json,Settle11.json,Settle7.json').split(',');
+const q=new URLSearchParams(location.search);const names=(q.get('runs')||'Pull11.json,Pull7.json,Pull3.json,House11.json,House7.json,House3.json').split(',');
 Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep).catch(()=>null))).then(r=>{runs=r.filter(Boolean);if(runs.length)start();else $('err').textContent='No recordings beside the page. Pick the files above.';});
 }
 </script>
