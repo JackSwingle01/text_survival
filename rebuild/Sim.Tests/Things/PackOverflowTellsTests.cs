@@ -6,7 +6,7 @@ public class PackOverflowTellsTests
     static readonly AgentId P = AgentId.Player;
 
     static void LeaveRoom(World w, double roomKg) =>
-        TestKit.Give(Items.Pack(w, P), Resource.Stone, Items.PackRoomKg(w.Agent(P), Items.Pack(w, P)) - roomKg);
+        TestKit.Give(Items.Pack(w, P), Resource.Stone, Items.PackRoomKg(Items.Pack(w, P)) - roomKg);
 
     static Inventory Snapshot(World w)
     {
