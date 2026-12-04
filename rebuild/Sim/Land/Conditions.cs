@@ -11,7 +11,7 @@ public static class Conditions
     public const string OutOfReach = "it is out of reach", BuriedReason = "it is buried under the snow",
         ShutReason = "it is shut in a cache it cannot get into",
         FrozenInReason = "it is frozen to the ground; a stone or a blade breaks it free",
-        SnaredReason = "it is held in a snare; checking the snare frees it";
+        SnaredReason = "it is held in a snare; its setter frees it by checking the snare";
 
     public const Capability FreesIt = Capability.Striking | Capability.Cutting;
 

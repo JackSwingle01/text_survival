@@ -211,7 +211,7 @@ public class TileSheetTests
         Sim.Step(w, new Wait(AgentId.Player), 30);
         // Since then it has taken a hare, unseen.
         var hare = Carcasses.Create(w, t, "Hare", SpeciesTable.NewBody(Species.Hare, w.Rng("test")), w.Minute);
-        (w.Snares[id].Sprung, w.Snares[id].Held) = (true, hare.Id);
+        w.Snares[id].Held = hare.Id;
         Sim.Step(w, new Wait(AgentId.Player), 1);
 
         var line = Assert.Single(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Sinew Snare").Fact;

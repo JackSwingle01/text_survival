@@ -9,9 +9,8 @@ public sealed class SnareState
     /// The snare itself: its wear (Durability) goes a catch at a time, and it goes back in the pack as it is.
     public required Gear Gear { get; init; }
     public required AgentId SetBy { get; init; }
-    /// Gone off on a catch: it takes nothing more until checked.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Sprung { get; set; }
-    /// The carcass it holds, by id on its tile, until checked; it may since have been eaten or rotted away.
+    /// The carcass it went off on, by id on its tile: it takes nothing more until checked, though the carcass may since
+    /// have been eaten or rotted away.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Held { get; set; }
 }
 
@@ -27,7 +26,8 @@ public readonly record struct SnareSeen(string Gear, SnareFound Found, long Minu
 public static class Snares
 {
     public const int SetMinutes = 10, CheckMinutes = 5, TakeUpMinutes = 5;
-    /// Tuned by eye (the issue's targets): the share of the small game that meets a set snare that it takes.
+    /// Tuned by eye: one fresh snare on good ground takes something more often than not in its first night or two, and
+    /// about one night in four on middling ground. The share of the small game that meets a set snare that it takes.
     const double TakePct = 0.004;
 
     internal static readonly ActivityDef[] Activities =
@@ -50,7 +50,7 @@ public static class Snares
         new ActivityDef<TakeUpSnare>("takeupsnare")
         {
             Refuse = Refusal,
-            Begin = (world, t, events) => new Begun(Minutes: TakeUp(world, t)),
+            Begin = (world, t, events) => new Begun(Minutes: TakeUp(world, t, events)),
             Holds = Hold.Busy,
             Page = _ => "pack",
         },
@@ -119,29 +119,32 @@ public static class Snares
     {
         var agent = world.Agent(c.Who);
         var s = world.Snares[c.Snare];
-        string? caught = s.Held is int held ? Carcasses.Find(world, s.Tile, held)?.Animal : null;
+        var caught = Caught(world, s);
         bool usedUp = Release(world, c.Snare);
         Memories.KnowSnare(world, agent, s.Tile, usedUp ? null : new SnareSeen(s.Gear.Kind, caught != null ? SnareFound.Catch : SnareFound.Empty, world.Minute));
         events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, usedUp));
         return CheckMinutes;
     }
 
-    static int TakeUp(World world, TakeUpSnare t)
+    static int TakeUp(World world, TakeUpSnare t, List<WorldEvent> events)
     {
         var agent = world.Agent(t.Who);
         var s = world.Snares[t.Snare];
+        if (Caught(world, s) is { } caught) events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, UsedUp: !Items.Works(s.Gear)));
         if (!Release(world, t.Snare)) Items.PackOf(agent)!.Gear.Add(s.Gear);
         world.Snares.Remove(t.Snare);
         Memories.KnowSnare(world, agent, s.Tile, null);
         return TakeUpMinutes;
     }
 
+    static Species? Caught(World world, SnareState s) =>
+        s.Held is int held && Carcasses.Find(world, s.Tile, held) is { } c ? Enum.Parse<Species>(c.Animal) : null;
+
     /// Frees the catch and resets the snare; true when it was worn out, and so is gone.
     static bool Release(World world, SnareId id)
     {
         var s = world.Snares[id];
         s.Held = null;
-        s.Sprung = false;
         if (Items.Works(s.Gear)) return false;
         world.Snares.Remove(id);
         return true;
@@ -153,11 +156,10 @@ public static class Snares
         if (world.Snares.Count == 0) return;
         foreach (var (id, s) in world.Snares)
         {
-            if (s.Sprung || SmallGame.GroundAt(world, s.Tile) is not { } ground) continue;
+            if (s.Held != null || SmallGame.GroundAt(world, s.Tile) is not { } ground) continue;
             var rates = SmallGame.Rates(world, ground, SmallGame.StockPct(world, s.Tile), world.Minute, k => Holds(s.Gear.Kind, k) ? TakePct : 0);
             if (SmallGame.Roll(world, s.Tile, ground, rates, world.Rng((StreamName)"snares"), new Cause(s.SetBy, $"a snare set by {Cause.Describe(world, s.SetBy)}")) is not { } carcass)
                 continue;
-            s.Sprung = true;
             s.Held = carcass.Id;
             Items.Use(s.Gear);
             events.Add(new SnareCaught(world.Minute, s.Tile, id, s.SetBy, Enum.Parse<Species>(carcass.Animal), carcass.Id));

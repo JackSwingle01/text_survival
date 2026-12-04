@@ -276,7 +276,7 @@ public class SaveFixtureTests
         // A sinew snare set above camp, sprung on a hare it holds, and known to the player only as set (#698).
         var snareTile = new TileId(camp.X, camp.Y - 1);
         var snared = Carcasses.Create(w, snareTile, "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute - 60);
-        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = snareTile, Gear = Items.Make("sinew_snare", 9), SetBy = P, Sprung = true, Held = snared.Id };
+        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = snareTile, Gear = Items.Make("sinew_snare", 9), SetBy = P, Held = snared.Id };
         Memories.KnowSnare(w, w.Agent(P), snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);

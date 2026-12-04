@@ -113,15 +113,16 @@ public static class SmallGame
             * Fauna.ActivityPct(world, a.Animal, minute) * takePct(a.Animal)))];
     }
 
-    /// A minute's roll on those rates: a kind drawn by them is taken, its whole carcass left on the tile and the stock lowered; null when nothing is.
+    /// A minute's roll: a kind drawn by its rate (never one at 0) is taken, its whole carcass left and the stock lowered.
     internal static Carcass? Roll(World world, TileId tile, SmallGameMix ground, (Species Species, double PerMinute)[] rates, Rng rng, Cause cause)
     {
         double sum = rates.Sum(r => r.PerMinute);
         if (rng.NextDouble() >= 1 - Math.Exp(-sum)) return null;
         double pick = rng.NextDouble() * sum;
+        var takeable = rates.Where(r => r.PerMinute > 0).ToArray();
         int drawn = 0;
-        while (drawn < rates.Length - 1 && (pick -= rates[drawn].PerMinute) >= 0) drawn++;
-        var species = rates[drawn].Species;
+        while (drawn < takeable.Length - 1 && (pick -= takeable[drawn].PerMinute) >= 0) drawn++;
+        var species = takeable[drawn].Species;
         Take(world, tile, ground);
         return Combat.LeaveCarcass(world, tile, species, SpeciesTable.NewBody(species, rng), cause);
     }

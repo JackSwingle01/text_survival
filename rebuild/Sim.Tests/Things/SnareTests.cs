@@ -92,7 +92,6 @@ public class SnareTests
         var id = Assert.Single(Snares.At(w, tile));
         var caught = WaitForACatch(w);
         var s = w.Snares[id];
-        Assert.True(s.Sprung);
         Assert.Equal(caught.Carcass, s.Held);
         var carcass = Carcasses.Find(w, tile, caught.Carcass)!;
         Assert.Equal(caught.Species.ToString(), carcass.Animal);
@@ -122,9 +121,8 @@ public class SnareTests
         var caught = WaitForACatch(w);
         var step = Sim.Step(w, new CheckSnare(P, id), 30);
         Assert.Equal(Snares.CheckMinutes, step.MinutesElapsed);
-        Assert.Equal(caught.Species.ToString(), Assert.Single(step.Events.OfType<SnareChecked>()).Caught);
+        Assert.Equal(caught.Species, Assert.Single(step.Events.OfType<SnareChecked>()).Caught);
         var s = w.Snares[id];
-        Assert.False(s.Sprung);
         Assert.Null(s.Held);
         var feature = new LocationFeature(LocationFeatureKind.Carcass, tile, caught.Carcass);
         Assert.Contains(Verbs.At(w, P).LocationFeatures, f => f.LocationFeature == feature);
