@@ -51,6 +51,7 @@ namespace Survival;
 [JsonDerivedType(typeof(NeedStuck), "needstuck")]
 [JsonDerivedType(typeof(SkillLeveledUp), "skillup")]
 [JsonDerivedType(typeof(Noticed), "noticed")]
+[JsonDerivedType(typeof(Witnessed), "witnessed")]
 [JsonDerivedType(typeof(Made), "made")]
 [JsonDerivedType(typeof(TransformationFinished), "transformationfinished")]
 [JsonDerivedType(typeof(TransformationStopped), "transformationstopped")]
@@ -76,7 +77,6 @@ public sealed record FireBurnedToEmbers(long Minute, FireId Fire, TileId Tile) :
 /// Embers gone cold, or a torch burned out.
 public sealed record FireDied(long Minute, FireId Fire, TileId Tile) : WorldEvent(Minute, Tile);
 
-/// A crossing completed: the agent now stands on To, which is the event's Tile.
 public sealed record Moved(long Minute, AgentId Who, TileId From, TileId To) : WorldEvent(Minute, To);
 public sealed record Injured(long Minute, AgentId Who, TileId Tile, string Region, DamageType Type, double Amount) : WorldEvent(Minute, Tile);
 /// A hand's or a foot's frostbite has broken the skin (Injury.IsOpen): told once, not each minute it deepens.
@@ -121,3 +121,5 @@ public sealed record SkillLeveledUp(long Minute, AgentId Who, TileId Tile, Skill
 /// What changed on a remembered tile since the player last saw it (Memories.Receipt).
 /// Never filed in a journal: it is a reading of one.
 public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Receipt) : WorldEvent(Minute, Tile);
+/// What others did where the player stood, awake, this minute (Memories.Witness). Never filed in a journal.
+public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);

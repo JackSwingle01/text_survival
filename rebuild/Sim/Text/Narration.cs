@@ -13,6 +13,64 @@ public sealed record Narrated(long Minute, string Text, Tone Tone, WorldEvent Ev
 /// from Names. Nothing here decides anything.
 public static class Narration
 {
+    /// The lines a step's events tell the player, in order: what they did and felt, and what anyone did on
+    /// the tile where they stood watching (Witnessed), repeats merged. The time away is the receipt's (Noticed).
+    public static List<Narrated> Heard(World world, IEnumerable<WorldEvent> events)
+    {
+        var told = new List<WorldEvent>();
+        foreach (var e in events)
+        {
+            if (e is Witnessed w) told.AddRange(w.Seen);
+            else if (ForPlayer(world, e) != null) told.Add(e);
+        }
+        return [.. Merged(told).Select(e => Of(world, e)).OfType<Narrated>()];
+    }
+
+    /// Another's everyday doing, seen by one who stands there (Memories.Witness).
+    public static bool Onlooked(WorldEvent e) => e switch
+    {
+        FireLit x => Other(x.By),
+        FuelAdded x => Other(x.By),
+        Gathered x => Other(x.Who),
+        PutOnPile x => Other(x.Who),
+        PickedUp x => Other(x.Who),
+        Ate x => Other(x.Who),
+        Drank x => Other(x.Who),
+        Washed x => Other(x.Who),
+        UsedRemedy x => Other(x.Who),
+        Butchered x => Other(x.Who) && x.Finished,
+        Built x => Other(x.Who),
+        Made x => Other(x.Who),
+        ProjectAbandoned x => Other(x.Who),
+        TreeFelled x => Other(x.Who),
+        Scavenged x => Other(x.Who),
+        _ => false,
+    };
+
+    static bool Other(AgentId who) => who != AgentId.Player;
+
+    public const int MergeMinutes = 10;
+
+    /// Each run of one act (equal but for minute and amount, within MergeMinutes of the first) folded into its first, summed.
+    public static List<WorldEvent> Merged(IEnumerable<WorldEvent> events)
+    {
+        var merged = new List<WorldEvent>();
+        foreach (var e in events)
+        {
+            if (merged.Count > 0 && Fold(merged[^1], e) is { } folded) merged[^1] = folded;
+            else merged.Add(e);
+        }
+        return merged;
+    }
+
+    static WorldEvent? Fold(WorldEvent first, WorldEvent next) => next.Minute - first.Minute > MergeMinutes ? null : (first, next) switch
+    {
+        (PickedUp a, PickedUp b) when a with { Minute = b.Minute, Kg = b.Kg, Pieces = b.Pieces } == b => a with { Kg = a.Kg + b.Kg, Pieces = a.Pieces + b.Pieces },
+        (PutOnPile a, PutOnPile b) when a with { Minute = b.Minute, Kg = b.Kg, Pieces = b.Pieces } == b => a with { Kg = a.Kg + b.Kg, Pieces = a.Pieces + b.Pieces },
+        (FuelAdded a, FuelAdded b) when a with { Minute = b.Minute, Kg = b.Kg, Pieces = b.Pieces } == b => a with { Kg = a.Kg + b.Kg, Pieces = a.Pieces + b.Pieces },
+        _ => null,
+    };
+
     /// The line for an event the player should hear about, or null for the ones they should not:
     /// another's private business, a step's bookkeeping, a fire out of their reach.
     public static Narrated? ForPlayer(World world, WorldEvent e)
@@ -225,7 +283,7 @@ public static class Narration
 
     static string Third(string verb) => verb switch
     {
-        "reach" or "finish" or "cross" => verb + "es",
+        "reach" or "finish" or "cross" or "wash" or "pitch" => verb + "es",
         "bring down" => "brings down",
         _ => verb + "s",
     };

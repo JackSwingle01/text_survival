@@ -11,13 +11,14 @@ sealed class Dev(GameHost host, TextWriter output)
     /// Starts recording every event Sim passes, for PrintUnheard: once per world, after a new game or a load.
     public void Watch() => host.World.Tap = [];
 
-    /// The events since the last call that the player would not hear of (Narration.ForPlayer gives no line), as the record.
+    /// The events since the last call that the player would not hear of (Narration.Heard gives no line for them), as the record.
     public void PrintUnheard(ViewDto view)
     {
         var world = host.World;
         var tap = world.Tap ?? throw new InvalidOperationException("Watch the world before printing what it did");
+        var watched = tap.OfType<Witnessed>().SelectMany(x => x.Seen).ToHashSet(ReferenceEqualityComparer.Instance);
         foreach (var e in tap)
-            if (Narration.ForPlayer(world, e) == null) output.WriteLine($"  [raw {ViewText.Clock(view, e.Minute)}] {e}");
+            if (e is not Witnessed && !watched.Contains(e) && Narration.ForPlayer(world, e) == null) output.WriteLine($"  [raw {ViewText.Clock(view, e.Minute)}] {e}");
         tap.Clear();
     }
 
@@ -37,8 +38,7 @@ sealed class Dev(GameHost host, TextWriter output)
                 return true;
             case "rest":
                 var result = Sim.Step(host.World, new Rest(AgentId.Player), TextFrontEnd.Minutes(parts));
-                foreach (var e in result.Events)
-                    if (Narration.ForPlayer(host.World, e) is { } line) output.WriteLine($"  {line.Text}");
+                foreach (var line in Narration.Heard(host.World, result.Events)) output.WriteLine($"  {line.Text}");
                 output.WriteLine($"  Rest: {result.Outcome.ToString().ToLowerInvariant()} after {result.MinutesElapsed} min{(result.Reason != null ? $": {result.Reason}" : "")}");
                 // The host's verbs were built for the world before the rest: a fresh view rebuilds them.
                 view = host.View();
