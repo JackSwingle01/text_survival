@@ -75,6 +75,8 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double SearchedHours { get; set; }
     /// Foraged here at least once: the ground's quality word is known.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Foraged { get; set; }
+    /// The small game as last hunted here; null until then. Only a hunt renews it, so a drop since is not known (SmallGame.Learn).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SmallGameSeen? SmallGame { get; set; }
     /// The signs noticed here, each as read when last made out (Memories.Look).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenSign>? Signs { get; set; }
     [JsonIgnore] public bool Visited => VisitedMinute != null;

@@ -3,6 +3,9 @@ namespace Survival;
 /// How far a tile's small game has been taken down (0 untouched, 1 none left) as of Minute; it regrows from there (SmallGame).
 public readonly record struct SmallGameStock(double TakenLevel, long Minute);
 
+/// A tile's small game as a person last hunted it: its density times the stock left, read on forage's tiers (Pools.QualityWord).
+public readonly record struct SmallGameSeen(double Density, long Minute);
+
 /// Small game (GLOSSARY): ambient prey on the land, read from the ground's density and mix, the share of each kind about,
 /// and how far every taker has drawn the tile's one stock down. It is a carcass only once taken.
 public static class SmallGame
@@ -116,10 +119,20 @@ public static class SmallGame
             var carcass = Combat.LeaveCarcass(world, hunter.Tile, species, SpeciesTable.NewBody(species, rng),
                 new Cause(hunter.Id, Cause.Describe(world, hunter.Id)));
             events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, species, carcass.Id));
+            Learn(world, hunter, ground);
             return Caught;
         }
+        Learn(world, hunter, ground);
         if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return StopReason.Interrupted(crippled.Reason);
         return Work.TooDarkToWork(world, hunter) ? Work.TooDarkStop : null;
+    }
+
+    /// The hunter remembers the ground as they leave it this minute, a catch taken.
+    static void Learn(World world, Agent hunter, SmallGameMix ground)
+    {
+        if (hunter.Mind is not PersonMind mind) return;
+        if (!mind.Memory.Places.TryGetValue(hunter.Tile, out var place)) mind.Memory.Places[hunter.Tile] = place = new TileMemory { SeenMinute = world.Minute };
+        place.SmallGame = new SmallGameSeen(ground.Density * StockPct(world, hunter.Tile), world.Minute);
     }
 
     /// Each kind's hazard a minute of being taken: encounters with it, times the hunter's hit on it.

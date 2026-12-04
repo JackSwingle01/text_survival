@@ -1219,7 +1219,11 @@
                 }
               ],
               "Rack": true,
-              "Cache": true
+              "Cache": true,
+              "SmallGame": {
+                "Density": 0.45,
+                "Minute": 51
+              }
             },
             "11,44": {
               "SeenMinute": 60,

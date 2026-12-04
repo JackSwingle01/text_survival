@@ -289,7 +289,7 @@ public class SaveFixtureTests
         Making.Begin(w, axe, []);
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
         // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
-        // tile sheet reads as last seen (#601, #605), and a minute heard asleep there (#678).
+        // tile sheet reads as last seen (#601, #605), a minute heard asleep there (#678), and its small game as last hunted (#694).
         Memories.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
             SeenMinute = w.Minute,
@@ -300,6 +300,7 @@ public class SaveFixtureTests
             Bodies = [new SeenBody(w.Minute - 600, new([], DeathLook.Frozen, []))],
             Rack = true,
             Cache = true,
+            SmallGame = new SmallGameSeen(0.45, w.Minute - 120),
         };
         // The pack remembered as last seen, hunting: a sighting's activity (#604).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
