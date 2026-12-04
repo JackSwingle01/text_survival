@@ -6,14 +6,15 @@ namespace Survival.Tests;
 public class NoticingTests
 {
     /// Clear and calm: open ground's eleven tiles of sight, scent as far in every direction.
-    static readonly WeatherSample Clear = new(0, WeatherCondition.Clear, -5, 0, 0, 0.1, WindDirection.North);
+    internal static readonly WeatherSample Clear = new(0, WeatherCondition.Clear, -5, 0, 0, 0.1, WindDirection.North);
 
-    static readonly TileId Centre = new(20, 20);
+    internal static readonly TileId Centre = new(20, 20);
 
-    static TileId East(int tiles) => new(Centre.X + tiles, Centre.Y);
+    internal static TileId East(int tiles) => new(Centre.X + tiles, Centre.Y);
 
-    /// Open plain, nothing growing, at 09:00 (world minute 0): the day's hours, when caribou are about.
-    static World Plain()
+    /// Open plain, nothing growing, at 09:00 (world minute 0): the day's hours, when caribou are about. Under a clear sky
+    /// unless another is given.
+    internal static World Plain(WeatherSample? sky = null)
     {
         const int size = 41;
         var terrain = new Terrain[size, size];
@@ -21,13 +22,13 @@ public class NoticingTests
             for (int y = 0; y < size; y++) terrain[x, y] = Terrain.Plain;
         var map = new GeneratedMap(size, size, terrain, new Cave[size, size], new int?[size, size], [], [], new(0, 0),
             new() { [new(size - 1, 0)] = 5 });
-        var w = new World { Seed = 1, GeneratedMap = map, FixedWeather = Clear, PoolCache = [] };
+        var w = new World { Seed = 1, GeneratedMap = map, FixedWeather = sky ?? Clear, PoolCache = [] };
         for (int x = 0; x < size; x++)
             for (int y = 0; y < size; y++) w.PoolCache[new TileId(x, y)] = [];
         return w;
     }
 
-    static Agent Person(World w, TileId at) => w.Agent(Npc.Spawn(w, at));
+    internal static Agent Person(World w, TileId at) => w.Agent(Npc.Spawn(w, at));
 
     /// An alert caribou sees a wolf (stealth 1.2) out to 11 / 1.2 = 9.2 tiles; lying up, 0.6 of that (5.5 tiles), and
     /// a wolf six tiles off is just past it. The wolf's own scent reaches it no more than three tiles.

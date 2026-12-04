@@ -204,8 +204,6 @@ public static class Narration
         _ => throw new ArgumentOutOfRangeException(nameof(c), c.Kind, null),
     };
 
-    public static string Sign(TrackSign s) => $"{Names.Title(s.Maker)} prints, {Reading(s)}.";
-
     /// What prints say, without the maker: "heading north, fresh".
     public static string Reading(TrackSign s) =>
         (s.Pattern switch
