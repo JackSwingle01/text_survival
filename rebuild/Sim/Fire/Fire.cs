@@ -3,7 +3,7 @@ namespace Survival;
 public enum PitType { Open, Mound, Stone }
 
 /// Derived from FireState, never stored.
-public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Dying, Embers }
+public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Low, Embers }
 
 /// A class, not a struct: the reader builds a struct row from its parameterless constructor and would take a
 /// missing field as 0.
@@ -108,7 +108,7 @@ public static class Fire
         if (UnburnedKg(f) > burning * 0.5) return FirePhase.Building;
         if (burning > 4.0) return FirePhase.Roaring;
         if (burning > 1.5) return FirePhase.Steady;
-        return FirePhase.Dying;
+        return FirePhase.Low;
     }
 
     public static bool Burns(FirePhase? phase) => phase is not (null or FirePhase.Cold or FirePhase.Embers);

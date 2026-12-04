@@ -249,7 +249,7 @@ function renderStatus() {
 
 const VITAL_BAR = { vitality: ['health', 'monitor_heart'], food: ['food', 'restaurant'], water: ['water', 'water_drop'], rest: ['energy', 'bolt'] };
 /** The old fire status's colours, read off the fire's own phase. */
-const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Dying: 'fire-critical' };
+const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
 const statBar = (kind, glyph, pct, tipText) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>

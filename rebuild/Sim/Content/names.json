@@ -261,7 +261,7 @@
   "Building": "building",
   "Roaring": "roaring",
   "Steady": "steady",
-  "Dying": "dying",
+  "Low": "low",
   "Embers": "embers"
  },
  "PitType": {
