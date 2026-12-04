@@ -182,6 +182,21 @@ public class SmallGameTests
         Assert.True(fox > 20 * cat, $"fox {fox:P0} of its need, sabre-tooth {cat:P0}");
     }
 
+    /// The rate animals plan by is the span forecast's first minute: one rule, read two ways.
+    [Fact]
+    public void TheHuntRate_AgreesWithTheForecastsFirstMinute()
+    {
+        var w = HuntingGround(Species.Hare, 5 * 60, out _);
+        foreach (var hunter in new[] { w.Agent(P), w.Agent(Agents.Spawn(w, Species.Fox, w.Agent(P).Tile)) })
+        {
+            var (catches, kcal) = SmallGame.HuntRate(w, hunter);
+            var minute = SmallGame.HuntForecast(w, hunter, 1);
+            Assert.True(catches > 0);
+            Assert.Equal(1 - Math.Exp(-catches), minute.CatchPct, 9);
+            Assert.Equal(minute.CatchPct * kcal, minute.Kcal, 6);
+        }
+    }
+
     /// A person's empty hands are the snatch's floor at every kind, whatever their body's own catch.
     [Fact]
     public void APersonsEmptyHandedHit_IsTheHandsFloor()

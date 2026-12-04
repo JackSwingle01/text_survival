@@ -83,7 +83,7 @@ static class TestKit
     public static void NoSmallGame(World w, TileId tile)
     {
         if (!w.Tiles.TryGetValue(tile, out var state)) w.Tiles[tile] = state = new TileState();
-        state.SmallGame = new SmallGameStock(1, w.Minute);
+        state.SmallGame = new SmallGameStock(TakenLevel: 1, w.Minute);
     }
 
     /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.

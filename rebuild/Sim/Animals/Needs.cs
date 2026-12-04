@@ -158,7 +158,7 @@ public static partial class Fauna
     static bool EatsMeat(Species s) => Eats(s).Contains(Resource.RawMeat);
 
     /// A forecast: the meat of a catch it has room for, over the minutes to take one (SmallGame.HuntRate) and eat it.
-    public static double SmallGameHere(World world, Agent animal)
+    static double SmallGameHere(World world, Agent animal)
     {
         if (!EatsMeat(animal.Species) || Sim.Refusal(world, new HuntSmallGame(animal.Id)) != null) return 0;
         var (catches, kcal) = SmallGame.HuntRate(world, animal);

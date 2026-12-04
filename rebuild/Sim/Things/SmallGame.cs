@@ -136,7 +136,7 @@ public static class SmallGame
         return best;
     }
 
-    /// Its speed against the quarry's, times their sizes (Combat.TargetSizeFactor); quarry heavier than it must be held down too.
+    /// Its speed against the quarry's, times their sizes (Combat.TargetSizeFactor); quarry heavier than it is held down too (mass ratio squared, D).
     static double PouncePct(Agent hunter, Species quarry)
     {
         var q = SpeciesTable.Of(quarry);
