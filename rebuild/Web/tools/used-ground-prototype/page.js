@@ -33,7 +33,8 @@ const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'he
 /** Jack's picks on #612 (2026-12-03): the combinations view opens in these. */
 const PICKED = { worked: 'C', grazed: 'B', felled: 'C', picked: 'B' };
 for (const k of KINDS) opts[k] = q.get(k) ?? PICKED[k];
-const styles = () => Object.fromEntries(KINDS.map(k => [k, opts[k]]));
+/** The kinds' styles, and the stumps: 1 and 2 mixed, Jack's pick. */
+const styles = () => ({ ...Object.fromEntries(KINDS.map(k => [k, opts[k]])), stump: [1, 2] });
 
 const textures = new Map();
 function load(name) {
@@ -84,18 +85,20 @@ async function stumpKey(key) {
     }
   };
   key.replaceChildren(el('div', { className: 'kind stumps' },
-    el('h2', { textContent: 'Stumps: five proposals, in the trees\' palette' }),
+    el('h2', { textContent: 'Stumps: 1 and 2 mixed, and the five proposals, in the trees\' palette' }),
     el('p', { textContent: 'Each beside the spruce it was cut from, every pixel a square, on bare ground and in snow. Below, each on felled ground as the map draws it: click a tile to see it larger.' }),
-    el('div', { className: 'stumprow' }, ...STUMPS.slice(1).map((s, i) => el('figure', {},
+    el('div', { className: 'stumprow' }, ...[{ name: '1 + 2 mixed', parts: [STUMPS[1], STUMPS[2], STUMPS[1]] },
+      ...STUMPS.slice(1).map((s, i) => ({ name: `${i + 1}. ${s.name}`, parts: [s] }))].map(({ name, parts }) => el('figure', {},
       ...['bare', 'snow'].map(g => {
-        const a = s[g], t = spruce[g], W = 1 + t.w + 2 + a.w + 1, H = 1 + t.h + 1;
+        const t = spruce[g], W = 1 + t.w + 1 + parts.reduce((n, s) => n + s[g].w + 1, 0) + 1, H = 1 + t.h + 1;
         const c = el('canvas', { width: W * Z, height: H * Z, className: 'big' }), x = c.getContext('2d');
         x.fillStyle = grounds[g]; x.fillRect(0, 0, c.width, c.height);
         paint(x, t, 1, 1);
-        paint(x, a, 1 + t.w + 2, 1 + t.h - a.h);
+        let ox = 1 + t.w + 2;
+        for (const s of parts) { paint(x, s[g], ox, 1 + t.h - s[g].h); ox += s[g].w + 1; }
         return c;
       }),
-      el('figcaption', { textContent: `${i + 1}. ${s.name}` }))))));
+      el('figcaption', { textContent: name }))))));
 }
 
 function buildKey() {

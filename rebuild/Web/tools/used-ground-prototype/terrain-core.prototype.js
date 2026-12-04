@@ -1172,7 +1172,8 @@ export function createBaker(map, stateAt, world, tex) {
     const fallen = { A: 'G', B: 'T', C: 'P' }[STYLE.felled], fallenShare = { A: 0.16, B: 0, C: 0 }[STYLE.felled];
     if (u.felled > 0 && 'LMS'.includes(what ?? '-') && lattice(gx, gy, 312) < u.felled * 0.85) what = lattice(gx, gy, 313) < fallenShare ? fallen : 'T';
     else if (u.felled > 0 && !what && lattice(gx, gy, 314) < u.felled * 0.035) what = 'T';
-    if (what === 'T') { const st = STUMPS[STYLE.stump ?? 0]; return { x: ax, y: ay, art: laden ? st.snow : st.bare, shadow: true, laden, stump: true }; }
+    // stump: one proposal, or several mixed, each stump one of them
+    if (what === 'T') { const pick = [STYLE.stump ?? 0].flat(), st = STUMPS[pick[Math.floor(lattice(gx, gy, 316) * pick.length)]]; return { x: ax, y: ay, art: laden ? st.snow : st.bare, shadow: true, laden, stump: true }; }
     if (what === 'G') return { x: ax, y: ay, art: (laden ? LOGS_SNOW : LOGS)[Math.floor(lattice(gx, gy, 315) * 3)], shadow: true, laden };
     if (what === 'P') return { x: ax, y: ay, art: laden ? BRUSH_SNOW : BRUSH, shadow: true, laden };
     if (!what) return null;
