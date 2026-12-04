@@ -222,9 +222,6 @@ public static class Fire
 
     const double OpenAirHeatPct = 0.4;
 
-    public static Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
-        Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
-
     /// Walls keep wind off only while the pit burns.
     internal readonly record struct FiresAround(List<FireState> Pits, double TorchHeatF, double WallsLevel);
 

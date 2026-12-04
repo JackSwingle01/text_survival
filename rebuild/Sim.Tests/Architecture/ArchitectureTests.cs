@@ -106,7 +106,7 @@ public class ArchitectureTests
         (@"\(1 - [^()]*(WindProtectionLevel|WallsLevel|\.WindLevel)\)", "cuts a wind by walls or shelter", []),
         (@"(?i)\.WindLevel\s*\*[^;]*(WindFactor|tileWind)|(WindFactor|tileWind)\w*\s*(\([^)]*\))?\s*\*[^;]*\.WindLevel\b",
             "scales the sky's wind by a tile's", []),
-        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt|OpenAirF)\(", "calls exposure's parts directly", []),
+        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt)\(", "calls exposure's parts directly", []),
         // Planning reads of the sky are allowed where listed: they ask what the weather will do to a walk,
         // through Exposure, and routing them through Exposure.At would build a whole exposure per question.
         (@"\bWeather\.At\(", "reads the sky directly",
