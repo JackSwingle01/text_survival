@@ -128,7 +128,9 @@ public class SettlingTests(ITestOutputHelper output)
     {
         var w = Settled(Small(people: 3, minutes: 120), 120);
         Assert.Null(w.Settling);
+        Assert.Equal(120, w.PlayerBeganMinute);
         var loaded = TestWorlds.Load(Save.ToJson(w));
+        Assert.Equal(120, loaded.PlayerBeganMinute);
         Sim.Advance(w, 60);
         Sim.Advance(loaded, 60);
         Assert.Equal(Save.ToJson(w), Save.ToJson(loaded));

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Survival;
 
 /// The whole game state and the save format: public members are saved, internal ones are caches derived
@@ -5,6 +7,7 @@ namespace Survival;
 public sealed class World
 {
     public required int Seed { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long PlayerBeganMinute { get; set; }
     /// Tests pin the sky here; null (the game) means Weather.At derives it. Fixed before the clock starts:
     /// Ground and Tracks derive the past from it. Declared before Minute so a load sets it while Minute is 0.
     public WeatherSample? FixedWeather

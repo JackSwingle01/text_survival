@@ -34,6 +34,7 @@ public sealed class SettlingPass
         if (lengthMinutes < 1) throw new ArgumentOutOfRangeException(nameof(lengthMinutes), lengthMinutes, "A settling pass lasts at least a minute");
         if (world.Settling != null) throw new InvalidOperationException("A settling pass is already under way in this world");
         Agents.Remove(world, AgentId.Player);
+        (world.PlayerBeganMinute, world.WeatherCache) = (world.Minute + lengthMinutes, null);
         var pass = new SettlingPass(world, lengthMinutes);
         var camp = Map.Of(world).Camp;
         var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(world, camp, camp)).ToList();
