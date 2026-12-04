@@ -14,6 +14,7 @@ public sealed partial record NpcMind
     /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
     public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
+    internal readonly FireForecastCache FireForecasts = new();
 }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
@@ -316,7 +317,7 @@ public static class Npc
             else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)?.Pile));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
             var starter = Starter ?? (lit && pit == null ? Fire.Starters[0] : null); // fuel goes on a fire still lit: no strike to lack
-            return forecasts[(site, hoursWanted)] = (Fire.Forecast(new FireAsk(pit, PitType.Open, fuel, starter, hoursWanted)), lit);
+            return forecasts[(site, hoursWanted)] = (mind.FireForecasts.Of(new FireAsk(pit, PitType.Open, fuel, starter, hoursWanted)), lit);
         }
 
         ToolType? Starter => Fire.Starters.Where(t => Items.Tool(pack, t) != null).Cast<ToolType?>().FirstOrDefault();
