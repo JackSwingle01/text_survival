@@ -1173,11 +1173,11 @@ public static class Npc
             return toCamp && (plan.Leaves.Count > 0 || plan.Lacking.Count == 0) ? Home() : null;
         }
 
-        /// A full pack makes room first: the heaviest thing that is not makings, water, food or what the same requirement wants goes down.
+        /// A full pack (room for less than dust) makes room first: the heaviest thing that is not makings, water, food or what the same requirement wants goes down.
         Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
         {
             if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
-            if (refused?.Missing is MissingState { Lack: Lack.PackRoomKg }) return MakeRoom(wanted.Append(r).ToHashSet());
+            if (refused?.Missing is MissingState { Lack: Lack.PackRoomKg } || RoomKg <= DustKg) return MakeRoom(wanted.Append(r).ToHashSet());
             return refused == null ? new(take, 1, 1) : null;
         }
 
