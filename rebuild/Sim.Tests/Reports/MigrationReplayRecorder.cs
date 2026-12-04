@@ -37,7 +37,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             people.Add(id);
         }
         var households = new List<List<AgentId>>();
-        for (int i = 0, size = 2; household > 0 && i < people.Count; i += size, size = size >= household ? 2 : size + 1)
+        for (int i = 0, size = household >= people.Count ? household : 2; household > 0 && i < people.Count; i += size, size = size >= household ? 2 : size + 1)
         {
             var members = people.Skip(i).Take(size).ToList();
             households.Add(members);
