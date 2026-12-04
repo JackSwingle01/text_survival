@@ -139,6 +139,7 @@ public class PileFeedingTests
         var w = Strip();
         var tile = T(20);
         PlayerAt(w, tile);
+        TestKit.NoSmallGame(w, tile); // or the ravens fill up on what they catch
         TestKit.GivePieces(Pile(w, tile), Resource.RawMeat, 3);
         double meat = Have(w, tile, Resource.RawMeat);
         foreach (var raven in Agents.SpawnGroup(w, Species.Raven, tile, 4)) TestKit.SetHunger(w.Agent(raven), 0.7);

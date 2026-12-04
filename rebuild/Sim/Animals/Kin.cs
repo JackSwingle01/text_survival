@@ -112,7 +112,7 @@ public static partial class Fauna
     /// coming to it or goes to the nearest it can make out. Feeding and hunting hold it.
     static (Activity, int)? Cohere(World world, Agent animal, HerdMind mind)
     {
-        if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt || !CanMove(animal)) return null;
+        if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)) return null;
         if (Following(world, animal) is ({ } going, _)) return (new Travel(animal.Id, going), UntilArrived);
         if (SideCount(world, animal) > 1 || world.Minute % KinLookEveryMinutes != 0) return null;
         var near = Nearby.Within(world, animal.Tile, KinSenseTiles).Where(k => IsKin(animal, k)).ToList();

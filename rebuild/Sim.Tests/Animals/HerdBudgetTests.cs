@@ -81,15 +81,14 @@ public class HerdBudgetTests
         Assert.True(pack.Members.All(b => b.FatPct <= SpeciesTable.Of(Species.Wolf).FatPct + 1e-9), "gorged past its build");
     }
 
-    /// The lone cat lives on small game between kills, as the old solitary forage let it.
+    /// The lone cat grazes nothing: between kills it hunts small game, as every meat-eater may (#697).
     [Fact]
-    public void SaberTooth_DoesNotStarveWhileItForages()
+    public void SaberTooth_GrazesNothing()
     {
         var w = TestWorlds.New(3);
         var cat = w.Agent(Agents.Spawn(w, Species.SaberTooth, Open(w)));
         TestKit.SetHunger(cat, 0.8);
-        Minutes(w, cat, new Graze(cat.Id), 60);
-        Assert.True(Fauna.Hunger(cat) < 0.8);
+        Assert.NotNull(Sim.Refusal(w, new Graze(cat.Id)));
     }
 
     /// Winter lichen at about 13 kcal a minute (research §4.1) against a burn of under 3: a caribou eats

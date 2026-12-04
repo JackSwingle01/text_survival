@@ -162,6 +162,58 @@ public class SmallGameTests
         Assert.Null(Sim.Refusal(w, new HuntSmallGame(P)));
     }
 
+    // ---- animals (#697) ----
+
+    /// A hare pays everyone the same, but needs scale with the body: on the same ground at the same hour, small game
+    /// pays a far larger share of a fox's need than of a sabre-tooth's. Read as a rate: the span's forecast ends at one catch.
+    [Fact]
+    public void AFoxsHuntForecast_CoversAFarLargerShareOfItsNeed_ThanASabreTooths()
+    {
+        var w = HuntingGround(Species.Hare, 5 * 60, out _);
+        var tile = w.Agent(P).Tile;
+        double ShareOfItsNeed(Species s)
+        {
+            var a = w.Agent(Agents.Spawn(w, s, tile));
+            var (catches, kcal) = SmallGame.HuntRate(w, a);
+            return catches * kcal / Fauna.BurnKcalPerMinute(a.Body);
+        }
+        double fox = ShareOfItsNeed(Species.Fox), cat = ShareOfItsNeed(Species.SaberTooth);
+        Assert.True(cat > 0, "the sabre-tooth's forecast pays something");
+        Assert.True(fox > 20 * cat, $"fox {fox:P0} of its need, sabre-tooth {cat:P0}");
+    }
+
+    /// A person's empty hands are the snatch's floor at every kind, whatever their body's own catch.
+    [Fact]
+    public void APersonsEmptyHandedHit_IsTheHandsFloor()
+    {
+        var w = HuntingGround(Species.Hare, 5 * 60, out _);
+        Items.Pack(w, P).Gear.Clear();
+        foreach (var s in new[] { Species.Hare, Species.Ptarmigan, Species.GroundSquirrel })
+            Assert.Equal(0.02, SmallGame.HitPct(w.Agent(P), s), 9);
+    }
+
+    /// A hungry fox on good ground hunts small game itself, and eats what it takes from the carcass on its tile.
+    [Fact]
+    public void AnAnimalsCatch_LeavesACarcass_ItFeedsFrom_AndLowersTheStock()
+    {
+        var w = HuntingGround(Species.Hare, 5 * 60, out _);
+        var tile = w.Agent(P).Tile;
+        w.Agent(P).Tile = new TileId(tile.X + 12, tile.Y); // out of the fox's way
+        var fox = w.Agent(Agents.Spawn(w, Species.Fox, tile));
+        TestKit.SetHunger(fox, 0.8);
+        SmallGameTaken? taken = null;
+        for (int i = 0; i < 3 * 1440 && taken == null; i++)
+            taken = Sim.Step(w, new Wait(P), 1).Events.OfType<SmallGameTaken>().FirstOrDefault(e => e.Who == fox.Id);
+        Assert.NotNull(taken);
+        Assert.True(SmallGame.StockPct(w, taken.Tile) < 1);
+        var carcass = Carcasses.Find(w, taken.Tile, taken.Carcass)!;
+        Assert.Equal(fox.Id, carcass.Cause?.Who);
+        double meat = Remains.MeatKg(w, taken.Tile, carcass), hunger = Fauna.Hunger(fox);
+        for (int i = 0; i < 30; i++) Sim.Step(w, new Wait(P), 1);
+        Assert.True(Remains.MeatKg(w, taken.Tile, carcass) < meat, "it fed from its catch");
+        Assert.True(Fauna.Hunger(fox) < hunger);
+    }
+
     [Fact]
     public void AtMidnight_NoGroundSquirrelIsTaken()
     {

@@ -855,7 +855,7 @@ public static partial class Content
                 yield return $"{at}: sprintSeconds and runCostJPerKgM above 0, burstPct in 0-1, grazeKcalPerMinute not below 0";
             bool grazes = r.Grazes is { Count: > 0 };
             if (r.Diet == Diet.Herbivore && !grazes) yield return $"{at}: a herbivore needs a grazing list";
-            if (grazes && r.GrazeKcalPerMinute <= 0) yield return $"{at}: a grazing list needs grazeKcalPerMinute above 0";
+            if (grazes != r.GrazeKcalPerMinute > 0) yield return $"{at}: a grazing list needs grazeKcalPerMinute above 0, and a rate needs a list";
             bool person = s == Survival.Species.Human;
             if (person != (r.Abilities?.Contains(Ability.Hands) == true)) yield return $"{at}: hands are a person's ability, and a person has them";
             if (person != (r.AutumnFatPct != null) || person != (r.Female != null))

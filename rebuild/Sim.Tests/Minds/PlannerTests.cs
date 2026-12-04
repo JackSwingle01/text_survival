@@ -115,6 +115,8 @@ public class PlannerTests
         Sim.Advance(w, 1440); // a day's snow on the ground
         var wolf = Animal(w, Species.Wolf, T(20), hydrationPct: 0.4);
         var body = wolf.Body;
+        var eaten = new Eaten(); // it hunts small game on the plain between drinks (#697)
+        w.Intake = eaten;
         double KcalHeld() => body.CaloriesKcal + body.FatKg * Body.KcalPerKgFat + body.MuscleKg * Body.KcalPerKgMuscle;
         double drankMl = 0, burnKcal = 0, held = KcalHeld();
         for (int i = 0; i < 3 * 1440; i++)
@@ -126,8 +128,15 @@ public class PlannerTests
             Assert.True(body.HydrationPct > Priorities.WaterCriticalPct, $"minute {i}: hydration {body.HydrationPct:F2}");
         }
         Assert.True(drankMl > 1000, $"drank {drankMl:F0} ml");
-        double lost = held - KcalHeld();
+        double lost = held - KcalHeld() + eaten.Kcal;
         Assert.InRange(lost - burnKcal, 0.9 * drankMl * Work.SnowKcalPerMl, 1.1 * drankMl * Work.SnowKcalPerMl);
+    }
+
+    sealed class Eaten : IIntakeSink
+    {
+        public double Kcal;
+        void IIntakeSink.Took(Agent animal, IntakeKind kind, double kcal, Cause? killedBy) => Kcal += kcal;
+        void IIntakeSink.Spent(Agent animal, double kcal) { }
     }
 
     [Fact]

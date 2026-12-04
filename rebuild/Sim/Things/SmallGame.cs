@@ -12,8 +12,8 @@ public static class SmallGame
     public const string NoneHere = "no small game here";
 
     // D: the animals a tile of density 1 holds (each taken lowers the stock by its share); a throw from close at what
-    // breaks cover; the empty hand's snatch, the hit's floor; the spread of a tile's draw around its terrain's density.
-    const double AnimalsAtDensityOne = 30, ThrowDistanceM = 3, EmptyHandedHitPct = 0.02, DensitySpreadPct = 0.3;
+    // breaks cover; a hand's snatch; the spread of a tile's draw around its density; a pounce at quarry its match.
+    const double AnimalsAtDensityOne = 30, ThrowDistanceM = 3, EmptyHandedHitPct = 0.02, DensitySpreadPct = 0.3, PounceHitPct = 0.2;
     /// April 1 to August 31: the stock regrows only in the breeding season, at forage's rate.
     const int BreedingStartDay = 91, BreedingEndDay = 243;
     /// Tuned by eye: encounters a minute at density 1, the stock full and every animal about.
@@ -124,10 +124,11 @@ public static class SmallGame
     static double HunterPct(World world, Agent hunter) =>
         Math.Min(1, Body.Perception(hunter.Body, Fire.AbilityContextFor(world, hunter))) * Body.Share(hunter.Body, hunter.Species, Faculty.Speed);
 
-    /// The best throw carried at the quarry (the thrown-weapon rule, its size term unclamped), floored at the empty hand.
+    /// The best of its pounce, a hand's snatch, and a throw carried (the thrown-weapon rule, its size term unclamped).
     public static double HitPct(Agent hunter, Species quarry)
     {
-        double kg = SpeciesTable.Of(quarry).WeightKg, best = EmptyHandedHitPct;
+        double kg = SpeciesTable.Of(quarry).WeightKg;
+        double best = Math.Max(PouncePct(hunter, quarry), SpeciesTable.Of(hunter.Species).Abilities.HasFlag(Ability.Hands) ? EmptyHandedHitPct : 0);
         if (Items.PackOf(hunter) is not { } pack) return best;
         foreach (var g in pack.Gear)
             if (Items.Def(g).Weapon?.Thrown is { } t && Items.Works(g)) best = Math.Max(best, Throw(t, kg));
@@ -135,7 +136,28 @@ public static class SmallGame
         return best;
     }
 
+    /// Its top speed against the quarry's, times their sizes either way (Combat.TargetSizeFactor): a sabre-tooth is too big for a hare.
+    static double PouncePct(Agent hunter, Species quarry)
+    {
+        var q = SpeciesTable.Of(quarry);
+        double speed = Math.Min(1, SpeciesTable.Of(hunter.Species).Motion.TopSpeedMps / q.Motion.TopSpeedMps);
+        double small = Math.Min(hunter.Body.WeightKg, q.WeightKg), big = Math.Max(hunter.Body.WeightKg, q.WeightKg);
+        return PounceHitPct * speed * Combat.TargetSizeFactor(small) / Combat.TargetSizeFactor(big);
+    }
+
     static double Throw(ThrownWeapon t, double kg) => Combat.ThrownOdds(ThrowDistanceM, t.RangeM, t.Accuracy, kg).RawPct;
+
+    /// A forecast: the catches a minute a hunt here takes now, and a catch's meat on average.
+    public static (double CatchesPerMinute, double KcalPerCatch) HuntRate(World world, Agent hunter)
+    {
+        if (GroundAt(world, hunter.Tile) is not { } ground) return default;
+        var rates = Rates(world, hunter, ground, StockPct(world, hunter.Tile), HunterPct(world, hunter), world.Minute);
+        double sum = rates.Sum(r => r.PerMinute);
+        return sum <= 0 ? default : (sum, KcalPerCatch(rates, sum));
+    }
+
+    static double KcalPerCatch((Species Species, double PerMinute)[] rates, double sum) =>
+        rates.Sum(r => r.PerMinute / sum * Carcasses.MeatKcalOf(r.Species));
 
     /// A forecast: a hunt of so many minutes here, stopping at dark.
     public static Forecast HuntForecast(World world, Agent hunter, int minutes) =>
@@ -152,7 +174,7 @@ public static class SmallGame
             double sum = rates.Sum(r => r.PerMinute);
             if (sum <= 0) continue;
             double caught = going * (1 - Math.Exp(-sum));
-            kcal += caught * rates.Sum(r => r.PerMinute / sum * Carcasses.MeatKcalOf(r.Species));
+            kcal += caught * KcalPerCatch(rates, sum);
             going -= caught;
         }
         return new Forecast(1 - going, kcal);

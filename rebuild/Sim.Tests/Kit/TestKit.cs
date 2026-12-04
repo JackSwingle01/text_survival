@@ -79,6 +79,13 @@ static class TestKit
         Assert.True(Fauna.ActiveNow(w, species), $"{species} is never about");
     }
 
+    /// Takes a tile's small game down to none, so an animal there has only what the test puts down (#697).
+    public static void NoSmallGame(World w, TileId tile)
+    {
+        if (!w.Tiles.TryGetValue(tile, out var state)) w.Tiles[tile] = state = new TileState();
+        state.SmallGame = new SmallGameStock(1, w.Minute);
+    }
+
     /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.
     public static void SetHunger(Agent herd, double hunger)
     {
