@@ -453,7 +453,9 @@ _Avoid_: debug mode, god mode, spectator, fog-of-war off
 **Playtest log**:
 A record of one play session in the browser (`?log`): every call the page made to the game with its
 wall-clock time, the player's marks and drawers opened, and a save now and then. Replayed on a fresh
-client from its seed, it rebuilds the same world.
+client from its seed, it rebuilds the same world. The CLI keeps its own with `--log FILE`: a line for each
+command with its wall-clock and game time, the player's tile and the journal lines it printed, appended
+across the many processes one run is played in.
 _Avoid_: telemetry, analytics, journal (the journal is the player's own log of the game)
 
 ## Bodies
