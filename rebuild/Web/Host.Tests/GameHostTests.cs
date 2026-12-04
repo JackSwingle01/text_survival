@@ -795,16 +795,20 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(died > 0, "died at the first minute: the scenario did not live through its bleeding");
     }
 
-    /// The daylight countdown is the light work goes by: while it shows light left, nothing is too dark
-    /// to see by, and it runs out the minute work would be.
+    /// The daylight countdown is the sky's light, which work goes by where no fire burns: while it shows light
+    /// left, nothing is too dark to see by, and it runs out the minute work would be. The player is alone
+    /// here, so nobody lights the camp.
     [Fact]
     public void The_daylight_countdown_runs_out_when_work_goes_dark()
     {
         var h = new GameHost();
-        var v = Parse(h.NewGame(Seed));
+        h.NewGame(Seed);
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
+        var v = Parse(h.View());
         var p = h.World.Agent(AgentId.Player);
         for (int i = 0; i < 96; i++) // two days and nights, half an hour at a time
         {
+            Assert.False(Fire.FlameOn(h.World, p.Tile), "a fire burns at the camp: this walk is by the sky's light alone");
             bool dark = Work.TooDarkToWork(h.World, p);
             Assert.True(dark == (v.Clock.DaylightLeftMinutes == 0),
                 $"at {v.Clock.MinuteOfDay / 60}:{v.Clock.MinuteOfDay % 60:00} the page shows {v.Clock.DaylightLeftMinutes} min of light, and work is {(dark ? "" : "not ")}too dark");
