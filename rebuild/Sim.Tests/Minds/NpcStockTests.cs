@@ -69,7 +69,7 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.True(Kcal(Items.PileAt(w, camp)) >= Npc.FoodStockKcal, $"camp holds {Kcal(Items.PileAt(w, camp)):0} kcal");
         Assert.Contains(log, e => e is PickedUp p && p.Who == npc.Id && p.Tile == berries);
         Assert.DoesNotContain(log, e => e is Ate a && a.Who == npc.Id && a.Tile != camp);
-        Assert.True(Reversals.In(log, npc.Id) <= 3);
+        Assert.True(Reversals.In(log, npc.Id) <= NpcNeedTests.MostReversals);
 
         var after = LiveUntil(w, npc, 120, () => false);
         Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id);
@@ -92,7 +92,7 @@ public class NpcStockTests(ITestOutputHelper output)
         output.WriteLine(string.Join("\n", log.Where(e => e is Moved or Gathered or PickedUp or PutOnPile or Drank).Take(60)));
         Assert.True(Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL, $"camp holds {Items.Have(Items.PileAt(w, camp), Resource.Water):0.0} L");
         Assert.Contains(log, e => e is Gathered g && g.Who == npc.Id && g.Tile == water);
-        Assert.True(Reversals.In(log, npc.Id) <= 3);
+        Assert.True(Reversals.In(log, npc.Id) <= NpcNeedTests.MostReversals);
 
         var after = LiveUntil(w, npc, 120, () => false);
         Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id);

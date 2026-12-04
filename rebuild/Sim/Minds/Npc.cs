@@ -527,13 +527,11 @@ public static class Npc
             if (priority == Priority.Want && BodyWants.Water == Priority.None) return StockCamp(WaterStock, Stat.Water);
             if (InHand(Stat.Water) is { } quick) return quick;
             // One of: snow melted on a fire at camp, or, to drink now, a walk to water it remembers (the planner's choice).
-            var here = FromHere();
             var fire = FirePlan(Camp, MeltFireHours);
             double meltMinutes = MeltTripMinutes(fire);
             var water = priority == Priority.Want ? null : WaterSource(priority);
             // Both trips end at camp, so each step toward one makes the other dearer: no turning back and forth.
-            double WaterTrip(TileId t) => here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]);
-            if (water is TileId w && WaterTrip(w) < meltMinutes) return WalkTo(w) is { } go ? go with { ForecastMinutes = WaterTrip(w), At = w } : null;
+            if (water is TileId w && RoundTripMinutes(w) < meltMinutes) return WalkTo(w) is { } go ? go with { ForecastMinutes = RoundTripMinutes(w), At = w } : null;
             if (meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
             return LookFor("water", priority);
         }
@@ -549,21 +547,20 @@ public static class Npc
             double shortUnits = StockShort(stock);
             if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
             var fire = stat == Stat.Water ? FirePlan(Camp, MeltFireHours) : null;
-            double melt = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
-            if (GatherSite(stock with { Amount = shortUnits }, stat, Priority.Want, site: Camp) is var (tile, leaf))
+            double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
+            if (GatherSite(stock with { Amount = shortUnits }, stat, Priority.Want, site: Camp) is var (tile, leaf)
+                && RoundTripMinutes(tile) + leaf.WorkMinutes is var tripMinutes && tripMinutes < meltMinutes)
             {
-                double trip = FromHere().Minutes[tile] + ToSite(Camp).MinutesTo(tile, FromHere().Minutes[tile]) + leaf.WorkMinutes;
-                if (trip < melt)
-                {
-                    if (!Fits(leaf, RoomKg)) return AtCamp ? MakeRoom(stock.AnyOf.ToHashSet()) is { } room ? room : NoStep() : home;
-                    var step = tile == Here ? Do(leaf) : WalkTo(tile);
-                    return step is { } s ? s with { ForecastMinutes = trip, At = tile } : home;
-                }
+                if (Fits(leaf, RoomKg)) return (tile == Here ? Do(leaf) : WalkTo(tile)) is { } s ? s with { ForecastMinutes = tripMinutes, At = tile } : home;
+                if (!AtCamp) return home;
+                return MakeRoom(stock.AnyOf.ToHashSet()) is { } room ? room : NoStep();
             }
-            if (melt < double.PositiveInfinity)
-                return ((AtCamp ? MeltHere() : null) ?? Light(MeltFireHours) ?? NextLeaf(fire!)) is { } m ? m with { ForecastMinutes = melt } : NoStep();
+            if (fire != null && meltMinutes < double.PositiveInfinity)
+                return ((AtCamp ? MeltHere() : null) ?? Light(MeltFireHours) ?? NextLeaf(fire)) is { } m ? m with { ForecastMinutes = meltMinutes } : NoStep();
             return home ?? LookFor(stock.Name, Priority.Want);
         }
+
+        double RoundTripMinutes(TileId t) => FromHere().Minutes[t] + ToSite(Camp).MinutesTo(t, FromHere().Minutes[t]);
 
         Next? Unload(Req stock) => Items.KgByResource(pack).Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
             .Select(x => PutDownAll(x.Key)).FirstOrDefault(p => p != null) is { } down ? new(down, 1, 1) : null;
@@ -572,17 +569,17 @@ public static class Npc
         Next? Home() => !AtCamp && WalkTo(Camp) is { } go ? go with { At = Camp, ForecastMinutes = ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) } : null;
 
         /// The camp's shortfalls in ladder order (warmth's fuel while warmth wants it, water, food); CampShort leaves out what is carried.
-        IEnumerable<(int Rung, Req Req, double Short, double CampShort)> CampShortfalls()
+        IEnumerable<(Stat Stat, Req Req, double ShortUnits, double CampShortUnits)> CampShortfalls()
         {
             var carried = Items.KgByResource(pack);
             var fuel = PrioritiesNow[Stat.Warmth] > Priority.None ? ForecastAt(Camp, HoursWanted(Priority.Want)).Missing : [];
             foreach (var need in fuel.Where(n => n.Kind != FireNeedKind.Starter))
             {
                 var req = NeedReq(need, need.Kg, 0);
-                yield return (0, req, need.Kg, need.Kg + Units(req, carried));
+                yield return (Stat.Warmth, req, need.Kg, need.Kg + Units(req, carried));
             }
-            yield return (1, WaterStock, StockShort(WaterStock), WaterStock.Amount - Units(WaterStock, CampPile));
-            yield return (2, FoodStock, StockShort(FoodStock), FoodStock.Amount - Units(FoodStock, CampPile));
+            yield return (Stat.Water, WaterStock, StockShort(WaterStock), WaterStock.Amount - Units(WaterStock, CampPile));
+            yield return (Stat.Food, FoodStock, StockShort(FoodStock), FoodStock.Amount - Units(FoodStock, CampPile));
         }
 
         /// Walking home with nothing at Need: the room left filled from the pile underfoot, the camp's shortfalls in ladder
@@ -590,18 +587,21 @@ public static class Npc
         Next? TopUp()
         {
             if (PileHere is not { } pile) return null;
-            var rungs = CampShortfalls().ToList();
-            int RungOf(Resource r) => rungs.Where(x => x.CampShort > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => x.Rung).DefaultIfEmpty(rungs.Count).Min();
-            foreach (var (rung, req, shortUnits, _) in rungs.Where(x => x.Short > 1e-6))
+            var shortfalls = CampShortfalls().ToList();
+            int RungOf(Resource r) => shortfalls.Where(x => x.CampShortUnits > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => Array.IndexOf(Ladder, x.Stat)).DefaultIfEmpty(int.MaxValue).Min();
+            foreach (var (stat, req, shortUnits, _) in shortfalls.Where(x => x.ShortUnits > 1e-6))
                 foreach (var r in req.AnyOf.Where(r => Items.Have(pile, r) > DustKg).OrderByDescending(req.PerKg).ThenBy(r => r))
                 {
                     double kg = Math.Min(Items.Have(pile, r), shortUnits / req.PerKg(r));
-                    if (RoomKg > DustKg && Allowed<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is { } take) return new(take, 1, 1);
+                    if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
+                    if (refused == null && RoomKg > DustKg) return new(take, 1, 1);
+                    if (refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) continue;
+                    int rung = Array.IndexOf(Ladder, stat);
                     var lower = Items.KgByResource(pack).Where(x => x.Value > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                         .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
                     if (lower is not Resource down) continue;
-                    double freeKg = Math.Min(Items.Have(pack, down), Math.Max(kg - RoomKg, Items.LightestKg(pile, r) ?? DustKg));
-                    if (Items.WouldMoveKg(pack, down, freeKg) <= 0) freeKg = Items.Have(pack, down);
+                    double freeKg = Math.Min(Items.Have(pack, down), kg - RoomKg);
+                    if (freeKg <= 0 || Items.WouldMoveKg(pack, down, freeKg) <= 0) freeKg = Items.Have(pack, down);
                     if (Allowed<PutDown>(p => p.Resource == down && p.Into == null, p => p with { Kg = freeKg }) is { } put) return new(put, 1, 1);
                 }
             return null;
