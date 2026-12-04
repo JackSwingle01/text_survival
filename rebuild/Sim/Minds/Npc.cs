@@ -16,8 +16,8 @@ public sealed partial record NpcMind
     [JsonIgnore] public bool Marching { get; internal set; }
 }
 
-/// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry.
-public enum MarchRule { TopWant, DayMarch, PastHunger }
+/// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry; Commit also goes into the pass warm and stops for nothing in it.
+public enum MarchRule { TopWant, DayMarch, PastHunger, Commit }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
 public sealed record NpcDecision(long Minute, Stat? Serves, IReadOnlyList<(Stat Stat, Priority Priority)> Ranked);
@@ -300,14 +300,19 @@ public static class Npc
 
         Next? March()
         {
-            if (mind.March is not { } rule || Weather.IsDarkOut(world, world.Minute)) return null;
-            if (rule >= MarchRule.DayMarch && !OnTheMarch) return null;
-            bool held(Stat s) => PrioritiesNow[s] >= Priority.Need && !(rule == MarchRule.PastHunger && s == Stat.Food && PrioritiesNow[s] == Priority.Need);
-            if (Ladder.Any(held)) return null;
+            if (mind.March is not { } rule) return null;
+            bool committed = rule == MarchRule.Commit && map.OnPass(Here);
+            if (!committed)
+            {
+                if (Weather.IsDarkOut(world, world.Minute) || rule >= MarchRule.DayMarch && !OnTheMarch) return null;
+                bool held(Stat s) => PrioritiesNow[s] >= Priority.Need && !(rule >= MarchRule.PastHunger && s == Stat.Food && PrioritiesNow[s] == Priority.Need);
+                if (Ladder.Any(held)) return null;
+            }
             var box = PassRoutes.GetOrCreateValue(world);
             if (box.Value.Routes == null || world.Minute - box.Value.At > 120) box.Value = (world.Minute, Trip.Routes(world, Id, into: map.Exit, anyGround: true));
             var known = box.Value.Routes;
             if (!known.Reaches(Here) || known.RouteBack(Here) is not [var to, ..]) return null;
+            if (rule == MarchRule.Commit && !committed && map.OnPass(to) && (Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - 0.2)) return null;
             return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
         }
 

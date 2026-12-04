@@ -121,6 +121,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
                 deaths.Add(new { f, slot = slots[id], x = tile.X, y = tile.Y, cause });
             }
             Snap(f);
+            // The far side is the map's edge: whoever reaches it has left the valley.
+            foreach (var id in arrived.Keys.Where(w.Agents.ContainsKey).ToList()) Agents.Remove(w, id);
             if (f * frameMinutes % 720 == 0) File.WriteAllText(progress, $"day {f * frameMinutes / 1440.0:0.0}: across {arrived.Count}, dead {died.Count}, furthest {furthest.Values.Max()}\n");
             if (people.All(p => died.ContainsKey(p) || arrived.ContainsKey(p))) break;
         }
