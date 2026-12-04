@@ -212,10 +212,21 @@ that issue. It skips drafts, `needs-user` PRs, branches with a run going, and ha
 
 Every issue and PR an agent workflow opens carries `agent:<name>`, naming the agent that opened it:
 `agent:build` and `agent:build-light` (the issue build's two lanes), `agent:cleanup`,
-`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:ratchet` and `agent:ci` (the `main-red`
-issue). They only say who opened it: no workflow reads them, and the labels workflows do read
+`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:playtest`, `agent:ratchet` and `agent:ci`
+(the `main-red` issue). They only say who opened it: no workflow reads them, and the labels workflows do read
 (`cleanup`, `ratchet`, `main-red`, `needs-user`...) stay as they are. Triage and the conflict resolver
 open nothing, so they have none. A new workflow that opens issues or PRs adds its own.
+
+### The playtest agent
+
+`.github/workflows/playtest.yml` runs only on demand (Actions → Playtest, or `gh workflow run
+playtest.yml`). Sonnet plays the CLI blind, up to five plays with a seed and a goal each: it starts in
+an empty directory, and its only tool into the game is `play "<command>"`, which refuses `--dev`, save,
+load, report, look and quit and keeps the transcript, the commands and the player's notes. Opus then reads
+every play, checks deaths and contradictions against the sim under `--dev`, and files one issue,
+`Playtest: N plays, <date>`, labelled `playtest`, `needs-user` and `agent:playtest`: bugs, text that
+contradicts the sim, legibility, expectation gaps, quality of life, the measurable proxies and a fun
+verdict, each item tagged `checked`, `observed` or `taste`. Turn its items into tickets by hand.
 
 ### The cleanup agent
 
