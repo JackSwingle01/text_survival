@@ -20,7 +20,7 @@ const NOTES = {
   felled: {
     A: 'Stumps, a trunk lying here and there, slash and pale chips strewn among them.',
     B: 'A clean clearing: stumps alone, each in a halo of chips. Open ground between.',
-    C: 'Stumps, the brush piled in heaps, the ground scored where trunks were dragged out.',
+    C: 'Stumps alone, the ground scored where the trunks were dragged out.',
   },
   picked: {
     A: 'Stick-shaped hollows where deadwood was lifted out of the snow; pale flattened strips on bare ground.',
@@ -29,8 +29,10 @@ const NOTES = {
   },
 };
 const q = new URLSearchParams(location.search);
-const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'heavy', zoom: Number(q.get('zoom') ?? 1), view: q.get('view') ?? 'worked' };
-for (const k of KINDS) opts[k] = q.get(k) ?? 'A';
+const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'heavy', zoom: Number(q.get('zoom') ?? 1), view: q.get('view') ?? 'grid' };
+/** Jack's picks on #612 (2026-12-03): the combinations view opens in these. */
+const PICKED = { worked: 'C', grazed: 'B', felled: 'C', picked: 'B' };
+for (const k of KINDS) opts[k] = q.get(k) ?? PICKED[k];
 const styles = () => Object.fromEntries(KINDS.map(k => [k, opts[k]]));
 
 const textures = new Map();

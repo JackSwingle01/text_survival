@@ -912,7 +912,7 @@ export function createBaker(map, stateAt, world, tex) {
         }
         return keep(col);
       },
-      // C: the brush piled in heaps (spriteAt), and the ground between scored where trunks were dragged.
+      // C: stumps alone, the ground between scored where trunks were dragged out.
       C(col, { px, py, p, u, snowy, E }) {
         if (u.felled > 0 && (p.kind === 'forest' || p.kind === 'clearing') && inRegion(px, py, u.felled, 370)) {
           const drag = Math.abs(vnoise(px * 0.9 + py * 0.3, py * 0.15, 9, 371) - 0.5);
@@ -1154,8 +1154,8 @@ export function createBaker(map, stateAt, world, tex) {
     // where it fell. A few stumps where scattered trees stood on open ground.
     const u = usedAt(ax, ay);
     if (u.grazed > 0 && (what === 'H' || what === 'R') && lattice(gx, gy, 311) < u.grazed * 0.75) what = null;
-    // A: stumps, a trunk lying here and there; B: stumps alone; C: stumps, the brush piled in heaps.
-    const fallen = { A: 'G', B: 'T', C: 'P' }[STYLE.felled], fallenShare = { A: 0.16, B: 0, C: 0.12 }[STYLE.felled];
+    // A: stumps, a trunk lying here and there; B and C: stumps alone (C drags the trunks out, in used()).
+    const fallen = { A: 'G', B: 'T', C: 'P' }[STYLE.felled], fallenShare = { A: 0.16, B: 0, C: 0 }[STYLE.felled];
     if (u.felled > 0 && 'LMS'.includes(what ?? '-') && lattice(gx, gy, 312) < u.felled * 0.85) what = lattice(gx, gy, 313) < fallenShare ? fallen : 'T';
     else if (u.felled > 0 && !what && lattice(gx, gy, 314) < u.felled * 0.035) what = 'T';
     if (what === 'T') return { x: ax, y: ay, art: laden ? STUMP_SNOW : STUMP, shadow: true, laden };

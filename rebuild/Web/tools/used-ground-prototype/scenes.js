@@ -36,7 +36,7 @@ export const KINDS = ['worked', 'grazed', 'felled', 'picked'];
 export const STYLES = {
   worked: { A: 'Dug holes', B: 'Scraped', C: 'Pits and path' },
   grazed: { A: 'Craters and cropping', B: 'Grazed lawn', C: 'Droppings only' },
-  felled: { A: 'Stumps, trunks, slash', B: 'Clean stumps', C: 'Brush piles' },
+  felled: { A: 'Stumps, trunks, slash', B: 'Clean stumps', C: 'Stumps and drag paths' },
   picked: { A: 'Stick hollows', B: 'Gatherer\'s round', C: 'Swept floor' },
 };
 /** The compare view's columns: the kind untouched, then in each style. */
