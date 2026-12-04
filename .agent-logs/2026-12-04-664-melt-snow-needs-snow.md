@@ -20,3 +20,9 @@ Revised: nine pre-existing tests melted snow on ground with none (fixed skies st
 Revised: ContentStrictTests named the loader's old words ("makes grams of a continuous resource") → now "makes grams of Water".
 Revised: CommentHygiene ratchet put Npc.cs and Verbs.cs over 10% → cut the new doc lines to fit.
 Revised: a new game starts with no snow at camp, so melting is no longer offered at the start; that is the ticket's intent (summer water a real problem).
+Revised: the page check needed a lit winter fire in shots.mjs → added the state 'nightfire-open' (the nightfire scenario with the camp drawer open); summer's 'lit' shows no Melt snow, 'nightfire-open' shows it.
+Revised: NPC bench (60 days, 14 of 20 seeds inside 30 minutes) shows 2 thirst deaths where main's baseline has none: seed 42 (day 4) walks to water at 2,39, drops it for "a predator close by", turns back and re-plans it every five minutes for two days; seed 505 (day 26) steps north and south between camp and the tile beside it while water lies a tile off. Both loops predate this change; melting at a summer camp hid them → shipped, with the loops filed as follow-ups, not fixed here (NPC travel, outside #664).
+Follow-up: an NPC whose water trip is dropped for a predator near the water re-plans the same trip at once, and dies of thirst going back and forth (NPC bench seed 42, NPC_BENCH_TRACE).
+Follow-up: an NPC steps between camp and its neighbour with water a tile off until it dies of thirst (NPC bench seed 505, day 23 onward, NPC_BENCH_TRACE).
+Follow-up: six NPC bench seeds (7, 11, 101, 606, 1111, 1212) did not finish in the 30-minute budget; the nightly bench on this branch (`gh workflow run nightly.yml --ref 664-melting-snow-needs-snow-on-the-tile`) gives the whole set.
+Follow-up: washing in snow and burying a cache read Ground.Underfoot, not the melted tile (Ground.Within); by microns a litre it changes nothing yet, but the reads differ.
