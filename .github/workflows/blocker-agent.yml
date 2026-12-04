@@ -17,6 +17,10 @@ name: Blocker agent
 #    PR gets a comment and `needs-user`.
 # 4. No nightly started on main for 30 hours (GitHub started it 9 to 18 hours late, and on 12-02
 #    never): it dispatches one.
+# 8. main's CI red (ci.yml's `main-red` issue, which holds every other build): it heads "Needs you"
+#    from the first scan, mentioned again as it moves (a PR to review, or parked). Red 2 hours with no
+#    PR, nobody working it and no triage or build running: it dispatches the build (or triage, if the
+#    issue isn't ready yet). #705 sat parked 8.5 hours and never showed here.
 #    Backstop: a `blocked` issue whose blockers all closed 2 hours ago is dispatched to triage. Triage
 #    clears these within a minute; this catches a missed event.
 #
@@ -82,6 +86,7 @@ jobs:
                    "- To fix: \([.fix[] | "#\(.number)"] | join(", "))",
                    "- To triage: \([.triage[] | "#\(.)"] | join(", "))",
                    "- Nightly due: \(.dispatch_nightly)",
+                   "- Red main: \(.red_main.text // "no") \(if .red_dispatch then "(dispatching the " + .red_dispatch.workflow + ")" else "" end)",
                    (.report[] | "- Report: \(.text)")' "$RUNNER_TEMP/scan.json"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Dispatch
@@ -93,6 +98,11 @@ jobs:
           for n in $(jq -r '.triage[]' "$RUNNER_TEMP/scan.json"); do
             .github/scripts/retry.sh gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref main -f issue="$n"
           done
+          red=$(jq -r '.red_dispatch.issue // empty' "$RUNNER_TEMP/scan.json")
+          case "$(jq -r '.red_dispatch.workflow // empty' "$RUNNER_TEMP/scan.json")" in
+            build) .github/scripts/retry.sh gh workflow run issue-build.yml --repo "$GITHUB_REPOSITORY" --ref main -f issue="$red" ;;
+            triage) .github/scripts/retry.sh gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref main -f issue="$red" ;;
+          esac
       - uses: actions/upload-artifact@v7
         with:
           name: stuck-scan

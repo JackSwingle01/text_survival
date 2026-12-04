@@ -105,9 +105,14 @@ public sealed class Noticing
 
     long AgeMinutes(Sign sign) => world.Minute - (sign.MadeMinute ?? throw new ArgumentException($"{sign.LocationFeature}: {sign.Kind} keeps no clock", nameof(sign)));
 
-    double Unburied(Sign sign, double hiddenM) => sign.MadeMinute is long made
-        ? Math.Max(0, 1 - Ground.FreshSnowDepthM(Exposure.SnowfallWeSince(world, sign.LocationFeature.Tile, Math.Max(0, made))) / hiddenM)
-        : 1;
+    /// Snow fallen since it was made, no deeper than the snow lying there now: a thaw bares it again (as Tracks.Buried).
+    double Unburied(Sign sign, double hiddenM)
+    {
+        if (sign.MadeMinute is not long made) return 1;
+        var tile = sign.LocationFeature.Tile;
+        double fallenM = Ground.FreshSnowDepthM(Exposure.SnowfallWeSince(world, tile, Math.Max(0, made)));
+        return Math.Max(0, 1 - Math.Min(fallenM, Ground.Underfoot(world, tile).SnowDepthM) / hiddenM);
+    }
 
     /// Whether it would see that something on the tile is gone.
     public bool Sees(TileId tile) => SightReaches(new Target(tile, 0, 1));

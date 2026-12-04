@@ -155,7 +155,7 @@ public static class Traversal
 
     public const double TravelSearchPct = 0.25;
 
-    /// encumbrancePct is carried weight over capacity (Items.EncumbrancePct): past half, a load slows you.
+    /// encumbrancePct is carried weight over the load limit (Items.EncumbrancePct): past half, a load slows you.
     public static int CrossingMinutes(World world, BodyState body, TileId from, TileId to, Pace pace, WeatherSample sky, double encumbrancePct = 0,
         Species species = Species.Human) =>
         Trip.Terms(world, body, from, to, pace, sky, encumbrancePct, species).TotalMinutes;
@@ -170,10 +170,6 @@ public static class Traversal
     }
 
     public static int EdgeMinutes(World world, TileId from, TileId to) => Map.Of(world).EdgeBetween(from, to)?.TraversalMinutes() ?? 0;
-
-    /// Added after the edge's minutes, from the baseline segment.
-    public static double SurfaceExcessMinutes(World world, TileId tile, int segmentMinutes) =>
-        segmentMinutes * (Ground.Underfoot(world, tile).TraversalFactor - 1);
 
     /// Zero beside a frozen river, whose ice already owns the hazard. from: for the edge's half of tile.
     public static double SurfaceHazardDelta(World world, TileId tile, TileId? from = null) =>
@@ -205,8 +201,6 @@ public static class Traversal
         PaceMatters(InjuryOdds(EffectiveHazardLevel(world, tile, from), SoundLegsPct, sky, Pace.Quick).TotalPct);
 
     const double SoundLegsPct = 1;
-
-    public static bool IsHazardous(World world, TileId tile) => PaceMatters(FallPct(EffectiveHazardLevel(world, tile)));
 
     /// The one curve every injury risk is read from, so easy ground is nearly safe and there is no step in it.
     internal static double FallPct(double footing) => Math.Pow(Math.Clamp(footing, 0, 1), FootingRules.InjuryExponent) / FootingRules.InjuryDivisor;

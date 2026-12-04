@@ -43,6 +43,7 @@ public class LazyCatchUpTests
         ["NpcDecision.Minute"] = "when a decision was made",
         ["ForageState.LastForagedMinute"] = "when it was last searched: regrowth is a fixed line from then",
         ["Grazing.Minute"] = "when it was last grazed: regrowth is a fixed line from then",
+        ["SmallGameStock.Minute"] = "when small game was last taken: regrowth is a fixed line from then over the breeding season's days",
         ["TreeState.ClearedMinute"] = "when the stand was cleared: a timer",
         ["StockState.LastTakenMinute"] = "when each piece was last taken: regrowth is a timer from then",
         ["StationProgress.FinishMinute"] = "a forecast of when work finishes",
@@ -59,6 +60,7 @@ public class LazyCatchUpTests
         ["SeenSign.MadeMinute"] = "when a sign was made, as read",
         ["TileMemory.SeenMinute"] = "when it was seen",
         ["TileMemory.VisitedMinute"] = "when it was visited",
+        ["TileMemory.HeardMinute"] = "when something was last heard there, asleep",
         ["RememberedGround.SeenMinute"] = "when it was seen",
     };
 

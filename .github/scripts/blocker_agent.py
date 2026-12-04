@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from issue_queue import NEEDS_USER, REPO, TRUSTED, WORKFLOW_BOT, WORKING, api, gh_api  # noqa: E402
+from issue_queue import MAIN_RED, NEEDS_USER, READY, REPO, TRUSTED, WORKFLOW_BOT, WORKING, Repo, api, gh_api  # noqa: E402
 
 LABEL = "blocker-report"
 AGENT_LABEL = "agent:blocker"
@@ -47,6 +47,7 @@ WAITING_FOR = dt.timedelta(hours=1)
 RESOLVER_FAILS = 3
 BUILD_SILENT = dt.timedelta(hours=12)
 NAG_AFTER = dt.timedelta(hours=48)
+RED_MAIN_UNBUILT = dt.timedelta(hours=2)
 
 
 def when(s):
@@ -203,6 +204,29 @@ def unblocked(issue, blockers, now):
     return now - max(when(b["closed_at"]) for b in blockers) >= BLOCKER_CLOSED_FOR
 
 
+def red_main(issue, pr_url, agents_busy, now):
+    """Check 8: ci.yml's `main-red` issue, which holds every other build. Returns (item, dispatch):
+    the item heads the report from the first scan, its key changing as it moves (open, a PR to review,
+    parked) so each move is mentioned; dispatch is "build" or "triage" when it has waited
+    RED_MAIN_UNBUILT with no PR, nobody working it and nothing parking it, else None."""
+    labels = labels_of(issue)
+    if MAIN_RED not in labels:
+        return None, None
+    n = issue["number"]
+    held = f"#{n} {issue['title']}: every other build waits on it"
+    if pr_url:
+        return {"key": f"main-red:{n}:pr", "since": issue["created_at"],
+                "text": f"{held}, and its fix is waiting for you: {pr_url}"}, None
+    if NEEDS_USER in labels:
+        return {"key": f"main-red:{n}:parked", "since": issue["created_at"],
+                "text": f"{held}, and the build parked it without a PR: its last comment says why."}, None
+    item = {"key": f"main-red:{n}:open", "since": issue["created_at"],
+            "text": f"{held}. The issue agent is on it; a PR comes back to you."}
+    if WORKING in labels or agents_busy or now - when(issue["created_at"]) < RED_MAIN_UNBUILT:
+        return item, None
+    return item, "build" if READY in labels else "triage"
+
+
 def labels_of(item):
     return {label["name"] for label in item["labels"]}
 
@@ -270,12 +294,19 @@ def scan(now):
                 ref_cache[n] = {"state": "unknown"}
         return ref_cache[n]
 
-    out = {"judge": [], "fix": [], "triage": [], "dispatch_nightly": False, "report": []}
+    out = {"judge": [], "fix": [], "triage": [], "dispatch_nightly": False, "report": [],
+           "red_main": None, "red_dispatch": None}
     for issue in issues:
         n = issue["number"]
         labels = labels_of(issue)
         if LABEL in labels:
             continue
+        if MAIN_RED in labels:
+            triaging = any(r["name"] in ("Issue build", "Issue triage") for r in active)
+            item, dispatch = red_main(issue, Repo().pr_for(n), triaging, now)
+            out["red_main"] = item
+            if dispatch:
+                out["red_dispatch"] = {"issue": n, "workflow": dispatch}
         if NEEDS_USER in labels:
             comments = api(f"repos/{REPO}/issues/{n}/comments?per_page=100")
             refs = refs_in(" ".join(c["body"] or "" for c in comments if c["user"]["login"] == WORKFLOW_BOT), n)
@@ -348,7 +379,11 @@ def plan_report(scan_out, judged, fixed, state, now):
     state = {"judged": dict(state.get("judged", {})), "fixed": dict(state.get("fixed", {})),
              "items": dict(state.get("items", {}))}
     keys = {c["number"]: c["key"] for c in scan_out.get("judge", [])}
-    done, items = [], list(scan_out.get("report", []))
+    # A red main holds every build, so it heads the list.
+    done, items = [], ([scan_out["red_main"]] if scan_out.get("red_main") else []) + list(scan_out.get("report", []))
+    if d := scan_out.get("red_dispatch"):
+        done.append(f"Started the {'build' if d['workflow'] == 'build' else 'triage'} for #{d['issue']}: "
+                    f"main has been red over 2 hours with no PR.")
     for j in judged:
         if j["number"] in keys:
             state["judged"][str(j["number"])] = keys[j["number"]]

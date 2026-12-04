@@ -66,7 +66,9 @@ static class TileSheet
             if (SignEntry(sign, mem!, visited) is { } entry) entries.Add(entry);
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
-        if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
+        var discovered = Memories.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
+        if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
+        foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
         if (glimpse.Den) entries.Add(One("danger", "Den"));
         if (mem?.Danger.HasFlag(Danger.Hurt) == true) entries.Add(One("ui/blood", "You were hurt here"));
         if (glimpse.Trees) entries.Add(One("forest", "Standing trees"));

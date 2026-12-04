@@ -28,7 +28,7 @@ static class ViewText
         string light = c.DaylightLeftMinutes > 0 ? $"dark at {OfDay(c.DarkAtMinute)}" : $"light at {OfDay(c.LightAtMinute)}";
         yield return $"time: {Clock(v, v.Minute)}, {c.Season}, {c.Light}, {light}";
         yield return $"weather: {c.Sky}, {c.AirF:0}°F, wind {c.WindMph:0} mph {c.WindDirection}, feels {v.Feels.TotalF:0}°F";
-        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}{(x.Priority == "none" ? "" : $" ({x.Priority})")}, {x.Detail}";
+        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}, {x.Detail}";
         var p = v.Place;
         yield return $"place: {p.Name} ({p.Terrain}) at {p.X},{p.Y}{(p.Camp ? ", camp" : "")}{(p.Dark ? ", dark" : "")}";
         if (p.Story != null) yield return $"story: {p.Story}";
@@ -40,7 +40,7 @@ static class ViewText
         foreach (var a in v.Alerts) yield return $"alert: {Alert(a)}";
         if (v.Body.Effects.Count > 0) yield return $"effects: {string.Join(", ", v.Body.Effects.Select(e => $"{e.Name} {Pct(e.Severity)}"))}";
         if (v.Body.Injuries.Count > 0) yield return $"injuries: {string.Join(", ", v.Body.Injuries)}";
-        yield return $"carrying: {v.Pack.CarriedKg:0.0}/{v.Pack.CapacityKg:0} kg";
+        yield return $"pack: {v.Pack.PackKg:0.0}/{v.Pack.CapacityKg:0} kg";
         foreach (var w in v.Walk) yield return $"{w.Label.ToLowerInvariant()}: {Walk(w)}";
     }
 
@@ -98,7 +98,7 @@ static class ViewText
                 yield return $"  [{g}]{(feature != null ? Shown(feature) : "")}";
             }
             yield return $"  {n,3}. {Line(v, verb)}";
-            foreach (var extra in Details(verb)) yield return $"         {extra}";
+            foreach (var extra in Details(v.Body.CoreTempF, verb)) yield return $"         {extra}";
         }
         if (refusedMakes > 0) yield return $"  ({refusedMakes} more recipes, refused for now: `verbs make` lists them)";
         if (heading == null && group != null) yield return $"  (no heading '{group}': {string.Join(", ", numbered.Select(x => x.Group).Distinct())})";
@@ -133,9 +133,11 @@ static class ViewText
         return string.Join(" ", parts);
     }
 
-    static IEnumerable<string> Details(VerbDto v)
+    static IEnumerable<string> Details(double coreF, VerbDto v)
     {
         int k = 0;
+        if (v.CoreAfterDurationsF is { } cores)
+            foreach (var (minutes, core) in v.Durations!.Zip(cores)) yield return $"{minutes} min: core {coreF:0.0} → {core:0.0}°F (est.)";
         foreach (var x in v.Variants ?? []) yield return $"{++k}) {x.Label}{(x.Refused != null ? $" (refused: {x.Refused})" : "")}{(x.Minutes is int m ? $" [{m} min]" : "")}";
         if (v.Make is { } mk)
         {
@@ -164,7 +166,7 @@ static class ViewText
 
     public static IEnumerable<string> Pack(PackDto p)
     {
-        yield return $"carrying: {p.CarriedKg:0.0}/{p.CapacityKg:0} kg";
+        yield return $"pack: {p.PackKg:0.0}/{p.CapacityKg:0} kg";
         foreach (var s in p.Stacks) yield return $"  {s.Name}: {s.Amount} ({s.Kg:0.00} kg, {s.Kind}){Facts(s.Facts)}";
         foreach (var g in p.Gear) yield return $"  gear: {Gear(g)}";
         foreach (var g in p.Worn) yield return $"  worn: {Gear(g)}";

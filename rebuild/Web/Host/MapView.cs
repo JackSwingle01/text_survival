@@ -36,7 +36,7 @@ static class MapView
         var pitHere = pitIdHere is FireId pid ? world.Fires[pid] : null;
         var stationHere = Stations.MarkAt(world, person.Tile);
         // A discovery stays where it was made: its def is the map's, not the world's state, and an emptied one is not known to be.
-        var discoveries = memory.Discovered.Where(id => Pools.Def(world, id) is StockPool).Select(id => id.Tile).ToHashSet();
+        var discoveries = memory.Discovered.Where(id => Pools.Def(world, id) is StockPool or SmallGameFind).Select(id => id.Tile).ToHashSet();
         string? beddingHere = Shelters.BeddingOn(world, person.Tile)?.Name;
         foreach (var (t, mem) in memory.Places)
         {

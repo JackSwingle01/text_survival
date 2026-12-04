@@ -3,8 +3,8 @@ namespace Survival;
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<LuckTier>))]
 public enum LuckTier { Lean, Normal, Good, Jackpot }
 
-/// What a clue promises: resources a matching focus finds more of, game (waiting for small game), a poorer search, or remains.
-public enum ClueKind { Resource, Game, Negative, Scavenge }
+/// What a clue promises: resources a matching focus finds more of, a poorer search, or remains.
+public enum ClueKind { Resource, Negative, Scavenge }
 
 public enum ClueWhen { Always, Forest, Rocky, Water, Wind, Rain, Snow, DawnDusk, NearlyDepleted, Frozen, Grazed, Saturated, PredatorsNear, BearsNear }
 
@@ -15,14 +15,13 @@ public enum Tutorial { FirstClue, Axe, Shovel, DayOneFuel }
 /// One clue (Content/foraging.json clues). Remains: the words a scavenge find is told in; no Animals is bone scraps.
 /// Frozen: the carcass it lays is frozen through.
 public sealed record ClueDef(string Text, ClueKind Kind, ClueWhen When, double Weight, IReadOnlyList<Resource>? Resources = null,
-    double Yield = 1, Species? Game = null, IReadOnlyList<AnimalWeight>? Animals = null, IReadOnlyList<double>? HarvestedPct = null,
+    double Yield = 1, IReadOnlyList<AnimalWeight>? Animals = null, IReadOnlyList<double>? HarvestedPct = null,
     string? Remains = null, double PredatorBoost = 1, bool Frozen = false);
 
 public sealed record QualityRow(string Word, double AtLeast);
-public sealed record FailureRow(IReadOnlyList<string> Words, IReadOnlyList<string> Lines);
 public sealed record SearchBand(string Word, double BelowPct);
 
-public sealed record ForagingTables(IReadOnlyList<QualityRow> Quality, IReadOnlyList<FailureRow> Failures,
+public sealed record ForagingTables(IReadOnlyList<QualityRow> Quality, string Failure,
     IReadOnlyDictionary<LuckTier, string> Luck, IReadOnlyDictionary<Resource, string> Hints, IReadOnlyList<ClueDef> Clues,
     IReadOnlyDictionary<Tutorial, string> Tutorials, IReadOnlyList<SearchBand> SearchBands);
 
@@ -81,7 +80,6 @@ public static class Clues
             {
                 ClueKind.Resource when c.When == ClueWhen.Always => c.Weight,
                 ClueKind.Resource => c.Weight * c.Yield * c.Resources!.Count(grows.Contains) / c.Resources!.Count,
-                ClueKind.Game => place.GameNear ? c.Weight : 0,
                 ClueKind.Negative when c.When == ClueWhen.Grazed => c.Weight * place.GrazedLevel,
                 ClueKind.Negative => c.Weight,
                 ClueKind.Scavenge when c.Animals is { Count: > 0 } animals && !animals.Any(a => RangesNear(world, agent.Tile, a.Animal)) => 0,
@@ -115,7 +113,6 @@ public static class Clues
         IReadOnlyList<Agent>? near;
         IReadOnlyList<Agent> Near => near ??= [.. AnimalsNear(world, tile)];
 
-        public bool GameNear => Near.Count > 0;
         public bool PredatorsNear => Near.Any(a => Fauna.IsPredator(a.Species));
         public double GrazedLevel => ((ForagePool)Pools.Def(world, forage)).Items.Select(i => Pools.GrazedLevel(world, forage, i.Resource)).DefaultIfEmpty(0).Average();
 

@@ -64,9 +64,9 @@ public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sk
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
 public sealed record FeelsTermDto(string Name, double DeltaF);
 
-/// Stat: warmth, food, water, rest. Pct 0-1 for the bar. Priority from Priorities.Of (none, want, need, critical):
-/// the bar's colour. Detail is the hover line.
-public sealed record VitalDto(string Stat, double Pct, string Priority, string Detail);
+/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Detail is the hover line. No priority: want, need and
+/// critical are how an NPC ranks what to see to (Priorities), not what the player is shown.
+public sealed record VitalDto(string Stat, double Pct, string Detail);
 
 /// Kind: danger, cold or warn. Rank orders them (higher first). Lines: the hover detail.
 public sealed record AlertDto(string Id, string Text, string Kind, int Rank, string Icon, IReadOnlyList<string> Lines);
@@ -87,11 +87,13 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Minutes: what it runs for, or null for work that stops itself. Refused: why it cannot start now.
 /// Uses: what it takes from the pack, in words, where the verb says (lighting a fire, feeding one).
 /// Durations: the minutes it can be run for (ActDto.Minutes), where how long is the player's choice.
+/// CoreAfterDurationsF: on a sleep, the core forecast after each of Durations (Sim.CoreAfterF), as things stand now.
 /// Progress: on a Take back, how the piece on the station is going.
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
     IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null,
-    string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null);
+    string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null,
+    IReadOnlyList<double>? CoreAfterDurationsF = null);
 /// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.
 public sealed record VariantDto(string Label, string? Refused, int? Minutes);
 
@@ -125,7 +127,7 @@ public sealed record MakeDto(string Recipe, string Name, string Category, int Wo
     double? ProgressPct, string? Target = null, IReadOnlyList<FactDto>? Facts = null);
 public sealed record MakeOutcomeDto(string Text, bool Succeeds, bool FailureLike, OddsDto Odds);
 
-public sealed record PackDto(double CarriedKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,
+public sealed record PackDto(double PackKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,
     IReadOnlyList<GearDto> Worn, IReadOnlyList<ProjectDto> Projects);
 /// Amount in words (Names.Amount): a discrete resource's count ("3 stones"), a continuous one's grams or kilos.
 /// Kind: what sort of thing it is, for the page's colour (its category, or tinder); Facts: Items.Facts.

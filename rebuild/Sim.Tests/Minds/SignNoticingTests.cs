@@ -39,6 +39,21 @@ public class SignNoticingTests
         Assert.Contains(Held(me, East(4)), s => s.Kind == SignKind.Carcass && s.Name == "Caribou");
     }
 
+    /// A carcass snowed under is hidden; a thaw that bares the ground shows it again, however much snow fell on it since.
+    [Fact]
+    public void ACarcassSnowedUnder_IsHidden_AndShowsAgainOnceTheGroundIsBare()
+    {
+        var w = NoticingTests.Plain(Snowing with { Rolled = WeatherCondition.HeavySnow });
+        var me = NoticingTests.Person(w, Centre);
+        Carcasses.Create(w, East(1), "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("test")), w.Minute);
+        while (Ground.Underfoot(w, East(1)).SnowDepthM < 1) w.Minute += 6 * 60;
+        Assert.False(Noticing.Of(w, me).Notices(SignOf(w, East(1), SignKind.Carcass)));
+
+        var (minute, byClass) = w.SurfaceCache!.Value;
+        w.SurfaceCache = (minute, byClass.ToDictionary(c => c.Key, c => c.Value with { SnowDepthM = 0 }));
+        Assert.True(Noticing.Of(w, me).Notices(SignOf(w, East(1), SignKind.Carcass)));
+    }
+
     /// A hare's prints, a night and a day of light snow old, read at 21:00: not made out underfoot, nor from the next
     /// tile. The same prints fresh, by day, under a clear sky, are.
     [Fact]

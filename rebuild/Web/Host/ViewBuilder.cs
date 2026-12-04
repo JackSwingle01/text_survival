@@ -51,7 +51,7 @@ sealed class ViewBuilder(World world, int gen)
             Minute: world.Minute,
             Clock: ClockOf(world, sky),
             Feels: new FeelsDto(Math.Round(feeling.FeltF, 1), [.. feeling.Terms.Select(t => new FeelsTermDto(t.Factor, Math.Round(t.DeltaF, 1)))]),
-            Vitals: Vitals(body, priorities, exposure),
+            Vitals: Vitals(body, exposure),
             Alerts: Alerts(body, priorities, sky),
             Place: Place(),
             Fire: FireHere(),
@@ -98,8 +98,13 @@ sealed class ViewBuilder(World world, int gen)
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
             Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null,
             Resource: v.Resource?.ToString(), Gear: v.Gear,
-            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null);
+            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null,
+            CoreAfterDurationsF: v.Activity is Sleep && v.Durations is { } lengths ? [.. lengths.Select(SleptCoreF)] : null);
     }
+
+    /// The core after sleeping here this long, as the fire, shelter, sky and wetness stand now: the forecast an NPC sleeps by.
+    double SleptCoreF(int minutes) =>
+        Math.Round(Sim.CoreAfterF(world, AgentId.Player, [(Activities.HoldOf<Sleep>(), _player.Tile, minutes)]), 1);
 
     /// What sort of thing a resource is, for the page's colour and icon: its category, or tinder.
     static string StackKind(Resource r) => Fire.Tinders.Contains(r) ? "tinder" : Words.Code(Items.Resources[r].Category);
@@ -130,7 +135,8 @@ sealed class ViewBuilder(World world, int gen)
     {
         var r = Recipes.Get(mk.Recipe);
         double? progress = Making.MinutesDone(world, _player, r, mk.Target) / r.Minutes;
-        var materials = r.Materials.Select(Making.Words)
+        var offPile = Making.FromPile(world, mk);
+        var materials = r.Materials.Select((m, i) => offPile[i] ? $"{Making.Words(m)} (pile)" : Making.Words(m))
             .Concat(r.Items.Select(Names.GearWords)).ToList();
         string result = r.Result.Repair is { } repair && mk.Target is { } kind ? $"{Names.Gear(kind)}, {Names.Pct(repair.RestoresPct)} of its wear made good"
             : r.Result.Gear is { } g ? Names.Gear(g) : r.Result.Resource is { } res ? (Items.IsDiscrete(res) || r.Result.Kg > 0 ? Names.Amount(res, r.Result.Kg, r.Result.Count) : Names.Of(res)) : r.Name;
@@ -157,18 +163,18 @@ sealed class ViewBuilder(World world, int gen)
 
     public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);
 
-    static VitalDto[] Vitals(BodyState b, StatPriorities priorities, Exposure e)
+    static VitalDto[] Vitals(BodyState b, Exposure e)
     {
         // Warmth's bar spans the core from the hypothermia line's far side (90F) to normal.
         double warmth = Math.Clamp((b.CoreTempF - 90.0) / (Body.BaseCoreTempF - 90.0), 0, 1);
         bool warming = e.Warmth.PitHeatF + e.Warmth.AirHeatF > 1;
         return
         [
-            new("warmth", warmth, Words.Code(priorities.Warmth), $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
-            new("food", Math.Clamp(b.CaloriesPct, 0, 1), Words.Code(priorities.Food), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
-            new("water", Math.Clamp(b.HydrationPct, 0, 1), Words.Code(priorities.Water), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
-            new("rest", Rested(b), Words.Code(priorities.Rest), $"{Rested(b):P0}"),
-            new("vitality", Body.Vitality(b), Words.Code(Priorities.VitalityPriority(b)), VitalityWords(b)),
+            new("warmth", warmth, $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
+            new("food", Math.Clamp(b.CaloriesPct, 0, 1), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
+            new("water", Math.Clamp(b.HydrationPct, 0, 1), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
+            new("rest", Rested(b), $"{Rested(b):P0}"),
+            new("vitality", Body.Vitality(b), VitalityWords(b)),
         ];
     }
 
@@ -202,7 +208,7 @@ sealed class ViewBuilder(World world, int gen)
                 list.Add(new("impaired-" + name.ToLowerInvariant(), $"{name} impaired", "warn", 40, "ui/capacities", [$"{name} {v:P0}"]));
         }
         if (Items.EncumbrancePct(_player) > 1)
-            list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried", "Moving slower"]));
+            list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried, clothes included", "Moving slower"]));
         foreach (var (id, s) in Memories.Seen(world, _player))
             if (Fauna.IsPredator(s.Species) && world.Minute - s.Minute <= NearbyMinutes
                 && Math.Abs(s.Tile.X - _player.Tile.X) + Math.Abs(s.Tile.Y - _player.Tile.Y) <= NearbyTiles)
@@ -249,7 +255,7 @@ sealed class ViewBuilder(World world, int gen)
         var pack = Items.PackOf(_player) ?? new Inventory();
         GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null,
             Math.Round(Items.WeightKg(g), 2), Words.Code(Items.Def(g).Category), Facts(Items.Facts(g)));
-        return new PackDto(Math.Round(Items.CarriedKg(_player), 2), Items.CapacityKg(pack),
+        return new PackDto(Math.Round(Items.WeightKg(pack), 2), Items.CapacityKg(pack),
             [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource),
                 StackKind(x.Resource), Facts(Items.Facts(x.Resource))))],
             [.. pack.Gear.Select(G)], [.. _player.Body.Worn.Select(G)],

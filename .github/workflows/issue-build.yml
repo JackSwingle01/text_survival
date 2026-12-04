@@ -51,9 +51,14 @@ name: Issue build
 # run builds it on Opus from a clean main. A light build that answers needs_user is parked as usual:
 # Opus can't make a person's decision either.
 #
-# Red main. While ci.yml's `main-red` issue is open, a run builds that issue or nothing: it is a ticket
-# like any other (its body carries the rule: fix a small, obvious break, else needs_user), and the rest
-# of the queue waits for main to be green.
+# Red main. While ci.yml's `main-red` issue is open, a run builds that issue or nothing, and the rest
+# of the queue waits for main to be green. Triage marks it ready without a call, and the build never
+# parks it: it finds the cause (the failing tests run on main, and the merge that broke it) and opens
+# a PR either way, a draft when the fix is a person's call (it changes what the game does, picks between
+# two merged PRs' intents, or changes a test's setup). Jack comes back to a proposed fix, not to an
+# issue to drive: #705 sat parked 8.5 hours with every build held behind it, and its fix took a
+# diagnosis, not a decision. A build that still ends without a PR is parked as usual, and the blocker
+# agent reports it (blocker-agent.yml, check 8).
 #
 # Publishing. The build pushes and opens its own PR, and also writes the PR's title and body to
 # files. A build longer than an hour outlives the Claude app token it started with (GitHub App
@@ -136,8 +141,8 @@ jobs:
             gh issue edit "$n" --remove-label agent-working || true
           done
           # A build branches from main, so while main's CI is red (ci.yml keeps a `main-red` issue open)
-          # its PR would carry the red check: only that issue is built, when triage found its fix small
-          # and obvious. The hourly run resumes the rest once it is closed.
+          # its PR would carry the red check: only that issue is built. The hourly run resumes the rest
+          # once it is closed.
           red=$(.github/scripts/retry.sh gh issue list --state open --label main-red --limit 1 --json number --jq '.[0].number // empty')
           if [ -n "$red" ]; then
             echo "main's CI is red (#$red): only that issue is built until it is closed." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -276,8 +281,27 @@ jobs:
         id: lane
         if: steps.headroom.outputs.headroom == 'true'
         run: |
-          light=$(.github/scripts/retry.sh gh issue view "$ISSUE" --json labels --jq 'any(.labels[]; .name == "light")')
+          labels=$(.github/scripts/retry.sh gh issue view "$ISSUE" --json labels --jq '[.labels[].name]')
+          light=$(jq 'any(.[]; . == "light")' <<< "$labels")
           echo "light=$light" >> "$GITHUB_OUTPUT"
+          # A red main's rules for Implement, which reads them into its prompt (see "Red main" at the top).
+          if jq -e 'any(.[]; . == "main-red")' <<< "$labels" > /dev/null; then
+            cat >> "$GITHUB_OUTPUT" <<RULES
+          red_rules<<END_OF_RULES
+          - This issue is main's red CI: every other build waits on it, and Jack comes back to a pull
+            request, not to a parked issue, so do not answer needs_user here. Find the cause first: run
+            the failing tests on main and trace them, and when the log does not show which merge broke
+            it, check out commits between the last green ci.yml run on main and the first red one
+            (\`gh run list --workflow ci.yml --branch main\`) and run the failing test on each. Then fix
+            it the way you judge best. Open the PR as a draft (\`gh pr create --draft\`, and
+            \`touch $RUNNER_TEMP/pr/draft\`) when the fix is a person's call: it changes what the game
+            does, picks between two merged PRs' intents, or changes a test's setup rather than restoring
+            what the test expects. A fix that only restores what the failing check expects is an
+            ordinary PR. Either way the PR body says which merge broke main and why, and names the fix
+            you did not take. Never skip, delete or loosen an assertion to get green.
+          END_OF_RULES
+          RULES
+          fi
           echo "Lane: $([ "$light" = true ] && echo "light (Sonnet)" || echo "full (Opus, mp:implement)")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Implement
@@ -322,6 +346,7 @@ jobs:
               that one call; run several side by side inside one command, each with `&`, then `wait`.
               A measurement that needs over 30 minutes is left for a person: say in the PR's Evidence
               what was not run and the command that runs it, and answer built if that is all that is missing.
+            ${{ steps.lane.outputs.red_rules }}
             - ${{ steps.web_tools.outputs.ready == 'true' && 'The web page''s tools are installed: an SDK with the wasm-tools workload at ~/.dotnet-wasm (`DOTNET_ROOT=~/.dotnet-wasm rebuild/Web/tools/publish.sh <out> -p:Aot=false`, run from the repo root) and Chrome at /usr/bin/google-chrome (`node rebuild/Web/tools/shots.mjs <out>/wwwroot --shot <state> --chrome /usr/bin/google-chrome --out <dir>`). When the change reaches the page, check it there and put the screenshots in the PR''s Evidence, as CLAUDE.md''s "Verify steps" say.' || 'The web page''s tools failed to install on this runner: a change to the page can''t be checked in Chrome here. Say so in the PR''s Evidence.' }}
             - You are on branch ${{ steps.branch.outputs.branch }}, just made from origin/main. This
               checkout counts as the ticket's own worktree; the runner is disposable.
@@ -478,10 +503,13 @@ jobs:
           # moved during the build to the PR, where it is resolved like any other.
           # A try GitHub answered with a 5xx may have opened the PR all the same, and a second
           # `gh pr create` would then be refused: look for it before each further try.
+          # A red main's fix that is a person's call is opened as a draft (see "Red main" at the top).
+          draft=()
+          if [ -f "$RUNNER_TEMP/pr/draft" ]; then draft=(--draft); fi
           open_pr() {
             local wait
             for wait in 10 30 90 0; do
-              gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" && return 0
+              gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" "${draft[@]}" && return 0
               if [ -n "$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty' || true)" ]; then
                 echo "The PR is open: the try that failed had opened it."
                 return 0

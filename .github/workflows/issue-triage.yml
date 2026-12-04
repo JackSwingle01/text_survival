@@ -13,7 +13,8 @@ name: Issue triage
 # - schedule (hourly, :23): resumes after a usage limit, and catches issues filed with GITHUB_TOKEN
 #   (ratchet.yml), which start no workflows. A drain with nothing eligible makes no Claude call.
 #   ci.yml's `main-red` issue and nightly.yml's `nightly` issue are filed that way too; each
-#   dispatches this workflow for its issue.
+#   dispatches this workflow for its issue. The `main-red` issue is marked ready without a triage call:
+#   the build always takes it (issue-build.yml, "Red main").
 #
 # .github/scripts/issue_queue.py keeps out only what GitHub records as fact: issues from people
 # without write access (except the `ratchet`, `main-red` and `nightly` issues the workflows file),
@@ -143,14 +144,20 @@ jobs:
           fetch-depth: 0
 
       # Earlier issues in this run may have changed things (a PR, a label, a closed blocker).
+      # A red main is never parked here: the build diagnoses it and opens a PR, a draft when the fix
+      # is a person's call (issue-build.yml, "Red main"). #705 sat parked 8.5 hours on "the log does
+      # not show the cause", with every other build held behind it.
       - name: Still eligible?
         id: check
         run: |
-          if reason=$(python3 .github/scripts/issue_queue.py check "$ISSUE"); then
+          if ! reason=$(python3 .github/scripts/issue_queue.py check "$ISSUE"); then
+            echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
+          elif gh issue view "$ISSUE" --json labels --jq 'any(.labels[]; .name == "main-red")' | grep -qx true; then
+            gh issue edit "$ISSUE" --add-label ready-for-agent
+            echo "#$ISSUE is main's red CI: ready for the build, no triage call." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
             python3 .github/scripts/issue_queue.py brief "$ISSUE" > "$RUNNER_TEMP/issue.md"
             echo "go=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Triage
