@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// One stored value, the sprint reserve, so running and fighting tire on one scale (documentation/species-stats-research.md §5).
+/// One stored value, the sprint reserve, so running and fighting tire on one scale (documentation/rebuild/2026-11-21-species-stats-research.md §5).
 public static partial class Body
 {
     const double RecoveryAtRestSeconds = 360; // Skiba 2012

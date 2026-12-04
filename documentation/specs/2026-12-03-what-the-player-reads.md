@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # What the player reads: signs, causes, herds and the tile sheet
 
 Spec for issue #52, part of the map #49. Written 2026-12-03 from the grilling with Jack. A dated record

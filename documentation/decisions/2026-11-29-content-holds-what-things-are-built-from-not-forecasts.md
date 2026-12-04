@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # Content holds what things are built from, not forecasts
 
 Content data holds the stats things are built from: a species' mass, speeds, attack and senses; an

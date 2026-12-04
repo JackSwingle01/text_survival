@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Conditions are derived, never stored
 
 What an action sees about a thing (buried, frozen to the ground, occupied, shut, wet) is a condition read from the thing's effects, its place and the minds near it, never a stored flag. A blocking condition has one clearing action, which changes the world (digging lowers the snow over it) rather than the condition, so a thaw or a fire beside it also clears it with no special action. Conditions replace the tags of build step 2. Occupied blocks; it clears through an encounter with the occupant (the hunt opens one, and the occupant does not bar a fight against itself), by waiting until the occupants leave, or by fire raising their fear until they stop attending; there is no Contest verb and no "guarded" gate. The layering runs one way: effects are stored state on bodies and things, stepped every minute; conditions are read from effects, place and nearby minds, in one module (`Conditions`), never stored; verbs and refusals read conditions and never re-derive them.

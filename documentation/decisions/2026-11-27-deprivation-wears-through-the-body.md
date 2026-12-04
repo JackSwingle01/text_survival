@@ -1,3 +1,5 @@
+Last modified: 2026-11-27
+
 # Deprivation wears through the body
 
 Hunger, thirst and tiredness act only through consciousness, blood, or wasting, and never name a

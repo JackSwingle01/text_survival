@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # Predators and items: piles, caches, scent and raids
 
 Spec for issue #51, part of the map #49. Written 2026-11-23 from the grilling with Jack. A dated record of

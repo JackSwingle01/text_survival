@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # Animals are individuals; a herd is derived
 
 Every animal is its own agent, with its own body, plan and mind. A herd is the animals of one species

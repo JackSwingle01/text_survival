@@ -1,3 +1,5 @@
+Last modified: 2026-11-24
+
 # A body is read in tiers, and the world reads only its faculties
 
 A body is read in tiers, each reading only the one below: its state and effects, then blood and

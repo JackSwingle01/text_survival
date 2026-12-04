@@ -1,3 +1,5 @@
+Last modified: 2026-11-30
+
 # Animal behaviour from the body
 
 **Draft, not yet grilled.** Written 2026-11-29 from the conversation with Jack that diagnosed why wolves

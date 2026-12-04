@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # Behaviour comes from what an animal is built from
 
 An animal's species is what it is built from and nothing else: its body, what it can eat, its

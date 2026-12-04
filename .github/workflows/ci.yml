@@ -137,9 +137,13 @@ jobs:
       - run: python3 .github/scripts/blocker_agent_test.py
       - run: python3 .github/scripts/node_test_durations_test.py
       - run: python3 .github/scripts/cleanup_proof_test.py
+      # The docs' names and opening "Last modified" lines; the format job keeps the dates current.
+      - run: python3 .github/scripts/doc_dates_test.py
+      - run: python3 .github/scripts/doc_dates.py check
 
-  # Formats the PR's C# whitespace and pushes the result to its branch as one commit, so nobody has to
-  # (locally: dotnet format whitespace . --folder). It checks out the PR's head, not the merge with main,
+  # Formats the PR's C# whitespace, sets the "Last modified" line of each doc the PR changed from git
+  # history, and pushes the result to its branch as one commit, so nobody has to (locally: dotnet format
+  # whitespace . --folder; python3 .github/scripts/doc_dates.py fix). It checks out the PR's head, not the merge with main,
   # and pushes without force: if the branch moved on since, the push is refused and the newer push's
   # own run formats it. A fork's branch can't be pushed to, so there it only fails, with the diff.
   # Pushed with the workflow token, CI does not run on the new commit by itself (this repo has seen such
@@ -157,17 +161,20 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           token: ${{ secrets.FORMAT_PUSH_TOKEN || github.token }}
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Whitespace formatting of C# files
+      - name: Whitespace formatting of C# files, and the docs' dates
         shell: bash
         env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           set -euo pipefail
           dotnet format whitespace . --folder
+          python3 .github/scripts/doc_dates.py fix --since "origin/$BASE_REF"
           if git diff --quiet; then
             echo "Already formatted."
             exit 0
@@ -175,11 +182,11 @@ jobs:
           git diff --stat
           if [ "$FROM_FORK" = true ]; then
             git diff
-            echo "::error::Whitespace formatting differs (diff above), and a fork's branch can't be pushed to. Run 'dotnet format whitespace . --folder' and push."
+            echo "::error::Formatting differs (diff above), and a fork's branch can't be pushed to. Run 'dotnet format whitespace . --folder' and 'python3 .github/scripts/doc_dates.py fix', and push."
             exit 1
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -a -q -m "Format C# whitespace (dotnet format whitespace)"
+            commit -a -q -m "Format C# whitespace and the docs' dates (dotnet format whitespace, doc_dates.py fix)"
           if ! git push origin "HEAD:refs/heads/$HEAD_REF"; then
             echo "::error::$HEAD_REF moved on since this run started; the run for its newer push formats it."
             exit 1

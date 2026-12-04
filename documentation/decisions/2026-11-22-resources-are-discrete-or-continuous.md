@@ -1,3 +1,5 @@
+Last modified: 2026-11-22
+
 # Resources are discrete or continuous
 
 Each resource is set in data as discrete or continuous. A discrete resource is counted in pieces, each

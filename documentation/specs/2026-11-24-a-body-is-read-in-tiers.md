@@ -1,3 +1,5 @@
+Last modified: 2026-11-26
+
 # A body is read in tiers: what an injury stops
 
 Spec for issue #55, part of the map #49. Written 2026-11-24 from the grilling with Jack. A dated record

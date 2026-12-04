@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # UI Rules
 
 Rules for every screen, panel and line of the game's page. What the UI may show at all is the

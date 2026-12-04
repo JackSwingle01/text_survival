@@ -59,7 +59,7 @@ public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool 
 /// Runs single fights, each in a world of its own made from one shared map: nothing carries from one
 /// fight to the next, so a fight is a function of its scenario, its seed and the content tables, and
 /// fights can run on many threads at once. Scenarios and policies are the combat survey's probe
-/// (documentation/combat-survey-2026-11-21.md), less its instrumentation, plus the bear stances.
+/// (documentation/rebuild/2026-11-21-combat-survey.md), less its instrumentation, plus the bear stances.
 public sealed class Fights
 {
     static readonly AgentId P = AgentId.Player;

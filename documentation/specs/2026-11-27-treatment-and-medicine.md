@@ -1,3 +1,5 @@
+Last modified: 2026-11-27
+
 # Treatment and medicine: injuries, illness and remedies
 
 Spec for issue #56, part of the map #49. Written 2026-11-27 from the grilling with Jack. A dated record
@@ -276,7 +278,7 @@ The work goes in seven tickets, in this order; the first blocks the rest.
 6. **Nausea.** Meat carries its carcass's decay; the raw-meat chance; juniper.
 7. **Cough.**
 
-In the restore order (`dev/active/porting.md`) the series sits in step 4, consequences, alongside wear
+In the restore order (`documentation/porting.md`) the series sits in step 4, consequences, alongside wear
 and final death. The recipes it needs belong to step 3, reachability.
 
 ### The injury model

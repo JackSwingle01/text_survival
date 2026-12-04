@@ -1,0 +1,87 @@
+Last modified: 2025-09-22
+
+P1 - Implement Next
+
+more combat options (stealth, assess threat, trap, distract, ranged)
+Rebalance weather effects
+add more ice age fauna
+Make weather system more object based
+Make less items on the ground in new areas
+Improve Combat - More dynamic, more choices, affected by game, location, and body state, descriptions
+Shelter building - Build shelter locations as sub locations to existing ones
+Fire Management - Craft to add to location for warmth bonus
+Add hunting - outside of combat to engage animals (with chance to trigger combat or flee)
+Non hostile animals - animals that can be interacted with outside of combat (see hunting)
+Handle body wide afflictions - instead of just body part specific being applied to torso
+
+P2 
+
+Injury and Disease System - Progressive health challenges with treatments
+Shamanism and Ritual - Material-based magic system
+More Content - Additional items, NPCs, locations
+Polish IO - Rich atmospheric descriptions
+Chronic Conditions - Long-term health management
+Tracking System - Skill-based hunting mechanics
+Weather System - Dynamic conditions affecting gameplay
+Animal body harvesting - Skill based, time to harvest meat, hide, bones
+Enhanced Actions System - Time, calorie, stamina costs
+Redesigned Skill System - Survival-focused progression
+Advanced Nutrition System - Protein, fat, carbohydrate tracking
+Parasites and Illness - Environmental health threats
+Weather Memory - Previous conditions affecting future weather
+Resource Regeneration - Realistic ecosystem balance
+add dynamic event prompts -> you are hungry, eat x?
+suggested actions?
+hidden vs visible items, don't reveal all at first look, (look carefully takes time)
+
+P3
+
+Animal Behavior - Realistic AI for different species
+Microclimate System - Regional weather variations
+Material Quality & Combinations - Variable material properties
+Advanced Shelter Building - Multi-stage thermal construction
+Trapping - Passive hunting mechanics
+Food Preservation - Smoking, drying, freezing systems
+Tool Wear and Maintenance - Progressive degradation system
+Snow Depth and Ice Thickness - Environmental navigation challenges
+Herbal Medicine - Plant-based treatment discovery
+Moon Phases - Lunar cycles affecting gameplay
+Ritual Sites - Location-based spiritual bonuses
+Migration Patterns - Seasonal animal movement
+Ice Fishing - Winter food security
+Armor Revamp - Material-based protection system
+Thematic Overhaul - Complete Ice Age aesthetic alignment
+Enhanced Locations - Biome-specific mechanics
+Cave Paintings - Cultural achievement system
+Natural Disasters - Avalanches, floods, rare events
+Ancient Technologies - Lost knowledge discoveries
+Vision Quests - Spiritual challenges for bonuses
+Aurora Events - Rare atmospheric phenomena
+Volcanic Activity - Rare geological events
+Legend Locations - Mythical discovery sites
+Win Condition - Final challenge and narrative conclusion
+
+P4
+
+Environmental Storytelling - Implicit narrative through exploration
+Weather Memory - Complex weather prediction system
+Seasonal Progression - Year-long cycles affecting all systems
+Taste Preferences - Food preference affecting morale
+Surgery - High-risk medical procedures
+Mental Health - Stress and isolation effects
+Spirit Guides - Animal companions with bonuses
+Multi combatant combat - 2 v 1, 2 v 2, x v x combat
+Animal taming - tame wildlife to help with combat, foraging etc
+
+P5 - IMPLEMENT NON-HOSTILE HUMAN NPCS
+
+Group Hunting - Coordinate with NPCs for large prey
+Trading System - Barter-based NPC interactions
+Knowledge Transfer - Teaching and learning skills
+Tribal Conflicts - Territory disputes and alliances
+AI Dialogue - Enhanced NPC conversations
+Ancestral Communication - Spirit contact for guidance
+Group Morale - Tribal emotional state management
+Migration Story - Long-term tribal journey goal
+Social Hierarchy - Leadership and status dynamics
+Tribe Dynamics - Full NPC recruitment and management system

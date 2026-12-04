@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # The rebuild's save format
 
 A save is the `World` as JSON inside an envelope that names its format:

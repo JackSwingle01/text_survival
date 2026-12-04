@@ -1,3 +1,5 @@
+Last modified: 2026-11-24
+
 # Recipes that make sense
 
 Spec for issue #53, part of the map #49. Written 2026-11-24 from the grilling with Jack. A dated record of

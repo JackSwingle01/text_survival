@@ -1,3 +1,5 @@
+Last modified: 2026-12-03
+
 # Clean-Room Architecture
 
 *A proposal for rebuilding the game's architecture from scratch. Keep the design and the physics; rebuild the plumbing.*
@@ -71,7 +73,7 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
   ("Self-documenting").
 - **Where a kind has two homes today, build in the target home if it exists.** If it doesn't exist
   yet, use today's home and don't add a third. The merges are listed in
-  `dev/active/rebuild-architecture-audit-2026-11-21.md` ("the audit").
+  `documentation/rebuild/2026-11-21-architecture-audit.md` ("the audit").
 
 Paths below are under `rebuild/` unless they start with `documentation/` or `dev/`.
 
@@ -122,7 +124,7 @@ that print, never gate) and `Fixtures` (data files).
 | **Memory** | `Sim/Minds/Memory.cs`: `Memory` on `PersonMind.Memory`, updated by `Memories.Observe`, `Glance` and `Witness` through `Sight` | What a person has seen and remembers. It can be stale or wrong. The UI and NPCs read memory, not the truth, for anything out of sight. | `TileMemory` (a tile as last seen) | Not enforced yet | — |
 | **World event or notice** | A record in `Sim/Core/WorldEvent.cs` with its `JsonDerivedType` line; its words in `Sim/Text/Narration.cs` and `names.json` | The Sim emits typed facts, each with a minute and a tile. The log, tile journals, receipts and memory read the one stream. No popups and no director; systems never speak to the player. | `FireDied` | `EveryWorldEvent_IsGivenItsTile`; `EveryWorldEvent_IsRegisteredForTheSave`; `ABusyRun_RaisesNoEventWithoutATile`; `NarrationTests` | `Journal.IsNotable` if a tile should remember it; the log in `Web/Host/ViewBuilder.cs` |
 | **UI view or field** | Shape in `Web/Host/Dto.cs`; filled in `Web/Host/ViewBuilder.cs` (the map in `Web/Host/MapView.cs`); drawn in `Web/App/wwwroot/*.js` | The page reaches the game only through `client.js`'s five operations, and acts by verb id, never by building an activity. Views come from the player's side: `Verbs.At`, memory, `Sight`, `Priorities.Of`. Words come from the Sim (`Names`, `Narration`); the host adds only icons (`Words.cs`). If the Sim has no read for a field, add it in the owning system first. | `DaylightLeftMinutes` (`Dto.cs`) | `Web/Host.Tests/GameHostTests.cs`; `ArchitectureTests.SimAssembly_ReferencesNoUiAssembly` | — |
-| **A fact the player needs** | The UI: the status bar or an icon if it is always relevant; the tile or item sheet if it depends on the place; hover or click for the detail | Never only in narration, and never as a warning that predicts a consequence. Text is for refusals, status, what happened and tutorials (decision 2026-11-22-the-ui-shows-what-the-game-knows). The prototype (`dev/prototypes/ui/index.html`) shows the style. | A full pack shows as the bar filling, then a refusal | Not enforced yet | The field's row in this table (UI view or field) |
+| **A fact the player needs** | The UI: the status bar or an icon if it is always relevant; the tile or item sheet if it depends on the place; hover or click for the detail | Never only in narration, and never as a warning that predicts a consequence. Text is for refusals, status, what happened and tutorials (decision 2026-11-22-the-ui-shows-what-the-game-knows). The prototype (`documentation/rebuild/2026-11-20-ui-prototype.html`) shows the style. | A full pack shows as the bar filling, then a refusal | Not enforced yet | The field's row in this table (UI view or field) |
 | **Tutorial** | A once-per-game line, kept in the save so it never repeats | Teaches once; never a refusal, a status or narration. | The day-1 line about gathering fuel before dark | Not enforced yet | The saved field's row (follow `documentation/save-format.md` and regenerate the fixture) |
 | **Saved field** | The owning system's state on `World` (`Sim/Core/World.cs`), or kind-specific state on the agent's `Mind` (`Sim/Core/Agent.cs`) | Save only what the seed and the clock can't give back. Refer by id. Derived caches are `internal` and unsaved. Follow `documentation/save-format.md`: regenerate the fixture and commit it with the change. | `World.Trails` (owned by Tracks) | `SaveTests.TheSampleSave_LoadsAndSavesAgain_ByteForByte`; `ABusyWorld_HasNoObjectReachableTwice`; `SavedState_ReferencesNoEntityByObject`; `WhereThingsGoTests.EverySavedPolymorphicType_IsRegistered`, `SavedEnums_AreWrittenByName` and `OwnedWorldState_IsWrittenOnlyByItsOwner` | `Sim.Tests/Fixtures/sample-save.json` |
 | **Tunable number** | One number: a named constant with units in the owning system's C#. A table, or a number we have decided to tune: content data | Name units and use the suffixes in `principles-code.md`. Moving a number to data is what makes it reachable by the tuner (`Tools/Tune`, through content overrides). | `Work.DrinkMinutes`; species.json's running numbers | `ContentOverrideTests` | Today also: per-species and per-weather tables in C# (see those rows) |
@@ -234,7 +236,7 @@ abstract record WorldEvent;  // FireDied, Injured, Witnessed, TrackLeft, ...
 
 ### 5. Content emerges from the simulation; tensions are derived, not tracked
 
-**Superseded design (2026-11-20): see [emergent-world-design.md](emergent-world-design.md).**
+**Superseded design (2026-11-20): see [2026-11-20-emergent-world-design.md](rebuild/2026-11-20-emergent-world-design.md).**
 
 - Tensions are not stored. Each old tension (Stalked, WoundedPrey, FoodScentStrong...) is real state: a pack whose mind follows you, a split-off wounded animal, meat in your pack. What the player feels is their *belief* about it (decision 7).
 - Authored events become **moments**: a real dynamic crosses a threshold the player can perceive, and the choices are verbs derived from what is present (its conditions x carried capabilities), emitted as ordinary `Activity` records.
@@ -251,7 +253,7 @@ abstract record WorldEvent;  // FireDied, Injured, Witnessed, TrackLeft, ...
 
 - Items, recipes, terrain, animals, named locations and loot or discovery pools load from JSON or TOML.
 - One test loads all content and checks every reference resolves: "never fail silently" enforced in one place.
-- No event or rules scripting language. It would grow into a bad programming language. The one data-driven rule set is the small affordance table (emergent-world-design.md §3.4).
+- No event or rules scripting language. It would grow into a bad programming language. The one data-driven rule set is the small affordance table (documentation/rebuild/2026-11-20-emergent-world-design.md §3.4).
 
 > **Superseded in part:** content is **JSON only** (`Sim/Content/*.json`, embedded in the
 > assembly). There is no affordance table: each owning system offers its verbs through `Verbs.At`.
@@ -395,7 +397,7 @@ Port the tuned formulas and the authoring vocabulary; drop distinctions the play
 | Decision | What | Why |
 | --- | --- | --- |
 | Keep | Async/await control flow (`await ui.Select(...)`) | Already the right shape; becomes the thin layer that picks `Activity` |
-| Cut | Tensions, most authored events, outcome templates | Replaced by derived state, signs and moments ([emergent-world-design.md](emergent-world-design.md)); leftovers catalogued for later migration |
+| Cut | Tensions, most authored events, outcome templates | Replaced by derived state, signs and moments ([2026-11-20-emergent-world-design.md](rebuild/2026-11-20-emergent-world-design.md)); leftovers catalogued for later migration |
 | Keep | `.pxa` pixel-art pipeline | Independent and working |
 | Port | Two-mass fire, heat transfer, `GroundSurface` layers, track and trail wear | Tuned physics; move formulas and their tests, not the classes |
 | Port | Tactical combat grid | Same mode, built on shared `Body` and `Activity` |
@@ -418,7 +420,7 @@ Build a fresh `Core` project beside the old one and stop at any gate with a play
 | 1. Core skeleton | `World`, `Activity`, `Step`, `WorldEvent` stream; Fire and Body ported; player at camp in the CLI | Ported fire and heat tests pass; save round-trips under 1 MB |
 | 2. Map and travel | Seeded grid, Ground, Weather, lazy catch-up; hazardous travel; tracks and trails | 30-day headless run completes; same seed + actions = same world |
 | 3. Fauna and NPCs | Herd minds (prey, pack, solitary) and NPC utility AI choosing activities for multi-member agents; combat grid on the shared `Body` | An NPC survives 14 days alone; a pack hunt resolves headless; a wounded animal splits into its own agent |
-| 4. World content | Named places, the crossing, shelters and bedding; tables moved to data files; then the emergent-world build order ([emergent-world-design.md](emergent-world-design.md) §9): tools, substrate, kill chain and settling pass, affordances and moments, full interaction table, travellers | Every content reference resolves; a settled valley meets the find-distribution targets; no find offers zero verbs; leftover authored content catalogued |
+| 4. World content | Named places, the crossing, shelters and bedding; tables moved to data files; then the emergent-world build order ([2026-11-20-emergent-world-design.md](rebuild/2026-11-20-emergent-world-design.md) §9): tools, substrate, kill chain and settling pass, affordances and moments, full interaction table, travellers | Every content reference resolves; a settled valley meets the find-distribution targets; no find offers zero verbs; leftover authored content catalogued |
 | 5. Desktop front end | Async driver over `Step`; pixel-art renderers; UI draws the player's knowledge, not the truth | Feature-parity checklist done; old project retired |
 
 The CLI is the first front end, so every phase is playable and testable before any rendering exists. Durations are open: size each phase after phase 1 shows the real porting speed.
@@ -426,7 +428,7 @@ The CLI is the first front end, so every phase is playable and testable before a
 > **Superseded:** the project is `rebuild/Sim`, not `Core`. Phase 3's NPC is a priority ladder, and
 > the 14-day gate became a bench that reports and never gates (roadmap, NPC redesign decisions).
 > Phase 4 has no affordances or moments. Phase 5 is the web front end (`rebuild/Web`), already
-> started. The live order is the MVP order in `dev/active/rebuild-roadmap.md`.
+> started. The live order is the MVP order in `documentation/rebuild/2026-11-21-rebuild-roadmap.md`.
 
 ---
 
@@ -434,5 +436,5 @@ The CLI is the first front end, so every phase is playable and testable before a
 
 Design work planned to build on this architecture once it lands. It waits for the rebuild, with one exception: the cheap changes listed under "Asks of the Rebuild" in the short-loop plan belong in the phases above.
 
-- [Short-loop plan](../dev/active/short-loop-plan.md): making days 1–3 satisfying. Odds shown before every bet, fire-starting that can fail partway, visible skills, place memory and "while you were away" receipts, the fire as a workbench, the night as a bet. Its **Asks of the Rebuild** table lists changes to make during phases 1–3: every `WorldEvent` carries a tile, catch-up stamps historical minutes, chance functions return their factors, skills live on `Agent`, the knowledge model holds what the receipts need, and a fix for `Fire.cs` ignoring skill and dexterity.
-- [UI design](../dev/active/ui-design.md): the phase 5 front end. The map is the screen; a small always-on layer; alerts only past a threshold; conditions shown inside the decision they affect; detail one key away. It adds checks to the phase 5 gate. The reference prototype is `dev/prototypes/ui/index.html`.
+- [Short-loop plan](rebuild/2026-11-20-short-loop-plan.md): making days 1–3 satisfying. Odds shown before every bet, fire-starting that can fail partway, visible skills, place memory and "while you were away" receipts, the fire as a workbench, the night as a bet. Its **Asks of the Rebuild** table lists changes to make during phases 1–3: every `WorldEvent` carries a tile, catch-up stamps historical minutes, chance functions return their factors, skills live on `Agent`, the knowledge model holds what the receipts need, and a fix for `Fire.cs` ignoring skill and dexterity.
+- [UI design](rebuild/2026-11-20-ui-design.md): the phase 5 front end. The map is the screen; a small always-on layer; alerts only past a threshold; conditions shown inside the decision they affect; detail one key away. It adds checks to the phase 5 gate. The reference prototype is `documentation/rebuild/2026-11-20-ui-prototype.html`.

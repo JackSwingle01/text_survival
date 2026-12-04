@@ -1,3 +1,5 @@
+Last modified: 2026-11-25
+
 # Save compatibility starts with the first build someone else plays
 
 **Superseded 2026-11-24** by `2026-11-24-no-save-migrations-until-the-rebuild-is-finished.md`: no

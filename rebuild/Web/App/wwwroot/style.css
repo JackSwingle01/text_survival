@@ -425,7 +425,7 @@ button { font: inherit; color: inherit; }
 }
 .act.quiet:disabled { opacity: .4; cursor: not-allowed; }
 
-/* forage: the prototype's trickle of finds (dev/prototypes/ui/index.html) */
+/* forage: the prototype's trickle of finds (documentation/rebuild/2026-11-20-ui-prototype.html) */
 .ground { margin: 0; font-size: 14px; } .ground b { color: var(--ochre); font-weight: 500; }
 .clues { display: grid; gap: 4px; }
 .clue { display: grid; grid-template-columns: 20px 1fr; gap: 6px; align-items: center; text-align: left; padding: 5px 8px; font-size: 13px; background: var(--ink-2); border: 2px solid var(--seam); clip-path: var(--notch-s); cursor: pointer; color: inherit; }

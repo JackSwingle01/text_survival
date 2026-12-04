@@ -53,7 +53,7 @@ public sealed record SpeciesStats(
     public const double SmallGameKg = 20;
 }
 
-/// See documentation/species-stats-research.md §5. EnduranceSpeedMps is the pace held for twenty minutes or more;
+/// See documentation/rebuild/2026-11-21-species-stats-research.md §5. EnduranceSpeedMps is the pace held for twenty minutes or more;
 /// BurstPct is the share of the sprint reserve one strike, dodge or shove takes.
 public readonly record struct Motion(double TopSpeedMps, double EnduranceSpeedMps, double SprintSeconds, double RunCostJPerKgM, double BurstPct);
 

@@ -1,3 +1,5 @@
+Last modified: 2026-11-29
+
 # The valley may swing, but must recover
 
 Populations rising, crashing and shifting between species is wanted: it gives a variety of world states.

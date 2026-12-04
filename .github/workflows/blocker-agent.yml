@@ -300,7 +300,7 @@ jobs:
             1. Read what failed: `gh run view ${{ matrix.pr.run }} --log-failed`.
             2. Find why the merge broke it: what main brought in (`git diff HEAD^1 HEAD`) against what this
                branch changed (`git diff HEAD^2 HEAD`). Often it is a ratchet main tightened (a file this
-               branch grew is now over the comment limit; dev/ratchets.md says how each is met) or a test
+               branch grew is now over the comment limit; documentation/ratchets.md says how each is met) or a test
                main changed that this branch's code doesn't satisfy yet.
             3. Fix only that, the way CLAUDE.md and the docs it points to say. Never skip, loosen or delete
                a test, and never add to a ratchet's exception list.

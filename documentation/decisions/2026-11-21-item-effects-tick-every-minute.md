@@ -1,3 +1,5 @@
+Last modified: 2026-11-21
+
 # Item effects tick every minute, until that is a slowdown problem
 
 Every item stack (on the ground, in a stash, carried, worn) has its effects updated eagerly every world minute, the same as bodies. That is the simplest exact option: results never depend on how often anything is looked at or how a caller chunks its steps. A benchmark (2026-11-21, about 200 stacks today, 400-840 in a world with 10 NPC travellers) put the cost at about +16 s on a 15 s sim year, which is microseconds per game minute and invisible in play, but doubles headless runs such as the settling pass. We accept that and revisit when it becomes a real slowdown.

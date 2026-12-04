@@ -1,9 +1,9 @@
 # rebuild/Web: the game in the browser
 
-The first slice of `dev/active/ui-design.md` on the clean-room Sim: the map drawn from what the player
+The first slice of `documentation/rebuild/2026-11-20-ui-design.md` on the clean-room Sim: the map drawn from what the player
 knows, the always-on layer, the tile's verbs, odds sheets, paced time, the fight, save and load, death
 and the crossing. Sim runs in-browser as AOT WebAssembly in a Web Worker (the decision in
-`dev/active/rebuild-roadmap.md`, measured in `documentation/wasm-hosting-spike-2026-11-21.md`).
+`documentation/rebuild/2026-11-21-rebuild-roadmap.md`, measured in `documentation/rebuild/2026-11-21-wasm-hosting-spike.md`).
 
 ```
 Host/        GameHost: NewGame, Act, View, Save, Load. Plain net10.0, no wasm. Views are DTOs (Dto.cs).

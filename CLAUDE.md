@@ -8,7 +8,7 @@ Read these when the task touches what they cover:
   Read before writing code, adding anything new, or reviewing.
 - `documentation/ui-rules.md` — rules for every screen and line of the page. Read before changing
   the UI.
-- `documentation/overview.md` — the old game's systems and where they live. Read before working
+- `documentation/old/2025-12-12-overview.md` — the old game's systems and where they live. Read before working
   outside `rebuild/`.
 
 ## Build and Test
@@ -31,7 +31,7 @@ For the clean-room rebuild (`rebuild/`):
   (`.github/workflows/nightly.yml`; `gh workflow run nightly.yml --ref <branch>` runs them on a branch),
   and Stryker at most daily (`.github/workflows/mutation.yml`).
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
-  files a batch at a time for the issue agent. When you add one, add its section to `dev/ratchets.md`.
+  files a batch at a time for the issue agent. When you add one, add its section to `documentation/ratchets.md`.
 - `NpcBenchReport` and `FoodBenchReport` (who kills and eats what, over seeds) report and never gate; they
   run only with `NPC_BENCH=1` and `FOOD_BENCH=1`.
 - Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench (20 seeds, 60
@@ -102,6 +102,13 @@ a test run is not this check.
   holds concepts, not content rows; the rule for what gets an entry is at its top.
 - `documentation/decisions/` holds decision records (`YYYY-MM-DD-short-name.md`, a paragraph each)
   for hard-to-reverse, surprising choices. Read them before reopening a design question.
+- Docs live in `documentation/`: the evergreen rules at its top level, `decisions/`, `specs/`,
+  `rebuild/` (the rebuild's design, roadmap, research and reports), `old/` (the old game) and
+  `review/` (ideas and open notes Jack has yet to go through). Every doc but the evergreen ones is named
+  `yyyy-mm-dd-name`, the day it was written, and every Markdown doc opens with `Last modified:
+  yyyy-mm-dd`, from git: CI's format job sets it on a PR, or run `python3 .github/scripts/doc_dates.py
+  fix`. A commit that only moves docs, or rewrites links after a move, says `Doc-dates: skip` in its
+  message. There is no `dev/` folder and no deferred list: open work is an issue.
 - Before adding any feature to the rebuild, read "Where things go" in
   `documentation/clean-room-architecture.md`: the home, rule and touch points for each kind.
 
@@ -117,7 +124,7 @@ a test run is not this check.
   PR, and its author schedules the watch when the PR opens: read the first run after the merge, its
   transcript included, and report it. `issue-build.yml`'s header names the script that tries its
   Claude step before a merge.
-- Porting the old game: follow `dev/active/porting.md`.
+- Porting the old game: follow `documentation/porting.md`.
 - Each ticket's agent keeps a work log (the `mp:work-log` skill's format) in `.agent-logs/`,
   one file per task named `YYYY-MM-DD-short-name.md`, committed with its PR. See
   `.agent-logs/README.md`. Never add `.agent-logs/` to `.gitignore` or `.git/info/exclude`,
