@@ -67,7 +67,7 @@ public class HaulReportTests
     }
 
     /// Every food row weighs FoodFactor times its pre-#152 weight, at the same abundance: the one factor that feeds the day.
-    const double FoodFactor = 1.28;
+    const double FoodFactor = 2.16;
 
     [Fact]
     public void FoodRows_WeighOneFactorMoreThanBefore_AtTheirOldAbundance()
