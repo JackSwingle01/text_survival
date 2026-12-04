@@ -13,13 +13,12 @@ public abstract class WorldView
     /// A tile a threat within reach keeps off (an NPC's fire where it stands).
     protected virtual bool Deterred(TileId tile) => false;
 
-    /// The tiles to the nearest known threat within reach of the tile; null: none, or it is deterred there.
     public int? NearestThreatTiles(TileId tile)
     {
         int? nearest = null;
         var threats = Threats;
         for (int i = 0; i < threats.Count; i++)
-            if (MapGen.Manhattan(threats[i], tile) is var d && d <= ThreatReachTiles && !(d >= nearest)) nearest = d;
+            if (MapGen.Manhattan(threats[i], tile) is var d && d <= ThreatReachTiles && (nearest == null || d < nearest)) nearest = d;
         return nearest == null || Deterred(tile) ? null : nearest;
     }
 
@@ -29,10 +28,9 @@ public abstract class WorldView
     public Func<TileId, bool> Refusing(TileId here)
     {
         int? hereTiles = NearestThreatTiles(here);
-        return t => t != here && NearestThreatTiles(t) is int d && !(d > hereTiles);
+        return t => t != here && NearestThreatTiles(t) is int d && (hereTiles is not int h || d <= h);
     }
 
-    /// The nearest known threat within reach of the tile, ties to the lower tile: what the reflex flees.
     public TileId? ThreatTo(TileId tile)
     {
         if (NearestThreatTiles(tile) is not int nearest) return null;
