@@ -406,11 +406,11 @@ public static class Items
 
     /// A weight of r as it would be fetched: a continuous amount, or the largest pieces r comes in, the last what is
     /// left raised to the least piece. Returns the kilos added, which may exceed kg by less than a least piece.
-    public static double AddKg(Inventory inv, Resource r, double kg)
+    public static double AddKg(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (!IsDiscrete(r))
         {
-            Add(inv, r, kg);
+            Add(inv, r, kg, effects);
             return kg;
         }
         var def = Resources[r];
@@ -418,7 +418,7 @@ public static class Items
         while (kg - added > RangeSlackKg)
         {
             double piece = Math.Max(def.MinPieceKg, Math.Min(def.MaxPieceKg, kg - added));
-            AddPiece(inv, r, piece);
+            AddPiece(inv, r, piece, effects);
             added += piece;
         }
         return added;

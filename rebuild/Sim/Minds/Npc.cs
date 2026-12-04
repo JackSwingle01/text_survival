@@ -119,9 +119,9 @@ public static class Npc
 
     /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units of it. Counted: what is
     /// to hand is already in the amount, so only sources away fill it. UsedPerHour: what the time spent getting it
-    /// uses up of it, so a source must bring more than its trip takes.
+    /// uses up of it, so a source must bring more than its trip takes. Dry: only what is dry enough to take a spark (tinder).
     sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
-        bool Counted = false, double UsedPerHour = 0);
+        bool Counted = false, double UsedPerHour = 0, bool Dry = false);
 
     enum Via { PickUp, Gather, Butcher }
 
@@ -151,7 +151,7 @@ public static class Npc
 
     /// What the fire forecast says is missing, to fetch: any of its fuels, by weight. Counted: the pack and pile are in the forecast.
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
-        new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour);
+        new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);
     static Req FoodReq(double kcal) => new("food", FoodResources, r => Items.Resources[r].KcalPerKg, kcal, ForageFocus.Food);
 
     static Req Of(MissingResource m) => new(string.Join("/", m.AnyOf), m.AnyOf, _ => 1, m.Kg,
@@ -322,7 +322,7 @@ public static class Npc
             FireState? pit;
             Inventory fuel;
             if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
-            else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)?.Pile));
+            else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
             var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
@@ -350,10 +350,11 @@ public static class Npc
         }
 
         /// The pack with a pile as remembered, its weights in the pieces they would be fetched in.
-        Inventory PackWithRemembered(IReadOnlyDictionary<Resource, double>? pile)
+        Inventory PackWithRemembered(TileMemory? seen)
         {
             var all = Items.CopyResources(pack);
-            foreach (var (r, kg) in pile ?? new Dictionary<Resource, double>()) Items.AddKg(all, r, kg);
+            foreach (var (r, kg) in seen?.Pile ?? new SortedDictionary<Resource, double>())
+                Items.AddKg(all, r, kg, seen!.PileWet?.GetValueOrDefault(r) is double wet and > 0 ? [new HeldEffect(EffectKind.Wet, wet, false)] : null);
             return all;
         }
 
@@ -566,9 +567,13 @@ public static class Npc
             int dressings = DressingsKept;
             foreach (var remedy in DressingsInPack())
             {
-                int pieces = Math.Min(dressings, Items.Count(pack, remedy));
-                kg[remedy] = pieces * Items.Have(pack, remedy) / Items.Count(pack, remedy);
-                dressings -= pieces;
+                double have = Items.Have(pack, remedy);
+                // A continuous dressing (moss) is counted in doses, a discrete one in pieces.
+                bool discrete = Items.IsDiscrete(remedy);
+                double unitKg = discrete ? have / Items.Count(pack, remedy) : Remedies.DoseKg(remedy)!.Value;
+                int units = Math.Min(dressings, discrete ? Items.Count(pack, remedy) : (int)((have + Items.SliverKg) / unitKg));
+                kg[remedy] = Math.Min(have, units * unitKg);
+                dressings -= units;
             }
             double tinderKg = KitStrikes * Verbs.TinderKg;
             foreach (var tinder in Items.KgByResource(pack).Keys.Where(Fire.IsTinder)
@@ -601,7 +606,11 @@ public static class Npc
             var water = priority == Priority.Want ? null : WaterSource(priority);
             // Both trips end at camp, so each step toward one makes the other dearer: no turning back and forth.
             double WaterTrip(TileId t) => here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]);
-            if (water is TileId w && WaterTrip(w) < meltMinutes) return WalkTo(w) is { } go ? go with { ForecastMinutes = WaterTrip(w), At = w } : null;
+            // Water the kit left on the camp pile, as it remembers it: a walk back to camp.
+            double pileMinutes = priority > Priority.Want && !AtCamp && memory.Places.GetValueOrDefault(Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
+                ? here.MinutesTo(Camp, double.PositiveInfinity) : double.PositiveInfinity;
+            if (water is TileId w && WaterTrip(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = WaterTrip(w), At = w } : null;
+            if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
             if (meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
             return LookFor("water", priority);
         }
@@ -966,6 +975,7 @@ public static class Npc
             // away from it, made room for, but for what the plan wants (the forecast counts carried fuel as at the site).
             var kept = Here == site ? reqs.Where(r => !r.Counted).SelectMany(r => r.AnyOf).ToHashSet() : plan.Wants;
             double freeKg = plan.FreeKg = RoomKg + Items.KgByResource(pack).Keys.Where(r => !kept.Contains(r)).Sum(SpareKg);
+            if (!double.IsFinite(freeKg)) throw new InvalidOperationException($"{Id}: the pack's free room is {freeKg} kg");
             double tripMinutes = 0, awayWanted = 0, awayPlanned = 0;
             foreach (var req in reqs)
             {
@@ -1075,8 +1085,9 @@ public static class Npc
             var seen = memory.Places.GetValueOrDefault(t);
             double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
             var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
+            bool Soaked(Resource r) => req.Dry && Wetness.TooWetToLight(t == Here ? Wetness.Of(PileHere!, r) : seen?.PileWet?.GetValueOrDefault(r) ?? 0);
             if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
-                foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg))
+                foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg && !Soaked(r)))
                 {
                     double kg = Math.Min(pile[r] - unsure, want / req.PerKg(r));
                     yield return new Leaf(Via.PickUp, t, (int)r, req, kg * req.PerKg(r), kg, 1, PileLightestKg(t, r) ?? LightestPieceKg(r));

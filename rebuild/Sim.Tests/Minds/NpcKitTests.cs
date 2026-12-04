@@ -117,4 +117,19 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Contains(log, e => e is PickedUp { Resource: Resource.Stick });
         Assert.Equal(500, Items.Have(pack, Resource.Berries) * Items.Resources[Resource.Berries].KcalPerKg, 1);
     }
+
+    /// Water the kit left on the camp pile is a source: thirsty in the field, with no water it knows of, it walks back and drinks it.
+    [Fact]
+    public void Thirsty_AwayFromCamp_ItWalksBackForTheWaterOnTheCampPile()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
+        Memories.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Water] = 2 } };
+        npc.Tile = new TileId(camp.X + 4, camp.Y);
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 90 && !log.Any(e => e is Drank); i++) log.AddRange(Sim.Advance(w, 1));
+        output.WriteLine(string.Join("\n", log.Where(e => e is PickedUp or Moved or NeedDropped or Drank)));
+        Assert.Contains(log, e => e is Drank d && d.Tile == camp);
+    }
 }

@@ -308,10 +308,36 @@ public class NpcFireTests(ITestOutputHelper output)
         Assert.True(took.Kg > 2, $"took {took.Kg:F2} kg");
     }
 
-    /// Cold a tile from camp with no tinder, its pack full of logs but for 1 kg: a forage stint whose whole find, mostly
-    /// stone, is more than the pack's room is planned for its tinder, not lacked for room.
+    /// By night, the camp pile's tinder soaked and no dry tinder anywhere: a tile from camp, having seen the pile, it lacks
+    /// tinder as it does standing at camp; it does not walk back to strike with what it remembers as dry.
     [Fact]
-    public void AForageStintHeavierThanTheRoom_IsPlannedForItsTinder()
+    public void SoakedTinderOnTheCampPile_IsLackedFromAfar_AsAtCamp()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var pile = Items.PileAt(w, camp);
+        Items.Add(pile, Resource.Tinder, 2, [new HeldEffect(EffectKind.Wet, 1, false)]);
+        TestKit.Give(pile, Resource.Stick, 5);
+        Memories.Receipt(w, npc, camp);
+        var atCamp = new List<WorldEvent>();
+        Npc.Decide(w, npc, atCamp);
+        npc.Tile = new TileId(camp.X + 1, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(npc.Tile).IsPassable());
+        var away = new List<WorldEvent>();
+        var (a, _) = Npc.Decide(w, npc, away);
+        output.WriteLine($"at camp: {string.Join(", ", atCamp)}\naway: {a}; {string.Join(", ", away)}");
+        Assert.Contains(atCamp, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
+        Assert.Contains(away, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
+    }
+
+    /// Cold a tile from camp with no tinder, its pack full of logs but for 1 kg: a forage stint whose whole find, mostly
+    /// stone, is more than the pack's room is planned for its tinder, not lacked for room; with moss, a continuous dressing, in the pack too.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AForageStintHeavierThanTheRoom_IsPlannedForItsTinder(bool moss)
     {
         var (w, npc) = Alone(-10);
         var camp = Map.Of(w).Camp;
@@ -321,6 +347,7 @@ public class NpcFireTests(ITestOutputHelper output)
         // Mostly stone: the stint's whole find is far heavier than its tinder.
         w.PoolCache![forageAt] = [new ForagePool("forage", 1.0, [new(Resource.Tinder, 1, 0.03, 0.1), new(Resource.Stone, 4, 0.5, 1.0)])];
         TestKit.Give(MindOf(npc).Pack, Resource.Stick, 1);
+        if (moss) TestKit.Give(MindOf(npc).Pack, Resource.SphagnumMoss, 0.2);
         RoomLeft(npc, 1.0);
         npc.Tile = new TileId(camp.X + 1, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(npc.Tile).IsPassable());
