@@ -396,7 +396,7 @@ public static class Making
     static Refusal? NoRoom(Agent agent, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         var offPile = Draws(from, r, prefer).Where(d => d.FromPile).ToList();
-        return offPile.Count > 0 && offPile.Sum(d => d.Kg) > Items.PackRoomKg(agent, from.Pack) + 1e-9
+        return offPile.Count > 0 && offPile.Sum(d => d.Kg) > Items.PackRoomKg(from.Pack) + 1e-9
             ? new($"no room in your pack for the {Names.Of(offPile[0].Resource)} from the pile")
             : null;
     }

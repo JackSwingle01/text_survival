@@ -365,6 +365,8 @@ public class CliTests
     {
         var (host, cli, output) = Start();
         Scenarios.Apply(host, "winter");
+        foreach (var npc in host.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList())
+            Agents.Remove(host.World, npc); // alone: no one lights a fire at camp
         host.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 10 * 60; // tired enough to sleep on
         cli.Run("status");
         Assert.Empty(cli.View.Alerts);

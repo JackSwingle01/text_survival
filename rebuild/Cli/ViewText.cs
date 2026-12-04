@@ -40,7 +40,7 @@ static class ViewText
         foreach (var a in v.Alerts) yield return $"alert: {Alert(a)}";
         if (v.Body.Effects.Count > 0) yield return $"effects: {string.Join(", ", v.Body.Effects.Select(e => $"{e.Name} {Pct(e.Severity)}"))}";
         if (v.Body.Injuries.Count > 0) yield return $"injuries: {string.Join(", ", v.Body.Injuries)}";
-        yield return $"carrying: {v.Pack.CarriedKg:0.0}/{v.Pack.CapacityKg:0} kg";
+        yield return $"pack: {v.Pack.PackKg:0.0}/{v.Pack.CapacityKg:0} kg";
         foreach (var w in v.Walk) yield return $"{w.Label.ToLowerInvariant()}: {Walk(w)}";
     }
 
@@ -164,7 +164,7 @@ static class ViewText
 
     public static IEnumerable<string> Pack(PackDto p)
     {
-        yield return $"carrying: {p.CarriedKg:0.0}/{p.CapacityKg:0} kg";
+        yield return $"pack: {p.PackKg:0.0}/{p.CapacityKg:0} kg";
         foreach (var s in p.Stacks) yield return $"  {s.Name}: {s.Amount} ({s.Kg:0.00} kg, {s.Kind}){Facts(s.Facts)}";
         foreach (var g in p.Gear) yield return $"  gear: {Gear(g)}";
         foreach (var g in p.Worn) yield return $"  worn: {Gear(g)}";

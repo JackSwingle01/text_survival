@@ -179,6 +179,7 @@ public class VerbsTests
     {
         var w = Camp(out _);
         TestKit.Supply(w);
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         // Whole logs: what went down is what is offered back, all of it.
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 2), 1);
         double pine = Items.Have(Items.PileAt(w, Map.Of(w).Camp), Resource.PineBranch);
@@ -199,6 +200,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         TestKit.Supply(w);
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         Sim.Step(w, new Wait(P), 1);
         var light = Verbs.At(w, P).Tile.Single(v => v.Activity is StartFire);
         // Kindling in whole sticks, lightest first, up to a kilo.

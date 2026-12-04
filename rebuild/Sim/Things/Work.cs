@@ -375,8 +375,8 @@ public static class Work
                         return new($"this carcass is being butchered {Names.Of(started)}, not {Names.Of(asked)}");
                     bool blade = Items.HasCuttingTool(pack);
                     if (Carcasses.AllCut(c, blade) && c.Pending.Count == 0) return new(NeedsABlade, new MissingCapability(Capability.Cutting));
-                    if (Carcasses.AllCut(c, blade) && Items.PackRoomKg(agent, pack) <= 0)
-                        return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.PackRoomKg(agent, pack)));
+                    if (Carcasses.AllCut(c, blade) && Items.PackRoomKg(pack) <= 0)
+                        return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.PackRoomKg(pack)));
                     return NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent) ? Dark : null;
                 }
             case WalkAbout:
@@ -464,7 +464,7 @@ public static class Work
 
     /// A felled tree's next piece the pack has no room for.
     static Refusal? PieceRefusal(World world, PoolId id, Agent agent, Inventory pack) =>
-        Pools.NextPieceKg(world, id) is double kg && kg > Items.PackRoomKg(agent, pack) + 1e-9 ? new(PackFull, new MissingState(Lack.PackRoomKg, kg, Items.PackRoomKg(agent, pack))) : null;
+        Pools.NextPieceKg(world, id) is double kg && kg > Items.PackRoomKg(pack) + 1e-9 ? new(PackFull, new MissingState(Lack.PackRoomKg, kg, Items.PackRoomKg(pack))) : null;
 
     public static readonly Refusal Dark = new(TooDark, new MissingState(Lack.Light));
 
@@ -474,7 +474,7 @@ public static class Work
     /// A take from a pile or cache into the pack: a full pack, or a least piece too big for what room is left, refuses.
     static Refusal? PackRoomRefusal(Inventory from, Resource r, ChosenPieces? chosen, Agent agent, Inventory pack)
     {
-        double room = Items.PackRoomKg(agent, pack);
+        double room = Items.PackRoomKg(pack);
         if (room <= 0) return new("your pack is full", new MissingState(Lack.PackRoomKg, Have: room));
         return Items.LightestKg(from, r, chosen) is double pieceKg && pieceKg > room + 1e-9
             ? new($"no room in your pack for a whole {Names.PieceWord(r)}", new MissingState(Lack.PackRoomKg, pieceKg, room))
@@ -652,7 +652,7 @@ public static class Work
                 }
             case PickUp u:
                 {
-                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.PackRoomKg(agent, pack), u.Pieces);
+                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.PackRoomKg(pack), u.Pieces);
                     return new WorkSession { Activity = activity };
                 }
             case Bury b:
@@ -753,7 +753,7 @@ public static class Work
                             {
                                 if (Items.Axe(pack) is not { } axe) return StopReason.Interrupted("your axe is broken");
                                 Items.UseFor(axe, 1, ChopMinutesPerAxeUse);
-                                var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), Items.PackRoomKg(agent, pack));
+                                var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), Items.PackRoomKg(pack));
                                 Keep(world, agent, s, chop.Got, events);
                                 if (chop.CameDown) events.Add(new TreeFelled(world.Minute, agent.Id, id));
                                 if (chop.CutUp) return TreeCutUp;
