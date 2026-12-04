@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using static TestKit;
 
 namespace Survival.Tests;
 
@@ -7,13 +8,6 @@ namespace Survival.Tests;
 public class SubstrateTests
 {
     static readonly AgentId P = AgentId.Player;
-
-    static World Camp(out TileId camp)
-    {
-        var w = TestWorlds.Bare(17);
-        camp = Map.Of(w).Camp;
-        return w;
-    }
 
     /// On to the next clock noon: light to work by. Nobody lives the minutes; the fires burn them.
     static void Midday(World w)

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Survival.Cli;
 
@@ -36,12 +37,16 @@ public class CliTests
     public void Verbs_numbers_every_verb_of_the_view_in_its_order()
     {
         var (host, cli, output) = Start();
-        var labels = AllVerbs(cli.View).Select(v => v.Label).ToList();
+        // A refused recipe is left out of the plain listing, and keeps its number.
+        var shown = AllVerbs(cli.View).Select((v, i) => (N: i + 1, v.Label, Left: cli.View.Make.Contains(v) && v.Refused != null)).Where(x => !x.Left).ToList();
         output.GetStringBuilder().Clear();
         cli.Run("verbs");
         var listed = output.ToString().Split('\n').Select(l => Regex.Match(l, @"^\s*(\d+)\. (.*?)(?: \(refused:| \[|$)")).Where(m => m.Success).ToList();
-        Assert.Equal(Enumerable.Range(1, labels.Count), listed.Select(m => int.Parse(m.Groups[1].Value)));
-        Assert.Equal(labels, listed.Select(m => m.Groups[2].Value.TrimEnd()));
+        Assert.Equal(shown.Select(x => x.N), listed.Select(m => int.Parse(m.Groups[1].Value)));
+        Assert.Equal(shown.Select(x => x.Label), listed.Select(m => m.Groups[2].Value.TrimEnd()));
+        output.GetStringBuilder().Clear();
+        cli.Run("verbs make");
+        Assert.Equal(cli.View.Make.Count, Regex.Matches(output.ToString(), @"(?m)^\s*\d+\. ").Count);
     }
 
     [Fact]
@@ -172,15 +177,15 @@ public class CliTests
     {
         var (_, cli, _) = Start();
         Assert.Throws<ArgumentException>(() => cli.Run("eat Berries 0.2"));
-        Assert.Throws<ArgumentException>(() => cli.Run("look"));
+        Assert.Throws<ArgumentException>(() => cli.Run("truth"));
     }
 
     [Fact]
-    public void Dev_mode_adds_look_rest_and_the_events_the_player_does_not_hear()
+    public void Dev_mode_adds_truth_rest_and_the_events_the_player_does_not_hear()
     {
         var (host, cli, output) = Start(dev: true);
         output.GetStringBuilder().Clear();
-        cli.Run("look");
+        cli.Run("truth");
         Assert.NotEqual("", output.ToString().Trim());
         long before = cli.View.Minute;
         cli.Run("rest 30");
@@ -188,6 +193,202 @@ public class CliTests
         output.GetStringBuilder().Clear();
         cli.Run("wait 60");
         Assert.Contains("[raw ", output.ToString());
+    }
+
+    static string TempPath(string name) => Path.Combine(Path.GetTempPath(), $"cli-{Guid.NewGuid():N}-{name}");
+
+    static List<JsonElement> LogLines(string path) =>
+        File.ReadAllLines(path).Select(l => JsonDocument.Parse(l).RootElement.Clone()).ToList();
+
+    /// Two processes append to one log (#668): a session line each, then a line per command, the failed one last.
+    [Fact]
+    public void A_run_split_over_processes_appends_to_one_log()
+    {
+        string log = TempPath("run.log"), save = TempPath("s.json");
+        try
+        {
+            Assert.Equal(0, CommandLine.Run(["--seed", "7", "--log", log, "wait 30", "do Walk east", $"save {save}"], TextReader.Null, new StringWriter(), inputRedirected: true));
+            Assert.Equal(1, CommandLine.Run(["--seed", "7", "--log", log, $"load {save}", "status", "do Nonsense"], TextReader.Null, new StringWriter(), inputRedirected: true));
+            var lines = LogLines(log);
+            Assert.Equal(["session", "command", "command", "command", "session", "command", "command", "command"], lines.Select(l => l.GetProperty("type").GetString()));
+            Assert.Equal(["wait 30", "do Walk east", $"save {save}", $"load {save}", "status", "do Nonsense"],
+                lines.Where(l => l.GetProperty("type").GetString() == "command").Select(l => l.GetProperty("command").GetString()));
+            var times = lines.Select(l => DateTimeOffset.Parse(l.GetProperty("time").GetString()!, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            Assert.Equal(times.Order(), times);
+            Assert.Equal(7, lines[0].GetProperty("seed").GetInt32());
+            Assert.False(lines[0].GetProperty("dev").GetBoolean());
+            Assert.Matches("^([0-9a-f]{40}|unknown)$", lines[0].GetProperty("commit").GetString());
+
+            var walk = lines[2];
+            Assert.Equal("ok", walk.GetProperty("outcome").GetString());
+            Assert.True(walk.GetProperty("after").GetProperty("minute").GetInt64() > walk.GetProperty("before").GetProperty("minute").GetInt64());
+            Assert.Matches(@"^day \d+ \d\d:\d\d$", walk.GetProperty("after").GetProperty("clock").GetString());
+            Assert.NotEqual(lines[1].GetProperty("tile").GetRawText(), walk.GetProperty("tile").GetRawText());
+            Assert.NotEqual("", walk.GetProperty("place").GetString());
+            Assert.NotEmpty(walk.GetProperty("journal").EnumerateArray());
+            Assert.Equal(save, lines[3].GetProperty("path").GetString());
+            Assert.Equal(save, lines[5].GetProperty("path").GetString());
+            Assert.Equal(lines[3].GetProperty("tile").GetRawText(), lines[5].GetProperty("tile").GetRawText());
+
+            var last = lines[^1];
+            Assert.Equal("error", last.GetProperty("outcome").GetString());
+            Assert.Contains("Nonsense", last.GetProperty("message").GetString());
+        }
+        finally { File.Delete(log); File.Delete(save); }
+    }
+
+    [Fact]
+    public void A_try_of_a_verb_not_offered_is_logged_as_skipped_and_the_run_goes_on()
+    {
+        string log = TempPath("run.log");
+        try
+        {
+            Assert.Equal(0, CommandLine.Run(["--log", log, "try do Fly to the moon", "status"], TextReader.Null, new StringWriter(), inputRedirected: true));
+            var lines = LogLines(log);
+            Assert.Equal(3, lines.Count);
+            Assert.Equal("skipped", lines[1].GetProperty("outcome").GetString());
+            Assert.Contains("Fly to the moon", lines[1].GetProperty("message").GetString());
+            Assert.Equal("ok", lines[2].GetProperty("outcome").GetString());
+        }
+        finally { File.Delete(log); }
+    }
+
+    [Theory]
+    [InlineData("won", "The run is won.")]
+    [InlineData("dead", "The run is over.")]
+    public void An_ending_is_logged_and_stops_the_list(string scenario, string ending)
+    {
+        string log = TempPath("run.log"), save = TempPath("s.json");
+        try
+        {
+            var (host, cli, output) = Start();
+            Scenarios.Apply(host, scenario);
+            Assert.Equal(0, CommandLine.Play(cli, ["status", $"save {save}"], output, interactive: false, new PlaytestLog(log)));
+            var line = Assert.Single(LogLines(log));
+            Assert.Equal("ended", line.GetProperty("outcome").GetString());
+            Assert.Contains(ending, line.GetProperty("message").GetString());
+            Assert.False(File.Exists(save));
+        }
+        finally { File.Delete(log); File.Delete(save); }
+    }
+
+    [Fact]
+    public void Help_names_the_options()
+    {
+        var output = new StringWriter();
+        Assert.Equal(0, CommandLine.Run(["help"], TextReader.Null, output, inputRedirected: true));
+        Assert.Contains("--log FILE", output.ToString());
+    }
+
+    [Fact]
+    public void The_status_says_where_each_walk_goes()
+    {
+        var (_, cli, output) = Start();
+        foreach (var walk in cli.View.Walk)
+            Assert.Matches($@"(?m)^{walk.Label.ToLowerInvariant()}: ({(walk.Refused != null ? "refused: " : $@"{walk.Trip!.TotalMinutes} min to {walk.Trip.To}")})", output.ToString());
+    }
+
+    /// A verb used up renumbers the ones after it: a number from an older listing must not run whatever holds it now.
+    [Fact]
+    public void A_number_names_the_verb_the_last_listing_gave_it_or_nothing()
+    {
+        var (_, cli, _) = Start();
+        cli.Run("verbs");
+        var numbered = VerbChoice.Numbered(cli.View);
+        List<NumberedVerb> stale = [new("gone", new VerbDto("0.0", "Take the last stick", "take", 1, null)), .. numbered];
+        var e = Assert.Throws<ArgumentException>(() => VerbChoice.ByNumber(numbered, stale, 2));
+        Assert.Contains("Take the last stick", stale[0].Verb.Label);
+        Assert.Contains($"was '{numbered[0].Verb.Label}'", e.Message);
+        Assert.Same(numbered[1].Verb, VerbChoice.ByNumber(numbered, numbered, 2));
+    }
+
+    [Fact]
+    public void Words_of_a_label_in_its_order_name_the_one_verb_that_holds_them()
+    {
+        VerbDto V(string id, string label) => new(id, label, "x", 1, null);
+        List<NumberedVerb> verbs = [new("a", V("1.0", "Take 4 L water")), new("b", V("1.1", "Take 5 sticks, 82% wet")), new("c", V("1.2", "Put down sticks"))];
+        Assert.Equal("1.0", VerbChoice.Resolve(verbs, "take water", fighting: false).Id);
+        Assert.Equal("1.1", VerbChoice.Resolve(verbs, "Take sticks", fighting: false).Id);
+        Assert.Throws<ArgumentException>(() => VerbChoice.Resolve(verbs, "sticks", fighting: false));
+        Assert.Throws<ArgumentException>(() => VerbChoice.Resolve(verbs, "water take", fighting: false));
+    }
+
+    [Fact]
+    public void Do_runs_a_duration_it_is_not_offered_for_the_nearest_it_is()
+    {
+        var (_, cli, output) = Start();
+        cli.Run("stops off");
+        long before = cli.View.Minute;
+        cli.Run("do Sleep 180");
+        Assert.Contains("120, the nearest", output.ToString());
+        Assert.InRange(cli.View.Minute - before, 1, 120);
+    }
+
+    [Fact]
+    public void Look_prints_the_sheet_the_page_opens_on_a_tile()
+    {
+        var (_, cli, output) = Start();
+        output.GetStringBuilder().Clear();
+        cli.Run("look");
+        var sheet = cli.View.Sheet!;
+        string text = output.ToString();
+        Assert.Contains($"{sheet.Title} at {sheet.X},{sheet.Y}, in sight", text);
+        foreach (var g in sheet.Groups.Where(g => g.Entries.Count > 0)) Assert.Contains($"[{g.Title}]", text);
+        output.GetStringBuilder().Clear();
+        cli.Run("look 0 0");
+        Assert.Contains("0,0: never seen", output.ToString());
+    }
+
+    [Fact]
+    public void The_map_names_its_codes_and_lists_the_cliffs_the_page_draws()
+    {
+        var (_, cli, _) = Start();
+        var v = cli.View;
+        var (x, y) = (v.Place.X, v.Place.Y);
+        v = v with { Map = v.Map with { Edges = [new EdgeDto(x, y, x + 1, y, "cliff"), new EdgeDto(x + 9, y, x + 10, y, "ravine")] } };
+        var whole = ViewText.Map(v).ToList();
+        Assert.Contains(whole, l => l.StartsWith("legend: @ you, . never seen", StringComparison.Ordinal));
+        Assert.Contains($"cliff: between {x},{y} and {x + 1},{y}", whole);
+        Assert.Contains($"ravine: between {x + 9},{y} and {x + 10},{y}", whole);
+        var near = ViewText.Map(v, 3).ToList();
+        Assert.Contains($"cliff: between {x},{y} and {x + 1},{y}", near);
+        Assert.DoesNotContain(near, l => l.StartsWith("ravine", StringComparison.Ordinal));
+        Assert.Contains(near, l => l.StartsWith($"  {y,3} ", StringComparison.Ordinal) && l.Contains('@'));
+    }
+
+    /// As the page's player watching the clock would press Stop: a new alert (here the cold of a winter night with no
+    /// fire) ends the wait, and the sleep, unless stops are off.
+    [Theory]
+    [InlineData("wait 600")]
+    [InlineData("sleep 600")]
+    public void A_job_stops_at_a_new_alert_while_stops_are_on(string command)
+    {
+        var (host, cli, output) = Start();
+        Scenarios.Apply(host, "winter");
+        host.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 10 * 60; // tired enough to sleep on
+        cli.Run("status");
+        Assert.Empty(cli.View.Alerts);
+        long before = cli.View.Minute;
+        cli.Run(command);
+        Assert.True(output.ToString().Contains("(stopping "), output.ToString());
+        Assert.NotEmpty(cli.View.Alerts);
+        Assert.InRange(cli.View.Minute - before, 1, 599);
+    }
+
+    [Fact]
+    public void A_session_saves_on_exit_with_its_job_stopped()
+    {
+        var (host, cli, _) = Start();
+        string path = Path.Combine(Path.GetTempPath(), $"cli-{Guid.NewGuid():N}.json");
+        try
+        {
+            cli.Run("wait 20");
+            cli.SaveOnExit(path);
+            var again = new TextFrontEnd(new GameHost(), new StringWriter(), dev: false);
+            again.Start(path);
+            Assert.Equal(cli.View.Minute, again.View.Minute);
+        }
+        finally { File.Delete(path); }
     }
 
     /// The default mode never reaches past the view: no Sim step, no verb list of its own, no activity

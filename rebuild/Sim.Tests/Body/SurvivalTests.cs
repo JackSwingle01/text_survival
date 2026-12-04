@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Ported from text_survival.Tests/Survival (SurvivalProcessor, Warmth, Wetness, SleepByFire)
@@ -5,9 +7,6 @@ namespace Survival.Tests;
 public class SurvivalTests
 {
     static BodyState Baseline() => BodyState.BaselineHuman();
-    static Rng TestRng() => Rng.ForSystem(1, "test");
-    static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
-    static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
     static SurvivalContext StillAir(double clo) => new() { ClothingClo = clo, AirTempF = 60, ActivityFactor = 1.0 };
 
     static void Live(BodyState b, SurvivalContext ctx, int minutes)

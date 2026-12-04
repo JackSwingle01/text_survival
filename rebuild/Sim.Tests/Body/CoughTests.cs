@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// A long chill brings a cough that wears on sleep and costs a little breath; it fades slowly, three times as fast
@@ -6,8 +8,6 @@ public class CoughTests
 {
     static readonly AgentId P = AgentId.Player;
     static Rng TestRng() => Rng.ForSystem(1, "cough");
-    static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
-    static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
 
     /// A body held at this much hypothermia for these minutes, in a warm room otherwise.
     static BodyState Chilled(double hypothermia, int minutes)

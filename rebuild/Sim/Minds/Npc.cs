@@ -11,6 +11,8 @@ public sealed partial record NpcMind
     public NpcPlan? Plan { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
+    /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
+    public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     [JsonIgnore] public MarchRule? March { get; set; }
     [JsonIgnore] public bool Marching { get; internal set; }
@@ -46,6 +48,7 @@ public static class Npc
     /// A new fire site must be clearly quicker than the camp: the forecasts are too rough to split hairs over.
     const double SiteMoveFactor = 0.5;
     const int SiteMoveMinutes = 30, SiteCandidates = 6;
+    const double CompanionFamiliarity = 0.8, KeepCampFamiliarity = 0.5;
     const double InjuryPriceMinutes = 60;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
@@ -72,7 +75,9 @@ public static class Npc
     public static AgentId Companion(World world)
     {
         var camp = Map.Of(world).Camp;
-        return Spawn(world, camp, camp);
+        var id = Spawn(world, camp, camp);
+        ((NpcMind)world.Agent(id).Mind).Familiar[AgentId.Player] = CompanionFamiliarity;
+        return id;
     }
 
     public static AgentId Spawn(World world, TileId tile, TileId? camp = null)
@@ -140,8 +145,8 @@ public static class Npc
     static readonly Resource[] FoodResources = [.. Items.Resources.Where(x => x.Value.Category == ResourceCategory.Food).Select(x => x.Key).Order()];
 
     /// The fire's recipes as its verbs offer them: those that cook food from a piece put on, and the one that melts snow.
-    static IEnumerable<Recipe> CookRecipes => Stations.FireRecipes.Where(r => !Stations.FromNothing(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food);
-    static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromNothing(r) && r.Result.Resource == Resource.Water);
+    static IEnumerable<Recipe> CookRecipes => Stations.FireRecipes.Where(r => !Stations.FromSnow(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food);
+    static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromSnow(r) && r.Result.Resource == Resource.Water);
     static bool Cookable(Resource r) => CookRecipes.Any(c => Stations.InputOf(c) == r);
 
     /// What the fire forecast says is missing, to fetch: any of its fuels, by weight. Counted: the pack and pile are in the forecast.
@@ -474,9 +479,12 @@ public static class Npc
             Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
         /// The fire's site is a one of: the camp, here, or one of the nearest places it remembers trees, by the walk
-        /// there plus the tree there. Committing to the plan there moves the camp.
+        /// there plus the tree there. Committing to the plan there moves the camp. The camp of a person it is familiar with is kept while safe.
         TileId ChooseSite(Priority priority)
         {
+            if (FamiliarCamp() is TileId kept && FirePlan(kept, HoursWanted(priority)).Missing.Count == 0
+                && CoreAfterF(WalkLegs(Here, kept)) > HypothermiaCoreF + ColdSleepBufferF)
+                return kept;
             var here = FromHere();
             // Issue 674's rule in small: the camp of its kin farthest east, while a fire can be had there.
             if (KinNear().Where(k => k.Mind is NpcMind { March: null } && (k.Tile.X, -k.Id.CompareTo(Id)).CompareTo((Here.X, 0)) > 0).MaxBy(k => k.Tile.X) is { Mind: NpcMind theirs }
@@ -495,6 +503,9 @@ public static class Npc
             if (best.Cost is not double bestCost) return Camp;
             return campCost is not double stay || bestCost < SiteMoveFactor * stay - SiteMoveMinutes ? best.Tile : Camp;
         }
+
+        TileId? FamiliarCamp() => mind.Familiar.Where(f => f.Value > KeepCampFamiliarity).OrderByDescending(f => f.Value).ThenBy(f => f.Key)
+            .Select(f => world.Agents.GetValueOrDefault(f.Key)).Where(a => a != null && Sim.IsAlive(a)).Select(a => (TileId?)Memories.CampOf(world, a!)).FirstOrDefault();
 
         Next? AtFire(Tree plan, Priority priority)
         {
@@ -562,7 +573,7 @@ public static class Npc
             // One of: snow melted on a fire at camp, or, to drink now, a walk to water it remembers (the planner's choice).
             var here = FromHere();
             var fire = FirePlan(Camp, MeltFireHours);
-            double meltMinutes = fire.Missing.Count > 0 ? double.PositiveInfinity : here.MinutesTo(Camp, double.PositiveInfinity) + fire.ForecastMinutes + MeltMinutes();
+            double meltMinutes = fire.Missing.Count > 0 || !SnowAt(Camp) ? double.PositiveInfinity : here.MinutesTo(Camp, double.PositiveInfinity) + fire.ForecastMinutes + MeltMinutes();
             var water = priority == Priority.Want ? null : WaterSource(priority);
             // Both trips end at camp, so each step toward one makes the other dearer: no turning back and forth.
             double WaterTrip(TileId t) => here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]);
@@ -889,13 +900,16 @@ public static class Npc
             if (TakeWater(st) is { } take) return take;
             var melt = MeltRecipe;
             if (st.Ongoing.FirstOrDefault(o => o.Recipe == melt.Id) is { } under)
-                return WaitFor(Stations.Forecast(world, id, under)) ?? Tend(MeltFireHours);
+                return !SnowAt(Here) ? StopWork(melt) : WaitFor(Stations.Forecast(world, id, under)) ?? Tend(MeltFireHours);
+            if (!SnowAt(Here)) return null;
             if (!BurningHere) return Tend(MeltFireHours);
             if (Stations.FinishMinute(world, id, melt, 0) == null) return Tend(double.PositiveInfinity);
             if (PutOnFire(melt) is not var (put, refused)) return null;
             if (refused == null) return AtTheFire(put);
             return IsFull(refused) ? TakeFinished() ?? WaitFor(EarliestFinish(id, st.Working)) : null;
         }
+
+        bool SnowAt(TileId t) => t == Here ? Stations.SnowToMelt(world, t) : View.Ground(t).SnowDepthM >= Work.MinSnowM;
 
         /// Minutes to the next litre: what waits or is under way at the fire here, else as a fresh melt would (StationMinutes).
         double MeltMinutes()

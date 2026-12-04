@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// The species round (documentation/rebuild/2026-11-21-rebuild-roadmap.md, 2026-11-21): realistic bodies, real running, Kleiber's
@@ -7,7 +9,6 @@ public class SpeciesBodyTests
 {
     static Motion M(Species s) => SpeciesTable.Of(s).Motion;
     static BodyState Fresh(Species s) => SpeciesTable.Average(s);
-    static Rng TestRng() => Rng.ForSystem(1, "test");
 
     // ---- who outruns whom (research §3.1, §6) ----
 

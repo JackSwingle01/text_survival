@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Ported from text_survival.Tests/Bodies: body composition, tissues, capacities, abilities, damage.
@@ -6,7 +8,6 @@ public class BodyTests
     static BodyState Baseline() => BodyState.BaselineHuman();
     static BodyState Custom(double weightKg, double fatPct, double musclePct) => BodyState.Create(BodyKind.Human, weightKg, fatPct, musclePct);
     static Tissue OrganOf(BodyState b, string name) => b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == name);
-    static Rng TestRng() => Rng.ForSystem(1, "test");
 
     /// Speed as its share of the same whole body's: moving's share, when nothing else changed.
     static double SpeedShare(BodyState b) => Body.Speed(b) / Body.Speed(Baseline());

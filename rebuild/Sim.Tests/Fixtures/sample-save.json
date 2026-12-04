@@ -180,6 +180,10 @@
       "Trodden": {
         "Amount": 0.0040346444998854425,
         "Minute": 135
+      },
+      "SnowTaken": {
+        "WaterM": 3E-07,
+        "SnowFallenM": 1.1311620673727647
       }
     },
     "19,42": {
@@ -1496,6 +1500,9 @@
           "At": null
         },
         "TargetFatKg": 8.554727280554182,
+        "Familiar": {
+          "0": 0.8
+        },
         "Pack": {
           "Amounts": {
             "Tinder": 0.41103722832676326,

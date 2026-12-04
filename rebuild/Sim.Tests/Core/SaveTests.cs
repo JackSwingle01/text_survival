@@ -176,6 +176,7 @@ public class SaveFixtureTests
         Shelters.Place(w, new TileId(camp.X, camp.Y + 2), new ShelterDef("Lean-to", ShelterKind.LeanTo), null, new Cause(P, "built by the player"), materials: leanTo);
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
+        ((NpcMind)w.Agent(npc).Mind).Familiar[P] = 0.8; // familiar with the player, as a companion is
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
@@ -275,6 +276,8 @@ public class SaveFixtureTests
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
         // Snow dug off a tile's placements (#467): the snow fallen then, kept on the tile.
         Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
+        // Snow melted from the camp (#664): the water taken and the snow fallen then, kept on the tile.
+        Ground.TakeSnow(w, camp, 2);
         // A flint axe begun with the oak branch and sinew the player chose, held between two steps: a Make with its Prefer, in Doing (#535).
         TestKit.GivePieces(Items.Pack(w, P), Resource.Flint, 1);
         Items.Pack(w, P).Gear.Add(Items.Make("stone")); // to strike with
