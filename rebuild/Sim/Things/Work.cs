@@ -358,6 +358,7 @@ public static class Work
                         TreePool when !Pools.HasTrees(world, id) => new("all the trees here have been felled"),
                         ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
                         CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
+                        SmallGameFind => new("nothing like that here"),
                         StockPool s when !Pools.HasStock(world, id) => new($"the {s.Name} is picked clean"),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
                         TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,

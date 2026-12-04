@@ -38,14 +38,21 @@ public static class SmallGame
         },
     ];
 
-    /// A named place's small game, or its terrain's drawn around for the tile; none on water, walls and underground.
+    /// The tile's small game: the ground's (BaseAt), richer by each small-game hotspot hidden there, found or not.
     public static SmallGameMix? GroundAt(World world, TileId tile)
     {
-        var m = Map.Of(world);
+        if (BaseAt(world.Seed, Map.Of(world), tile) is not { } ground) return null;
+        double raise = Pools.At(world, tile).OfType<SmallGameFind>().Sum(f => f.Raise);
+        return raise == 0 ? ground : ground with { Density = ground.Density * (1 + raise) };
+    }
+
+    /// A named place's small game, or its terrain's drawn around for the tile; none on water, walls and underground.
+    public static SmallGameMix? BaseAt(int seed, GeneratedMap m, TileId tile)
+    {
         if (!m.InBounds(tile)) return null;
-        if (Map.SiteFeatures(world.Seed, m, tile).OfType<SiteSmallGame>().FirstOrDefault() is { } site) return new SmallGameMix(site.Density, site.Animals);
+        if (Map.SiteFeatures(seed, m, tile).OfType<SiteSmallGame>().FirstOrDefault() is { } site) return new SmallGameMix(site.Density, site.Animals);
         if (m.CaveAt(tile) != Cave.None || m.TerrainAt(tile).Row().SmallGame is not { } mix) return null;
-        var rng = Rng.ForSystem(world.Seed, $"small game {TileIdConverter.Format(tile)}");
+        var rng = Rng.ForSystem(seed, $"small game {TileIdConverter.Format(tile)}");
         return new SmallGameMix(mix.Density * Math.Clamp(Pools.Normal(rng, 1, DensitySpreadPct), 1 - 2 * DensitySpreadPct, 1 + 2 * DensitySpreadPct), mix.Animals);
     }
 

@@ -41,23 +41,27 @@ public sealed record CarcassFind(string Name, Species Animal, double HarvestedPc
 public sealed record PileFind(string Name, IReadOnlyList<StockItem> Items, IReadOnlyList<Gear> Gear, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.3) : PoolDef(Name);
 
+/// A small-game hotspot, nothing to gather: its tile's small game is richer by Raise, found or not (SmallGame.GroundAt).
+public sealed record SmallGameFind(string Name, double Raise, double RevealAtHours, IReadOnlyList<string>? Found = null,
+    double PlacementHeightM = 0.2) : PoolDef(Name);
+
 /// How a stock is worked: harvest (no impairment check), salvage (slowed by bad legs), detail (a light look).
 public enum StockKind { Harvest, Salvage, Detail }
 
-/// What a discovery or detail makes (Content/discoveries.json): a stock, a natural shelter, a carcass or a pile.
+/// What a discovery or detail makes (Content/discoveries.json): a stock, a natural shelter, a carcass, a pile or a small-game hotspot.
 /// Loot: a salvage's or a pile's contents as a loot table (loot.json), in place of Items. Found: the lines read on finding it.
 /// Outcomes: what a salvage or a pile may turn out to hold, one drawn by weight, in place of Loot.
 public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 0, IReadOnlyList<FindItem>? Items = null,
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
-    IReadOnlyList<FindOutcome>? Outcomes = null);
+    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGame = null);
 
 /// One way a find can turn out: its loot tables rolled together (none: nothing there), each scaled by Scale (kilos and
 /// how many it picks), told by Line after the find's found line.
 public sealed record FindOutcome(double Weight, string Line, IReadOnlyList<string> Loot, double Scale = 1);
 
-public sealed record CarcassRow(IReadOnlyList<AnimalWeight> Animals, IReadOnlyList<double> HarvestedPct, bool Frozen = false);
+public sealed record CarcassRow(IReadOnlyList<double> HarvestedPct, IReadOnlyList<AnimalWeight>? Animals = null, bool Frozen = false, bool SmallGame = false);
 public sealed record AnimalWeight(Species Animal, double Weight);
 
 /// One item of a find, rolled in order. Only a harvest's items state RespawnHoursPerUnit (0 never regrows).
@@ -195,7 +199,7 @@ public static class Pools
         if (m.SiteAt(tile) is LocationDef site)
         {
             pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), rng));
-            if (site.Placement == Placement.Named) pools.AddRange(Discoveries(terrain, rng));
+            if (site.Placement == Placement.Named) pools.AddRange(Discoveries(terrain, rng, SmallGameAnimals));
             else if (site.Placement == Placement.Cave)
                 pools.AddRange(CaveDiscoveries(rng).Where(d => pools.All(p => p.Name != d.Name) && site.All.OfType<SiteShelter>().All(s => s.Name != d.Name)));
             if (site.Placement == Placement.Named && !pools.OfType<TreePool>().Any() && terrain.Row().Trees is TreeRow forest)
@@ -212,8 +216,10 @@ public static class Pools
         pools.Add(TerrainForage(terrain, rng));
         if (terrain.Row().Trees is TreeRow trees) pools.Add(new TreePool(trees.Name, null, trees.MinutesToFell));
         pools.AddRange(Details(terrain, rng));
-        pools.AddRange(Discoveries(terrain, rng));
+        pools.AddRange(Discoveries(terrain, rng, SmallGameAnimals));
         return (pools, rng);
+
+        IReadOnlyList<SmallGameEntry>? SmallGameAnimals() => SmallGame.BaseAt(seed, m, tile)?.Animals;
     }
 
     static ForagePool TerrainForage(Terrain terrain, Rng rng)
@@ -335,17 +341,18 @@ public static class Pools
         }
     }
 
-    static IEnumerable<PoolDef> CaveDiscoveries(Rng rng) => Roll(Finds.Cave, rng);
+    static IEnumerable<PoolDef> CaveDiscoveries(Rng rng) => Roll(Finds.Cave, rng, () => null);
 
-    static IEnumerable<PoolDef> Discoveries(Terrain terrain, Rng rng) => Roll(Finds.Terrains.GetValueOrDefault(terrain) ?? [], rng);
+    static IEnumerable<PoolDef> Discoveries(Terrain terrain, Rng rng, Func<IReadOnlyList<SmallGameEntry>?> smallGameAnimals) =>
+        Roll(Finds.Terrains.GetValueOrDefault(terrain) ?? [], rng, smallGameAnimals);
 
     /// A draw that waits for a system not built yet still rolls, so building that system changes no other draw.
-    static IEnumerable<PoolDef> Roll(IReadOnlyList<DiscoveryDraw> table, Rng rng)
+    static IEnumerable<PoolDef> Roll(IReadOnlyList<DiscoveryDraw> table, Rng rng, Func<IReadOnlyList<SmallGameEntry>?> smallGameAnimals)
     {
         foreach (var t in table)
         {
             if (rng.NextDouble() >= t.SpawnChance) continue;
-            var made = t.Find is string id ? Make(Finds.Finds[id], rng, 0) : null;
+            var made = t.Find is string id ? Make(Finds.Finds[id], rng, 0, Finds.Finds[id].Carcass?.SmallGame == true ? smallGameAnimals() : null) : null;
             if (Hidden(made, RevealAt(rng, t.ExpectedHours)) is { } hidden) yield return hidden;
         }
     }
@@ -356,6 +363,7 @@ public static class Pools
         ShelterFind find => find with { RevealAtHours = reveal },
         CarcassFind find => find with { RevealAtHours = reveal },
         PileFind find => find with { RevealAtHours = reveal },
+        SmallGameFind find => find with { RevealAtHours = reveal },
         null => null,
         _ => throw new InvalidOperationException($"No reveal for a {made.GetType().Name}"),
     };
@@ -363,14 +371,18 @@ public static class Pools
     /// How high a find stands, for how far snow buries it: a bush, a salvage pile, a detail on the ground.
     static double PlacementHeightM(StockKind kind) => kind switch { StockKind.Salvage => 0.3, StockKind.Detail => 0.25, _ => 0.6 };
 
-    internal static PoolDef Make(FindDef d, Rng rng, double revealAtHours)
+    internal static PoolDef Make(FindDef d, Rng rng, double revealAtHours, IReadOnlyList<SmallGameEntry>? smallGameAnimals = null)
     {
         if (d.Shelter is ShelterKind kind) return new ShelterFind(ShelterOf(d, kind, rng), revealAtHours, Found: d.Found);
+        if (d.SmallGame is double raise) return new SmallGameFind(d.Name, raise, revealAtHours, d.Found);
         if (d.Carcass is { } c)
         {
-            double pick = rng.NextDouble() * c.Animals.Sum(a => a.Weight);
-            var animal = c.Animals[^1].Animal;
-            foreach (var a in c.Animals) { if ((pick -= a.Weight) < 0) { animal = a.Animal; break; } }
+            var animals = c.SmallGame
+                ? smallGameAnimals?.Select(a => new AnimalWeight(a.Animal, a.Weight)).ToList() ?? throw new InvalidOperationException($"{d.Name}: no small game here to draw from")
+                : c.Animals!;
+            double pick = rng.NextDouble() * animals.Sum(a => a.Weight);
+            var animal = animals[^1].Animal;
+            foreach (var a in animals) { if ((pick -= a.Weight) < 0) { animal = a.Animal; break; } }
             return new CarcassFind(d.Name, animal, Uniform(rng, c.HarvestedPct[0], c.HarvestedPct[1]), revealAtHours, d.Found, Frozen: c.Frozen);
         }
         if (d.Outcomes != null)
@@ -557,6 +569,7 @@ public static class Pools
             ShelterFind f => f.Found,
             CarcassFind f => f.Found,
             PileFind f => f.Found,
+            SmallGameFind f => f.Found,
             _ => null,
         };
         if (found is not { Count: > 0 }) return null;
@@ -870,8 +883,8 @@ public static class Pools
     }
 
     /// Discovery is the agent's memory, not the tile's. Forage, timber and a named site's stock in
-    /// plain sight (RevealAtHours 0) are not hidden; every other stock and every shelter find is.
-    public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind;
+    /// plain sight (RevealAtHours 0) are not hidden; every other stock and every other find is.
+    public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind or SmallGameFind;
 
     /// What finding this pool lays on the tile in its place (a carcass, a pile): once found, it is that location feature, not a pool.
     public static bool LaysItsOwnFeature(PoolDef def) => def is CarcassFind or PileFind;
@@ -882,6 +895,7 @@ public static class Pools
         ShelterFind f => (f.RevealAtHours, f.PlacementHeightM),
         CarcassFind f => (f.RevealAtHours, f.PlacementHeightM),
         PileFind f => (f.RevealAtHours, f.PlacementHeightM),
+        SmallGameFind f => (f.RevealAtHours, f.PlacementHeightM),
         _ => throw new InvalidOperationException($"{def.Name} is not hidden"),
     };
 

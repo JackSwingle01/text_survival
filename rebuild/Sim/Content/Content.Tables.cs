@@ -316,13 +316,12 @@ public static partial class Content
         {
             string at = $"foraging.json clues '{c.Text}'";
             if (c.Weight <= 0 || c.Yield <= 0) yield return $"{at}: weight and yield are positive";
-            bool resources = c.Resources is { Count: > 0 }, game = c.Game != null, scavenge = c.HarvestedPct != null;
+            bool resources = c.Resources is { Count: > 0 }, scavenge = c.HarvestedPct != null;
             switch (c.Kind)
             {
-                case ClueKind.Resource when !resources || game || scavenge: yield return $"{at}: a resource clue names resources and nothing else"; break;
-                case ClueKind.Game when !game || resources || scavenge: yield return $"{at}: a game clue names its game and nothing else"; break;
-                case ClueKind.Negative when resources || game || scavenge || c.Yield >= 1: yield return $"{at}: a negative clue cuts the yield, nothing else"; break;
-                case ClueKind.Scavenge when c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1 || c.Remains == null || resources || game:
+                case ClueKind.Resource when !resources || scavenge: yield return $"{at}: a resource clue names resources and nothing else"; break;
+                case ClueKind.Negative when resources || scavenge || c.Yield >= 1: yield return $"{at}: a negative clue cuts the yield, nothing else"; break;
+                case ClueKind.Scavenge when c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1 || c.Remains == null || resources:
                     yield return $"{at}: a scavenge clue has harvestedPct [min, max] in 0-1 and its remains"; break;
             }
             if (c.Animals?.Any(a => a.Weight <= 0) == true) yield return $"{at}: an animal with no weight";
@@ -1218,6 +1217,16 @@ public static partial class Content
                 if (d.Find != null && !f.Finds.ContainsKey(d.Find)) yield return $"discoveries.json {where}: no find '{d.Find}'";
                 if (d.SpawnChance is <= 0 or > 1 || d.ExpectedHours <= 0) yield return $"discoveries.json {where}: {d.Find ?? d.WaitsFor} chance or hours";
             }
+        // Only a land terrain's draw knows the tile's small game (SmallGame.BaseAt).
+        bool OfSmallGame(string find) => f.Finds.TryGetValue(find, out var d) && (d.SmallGame != null || d.Carcass?.SmallGame == true);
+        foreach (var (t, list) in draws)
+            if (terrains.TryGetValue(t, out var row) && row.SmallGame == null && list.FirstOrDefault(d => d.Find != null && OfSmallGame(d.Find)) is { } bad)
+                yield return $"discoveries.json terrains {t}: {bad.Find} needs small game, which {t} has none of";
+        foreach (var d in f.Cave.Where(d => d.Find != null && OfSmallGame(d.Find))) yield return $"discoveries.json cave: {d.Find} needs a terrain's small game";
+        foreach (var d in f.CavePerMap.Where(d => OfSmallGame(d.Find))) yield return $"discoveries.json cavePerMap: {d.Find} needs a terrain's small game";
+        foreach (var l in locations)
+            foreach (var find in l.All.OfType<SiteFind>().Where(s => OfSmallGame(s.Find)))
+                yield return $"locations.json {l.Id}: {find.Find} needs a terrain's small game";
         foreach (var d in f.CavePerMap)
         {
             if (!f.Finds.ContainsKey(d.Find)) yield return $"discoveries.json cavePerMap: no find '{d.Find}'";
@@ -1233,8 +1242,8 @@ public static partial class Content
         IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, bool detail)
     {
         if (d.Found is not { Count: > 0 } || d.Found.Any(string.IsNullOrWhiteSpace)) yield return "no found lines";
-        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0);
-        if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass or a pile, one of them"; yield break; }
+        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGame != null ? 1 : 0);
+        if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
         {
@@ -1253,9 +1262,17 @@ public static partial class Content
         if (d.Carcass is { } c)
         {
             if (detail) yield return "a detail is not a carcass";
-            if (c.Animals.Count == 0 || c.Animals.Any(a => a.Weight <= 0)) yield return "a carcass needs animals, each with a weight";
+            if (c.SmallGame != (c.Animals == null)) yield return "a carcass names its animals or is the tile's small game, one of them";
+            if (c.Animals is { } animals && (animals.Count == 0 || animals.Any(a => a.Weight <= 0))) yield return "a carcass needs animals, each with a weight";
             if (c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1) yield return "harvestedPct is [min, max] in 0-1";
             if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "a carcass has no items, minutes or loot";
+            yield break;
+        }
+        if (d.SmallGame is double raise)
+        {
+            if (detail) yield return "a detail is not small game";
+            if (raise <= 0) yield return $"smallGame {raise}: a raise is above 0";
+            if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "small game has no items, minutes or loot";
             yield break;
         }
         if (d.Pile)
