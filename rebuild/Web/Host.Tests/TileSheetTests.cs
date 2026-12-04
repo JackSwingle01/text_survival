@@ -38,6 +38,29 @@ public class TileSheetTests
         return Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y))).Where(t => MapView.Explored(w, p, t));
     }
 
+    /// A small-game hotspot the player has found is named under Here and marked on the map as a discovery; unfound, neither.
+    [Fact]
+    public void A_found_small_game_hotspot_is_named_under_Here_and_marked_on_the_map()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var m = Map.Of(w);
+        var hotspot = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .SelectMany(t => Pools.At(w, t).Select((def, i) => new PoolId(t, i)))
+            .First(id => Pools.Def(w, id) is SmallGameFind);
+        string name = Pools.Def(w, hotspot).Name;
+        p.Tile = hotspot.Tile;
+        bool Marked() => MapView.Remembered(w, p).Places.Any(x => (x.X, x.Y) == (hotspot.Tile.X, hotspot.Tile.Y) && x.Discovery);
+
+        Assert.DoesNotContain(Group(Look(h, hotspot.Tile), "Here").Entries, e => e.Fact.Label == name);
+        Assert.False(Marked());
+        Memories.Of(p).Discovered.Add(hotspot);
+        Assert.Contains(Group(Look(h, hotspot.Tile), "Here").Entries, e => e.Fact.Label == name);
+        Assert.True(Marked());
+    }
+
     [Fact]
     public void A_known_tile_opens_with_the_six_groups_in_order_and_Ground_and_Shelter_closed()
     {
