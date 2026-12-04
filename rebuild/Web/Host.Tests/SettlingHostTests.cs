@@ -27,7 +27,7 @@ public class SettlingHostTests
         Assert.Equal((1.0, true, 3), (done.DonePct, done.Done, done.Crossed + done.Dead + done.InValley));
         var v = View(h.View());
         Assert.Equal(90, v.Minute);
-        Assert.Equal(["Separated from the tribe in the crossing.", "The tribe left this camp a day ago, for the pass."],
+        Assert.Equal(["Separated from the tribe in the crossing.", "Your goal is to cross the dangerous mountain pass in the east.", "The tribe left this camp a day ago, for the pass."],
             v.Log.Select(l => l.Text.Split(". ")[0].TrimEnd('.') + "."));
         Assert.Contains("made it to the camp with you", v.Log[0].Text);
         Assert.DoesNotContain(" and ", v.Log[0].Text);
