@@ -150,9 +150,9 @@ public class BuiltCacheTests
         TestKit.GivePieces(w.Caches[pit].Contents, Resource.RawMeat, 3);
         Assert.Equal(Scent.OfFoodIn(w.Caches[hung].Contents), Scent.OfFoodIn(w.Caches[pit].Contents), 9);
         var wolf = PlannerTests.Animal(w, Species.Wolf, T(20));
-        var senses = Senses.Now(w, wolf);
+        var noticing = Noticing.Of(w, wolf);
         Assert.True(Scent.OfCache(w.Caches[hung]) > Scent.OfCache(w.Caches[pit]));
-        Assert.True(senses.Smells(T(14), Scent.OfCache(w.Caches[hung])), "the wolf does not smell the hung cache");
-        Assert.False(senses.Smells(T(26), Scent.OfCache(w.Caches[pit])), "the wolf smells the pit");
+        Assert.True(noticing.Notices(w.Caches[hung]), "the wolf does not smell the hung cache");
+        Assert.False(noticing.Notices(w.Caches[pit]), "the wolf smells the pit");
     }
 }

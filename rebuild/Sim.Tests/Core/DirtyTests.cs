@@ -68,7 +68,7 @@ public class DirtyTests
         Assert.Equal(TestKit.FacultiesOf(clean), TestKit.FacultiesOf(b));
     }
 
-    /// A wolf's nose (2.5) six tiles off, in calm air, out of sight: a clean person's body reaches
+    /// A blind wolf's nose (2.5) six tiles off, across the wind, in its active hours: a clean person's body reaches
     /// 5.4 tiles (6 x 0.36 x 2.5), a filthy one's √(0.36² + 0.2²) = 0.41 reaches 6.2.
     [Fact]
     public void ADirtyPerson_IsSmelledFromFurtherThanACleanOne()
@@ -78,11 +78,14 @@ public class DirtyTests
         var pack = Items.Pack(w, P);
         foreach (var r in pack.Amounts.Keys.ToList()) Items.Take(pack, r, double.MaxValue);
         foreach (var r in pack.Pieces.Keys.ToList()) Items.TakePieces(pack, r, int.MaxValue);
-        var nose = new Senses(new TileId(me.Tile.X + 6, me.Tile.Y), SightBudgetTiles: 0, SpeciesTable.Of(Species.Wolf).SmellFactor, WindDirection.Calm);
+        var wolf = PlannerTests.Animal(w, Species.Wolf, new TileId(me.Tile.X + 6, me.Tile.Y));
+        foreach (var eye in wolf.Body.Regions.SelectMany(r => r.Organs).Where(o => o.Name.EndsWith("Eye")).ToList())
+            Body.SetCondition(wolf.Body, eye, 0);
+        TestKit.ToActiveHours(w, Species.Wolf);
         Effects.Set(me.Body, EffectKind.Dirty, 0);
-        Assert.False(nose.Finds(w, me.Tile, Scent.Of(w, me)), "a clean person smelled six tiles off");
+        Assert.False(Noticing.Of(w, wolf).Notices(me), "a clean person smelled six tiles off");
         Effects.Set(me.Body, EffectKind.Dirty, 1);
-        Assert.True(nose.Finds(w, me.Tile, Scent.Of(w, me)), "a filthy person not smelled six tiles off");
+        Assert.True(Noticing.Of(w, wolf).Notices(me), "a filthy person not smelled six tiles off");
     }
 
     // ---- washing, through Verbs and Sim.Step ----

@@ -32,7 +32,7 @@ public class RotSmellTests
         var w = PlannerTests.Strip(Calm);
         PileOfMeat(w, T(8), spoiling);
         var wolf = HungryWolf(w, T(20));
-        Assert.Equal(smelled, Senses.Now(w, wolf).Smells(T(8), Scent.OfFoodIn(w.Tiles[T(8)].Pile!)));
+        Assert.Equal(smelled, Noticing.Of(w, wolf).NoticesFoodAt(T(8)));
         Fauna.Decide(w, wolf);
         Assert.Equal(smelled, (Fauna.MindOf(wolf).Sightings ?? []).Any(s => s.Kind == SensedKind.Pile && s.Tile == T(8)));
     }

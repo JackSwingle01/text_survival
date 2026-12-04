@@ -229,10 +229,10 @@ public class CacheTests
         var id = CacheOfMeat(w, T(26), CacheKind.BuriedInSnow);
         TestKit.GivePieces(Items.PileAt(w, T(14), new Cause(P, "put down by the player")), Resource.RawMeat, 3);
         var bear = Hungry(w, Species.Bear, T(20), hunger: 0.85);
-        var senses = Senses.Now(w, bear);
-        Assert.True(senses.Smells(T(14), Scent.OfFoodIn(w.Tiles[T(14)].Pile!)));
+        var noticing = Noticing.Of(w, bear);
+        Assert.True(noticing.NoticesFoodAt(T(14)));
         Assert.Equal(Scent.OfFoodIn(w.Caches[id].Contents) * Caches.Row(CacheKind.BuriedInSnow).ScentPct, Scent.OfCache(w.Caches[id]), 9);
-        Assert.False(senses.Smells(T(26), Scent.OfCache(w.Caches[id])));
+        Assert.False(noticing.Notices(w.Caches[id]));
         Fauna.Decide(w, bear);
         var seen = Fauna.MindOf(bear).Sightings ?? [];
         Assert.Contains(seen, s => s.Kind == SensedKind.Pile && s.Tile == T(14));
