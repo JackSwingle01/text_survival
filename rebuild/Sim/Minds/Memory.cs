@@ -171,18 +171,44 @@ public static class Memories
     };
 
     /// The player's minute of looking, while awake: a look around when due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
-    /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt.
+    /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt (the minutes before this
+    /// one); what others did underfoot this minute, a Witnessed event.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
     {
         var mem = Of(agent).Places.GetValueOrDefault(agent.Tile);
         bool back = mem?.VisitedMinute != world.Minute - 1;
         bool knew = mem?.VisitedMinute != null;
         bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent);
+        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && e.Tile == agent.Tile && Onlooked(e)).ToList();
         Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
         var receipt = Receipt(world, agent, agent.Tile);
         if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
+        if (seen.Count > 0) events.Add(new Witnessed(world.Minute, agent.Id, agent.Tile, seen));
         return nearer;
     }
+
+    /// Another's everyday doing, seen by one who stands there (Memories.Witness).
+    public static bool Onlooked(WorldEvent e) => e switch
+    {
+        FireLit x => Other(x.By),
+        FuelAdded x => Other(x.By),
+        Gathered x => Other(x.Who) && x.What.Length > 0,
+        PutOnPile x => Other(x.Who),
+        PickedUp x => Other(x.Who),
+        Ate x => Other(x.Who),
+        Drank x => Other(x.Who),
+        Washed x => Other(x.Who),
+        UsedRemedy x => Other(x.Who),
+        Butchered x => Other(x.Who) && x.Finished,
+        Built x => Other(x.Who),
+        Made x => Other(x.Who),
+        ProjectAbandoned x => Other(x.Who),
+        TreeFelled x => Other(x.Who),
+        Scavenged x => Other(x.Who),
+        _ => false,
+    };
+
+    static bool Other(AgentId who) => who != AgentId.Player;
 
     /// What anyone on the tile hears of, awake or asleep.
     public static bool Audible(WorldEvent e) =>
@@ -477,7 +503,7 @@ public static class Journal
     /// What is worth telling: things that happened to the place, not a body's own changes, a walk
     /// through, or a step's tally (which depends on how the work was chunked into steps).
     public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted
-        or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or SkillLeveledUp or Noticed);
+        or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or SkillLeveledUp or Noticed or Witnessed);
 
     /// Files events[filed..] and moves filed past them. Once a day it forgets what is older than KeepMinutes.
     public static void File(World world, List<WorldEvent> events, ref int filed)

@@ -103,4 +103,93 @@ public class NarrationTests
         Effects.Set(w.Agent(P).Body, EffectKind.Asleep, 40 / 90.0);
         Assert.Null(Narration.ForPlayer(w, kill));
     }
+    /// What another person does on the player's tile is told as it happens, in the third person; on another tile it is not (#677).
+    [Fact]
+    public void AnothersTakingFromThePileWhereYouStand_IsToldLive_AndNotFromAnotherTile()
+    {
+        var (w, _, npc) = CampWithACompanion();
+        var heard = Narration.Heard(w, Sim.Step(w, new Wait(P), 5).Events);
+        Assert.Contains($"{Names.Person(w, npc)} takes 10 sticks from the pile.", heard.Select(l => l.Text));
+
+        var (w2, camp2, npc2) = CampWithACompanion(playerAt: c => Neighbour(c));
+        var events = Sim.Step(w2, new Wait(P), 5).Events;
+        Assert.Contains(events, e => e is PickedUp { Tile: var t } u && t == camp2 && u.Who == npc2);
+        Assert.DoesNotContain(Narration.Heard(w2, events), l => l.Event is PickedUp);
+    }
+
+    /// The live lines and the receipt split the time between them: what was seen is not in the receipt on
+    /// coming back, and what happened while away is told only by the receipt.
+    [Fact]
+    public void WhatIsToldLive_IsNotToldAgainInTheReceipt_AndTheTimeAwayIsToldOnlyThere()
+    {
+        var (w, camp, npc) = CampWithACompanion();
+        var live = new List<PickedUp>();
+        for (int i = 0; i < 10 && live.Count == 0; i++)
+            live.AddRange(Narration.Heard(w, Sim.Step(w, new Wait(P), 1).Events).Select(l => l.Event).OfType<PickedUp>());
+        var seen = Assert.Single(live);
+        w.Agent(P).Tile = Neighbour(camp);
+        var away = Sim.Step(w, new Wait(P), 5).Events;
+        Assert.Contains(away, e => e is PickedUp u && u.Who == npc);
+        Assert.DoesNotContain(Narration.Heard(w, away), l => l.Event is PickedUp);
+        w.Agent(P).Tile = camp;
+        var back = Sim.Step(w, new Wait(P), 1).Events;
+        Assert.DoesNotContain(Narration.Heard(w, back), l => l.Event is PickedUp);
+        var told = Assert.Single(back.OfType<Noticed>()).Receipt.Happened.OfType<PickedUp>().ToList();
+        Assert.NotEmpty(told);
+        Assert.All(told, u => Assert.True(u.Minute > seen.Minute, $"{u} was seen, and is in the receipt too"));
+    }
+
+    /// Asleep the player hears nothing of it as it happens: the morning's receipt tells it.
+    [Fact]
+    public void AnothersDoingWhileYouSleep_IsToldOnlyByTheMorning()
+    {
+        var (w, _, npc) = CampWithACompanion();
+        w.Agent(P).Body.SleepDebtMinutes = 48 * 60;
+        var night = Sim.Step(w, new Sleep(P), 5).Events;
+        Assert.Contains(night, e => e is PickedUp u && u.Who == npc);
+        Assert.DoesNotContain(Narration.Heard(w, night), l => l.Event is PickedUp);
+        Effects.Set(w.Agent(P).Body, EffectKind.Asleep, 0);
+        var morning = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
+        Assert.Contains(morning.Happened, e => e is PickedUp u && u.Who == npc);
+    }
+
+    /// Repeats of one act a few minutes apart are told once, with what they came to.
+    [Fact]
+    public void RepeatsOfOneAct_AreToldOnce_WithTheirSum()
+    {
+        var w = Camp(out var camp);
+        var npc = Npc.Spawn(w, camp);
+        var take = new PickedUp(10, npc, camp, Resource.Tinder, 0.144, true);
+        var seen = new Witnessed(13, P, camp, [take, take with { Minute = 11 }, take with { Minute = 12 }, take with { Minute = 13 }]);
+        var line = Assert.Single(Narration.Heard(w, [seen]));
+        Assert.Equal($"{Names.Person(w, npc)} takes {Names.Amount(Resource.Tinder, 0.576, 0)} from the pile.", line.Text);
+        // A different thing, or the same long after, is its own line.
+        Assert.Equal(3, Narration.Merged([take, take with { Resource = Resource.Stick }, take with { Minute = 10 + Narration.MergeMinutes + 1 }]).Count);
+    }
+
+    /// Another's washing and pitching read in the third person.
+    [Fact]
+    public void AnothersWashingAndPitching_ReadInTheThirdPerson()
+    {
+        var w = Camp(out var camp);
+        var npc = Npc.Spawn(w, camp);
+        Assert.Equal($"{Names.Person(w, npc)} washes with snow, and is left damp.", Narration.Of(w, new Washed(0, npc, camp, WashedIn.Snow))!.Text);
+        var tent = Recipes.All.First(r => r.Requires.Contains(Requirement.Tent));
+        Assert.StartsWith($"{Names.Person(w, npc)} pitches the ", Narration.Of(w, new Built(0, npc, camp, tent.Id, []))!.Text);
+    }
+
+    /// The camp with sticks and tinder in its pile, the player having taken it in, and a companion who
+    /// takes the sticks the next minute and the tinder the one after (seed 17's bare world).
+    static (World W, TileId Camp, AgentId Npc) CampWithACompanion(Func<TileId, TileId>? playerAt = null)
+    {
+        var w = Camp(out var camp);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Tinder, 1);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Stick, 3);
+        w.Agent(P).Tile = playerAt?.Invoke(camp) ?? camp;
+        Sim.Step(w, new Wait(P), 1);
+        var npc = Npc.Spawn(w, camp, camp: camp);
+        return (w, camp, npc);
+    }
+
+    static TileId Neighbour(TileId t) => new(t.X, t.Y + 1);
 }
