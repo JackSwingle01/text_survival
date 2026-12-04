@@ -68,6 +68,8 @@ static class TileSheet
             entries.Add(b.Read is { } read ? FleshEntry(new("body", "A body", null, visited), read) : BonesEntry(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
+        // As last checked, even underfoot: what it holds now is learned by checking it.
+        if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare.Found), snare.Minute));
         if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
         if (mem?.Pile is { Count: > 0 } pile)
             entries.Add(new(new("cache", "Pile", null, visited), [.. pile.Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value)))]));
@@ -116,6 +118,14 @@ static class TileSheet
         if (s.Activity is { } a) yield return new(Words.ActivityIcon(a), "Activity", Names.Title(a));
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }
+
+    static string SnareWord(SnareFound found) => found switch
+    {
+        SnareFound.Set => "Set",
+        SnareFound.Empty => "Empty",
+        SnareFound.Catch => "Took a catch",
+        _ => throw new ArgumentOutOfRangeException(nameof(found), found, null),
+    };
 
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)
     {

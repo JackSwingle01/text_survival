@@ -548,6 +548,7 @@ public static class Scheduler
         Remains.Minute(world);
         Remains.Hour(world);
         Population.Renew(world, events);
+        Snares.Minute(world, events);
         Tracks.RecordActivity(world);
         foreach (var id in world.Agents.Keys.ToList())
         {

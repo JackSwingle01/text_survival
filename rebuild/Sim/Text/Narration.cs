@@ -54,6 +54,7 @@ public static class Narration
             Butchered x => x.Who == me && x.Finished,
             Killed x => x.By == me || Watched(world, x, p),
             SmallGameTaken x => x.Who == me,
+            SnareChecked x => x.Who == me,
             EncounterEnded x => x.Agent == me,
             Built x => x.Who == me,
             SkillLeveledUp x => x.Who == me,
@@ -126,6 +127,8 @@ public static class Narration
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
             Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
             SmallGameTaken x => ($"{Does(x.Who, "take")} a {Names.Of(x.Species)}.", Tone.Good),
+            SnareChecked x => ((x.Caught is { } animal ? $"{Does(x.Who, "take")} a {Names.Lower(animal)} from the snare." : "The snare is empty.")
+                + (x.UsedUp ? " It is worn out." : ""), x.Caught != null ? Tone.Good : Tone.Plain),
             EncounterEnded x => ($"The fight is over: {EncounterResult(x.Result)}.", x.Result is CombatResult.Victory or CombatResult.AnimalFled ? Tone.Good : Tone.Bad),
             WoundedEscaped x => ($"A wounded {Names.Of(x.Species)} gets away.", Tone.Bad),
             Built x => ($"{Does(x.Who, Recipes.Get(x.Recipe).Requires.Contains(Requirement.Tent) ? "pitch" : "build")} the {Names.Lower(Recipes.Get(x.Recipe).Name)}.", Tone.Good),

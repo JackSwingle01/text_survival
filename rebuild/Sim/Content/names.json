@@ -128,7 +128,8 @@
   "Torch": "torch",
   "Needle": "needle",
   "Shovel": "shovel",
-  "Tent": "tent"
+  "Tent": "tent",
+  "Snare": "snare"
  },
  "Capability": {
   "None": "no tool",

@@ -94,31 +94,36 @@ public static class SmallGame
     static StopReason? Minute(World world, Agent hunter, Doing d, List<WorldEvent> events)
     {
         if (GroundAt(world, hunter.Tile) is not { } ground) return NoneHereStop;
-        var rates = Rates(world, hunter, ground, StockPct(world, hunter.Tile), HunterPct(world, hunter), world.Minute);
-        double sum = rates.Sum(r => r.PerMinute);
-        var rng = world.Rng("smallgame", hunter.Id);
-        if (rng.NextDouble() < 1 - Math.Exp(-sum))
+        double hunterPct = HunterPct(world, hunter);
+        var rates = Rates(world, ground, StockPct(world, hunter.Tile), world.Minute, s => hunterPct * HitPct(hunter, s));
+        if (Roll(world, hunter.Tile, ground, rates, world.Rng("smallgame", hunter.Id), new Cause(hunter.Id, Cause.Describe(world, hunter.Id))) is { } carcass)
         {
-            double pick = rng.NextDouble() * sum;
-            int drawn = 0;
-            while (drawn < rates.Length - 1 && (pick -= rates[drawn].PerMinute) >= 0) drawn++;
-            var species = rates[drawn].Species;
-            Take(world, hunter.Tile, ground);
-            var carcass = Combat.LeaveCarcass(world, hunter.Tile, species, SpeciesTable.NewBody(species, rng),
-                new Cause(hunter.Id, Cause.Describe(world, hunter.Id)));
-            events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, species, carcass.Id));
+            events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, Enum.Parse<Species>(carcass.Animal), carcass.Id));
             return Caught;
         }
         if (Crippled.Refusal(world, hunter, Faculty.Speed, Faculty.Perception) is { } crippled) return StopReason.Interrupted(crippled.Reason);
         return Work.TooDarkToWork(world, hunter) ? Work.TooDarkStop : null;
     }
 
-    /// Each kind's hazard a minute of being taken: encounters with it, times the hunter's hit on it.
-    static (Species Species, double PerMinute)[] Rates(World world, Agent hunter, SmallGameMix ground, double stockPct, double hunterPct, long minute)
+    /// Each kind's hazard a minute of being taken: encounters with it, times the taker's chance at it (a hunter's hit, a snare's take).
+    internal static (Species Species, double PerMinute)[] Rates(World world, SmallGameMix ground, double stockPct, long minute, Func<Species, double> takePct)
     {
         double weights = ground.Animals.Sum(a => a.Weight);
         return [.. ground.Animals.Select(a => (a.Animal, EncountersPerMinute * ground.Density * stockPct * a.Weight / weights
-            * Fauna.ActivityPct(world, a.Animal, minute) * hunterPct * HitPct(hunter, a.Animal)))];
+            * Fauna.ActivityPct(world, a.Animal, minute) * takePct(a.Animal)))];
+    }
+
+    /// A minute's roll on those rates: a kind drawn by them is taken, its whole carcass left on the tile and the stock lowered; null when nothing is.
+    internal static Carcass? Roll(World world, TileId tile, SmallGameMix ground, (Species Species, double PerMinute)[] rates, Rng rng, Cause cause)
+    {
+        double sum = rates.Sum(r => r.PerMinute);
+        if (rng.NextDouble() >= 1 - Math.Exp(-sum)) return null;
+        double pick = rng.NextDouble() * sum;
+        int drawn = 0;
+        while (drawn < rates.Length - 1 && (pick -= rates[drawn].PerMinute) >= 0) drawn++;
+        var species = rates[drawn].Species;
+        Take(world, tile, ground);
+        return Combat.LeaveCarcass(world, tile, species, SpeciesTable.NewBody(species, rng), cause);
     }
 
     static double HunterPct(World world, Agent hunter) =>
@@ -148,7 +153,7 @@ public static class SmallGame
         double stockPct = 1 - TakenLevel(world, tile, start), hunterPct = HunterPct(world, hunter), going = 1, kcal = 0;
         for (int i = 0; i < minutes; i++)
         {
-            var rates = Rates(world, hunter, ground, stockPct, hunterPct, start + i);
+            var rates = Rates(world, ground, stockPct, start + i, s => hunterPct * HitPct(hunter, s));
             double sum = rates.Sum(r => r.PerMinute);
             if (sum <= 0) continue;
             double caught = going * (1 - Math.Exp(-sum));

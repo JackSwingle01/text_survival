@@ -29,6 +29,7 @@ public static class Signs
                 LocationFeatureKind.Track => [OfTrack(world, t)],
                 LocationFeatureKind.Rack => [],
                 LocationFeatureKind.Cache => [],
+                LocationFeatureKind.Snare => [],
                 LocationFeatureKind.Trodden => [new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null)],
             });
         return signs;

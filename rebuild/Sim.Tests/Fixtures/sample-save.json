@@ -125,7 +125,31 @@
           "TrunkWood": "OakFirewood",
           "TrunkPieces": 9
         }
-      }
+      },
+      "Carcasses": [
+        {
+          "Id": 1,
+          "Animal": "Hare",
+          "BodyWeightKg": 2,
+          "DiedMinute": 84,
+          "EffectiveHours": 0,
+          "Effects": [],
+          "Remaining": {
+            "RawMeat": 0.7150000000000001,
+            "RawFat": 0.132,
+            "Bone": 0.2,
+            "Sinew": 0.12,
+            "Hide": 0.2
+          },
+          "FleshAtDeathKg": 0.8470000000000001,
+          "Mode": null,
+          "ScentBonus": 0,
+          "SetupMinutes": 0,
+          "CutKg": {},
+          "YieldKg": {},
+          "Pending": {}
+        }
+      ]
     },
     "7,42": {
       "Tracks": {
@@ -947,7 +971,12 @@
             },
             "7,41": {
               "SeenMinute": 142,
-              "Trees": true
+              "Trees": true,
+              "Snare": {
+                "Gear": "sinew_snare",
+                "Found": "Set",
+                "Minute": -456
+              }
             },
             "7,42": {
               "SeenMinute": 144,
@@ -2754,7 +2783,7 @@
     }
   },
   "TracksSweptHour": 2,
-  "NextCarcassId": 1,
+  "NextCarcassId": 2,
   "NextPileId": 1,
   "NextShelterId": 2,
   "Shelters": {
@@ -2916,6 +2945,20 @@
     }
   },
   "NextCacheId": 1,
+  "Snares": {
+    "0": {
+      "Tile": "7,41",
+      "Gear": {
+        "Kind": "sinew_snare",
+        "Durability": 9,
+        "MaxDurability": 10
+      },
+      "SetBy": 0,
+      "Sprung": true,
+      "Held": 1
+    }
+  },
+  "NextSnareId": 1,
   "WaitingShelters": {},
   "Journal": {
     "7,42": [

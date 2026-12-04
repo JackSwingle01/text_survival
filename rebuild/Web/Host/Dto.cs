@@ -190,7 +190,7 @@ public sealed record SurfaceDto(int I,
 /// Carcass: one with meat on it; Bones: one picked clean. Body: a dead person. Discovery: a hidden stock the person discovered here. Bedding: its name, as last seen beside it.
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
     bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, bool Bones = false, bool Body = false, bool Rack = false,
-    bool Cache = false, bool Discovery = false, string? Bedding = null);
+    bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false);
 /// Name: a person's, where it is one. Activity: what a herd was doing when seen, a word (Sighting.Activity), with its icon.
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null);
 /// Prints on a tile in sight near the player. Maker: the species' name (human, hare, cave bear...); Print: how they are

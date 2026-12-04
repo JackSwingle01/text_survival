@@ -44,6 +44,7 @@ public class LazyCatchUpTests
         ["ForageState.LastForagedMinute"] = "when it was last searched: regrowth is a fixed line from then",
         ["Grazing.Minute"] = "when it was last grazed: regrowth is a fixed line from then",
         ["SmallGameStock.Minute"] = "when small game was last taken: regrowth is a fixed line from then over the breeding season's days",
+        ["SnareSeen.Minute"] = "when the setter last checked their snare: a memory's date, nothing caught up from it",
         ["TreeState.ClearedMinute"] = "when the stand was cleared: a timer",
         ["StockState.LastTakenMinute"] = "when each piece was last taken: regrowth is a timer from then",
         ["StationProgress.FinishMinute"] = "a forecast of when work finishes",

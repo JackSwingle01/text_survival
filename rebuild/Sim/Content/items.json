@@ -178,6 +178,10 @@
   // The lightest cured mammoth hide, two sinews and a rope.
   "mammoth_hide_pack": { "name": "Mammoth Hide Pack", "category": "Accessory", "baseWeightKg": 1.28, "maxDurability": 150, "capabilities": ["Carrying"], "capacityBonusKg": 15.0 },
   // Pine resin and tinder about a stick: burns twice a torch's hour.
+  // Snares (Snares): holdKg is the heaviest kind one takes, maxDurability the catches it lasts. The simple snare a stick
+  // and fibre, holding a hare; the sinew snare holds a fox and lasts far longer. Each weighs no more than its lightest inputs.
+  "simple_snare": { "name": "Simple Snare", "category": "Tool", "baseWeightKg": 0.05, "maxDurability": 3, "capabilities": [], "tool": "Snare", "snare": { "holdKg": 4 } },
+  "sinew_snare": { "name": "Sinew Snare", "category": "Tool", "baseWeightKg": 0.08, "maxDurability": 10, "capabilities": [], "tool": "Snare", "snare": { "holdKg": 10 } },
   "resin_torch": { "name": "Resin Torch", "category": "Tool", "baseWeightKg": 0.1, "maxDurability": 1, "capabilities": [], "tool": "Torch", "burnMinutes": 120 }
  },
 

@@ -1,6 +1,6 @@
 namespace Survival;
 
-public enum ConditionKind { Buried, Shut, Occupied, Effect, FrozenIn }
+public enum ConditionKind { Buried, Shut, Occupied, Effect, FrozenIn, Snared }
 
 /// GLOSSARY: Condition. Effect: a modifying one ("40% spoiled"). Missing: what fetching would let the agent clear it.
 public sealed record Condition(ConditionKind Kind, string Name, bool Blocking, string? Reason = null, Missing? Missing = null, Verb? Clear = null);
@@ -10,7 +10,8 @@ public static class Conditions
 {
     public const string OutOfReach = "it is out of reach", BuriedReason = "it is buried under the snow",
         ShutReason = "it is shut in a cache it cannot get into",
-        FrozenInReason = "it is frozen to the ground; a stone or a blade breaks it free";
+        FrozenInReason = "it is frozen to the ground; a stone or a blade breaks it free",
+        SnaredReason = "it is held in a snare; checking the snare frees it";
 
     public const Capability FreesIt = Capability.Striking | Capability.Cutting;
 
@@ -23,6 +24,7 @@ public static class Conditions
         if (Buried(world, who, t) is { } buried) conditions.Add(buried);
         if (Shut(world, who, t) is { } shut) conditions.Add(shut);
         if (FrozenIn(world, who, t) is { } frozenIn) conditions.Add(frozenIn);
+        if (Snared(world, who, t) is { } snared) conditions.Add(snared);
         if (t.Kind == LocationFeatureKind.Carcass && Carcasses.Find(world, t.Tile, t.Index) is { } c && Carcasses.HasSoftTissue(c))
             conditions.AddRange(Names.EffectsOf(c.Effects).Select(name => new Condition(ConditionKind.Effect, name, Blocking: false)));
         return conditions;
@@ -62,7 +64,7 @@ public static class Conditions
         // The snow under and over a pile, a carcass or a body is one depth: no placement height to bury.
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire
             or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Bedding => null,
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => null,
     };
 
     public static bool AnyBuriedAt(World world, AgentId who, TileId tile) =>
@@ -89,6 +91,14 @@ public static class Conditions
             || world.Minute - (c.LooseMinute ?? c.DiedMinute) < freezing.FreezeOnHours * 60) return null;
         bool canFree = Items.PackOf(agent) is { } pack && (Capabilities.Of(pack) & FreesIt) != 0;
         return new Condition(ConditionKind.FrozenIn, "frozen in", Blocking: true, FrozenInReason, canFree ? null : new MissingCapability(FreesIt));
+    }
+
+    /// Held in a snare: out of people's hands until its setter checks it. An animal takes it as it lies (#699 has it break the snare).
+    static Condition? Snared(World world, AgentId who, LocationFeature t)
+    {
+        if (t.Kind != LocationFeatureKind.Carcass || Snares.Holding(world, t.Tile, t.Index) == null) return null;
+        if (!AbilitiesOf(world.Agent(who)).HasFlag(Ability.Hands)) return null;
+        return new Condition(ConditionKind.Snared, "in a snare", Blocking: true, SnaredReason);
     }
 
     internal static Ability AbilitiesOf(Agent a) => SpeciesTable.Of(a.Species).Abilities;

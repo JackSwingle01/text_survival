@@ -340,6 +340,9 @@ public static class Scenarios
                     Shelters.Place(w, camp, new ShelterDef("Lean-to", ShelterKind.LeanTo));
                     Carcasses.Create(w, camp, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("scenario")), w.Minute - 6 * 60);
                     (p.Tile, p.Crossing) = (camp, null);
+                    // A snare set there (#698), known as set: the sheet and the map show it as last checked.
+                    Items.Pack(w, AgentId.Player).Gear.Add(Items.Make("simple_snare"));
+                    Sim.Step(w, new SetSnare(AgentId.Player, "simple_snare"), Snares.SetMinutes);
                     Sim.Step(w, new Wait(AgentId.Player), 1); // stood on it: everything there is remembered
                     (p.Tile, p.Crossing) = (c, null);
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(prints, Direction.South), prints, Species.Wolf);

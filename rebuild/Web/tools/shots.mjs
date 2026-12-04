@@ -163,6 +163,8 @@ const STATES = {
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
   // The tile sheet (#602): the old camp two tiles off, in sight; then with Ground and Shelter opened; then a tile out of sight.
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
+  // The old camp's snare on the map, as last checked (#698).
+  'sheet-map': { scenario: 'sheet', steps: [] },
   'sheet-open': { scenario: 'sheet', steps: [SHEET_CAMP, `(document.querySelectorAll('#drawer details').forEach(d => d.open = true), true)`] },
   'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },

@@ -154,6 +154,8 @@ public static class Verbs
             // By kind: Wear and TakeOff name a kind, so two of one kind are one verb.
             foreach (var kind in pack.Gear.Where(g => Items.Def(g).Slot != null).Select(g => g.Kind).Distinct())
                 carried.Add(($"Wear {Names.GearWords(kind)}", new Wear(who, kind), 1));
+            foreach (var kind in pack.Gear.Where(g => Items.Def(g).Snare != null).Select(g => g.Kind).Distinct())
+                carried.Add(($"Set {Names.A(Names.GearWords(kind))}", new SetSnare(who, kind), Snares.SetMinutes));
         }
         foreach (var kind in agent.Body.Worn.Select(g => g.Kind).Distinct()) carried.Add(($"Take off {Names.GearWords(kind)}", new TakeOff(who, kind), 1));
 
@@ -269,7 +271,9 @@ public static class Verbs
     {
         LocationFeatureKind.Agent or LocationFeatureKind.Body => t.Index != who.Value,
         LocationFeatureKind.Pool => Pools.Knows(world, who, new PoolId(t.Tile, t.Index)) && !Pools.LaysItsOwnFeature(Pools.Def(world, new PoolId(t.Tile, t.Index))),
-        LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
+        LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
+        LocationFeatureKind.Snare => true,
+        LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
     };
 
     /// What a thing on a tile is called, the same whoever looks (and with no one there to look).
@@ -287,6 +291,7 @@ public static class Verbs
         LocationFeatureKind.Trodden => "trodden ground",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),
+        LocationFeatureKind.Snare => Snares.NameOf(world.Snares[new SnareId(t.Index)]),
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
@@ -305,6 +310,9 @@ public static class Verbs
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
             LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
+            LocationFeatureKind.Snare => world.Snares[new SnareId(t.Index)].SetBy != who ? []
+                : [("Check the snare", new CheckSnare(who, new SnareId(t.Index)), Snares.CheckMinutes),
+                    ("Take up the snare", new TakeUpSnare(who, new SnareId(t.Index)), Snares.TakeUpMinutes)],
         });
     }
 
