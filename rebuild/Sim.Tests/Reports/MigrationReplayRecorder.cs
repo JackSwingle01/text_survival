@@ -31,7 +31,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             var id = Npc.Spawn(w, map.Camp, map.Camp);
             var mind = (NpcMind)w.Agent(id).Mind;
             mind.March = rule;
-            if (settleDay > 0) mind.MarchUntilMinute = settleDay * 1440L - Weather.MinuteOfDay(0);
+            if (settleDay > 0) mind.MarchLastDay = settleDay;
             people.Add(id);
         }
         int width = map.Width, height = map.Height;

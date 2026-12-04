@@ -14,7 +14,7 @@ public sealed partial record NpcMind
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     [JsonIgnore] public MarchRule? March { get; set; }
     [JsonIgnore] public bool Marching { get; internal set; }
-    [JsonIgnore] public long? MarchUntilMinute { get; set; }
+    [JsonIgnore] public int? MarchLastDay { get; set; }
 }
 
 /// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry; Commit also goes into the pass warm and stops for nothing in it.
@@ -184,7 +184,7 @@ public static class Npc
             mind.Marching = false;
             if (mind.March != null)
             {
-                if (Here == map.Exit || world.Minute >= mind.MarchUntilMinute && !map.OnPass(Here)) mind.March = null;
+                if (Here == map.Exit || Weather.DayNumber(world.Minute) > mind.MarchLastDay && !map.OnPass(Here)) mind.March = null;
                 mind.Camp = Here;
             }
             ranked = [.. Ranked()];
