@@ -263,10 +263,19 @@ public static class Npc
         /// The interrupts: a worse priority, the time budget run out, the walk to camp turned dangerous, the plan done.
         public string? Interrupt(NpcPlan plan)
         {
-            if (Ladder.Any(s => s != plan.Stat && PrioritiesNow[s] > plan.Priority && (s != Stat.Health || ForHealth(PrioritiesNow[s]).Step != null))) return "a worse priority";
+            if (Ladder.Any(s => s != plan.Stat && PrioritiesNow[s] > plan.Priority && ActsOn(s))) return "a worse priority";
             if (world.Minute - plan.StartedMinute > plan.BudgetMinutes) return "the time budget";
             if (!AtCamp && plan.Stat != Stat.Warmth && CorePriority(CoreAtCampF(), false) == Priority.Critical) return "the way to camp";
             return PrioritiesNow[plan.Stat] < plan.Priority ? "done" : null;
+        }
+
+        /// A worse stat with no step (nowhere to look, nothing to do) leaves the held plan be: dropping it each minute flips between Wants.
+        bool ActsOn(Stat stat)
+        {
+            var camp = mind.Camp;
+            bool acts = Pursue(stat, PrioritiesNow[stat]).Step != null;
+            mind.Camp = camp;
+            return acts;
         }
 
         IEnumerable<(Stat Stat, Priority Priority)> Ranked() =>

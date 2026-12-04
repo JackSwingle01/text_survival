@@ -169,6 +169,73 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.NotEqual(Stat.Food, MindOf(npc).Plan?.Stat);
     }
 
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void ANeedWithNowhereToLook_LeavesTheStockTripHeld_AndTheFoodComesHome()
+    {
+        var (w, npc) = Met(DryCamp(ConservationWorlds.Bare(15)));
+        var camp = MindOf(npc).Camp;
+        var berries = Remember(w, npc, East(w, camp, 3), (Resource.Berries, 40));
+        LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Stat: Stat.Food, Priority: Priority.Want });
+        var held = MindOf(npc).Plan;
+        Assert.Equal(Stat.Food, held?.Stat);
+
+        // Thirsty, with no water remembered and every tile seen: the Need has no step to take.
+        var m = Map.Of(w);
+        var explored = Memories.Of(npc).Explored!;
+        for (int x = 0; x < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+                explored.Remember(new TileId(x, y), SeenSurface.Of(Ground.Within(w, new TileId(x, y))), w.Minute);
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        var log = LiveUntil(w, npc, 5, () => false);
+        Assert.Contains(log, e => e is NeedDropped { Stat: Stat.Water } d && d.Who == npc.Id);
+        Assert.Equal(held!.StartedMinute, MindOf(npc).Plan?.StartedMinute);
+
+        log.AddRange(LiveUntil(w, npc, 120, () => Kcal(Items.PileAt(w, camp)) > 0));
+        Assert.Contains(log, e => e is PickedUp p && p.Who == npc.Id && p.Tile == berries);
+        Assert.True(Kcal(Items.PileAt(w, camp)) > 0);
+    }
+
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void ACampMovedOneTile_FetchesItsStockFromTheOldPile_WithoutTurningBack()
+    {
+        var (w, npc) = Met();
+        var old = MindOf(npc).Camp;
+        var oldPile = Items.PileAt(w, old);
+        TestKit.Give(oldPile, Resource.Water, Npc.WaterStockL);
+        TestKit.Give(oldPile, Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
+        var camp = East(w, old, 1);
+        foreach (var r in new[] { Resource.OakBranch, Resource.Stick })
+        {
+            TestKit.Give(Items.PileAt(w, camp), r, Items.Have(oldPile, r));
+            TestKit.Remove(oldPile, r);
+        }
+        Memories.Observe(w, npc);
+        MindOf(npc).Camp = camp;
+        npc.Tile = camp;
+        Memories.Observe(w, npc);
+
+        var log = LiveUntil(w, npc, 480, () => Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL - 0.5
+            && Kcal(Items.PileAt(w, camp)) >= Npc.FoodStockKcal - 500);
+        output.WriteLine(string.Join("\n", log.Where(e => e is Moved or PickedUp or PutOnPile).Take(60)));
+        Assert.True(Kcal(Items.PileAt(w, camp)) >= Npc.FoodStockKcal - 500, $"camp holds {Kcal(Items.PileAt(w, camp)):0} kcal");
+        Assert.True(Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL - 0.5, $"camp holds {Items.Have(Items.PileAt(w, camp), Resource.Water):0.0} L");
+        Assert.True(Reversals.In(log, npc.Id) <= NpcNeedTests.MostReversals, $"{Reversals.In(log, npc.Id)} reversals");
+    }
+
+    /// A camp with no water a person could drink or carry within its search (15 tiles around), and passable ground three tiles east.
+    static TileId DryCamp(World w)
+    {
+        var m = Map.Of(w);
+        bool Wet(TileId t) => Work.HasOpenWater(w, t) || Pools.At(w, t).Any(p => p is StockPool s && s.Items.Any(i => i.Resource == Resource.Water));
+        foreach (var t in Enumerable.Range(0, m.Height).SelectMany(y => Enumerable.Range(0, m.Width).Select(x => new TileId(x, y))))
+            if (Enumerable.Range(0, 4).Select(i => new TileId(t.X + i, t.Y)).All(x => m.InBounds(x) && m.TerrainAt(x).IsPassable())
+                && !Enumerable.Range(-15, 31).SelectMany(dx => Enumerable.Range(-15, 31).Select(dy => new TileId(t.X + dx, t.Y + dy))).Any(n => m.InBounds(n) && Wet(n)))
+                return t;
+        throw new InvalidOperationException("no dry camp");
+    }
+
     /// A site's water, a stock pool with more than the camp wants (a person carries water only from one), with passable ground two tiles east.
     static TileId SiteWater(World w)
     {
