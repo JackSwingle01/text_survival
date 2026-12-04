@@ -1,7 +1,6 @@
 namespace Survival;
 
-/// Ravens and foxes (Opportunist) eat forage, piles and carrion on the planner; these are its rules for carrion,
-/// and the hyena's (Scavenger) for shadowing a predator to its kill.
+/// Ravens and foxes (Opportunist) and hyenas (Scavenger) eat on the planner; these are their rules for carrion.
 public static partial class Fauna
 {
     public const int CarrionRangeTiles = 10;
@@ -15,8 +14,7 @@ public static partial class Fauna
     static bool WalkerKeepsOff(World world, Agent herd, TileId tile) =>
         BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && !Flies(herd.Species) && PredatorAt(world, tile, herd.Species);
 
-    /// A scavenger's rules: off a held kill; an opportunist's carrion, and on the look clock to an attractor, perching there.
-    /// A hyena goes the same way but eats as anything idle does (Idle), and waits a tile off a predator it shadows.
+    /// A scavenger's rules: off a held kill; an opportunist's carrion; on the look clock to an attractor, a hyena waiting a tile off one it shadows.
     static (Activity, int)? Scavenge(World world, Agent herd, HerdMind mind)
     {
         if (HeldKill(world, herd)) return KeepOff(world, herd, mind);
@@ -31,7 +29,6 @@ public static partial class Fauna
         return TowardNearest(world, herd, [goal]);
     }
 
-    /// The old game's hyena kept one tile off the predator it shadowed.
     const int ShadowTiles = 1;
 
     /// What a hyena shadows: the nearest predator of another kind holding a kill, else the nearest pack, within CarrionRangeTiles.
@@ -57,8 +54,7 @@ public static partial class Fauna
         BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && (MeatHere(world, herd.Tile) > 0 || CanFeed(world, herd))
         && PredatorAt(world, herd.Tile, herd.Species);
 
-    /// Flesh, else (a flyer's) a predator herd, else a burning fire; a walker shuns held flesh, and a hyena goes on to what it shadows (Shadowed).
-    /// Ties go to the lower tile.
+    /// Flesh, else (a flyer's) a predator herd, else a burning fire, or a hyena's Shadowed; a walker shuns held flesh. Ties go to the lower tile.
     static TileId? Attractor(World world, Agent herd)
     {
         bool flies = Flies(herd.Species);
