@@ -27,7 +27,7 @@ on the telling instead (no person to ask), for the reason above. The Sim's `Noti
 Revised (design review): the host-only design was dropped. The reviewer showed the host misses a player who
 falls asleep inside a Wait or Rest job (the Sim lives it as sleep, the host's job is still Wait), keeps state a
 save does not, and puts a perception rule where `clean-room-architecture.md` says the host only adds icons. New
-design, in the Sim: `Memories.Heard(e)` names what anyone on the tile hears of, awake or asleep, and
+design, in the Sim: `Memories.Audible(e)` (named `Heard` until the review) names what anyone on the tile hears of, awake or asleep, and
 `Narration.ForPlayer` tells by it (one predicate for the live line and the memory). Asleep, `Sim.EndMinute` calls
 `Memories.Hear`, which, for each heard event on the player's tile, sets the tile memory's `Fire` (and `Shelter`)
 to what is there now and `HeardMinute` to the event's minute. `Receipt` leaves out heard events up to
@@ -50,3 +50,13 @@ and keeps Olar relighting the fire, the pile's change and "The fire was cold. No
 
 Follow-up: a fire phase change with no event (Dying to Igniting, say) while asleep is still told on waking as a
 change line. It was never told live, so it is not a repeat; left as is.
+
+Review (`mp:code-review`): taken, `Heard` renamed `Audible` (it says whether an event can be heard there, not
+whether it was, and sat beside the verb `Hear`). Not taken: a shared helper for the fire and shelter read in `Hear`
+(two short lines, and `Glance` reads a glimpse, not memory); the player-only `Hear` in `EndMinute` (it sits beside
+the player-only `Witness`, and nothing reads an NPC's receipts); the issue numbers in `SaveTests`' comment (the
+file's own habit for `SampleWorld`).
+
+Follow-up: an animal dying on the player's tile while they sleep is told live ("A caribou dies."), and the morning
+still adds "A caribou carcass lies here." `Hear` brings only the fire and shelter up to date; carcasses and the
+pile are not. Not the fire news the issue is about, and the carcass line says more than the death did; left out.

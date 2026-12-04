@@ -20,7 +20,7 @@ public static class Narration
         var me = AgentId.Player;
         var here = world.Agents.TryGetValue(me, out var p) ? p.Tile : (TileId?)null;
         // Heard on the tile, awake or asleep: what memory takes in asleep (Memories.Hear), so waking does not tell it again.
-        bool mine = e.Tile == here && Memories.Heard(e) || e switch
+        bool mine = e.Tile == here && Memories.Audible(e) || e switch
         {
             EffectStarted x => x.Who == me,
             EffectEnded x => x.Who == me,

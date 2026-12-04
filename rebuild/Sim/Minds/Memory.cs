@@ -164,7 +164,7 @@ public static class Memories
     }
 
     /// What anyone on the tile hears of, awake or asleep.
-    public static bool Heard(WorldEvent e) =>
+    public static bool Audible(WorldEvent e) =>
         e is FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped or Died or WoundedEscaped;
 
     /// The player's minute asleep: what they hear where they lie (events[from..]) is taken in, so waking does not tell it again.
@@ -175,7 +175,7 @@ public static class Memories
         for (int i = from; i < events.Count; i++)
         {
             var e = events[i];
-            if (e.Tile != agent.Tile || !Heard(e)) continue;
+            if (e.Tile != agent.Tile || !Audible(e)) continue;
             mem.HeardMinute = e.Minute;
             if (e is FireBurnedToEmbers or FireDied)
             {
@@ -362,7 +362,7 @@ public static class Memories
             foreach (var c in after.Where(c => before.All(b => b.Id != c.Id))) changes.Add(new Change(ChangeKind.Carcass, c.Animal, null, "there"));
             if (mem.Shelter != shelter) changes.Add(new Change(ChangeKind.Shelter, "shelter", mem.Shelter, shelter));
             // Only the time away: what happened this minute, they saw happen, and what they heard lying here, they were told.
-            if (full) happened.AddRange(Journal.Between(world, tile, s, now).Where(e => !(Heard(e) && e.Minute <= mem.HeardMinute)));
+            if (full) happened.AddRange(Journal.Between(world, tile, s, now).Where(e => !(Audible(e) && e.Minute <= mem.HeardMinute)));
             // People's prints are left out: yours and another's are the same mark.
             signs.AddRange(Tracks.Read(world, tile).Where(x => x.Maker != Species.Human && x.AgeMinutes < now - s));
         }
