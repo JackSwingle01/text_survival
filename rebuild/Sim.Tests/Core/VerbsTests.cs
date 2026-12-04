@@ -433,6 +433,24 @@ public class VerbsTests
     }
 
     /// Taking something off puts it in the pack, and wearing it again puts it back on.
+    /// With no room in the pack, what is taken off goes on the tile's pile, and the player hears it (#717).
+    [Fact]
+    public void TakingOff_OntoAFullPack_PutsItOnThePile()
+    {
+        var w = Camp(out var camp);
+        var pack = Items.Pack(w, P);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var boots = w.Agent(P).Body.Worn.Single(g => g.Kind == "worn_hide_boots");
+        var r = Sim.Step(w, new TakeOff(P, "worn_hide_boots"), 1);
+        Assert.Equal(StepOutcome.Finished, r.Outcome);
+        Assert.DoesNotContain(boots, w.Agent(P).Body.Worn);
+        Assert.DoesNotContain(boots, pack.Gear);
+        Assert.Contains(boots, w.Tiles[camp].Pile!.Gear);
+        Assert.True(Items.PackRoomKg(pack) >= -1e-9);
+        var dropped = r.Events.OfType<Dropped>().Single(d => d.Who == P);
+        Assert.Equal("No room in the pack: worn hide boots left on the ground.", Narration.ForPlayer(w, dropped)?.Text);
+    }
+
     [Fact]
     public void TakingOff_PutsItInThePack()
     {

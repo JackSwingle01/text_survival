@@ -703,7 +703,7 @@ public static class Work
                 {
                     var off = body.Worn.First(x => x.Kind == t.Gear);
                     body.Worn.Remove(off);
-                    pack.Gear.Add(off);
+                    Items.Receive(world, agent, new Inventory { Gear = [off] }, events);
                     return new WorkSession { Activity = activity };
                 }
             case PutDownGear p:
