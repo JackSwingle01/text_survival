@@ -53,13 +53,15 @@ public static class Npc
     /// A sleeper with no fire wakes this far above the Critical line, with hands still good enough to strike with.
     const double ColdSleepBufferF = 0.9;
     const int ThreatMemoryMinutes = 60, ThreatTiles = 2;
-    const double DustKg = 0.01, FullPackKg = 0.6;
+    const double DustKg = 0.01;
     /// Closer than the walk to camp plus this to the collapse onset, it sleeps where it is.
     const double WalkReserveMinutes = 30;
     const double MeltFireHours = 1, PickUpFuelKg = 3;
     /// A fire's source is kept until another is this many times quicker: here is judged as seen, away as remembered.
     const double KeepSourceFactor = 2;
-    const double StrikeReserveKg = Verbs.KindlingKg + MaxStrikes * Verbs.TinderKg;
+    /// The trip kit, out of camp: the rest stays on the camp pile, and fuel is gathered where the fire is made.
+    const double KitWaterL = 1.5, KitFoodKcal = 500;
+    const int KitStrikes = 5;
     public const double TargetFatHalfLifeDays = 3;
 
     // ---- spawning ----
@@ -105,7 +107,7 @@ public static class Npc
 
     // ---- the tree ----
 
-    readonly record struct Next(Activity Activity, int Minutes, double ForecastMinutes, TileId? At = null);
+    readonly record struct Next(Activity Activity, int Minutes, double ForecastMinutes, TileId? At = null, IReadOnlyList<Leaf>? Trip = null);
 
     /// A step, or what it lacks with nowhere to look, or why it is impossible. None of the three is a hole (NeedStuck).
     readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null)
@@ -118,9 +120,9 @@ public static class Npc
 
     /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units of it. Counted: what is
     /// to hand is already in the amount, so only sources away fill it. UsedPerHour: what the time spent getting it
-    /// uses up of it, so a source must bring more than its trip takes.
+    /// uses up of it, so a source must bring more than its trip takes. Dry: only what is dry enough to take a spark (tinder).
     sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
-        bool Counted = false, double UsedPerHour = 0);
+        bool Counted = false, double UsedPerHour = 0, bool Dry = false);
 
     enum Via { PickUp, Gather, Butcher, Hunt }
 
@@ -132,6 +134,9 @@ public static class Npc
         public List<Leaf> Leaves { get; } = [];
         public List<string> Lacking { get; } = [];
         public List<string> NoRoom { get; } = [];
+        /// Every requirement's resources and every fuel carried: what making room in the field keeps.
+        public HashSet<Resource> Wants { get; } = [];
+        public double FreeKg { get; set; }
         public IReadOnlyList<string> Missing => [.. Lacking, .. NoRoom];
         /// Why no fire can be had at all: in Lacking too, for every other reader.
         public string? Impossible { get; set; }
@@ -147,7 +152,7 @@ public static class Npc
 
     /// What the fire forecast says is missing, to fetch: any of its fuels, by weight. Counted: the pack and pile are in the forecast.
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
-        new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour);
+        new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);
     static Req FoodReq(double kcal) => new("food", FoodResources, r => Items.Resources[r].KcalPerKg, kcal, ForageFocus.Food);
 
     static Req Of(MissingResource m) => new(string.Join("/", m.AnyOf), m.AnyOf, _ => 1, m.Kg,
@@ -241,7 +246,8 @@ public static class Npc
         /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
         Next Chose(Next next, Stat? serves, string? reason)
         {
-            if (serves is not (null or Stat.Water) && mind.Plan is { } plan && WaterForTrip(next, plan) is { } water)
+            if (serves != null && AtCamp && next.Activity is Travel && PackKit(next.Trip ?? []) is { } packing) next = packing;
+            else if (serves is not (null or Stat.Water) && mind.Plan is { } plan && WaterForTrip(next, plan) is { } water)
                 (next, mind.Plan) = (water, plan with { StartedMinute = world.Minute });
             foreach (var (stat, priority) in ranked.TakeWhile(x => x.Stat != serves).Where(x => x.Priority >= Priority.Need && !dropped.Contains(x.Stat)))
                 Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
@@ -265,7 +271,7 @@ public static class Npc
         {
             Stat.Warmth => AtCamp && Cold ? LightOrTend(HoursToDaylight()) : null,
             Stat.Water => Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
-                : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Items.Have(s, Resource.Water), [])
+                : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
                 : MeltHere(),
             Stat.Food => EatToHand(),
             Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
@@ -317,7 +323,7 @@ public static class Npc
             FireState? pit;
             Inventory fuel;
             if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
-            else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)?.Pile));
+            else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
             var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
@@ -326,7 +332,16 @@ public static class Npc
             return forecasts[(site, hoursWanted)] = (mind.FireForecasts.Of(ask), lit);
         }
 
-        ToolType? Starter => Fire.Starters.Where(t => Items.Tool(pack, t) != null).Cast<ToolType?>().FirstOrDefault();
+        ToolType? starter;
+        bool starterRead;
+        ToolType? Starter
+        {
+            get
+            {
+                if (!starterRead) (starter, starterRead) = (Fire.BestStarter(world, agent, pack, pack.Gear) is { } g ? Items.Def(g).Tool : null, true);
+                return starter;
+            }
+        }
 
         Inventory PackWith(Inventory? pile)
         {
@@ -336,10 +351,11 @@ public static class Npc
         }
 
         /// The pack with a pile as remembered, its weights in the pieces they would be fetched in.
-        Inventory PackWithRemembered(IReadOnlyDictionary<Resource, double>? pile)
+        Inventory PackWithRemembered(TileMemory? seen)
         {
             var all = Items.CopyResources(pack);
-            foreach (var (r, kg) in pile ?? new Dictionary<Resource, double>()) Items.AddKg(all, r, kg);
+            foreach (var (r, kg) in seen?.Pile ?? new SortedDictionary<Resource, double>())
+                Items.AddKg(all, r, kg, seen!.PileWet?.GetValueOrDefault(r) is double wet and > 0 ? [new HeldEffect(EffectKind.Wet, wet, false)] : null);
             return all;
         }
 
@@ -453,7 +469,7 @@ public static class Npc
             if (wanted && Light(HoursWanted(priority)) is { } light) return light;
             if (wanted && Tend(HoursWanted(priority)) is { } tend) return tend;
             if (BurningHere && Cold) return RestHere();
-            return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings) : null;
+            return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings, plan.Wants) : null;
         }
 
         /// No fire lit at camp: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
@@ -489,19 +505,93 @@ public static class Npc
 
         Next? LightOrTend(double hoursWanted) => Light(hoursWanted) ?? Tend(hoursWanted);
 
-        Resource? HeaviestToPutDown(ISet<Resource> keep) => Items.KgByResource(pack).Where(x => x.Value > DustKg && !keep.Contains(x.Key) && !KeptInHand(x.Key))
-            .OrderByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => (Resource?)x.Key).FirstOrDefault();
+        // ---- the trip kit ----
 
-        static bool KeptInHand(Resource r) => Fire.IsStrikeMaking(r) || r == Resource.Water || FoodResources.Contains(r);
-
-        /// Short of room for the trip: what it is not carrying home goes down, heaviest first; fuel on the pile still counts.
-        Next? PutDownFor(Tree plan)
+        /// Setting out from camp: what lies above the kit goes on the camp pile, heaviest first, then the gear outside it;
+        /// a kit piece the pack lacks is taken off the pile. Gear that carries (a bag, a waterskin) stays and is never taken.
+        Next? PackKit(IReadOnlyList<Leaf> trip)
         {
-            double wantedKg = plan.Leaves.Where(l => l.Tile != Here).Sum(l => l.Kg);
-            if (!AtCamp || wantedKg + FullPackKg < RoomKg) return null;
-            var kept = plan.Leaves.Where(l => !l.For.Counted).SelectMany(l => l.For.AnyOf).ToHashSet();
-            var put = HeaviestToPutDown(kept);
-            return put is Resource r && PutDownAll(r) is { } down ? new(down, 1, 1) : null;
+            if (PutDownSpare(new HashSet<Resource>()) is { } spare) return spare;
+            var kit = KitGear(trip);
+            bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));
+            foreach (var g in pack.Gear.Where(g => !InKit(g) && !Carries(g)).OrderBy(g => g.Kind))
+                if (Allowed<PutDownGear>(p => p.Gear == g.Kind) is { } down) return new(down, 1, 1);
+            foreach (var g in kit.Where(g => !pack.Gear.Contains(g)))
+                if (Allowed<PickUpGear>(u => u.Gear == g.Kind) is { } take) return new(take, 1, 1);
+            return null;
+        }
+
+        static bool Carries(Gear g) => Items.Def(g).CapacityBonusKg > 0 || Items.Def(g).Capabilities.Contains(Capability.WaterContainer);
+
+        /// The best weapon, the surest starter, the tools the trip's leaves need and one cutting tool: each from the pack,
+        /// or, at camp with none in the pack, off the camp pile.
+        List<Gear> KitGear(IReadOnlyList<Leaf> trip)
+        {
+            var piled = AtCamp ? PileHere?.Gear ?? [] : [];
+            var kit = new List<Gear>();
+            void Fill(Func<IEnumerable<Gear>, Gear?> best)
+            {
+                if ((best(pack.Gear) ?? best(piled)) is { } g && !kit.Any(k => ReferenceEquals(k, g))) kit.Add(g);
+            }
+            Fill(Combat.BestWeapon);
+            Fill(gear => Fire.BestStarter(world, agent, pack, gear));
+            foreach (var tool in ToolsFor(trip))
+                Fill(gear => gear.Where(g => Items.Def(g).Tool == tool && Items.Works(g)).OrderByDescending(Items.ChopFactor).FirstOrDefault());
+            if (!kit.Any(Cuts)) Fill(gear => gear.Where(Cuts).OrderBy(Items.WeightKg).FirstOrDefault());
+            return kit;
+        }
+
+        static bool Cuts(Gear g) => Items.Works(g) && Items.Def(g).Capabilities.Contains(Capability.Cutting);
+
+        /// A tree is felled with an axe; a stock item that needs a tool is worked with it. Butchering's blade is the kit's cutting tool.
+        IEnumerable<ToolType> ToolsFor(IEnumerable<Leaf> trip) => trip.Where(l => l.Via == Via.Gather)
+            .SelectMany(l => Pools.Def(world, new PoolId(l.Tile, l.Index)) switch
+            {
+                TreePool => [ToolType.Axe],
+                StockPool stock => stock.Items.Where(x => l.For.AnyOf.Contains(x.Resource) && x.RequiresTool != null).Select(x => x.RequiresTool!.Value),
+                _ => [],
+            }).Distinct();
+
+        IReadOnlyDictionary<Resource, double>? kitKg;
+
+        /// Water, food densest first, the dressings it keeps, tinder for KitStrikes strikes surest first; nothing else.
+        IReadOnlyDictionary<Resource, double> KitKg()
+        {
+            if (kitKg != null) return kitKg;
+            var kg = new Dictionary<Resource, double> { [Resource.Water] = KitWaterL };
+            double kcal = KitFoodKcal;
+            foreach (var food in FoodResources.Where(r => Items.Resources[r].KcalPerKg > 0).OrderByDescending(r => Items.Resources[r].KcalPerKg).ThenBy(r => r))
+            {
+                kg[food] = Math.Min(Items.Have(pack, food), kcal / Items.Resources[food].KcalPerKg);
+                kcal -= kg[food] * Items.Resources[food].KcalPerKg;
+            }
+            int dressings = DressingsKept;
+            foreach (var remedy in DressingsInPack())
+            {
+                double have = Items.Have(pack, remedy);
+                bool discrete = Items.IsDiscrete(remedy);
+                double unitKg = discrete ? have / Items.Count(pack, remedy) : Remedies.DoseKg(remedy)!.Value;
+                int units = Math.Min(dressings, discrete ? Items.Count(pack, remedy) : (int)((have + Items.SliverKg) / unitKg));
+                kg[remedy] = Math.Min(have, units * unitKg);
+                dressings -= units;
+            }
+            double tinderKg = KitStrikes * Verbs.TinderKg;
+            foreach (var tinder in Items.KgByResource(pack).Keys.Where(Fire.IsTinder)
+                .OrderByDescending(r => Starter is ToolType t ? Fire.StartOdds(world, agent, t, r).TotalPct : 0).ThenBy(r => r))
+            {
+                kg[tinder] = Math.Min(Items.Have(pack, tinder), tinderKg);
+                tinderKg -= kg[tinder];
+            }
+            return kitKg = kg;
+        }
+
+        double SpareKg(Resource r) => Math.Max(0, Items.Have(pack, r) - KitKg().GetValueOrDefault(r));
+
+        Next? PutDownSpare(ISet<Resource> keep)
+        {
+            var (r, kg) = Items.KgByResource(pack).Keys.Where(r => !keep.Contains(r) && SpareKg(r) > DustKg)
+                .Select(r => (r, Kg: Items.WouldMoveKg(pack, r, SpareKg(r)))).OrderByDescending(x => x.Kg).ThenBy(x => x.r).FirstOrDefault();
+            return kg > DustKg && Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg }) is { } put ? new(put, 1, 1) : null;
         }
 
         // ---- water: drink to the satisfied line, or carry a day's water ----
@@ -516,7 +606,10 @@ public static class Npc
             var water = priority == Priority.Want ? null : WaterSource(priority);
             // Both trips end at camp, so each step toward one makes the other dearer: no turning back and forth.
             double WaterTrip(TileId t) => here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]);
-            if (water is TileId w && WaterTrip(w) < meltMinutes) return WalkTo(w) is { } go ? go with { ForecastMinutes = WaterTrip(w), At = w } : null;
+            double pileMinutes = priority > Priority.Want && !AtCamp && memory.Places.GetValueOrDefault(Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
+                ? here.MinutesTo(Camp, double.PositiveInfinity) : double.PositiveInfinity;
+            if (water is TileId w && WaterTrip(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = WaterTrip(w), At = w } : null;
+            if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
             if (meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
             return LookFor("water", priority);
         }
@@ -545,7 +638,7 @@ public static class Npc
             return BurningHere && PrioritiesNow.Worst < Priority.Critical ? MeltHere() : null;
         }
 
-        double TripWaterL(NpcPlan plan) => Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.BudgetMinutes / 1000);
+        double TripWaterL(NpcPlan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.BudgetMinutes / 1000));
 
         TileId? Kept(Stat stat) => mind.Plan is { At: TileId at } p && p.Stat == stat && at != Here ? at : null;
 
@@ -682,7 +775,7 @@ public static class Npc
             if (GatherSite(req, Stat.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
             var step = tile == Here ? Do(leaf) : WalkTo(tile);
             double trip = FromHere().Minutes[tile] + leaf.WorkMinutes;
-            return step is { } s ? s with { ForecastMinutes = trip, At = tile } : NoStep();
+            return step is { } s ? s with { ForecastMinutes = trip, At = tile, Trip = [leaf] } : NoStep();
         }
 
         Next? MakeRemedy(Recipe[] recipes)
@@ -724,7 +817,7 @@ public static class Npc
                 return LookFor("food", priority);
             var step = tile == Here ? Do(leaf) : WalkTo(tile);
             double trip = FromHere().Minutes[tile] + (ToSite(Camp).Reaches(tile) ? ToSite(Camp).Minutes[tile] : 0) + leaf.WorkMinutes + CookMinutes(leaf);
-            return step is { } s ? s with { ForecastMinutes = trip, At = tile } : NoStep();
+            return step is { } s ? s with { ForecastMinutes = trip, At = tile, Trip = [leaf] } : NoStep();
         }
 
         /// Each tile's quickest leaf (Offers) pays its units over its work: the kept source, else the planner's choice.
@@ -783,7 +876,8 @@ public static class Npc
                     }
             }
             if (ReadyFood(pack, cookable: false) is Resource food) return Eat(food);
-            if (PileHere is { } s && ReadyFood(s, cookable: BurningHere) is Resource piled) return Take(piled, Items.Have(s, piled), []);
+            if (PileHere is { } s && ReadyFood(s, cookable: BurningHere) is Resource piled)
+                return Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / Items.Resources[piled].KcalPerKg), []);
             if (FireIdHere is FireId pit && StationHere is { } here && here.Working.Where(t => CookRecipes.Any(r => r.Id == t.Recipe)).ToList() is { Count: > 0 } cooking)
             {
                 if (WaitFor(EarliestFinish(pit, cooking)) is { } wait) return wait;
@@ -888,8 +982,13 @@ public static class Npc
             var plan = new Tree();
             var packLeft = new Dictionary<Resource, double>(Items.KgByResource(pack));
             var pileLeft = new Dictionary<Resource, double>((Here == site ? (PileHere is { } p0 ? Items.KgByResource(p0) : null) : memory.Places.GetValueOrDefault(site)?.Pile) ?? new SortedDictionary<Resource, double>());
-            // Logs carried go down at the site before a trip; away from it, this trip has only the room the pack has.
-            double freeKg = RoomKg + (Here == site ? Items.Totals(pack).Where(x => Fire.IsFuel(x.Resource) && !KeptInHand(x.Resource)).Sum(x => x.Kg) : 0);
+            // The forecast counts every fuel carried, so making room keeps them all.
+            plan.Wants.UnionWith(reqs.SelectMany(r => r.AnyOf).Concat(Items.KgByResource(pack).Keys.Where(Fire.IsFuel)));
+            // What lies above the kit is room: put down at the site before a trip, but for what the plan takes from the pack;
+            // away from it, made room for, but for what the plan wants (the forecast counts carried fuel as at the site).
+            var kept = Here == site ? reqs.Where(r => !r.Counted).SelectMany(r => r.AnyOf).ToHashSet() : plan.Wants;
+            double freeKg = plan.FreeKg = RoomKg + Items.KgByResource(pack).Keys.Where(r => !kept.Contains(r)).Sum(SpareKg);
+            if (!double.IsFinite(freeKg)) throw new InvalidOperationException($"{Id}: the pack's free room is {freeKg} kg");
             double tripMinutes = 0, awayWanted = 0, awayPlanned = 0;
             foreach (var req in reqs)
             {
@@ -999,8 +1098,9 @@ public static class Npc
             var seen = memory.Places.GetValueOrDefault(t);
             double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
             var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
+            bool Soaked(Resource r) => req.Dry && Wetness.TooWetToLight(t == Here ? Wetness.Of(PileHere!, r) : seen?.PileWet?.GetValueOrDefault(r) ?? 0);
             if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
-                foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg))
+                foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg && !Soaked(r)))
                 {
                     double kg = Math.Min(pile[r] - unsure, want / req.PerKg(r));
                     yield return new Leaf(Via.PickUp, t, (int)r, req, kg * req.PerKg(r), kg, 1, PileLightestKg(t, r) ?? LightestPieceKg(r));
@@ -1084,20 +1184,18 @@ public static class Npc
         Next? NextLeaf(Tree plan, bool toCamp = true)
         {
             var away = plan.Leaves.Where(l => l.Tile != Camp).ToList();
-            if (away.Count > 0 && PutDownFor(plan) is { } putDown) return putDown;
-            var fitting = away.Where(l => Fits(l, RoomKg)).ToList();
+            var fitting = away.Where(l => Fits(l, plan.FreeKg)).ToList();
             if (away.Count > 0 && !AtCamp && fitting.Count == 0) return WalkTo(Camp);
             if (fitting.Count > 0)
             {
                 var here = FromHere();
                 var next = fitting.OrderBy(l => here.MinutesTo(l.Tile, double.PositiveInfinity)).ThenBy(l => l.Tile).First();
-                return (next.Tile == Here ? Do(next) : WalkTo(next.Tile)) is { } step ? step with { At = next.Tile } : null;
+                return (next.Tile == Here ? Do(next, plan.Wants) : WalkTo(next.Tile)) is { } step ? step with { At = next.Tile, Trip = away } : null;
             }
-            if (plan.Leaves.FirstOrDefault(l => l.Tile == Here) is { } atHand) return Do(atHand);
+            if (plan.Leaves.FirstOrDefault(l => l.Tile == Here) is { } atHand) return Do(atHand, plan.Wants);
             return toCamp && !AtCamp && (plan.Leaves.Count > 0 || plan.Lacking.Count == 0) ? WalkTo(Camp) : null;
         }
 
-        /// A full pack makes room first: the heaviest thing that is not makings, water, food or what the same requirement wants goes down.
         Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
         {
             if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
@@ -1105,15 +1203,9 @@ public static class Npc
             return refused == null ? new(take, 1, 1) : null;
         }
 
-        /// The heaviest thing not kept in hand goes down; with none, a strike's makings beyond StrikeReserveKg.
         Next? MakeRoom(ISet<Resource> keep)
         {
-            if (HeaviestToPutDown(keep) is Resource r && PutDownAll(r) is { } down) return new(down, 1, 1);
-            var (spare, kg) = Items.KgByResource(pack).Where(x => !keep.Contains(x.Key) && Fire.IsStrikeMaking(x.Key))
-                .Select(x => (x.Key, Kg: Math.Max(0, x.Value - StrikeReserveKg)))
-                .Select(x => (x.Key, Kg: x.Kg > 0 ? Items.WouldMoveKg(pack, x.Key, x.Kg) : 0))
-                .OrderByDescending(x => x.Kg).ThenBy(x => x.Key).FirstOrDefault();
-            if (kg > FullPackKg && Allowed<PutDown>(p => p.Resource == spare && p.Into == null, p => p with { Kg = kg }) is { } put) return new(put, 1, 1);
+            if (PutDownSpare(keep) is { } down) return down;
             packFull = true;
             return null;
         }
@@ -1126,14 +1218,15 @@ public static class Npc
 
         Pursuit NoStep() => packFull ? Pursuit.Cannot("room in the pack, full of what it keeps") : default;
 
-        Next? Do(Leaf leaf)
+        Next? Do(Leaf leaf, IEnumerable<Resource>? keep = null)
         {
+            keep ??= leaf.For.AnyOf;
             if (leaf.Via == Via.PickUp)
-                return PileHere is { } s && Items.Have(s, (Resource)leaf.Index) > DustKg ? Take((Resource)leaf.Index, Math.Min(leaf.Kg, Items.Have(s, (Resource)leaf.Index)), leaf.For.AnyOf) : null;
+                return PileHere is { } s && Items.Have(s, (Resource)leaf.Index) > DustKg ? Take((Resource)leaf.Index, Math.Min(leaf.Kg, Items.Have(s, (Resource)leaf.Index)), keep) : null;
             if (OfferFor(leaf) is not { } offer) return null;
             if (offer.Activity is Butcher b && !offer.Allowed && Offer<BreakFree>(f => f.Carcass == b.Carcass) is { Allowed: true } free)
                 return new(free.Activity, Verbs.UntilDoneMinutes, free.Minutes);
-            if (offer.Refused is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(leaf.For.AnyOf.ToHashSet()) : null;
+            if (offer.Refused is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(keep.ToHashSet()) : null;
             int minutes = offer.Activity is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);
             return new(offer.Activity, minutes, minutes);
         }
@@ -1203,8 +1296,6 @@ public static class Npc
         Activity WaitHere => Offer<Wait>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Wait at {Here}");
 
         Next RestHere() => new(Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), StintMinutes, StintMinutes);
-
-        PutDown? PutDownAll(Resource r) => Allowed<PutDown>(p => p.Resource == r && p.Into == null);
 
         // ---- moving ----
 

@@ -283,7 +283,7 @@ public class NpcHealthTests
         Provided(w, npc);
         Festering(npc);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = DecideAfterPacking(w, npc);
 
         Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
         if (act is Gather g) Assert.Equal(ForageFocus.Medicine, g.Focus);

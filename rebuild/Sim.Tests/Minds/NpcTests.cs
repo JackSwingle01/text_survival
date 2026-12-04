@@ -186,7 +186,7 @@ public class NpcTests(ITestOutputHelper output)
         TestKit.Give(Items.PileAt(w, camp), Resource.BirchBranch, 40); // warmth seen to: food is the Need, and its sources are the forage
         TestKit.Give(Items.PileAt(w, camp), Resource.Tinder, 1);
         npc.Body.CaloriesKcal = 0;
-        var (a, _) = Decide(w, npc);
+        var (a, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{a}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
