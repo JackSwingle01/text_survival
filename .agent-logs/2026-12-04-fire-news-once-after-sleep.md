@@ -57,6 +57,6 @@ whether it was, and sat beside the verb `Hear`). Not taken: a shared helper for 
 the player-only `Witness`, and nothing reads an NPC's receipts); the issue numbers in `SaveTests`' comment (the
 file's own habit for `SampleWorld`).
 
-Follow-up: an animal dying on the player's tile while they sleep is told live ("A caribou dies."), and the morning
-still adds "A caribou carcass lies here." `Hear` brings only the fire and shelter up to date; carcasses and the
+Follow-up (unchecked, from the review): a death on the player's tile while they sleep is told live, and the morning
+would still add a carcass line if it leaves one. `Hear` brings only the fire and shelter up to date; carcasses and the
 pile are not. Not the fire news the issue is about, and the carcass line says more than the death did; left out.
