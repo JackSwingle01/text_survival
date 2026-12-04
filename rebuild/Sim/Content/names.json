@@ -241,7 +241,9 @@
   "Mammoth": "mammoth",
   "Hare": "hare",
   "Fox": "fox",
-  "Raven": "raven"
+  "Raven": "raven",
+  "Ptarmigan": "ptarmigan",
+  "GroundSquirrel": "ground squirrel"
  },
  "ButcherMode": {
   "QuickStrip": "quick strip",

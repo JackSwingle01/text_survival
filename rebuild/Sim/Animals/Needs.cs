@@ -269,13 +269,10 @@ public static partial class Fauna
         {
             if (seen[i] is not { Quarry: Species quarry } s || s.Tile != tile) continue;
             double chance = GatedKillChance(animal, hunting.Hunters, quarry, s.Count);
-            best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
+            best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, Carcasses.MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
         }
         return best;
     }
-
-    /// The meat a kill of the species leaves (Carcasses.Create's rule, on the species' build).
-    static double MeatKcalOf(Species s) => Carcasses.MeatKgOf(SpeciesTable.Of(s).WeightKg * SpeciesTable.Of(s).MusclePct) * MeatKcalPerKg;
 
     /// The quarry on its tile it has the best kill chance against of those that pass the gate (HuntPays), the first in id order on a tie.
     static Agent? QuarryHere(World world, Agent predator)
@@ -378,7 +375,7 @@ public static partial class Fauna
         {
             if (s.Kind != SensedKind.Quarry) continue;
             var quarry = s.Quarry!.Value;
-            double meat = MeatKcalOf(quarry);
+            double meat = Carcasses.MeatKcalOf(quarry);
             double with = GatedKillChance(animal, pack, quarry, s.Count) * Math.Min(1, meat / (pack * roomKcal));
             double alone = GatedKillChance(animal, 1, quarry, s.Count) * Math.Min(1, meat / roomKcal) / (1 + cohesion);
             if (alone <= with) continue;

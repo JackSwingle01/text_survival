@@ -244,7 +244,7 @@ public static class Tracks
             Readable(t.NorthSouthTraffic, f), Readable(t.EastWestTraffic, f));
     }
 
-    /// Drop what the weather has finished with, and grazing that has grown back (Pools.DropRegrown), so the
+    /// Drop what the weather has finished with, and grazing and small game that have grown back (Pools and SmallGame.DropRegrown), so the
     /// save holds only what is there; every clock only rises, so dropping a dead sign changes no reading.
     /// O(tiles + edges), hence the hourly cap.
     static void Sweep(World world, long now)
@@ -253,6 +253,7 @@ public static class Tracks
         {
             // Grazing that has grown back goes on the same round as prints the weather has finished with.
             Pools.DropRegrown(world, state);
+            SmallGame.DropRegrown(world, state);
             if (state.Tracks != null)
             {
                 double snowFallenM = Ground.SnowFallenM(world, tile);
