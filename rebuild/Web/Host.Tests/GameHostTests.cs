@@ -65,9 +65,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0.4, Items.Have(Items.Pack(w, AgentId.Player), Resource.CookedMeat), 9);
     }
 
-    /// The fire's menu sets snow melting, needing nothing carried, and Take collects the water (#186).
-    [Fact]
-    public void The_fire_menu_sets_snow_melting_and_takes_the_water()
+    static GameHost AtABurningFire()
     {
         var h = new GameHost();
         h.NewGame(Seed);
@@ -76,15 +74,35 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
-        static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
+        return h;
+    }
+
+    static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
+
+    /// With no snow on the tile the fire's menu does not offer melting it (#664).
+    [Fact]
+    public void The_fire_menu_offers_no_melting_where_no_snow_lies()
+    {
+        var h = AtABurningFire();
+        Assert.Equal(0, Ground.Within(h.World, h.World.Agent(AgentId.Player).Tile).SnowDepthM);
+        Assert.DoesNotContain(FireMenuOf(Parse(h.View())), x => x.Label == "Melt snow");
+    }
+
+    /// The fire's menu sets snow melting, needing nothing carried, and Take collects the water (#186).
+    [Fact]
+    public void The_fire_menu_sets_snow_melting_and_takes_the_water()
+    {
+        var h = AtABurningFire();
+        var w = h.World;
+        Snow(w, w.Agent(AgentId.Player).Tile, 0.5);
         double before = Items.Have(Items.Pack(w, AgentId.Player), Resource.Water);
 
-        Run(h, FireMenu(Parse(h.View())).Single(x => x.Label == "Melt snow"));
-        Assert.Null(FireMenu(Parse(h.View())).Single(x => x.Label == "Stop: melt snow").Refused);
-        var waits = WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
+        Run(h, FireMenuOf(Parse(h.View())).Single(x => x.Label == "Melt snow"));
+        Assert.Null(FireMenuOf(Parse(h.View())).Single(x => x.Label == "Stop: melt snow").Refused);
+        var waits = WaitUntil(h, v => FireMenuOf(v).Any(x => x.Kind == "take"));
         Assert.Contains(waits.SelectMany(v => v.Log), l => l.Text == "1 L water waits at the fire.");
         var waited = waits[^1];
-        var take = FireMenu(waited).Single(x => x.Kind == "take");
+        var take = FireMenuOf(waited).Single(x => x.Kind == "take");
         Assert.Matches(@"^Take [\d.]+ L water$", take.Label);
         var took = Run(h, take);
         Assert.True(Items.Have(Items.Pack(w, AgentId.Player), Resource.Water) >= before + 1 - 1e-9);
@@ -821,7 +839,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ---- the ground on the map: in sight as it is, out of sight as last seen ----
 
-    /// Nothing stores ground per tile, so a scene's ground is set on the tile's whole class (Ground.SetClassState).
+    /// Ground is kept per class, so a scene's ground is set on the tile's whole class (Ground.SetClassState).
     static void EditGround(World w, TileId t, Action<GroundState> edit)
     {
         var g = Ground.At(w, t);

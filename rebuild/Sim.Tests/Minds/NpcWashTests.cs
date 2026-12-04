@@ -34,8 +34,6 @@ public class NpcWashTests(ITestOutputHelper output)
 
     static void Dirty(Agent npc, double severity) => Effects.Set(npc.Body, EffectKind.Dirty, severity);
 
-    static void SnowOn(World w, TileId t) => TestKit.EditGround(w, t, (g, sub) => new Ground.Column(g, sub).AddSnow(0.1));
-
     static TileId EastOfCamp(World w, int tiles)
     {
         var camp = Map.Of(w).Camp;
@@ -48,7 +46,7 @@ public class NpcWashTests(ITestOutputHelper output)
     public void AboveHalfDirty_NothingElseToDo_ItWashesWhereItStands()
     {
         var (w, npc) = Calm();
-        SnowOn(w, npc.Tile);
+        TestKit.SnowOn(w, npc.Tile);
         Dirty(npc, 0.7);
         var (a, _) = Npc.Decide(w, npc, []);
         Assert.IsType<Wash>(a);
@@ -60,7 +58,7 @@ public class NpcWashTests(ITestOutputHelper output)
     {
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 2);
-        SnowOn(w, snow);
+        TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.7);
         var (first, _) = Npc.Decide(w, npc, []);
@@ -78,7 +76,7 @@ public class NpcWashTests(ITestOutputHelper output)
     public void AboveHalfDirty_AnotherStatAtWant_ThatStatComesFirst()
     {
         var (w, npc) = Calm();
-        SnowOn(w, npc.Tile);
+        TestKit.SnowOn(w, npc.Tile);
         Dirty(npc, 0.7);
         npc.Body.HydrationMl = 0.55 * Body.MaxHydrationMl; // the day's loss would take it to Need: water at Want
         var water = EastOfCamp(w, 2);
@@ -93,7 +91,7 @@ public class NpcWashTests(ITestOutputHelper output)
     public void ALittleDirty_NothingToDo_WashesBeforeIdling_WhereItCan()
     {
         var (w, npc) = Calm();
-        SnowOn(w, npc.Tile);
+        TestKit.SnowOn(w, npc.Tile);
         Dirty(npc, 0.3);
         var (a, _) = Npc.Decide(w, npc, []);
         Assert.IsType<Wash>(a);
@@ -105,7 +103,7 @@ public class NpcWashTests(ITestOutputHelper output)
     {
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 2);
-        SnowOn(w, snow);
+        TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.3);
         var (a, _) = Npc.Decide(w, npc, []);
@@ -118,7 +116,7 @@ public class NpcWashTests(ITestOutputHelper output)
     public void Clean_ItNeverWashes()
     {
         var (w, npc) = Calm();
-        SnowOn(w, npc.Tile);
+        TestKit.SnowOn(w, npc.Tile);
         Dirty(npc, 0);
         var (a, _) = Npc.Decide(w, npc, []);
         Assert.IsNotType<Wash>(a);
@@ -130,7 +128,7 @@ public class NpcWashTests(ITestOutputHelper output)
     {
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 3);
-        SnowOn(w, snow);
+        TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.7);
         Assert.IsType<Travel>(Npc.Decide(w, npc, []).Activity);
@@ -156,8 +154,8 @@ public class NpcWashTests(ITestOutputHelper output)
         {
             var (w, npc) = Calm();
             w.Minute += c.Hour * 60;
-            if (c.SnowHere) SnowOn(w, npc.Tile);
-            if (c.SnowAway) SnowOn(w, EastOfCamp(w, 2));
+            if (c.SnowHere) TestKit.SnowOn(w, npc.Tile);
+            if (c.SnowAway) TestKit.SnowOn(w, EastOfCamp(w, 2));
             if (c.CarriedWaterL > 0) TestKit.Give(MindOf(npc).Pack, Resource.Water, c.CarriedWaterL);
             Memories.Glance(w, npc);
             Dirty(npc, c.Dirty);

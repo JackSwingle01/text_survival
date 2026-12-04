@@ -6,7 +6,7 @@ namespace Survival.Cli;
 /// reports. The default mode never does. `rest` is here because the player is offered no Rest verb.
 sealed class Dev(GameHost host, TextWriter output)
 {
-    public const string Commands = "report [days], look, rest N";
+    public const string Commands = "report [days], truth (the tile as it truly is), rest N\n";
 
     /// Starts recording every event Sim passes, for PrintUnheard: once per world, after a new game or a load.
     public void Watch() => host.World.Tap = [];
@@ -32,7 +32,7 @@ sealed class Dev(GameHost host, TextWriter output)
                 ReportCommand.Run(host.World, parts);
                 view = host.View();
                 return true;
-            case "look":
+            case "truth":
                 foreach (var line in Report.Look(host.World, AgentId.Player)) output.WriteLine($"  {line}");
                 return true;
             case "rest":

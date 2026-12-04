@@ -63,6 +63,7 @@ public class NpcFireTests(ITestOutputHelper output)
     public void SticksOnly_WaterWanted_ItStrikesOrFetches_ThenDrinks()
     {
         var (w, npc) = Alone(-5);
+        TestKit.SnowOn(w, npc.Tile);
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.2);
         TestKit.Give(pack, Resource.Stick, 4.4);
@@ -218,6 +219,7 @@ public class NpcFireTests(ITestOutputHelper output)
     public void Melting_ForTheFuelTheForecastNames()
     {
         var (w, npc) = Alone(-5);
+        TestKit.SnowOn(w, npc.Tile);
         TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.3);
         TestKit.Give(MindOf(npc).Pack, Resource.Stick, 0.2);
         var at = RememberedPileEast(w, npc, Resource.Stick, 20);

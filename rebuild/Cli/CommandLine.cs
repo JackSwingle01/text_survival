@@ -10,14 +10,18 @@ namespace Survival.Cli;
 /// A bug report is a seed plus this command list.
 static class CommandLine
 {
-    public const string Options = "Options, before the commands: --seed N, --dev, --log FILE (appends a JSON line for each command)";
+    public const string Options = """
+        Options, before the commands: --seed N (the world), --load FILE (start from a save instead),
+          --save FILE (save when the session ends, however it ends: an error, a death, the win),
+          --dev, --log FILE (appends a JSON line for the session and each command).
+        """;
 
     /// Returns the exit code.
     public static int Run(string[] args, TextReader input, TextWriter output, bool inputRedirected)
     {
         int seed = 1;
         bool dev = false;
-        string? logFile = null;
+        string? logFile = null, loadPath = null, savePath = null;
         var commandArgs = args.ToList();
         while (commandArgs.Count > 0 && commandArgs[0].StartsWith("--", StringComparison.Ordinal))
         {
@@ -31,9 +35,11 @@ static class CommandLine
                 seed = int.Parse(commandArgs[1], CultureInfo.InvariantCulture);
                 commandArgs.RemoveRange(0, 2);
             }
-            else if (commandArgs[0] == "--log" && commandArgs.Count >= 2)
+            else if (commandArgs[0] is "--log" or "--load" or "--save" && commandArgs.Count >= 2)
             {
-                logFile = commandArgs[1];
+                if (commandArgs[0] == "--log") logFile = commandArgs[1];
+                else if (commandArgs[0] == "--load") loadPath = commandArgs[1];
+                else savePath = commandArgs[1];
                 commandArgs.RemoveRange(0, 2);
             }
             else break;
@@ -41,10 +47,18 @@ static class CommandLine
 
         bool interactive = commandArgs.Count == 0 && !inputRedirected;
         var log = logFile != null ? new PlaytestLog(logFile) : null;
+        if (loadPath != null && !File.Exists(loadPath))
+        {
+            output.WriteLine($"Error: no save at {loadPath}");
+            return 1;
+        }
         log?.Session(seed, dev);
         var cli = new TextFrontEnd(new GameHost(), output, dev);
-        cli.Start(seed);
-        return Play(cli, commandArgs.Count > 0 ? commandArgs : Lines(input, output, interactive), output, interactive, log);
+        if (loadPath != null) cli.Start(loadPath);
+        else cli.Start(seed);
+        int exit = Play(cli, commandArgs.Count > 0 ? commandArgs : Lines(input, output, interactive), output, interactive, log);
+        if (savePath != null) cli.SaveOnExit(savePath);
+        return exit;
     }
 
     /// Runs the commands until they run out, quit, or the run ends. A failed command ends a script with

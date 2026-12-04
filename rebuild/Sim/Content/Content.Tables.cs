@@ -543,10 +543,10 @@ public static partial class Content
                         case ExtraProduct x when Enum.TryParse<Resource>(x.What, out var xr) && resources[xr].Discrete && xr != r.Resource:
                             problems.Add($"{at}: extra_product {x.What} is discrete: an extra piece is of the recipe's own result, and an extra resource otherwise an amount"); break;
                     }
-            bool fromNothing = row.Station != null && materials.Count == 0 && items.Count == 0; // Stations.FromNothing, before the Recipe exists
-            if (r.CapG != 0 && !fromNothing) problems.Add($"{at}: capG is for a station-worked recipe with no input");
+            bool fromSnow = row.Station != null && materials.Count == 0 && items.Count == 0; // Stations.FromSnow, before the Recipe exists
+            if (r.CapG != 0 && !fromSnow) problems.Add($"{at}: capG is for a station-worked recipe with no input");
             if (stationWorked) problems.AddRange(StationProblems(at, row, materials, items, faster, outcomes, resources));
-            if (problems.Count == before && !fromNothing) problems.AddRange(WeightProblems(at, materials, items, r, outcomes, gear, resources));
+            if (problems.Count == before && !fromSnow) problems.AddRange(WeightProblems(at, materials, items, r, outcomes, gear, resources));
             double sum = outcomes.Sum(o => o.BasePct);
             if (sum > MaxOutcomePct + 1e-12) problems.Add($"{at}: outcomes' odds add up to {sum}, above {MaxOutcomePct}");
             if (problems.Count > before) continue;
@@ -559,8 +559,7 @@ public static partial class Content
     }
 
     /// A station-worked recipe (Stations): nothing is rolled, nothing is held in hand, and one piece goes on and one
-    /// piece or an amount comes off, or nothing goes on and grams of a continuous resource come off, until its cap
-    /// waits (melting snow).
+    /// piece or an amount comes off, or the tile's snow goes on and grams of water come off, until its cap waits.
     static IEnumerable<string> StationProblems(string at, RecipeFileRow row, List<MaterialInput> materials, List<string> items,
         IReadOnlyList<Capability> faster, List<Outcome> outcomes, IReadOnlyDictionary<Resource, ResourceDef> resources)
     {
@@ -572,8 +571,8 @@ public static partial class Content
         if (items.Count > 0 || materials.Count > 1) yield return $"{at}: a station-worked recipe has one input";
         else if (materials.Count == 0)
         {
-            if (row.Result.Resource is not Resource result || resources[result].Discrete || row.Result.G <= 0 || row.Result.CapG < row.Result.G)
-                yield return $"{at}: a station-worked recipe with no input makes grams of a continuous resource, up to a capG of at least its g";
+            if (row.Result.Resource != Resource.Water || row.Result.G <= 0 || row.Result.CapG < row.Result.G)
+                yield return $"{at}: a station-worked recipe with no input melts the tile's snow (Stations.FromSnow): it makes grams of Water, up to a capG of at least its g";
             yield break;
         }
         else if (materials[0] is not { AnyOf.Count: 1 } m || (resources[m.AnyOf[0]].Discrete ? m.Count != 1 : m.Kg <= 0))

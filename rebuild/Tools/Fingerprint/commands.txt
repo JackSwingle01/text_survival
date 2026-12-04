@@ -1,3 +1,4 @@
+stops off
 inv
 do Forage for fuel 60
 do Start a fire
