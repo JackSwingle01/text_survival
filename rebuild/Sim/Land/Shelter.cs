@@ -149,8 +149,8 @@ public static class Shelters
         world.Shelters.Remove(tile, out var s);
         var back = s?.Materials ?? throw new InvalidOperationException($"{tile}: no built shelter to take down");
         var returned = Items.KgByResource(back);
-        Items.Receive(world, by, back, events);
         events.Add(new ShelterTakenDown(world.Minute, by.Id, tile, s.Name, returned));
+        Items.Receive(world, by, back, events);
     }
 
     /// One shelter to a tile, and nothing is pushed off it. Behind a tent, a snow shelter or one being

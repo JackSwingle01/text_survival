@@ -55,7 +55,7 @@ static class Words
         Injured or WoundedEscaped => "ui/blood",
         CrossedThePass or SkillLeveledUp => "ui/confirm",
         Gathered => "ui/foraging",
-        Dropped => "ui/drop",
+        Dropped or LeftBehind => "ui/drop",
         PutOnPile or PickedUp => "ui/storage",
         PoolDiscovered => "ui/inspect",
         Scavenged => "carcass",

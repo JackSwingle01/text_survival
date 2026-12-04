@@ -20,3 +20,4 @@ Revised: `CommentHygieneTests` put `Items.cs` over 10% with the allowance's why 
 Follow-up: a slow, heavily loaded walk's listed minutes can be one short of the walk Step makes (the verb prices the first minute; `Travel.Advance` re-prices each minute as the body tires). Now reachable at loads 1.0 to 1.8 that used to be refused. Needs a forecast that integrates the body's drift, or a check that tolerates it.
 Revised (review): `Work.PieceRefusal`, `Work.PackRoomRefusal` and `Make.NoRoom` kept an `Agent` parameter only for `PackRoomKg` → dropped.
 Revised (review): the Overloaded alert's "X kg carried" sat beside a pack bar of pack contents only → it says "clothes included".
+Revised: Jack decided (PR #722) that taking a piece off onto a pack with no room drops it on the pile → TakeOff hands the piece to `Items.Receive`, which packs it if it fits and otherwise drops it with a `Dropped` event ("No room in the pack: … left on the ground."); Wear is unchanged.

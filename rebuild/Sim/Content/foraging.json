@@ -2,7 +2,7 @@
 // WorkRunner and ForageStrategy texts and numbers). Loaded once by Content.
 //
 // quality: the ground's word for its density (old ForageDensity), highest first: the first whose atLeast
-//   the density reaches. failures: what an empty search says, by the band the ground's word is in.
+//   the density reaches. failure: what an empty search says.
 // luck: the mood line for a search's luck (one roll a search, Pools.Luck); Normal says nothing.
 // hints: the sub-category word a focus shows for each resource it would look for (old GetSubCategory).
 // clues: what a forager may notice before searching, drawn by weight (Clues.At). kind: Resource clues name the
@@ -24,21 +24,7 @@
   { "word": "light", "atLeast": 0.6 }, { "word": "sparse", "atLeast": 0.52 }, { "word": "thin", "atLeast": 0.4 },
   { "word": "scarce", "atLeast": 0.32 }, { "word": "barren", "atLeast": 0.2 }, { "word": "minimal", "atLeast": 0 }
  ],
- "failures": [
-  { "words": ["exceptional", "abundant", "premium", "lush"], "lines": [
-   "Fresh snow. Everything's buried.", "What you spot is rotten through.", "Frozen solid to the ground. Can't pry it loose.",
-   "A sound nearby. You wait it out, lose your momentum.", "Ice crust over everything. Takes too long to break through." ] },
-  { "words": ["plentiful", "rich", "good", "decent"], "lines": [
-   "Hollow log, empty inside. Wasted time.", "Wind-scoured ground. Bare rock in every crevice.", "Drifts deeper than they looked. Hard to search properly.",
-   "What you find crumbles apart in your hands.", "Steep terrain. You cover less ground than planned." ] },
-  { "words": ["standard", "fair", "moderate", "modest"], "lines": [
-   "Slim pickings today. The area's not bad, just unlucky.", "You search thoroughly but come up empty.", "Frozen ground makes digging pointless.",
-   "Wind scattered what was here. Nothing to show for it.", "You find traces but nothing worth collecting." ] },
-  { "words": ["light", "sparse", "thin"], "lines": [
-   "Slim pickings. Most of it's already gone.", "Traces of what was here. Nearly spent.", "Hardly anything left. You'd need luck.",
-   "Almost barren. Time to look elsewhere.", "Scraps and remnants. This place won't last." ] },
-  { "words": ["scarce", "barren", "minimal"], "lines": [ "Stripped bare.", "It's gone. All of it.", "You're wasting time here.", "Barren.", "Move on." ] }
- ],
+ "failure": "You didn't find anything useful.",
  "luck": { "Lean": "The pickings feel thin here today.", "Good": "Something about this spot feels right.", "Jackpot": "You've found a rich patch." },
  "hints": {
   "BirchPolypore": "fungi", "Chaga": "fungi", "Amadou": "fungi", "WillowBark": "bark", "RoseHip": "berries", "JuniperBerry": "berries",

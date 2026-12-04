@@ -124,6 +124,12 @@ export function oddsWhy(o, { base = true } = {}) {
   return base ? [`${o.base.toLowerCase()} ${Math.round(o.basePct * 100)}%`, ...terms] : terms;
 }
 
+/** A sleep's forecast for the length chosen (VerbDto.coreAfterDurationsF), as one line; null for a verb that has none. */
+export function sleepForecast(coreF, vb, mins) {
+  const i = vb.coreAfterDurationsF ? vb.durations.indexOf(mins) : -1;
+  return i < 0 ? null : `Core ${coreF.toFixed(1)} → ${vb.coreAfterDurationsF[i].toFixed(1)}°F (est.)`;
+}
+
 /** Where a trip card goes (CSS px in the map), kept 8 px inside it, as { left, top, side }: next to its
  *  tile on the `prefer`red side ('below' or 'above', away from the player) or else the other, centred on
  *  the tile; failing those, along the map's top or bottom edge; failing those, beside the tile. The first
