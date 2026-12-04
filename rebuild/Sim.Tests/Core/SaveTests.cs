@@ -176,6 +176,7 @@ public class SaveFixtureTests
         Shelters.Place(w, new TileId(camp.X, camp.Y + 2), new ShelterDef("Lean-to", ShelterKind.LeanTo), null, new Cause(P, "built by the player"), materials: leanTo);
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
+        ((NpcMind)w.Agent(npc).Mind).Bonds[P] = 0.8; // bonded to the player, as a companion is
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
