@@ -906,11 +906,11 @@ public class HerdTests(ITestOutputHelper output)
         Assert.True(wolves.In(w).Sum(a => a.Body.CaloriesKcal) > before, "the pack never ate");
     }
 
-    /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it neither plans to that kill nor turns back
-    /// at it on the way to food elsewhere. Either way it bounced off the wolves' tile and planned straight back,
-    /// every eleven minutes for days (nightly #441, HerdLongRun seed 42).
+    /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it never plans to that kill: it bounced off the
+    /// wolves' tile and planned straight back, every eleven minutes for days (nightly #441, HerdLongRun seed 42).
+    /// It shadows the pack instead (#663): it waits a tile off and never sets foot on the kill.
     [Fact]
-    public void AHungryHyena_GoesPastAKillAPackHolds()
+    public void AHungryHyena_WaitsBesideAKillAPackHolds()
     {
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
@@ -923,8 +923,9 @@ public class HerdTests(ITestOutputHelper output)
         {
             Sim.Advance(w, 1);
             Assert.NotEqual(tile, Fauna.MindOf(hyena).Plan?.At);
+            Assert.NotEqual(tile, hyena.Tile);
         }
-        Assert.True(MapGen.Manhattan(hyena.Tile, tile) > 2, $"the hyena is still {MapGen.Manhattan(hyena.Tile, tile)} tiles from the wolves' kill after three hours");
+        Assert.Equal(1, MapGen.Manhattan(hyena.Tile, tile));
     }
 
 }

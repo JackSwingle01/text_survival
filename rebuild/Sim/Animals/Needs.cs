@@ -338,15 +338,22 @@ public static partial class Fauna
         return null;
     }
 
-    /// A roam (a food plan paying nothing): where a packmate beside it goes, else a seeded open tile at its sight's edge, clear of threats.
+    /// A roam (a food plan paying nothing): where a packmate beside it goes, else beside what a hyena shadows, else a seeded open tile at its
+    /// sight's edge, clear of threats.
     static Plan? Roam(World world, Agent animal, WorldView view, Priority priority)
     {
         TileId? target = PackmatesTrip(world, animal);
         // The first of its pack beside it in id order leads a roam; the rest follow it (Cohere) rather than pick their own.
         if (target == null && IsClosedGroup(animal.Species) && KinBeside(world, animal).Exists(k => k.Id.CompareTo(animal.Id) < 0)) return null;
+        var m = Map.Of(world);
+        // A hyena roams to beside what it shadows; there already, it plans nothing and waits there (Scavenge).
+        if (target == null && BehaviorOf(animal.Species) == HerdBehavior.Scavenger && Shadowed(world, animal) is TileId shadowed)
+        {
+            if (MapGen.Manhattan(shadowed, animal.Tile) <= ShadowTiles) return null;
+            target = Nearest(animal.Tile, Beside(shadowed).Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).ToHashSet());
+        }
         if (target == null)
         {
-            var m = Map.Of(world);
             var rng = world.Rng("herds", animal.Id);
             int r = RoamTiles(animal.Species);
             for (int i = 0; i < 8 && target == null; i++)
