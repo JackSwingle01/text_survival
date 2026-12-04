@@ -58,7 +58,7 @@ public static class Npc
     const double MeltFireHours = 1, PickUpFuelKg = 3;
     /// A fire's source is kept until another is this many times quicker: here is judged as seen, away as remembered.
     const double KeepSourceFactor = 2;
-    /// The trip kit, out of camp (#719): the rest stays on the camp pile, and fuel is gathered where the fire is made.
+    /// The trip kit, out of camp: the rest stays on the camp pile, and fuel is gathered where the fire is made.
     const double KitWaterL = 1.5, KitFoodKcal = 500;
     const int KitStrikes = 5;
     public const double TargetFatHalfLifeDays = 3;

@@ -178,7 +178,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
-        // The companion setting out would put its own sticks on this pile meanwhile (#719).
+        // The companion setting out would put its own sticks on this pile meanwhile.
         foreach (var other in w.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         var pack = Items.Pack(w, AgentId.Player);

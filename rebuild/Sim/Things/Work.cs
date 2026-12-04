@@ -455,7 +455,7 @@ public static class Work
                     ?? PackRoomRefusal(pile, u.Resource, u.Pieces, pack);
             case Wear w:
                 var gear = pack.Gear.FirstOrDefault(x => x.Kind == w.Gear);
-                if (gear == null) return new($"no {(Items.GearKinds.ContainsKey(w.Gear) ? Names.GearWords(w.Gear) : w.Gear)} in your pack", new MissingGear(w.Gear));
+                if (gear == null) return new($"no {GearWords(w.Gear)} in your pack", new MissingGear(w.Gear));
                 return Items.Def(gear).Slot == null ? new($"{Items.Def(gear).Name} is not something to wear") : null;
             case TakeOff t:
                 return agent.Body.Worn.Any(x => x.Kind == t.Gear) ? null : new($"you are not wearing {Names.GearWords(t.Gear)}");
@@ -500,11 +500,14 @@ public static class Work
     static Refusal? CacheRoomRefusal(Inventory pack, Resource r, ChosenPieces? chosen, double roomKg, string cache) =>
         Items.LightestKg(pack, r, chosen) is double pieceKg && pieceKg > roomKg + 1e-9 ? new($"no room in {cache} for a whole {Names.PieceWord(r)}") : null;
 
-    /// A piece a person named that is not where they would take it from: eaten, moved or never there.
     static string GearWords(string kind) => Items.GearKinds.ContainsKey(kind) ? Names.GearWords(kind) : kind;
 
+    /// Of two of a kind, the more worn goes down and the less worn is taken.
     static Gear? LeastWorn(Inventory inv, string kind) => inv.Gear.Where(x => x.Kind == kind).OrderByDescending(Items.ConditionPct).FirstOrDefault();
 
+    static Gear MostWorn(Inventory inv, string kind) => inv.Gear.Where(x => x.Kind == kind).OrderBy(Items.ConditionPct).First();
+
+    /// A piece a person named that is not where they would take it from: eaten, moved or never there.
     static Refusal? NotHeld(Inventory inv, Resource r, ChosenPieces? chosen, string where) =>
         Items.Holds(inv, r, chosen) ? null : new($"that {Names.PieceWord(r)} is no longer in {where}");
 
@@ -705,7 +708,7 @@ public static class Work
                 }
             case PutDownGear p:
                 {
-                    var down = pack.Gear.Where(x => x.Kind == p.Gear).OrderBy(Items.ConditionPct).First();
+                    var down = MostWorn(pack, p.Gear);
                     pack.Gear.Remove(down);
                     Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")).Gear.Add(down);
                     return new WorkSession { Activity = activity };

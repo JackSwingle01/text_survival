@@ -49,7 +49,7 @@ static class TestKit
 
     public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
-    /// The NPC's decision once it has packed its trip kit (#719): each put-down, or take off the pile, is stepped and it decides again.
+    /// The NPC's decision once it has packed its trip kit: each put-down, or take off the pile, is stepped and it decides again.
     public static (Activity Activity, int Minutes) DecideAfterPacking(World w, Agent npc, List<WorldEvent>? events = null)
     {
         for (int i = 0; i < 30; i++)
