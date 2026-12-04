@@ -32,6 +32,10 @@ public sealed class GroundState
     public long LastUpdatedMinute { get; set; }
 }
 
+/// Snow melted from one tile, as water spread over the whole tile (metres, Ground.TakeSnow), as of the class's
+/// SnowFallenM then: snow that falls after fills the hollow.
+public sealed record SnowTaken(double WaterM, double SnowFallenM);
+
 /// Everything besides the sky that a tile's ground history depends on: tiles sharing these share ground.
 internal readonly record struct GroundClass(SubstrateProfile Substrate, double CoverLevel, double TemperatureDeltaF, double WindFactor);
 
@@ -106,7 +110,7 @@ public static class Ground
         return state;
     }
 
-    /// A copy the caller may change without changing the world. Nothing per tile is stored: trodden snow is read over it.
+    /// A copy the caller may change without changing the world. Nothing per tile is stored: trodden and melted snow are read over it (Within).
     public static GroundState At(World world, TileId tile) =>
         OfClass(world, tile, Substrate(Map.Of(world), tile), world.Minute / StepMinutes * StepMinutes);
 
@@ -207,11 +211,32 @@ public static class Ground
         return other is { } o ? surface.Trodden(Tracks.TroddenLevel(world, tile, o, surface.SnowDepthM)) : surface;
     }
 
-    /// Where people work and rest and animals graze and bed, packed by time spent on it. A crossing never reads this.
+    /// Where people work and rest and animals graze and bed, packed by time spent on it, less the snow melted from it.
+    /// A crossing never reads this.
     public static Surface Within(World world, TileId tile)
     {
         var surface = Underfoot(world, tile);
-        return world.Tiles.GetValueOrDefault(tile)?.Trodden == null ? surface : surface.Trodden(Tracks.TroddenLevel(world, tile, surface.SnowDepthM));
+        if (world.Tiles.GetValueOrDefault(tile) is not { } state) return surface;
+        if (state.SnowTaken != null)
+            surface = surface with { SnowDepthM = Math.Max(0, surface.SnowDepthM - SnowDepthOfWaterM(HollowWaterM(world, tile), surface.SnowPackingLevel)) };
+        return state.Trodden == null ? surface : surface.Trodden(Tracks.TroddenLevel(world, tile, surface.SnowDepthM));
+    }
+
+    /// The water a tile's snow is short by from melting, less what has fallen on it since.
+    static double HollowWaterM(World world, TileId tile) => world.Tiles.GetValueOrDefault(tile)?.SnowTaken is { } taken
+        ? Math.Max(0, taken.WaterM - (SnowFallenM(world, tile) - taken.SnowFallenM) * LooseSnowIceFraction / IceExpansion) : 0;
+
+    /// How deep snow at this packing (Surface.SnowPackingLevel) lies that holds this much water.
+    public static double SnowDepthOfWaterM(double waterEquivalentM, double packingLevel) => waterEquivalentM * IceExpansion / SnowIceFraction(packingLevel);
+
+    /// Melting kilos of the tile's snow (Stations): they come off the whole tile, so the tile's depth falls by microns a litre.
+    public static void TakeSnow(World world, TileId tile, double waterKg)
+    {
+        const double WaterKgPerM3 = 1000;
+        double waterM = waterKg / WaterKgPerM3 / (Map.MetresPerTile * Map.MetresPerTile);
+        double hollow = HollowWaterM(world, tile);
+        if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
+        state.SnowTaken = new SnowTaken(hollow + waterM, SnowFallenM(world, tile));
     }
 
     /// The depth snow of this water equivalent lies when it has just fallen.

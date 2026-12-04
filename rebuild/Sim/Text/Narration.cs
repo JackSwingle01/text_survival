@@ -93,7 +93,7 @@ public static class Narration
             FuelAdded x => ($"{Does(x.By, "add")} {Names.Amount(x.Fuel, x.Kg, x.Pieces)} to the fire.", Tone.Plain),
             FireBurnedToEmbers => ("The fire burns down to embers.", Tone.Bad),
             FireDied => ("The fire goes out.", Tone.Bad),
-            TransformationFinished x => ($"{Names.Cap(Names.Amount(x.Made, x.Kg, 1))} {(Stations.FromNothing(x.Recipe) ? "waits" : "is done")} at the {Stations.Word(x.Station)}.", Tone.Good),
+            TransformationFinished x => ($"{Names.Cap(Names.Amount(x.Made, x.Kg, 1))} {(Stations.FromSnow(x.Recipe) ? "waits" : "is done")} at the {Stations.Word(x.Station)}.", Tone.Good),
             TransformationStopped x => (x.Why switch
             {
                 TransformationStop.FireOut => $"The fire goes out with {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on it.",
@@ -152,6 +152,7 @@ public static class Narration
         Slowed.FireOut => "the fire is out",
         Slowed.Snowing => "snow is falling on it",
         Slowed.Raining => "rain is falling on it",
+        Slowed.NoSnow => "there is no snow left here to melt",
     };
 
     /// What speeds drying, as the rack's menu says it.

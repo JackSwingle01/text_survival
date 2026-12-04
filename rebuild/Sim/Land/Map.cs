@@ -43,9 +43,12 @@ public sealed class TileState
     public TileTrodden? Trodden { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? SnowFallenWhenDugM { get; set; }
+    /// Snow melted from the tile (Ground.TakeSnow). Owned by Ground; null where none has been.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SnowTaken? SnowTaken { get; set; }
     /// Nothing here differs from generation, so the tile can leave World.Tiles.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsEmpty => Tracks == null && Pools == null && Pile == null && PileCause == null && PileId == null && Carcasses == null && Trodden == null && SnowFallenWhenDugM == null;
+    public bool IsEmpty => Tracks == null && Pools == null && Pile == null && PileCause == null && PileId == null && Carcasses == null && Trodden == null && SnowFallenWhenDugM == null && SnowTaken == null;
 }
 
 /// Trees is stated on every row, null where none stand, so a forest cannot lose its timber to a typo.
@@ -150,7 +153,8 @@ public sealed class GeneratedMap(int width, int height, Terrain[,] terrain, Cave
 // Visibility is the player's memory (Sight, Memories), not map truth, so it is not here.
 public static class Map
 {
-    public const int DefaultWidth = 224, DefaultHeight = 82; // 100 m tiles
+    public const int DefaultWidth = 224, DefaultHeight = 82;
+    public const double MetresPerTile = 100;
 
     /// Each owner calls this when it sets its field back to null, so the save holds only what differs.
     public static void Tidy(World world, TileId tile)
