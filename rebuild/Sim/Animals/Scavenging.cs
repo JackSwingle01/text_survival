@@ -25,7 +25,7 @@ public static partial class Fauna
         if (world.Minute % CarrionLookEveryMinutes != 0 || Attractor(world, herd) is not TileId goal) return null;
         if (goal == herd.Tile) return opportunist ? Wait(herd) : null;
         if (!opportunist && PredatorAt(world, goal, herd.Species))
-            return MapGen.Manhattan(goal, herd.Tile) <= ShadowTiles ? Wait(herd) : TowardNearest(world, herd, Beside(goal));
+            return BesideShadowed(world, herd, goal) is { } beside ? TowardNearest(world, herd, beside) : Wait(herd);
         return TowardNearest(world, herd, [goal]);
     }
 
@@ -40,7 +40,13 @@ public static partial class Fauna
             ?? Nearest(herd.Tile, near.Where(a => BehaviorOf(a.Species) == HerdBehavior.Pack).Select(a => a.Tile).ToHashSet());
     }
 
-    static HashSet<TileId> Beside(TileId tile) => Enum.GetValues<Direction>().Select(d => Map.Step(tile, d)).ToHashSet();
+    /// The open tiles a tile off what it shadows, to go to; none when it is there already.
+    static HashSet<TileId>? BesideShadowed(World world, Agent herd, TileId shadowed)
+    {
+        if (MapGen.Manhattan(shadowed, herd.Tile) <= ShadowTiles) return null;
+        var m = Map.Of(world);
+        return MapGen.Neighbors(shadowed).Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).ToHashSet();
+    }
 
     static (Activity, int) KeepOff(World world, Agent herd, HerdMind mind)
     {

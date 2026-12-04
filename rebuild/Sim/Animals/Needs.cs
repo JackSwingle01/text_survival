@@ -344,14 +344,14 @@ public static partial class Fauna
         TileId? target = PackmatesTrip(world, animal);
         // The first of its pack beside it in id order leads a roam; the rest follow it (Cohere) rather than pick their own.
         if (target == null && IsClosedGroup(animal.Species) && KinBeside(world, animal).Exists(k => k.Id.CompareTo(animal.Id) < 0)) return null;
-        var m = Map.Of(world);
         if (target == null && BehaviorOf(animal.Species) == HerdBehavior.Scavenger && Shadowed(world, animal) is TileId shadowed)
         {
-            if (MapGen.Manhattan(shadowed, animal.Tile) <= ShadowTiles) return null;
-            target = Nearest(animal.Tile, Beside(shadowed).Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).ToHashSet());
+            if (BesideShadowed(world, animal, shadowed) is not { } beside) return null;
+            target = Nearest(animal.Tile, beside);
         }
         if (target == null)
         {
+            var m = Map.Of(world);
             var rng = world.Rng("herds", animal.Id);
             int r = RoamTiles(animal.Species);
             for (int i = 0; i < 8 && target == null; i++)

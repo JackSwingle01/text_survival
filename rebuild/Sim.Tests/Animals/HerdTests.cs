@@ -908,7 +908,7 @@ public class HerdTests(ITestOutputHelper output)
 
     /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it never plans to that kill: it bounced off the
     /// wolves' tile and planned straight back, every eleven minutes for days (nightly #441, HerdLongRun seed 42).
-    /// It shadows the pack instead (#663): it waits a tile off and never sets foot on the kill.
+    /// It shadows the pack instead: it waits a tile off and never sets foot on the kill.
     [Fact]
     public void AHungryHyena_WaitsBesideAKillAPackHolds()
     {

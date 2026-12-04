@@ -591,7 +591,7 @@ public class KillChainTests
         Assert.DoesNotContain(Signs.At(w, w.Agent(ravens).Tile), s => s.LocationFeature.Kind == LocationFeatureKind.Agent);
     }
 
-    /// Hyenas trail a pack on its kill, wait a tile off it while the pack holds it, and move in once the pack is gone (#663).
+    /// Hyenas trail a pack on its kill, wait a tile off it while the pack holds it, and move in once the pack is gone.
     [Theory]
     [InlineData(0.2)] // nothing due: Scavenge's attractor draws them
     [InlineData(0.8)] // hungry, with nothing else sensed: the roam does
@@ -626,7 +626,7 @@ public class KillChainTests
         Assert.Contains(hyenas.In(w), h => h.Tile == tile);
     }
 
-    /// With no predator near, a hungry hyena goes to flesh it senses and eats, as before #663.
+    /// With no predator near, a hungry hyena goes to flesh it senses and eats.
     [Fact]
     public void A_HungryHyena_WithNoPredatorNear_EatsTheCarcass()
     {
