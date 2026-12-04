@@ -143,7 +143,7 @@ public class NpcTests(ITestOutputHelper output)
     [Fact]
     public void NoTinder_ItGathersThenLights_WithoutPingPonging()
     {
-        var (w, npc) = Alone(-10);
+        var (w, npc) = Alone(-30); // cold enough that a working body still needs the fire
         var camp = Map.Of(w).Camp;
         var pack = MindOf(npc).Pack;
         foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
@@ -186,7 +186,7 @@ public class NpcTests(ITestOutputHelper output)
         TestKit.Give(Items.PileAt(w, camp), Resource.BirchBranch, 40); // warmth seen to: food is the Need, and its sources are the forage
         TestKit.Give(Items.PileAt(w, camp), Resource.Tinder, 1);
         npc.Body.CaloriesKcal = 0;
-        var (a, _) = Decide(w, npc);
+        var (a, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{a}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);

@@ -38,7 +38,8 @@ public class NpcSmallGameTests
         return (w, npc, marsh);
     }
 
-    /// With nothing else to eat for miles it plans a hunt, here or on richer ground nearby, rather than exploring.
+    /// With nothing else to eat for miles it plans a hunt, here or on richer ground nearby, rather than exploring. Leaving
+    /// camp for ground nearby, it may first set down what its trip kit leaves behind.
     [Fact]
     public void HungryWithNoForage_ItPlansToHuntSmallGame()
     {
@@ -47,7 +48,7 @@ public class NpcSmallGameTests
         var plan = MindOf(npc).Plan;
         Assert.Equal(Stat.Food, plan?.Stat);
         Assert.True(plan?.At is TileId at && Math.Max(Math.Abs(at.X - marsh.X), Math.Abs(at.Y - marsh.Y)) <= NoForageTiles, $"{plan}");
-        Assert.True(plan!.At == marsh ? act == new HuntSmallGame(npc.Id) : act is Travel, $"{act} for {plan}");
+        Assert.True(plan!.At == marsh ? act == new HuntSmallGame(npc.Id) : act is Travel or PutDown, $"{act} for {plan}");
     }
 
     /// Food on the camp pile pays far better than a hunt: it takes that.

@@ -7,6 +7,11 @@ public static class Scenarios
 {
     public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains"];
 
+    /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
+    const double PrintsNoticedTiles = 2;
+
+    static bool Near(TileId t, TileId c) => Math.Sqrt((t.X - c.X) * (t.X - c.X) + (t.Y - c.Y) * (t.Y - c.Y)) <= PrintsNoticedTiles;
+
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
 
@@ -303,7 +308,7 @@ public static class Scenarios
                     // caribou crossing every way.
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     var open = Sight.InView(w, p)
-                        .Where(t => t != c && Math.Max(Math.Abs(t.X - c.X), Math.Abs(t.Y - c.Y)) <= MapView.TrackReadTiles
+                        .Where(t => t != c && Near(t, c)
                             && m.TerrainAt(t).IsPassable() && m.TerrainAt(t) is not (Terrain.Water or Terrain.DeepWater))
                         .OrderBy(t => m.TerrainAt(t) == Terrain.Forest).ThenBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)).ThenBy(t => t)
                         .Take(3).ToList();
@@ -314,6 +319,7 @@ public static class Scenarios
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(open[1], Direction.South), open[1], Species.Wolf);
                     foreach (var dir in new[] { Direction.West, Direction.East, Direction.North, Direction.South })
                         for (int i = 0; i < 3; i++) Tracks.RecordMove(w, Map.Step(open[2], dir), open[2], Species.Caribou);
+                    Memories.Glance(w, p); // the player looks about and notices them
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
@@ -332,7 +338,7 @@ public static class Scenarios
                             && m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && Shelters.At(w, t) == null && Fire.PitAt(w, t) == null)
                         .OrderBy(t => Steps(t)).ThenBy(t => t).ToList();
                     var camp = open.FirstOrDefault(t => Steps(t) == 2);
-                    var prints = open.FirstOrDefault(t => t != camp && Steps(t) <= MapView.TrackReadTiles && MapView.ReadsTracks(p, t));
+                    var prints = open.FirstOrDefault(t => t != camp && Near(t, c));
                     var herd = open.LastOrDefault(t => t != camp && t != prints);
                     if (camp == default || prints == default || herd == default)
                         throw new InvalidOperationException($"The sheet scenario needs three tiles of open ground in sight near camp; seed {w.Seed} has {open.Count}");
@@ -347,6 +353,7 @@ public static class Scenarios
                     (p.Tile, p.Crossing) = (c, null);
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(prints, Direction.South), prints, Species.Wolf);
                     Agents.SpawnGroup(w, Species.Caribou, herd, 6);
+                    Memories.Glance(w, p); // the player looks about and notices the prints
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
