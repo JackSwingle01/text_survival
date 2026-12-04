@@ -486,18 +486,18 @@ public class MemoryTests
         Assert.Equal(HerdActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[herd].Activity);
     }
 
-    /// A field tile visited before and after a herd passed shows the herd's sign; after enough
-    /// erosion it shows nothing. No journal in the field: nobody was there to tell.
+    /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line (decision
+    /// "The UI shows what a competent survivor would perceive"); after enough erosion nothing is held.
     [Fact]
-    public void AFieldTile_VisitedBeforeAndAfterAHerdPassed_ShowsItsSign()
+    public void AFieldTile_VisitedBeforeAndAfterAHerdPassed_HoldsItsSign_AndTellsNoLine()
     {
         var (w, field) = VisitedField();
         HerdCrosses(w, field);
         Put(w, P, field);
-        var r = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
-        Assert.False(r.Full);
-        Assert.Empty(r.Happened);
-        Assert.Contains(r.Signs, s => s.Maker == Species.Caribou && s.Traffic >= 10);
+        var events = Sim.Step(w, new Wait(P), 1).Events;
+        Assert.Empty(events.OfType<Noticed>());
+        var held = Memories.Of(w.Agent(P)).Places[field].Signs;
+        Assert.Contains(held ?? [], s => s.Prints is { Maker: Species.Caribou, Traffic: >= 10 });
     }
 
     [Fact]
@@ -509,7 +509,7 @@ public class MemoryTests
         Put(w, P, field);
         var events = Sim.Step(w, new Wait(P), 1).Events;
         Assert.Empty(Tracks.Read(w, field));
-        Assert.DoesNotContain(events.OfType<Noticed>(), n => n.Receipt.Signs.Count > 0);
+        Assert.DoesNotContain(Memories.Of(w.Agent(P)).Places[field].Signs ?? [], s => s.Kind == SignKind.Prints);
     }
 
     // ---- a fire nobody watches dies when it dies ----

@@ -923,7 +923,30 @@
             },
             "6,41": {
               "SeenMinute": 142,
-              "Trees": true
+              "Trees": true,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "6,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 110,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9399612067164715,
+                    "Traffic": 3,
+                    "Pattern": "EastWest",
+                    "Heading": "East",
+                    "AgeMinutes": 25,
+                    "Depth": 1.2703812980896516,
+                    "NorthSouthTraffic": 0,
+                    "EastWestTraffic": 2
+                  }
+                }
+              ]
             },
             "6,43": {
               "SeenMinute": 142,
@@ -943,7 +966,30 @@
             },
             "7,41": {
               "SeenMinute": 142,
-              "Trees": true
+              "Trees": true,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 135,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9985403532391183,
+                    "Traffic": 5,
+                    "Pattern": "Heading",
+                    "Heading": "North",
+                    "AgeMinutes": 7,
+                    "Depth": 1.4998671492261035,
+                    "NorthSouthTraffic": 3,
+                    "EastWestTraffic": 2
+                  }
+                }
+              ]
             },
             "7,42": {
               "SeenMinute": 144,
@@ -959,7 +1005,79 @@
                 "OakFirewood": 3.7
               },
               "Shelter": "Overhang",
-              "Bedding": "Sleeping area"
+              "Bedding": "Sleeping area",
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Pile",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Pile"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Fire",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "FirePit"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Shelter",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Shelter",
+                  "Name": "Overhang"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 135,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9977409827812298,
+                    "Traffic": 5,
+                    "Pattern": "Heading",
+                    "Heading": "North",
+                    "AgeMinutes": 9,
+                    "Depth": 1.467760926951875,
+                    "NorthSouthTraffic": 3,
+                    "EastWestTraffic": 0
+                  }
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,42",
+                    "Index": 66,
+                    "TrailDirection": "South"
+                  },
+                  "Kind": "Trail",
+                  "MadeMinute": 142,
+                  "Tier": "Path"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Bedding",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Bedding",
+                  "Name": "Sleeping area"
+                }
+              ]
             },
             "7,43": {
               "SeenMinute": 142,
@@ -1611,7 +1729,30 @@
               "VisitedMinute": 106,
               "Trees": true,
               "ForageDensity": 0.7017828367703263,
-              "SearchedHours": 0.020833333333333332
+              "SearchedHours": 0.020833333333333332,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "6,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 110,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9397150178383333,
+                    "Traffic": 3,
+                    "Pattern": "EastWest",
+                    "Heading": "East",
+                    "AgeMinutes": 26,
+                    "Depth": 1.2703812980896516,
+                    "NorthSouthTraffic": 0,
+                    "EastWestTraffic": 2
+                  }
+                }
+              ]
             },
             "6,43": {
               "SeenMinute": 136,
@@ -1634,7 +1775,30 @@
               "VisitedMinute": 136,
               "Trees": true,
               "ForageDensity": 1.013609329260508,
-              "SearchedHours": 0.05208333333333333
+              "SearchedHours": 0.05208333333333333,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 135,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9997914790341627,
+                    "Traffic": 5,
+                    "Pattern": "Heading",
+                    "Heading": "North",
+                    "AgeMinutes": 1,
+                    "Depth": 1.4998671492261035,
+                    "NorthSouthTraffic": 3,
+                    "EastWestTraffic": 2
+                  }
+                }
+              ]
             },
             "7,42": {
               "SeenMinute": 136,
@@ -1649,7 +1813,68 @@
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
-              "SearchedHours": 0.031249999999999997
+              "SearchedHours": 0.031249999999999997,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Pile",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Pile"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Fire",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "FirePit"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Shelter",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Shelter",
+                  "Name": "Overhang"
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 135,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9997489980868037,
+                    "Traffic": 5,
+                    "Pattern": "Heading",
+                    "Heading": "North",
+                    "AgeMinutes": 1,
+                    "Depth": 1.467760926951875,
+                    "NorthSouthTraffic": 3,
+                    "EastWestTraffic": 0
+                  }
+                },
+                {
+                  "LocationFeature": {
+                    "Kind": "Bedding",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Bedding",
+                  "Name": "Sleeping area"
+                }
+              ]
             },
             "7,43": {
               "SeenMinute": 136,

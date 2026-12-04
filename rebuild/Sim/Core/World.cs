@@ -80,6 +80,7 @@ public sealed class World
     internal SortedSet<TileId>? PileTiles;
     internal NearbyIndex? Nearby;
     internal (long Minute, double Level)? StrongestScentCache;
+    internal (long Minute, HashSet<TileId> Tiles)? SignTilesCache;
     /// Owned by Trip.Routes: one search's working state, reused by the next.
     internal Trip.RouteScratch? RouteScratch;
     internal HashSet<EdgeId>? TroddenEdges;

@@ -6,7 +6,14 @@ public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, Wor
 /// One piece of evidence on a tile (emergent-world-design §3.2). MadeMinute is null where the location feature keeps
 /// no clock of its making (pile, fire pit, shelter, bedding, body, stumps): adding one would be a new saved field.
 /// For prints and desire paths it is the last passage, which is what their fading counts from.
-public sealed record Sign(LocationFeature LocationFeature, SignKind Kind, long? MadeMinute, Cause? Cause);
+/// Name: the carcass's animal, the shelter's or bedding's name.
+public sealed record Sign(LocationFeature LocationFeature, SignKind Kind, long? MadeMinute, Cause? Cause)
+{
+    public TrackSign? Prints { get; init; }
+    public TrailTier? Tier { get; init; }
+    public int? Stumps { get; init; }
+    public string? Name { get; init; }
+}
 
 /// Signs are a projection over state that already exists; none is stored. Age and fading come from the location features' own clocks.
 public static class Signs
@@ -15,6 +22,7 @@ public static class Signs
     {
         var signs = new List<Sign>();
         var state = world.Tiles.GetValueOrDefault(tile);
+        IReadOnlyList<TrackSign>? prints = null;
         foreach (var t in LocationFeatures.At(world, tile))
             signs.AddRange(t.Kind switch
             {
@@ -24,9 +32,9 @@ public static class Signs
                 LocationFeatureKind.Pool => OfPool(world, t),
                 LocationFeatureKind.Pile => [new Sign(t, SignKind.Pile, null, state!.PileCause)],
                 LocationFeatureKind.Fire => [new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause)],
-                LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause)],
-                LocationFeatureKind.Bedding => [new Sign(t, SignKind.Bedding, null, world.Beddings[tile].Cause)],
-                LocationFeatureKind.Track => [OfTrack(world, t)],
+                LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause) { Name = Shelters.At(world, tile)!.Name }],
+                LocationFeatureKind.Bedding => [new Sign(t, SignKind.Bedding, null, world.Beddings[tile].Cause) { Name = Shelters.Bedding(world, t).Name }],
+                LocationFeatureKind.Track => [OfTrack(world, t, prints ??= Tracks.Read(world, tile))],
                 LocationFeatureKind.Rack => [],
                 LocationFeatureKind.Cache => [],
                 LocationFeatureKind.Trodden => [new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null)],
@@ -34,20 +42,42 @@ public static class Signs
         return signs;
     }
 
+    /// Every tile a sign may lie on, worked out once a minute for looks over many tiles.
+    public static IReadOnlySet<TileId> TilesWith(World world)
+    {
+        if (world.SignTilesCache is { } c && c.Minute == world.Minute) return c.Tiles;
+        var tiles = new HashSet<TileId>();
+        foreach (var (t, s) in world.Tiles)
+            if (s.Tracks != null || s.Pools != null || s.Pile != null || s.Carcasses != null || s.Trodden != null) tiles.Add(t);
+        foreach (var f in world.Fires.Values)
+            if (f.CarriedBy == null) tiles.Add(f.Tile);
+        tiles.UnionWith(world.Shelters.Keys);
+        tiles.UnionWith(world.Beddings.Keys);
+        foreach (var edge in world.Trails.Keys)
+        {
+            tiles.Add(edge.A);
+            tiles.Add(edge.B);
+        }
+        foreach (var a in world.Agents.Values)
+            if (!Sim.IsAlive(a)) tiles.Add(a.Tile);
+        world.SignTilesCache = (world.Minute, tiles);
+        return tiles;
+    }
+
     static Sign Of(World world, LocationFeature t, Carcass c) =>
-        new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause);
+        new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause) { Name = c.Animal };
 
     static Sign OfBody(BodyState body, LocationFeature t) => new(t, SignKind.Body, body.DiedMinute, body.DeathCause);
 
-    static Sign OfTrack(World world, LocationFeature t)
+    static Sign OfTrack(World world, LocationFeature t, IReadOnlyList<TrackSign> read)
     {
         if (t.TrailDirection is Direction dir)
         {
-            var trodden = world.Trails[new EdgeId(t.Tile, Map.Step(t.Tile, dir))];
-            return new Sign(t, SignKind.Trail, trodden.Minute, null);
+            var to = Map.Step(t.Tile, dir);
+            return new Sign(t, SignKind.Trail, world.Trails[new EdgeId(t.Tile, to)].Minute, null) { Tier = Tracks.TierOf(world, t.Tile, to) };
         }
-        var prints = Tracks.Read(world, t.Tile).First(s => (int)s.Maker == t.Index);
-        return new Sign(t, SignKind.Prints, world.Minute - prints.AgeMinutes, null);
+        var prints = read.First(s => (int)s.Maker == t.Index);
+        return new Sign(t, SignKind.Prints, world.Minute - prints.AgeMinutes, null) { Prints = prints };
     }
 
     /// Nobody is recorded for worked ground, so these signs carry no cause.
@@ -64,8 +94,8 @@ public static class Signs
                 var grazed = s.Grazed.Where(g => Pools.GrazedLevel(world, id, g.Key) > 0).ToList();
                 if (grazed.Count > 0) yield return new Sign(t, SignKind.Grazed, grazed.Max(g => g.Value.Minute), null);
                 break;
-            case (TreePool, TreeState { Felled: > 0 }):
-                yield return new Sign(t, SignKind.Felled, null, null);
+            case (TreePool, TreeState { Felled: > 0 } trees):
+                yield return new Sign(t, SignKind.Felled, null, null) { Stumps = trees.Felled };
                 break;
             case (StockPool p, StockState s):
                 var units = Pools.UnitsNow(world, id);

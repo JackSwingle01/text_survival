@@ -228,8 +228,6 @@ public sealed class GameHost
         foreach (var e in r.Happened)
             if (Narration.Of(W, e) is { } l) lines.Add(Words.Log(l));
         foreach (var c in r.Changes) lines.Add(new LogDto(W.Minute, Narration.Change(c), c.Now == null ? "bad" : "plain", ChangeIcon(c)));
-        foreach (var s in r.Signs)
-            lines.Add(new LogDto(W.Minute - s.AgeMinutes, Narration.Sign(s), "bad", Words.TrackIcon(s.Maker)));
         lines = [.. lines.OrderBy(l => l.Minute)]; // stable: lines of one minute keep the order they happened in
         string title = woke ? "Morning" : r.Full ? "While you were away" : "Since you were last here";
         return new ReceiptDto(title, r.SinceMinute, W.Minute, r.Full, lines);

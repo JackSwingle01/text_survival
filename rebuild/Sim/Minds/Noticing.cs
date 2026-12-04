@@ -1,14 +1,27 @@
 namespace Survival;
 
-/// Whether a watcher, animal or person, notices an agent (as its herd: one species on one tile) or a food source from
-/// where it stands now (GLOSSARY "Noticing"). Its senses are a list, each a reach in metres; any one reaching it
-/// notices. Within reach is certain: nothing rolls yet.
+/// Whether a watcher, animal or person, notices an agent (as its herd: one species on one tile), a food source or a sign
+/// from where it stands now (GLOSSARY "Noticing"). Its senses are a list, each a reach in metres; any one reaching it
+/// notices. A sign is seen at a share of the watcher's sight, by how plain it is. Within reach is certain: nothing rolls yet.
 public sealed class Noticing
 {
     public const double MetresPerTile = 100;
 
     /// Fauna.PreyNotices keeps its own copy of these until the combat rebuild.
     public const double FleeingAttentionFactor = 1.3, LyingUpAttentionFactor = 0.6, JustRanAttentionFactor = 1.4, OffHoursAttentionFactor = 0.7;
+
+    public const double SearchingAttentionFactor = 2;
+    /// A sign on the watcher's own tile is somewhere on its hundred metres.
+    const double UnderfootM = MetresPerTile / 2;
+    /// A body this heavy or heavier is seen as far as the watcher sees.
+    const double PlainestRemainsKg = 500;
+    const double BonesFactor = 0.5;
+    const double MadeFeatureFactor = 0.3;
+    const double PrintsFactorPerDepth = 0.2;
+    const double TroddenFactor = 0.3;
+    const double UsedGroundFactor = 0.15, UsedGroundHalfMinutes = 2 * 1440;
+    /// The fresh snow that hides a sign on the ground, and remains.
+    const double GroundSignHiddenM = 0.1, RemainsHiddenM = 0.5;
 
     static readonly Func<Noticing, Target, bool>[] Senses = [static (n, t) => n.Smells(t), static (n, t) => n.SightReaches(t)];
 
@@ -38,6 +51,8 @@ public sealed class Noticing
 
     public static Noticing Of(World world, Agent watcher) => new(world, watcher);
 
+    public bool Attends => attention > 0;
+
     public bool Notices(Agent target)
     {
         var herd = (target.Tile, target.Species);
@@ -53,6 +68,46 @@ public sealed class Noticing
         Stations.ExposedFood(world, tile) is { } food && Underfoot(tile, Unseen(tile, Scent.OfFoodIn(food)));
 
     public bool Notices(CacheState cache) => Underfoot(cache.Tile, Unseen(cache.Tile, Scent.OfCache(cache)));
+
+    /// What one can use (a pile, a fire pit, a shelter, bedding) is noticed underfoot whatever its look, as a pile's food is.
+    public bool Notices(Sign sign)
+    {
+        var tile = sign.LocationFeature.Tile;
+        if (attention <= 0) return false;
+        bool underfoot = tile == watcher.Tile;
+        if (underfoot && sign.Kind is SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding) return true;
+        if (!sees) return false;
+        double reachM = sightM * ReachFactor(sign) * (underfoot && Work.Searches(world, watcher) ? SearchingAttentionFactor : 1);
+        return underfoot ? reachM >= UnderfootM : Sight.Sees(world, watcher.Tile, tile, reachM / MetresPerTile);
+    }
+
+    double ReachFactor(Sign sign)
+    {
+        var t = sign.LocationFeature;
+        return sign.Kind switch
+        {
+            SignKind.Carcass or SignKind.Bones or SignKind.Body =>
+                Math.Min(1, Math.Sqrt(RemainsKg(t) / PlainestRemainsKg)) * (sign.Kind == SignKind.Bones ? BonesFactor : 1) * Unburied(sign, RemainsHiddenM),
+            SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding => MadeFeatureFactor,
+            SignKind.Prints => sign.Prints is { } p ? Math.Min(MadeFeatureFactor, PrintsFactorPerDepth * p.Depth * p.FreshnessPct)
+                : throw new ArgumentException($"{t}: prints without their reading", nameof(sign)),
+            SignKind.Trail => TroddenFactor * Tracks.TroddenAt(world, t.Tile, Map.Step(t.Tile, t.TrailDirection!.Value)) * Unburied(sign, GroundSignHiddenM),
+            SignKind.Trodden => TroddenFactor * Tracks.TroddenAt(world, t.Tile) * Unburied(sign, GroundSignHiddenM),
+            SignKind.WorkedGround or SignKind.Grazed or SignKind.Picked =>
+                UsedGroundFactor * UsedGroundHalfMinutes / (UsedGroundHalfMinutes + AgeMinutes(sign)) * Unburied(sign, GroundSignHiddenM),
+            SignKind.Felled => UsedGroundFactor,
+        };
+    }
+
+    double RemainsKg(LocationFeature t) => t.Kind == LocationFeatureKind.Carcass
+        ? Survival.Carcasses.Find(world, t.Tile, t.Index)!.BodyWeightKg
+        : SpeciesTable.Of(world.Agent(new AgentId(t.Index)).Species).WeightKg;
+
+    long AgeMinutes(Sign sign) => world.Minute - (sign.MadeMinute ?? throw new ArgumentException($"{sign.LocationFeature}: {sign.Kind} keeps no clock", nameof(sign)));
+
+    double Unburied(Sign sign, double hiddenM) => sign.MadeMinute is long made
+        ? Math.Max(0, 1 - Ground.FreshSnowDepthM(Exposure.SnowfallWeSince(world, sign.LocationFeature.Tile, Math.Max(0, made))) / hiddenM)
+        : 1;
 
     /// Whether it would see that something on the tile is gone.
     public bool Sees(TileId tile) => SightReaches(new Target(tile, 0, 1));

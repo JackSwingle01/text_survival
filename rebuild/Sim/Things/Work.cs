@@ -154,6 +154,10 @@ public static class Work
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
         NeedsABladeStop = StopReason.Interrupted(NeedsABlade), NoWashingWaterStop = StopReason.Interrupted(NoWashingWater);
 
+    /// Whether the agent is searching the ground of its tile this minute: foraging (Noticing raises its attention there).
+    public static bool Searches(World world, Agent agent) =>
+        Sim.ActivityOf(agent) is Gather g && Pools.At(world, agent.Tile) is var pools && g.Pool < pools.Count && pools[g.Pool] is ForagePool;
+
     public static bool TooDarkToWork(World world, Agent agent) => Weather.IsDark(Weather.LightLevel(world, agent.Tile));
 
     /// A forecast: minutes until TooDarkToWork here, if nobody tends the light.

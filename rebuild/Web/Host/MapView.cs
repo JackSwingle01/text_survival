@@ -13,15 +13,8 @@ static class MapView
     public const string TerrainCodes = "FCPHWMRXD"; // Forest Clearing Plain Hills Water Marsh Rock Mountain DeepWater
     public const char CaveFloorCode = 'c', CaveMouthCode = 'e', UnknownCode = '.';
 
-    /// Tracks are read within this many tiles of the player, in sight: nobody reads prints from far off.
-    public const int TrackReadTiles = 3;
-
     /// A person's name, for a sighting of one; null for a herd. From the sighting alone, so it holds once they are gone.
     public static string? PersonSeen(World world, AgentId id, Sighting s) => s.Species == Species.Human ? Names.Person(world, id) : null;
-
-    /// Whether the person can read prints on a tile in sight: near enough.
-    public static bool ReadsTracks(Agent person, TileId t) =>
-        Math.Abs(t.X - person.Tile.X) <= TrackReadTiles && Math.Abs(t.Y - person.Tile.Y) <= TrackReadTiles;
 
     /// A tile the person has seen, or stands on.
     public static bool Explored(World world, Agent person, TileId t) =>
@@ -67,9 +60,11 @@ static class MapView
                 PersonSeen(world, s.Key, s.Value), s.Value.Activity is { } doing ? Names.Title(doing) : null,
                 s.Value.Activity is { } shown ? Words.ActivityIcon(shown) : null)).ToList();
 
+        // The prints on tiles in sight, as last noticed there.
         var tracks = new List<TrackDto>();
         foreach (var t in visible)
-            if (ReadsTracks(person, t)) tracks.AddRange(TracksOn(world, t));
+            foreach (var sign in memory.Places.GetValueOrDefault(t)?.Signs ?? [])
+                if (sign.Prints is { } p) tracks.Add(TrackOf(t, p with { AgeMinutes = world.Minute - sign.MadeMinute!.Value }));
 
         // In sight, the ground as it is; out of sight, as the person last saw it.
         RememberedGround seen(TileId t) => memory.Explored?.At(t) ?? throw new InvalidOperationException($"Tile {t} is out of sight and was never seen");
@@ -131,9 +126,11 @@ static class MapView
             places, sightings, tracks, named, surface, frozen, edges, trails);
     }
 
-    static IEnumerable<TrackDto> TracksOn(World world, TileId t) => Tracks.Read(world, t).Select(s =>
-        new TrackDto(t.X, t.Y, Names.Of(s.Maker), Words.PrintOf(s.Maker), Narration.Reading(s), s.AgeMinutes, s.Traffic, Words.Code(s.Heading), Words.Code(s.Pattern),
-            Math.Round(s.FreshnessPct, 2)));
+    static IEnumerable<TrackDto> TracksOn(World world, TileId t) => Tracks.Read(world, t).Select(s => TrackOf(t, s));
+
+    static TrackDto TrackOf(TileId t, TrackSign s) =>
+        new(t.X, t.Y, Names.Of(s.Maker), Words.PrintOf(s.Maker), Narration.Reading(s), s.AgeMinutes, s.Traffic, Words.Code(s.Heading), Words.Code(s.Pattern),
+            Math.Round(s.FreshnessPct, 2));
 
     static TrailDto Trail(EdgeId e, TrailTier tier) => new(e.A.X, e.A.Y, e.B.X, e.B.Y, Words.Code(tier));
 
