@@ -614,6 +614,8 @@ public static partial class Body
     public static readonly StopReason FellAsleep = StopReason.Interrupted("fell asleep"), WornOut = StopReason.Interrupted("exhausted"),
         WokeRested = StopReason.Finished("fully rested");
 
+    const double WetTold = 0.10, WetOver = 0.05;
+
     public static StopReason? Tick(World world, Agent agent, SurvivalContext ctx, List<WorldEvent> events)
     {
         var body = agent.Body;
@@ -622,6 +624,7 @@ public static partial class Body
         bool bledBefore = Bleeding.IsBleeding(body);
         var bittenBefore = OpenFrostbite(body).ToList();
         double debtBefore = body.SleepDebtMinutes;
+        double wetBefore = Effects.Severity(body, EffectKind.Wet);
 
         Update(body, ctx, world.Rng("body", agent.Id), woundsLived: world.Minute <= body.WoundsLivedThroughMinute);
 
@@ -629,9 +632,18 @@ public static partial class Body
         // Endings first: hunger that ends Well fed reads as the change it is, not as both at once.
         bool bleeds = Bleeding.IsBleeding(body);
         if (bledBefore && !bleeds) events.Add(new BleedingStopped(world.Minute, agent.Id, agent.Tile));
-        foreach (var k in kindsBefore.Except(kindsAfter)) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
+        // Wet is told by its level, not its presence (damp ground always leaves a trace): past WetTold, and over below WetOver.
+        double wetAfter = Effects.Severity(body, EffectKind.Wet);
+        foreach (var k in kindsBefore.Except(kindsAfter)) if (k != EffectKind.Wet) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
+        if (body.WetTold && wetAfter < WetOver) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, EffectKind.Wet));
         if (!bledBefore && bleeds) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
-        foreach (var k in kindsAfter.Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
+        foreach (var k in kindsAfter.Except(kindsBefore)) if (k != EffectKind.Wet) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
+        if (wetAfter < WetOver) body.WetTold = false;
+        else if (!body.WetTold && wetAfter > WetTold)
+        {
+            body.WetTold = true;
+            if (wetBefore <= WetTold) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Wet));
+        }
         foreach (var r in OpenFrostbite(body).Except(bittenBefore))
             events.Add(new Frostbitten(world.Minute, agent.Id, agent.Tile, r.Name, r.FrostbiteInjury!.Site!.Value));
 
