@@ -28,7 +28,7 @@ static class ViewText
         string light = c.DaylightLeftMinutes > 0 ? $"dark at {OfDay(c.DarkAtMinute)}" : $"light at {OfDay(c.LightAtMinute)}";
         yield return $"time: {Clock(v, v.Minute)}, {c.Season}, {c.Light}, {light}";
         yield return $"weather: {c.Sky}, {c.AirF:0}°F, wind {c.WindMph:0} mph {c.WindDirection}, feels {v.Feels.TotalF:0}°F";
-        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}{(x.Priority == "none" ? "" : $" ({x.Priority})")}, {x.Detail}";
+        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}, {x.Detail}";
         var p = v.Place;
         yield return $"place: {p.Name} ({p.Terrain}) at {p.X},{p.Y}{(p.Camp ? ", camp" : "")}{(p.Dark ? ", dark" : "")}";
         if (p.Story != null) yield return $"story: {p.Story}";
