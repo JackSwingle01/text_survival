@@ -85,7 +85,7 @@ public class CampBuildsTests
     {
         var w = Builder(out var tile, out var pack);
         Items.AddPiece(Items.PileAt(w, tile), Resource.Stone, 1.4);
-        Items.Add(pack, Resource.PlantFiber, Items.PackRoomKg(w.Agent(P), pack) - 1);
+        Items.Add(pack, Resource.PlantFiber, Items.PackRoomKg(pack) - 1);
         Assert.StartsWith("no room in your pack for the stone", Making.Refusal(w, new Make(P, "crude_edge"))!.Reason);
         Items.Take(pack, Resource.PlantFiber, 1);
         Assert.Null(Making.Refusal(w, new Make(P, "crude_edge")));
