@@ -13,6 +13,7 @@ function fakeGame() {
   const line = text => w.log.push({ minute: w.minute, text });
   return {
     newGame: async seed => { w = { seed, minute: 0, x: seed, log: [] }; job = null; return view(); },
+    newSettledGame: async (seed, onProgress = () => {}) => { w = { seed, minute: 14400, x: seed, log: [] }; job = null; onProgress({ done: true }); return view(); },
     act: async a => {
       if (a.verb === 'bad') throw new Error('No verb bad');
       if (a.verb) { job = { done: 0, total: a.minutes ?? 30 }; line('You wait.'); }
@@ -54,6 +55,17 @@ test('each call is logged with its time, its minute and place, the job, and only
   assert.equal(done.minute, 20);
   assert.ok(started.t < done.t);
   assert.equal(client.observe.marker, true, 'the rest of the client passes through');
+});
+
+test('a game begun with a settling pass is logged as one call, hears its progress, and replays', async () => {
+  const { client, log } = withLog(fakeGame(), { now: clock() });
+  const heard = [];
+  await client.newSettledGame(7, p => heard.push(p));
+  await client.act({ verb: '1.2', minutes: 20 });
+  assert.deepEqual(heard, [{ done: true }]);
+  assert.deepEqual([log.entries[0].op, log.entries[0].arg, log.entries[0].minute], ['newSettledGame', 7, 14400]);
+  const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
+  assert.equal(again.minute, 14400);
 });
 
 test('a failed call is logged with its error, and still throws', async () => {

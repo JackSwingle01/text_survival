@@ -327,6 +327,7 @@ button { font: inherit; color: inherit; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--night); }
 .loading .plate { padding: 18px 22px; display: grid; gap: 8px; justify-items: center; }
 .loading b { font: 500 18px/1 var(--f-pixel); }
+.loading .lbar { width: 220px; }
 .loading.err .plate { border-color: var(--blood); }
 .verb .vt.no { color: var(--minus); }
 .verb:disabled { opacity: .55; }

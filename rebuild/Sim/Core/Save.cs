@@ -35,7 +35,8 @@ public static class Save
 
     sealed record SaveFile(string Format, World World);
 
-    public static string ToJson(World world) => JsonSerializer.Serialize(new SaveFile(Format, world), Options);
+    public static string ToJson(World world) => world.Settling == null ? JsonSerializer.Serialize(new SaveFile(Format, world), Options)
+        : throw new InvalidOperationException("A world is not saved during its settling pass: the march is not in a save");
 
     public static World FromJson(string json)
     {

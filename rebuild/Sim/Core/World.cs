@@ -84,14 +84,17 @@ public sealed class World
     internal Trip.RouteScratch? RouteScratch;
     internal HashSet<EdgeId>? TroddenEdges;
     internal (long Minute, Dictionary<(AgentId Who, TileId From, TileId To, Pace Pace), (int Minutes, double EncumbrancePct, double Speed)> Minutes)? StepMinutesCache;
+    /// The settling pass under way; null once the player's game has begun, and so in every save.
+    internal SettlingPass? Settling;
 
     public static World New(int seed) => New(seed, null);
 
     /// A run as the player starts it, with one other at the camp; both look around again, each knowing the other is
     /// there. World.New is the bare world tests, benches and the observer build on.
-    public static World Start(int seed)
+    public static World Start(int seed) => Arrive(New(seed));
+
+    internal static World Arrive(World world)
     {
-        var world = New(seed);
         var companion = Npc.Companion(world);
         Memories.Glance(world, world.Agents[AgentId.Player]);
         Memories.Glance(world, world.Agent(companion));
@@ -103,12 +106,7 @@ public sealed class World
     {
         var map = Map.Generate(seed);
         var world = new World { Seed = seed, GeneratedMap = map };
-        world.Agents[AgentId.Player] = new Agent
-        {
-            Id = AgentId.Player,
-            Tile = map.Camp,
-            Members = [SpeciesTable.NewBody(Species.Human, world.Birth("person", AgentId.Player))],
-        };
+        world.Agents[AgentId.Player] = NewPlayer(world);
         Survival.Shelters.Place(world, map.Camp, Survival.Shelters.CampOverhang);
         Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));
         Items.LayStartingCamp(world, map.Camp);
@@ -120,6 +118,13 @@ public sealed class World
         Memories.Glance(world, world.Agents[AgentId.Player]);
         return world;
     }
+
+    internal static Agent NewPlayer(World world) => new()
+    {
+        Id = AgentId.Player,
+        Tile = Map.Of(world).Camp,
+        Members = [SpeciesTable.NewBody(Species.Human, world.Birth("person", AgentId.Player))],
+    };
 
     public Agent Agent(AgentId id) =>
         Agents.TryGetValue(id, out var agent) ? agent : throw new KeyNotFoundException($"No agent {id} in world");

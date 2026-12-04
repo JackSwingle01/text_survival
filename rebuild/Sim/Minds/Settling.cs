@@ -1,0 +1,106 @@
+namespace Survival;
+
+/// The settling pass, a step of making the world run before the player's game begins: a band sets out from the starting
+/// camp for the crossing, whoever stands on the far side has left the world, and the rest live on as any NPC does. The
+/// march is the pass's own: the world holds the pass only while it runs, so none of it reaches the player's game or a save.
+public sealed class SettlingPass
+{
+    public const int People = 20, Days = 10;
+    public const int SmallestHousehold = 2, LargestHousehold = 4;
+    const double HouseholdFamiliarity = 0.8;
+    const int RouteAgeMinutes = 120;
+    /// In the pass a marcher stops for nothing, so nobody starts into it with less than this left to get through.
+    const int PassEntryReserveMinutes = 9 * 60;
+
+    readonly World world;
+    readonly SortedSet<AgentId> band = [];
+    (long At, RouteMap Routes)? toExit;
+
+    public int LengthMinutes { get; }
+    public int ElapsedMinutes { get; private set; }
+    public int Crossed { get; private set; }
+    public int Dead { get; private set; }
+    public int InValley => band.Count;
+    public bool Done => ElapsedMinutes >= LengthMinutes;
+
+    SettlingPass(World world, int lengthMinutes) => (this.world, LengthMinutes) = (world, lengthMinutes);
+
+    public static SettlingPass Begin(int seed) => Begin(World.New(seed), People, Days * 1440);
+
+    /// The player is taken out of the world until Finish: nothing eats, sees or starves someone who is not there yet.
+    public static SettlingPass Begin(World world, int people, int lengthMinutes)
+    {
+        if (people < 1) throw new ArgumentOutOfRangeException(nameof(people), people, "A band has at least one person");
+        if (lengthMinutes < 1) throw new ArgumentOutOfRangeException(nameof(lengthMinutes), lengthMinutes, "A settling pass lasts at least a minute");
+        if (world.Settling != null) throw new InvalidOperationException("A settling pass is already under way in this world");
+        Agents.Remove(world, AgentId.Player);
+        var pass = new SettlingPass(world, lengthMinutes);
+        var camp = Map.Of(world).Camp;
+        var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(world, camp, camp)).ToList();
+        for (int i = 0, size = SmallestHousehold; i < ids.Count; i += size, size = size == LargestHousehold ? SmallestHousehold : size + 1)
+        {
+            var household = ids.Skip(i).Take(size).ToList();
+            foreach (var id in household)
+                foreach (var other in household.Where(o => o != id)) ((NpcMind)world.Agent(id).Mind).Familiar[other] = HouseholdFamiliarity;
+        }
+        pass.band.UnionWith(ids);
+        world.Settling = pass;
+        return pass;
+    }
+
+    /// The far side is looked at every minute, so a pass cut into slices ends as the same world as one run through.
+    public void Advance(int minutes)
+    {
+        if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Advance needs at least one minute");
+        if (world.Settling != this) throw new InvalidOperationException("This settling pass has finished");
+        var exit = Map.Of(world).Exit;
+        for (int i = 0; i < minutes && !Done; i++)
+        {
+            Sim.Advance(world, 1);
+            ElapsedMinutes++;
+            foreach (var id in band.ToList())
+            {
+                var agent = world.Agent(id);
+                if (!Sim.IsAlive(agent))
+                {
+                    band.Remove(id);
+                    Dead++;
+                }
+                else if (agent.Tile == exit && !Sim.Held(world, id)) Leave(id);
+            }
+        }
+    }
+
+    void Leave(AgentId id)
+    {
+        Agents.Remove(world, id);
+        foreach (var other in world.Agents.Values)
+            if (other.Mind is NpcMind mind) mind.Familiar.Remove(id);
+        band.Remove(id);
+        Crossed++;
+    }
+
+    /// The player's game begins, with a camp's starting pile laid again: the band has long used the first.
+    public World Finish()
+    {
+        if (!Done) throw new InvalidOperationException($"The settling pass has {LengthMinutes - ElapsedMinutes} minutes left");
+        if (world.Settling != this) throw new InvalidOperationException("This settling pass has finished");
+        world.Settling = null;
+        Items.LayStartingCamp(world, Map.Of(world).Camp);
+        world.Agents[AgentId.Player] = World.NewPlayer(world);
+        Memories.Glance(world, world.Agents[AgentId.Player]);
+        return World.Arrive(world);
+    }
+
+    public static SettlingPass? MarchOf(World world, AgentId who) => world.Settling is { } pass && pass.band.Contains(who) ? pass : null;
+
+    public bool MayEnterThePass => LengthMinutes - ElapsedMinutes >= PassEntryReserveMinutes;
+
+    /// Over ground nobody need have seen, since the band knows where the crossing is; priced for whoever asked first.
+    public RouteMap ToExit(AgentId asker)
+    {
+        if (toExit is not { } known || world.Minute - known.At > RouteAgeMinutes)
+            toExit = known = (world.Minute, Trip.Routes(world, asker, into: Map.Of(world).Exit, anyGround: true));
+        return known.Routes;
+    }
+}
