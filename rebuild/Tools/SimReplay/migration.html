@@ -79,13 +79,13 @@ function agents(d,f){f=Math.min(f,d.frameIndex.length-1);const o=d.frameIndex[f]
 function prep(d){d.fr=b64(d.frames);d.ter=b64(d.terrain);d.human=d.species.indexOf('Human');
   d.path={};for(const s in d.names)d.path[s]=[];
   for(let f=0;f<d.frameIndex.length;f++)for(const a of agents(d,f))if(d.path[a.slot])d.path[a.slot][f]=a;
-  d.fate={};for(const k of d.deaths)d.fate[k.slot]={dead:k};for(const k of d.arrivals)d.fate[k.slot]={across:k};return d;}
+  d.fate={};for(const s in d.names)d.fate[s]={};for(const k of d.settlings||[])d.fate[k.slot].settled=k;for(const k of d.deaths)d.fate[k.slot].dead=k;for(const k of d.arrivals)d.fate[k.slot].across=k;return d;}
 function ground(d){if(d.g&&d.gs===scale)return d.g;const c=document.createElement('canvas');c.width=d.width*scale;c.height=d.height*scale;const g=c.getContext('2d');
   for(let y=0;y<d.height;y++)for(let x=0;x<d.width;x++){g.fillStyle=TER[d.ter[y*d.width+x]]||'#ccc';g.fillRect(x*scale,y*scale,scale,scale);}
   g.strokeStyle='#13242e';g.lineWidth=2;for(const p of[d.camp,d.exit]){g.strokeRect(p[0]*scale-2,p[1]*scale-2,scale+4,scale+4);}
   d.g=c;d.gs=scale;return c;}
 function jit(slot,i){const s=(slot*16807+i*48271)%2147483647;return (s%1000)/1000;}
-function clock(f,d){const m=f*d.frameMinutes;return `day ${Math.floor(m/1440)+1} ${String(Math.floor(m%1440/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}
+function clock(f,d){const m=f*d.frameMinutes+(d.startMinute||0);return `day ${Math.floor(m/1440)+1} ${String(Math.floor(m%1440/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}
 function draw(d,i){const cv=$('c'+i);if(cv.width!==d.width*scale){cv.width=d.width*scale;cv.height=d.height*scale;}
   const g=cv.getContext('2d');g.drawImage(ground(d),0,0);const f=Math.min(frame,d.frameIndex.length-1);
   if(showTrails){g.lineWidth=1.5;g.strokeStyle='rgba(214,18,126,.45)';for(const s in d.path){const p=d.path[s];g.beginPath();let on=false;for(let k=0;k<=f;k++){const a=p[k];if(!a)continue;const x=a.x*scale+scale/2,y=a.y*scale+scale/2;on?g.lineTo(x,y):g.moveTo(x,y);on=true;}g.stroke();}}
@@ -94,18 +94,19 @@ function draw(d,i){const cv=$('c'+i);if(cv.width!==d.width*scale){cv.width=d.wid
       if(k.kind==='track'){g.fillStyle='#13242e';g.fillRect(x-1,y-1,2,2);}
       else if(k.kind==='fire'){g.fillStyle='#ff7a00';g.strokeStyle='#13242e';g.lineWidth=1;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y+r);g.lineTo(x-r,y+r);g.closePath();g.fill();g.stroke();}
       else if(k.kind==='pile'){g.fillStyle='#7a4a22';g.strokeStyle='#fff';g.lineWidth=1;g.fillRect(x-r*.7,y-r*.7,r*1.4,r*1.4);g.strokeRect(x-r*.7,y-r*.7,r*1.4,r*1.4);}
+      else if(k.kind==='camp'){g.strokeStyle='#13242e';g.lineWidth=2.5;g.beginPath();g.arc(x,y,scale*1.6,0,7);g.stroke();}
       else if(k.kind==='shelter'){g.fillStyle='#2f7fc1';g.beginPath();g.arc(x,y,r,Math.PI,0);g.fill();}}}
   const all=agents(d,f);
   if(showAnimals)for(const a of all){if(d.slotSpecies[a.slot]===d.human)continue;g.fillStyle='rgba(60,70,75,.55)';g.fillRect(a.x*scale+scale*.3,a.y*scale+scale*.3,Math.max(2,scale*.4),Math.max(2,scale*.4));}
   g.strokeStyle='#c0392b';g.lineWidth=2.5;for(const k of d.deaths)if(k.f<=f){const x=k.x*scale+scale/2,y=k.y*scale+scale/2,r=scale*.9;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();}
   const r=Math.max(3.5,scale*.7);for(const a of all){if(d.slotSpecies[a.slot]!==d.human)continue;
     const px=a.x*scale+scale*(.1+.8*jit(a.slot,1)),py=a.y*scale+scale*(.1+.8*jit(a.slot,2));g.beginPath();g.arc(px,py,r,0,7);g.fillStyle=B[a.c]?.[1]||'#000';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();}
-  let across=0,dead=0;for(const s in d.fate){const t=d.fate[s];if(t.across&&t.across.f<=f)across++;if(t.dead&&t.dead.f<=f)dead++;}
-  const n=Object.keys(d.names).length;$('sum'+i).innerHTML=`<span class="ok">${across} across</span> · <span class="dead">${dead} dead</span> · ${n-across-dead} on the way${frame>=d.frameIndex.length?' · ended '+clock(d.frameIndex.length-1,d):''}`;
+  let across=0,dead=0,settled=0;for(const s in d.fate){const t=d.fate[s];if(t.across&&t.across.f<=f)across++;if(t.dead&&t.dead.f<=f)dead++;else if(t.settled&&t.settled.f<=f)settled++;}
+  const n=Object.keys(d.names).length;$('sum'+i).innerHTML=`<span class="ok">${across} across</span> · <span class="dead">${dead} dead</span> · ${settled} settled in the valley · ${n-across-dead-settled} on the way${frame>=d.frameIndex.length?' · ended '+clock(d.frameIndex.length-1,d):''}`;
   const span=d.exit[0]-d.camp[0];
   $('roster'+i).innerHTML='<tr><th>Who</th><th>Doing</th><th>Tile</th><th>Way east</th><th>Core</th></tr>'+Object.keys(d.names).map(s=>{const t=d.fate[s]||{},p=d.path[s];let a=null;for(let k=Math.min(f,p.length-1);k>=0&&!a;k--)a=p[k];
     const isDead=t.dead&&t.dead.f<=f,isAcross=t.across&&t.across.f<=f;
-    const what=isDead?`<span class="dead">died ${clock(t.dead.f,d)}: ${esc(t.dead.cause)}</span>`:isAcross?`<span class="ok">across ${clock(t.across.f,d)}</span>`:esc(B[a.c][0]);
+    const what=isDead?`<span class="dead">died ${clock(t.dead.f,d)}: ${esc(t.dead.cause)}</span>`:isAcross?`<span class="ok">across ${clock(t.across.f,d)}</span>`:(t.settled&&t.settled.f<=f?'settled; ':'')+esc(B[a.c][0]);
     return `<tr><td>${esc(d.names[s])}</td><td>${what}</td><td>${a.x},${a.y}</td><td>${Math.round(100*(a.x-d.camp[0])/span)}%</td><td>${isDead?'':(88+a.h/255*12).toFixed(1)+'°F'}</td></tr>`;}).join('');}
 function render(){if(!runs.length)return;$('clock').textContent=clock(frame,runs[0]);$('scrub').value=frame;runs.forEach(draw);}
 let last=0;function tick(t){if(playing){const fps=+$('speed').value;if(t-last>=1000/fps){last=t;frame=Math.min(F-1,frame+1);if(frame>=F-1){playing=false;$('play').textContent='Play';}render();}}requestAnimationFrame(tick);}
@@ -127,7 +128,7 @@ function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=
     $('animals').onclick=e=>{showAnimals=!showAnimals;e.target.classList.toggle('on',showAnimals);render();};
     $('signs').onclick=e=>{showSigns=!showSigns;e.target.classList.toggle('on',showSigns);render();};
     $('trails').onclick=e=>{showTrails=!showTrails;e.target.classList.toggle('on',showTrails);render();};}}
-$('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span><span><b style="color:#ff7a00">▲</b> fire pit left</span><span><b style="color:#7a4a22">■</b> pile left</span><span><b style="color:#2f7fc1">◗</b> shelter left</span><span><b>·</b> tracks still readable</span>';
+$('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span><span><b style="color:#ff7a00">▲</b> fire pit left</span><span><b style="color:#7a4a22">■</b> pile left</span><span><b style="color:#2f7fc1">◗</b> shelter left</span><span><b>·</b> tracks still readable</span><span><b>◯</b> a settler's camp</span>';
 $('files').addEventListener('change',e=>{Promise.all([...e.target.files].map(f=>f.text().then(t=>prep(JSON.parse(t))))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='Could not read the recordings: '+err.message;});});
 const q=new URLSearchParams(location.search);const names=(q.get('runs')||'Commit11.json,Commit7.json,PastHunger.json,DayMarch.json,TopWant.json').split(',');
 Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep).catch(()=>null))).then(r=>{runs=r.filter(Boolean);if(runs.length)start();else $('err').textContent='No recordings beside the page. Pick the files above.';});

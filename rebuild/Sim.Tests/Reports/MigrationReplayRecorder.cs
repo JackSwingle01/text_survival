@@ -18,6 +18,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         int seed = int.Parse(Env("MIGRATION_SEED", "11")), days = int.Parse(Env("MIGRATION_DAYS", "30")), frameMinutes = int.Parse(Env("MIGRATION_FRAME", "10"));
         int count = int.Parse(Env("MIGRATION_PEOPLE", "20"));
         var rule = Enum.Parse<MarchRule>(Env("MIGRATION_RULE", "TopWant"));
+        // Whoever has not crossed by the end of this day gives up the march and lives where they stand (0: never).
+        int settleDay = int.Parse(Env("MIGRATION_SETTLE_DAY", "10"));
         string outPath = Env("MIGRATION_OUT", Path.Combine(Path.GetTempPath(), "migration-replay.json"));
 
         var w = TestWorlds.New(seed);
@@ -27,7 +29,9 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         for (int i = 0; i < count; i++)
         {
             var id = Npc.Spawn(w, map.Camp, map.Camp);
-            ((NpcMind)w.Agent(id).Mind).March = rule;
+            var mind = (NpcMind)w.Agent(id).Mind;
+            mind.March = rule;
+            if (settleDay > 0) mind.MarchUntilMinute = settleDay * 1440L - Weather.MinuteOfDay(0);
             people.Add(id);
         }
         int width = map.Width, height = map.Height;
@@ -43,6 +47,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         var arrivals = new List<object>();
         var arrived = new Dictionary<AgentId, int>();
         var died = new Dictionary<AgentId, (int Frame, string Cause, TileId Tile)>();
+        var settled = new Dictionary<AgentId, (int Frame, TileId Tile)>();
+        var settlings = new List<object>();
         var furthest = people.ToDictionary(p => p, _ => map.Camp.X);
         var dropped = new Dictionary<string, int>();
         var serving = new Dictionary<string, int>();
@@ -72,6 +78,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
                     serving[what] = serving.GetValueOrDefault(what) + 1;
                     furthest[a.Id] = Math.Max(furthest[a.Id], a.Tile.X);
                     if (a.Tile == map.Exit && arrived.TryAdd(a.Id, f)) arrivals.Add(new { f, slot = Slot(a) });
+                    else if (mind.March == null && !arrived.ContainsKey(a.Id) && settled.TryAdd(a.Id, (f, a.Tile))) settlings.Add(new { f, slot = Slot(a), x = a.Tile.X, y = a.Tile.Y });
                 }
                 else
                 {
@@ -128,16 +135,19 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         }
         int ended = Math.Min(f, last);
 
-        string Clock(int frame) => $"day {frame * frameMinutes / 1440 + 1} {frame * frameMinutes % 1440 / 60:00}:{frame * frameMinutes % 60:00}";
+        int startMinute = Weather.MinuteOfDay(0);
+        string Clock(int frame) => $"day {(frame * frameMinutes + startMinute) / 1440 + 1} {(frame * frameMinutes + startMinute) % 1440 / 60:00}:{(frame * frameMinutes + startMinute) % 60:00}";
         var text = new StringBuilder();
         text.AppendLine($"rule {rule}, seed {seed}, {count} people, camp {map.Camp}, exit {map.Exit}, ended {Clock(ended)}");
-        text.AppendLine($"crossed {arrived.Count}, died {died.Count}, still out {count - arrived.Count - died.Count}");
+        int settledAlive = settled.Keys.Count(p => !died.ContainsKey(p));
+        text.AppendLine($"crossed {arrived.Count}, died {died.Count} ({settled.Keys.Count(died.ContainsKey)} of them after settling), settled and alive {settledAlive}, still marching {count - arrived.Count - died.Count - settledAlive}");
         foreach (var id in people)
         {
             string name = Names.Person(w, id);
             string fate = arrived.TryGetValue(id, out int af) ? $"crossed {Clock(af)}"
-                : died.TryGetValue(id, out var dd) ? $"died {Clock(dd.Frame)} at {dd.Tile} of {dd.Cause}"
-                : $"alive at {w.Agent(id).Tile}";
+                : died.TryGetValue(id, out var dd) ? $"died {Clock(dd.Frame)} at {dd.Tile.X},{dd.Tile.Y} of {dd.Cause}{(settled.ContainsKey(id) ? " (had settled)" : "")}"
+                : settled.TryGetValue(id, out var ss) ? $"settled {Clock(ss.Frame)}; alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}, camp {((NpcMind)w.Agent(id).Mind).Camp.X},{((NpcMind)w.Agent(id).Mind).Camp.Y}, fat {w.Agent(id).Body.FatKg:0.0} kg"
+                : $"alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}";
             text.AppendLine($"  {name,-8} furthest x {furthest[id],3}  {fate}");
         }
         var signs = new List<(string kind, int x, int y, string what)>();
@@ -147,6 +157,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             Sign("pile", t, string.Join(", ", Enum.GetValues<Resource>().Select(r => (R: r, Kg: Items.Have(w.Tiles[t].Pile!, r))).Where(r => r.Kg > 0.005).OrderByDescending(r => r.Kg).Take(4).Select(r => $"{r.Kg:0.0#} kg {r.R}")));
         foreach (var t in w.Shelters.Keys.Where(t => !sheltersBefore.Contains(t))) Sign("shelter", t, "a shelter");
         foreach (var (_, dd) in died) Sign("body", dd.Tile, dd.Cause);
+        foreach (var id in settled.Keys.Where(p => !died.ContainsKey(p))) Sign("camp", ((NpcMind)w.Agent(id).Mind).Camp, $"{Names.Person(w, id)}'s camp");
         int fresh = 0;
         foreach (var t in walked.Keys)
             if (Tracks.Read(w, t).FirstOrDefault(x => x.Maker == Species.Human) is { } track) { fresh++; Sign("track", t, $"human tracks, {track.FreshnessPct:0%} fresh"); }
@@ -176,6 +187,9 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             frameIndex,
             deaths,
             arrivals,
+            settlings,
+            startMinute,
+            settleDay,
             signs = signs.Select(x => new { x.kind, x.x, x.y, x.what }),
             walked = walked.Select(x => new[] { x.Key.X, x.Key.Y, x.Value }),
             summary = text.ToString(),
