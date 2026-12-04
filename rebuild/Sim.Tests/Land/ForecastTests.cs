@@ -298,8 +298,7 @@ public class ForecastTests
         Assert.InRange(taken, forecast * 0.8, forecast * 1.2);
     }
 
-    /// A hunt forecast from a tile away, on the stock as it is, says what the same forecast says standing there:
-    /// in daylight and in the dark, and a hunted-out stock as remembered pays nothing.
+    /// A hunt forecast from a tile away says what the same forecast says standing there, in daylight and in the dark.
     [Fact]
     public void TheHuntForecastAway_AgreesWithTheForecastThere()
     {
@@ -315,13 +314,11 @@ public class ForecastTests
         {
             w.Minute = Clock(minuteOfDay);
             Me(w).Tile = Camp(w);
-            var away = SmallGame.HuntForecastAt(w, Me(w), marsh, 120, 0, rememberedStockPct: null);
+            var away = SmallGame.HuntForecastAt(w, Me(w), marsh, 120, 0);
             Me(w).Tile = marsh;
             var there = SmallGame.HuntForecast(w, Me(w), 120);
             Assert.Equal(there.Kcal, away.Kcal, 6);
             Assert.Equal(there.ButcherMinutes, away.ButcherMinutes, 6);
-            Me(w).Tile = Camp(w);
-            Assert.Equal(0, SmallGame.HuntForecastAt(w, Me(w), marsh, 120, 0, rememberedStockPct: 0).Kcal);
         }
     }
 

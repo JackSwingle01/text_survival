@@ -731,8 +731,11 @@ public static class Npc
                 if (leaves.TryGetValue(t, out var known)) return known;
                 Leaf? found = null;
                 if (here.Reaches(t))
-                    foreach (var leaf in Offers(t, req, req.Amount, here.Minutes[t], site: null).Append(Hunt(t, req, (int)here.Minutes[t])).OfType<Leaf>())
+                {
+                    foreach (var leaf in Offers(t, req, req.Amount, here.Minutes[t], site: null))
                         if (found == null || Rate(leaf) > Rate(found)) found = leaf;
+                    if (Hunt(t, req, (int)here.Minutes[t]) is { } hunt && (found == null || Rate(hunt) > Rate(found))) found = hunt;
+                }
                 return leaves[t] = found;
             }
             static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
@@ -748,7 +751,7 @@ public static class Npc
         {
             if (!req.AnyOf.Contains(Resource.RawMeat) || !Butchers || !(hunts ??= Able(SmallGame.HuntNeeds))) return null;
             var f = t == Here ? SmallGame.HuntForecast(world, agent, MaxStintMinutes)
-                : SmallGame.HuntForecastAt(world, agent, t, MaxStintMinutes, startIn, rememberedStockPct: null);
+                : SmallGame.HuntForecastAt(world, agent, t, MaxStintMinutes, startIn);
             if (f.Kcal <= 1e-6) return null;
             double units = Math.Min(req.Amount, f.Kcal);
             return new Leaf(Via.Hunt, t, 0, req, units, units / req.PerKg(Resource.RawMeat), MaxStintMinutes + (int)Math.Ceiling(f.ButcherMinutes));

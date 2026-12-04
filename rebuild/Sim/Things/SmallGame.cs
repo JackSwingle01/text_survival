@@ -19,7 +19,7 @@ public static class SmallGame
     /// Tuned by eye: encounters a minute at density 1, the stock full and every animal about.
     const double EncountersPerMinute = 0.17;
 
-    public static readonly Faculty[] HuntNeeds = [Faculty.Speed, Faculty.Perception];
+    public static Faculty[] HuntNeeds => [Faculty.Speed, Faculty.Perception];
 
     public static readonly StopReason Caught = StopReason.Finished("caught"), NoneHereStop = StopReason.Interrupted(NoneHere);
 
@@ -146,13 +146,13 @@ public static class SmallGame
         ForecastFrom(world, hunter, hunter.Tile, Math.Min(minutes, Work.MinutesUntilTooDark(world, hunter)), 0, StockPct(world, hunter.Tile),
             Fire.AbilityContextFor(world, hunter));
 
-    /// Elsewhere, starting in startInMinutes, by the light carried and the sky there; the stock as remembered (null: as it is).
-    public static Forecast HuntForecastAt(World world, Agent hunter, TileId tile, int minutes, int startInMinutes, double? rememberedStockPct)
+    /// Elsewhere, starting in startInMinutes, by the light carried and the sky there.
+    public static Forecast HuntForecastAt(World world, Agent hunter, TileId tile, int minutes, int startInMinutes)
     {
         long start = world.Minute + startInMinutes;
         var seeing = new AbilityContext(Items.EncumbrancePct(hunter), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, tile, start)));
         return ForecastFrom(world, hunter, tile, Math.Min(minutes, Work.MinutesUntilTooDarkAt(world, hunter, tile, startInMinutes)), startInMinutes,
-            rememberedStockPct ?? 1 - TakenLevel(world, tile, start), seeing);
+            1 - TakenLevel(world, tile, start), seeing);
     }
 
     static Forecast ForecastFrom(World world, Agent hunter, TileId tile, int minutes, int startInMinutes, double stockPct, AbilityContext seeing)

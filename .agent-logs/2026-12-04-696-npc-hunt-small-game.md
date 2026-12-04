@@ -19,3 +19,10 @@ Revised: the `baselines` NPC bench (main at 7f6000cc) predates #732, so a change
 Follow-up: NPC thirst deaths rose from 3 to 6 of 20 seeds against main over 60 days (808, 777, 17, 909 new; 11 gone). Each dies of "lacks water, with nowhere to look" after the run diverges, not while hunting; worth a look at why an NPC loses every water source it knew (trace with `NPC_BENCH_TRACE`, seed 808, 5 days).
 Follow-up: once #694 (PR #736) puts the small-game reading in `TileMemory`, the planner should pass it to `HuntForecastAt` as `rememberedStockPct` in place of the live stock away.
 Follow-up: animals hunting small game, and removing the meat-eater grazing stand-in, are the spec's other planner work and not this ticket.
+Revised (review): `HuntForecastAt`'s `rememberedStockPct` had no caller but a test (speculative) → dropped; #736's reading adds it back when the planner has one to pass.
+Revised (review): `ButcherMinutesOf` restated `RemainingMinutes`' formula → both go through one `ButcherMinutes(setupDone, workKg, mode)`.
+Revised (review): the planner reads the live small-game stock away, against "NPCs read memory, not the truth, for anything out of sight" (clean-room-architecture.md) → kept for this PR and said so in it: the remembered reading is #736's, and a stock taken as full away would pace the NPC between hunted-out tiles. Fixed by the #736 follow-up above.
+Revised (review): `HuntNeeds` was a shared mutable array → expression-bodied like `Work.ButcherNeeds`; `AutumnDays` renamed `NinthOfOctoberDay`; the hunt leaf is weighed by an explicit check, not `Append(...).OfType`.
+Revised: the FOOD_BENCH ran on this branch (20 seeds, 60 days): every row's mean matches `food-bench.txt` on `baselines`; the food bench steps animals only, with no NPC in its worlds.
+Follow-up: no test sets a hunt against forage on rate (it hunts when that pays better, forages when forage does); the scenes here have one or the other.
+Follow-up: `Build`/`Quickest` (a trip's tree, e.g. stocking food) do not offer a hunt; weighing one there needs a leaf merge that adds work minutes.

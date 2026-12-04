@@ -78,8 +78,11 @@ public static class Carcasses
     {
         var body = SpeciesTable.Average(s);
         double kg = Yields(body, isBird: false, body.WeightKg > MegafaunaKg, 0, SpeciesTable.Of(s).SpecialYieldsKg).Values.Sum();
-        return (int)Math.Ceiling((BaseButcheringMinutes + kg * MinutesPerKgYield) * ModeProps(mode).TimeFactor);
+        return ButcherMinutes(0, kg, mode);
     }
+
+    static int ButcherMinutes(double setupDoneMinutes, double workKg, ButcherMode mode) =>
+        (int)Math.Ceiling((Math.Max(0, BaseButcheringMinutes - setupDoneMinutes) + workKg * MinutesPerKgYield) * ModeProps(mode).TimeFactor);
 
     static Dictionary<Resource, double> Yields(BodyState body, bool isBird, bool isMegafauna, double harvestedPct, IReadOnlyDictionary<Resource, double>? special)
     {
@@ -242,7 +245,7 @@ public static class Carcasses
     public static bool IsButchered(Carcass c) => AllCut(c) && c.Pending.Count == 0;
 
     public static int RemainingMinutes(Carcass c, ButcherMode mode, bool hasCuttingTool = true) =>
-        (int)Math.Ceiling((Math.Max(0, BaseButcheringMinutes - c.SetupMinutes) + WorkKg(c, hasCuttingTool) * MinutesPerKgYield) * ModeProps(mode).TimeFactor);
+        ButcherMinutes(c.SetupMinutes, WorkKg(c, hasCuttingTool), mode);
 
     /// Charged at a careful butcher's yield, so the ledger's scale (ThoroughFactor) takes no longer.
     static double WorkKg(Carcass c, bool hasCuttingTool) =>

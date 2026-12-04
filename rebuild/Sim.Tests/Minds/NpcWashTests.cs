@@ -8,8 +8,8 @@ using static TestKit;
 /// Each world is hand-built, with no animals.
 public class NpcWashTests(ITestOutputHelper output)
 {
-    /// From 1 July to 9 October, past the small game's breeding season.
-    const int AutumnDays = 100;
+    /// 9 October (a run starts on 1 July), past the small game's breeding season.
+    const int NinthOfOctoberDay = 100;
 
     /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of and the small
     /// game hunted out everywhere in autumn, when it does not grow back, so food's Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp
@@ -17,7 +17,7 @@ public class NpcWashTests(ITestOutputHelper output)
     static (World World, Agent Npc) Calm()
     {
         var w = ConservationWorlds.Bare(15);
-        w.Minute = AutumnDays * 1440L;
+        w.Minute = NinthOfOctoberDay * 1440L;
         w.Agents.Remove(AgentId.Player);
         var camp = Map.Of(w).Camp;
         var npc = w.Agent(Npc.Spawn(w, camp));
