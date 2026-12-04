@@ -120,6 +120,28 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.NotEqual(here, npc.Tile);
     }
 
+    /// The swap for room puts down only what the trip kit spares: with nothing else to put down, the dressings it keeps
+    /// stay in the pack and it walks on.
+    [Fact]
+    public void WalkingHome_APackFullForThePile_KeepsItsDressings()
+    {
+        var (w, npc) = Met();
+        var here = East(w, MindOf(npc).Camp, 2);
+        npc.Tile = here;
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.MossBandage, 0.5);
+        int bandages = Items.Count(pack, Resource.MossBandage);
+        TestKit.Give(pack, Resource.Tinder, Items.PackRoomKg(pack)); // strike makings: never put down for room
+        Remember(w, npc, here, (Resource.Berries, 10), (Resource.Water, 3));
+        Memories.Observe(w, npc);
+
+        var log = LiveUntil(w, npc, 30, () => npc.Tile != here);
+        output.WriteLine(string.Join("\n", log.Where(e => e is PickedUp or PutOnPile or Moved)));
+        Assert.DoesNotContain(log, e => e is PutOnPile p && p.Who == npc.Id && p.Resource == Resource.MossBandage);
+        Assert.Equal(bandages, Items.Count(pack, Resource.MossBandage));
+        Assert.NotEqual(here, npc.Tile);
+    }
+
     [Fact]
     public void WalkingHome_CampShortOfFuel_FuelOutranksFood()
     {

@@ -686,7 +686,7 @@ public static class Npc
         }
 
         /// Walking home with nothing at Need: the room left filled from the pile underfoot, the camp's shortfalls in ladder
-        /// order; something carried goes down only for what ranks a whole rung above it (strike makings never), so nothing swaps back.
+        /// order; something carried goes down only for what ranks a whole rung above it (strike makings and the trip kit never), so nothing swaps back.
         Next? TopUp()
         {
             if (PileHere is not { } pile) return null;
@@ -700,11 +700,11 @@ public static class Npc
                     if (refused == null && RoomKg > DustKg) return new(take, 1, 1);
                     if (refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) continue;
                     int rung = Array.IndexOf(Ladder, stat);
-                    var lower = Items.KgByResource(pack).Where(x => x.Value > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
+                    var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                         .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
                     if (lower is not Resource down) continue;
-                    double freeKg = Math.Min(Items.Have(pack, down), kg - RoomKg);
-                    if (freeKg <= 0 || Items.WouldMoveKg(pack, down, freeKg) <= 0) freeKg = Items.Have(pack, down);
+                    double spareKg = SpareKg(down), freeKg = Math.Min(spareKg, kg - RoomKg);
+                    if (freeKg <= 0 || Items.WouldMoveKg(pack, down, freeKg) <= 0) freeKg = spareKg;
                     if (Allowed<PutDown>(p => p.Resource == down && p.Into == null, p => p with { Kg = freeKg }) is { } put) return new(put, 1, 1);
                 }
             return null;
