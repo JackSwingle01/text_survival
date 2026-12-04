@@ -31,7 +31,8 @@ companions you can't deal with) are out of scope here and listed last only for c
 - **No forecast of the night.** NPCs forecast their core temperature after sleeping (`Sim.CoreAfterF`); the
   player, on either front end, gets none.
 - **No forecast of a forage's yield.** `Work.ExpectedGather` exists and only the NPC planner reads it.
-- **What the warmth word means.** "Need" can mean "not enough fuel for tonight", not "cold now".
+- **What the warmth word means.** Done: want, need and critical are an NPC's ranking, and neither front end shows
+  them now; a bar is coloured by how low it is.
 - **The cost of fasting.** Muscle lost and healing halved are never shown.
 - **Companions' acts unnarrated.** On seed 7 the camp's firewood piles are gone within the first hour, most likely to Hesk, and no line says so.
 - **Arrival at a named place has no emphasis.** "You reach The Pass Proper." reads like "You reach Forest."
