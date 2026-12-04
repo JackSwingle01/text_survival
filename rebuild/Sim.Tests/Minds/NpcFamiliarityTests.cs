@@ -17,6 +17,7 @@ public class NpcFamiliarityTests
     [InlineData(11)]
     [InlineData(3)]
     [InlineData(21)]
+    [InlineData(4)]
     public void ACompanion_KeepsThePlayersCamp_AndItsFirewood_ThroughDayOne(int seed)
     {
         var w = World.Start(seed);
@@ -38,7 +39,8 @@ public class NpcFamiliarityTests
         }
     }
 
-    /// The same day one with its familiarity set low: it weighs the sites as any person does, and moves its camp.
+    /// The same day one with its familiarity set low: it weighs the sites as any person does, and moves its camp. Seed 21's
+    /// start camp is one a stranger leaves on day one; a familiar companion keeps it (above).
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
     public void ACompanion_OfLowFamiliarity_MovesCampAsAnyoneWould()
