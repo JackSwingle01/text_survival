@@ -1,0 +1,172 @@
+using System.Text;
+using System.Text.Json;
+using Survival;
+using Xunit;
+using Xunit.Abstractions;
+
+/// PROTOTYPE (migration): throwaway. Sends MIGRATION_PEOPLE (20) NPCs from the starting camp to the far side of the pass under
+/// one MarchRule and records them, and the animals, for rebuild/Tools/SimReplay/migration.html. It never gates:
+/// MIGRATION_REPLAY=1 MIGRATION_RULE=DayMarch MIGRATION_OUT=/tmp/b.json dotnet test rebuild/Sim.Tests -c Release --filter MigrationReplayRecorder
+/// Also MIGRATION_SEED (11), MIGRATION_DAYS (30, the most it runs) and MIGRATION_FRAME (10 minutes).
+public class MigrationReplayRecorder(ITestOutputHelper output)
+{
+    [Trait("Category", TestCategories.Slow)]
+    [ReportFact("MIGRATION_REPLAY")]
+    public void Record()
+    {
+        string Env(string name, string otherwise) => Environment.GetEnvironmentVariable(name) ?? otherwise;
+        int seed = int.Parse(Env("MIGRATION_SEED", "11")), days = int.Parse(Env("MIGRATION_DAYS", "30")), frameMinutes = int.Parse(Env("MIGRATION_FRAME", "10"));
+        int count = int.Parse(Env("MIGRATION_PEOPLE", "20"));
+        var rule = Enum.Parse<MarchRule>(Env("MIGRATION_RULE", "TopWant"));
+        string outPath = Env("MIGRATION_OUT", Path.Combine(Path.GetTempPath(), "migration-replay.json"));
+
+        var w = TestWorlds.New(seed);
+        var map = Map.Of(w);
+        // The companion the world starts with stays home; the travellers are new.
+        var people = new List<AgentId>();
+        for (int i = 0; i < count; i++)
+        {
+            var id = Npc.Spawn(w, map.Camp, map.Camp);
+            ((NpcMind)w.Agent(id).Mind).March = rule;
+            people.Add(id);
+        }
+        int width = map.Width, height = map.Height;
+        var terrain = new byte[width * height];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) terrain[y * width + x] = (byte)map.TerrainAt(new TileId(x, y));
+
+        var slots = new Dictionary<AgentId, int>();
+        var slotSpecies = new List<int>();
+        var frames = new MemoryStream();
+        var frameIndex = new List<int>();
+        var deaths = new List<object>();
+        var arrivals = new List<object>();
+        var arrived = new Dictionary<AgentId, int>();
+        var died = new Dictionary<AgentId, (int Frame, string Cause, TileId Tile)>();
+        var furthest = people.ToDictionary(p => p, _ => map.Camp.X);
+        var dropped = new Dictionary<string, int>();
+        var serving = new Dictionary<string, int>();
+
+        int Slot(Agent a)
+        {
+            if (!slots.TryGetValue(a.Id, out int slot)) { slot = slots[a.Id] = slotSpecies.Count; slotSpecies.Add((int)a.Species); }
+            return slot;
+        }
+
+        void Snap(int f)
+        {
+            frameIndex.Add((int)frames.Position);
+            var shown = w.Agents.Values.Where(a => a.Mind is HerdMind && Sim.IsAlive(a) || people.Contains(a.Id) && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
+            frames.Write(BitConverter.GetBytes((ushort)shown.Count));
+            foreach (var a in shown)
+            {
+                frames.Write(BitConverter.GetBytes((ushort)Slot(a)));
+                frames.WriteByte((byte)a.Tile.X);
+                frames.WriteByte((byte)a.Tile.Y);
+                if (a.Mind is NpcMind mind)
+                {
+                    byte doing = arrived.ContainsKey(a.Id) || a.Tile == map.Exit ? (byte)20 : Doing(a, mind);
+                    frames.WriteByte(doing);
+                    frames.WriteByte((byte)Math.Clamp(Math.Round((a.Body.CoreTempF - 88) / 12 * 255), 0, 255));
+                    string what = DoingNames[doing - 11];
+                    serving[what] = serving.GetValueOrDefault(what) + 1;
+                    furthest[a.Id] = Math.Max(furthest[a.Id], a.Tile.X);
+                    if (a.Tile == map.Exit && arrived.TryAdd(a.Id, f)) arrivals.Add(new { f, slot = Slot(a) });
+                }
+                else
+                {
+                    frames.WriteByte(10);
+                    frames.WriteByte(0);
+                }
+            }
+        }
+
+        Snap(0);
+        int last = days * 1440 / frameMinutes, f = 0;
+        for (f = 1; f <= last; f++)
+        {
+            foreach (var e in Sim.Advance(w, frameMinutes))
+            {
+                if (e is NeedDropped d && people.Contains(d.Who))
+                {
+                    string key = $"{d.Stat} at {d.Priority}: {d.Reason}";
+                    dropped[key] = dropped.GetValueOrDefault(key) + 1;
+                }
+                if (e is NeedStuck s && people.Contains(s.Who))
+                {
+                    string key = $"{s.Stat} at {s.Priority}: STUCK";
+                    dropped[key] = dropped.GetValueOrDefault(key) + 1;
+                }
+            }
+            foreach (var id in people.Where(p => !died.ContainsKey(p) && !arrived.ContainsKey(p)))
+            {
+                if (w.Agents.TryGetValue(id, out var a) && Sim.IsAlive(a)) continue;
+                string cause = a != null ? Body.CauseOfDeath(a.Body).What : "gone";
+                var tile = a?.Tile ?? map.Camp;
+                died[id] = (f, cause, tile);
+                deaths.Add(new { f, slot = slots[id], x = tile.X, y = tile.Y, cause });
+            }
+            Snap(f);
+            if (people.All(p => died.ContainsKey(p) || arrived.ContainsKey(p))) break;
+        }
+        int ended = Math.Min(f, last);
+
+        string Clock(int frame) => $"day {frame * frameMinutes / 1440 + 1} {frame * frameMinutes % 1440 / 60:00}:{frame * frameMinutes % 60:00}";
+        var text = new StringBuilder();
+        text.AppendLine($"rule {rule}, seed {seed}, {count} people, camp {map.Camp}, exit {map.Exit}, ended {Clock(ended)}");
+        text.AppendLine($"crossed {arrived.Count}, died {died.Count}, still out {count - arrived.Count - died.Count}");
+        foreach (var id in people)
+        {
+            string name = Names.Person(w, id);
+            string fate = arrived.TryGetValue(id, out int af) ? $"crossed {Clock(af)}"
+                : died.TryGetValue(id, out var dd) ? $"died {Clock(dd.Frame)} at {dd.Tile} of {dd.Cause}"
+                : $"alive at {w.Agent(id).Tile}";
+            text.AppendLine($"  {name,-8} furthest x {furthest[id],3}  {fate}");
+        }
+        text.AppendLine("person-frames by what they were doing:");
+        foreach (var (k, v) in serving.OrderByDescending(x => x.Value)) text.AppendLine($"  {v,7}  {k}");
+        text.AppendLine("needs passed over or stuck:");
+        foreach (var (k, v) in dropped.OrderByDescending(x => x.Value).Take(25)) text.AppendLine($"  {v,7}  {k}");
+        output.WriteLine(text.ToString());
+        File.WriteAllText(Path.ChangeExtension(outPath, ".txt"), text.ToString());
+
+        File.WriteAllText(outPath, JsonSerializer.Serialize(new
+        {
+            label = Env("MIGRATION_LABEL", rule.ToString()),
+            seed,
+            frameMinutes,
+            width,
+            height,
+            camp = new[] { map.Camp.X, map.Camp.Y },
+            exit = new[] { map.Exit.X, map.Exit.Y },
+            species = Enum.GetNames<Species>(),
+            terrain = Convert.ToBase64String(terrain),
+            slotSpecies,
+            names = people.ToDictionary(p => slots[p].ToString(), p => Names.Person(w, p)),
+            frames = Convert.ToBase64String(frames.ToArray()),
+            frameIndex,
+            deaths,
+            arrivals,
+            summary = text.ToString(),
+        }));
+    }
+
+    static readonly string[] DoingNames = ["Marching", "Warmth", "Water", "Food", "Asleep", "Health", "Rest", "Dirty", "Idle", "Across"];
+
+    /// 11 marching, 12 warmth (fuel, fire), 13 water, 14 food, 15 asleep, 16 health, 17 rest (awake), 18 washing, 19 idle; 20 is across.
+    static byte Doing(Agent a, NpcMind mind)
+    {
+        if (a.Doing?.Activity is Sleep) return 15;
+        if (mind.Marching) return 11;
+        return mind.LastDecision?.Serves switch
+        {
+            Stat.Warmth => 12,
+            Stat.Water => 13,
+            Stat.Food => 14,
+            Stat.Health => 16,
+            Stat.Rest => 17,
+            Stat.Dirty => 18,
+            _ => 19,
+        };
+    }
+}

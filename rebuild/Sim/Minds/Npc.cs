@@ -12,7 +12,15 @@ public sealed partial record NpcMind
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
+    /// PROTOTYPE (migration): on its way to the pass, by this rule. Not saved.
+    [JsonIgnore] public MarchRule? March { get; set; }
+    /// PROTOTYPE (migration): the last decision was a step toward the pass.
+    [JsonIgnore] public bool Marching { get; internal set; }
 }
+
+/// PROTOTYPE (migration). TopWant: a step toward the pass whenever no stat is at Need. DayMarch: also, the fire for
+/// tonight is not a Need until CampHours before dark. PastHunger: also, Food at Need does not stop the march.
+public enum MarchRule { TopWant, DayMarch, PastHunger }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
 public sealed record NpcDecision(long Minute, Stat? Serves, IReadOnlyList<(Stat Stat, Priority Priority)> Ranked);
@@ -175,6 +183,12 @@ public static class Npc
         /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
         public Next Decide()
         {
+            mind.Marching = false;
+            if (mind.March != null)
+            {
+                if (Here == map.Exit) mind.March = null; // across: it lives on the far side as any NPC does
+                mind.Camp = Here; // a traveller's camp is where it stands
+            }
             ranked = [.. Ranked()];
             if (Threat() is TileId threat && !BurningHere && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
             if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
@@ -189,6 +203,12 @@ public static class Npc
             // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
             if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
+            if (March() is { } march)
+            {
+                mind.Plan = null;
+                mind.Marching = true;
+                return Chose(march, null, "on toward the pass");
+            }
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
             {
@@ -276,9 +296,31 @@ public static class Npc
 
         // ---- the ladder ----
 
+        // ---- PROTOTYPE (migration) ----
+
+        const double MarchCampHours = 3;
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, System.Runtime.CompilerServices.StrongBox<(long At, RouteMap Routes)>> PassRoutes = [];
+
+        bool OnTheMarch => mind.March >= MarchRule.DayMarch && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
+
+        /// One step along the quickest way to the far side, over any ground (the tribe knows the way), by daylight.
+        Next? March()
+        {
+            if (mind.March is not { } rule || Weather.IsDarkOut(world, world.Minute)) return null;
+            if (rule >= MarchRule.DayMarch && !OnTheMarch) return null;
+            bool held(Stat s) => PrioritiesNow[s] >= Priority.Need && !(rule == MarchRule.PastHunger && s == Stat.Food && PrioritiesNow[s] == Priority.Need);
+            if (Ladder.Any(held)) return null;
+            var box = PassRoutes.GetOrCreateValue(world);
+            if (box.Value.Routes == null || world.Minute - box.Value.At > 120) box.Value = (world.Minute, Trip.Routes(world, Id, into: map.Exit, anyGround: true));
+            var known = box.Value.Routes;
+            if (!known.Reaches(Here) || known.RouteBack(Here) is not [var to, ..]) return null;
+            return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
+        }
+
         StatPriorities Priorities()
         {
             bool seeing(Stat s) => mind.Plan?.Stat == s;
+            if (OnTheMarch) return Survival.Priorities.OfBody(Body, Stats, mind.TargetFatKg, world, seeing);
             return Survival.Priorities.OfBody(Body, Stats, mind.TargetFatKg, world, seeing) with
             {
                 Warmth = WarmthPriority(CoreAtCampF(), seeing(Stat.Warmth), RememberedLeftAt(Camp) + ForecastAt(Camp, 0).Hours, TonightHours() - NightSlackHours),

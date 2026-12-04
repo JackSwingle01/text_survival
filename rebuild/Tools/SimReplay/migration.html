@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Migration replay (prototype)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* PROTOTYPE (migration): throwaway page for MigrationReplayRecorder's recordings.
+   VOICE work: a field survey of two runs of one valley
+   IDEA a pair of survey sheets of the same valley, with and without one rule, read side by side
+   PICTURE the two maps, in sync, each animal a dot coloured by what it is doing
+   COLOUR land #fbfbf2, contour brown, ink #13242e, magenta for the idle-weighing step
+   TYPE Overpass 800 + Overpass
+   LAYOUT controls across the top, the two sheets stacked full width, legend and tallies below; phone: same order, maps scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#5b6a70,#9db0b6);--line:light-dark(#d9d6c6,#24404c);--panel:light-dark(#ffffff,#132a35);--mag:#d6127e;--brown:#a8551b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:20px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.lede{margin:0;color:var(--mute);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+button,select{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#play{min-width:96px;font-weight:600}
+.clock{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{flex:1 1 240px;accent-color:var(--mag);height:40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:34px;padding:0 10px;font-size:14px}
+.sheet{margin-top:14px}
+.sheet h2{font-size:17px;font-weight:800;margin:0 0 4px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.sheet h2 span{font-weight:400;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+canvas{display:block;image-rendering:pixelated}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute)}
+td.up{color:var(--mag);font-weight:600}
+#hover{min-height:3em;font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);max-width:80ch}
+#err{color:#c0392b}
+.dead{color:#c0392b}.ok{color:#2e8b57;font-weight:600}pre{font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;margin:0}
+details{margin-top:8px}summary{cursor:pointer;font-size:14px;color:var(--mute)}
+</style>
+<div class="band">
+  <h1 id="title">Migration replay</h1>
+  <p class="lede">Prototype. Twenty people leave the starting camp for the far side of the pass, once under each rule, played in step. Each ringed dot is a person, coloured by what they are doing; a line is the way they have come; a red cross is where one died. Small dots are animals.</p>
+  <div class="bar"><label>Recordings <input type="file" id="files" accept=".json" multiple></label></div>
+  <div class="bar">
+    <button id="play">Play</button>
+    <select id="speed" aria-label="Speed"><option value="6">1 h a second</option><option value="12">2 h a second</option><option value="36" selected>6 h a second</option><option value="72">12 h a second</option><option value="144">1 day a second</option></select>
+    <select id="zoom" aria-label="Zoom"><option value="4">Zoom 1×</option><option value="6" selected>Zoom 1.5×</option><option value="9">Zoom 2.25×</option></select>
+    <button id="animals" class="on">Animals</button>
+    <button id="trails" class="on">Trails</button>
+    <span class="clock" id="clock">day 1 00:00</span>
+    <input type="range" id="scrub" min="0" value="0" aria-label="Time">
+  </div>
+  <div class="legend" id="legend" style="margin-top:12px"></div>
+  <p id="err"></p>
+  <div id="sheets"></div>
+  <p id="hover">Point at a tile to list who is on it.</p>
+</div>
+<script>
+{
+const B={10:['Animal','#9aa3a6'],11:['Marching','#d6127e'],12:['Warmth: fuel and fire','#e08a1e'],13:['Water','#2f7fc1'],14:['Food','#3f9b45'],15:['Asleep','#13242e'],16:['Health','#e0312b'],17:['Resting','#8f989c'],18:['Washing','#7b4fc9'],19:['Idle','#d8d0b8'],20:['Across','#f2c200']};
+const TER=['#6f8f5a','#b7cc8a','#e3e0b2','#c7b78c','#9fd0e2','#9cbfa6','#bdb6ac','#948b83','#5f9cbd'];
+const $=id=>document.getElementById(id);
+let runs=[],F=0,frame=0,playing=false,scale=6,showAnimals=true,showTrails=true;
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function agents(d,f){f=Math.min(f,d.frameIndex.length-1);const o=d.frameIndex[f],n=d.fr[o]|(d.fr[o+1]<<8),out=[];for(let i=0;i<n;i++){const p=o+2+i*6;out.push({slot:d.fr[p]|(d.fr[p+1]<<8),x:d.fr[p+2],y:d.fr[p+3],c:d.fr[p+4],h:d.fr[p+5]});}return out;}
+function prep(d){d.fr=b64(d.frames);d.ter=b64(d.terrain);d.human=d.species.indexOf('Human');
+  d.path={};for(const s in d.names)d.path[s]=[];
+  for(let f=0;f<d.frameIndex.length;f++)for(const a of agents(d,f))if(d.path[a.slot])d.path[a.slot][f]=a;
+  d.fate={};for(const k of d.deaths)d.fate[k.slot]={dead:k};for(const k of d.arrivals)d.fate[k.slot]={across:k};return d;}
+function ground(d){if(d.g&&d.gs===scale)return d.g;const c=document.createElement('canvas');c.width=d.width*scale;c.height=d.height*scale;const g=c.getContext('2d');
+  for(let y=0;y<d.height;y++)for(let x=0;x<d.width;x++){g.fillStyle=TER[d.ter[y*d.width+x]]||'#ccc';g.fillRect(x*scale,y*scale,scale,scale);}
+  g.strokeStyle='#13242e';g.lineWidth=2;for(const p of[d.camp,d.exit]){g.strokeRect(p[0]*scale-2,p[1]*scale-2,scale+4,scale+4);}
+  d.g=c;d.gs=scale;return c;}
+function jit(slot,i){const s=(slot*16807+i*48271)%2147483647;return (s%1000)/1000;}
+function clock(f,d){const m=f*d.frameMinutes;return `day ${Math.floor(m/1440)+1} ${String(Math.floor(m%1440/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}
+function draw(d,i){const cv=$('c'+i);if(cv.width!==d.width*scale){cv.width=d.width*scale;cv.height=d.height*scale;}
+  const g=cv.getContext('2d');g.drawImage(ground(d),0,0);const f=Math.min(frame,d.frameIndex.length-1);
+  if(showTrails){g.lineWidth=1.5;g.strokeStyle='rgba(214,18,126,.45)';for(const s in d.path){const p=d.path[s];g.beginPath();let on=false;for(let k=0;k<=f;k++){const a=p[k];if(!a)continue;const x=a.x*scale+scale/2,y=a.y*scale+scale/2;on?g.lineTo(x,y):g.moveTo(x,y);on=true;}g.stroke();}}
+  const all=agents(d,f);
+  if(showAnimals)for(const a of all){if(d.slotSpecies[a.slot]===d.human)continue;g.fillStyle='rgba(60,70,75,.55)';g.fillRect(a.x*scale+scale*.3,a.y*scale+scale*.3,Math.max(2,scale*.4),Math.max(2,scale*.4));}
+  g.strokeStyle='#c0392b';g.lineWidth=2.5;for(const k of d.deaths)if(k.f<=f){const x=k.x*scale+scale/2,y=k.y*scale+scale/2,r=scale*.9;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();}
+  const r=Math.max(3.5,scale*.7);for(const a of all){if(d.slotSpecies[a.slot]!==d.human)continue;
+    const px=a.x*scale+scale*(.1+.8*jit(a.slot,1)),py=a.y*scale+scale*(.1+.8*jit(a.slot,2));g.beginPath();g.arc(px,py,r,0,7);g.fillStyle=B[a.c]?.[1]||'#000';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();}
+  let across=0,dead=0;for(const s in d.fate){const t=d.fate[s];if(t.across&&t.across.f<=f)across++;if(t.dead&&t.dead.f<=f)dead++;}
+  const n=Object.keys(d.names).length;$('sum'+i).innerHTML=`<span class="ok">${across} across</span> · <span class="dead">${dead} dead</span> · ${n-across-dead} on the way${frame>=d.frameIndex.length?' · ended '+clock(d.frameIndex.length-1,d):''}`;
+  const span=d.exit[0]-d.camp[0];
+  $('roster'+i).innerHTML='<tr><th>Who</th><th>Doing</th><th>Tile</th><th>Way east</th><th>Core</th></tr>'+Object.keys(d.names).map(s=>{const t=d.fate[s]||{},p=d.path[s];let a=null;for(let k=Math.min(f,p.length-1);k>=0&&!a;k--)a=p[k];
+    const isDead=t.dead&&t.dead.f<=f,isAcross=t.across&&t.across.f<=f;
+    const what=isDead?`<span class="dead">died ${clock(t.dead.f,d)}: ${esc(t.dead.cause)}</span>`:isAcross?`<span class="ok">across ${clock(t.across.f,d)}</span>`:esc(B[a.c][0]);
+    return `<tr><td>${esc(d.names[s])}</td><td>${what}</td><td>${a.x},${a.y}</td><td>${Math.round(100*(a.x-d.camp[0])/span)}%</td><td>${isDead?'':(88+a.h/255*12).toFixed(1)+'°F'}</td></tr>`;}).join('');}
+function render(){if(!runs.length)return;$('clock').textContent=clock(frame,runs[0]);$('scrub').value=frame;runs.forEach(draw);}
+let last=0;function tick(t){if(playing){const fps=+$('speed').value;if(t-last>=1000/fps){last=t;frame=Math.min(F-1,frame+1);if(frame>=F-1){playing=false;$('play').textContent='Play';}render();}}requestAnimationFrame(tick);}
+function hover(e){const cv=e.target,r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/scale),y=Math.floor((e.clientY-r.top)/scale);
+  $('hover').textContent=`Tile ${x},${y}. `+runs.map(d=>{const here=agents(d,frame).filter(a=>a.x===x&&a.y===y);return `${d.label}: `+(here.length?here.map(a=>d.names[a.slot]?`${d.names[a.slot]} (${B[a.c][0].toLowerCase()})`:d.species[d.slotSpecies[a.slot]]).join(', '):'nobody');}).join('. ')+'.';}
+let started=false;
+function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=F-1;scale=+$('zoom').value;$('err').textContent='';
+  $('title').textContent=`Migration replay, seed ${runs[0].seed}`;
+  $('sheets').innerHTML=runs.map((d,i)=>`<div class="sheet"><h2><b>${esc(d.label)}</b> <span id="sum${i}"></span></h2><div class="scroll" data-k="${i}"><canvas id="c${i}"></canvas></div>
+    <details><summary>Roster</summary><div class="scroll" style="border:0;background:none"><table id="roster${i}"></table></div></details>
+    <details><summary>Run summary</summary><pre>${esc(d.summary)}</pre></details></div>`).join('');
+  document.querySelectorAll('.scroll[data-k]').forEach(el=>el.addEventListener('scroll',()=>document.querySelectorAll('.scroll[data-k]').forEach(o=>{if(o!==el&&Math.abs(o.scrollLeft-el.scrollLeft)>1)o.scrollLeft=el.scrollLeft;})));
+  runs.forEach((d,i)=>$('c'+i).addEventListener('mousemove',hover));
+  frame=0;render();
+  if(!started){started=true;requestAnimationFrame(tick);
+    $('play').onclick=()=>{playing=!playing;if(playing&&frame>=F-1)frame=0;$('play').textContent=playing?'Pause':'Play';};
+    $('scrub').oninput=e=>{frame=+e.target.value;render();};
+    $('zoom').onchange=e=>{scale=+e.target.value;render();};
+    $('animals').onclick=e=>{showAnimals=!showAnimals;e.target.classList.toggle('on',showAnimals);render();};
+    $('trails').onclick=e=>{showTrails=!showTrails;e.target.classList.toggle('on',showTrails);render();};}}
+$('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span>';
+$('files').addEventListener('change',e=>{Promise.all([...e.target.files].map(f=>f.text().then(t=>prep(JSON.parse(t))))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='Could not read the recordings: '+err.message;});});
+const q=new URLSearchParams(location.search);const names=(q.get('runs')||'TopWant.json,DayMarch.json,PastHunger.json').split(',');
+Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='No recordings beside the page ('+err.message+'). Pick the files above.';});
+}
+</script>

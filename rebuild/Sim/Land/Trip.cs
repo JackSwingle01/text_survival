@@ -193,7 +193,7 @@ public static class Trip
     /// A lame agent (Traversal.CannotWalk) reaches only the origin. refused: tiles the caller won't route through (never the origin). into: route into this tile from
     /// everywhere instead, each crossing priced in the direction it would be walked.
     public static RouteMap Routes(World world, AgentId who, int maxMinutes = int.MaxValue, Func<TileId, int, bool>? until = null,
-        Func<TileId, bool>? refused = null, TileId? into = null)
+        Func<TileId, bool>? refused = null, TileId? into = null, bool anyGround = false)
     {
         var agent = world.Agent(who);
         var m = Map.Of(world);
@@ -205,7 +205,7 @@ public static class Trip
         var pricer = new Pricer(world, agent, Pace.Quick, Weather.At(world, world.Minute), scratch);
         var origin = into ?? agent.Tile;
         // A person with no explored ground yet reaches only where it stands.
-        bool walksSeenGround = agent.Mind is PersonMind;
+        bool walksSeenGround = agent.Mind is PersonMind && !anyGround; // PROTOTYPE (migration): anyGround routes a person over unseen ground
         var explored = (agent.Mind as PersonMind)?.Memory.Explored;
         bool Open(TileId t) => !walksSeenGround || t == agent.Tile || explored?.Contains(t) == true;
         bool lame = Traversal.CannotWalk(agent) != null;
