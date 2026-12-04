@@ -1111,7 +1111,7 @@ async function showStart(note = '') {
   const s = (await savesNewestFirst().catch(e => { console.warn('reading saves', e); return []; }))[0];
   $('loading').hidden = true;
   $('veil').innerHTML = `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
-    <div class="span muted">Separated from the tribe in the crossing.</div></header>
+    <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
     <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)} · ${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>

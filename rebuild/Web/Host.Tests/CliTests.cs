@@ -29,6 +29,9 @@ public class CliTests
         var (_, _, output) = Start();
         string text = output.ToString();
         Assert.Contains("Separated from the tribe in the crossing.", text);
+        var lines = text.Split('\n');
+        int first = Array.FindIndex(lines, l => l.Contains("Separated from the tribe"));
+        Assert.Contains("Your goal is to cross the dangerous mountain pass in the east.", lines[first + 1]);
         Assert.Contains("time: day 1", text);
         Assert.Contains("place: ", text);
     }
