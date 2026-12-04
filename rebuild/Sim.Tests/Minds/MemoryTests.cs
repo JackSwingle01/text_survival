@@ -382,7 +382,7 @@ public class MemoryTests
         var camp = Map.Of(w).Camp;
         var pit = PlacePit(w, camp, 0.6);
         Sim.Step(w, new Wait(P), 1); // the player sees the fire burning
-        Assert.Equal(FirePhase.Dying, Memory(w, P, camp)!.Fire);
+        Assert.Equal(FirePhase.Low, Memory(w, P, camp)!.Fire);
         long left = w.Minute;
         var far = OutOfView(w, camp);
         Put(w, P, far);
@@ -398,7 +398,7 @@ public class MemoryTests
         long back = left + awayMinutes;
         while (w.Minute < back)
             Sim.Step(w, new Wait(P), chunk == 0 ? (int)(back - w.Minute) : (int)Math.Min(chunk, back - w.Minute));
-        Assert.Equal(FirePhase.Dying, Memory(w, P, camp)!.Fire); // away, it is still as last seen
+        Assert.Equal(FirePhase.Low, Memory(w, P, camp)!.Fire); // away, it is still as last seen
         Assert.True(died < back, $"the fire died at {died}, after the player was back at {back}");
 
         Put(w, P, camp);
