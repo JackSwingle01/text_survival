@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Migration replay (prototype)</title>
@@ -130,6 +130,6 @@ function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=
 $('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span><span><b style="color:#ff7a00">▲</b> fire pit left</span><span><b style="color:#7a4a22">■</b> pile left</span><span><b style="color:#2f7fc1">◗</b> shelter left</span><span><b>·</b> tracks still readable</span>';
 $('files').addEventListener('change',e=>{Promise.all([...e.target.files].map(f=>f.text().then(t=>prep(JSON.parse(t))))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='Could not read the recordings: '+err.message;});});
 const q=new URLSearchParams(location.search);const names=(q.get('runs')||'TopWant.json,DayMarch.json,PastHunger.json').split(',');
-Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='No recordings beside the page ('+err.message+'). Pick the files above.';});
+Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep).catch(()=>null))).then(r=>{runs=r.filter(Boolean);if(runs.length)start();else $('err').textContent='No recordings beside the page. Pick the files above.';});
 }
 </script>
