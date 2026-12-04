@@ -35,6 +35,17 @@ public class SightTests
         Assert.Same(Sight.InView(w, me), Sight.InView(w, me));
     }
 
+    /// An animal and a person with the same four tiles of sight on open ground see the same tile three across and
+    /// two down: 3.6 tiles in a straight line, though five steps away.
+    [Fact]
+    public void AnAnimal_SeesADiagonalTile_AsAPersonWithTheSameBudgetDoes()
+    {
+        var w = Plain();
+        var diagonal = new TileId(Centre.X + 3, Centre.Y + 2);
+        Assert.True(Sight.Sees(w, Centre, diagonal, 4));
+        Assert.True(new Senses(Centre, SightBudgetTiles: 4, SmellFactor: 1, WindDirection.Calm).Sees(w, diagonal));
+    }
+
     /// Vision is the eyes times consciousness: knocked out, a body has nothing in view, not even its own tile,
     /// and a wolf knocked out sees no distance at all.
     [Fact]

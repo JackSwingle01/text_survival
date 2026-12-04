@@ -99,23 +99,23 @@ public static class Scent
     };
 }
 
-/// The one sensing function (spec "Scent"): what an animal makes out from where it stands, by sight or by scent.
-public readonly record struct Senses(TileId From, double SightBudgetTiles, double SmellFactor, WindDirection Wind)
+/// The one sensing function (spec "Scent"): what an animal makes out from where it stands, by sight or by scent, in a straight line.
+public readonly record struct Senses(TileId From, double SightBudgetTiles, double SmellFactor, WindDirection Wind, double Vision = 1)
 {
     public static Senses Now(World world, Agent animal)
     {
         var row = SpeciesTable.Of(animal.Species);
-        double sight = Sight.BudgetTiles(world, animal.Tile, Body.Vision(animal.Body)) * row.PerceptionFactor;
-        return new Senses(animal.Tile, sight, row.SmellFactor, Weather.At(world, world.Minute).WindDirection);
+        double vision = Body.Vision(animal.Body);
+        double sight = Sight.BudgetTiles(world, animal.Tile, vision) * row.PerceptionFactor;
+        return new Senses(animal.Tile, sight, row.SmellFactor, Weather.At(world, world.Minute).WindDirection, vision);
     }
 
-    public bool Sees(World world, TileId tile) =>
-        tile == From || MapGen.Manhattan(tile, From) <= SightBudgetTiles && Sight.Sees(world, From, tile, SightBudgetTiles);
+    public bool Sees(World world, TileId tile) => Vision > 0 && Sight.Sees(world, From, tile, SightBudgetTiles);
 
     public bool Smells(TileId source, double scentLevel) =>
-        scentLevel > 0 && MapGen.Manhattan(source, From) <= Scent.ReachTiles(scentLevel, SmellFactor, Scent.WindFactor(Wind, source, From));
+        scentLevel > 0 && MapGen.StraightLine(source, From) <= Scent.ReachTiles(scentLevel, SmellFactor, Scent.WindFactor(Wind, source, From));
 
     public bool Finds(World world, TileId tile, double scentLevel) => Smells(tile, scentLevel) || Sees(world, tile);
 
-    public int AnimalScanTiles(World world) => (int)Math.Ceiling(Math.Max(SightBudgetTiles, Scent.FarthestAnimalReachTiles(world, SmellFactor)));
+    public double AnimalScanTiles(World world) => Math.Max(SightBudgetTiles, Scent.FarthestAnimalReachTiles(world, SmellFactor));
 }

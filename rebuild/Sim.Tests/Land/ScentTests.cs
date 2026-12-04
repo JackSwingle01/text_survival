@@ -18,8 +18,32 @@ public class ScentTests
         Assert.Equal(6, Scent.FullReachTiles);
         foreach (var (dx, dy) in new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (3, 3), (-3, 3) })
             Assert.True(Smells(dx, dy), $"{dx},{dy}");
-        foreach (var (dx, dy) in new[] { (7, 0), (-7, 0), (0, 7), (0, -7), (4, 3), (-3, -4) })
+        foreach (var (dx, dy) in new[] { (7, 0), (-7, 0), (0, 7), (0, -7), (5, 4), (-4, -5) })
             Assert.False(Smells(dx, dy), $"{dx},{dy}");
+    }
+
+    /// Reach is a straight line between tile centres: four tiles across and four down is 5.7 tiles, within a full
+    /// scent's six though eight steps away.
+    [Fact]
+    public void AScent_ReachesAsTheCrowFlies_NotStepByStep()
+    {
+        Assert.True(Smells(4, 4));
+        Assert.True(Smells(-4, 4));
+        Assert.True(Smells(4, -4));
+    }
+
+    /// Blind, an animal sees nothing, the tile it stands on included, as a blind person sees nothing; its nose
+    /// still finds what lies there.
+    [Fact]
+    public void ABlindAnimal_SeesNotEvenItsOwnTile_ButSmellsWhatIsOnIt()
+    {
+        var w = TestWorlds.Bare(17);
+        var at = w.Agent(AgentId.Player).Tile;
+        var blind = new Senses(at, SightBudgetTiles: 0, SmellFactor: 1, WindDirection.Calm, Vision: 0);
+        Assert.False(blind.Sees(w, at));
+        Assert.True(blind.Smells(at, Scent.ScentSourceLevel));
+        Assert.True(blind.Finds(w, at, Scent.ScentSourceLevel));
+        Assert.False(blind.Finds(w, at, scentLevel: 0));
     }
 
     /// A north wind comes from the north and carries scent south (North is up, y - 1).
@@ -249,10 +273,10 @@ public class ScentTests
     static WeatherSample Sky(WindDirection from, WeatherCondition condition = WeatherCondition.Clear, double tempC = -5) =>
         new(0, condition, tempC, from == WindDirection.Calm ? 0 : 0.3, 0, 0.2, from == WindDirection.Calm ? WindDirection.North : from);
 
-    /// PlannerTests.Strip's corridor, three rows of this ground between mountains, nothing growing.
-    static World Strip(WeatherSample sky, Terrain ground = Terrain.Plain)
+    /// PlannerTests.Strip's corridor, three rows of this ground between mountains, nothing growing; taller, a field.
+    static World Strip(WeatherSample sky, Terrain ground = Terrain.Plain, int height = 5)
     {
-        int width = PlannerTests.Width, height = 5;
+        int width = PlannerTests.Width;
         var terrain = new Terrain[width, height];
         for (int x = 0; x < width; x++)
             for (int y = 0; y < height; y++) terrain[x, y] = y == 0 || y == height - 1 ? Terrain.Mountain : ground;
@@ -352,6 +376,23 @@ public class ScentTests
         Assert.True(Scent.ReachTiles(Scent.FullLevel, SpeciesTable.Of(Species.Wolf).SmellFactor, 2) < 33);
         Fauna.Decide(w, pack);
         Assert.Equal(soaked, ((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == T(35)) == true);
+    }
+
+    /// A caribou eight tiles across and seven down (10.6 tiles in a straight line, 15 steps) is in a wolf's eleven
+    /// tiles of sight on open ground in calm air, so the pack's scan for quarry reaches it and the pack has it.
+    [Fact]
+    public void APack_HasAQuarryHerdInStraightLineSight_ThoughManySteps_Away()
+    {
+        var w = Strip(Sky(WindDirection.Calm), height: 21);
+        var pack = StarvingPack(w, new TileId(10, 2));
+        var at = new TileId(18, 9);
+        var caribou = PlannerTests.Animal(w, Species.Caribou, at);
+        var senses = Senses.Now(w, pack);
+        Assert.True(MapGen.Manhattan(pack.Tile, at) > Math.Ceiling(senses.AnimalScanTiles(w)), "within a scan measured in steps");
+        Assert.False(senses.Smells(at, Scent.OfHerd(w, at, Species.Caribou)));
+        Assert.True(senses.Sees(w, at));
+        Fauna.Decide(w, pack);
+        Assert.True(((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == at) == true);
     }
 
     /// Sensed again, the bleeding caribou past its unhurt reach is still one sighting, not one more each time.
