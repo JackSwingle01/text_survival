@@ -279,7 +279,7 @@ function renderPanels() {
       ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
     ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
     ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate"><span>${esc(i)}</span></div>`), 'None', 'injury-item')}</div>`)}
-    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.carriedKg / p.capacityKg, tip('Carry', [`${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg`]))}
+    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.packKg / p.capacityKg, tip('Carry', [`${p.packKg.toFixed(1)} / ${p.capacityKg} kg`]))}
       ${statRow('local_fire_department', 'Fuel', `${fuelKg.toFixed(1)} kg`)}
       <div class="quick-actions"><button class="btn btn--sm" data-open="pack" aria-pressed="${S.drawer?.kind === 'pack'}" ${tip('Inventory', ['m:Press I'])}>${sym('backpack', '')}Inventory</button>
         <button class="btn btn--sm" data-open="make" aria-pressed="${S.drawer?.kind === 'make'}" ${tip('Craft', ['m:Press M'])}>${sym('construction', '')}Craft</button></div>
@@ -674,7 +674,7 @@ function renderFeels(d, v) {
 
 function renderPack(d, v) {
   const p = v.pack;
-  head('ui/backpack', 'Pack', `<span class="cost num">${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
+  head('ui/backpack', 'Pack', `<span class="cost num">${p.packKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
   // One list of everything carried and worn; a click opens a row: what it is, then what you can do with it.
   const rows = [
     ...p.stacks.map(s => ({ key: `r:${s.resource}`, icon: stackIcon(s.kind, s.resource), name: s.name, amount: s.amount, kg: s.kg, kind: s.kind, facts: s.facts, verbs: v.packVerbs.filter(x => x.resource === s.resource) })),
@@ -684,7 +684,7 @@ function renderPack(d, v) {
   ];
   const others = v.packVerbs.filter(x => !x.resource && !x.gear);
   setHtml($('sideBody'), `
-    <div class="capacity"><div class="bar"><i style="width:${Math.min(1, p.carriedKg / p.capacityKg) * 100}%"></i></div></div>
+    <div class="capacity"><div class="bar"><i style="width:${Math.min(1, p.packKg / p.capacityKg) * 100}%"></i></div></div>
     ${rows.length ? `<div class="bag">${rows.map(r => `<button class="it kind-${r.kind}" data-act="item" data-key="${esc(r.key)}" aria-expanded="${S.openItem === r.key}">
         ${img(r.icon)}<span>${esc(r.name)}<small>${esc(r.amount)}</small></span><span class="kg">${Names.kg(r.kg)}</span></button>
       ${S.openItem === r.key ? `<div class="item-open">${r.facts.length ? `<div class="facts">${r.facts.map(f => `<div class="fact"><span>${esc(f.label)}</span><span>${esc(f.value)}</span></div>`).join('')}</div>` : ''}
@@ -729,7 +729,7 @@ function renderForage(d, v) {
   const focus = forageFocus(f);
   S.forage.focus = focus.focus;
   head('ui/foraging', `Forage · ${v.place.name}`, costChip(dur(S.forage.mins)));
-  const pack = v.pack, full = pack.carriedKg >= pack.capacityKg - 0.05;
+  const pack = v.pack, full = pack.packKg >= pack.capacityKg - 0.05;
   const ended = !running && d.done && showFindsOf(job);
   const showFinds = showFindsOf(job);
   const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : 0;
@@ -746,7 +746,7 @@ function renderForage(d, v) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
-        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
+        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
     <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}

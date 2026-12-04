@@ -7,7 +7,7 @@ public readonly record struct SmallGameStock(double TakenLevel, long Minute);
 /// and how far every taker has drawn the tile's one stock down. It is a carcass only once taken.
 public static class SmallGame
 {
-    public readonly record struct Forecast(double CatchPct, double Kcal);
+    public readonly record struct Forecast(double CatchPct, double Kcal, double ButcherMinutes);
 
     public const string NoneHere = "no small game here";
 
@@ -18,6 +18,8 @@ public static class SmallGame
     const int BreedingStartDay = 91, BreedingEndDay = 243;
     /// Tuned by eye: encounters a minute at density 1, the stock full and every animal about.
     const double EncountersPerMinute = 0.17;
+
+    public static Faculty[] HuntNeeds => [Faculty.Speed, Faculty.Perception];
 
     public static readonly StopReason Caught = StopReason.Finished("caught"), NoneHereStop = StopReason.Interrupted(NoneHere);
 
@@ -38,14 +40,21 @@ public static class SmallGame
         },
     ];
 
-    /// A named place's small game, or its terrain's drawn around for the tile; none on water, walls and underground.
+    /// The tile's small game: the ground's (BaseAt), richer by each small-game hotspot hidden there, found or not.
     public static SmallGameMix? GroundAt(World world, TileId tile)
     {
-        var m = Map.Of(world);
+        if (BaseAt(world.Seed, Map.Of(world), tile) is not { } ground) return null;
+        double factor = Pools.At(world, tile).OfType<SmallGameFind>().Aggregate(1.0, (f, find) => f * find.DensityFactor);
+        return factor == 1 ? ground : ground with { Density = ground.Density * factor };
+    }
+
+    /// A named place's small game, or its terrain's drawn around for the tile; none on water, walls and underground.
+    public static SmallGameMix? BaseAt(int seed, GeneratedMap m, TileId tile)
+    {
         if (!m.InBounds(tile)) return null;
-        if (Map.SiteFeatures(world.Seed, m, tile).OfType<SiteSmallGame>().FirstOrDefault() is { } site) return new SmallGameMix(site.Density, site.Animals);
+        if (Map.SiteFeatures(seed, m, tile).OfType<SiteSmallGame>().FirstOrDefault() is { } site) return new SmallGameMix(site.Density, site.Animals);
         if (m.CaveAt(tile) != Cave.None || m.TerrainAt(tile).Row().SmallGame is not { } mix) return null;
-        var rng = Rng.ForSystem(world.Seed, $"small game {TileIdConverter.Format(tile)}");
+        var rng = Rng.ForSystem(seed, $"small game {TileIdConverter.Format(tile)}");
         return new SmallGameMix(mix.Density * Math.Clamp(Pools.Normal(rng, 1, DensitySpreadPct), 1 - 2 * DensitySpreadPct, 1 + 2 * DensitySpreadPct), mix.Animals);
     }
 
@@ -87,21 +96,21 @@ public static class SmallGame
     {
         var hunter = world.Agent(h.Who);
         if (GroundAt(world, hunter.Tile) == null) return new(NoneHere);
-        if (Crippled.Refusal(world, hunter, Faculty.Speed, Faculty.Perception) is { } crippled) return crippled;
+        if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return crippled;
         return Work.TooDarkToWork(world, hunter) ? Work.Dark : null;
     }
 
     static StopReason? Minute(World world, Agent hunter, Doing d, List<WorldEvent> events)
     {
         if (GroundAt(world, hunter.Tile) is not { } ground) return NoneHereStop;
-        double hunterPct = HunterPct(world, hunter);
+        double hunterPct = HunterPct(hunter, Fire.AbilityContextFor(world, hunter));
         var rates = Rates(world, ground, StockPct(world, hunter.Tile), world.Minute, s => hunterPct * HitPct(hunter, s));
         if (Roll(world, hunter.Tile, ground, rates, world.Rng("smallgame", hunter.Id), new Cause(hunter.Id, Cause.Describe(world, hunter.Id))) is { } carcass)
         {
             events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, Enum.Parse<Species>(carcass.Animal), carcass.Id));
             return Caught;
         }
-        if (Crippled.Refusal(world, hunter, Faculty.Speed, Faculty.Perception) is { } crippled) return StopReason.Interrupted(crippled.Reason);
+        if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return StopReason.Interrupted(crippled.Reason);
         return Work.TooDarkToWork(world, hunter) ? Work.TooDarkStop : null;
     }
 
@@ -127,8 +136,8 @@ public static class SmallGame
         return Combat.LeaveCarcass(world, tile, species, SpeciesTable.NewBody(species, rng), cause);
     }
 
-    static double HunterPct(World world, Agent hunter) =>
-        Math.Min(1, Body.Perception(hunter.Body, Fire.AbilityContextFor(world, hunter))) * Body.Share(hunter.Body, hunter.Species, Faculty.Speed);
+    static double HunterPct(Agent hunter, AbilityContext seeing) =>
+        Math.Min(1, Body.Perception(hunter.Body, seeing)) * Body.Share(hunter.Body, hunter.Species, Faculty.Speed);
 
     /// The best throw carried at the quarry (the thrown-weapon rule, its size term unclamped), floored at the empty hand.
     public static double HitPct(Agent hunter, Species quarry)
@@ -145,22 +154,39 @@ public static class SmallGame
 
     /// A forecast: a hunt of so many minutes here, stopping at dark.
     public static Forecast HuntForecast(World world, Agent hunter, int minutes) =>
-        ForecastFrom(world, hunter, hunter.Tile, Math.Min(minutes, Work.MinutesUntilTooDark(world, hunter)), 0);
+        ForecastFrom(world, hunter, hunter.Tile, Math.Min(minutes, Work.MinutesUntilTooDark(world, hunter)), 0, StockPct(world, hunter.Tile),
+            Fire.AbilityContextFor(world, hunter));
 
-    static Forecast ForecastFrom(World world, Agent hunter, TileId tile, int minutes, int startInMinutes)
+    /// Elsewhere, starting in startInMinutes, by the light carried and the sky there.
+    public static Forecast HuntForecastAt(World world, Agent hunter, TileId tile, int minutes, int startInMinutes)
     {
-        if (GroundAt(world, tile) is not { } ground) return default;
         long start = world.Minute + startInMinutes;
-        double stockPct = 1 - TakenLevel(world, tile, start), hunterPct = HunterPct(world, hunter), going = 1, kcal = 0;
+        var seeing = new AbilityContext(Items.EncumbrancePct(hunter), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, tile, start)));
+        return ForecastFrom(world, hunter, tile, Math.Min(minutes, Work.MinutesUntilTooDarkAt(world, hunter, tile, startInMinutes)), startInMinutes,
+            1 - TakenLevel(world, tile, start), seeing);
+    }
+
+    static Forecast ForecastFrom(World world, Agent hunter, TileId tile, int minutes, int startInMinutes, double stockPct, AbilityContext seeing)
+    {
+        if (minutes <= 0 || GroundAt(world, tile) is not { } ground) return default;
+        long start = world.Minute + startInMinutes;
+        double hunterPct = HunterPct(hunter, seeing), going = 1, kcal = 0, butcher = 0;
+        var hit = ground.Animals.ToDictionary(a => a.Animal, a => hunterPct * HitPct(hunter, a.Animal));
+        var meatKcal = ground.Animals.Select(a => Carcasses.MeatKcalOf(a.Animal)).ToArray();
+        var butcherMinutes = ground.Animals.Select(a => (double)Carcasses.ButcherMinutesOf(a.Animal, ButcherMode.QuickStrip)).ToArray();
         for (int i = 0; i < minutes; i++)
         {
-            var rates = Rates(world, ground, stockPct, start + i, s => hunterPct * HitPct(hunter, s));
+            var rates = Rates(world, ground, stockPct, start + i, s => hit[s]);
             double sum = rates.Sum(r => r.PerMinute);
             if (sum <= 0) continue;
             double caught = going * (1 - Math.Exp(-sum));
-            kcal += caught * rates.Sum(r => r.PerMinute / sum * Carcasses.MeatKcalOf(r.Species));
+            for (int k = 0; k < rates.Length; k++)
+            {
+                kcal += caught * rates[k].PerMinute / sum * meatKcal[k];
+                butcher += caught * rates[k].PerMinute / sum * butcherMinutes[k];
+            }
             going -= caught;
         }
-        return new Forecast(1 - going, kcal);
+        return new Forecast(1 - going, kcal, butcher);
     }
 }

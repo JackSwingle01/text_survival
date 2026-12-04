@@ -136,7 +136,7 @@ public class GoldenTests
         world.Fires[new FireId(world.NextFireId++)] = f;
 
         // An exposed tile: WeatheredAirF's defaults. (The camp tile's own air is the next test.)
-        var w = Fire.WarmthFor(world, AgentId.Player);
+        var w = TestKit.WarmthFor(world, AgentId.Player);
         var sky = Weather.At(world, world.Minute);
         double airF = Exposure.WeatheredAirF(sky);
         Assert.Equal(ExposedF, airF, Digits);
@@ -162,9 +162,9 @@ public class GoldenTests
         var m = Map.Of(world);
         Shelters.Remove(world, m.Camp); // this pins the open tile; the sheltered camp is ShelterTests'
         var sky = Weather.At(world, 0);
-        Assert.Equal(OldCampAirF, Exposure.OpenAirF(world, m.Camp, sky), Digits);
+        Assert.Equal(OldCampAirF, Exposure.Walking(world, m.Camp, sky).AirF, Digits);
         var pass = m.PassStageIndex.Single(kv => Map.PassStages[kv.Value].Name == "The Pass Proper").Key;
-        Assert.Equal(PassProperAirF, Exposure.OpenAirF(world, pass, sky), Digits);
+        Assert.Equal(PassProperAirF, Exposure.Walking(world, pass, sky).AirF, Digits);
 
         var f = new FireState { Tile = m.Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);
