@@ -7,7 +7,10 @@
 //   hazard 0-1: how bad the footing is (footing turns it into a chance of a fall), and how much the ground slows you. wind 0-2: how much of the
 //   wind reaches you. cover 0-1: canopy overhead. visibility 0-2: how far you can see.
 //   substrate: the ground under the snow (a name in substrates). forage: its table in forage.json and
-//   the density drawn around (old FeatureFactory.CreateTerrainForage). trees: standing timber, stated
+//   the density drawn around (old FeatureFactory.CreateTerrainForage). smallGame (land: every passable row but
+//   Water): the density of small game drawn around (SmallGame.Ground) and its species by weight (forest and marsh richest,
+//   rock poorest; hare in forest and at its edges, ptarmigan on open and high ground and marsh, ground squirrel on plain
+//   and hills). A named place's smallGame replaces both. trees: standing timber, stated
 //   on every row, null where none stands (null wood is mixed forest). What is hidden there is discoveries.json's.
 // caves: the underground tiles, Entrance and Floor, as a terrain row (their substrate is bare rock).
 // substrates: the ground under a tile (old SubstrateProfile.For), named by their key. Thickness in metres;
@@ -20,19 +23,25 @@
 {
  "terrains": {
   "Forest": { "passable": true, "traversalMinutes": 1, "hazard": 0.1, "wind": 0.3, "cover": 0.5, "visibility": 0.5,
-   "substrate": "forestFloor", "forage": { "table": "MixedForest", "density": 1.0 }, "trees": { "name": "Forest Trees", "minutesToFell": 100 } },
+   "substrate": "forestFloor", "forage": { "table": "MixedForest", "density": 1.0 },
+   "smallGame": { "density": 0.7, "animals": [ { "animal": "Hare", "weight": 1 } ] }, "trees": { "name": "Forest Trees", "minutesToFell": 100 } },
   "Clearing": { "passable": true, "traversalMinutes": 1, "hazard": 0.05, "wind": 0.7, "cover": 0.1, "visibility": 1.0,
-   "substrate": "loam", "forage": { "table": "MixedForest", "density": 0.72 }, "trees": null },
+   "substrate": "loam", "forage": { "table": "MixedForest", "density": 0.72 },
+   "smallGame": { "density": 0.6, "animals": [ { "animal": "Hare", "weight": 0.7 }, { "animal": "Ptarmigan", "weight": 0.3 } ] }, "trees": null },
   "Plain": { "passable": true, "traversalMinutes": 1, "hazard": 0, "wind": 1.2, "cover": 0, "visibility": 1.2,
-   "substrate": "loam", "forage": { "table": "Open", "density": 0.52 }, "trees": null },
+   "substrate": "loam", "forage": { "table": "Open", "density": 0.52 },
+   "smallGame": { "density": 0.5, "animals": [ { "animal": "GroundSquirrel", "weight": 0.5 }, { "animal": "Ptarmigan", "weight": 0.3 }, { "animal": "Hare", "weight": 0.2 } ] }, "trees": null },
   "Hills": { "passable": true, "traversalMinutes": 2, "hazard": 0.25, "wind": 1.4, "cover": 0, "visibility": 1.5,
-   "substrate": "slope", "forage": { "table": "Rocky", "density": 0.40 }, "trees": null },
+   "substrate": "slope", "forage": { "table": "Rocky", "density": 0.40 },
+   "smallGame": { "density": 0.4, "animals": [ { "animal": "GroundSquirrel", "weight": 0.5 }, { "animal": "Ptarmigan", "weight": 0.5 } ] }, "trees": null },
   "Water": { "passable": true, "traversalMinutes": 1, "hazard": 0.4, "wind": 1.3, "cover": 0, "visibility": 1.3,
    "substrate": "iceSheet", "forage": { "table": "FrozenCreek", "density": 0.52 }, "trees": null },
   "Marsh": { "passable": true, "traversalMinutes": 2, "hazard": 0.3, "wind": 0.8, "cover": 0, "visibility": 0.7,
-   "substrate": "peat", "forage": { "table": "Wetland", "density": 0.52 }, "trees": null },
+   "substrate": "peat", "forage": { "table": "Wetland", "density": 0.52 },
+   "smallGame": { "density": 0.7, "animals": [ { "animal": "Ptarmigan", "weight": 0.7 }, { "animal": "Hare", "weight": 0.3 } ] }, "trees": null },
   "Rock": { "passable": true, "traversalMinutes": 2, "hazard": 0.3, "wind": 1.0, "cover": 0.1, "visibility": 0.8,
-   "substrate": "rock", "forage": { "table": "Rocky", "density": 0.52 }, "trees": null },
+   "substrate": "rock", "forage": { "table": "Rocky", "density": 0.52 },
+   "smallGame": { "density": 0.2, "animals": [ { "animal": "Ptarmigan", "weight": 0.8 }, { "animal": "GroundSquirrel", "weight": 0.2 } ] }, "trees": null },
   "Mountain": { "passable": false, "hazard": 0, "wind": 1.8, "cover": 0, "visibility": 0.5, "substrate": "impassable", "trees": null },
   "DeepWater": { "passable": false, "hazard": 0, "wind": 1.0, "cover": 0, "visibility": 1.0, "substrate": "impassable", "trees": null }
  },

@@ -18,7 +18,7 @@
 //   the rest come by hand. Wood in a wood find never regrows.
 //
 // terrains, cave: the draws, in order. Each entry is there on its spawnChance and found after about
-//   expectedHours of searching. An entry that waitsFor a system not built yet (small game, events)
+//   expectedHours of searching. An entry that waitsFor a system not built yet (events, birds as game)
 //   still takes its turn, so the draw is the old one, and leaves nothing.
 // cavePerMap: finds no map goes without. Where the cave draws left a map fewer than atLeast of one, the
 //   rest are dealt onto cave floors that have no named site, one to a floor, and found after about
@@ -69,7 +69,7 @@
    { "resource": "Bone", "units": 2, "unitsMax": 5, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 } ] },
   "ResinPocket": { "name": "Resin-Weeping Pine", "found": ["You find resin-weeping pine. Thick amber resin oozes from a wound in this pine. Burns hot and long."], "work": "Harvest", "minutes": 5, "items": [
    { "resource": "PineResin", "units": 2, "unitsMax": 5, "kgPerUnit": 0.05, "respawnHoursPerUnit": 168 } ] },
-  "CharDeposit": { "name": "Old Fire Scar", "found": ["You find old fire scar. Blackened earth from an old fire. Charcoal fragments scattered in the ash."], "work": "Harvest", "minutes": 5, "items": [
+  "CharDeposit": { "name": "Old Fire Scar", "found": ["You find an old fire scar. Blackened earth from an old fire. Charcoal fragments scattered in the ash."], "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Charcoal", "units": 3, "unitsMax": 7, "kgPerUnit": 0.08, "respawnHoursPerUnit": 0 } ] },
   "AntlerShed": { "name": "Shed Antlers", "found": ["You find shed antlers. Antlers shed by caribou or megaloceros. Dense bone, good for tools."], "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 4, "kgPerUnit": 0.4, "respawnHoursPerUnit": 0 } ] },
@@ -139,9 +139,18 @@
   //   BoneScatter: the "look for signs" choice (wolf sign, the bear's ClaimedTerritory tension).
   //   WaterSource: thin ice at the edge (15%: cold and wet, no water) and bad water when drunk at once (nausea); the source is always there.
   //   FireOrigin: nothing beyond the tinder.
-  // FrozenSmallGame was a feature, not an event: the old 50/50 hare or ptarmigan is a hare (no ptarmigan yet).
-  "FrozenSmallGame": { "name": "Frozen Hare", "found": ["You discover something interesting: Frozen Hare."],
-   "carcass": { "animals": [ { "animal": "Hare", "weight": 1 } ], "harvestedPct": [0, 0], "frozen": true } },
+  // FrozenSmallGame was a feature, not an event (the old 50/50 hare or ptarmigan): one of the tile's small game.
+  "FrozenSmallGame": { "name": "Frozen Carcass", "found": ["Something small lies frozen stiff in the snow, untouched."],
+   "carcass": { "smallGame": true, "harvestedPct": [0, 0], "frozen": true } },
+  // The old small-game territories found by searching (forest and clearing game trails, plain, hills, rocky): each makes
+  // its tile's small game smallGameFactor times as dense (tuned by eye: the old territories added about 45% to
+  // their terrain's density).
+  "GameTrail": { "name": "Game Trail", "found": ["A narrow trail threads through the brush, packed by small feet. Game moves through here."],
+   "smallGameFactor": 1.45 },
+  "Burrows": { "name": "Burrows", "found": ["Burrow mouths dot a low rise, the snow around them trampled and scattered with droppings."],
+   "smallGameFactor": 1.45 },
+  "RockBurrows": { "name": "Rock Burrows", "found": ["Among the boulders, holes and ledges marked with droppings and feathers. Small things shelter here."],
+   "smallGameFactor": 1.45 },
   "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over but not empty."],
    "work": "Salvage", "minutes": 15, "outcomes": [
    { "weight": 0.40, "line": "No scavengers in sight. You claim the scraps.", "loot": ["BasicMeat"] },
@@ -219,7 +228,7 @@
    { "find": "BerryBush", "spawnChance": 0.08, "expectedHours": 1.0 },
    { "find": "MixedDeadfall", "spawnChance": 0.06, "expectedHours": 1.5 },
    { "find": "Cattails", "spawnChance": 0.04, "expectedHours": 2.0 },
-   { "waitsFor": "small game: forest game trail", "spawnChance": 0.06, "expectedHours": 1.5 },
+   { "find": "GameTrail", "spawnChance": 0.06, "expectedHours": 1.5 },
    { "find": "MedicinePatch", "spawnChance": 0.03, "expectedHours": 2.5 },
    { "find": "ResinPocket", "spawnChance": 0.04, "expectedHours": 1.5 },
    { "find": "AbandonedDen", "spawnChance": 0.03, "expectedHours": 2.0 },
@@ -246,7 +255,7 @@
   "Clearing": [
    { "find": "BerryBush", "spawnChance": 0.09, "expectedHours": 0.8 },
    { "find": "MixedDeadfall", "spawnChance": 0.05, "expectedHours": 1.2 },
-   { "waitsFor": "small game: clearing game trail", "spawnChance": 0.05, "expectedHours": 1.2 },
+   { "find": "GameTrail", "spawnChance": 0.05, "expectedHours": 1.2 },
    { "find": "MedicinePatch", "spawnChance": 0.03, "expectedHours": 2.5 },
    { "find": "CharDeposit", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "OldButcheringSite", "spawnChance": 0.01, "expectedHours": 2.5 },
@@ -258,7 +267,7 @@
   "Plain": [
    { "find": "BonePile", "spawnChance": 0.04, "expectedHours": 2.0 },
    { "find": "MeltwaterPool", "spawnChance": 0.03, "expectedHours": 2.5 },
-   { "waitsFor": "small game: plain", "spawnChance": 0.05, "expectedHours": 1.5 },
+   { "find": "Burrows", "spawnChance": 0.05, "expectedHours": 1.5 },
    { "find": "CharDeposit", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "FrozenSmallGame", "spawnChance": 0.02, "expectedHours": 2.0 },
    { "find": "OldButcheringSite", "spawnChance": 0.02, "expectedHours": 2.5 },
@@ -268,7 +277,7 @@
   ],
   "Hills": [
    { "find": "FlintOutcrop", "spawnChance": 0.05, "expectedHours": 2.5 },
-   { "waitsFor": "small game: hills", "spawnChance": 0.04, "expectedHours": 2.0 },
+   { "find": "Burrows", "spawnChance": 0.04, "expectedHours": 2.0 },
    { "find": "AbandonedDen", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "FrozenSmallGame", "spawnChance": 0.02, "expectedHours": 2.0 },
    { "find": "AntlerShed", "spawnChance": 0.03, "expectedHours": 1.5 },
@@ -285,7 +294,7 @@
   "Rock": [
    { "find": "FlintOutcrop", "spawnChance": 0.06, "expectedHours": 2.0 },
    { "find": "BonePile", "spawnChance": 0.03, "expectedHours": 2.0 },
-   { "waitsFor": "small game: rocky", "spawnChance": 0.03, "expectedHours": 2.0 },
+   { "find": "RockBurrows", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "AbandonedDen", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "KnappingScatter", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "TallowPot", "spawnChance": 0.02, "expectedHours": 2.5 },

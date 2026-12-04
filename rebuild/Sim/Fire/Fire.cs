@@ -3,7 +3,7 @@ namespace Survival;
 public enum PitType { Open, Mound, Stone }
 
 /// Derived from FireState, never stored.
-public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Dying, Embers }
+public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Low, Embers }
 
 /// A class, not a struct: the reader builds a struct row from its parameterless constructor and would take a
 /// missing field as 0.
@@ -108,7 +108,7 @@ public static class Fire
         if (UnburnedKg(f) > burning * 0.5) return FirePhase.Building;
         if (burning > 4.0) return FirePhase.Roaring;
         if (burning > 1.5) return FirePhase.Steady;
-        return FirePhase.Dying;
+        return FirePhase.Low;
     }
 
     public static bool Burns(FirePhase? phase) => phase is not (null or FirePhase.Cold or FirePhase.Embers);
@@ -221,9 +221,6 @@ public static class Fire
     public readonly record struct Warmth(double AirHeatF, double PitHeatF, double TorchHeatF, double WindProtectionLevel, double ShelterHeatF = 0);
 
     const double OpenAirHeatPct = 0.4;
-
-    public static Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
-        Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
 
     /// Walls keep wind off only while the pit burns.
     internal readonly record struct FiresAround(List<FireState> Pits, double TorchHeatF, double WallsLevel);
@@ -972,8 +969,7 @@ public static class Fire
         var agent = world.Agent(a.Who);
         var gained = new Inventory();
         Items.Add(gained, Resource.Charcoal, CollectCharcoal(world.Fires[PitAt(world, agent.Tile)!.Value]));
-        Items.Receive(world, agent, gained, events);
-        events.Add(new Gathered(world.Minute, a.Who, agent.Tile, Items.Describe(gained)));
+        Items.ReceiveAndTell(world, agent, gained, events);
         return null;
     }
 

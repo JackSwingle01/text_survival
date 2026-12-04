@@ -54,7 +54,8 @@ public static class Narration
     {
         var me = AgentId.Player;
         var here = world.Agents.TryGetValue(me, out var p) ? p.Tile : (TileId?)null;
-        bool mine = e switch
+        // Heard on the tile, awake or asleep: what memory takes in asleep (Memories.Hear), so waking does not tell it again.
+        bool mine = e.Tile == here && Memories.Audible(e) || e switch
         {
             EffectStarted x => x.Who == me,
             EffectEnded x => x.Who == me,
@@ -63,7 +64,7 @@ public static class Narration
             BleedingStopped x => x.Who == me,
             DeprivationStarted x => x.Who == me,
             DeprivationEnded x => x.Who == me,
-            Died x => x.Who == me || x.Tile == here,
+            Died x => x.Who == me,
             Exhausted x => x.Who == me,
             FullyRested x => x.Who == me,
             FireLit x => x.By == me,
@@ -74,6 +75,7 @@ public static class Narration
             CrossedThePass x => x.Who == me,
             Gathered x => x.Who == me,
             Dropped x => x.Who == me,
+            LeftBehind x => x.Who == me,
             PutOnPile x => x.Who == me,
             PickedUp x => x.Who == me,
             PoolDiscovered x => x.Who == me,
@@ -86,13 +88,12 @@ public static class Narration
             Washed x => x.Who == me,
             Butchered x => x.Who == me && x.Finished,
             Killed x => x.By == me || Watched(world, x, p),
+            SmallGameTaken x => x.Who == me,
             EncounterEnded x => x.Agent == me,
-            WoundedEscaped x => x.Tile == here,
             Built x => x.Who == me,
             SkillLeveledUp x => x.Who == me,
             Made x => x.Who == me,
             ProjectAbandoned x => x.Who == me,
-            FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped => e.Tile == here,
             _ => false,
         };
         return mine ? Of(world, e) : null;
@@ -141,8 +142,9 @@ public static class Narration
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
             CrossedThePass x => ($"{Does(x.Who, "cross")} the pass.", Tone.Rare),
             Gathered x => x.What.Length > 0 ? ($"{Does(x.Who, "gather")} {Haul(x.What)}.", Tone.Good)
-                : Me(x.Who) && x.Density is double d ? (FailureLine(d, x.Minute), Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
+                : Me(x.Who) && x.Density is not null ? (Clues.Table.Failure, Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
             Dropped x => ($"No room in the pack: {Haul(x.What)} left on the ground.", Tone.Bad),
+            LeftBehind x => ($"No room in the pack: {Names.Amount(x.Resource, x.Kg, x.Pieces)} left in the {(x.From is CacheKind k ? Names.Of(k) : "pile")}.", Tone.Bad),
             PutOnPile x => ($"{Does(x.Who, "put")} down {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
             PickedUp x => (x.Taken ? $"{Does(x.Who, "take")} {Names.Amount(x.Resource, x.Kg, x.Pieces)} from the {(x.From is StationKind k ? Stations.Word(k) : "pile")}." : $"{Does(x.Who, "pick")} up {Names.Amount(x.Resource, x.Kg, x.Pieces)}.",
                 x.Taken ? Tone.Bad : Tone.Plain),
@@ -158,6 +160,7 @@ public static class Narration
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
             Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
+            SmallGameTaken x => ($"{Does(x.Who, "take")} a {Names.Of(x.Species)}.", Tone.Good),
             EncounterEnded x => ($"The fight is over: {EncounterResult(x.Result)}.", x.Result is CombatResult.Victory or CombatResult.AnimalFled ? Tone.Good : Tone.Bad),
             WoundedEscaped x => ($"A wounded {Names.Of(x.Species)} gets away.", Tone.Bad),
             Built x => ($"{Does(x.Who, Recipes.Get(x.Recipe).Requires.Contains(Requirement.Tent) ? "pitch" : "build")} the {Names.Lower(Recipes.Get(x.Recipe).Name)}.", Tone.Good),
@@ -169,14 +172,6 @@ public static class Narration
             _ => null,
         };
         return line is { } l ? new Narrated(e.Minute, l.Text, l.Tone, e) : null;
-    }
-
-    /// What an empty search says, by the band of the ground's word, picked by the minute.
-    public static string FailureLine(double density, long minute)
-    {
-        string word = Pools.QualityWord(density);
-        var lines = Clues.Table.Failures.First(b => b.Words.Contains(word)).Lines;
-        return lines[(int)((ulong)minute * 2654435761UL % (ulong)lines.Count)];
     }
 
     /// Why a transformation is slow or stopped, as the station's menu says it.

@@ -47,6 +47,7 @@ public sealed class GameHost
         var with = _world.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => Names.Person(_world, a.Id)).ToList();
         _log.Add(new LogDto(_world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
             : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter"));
+        _log.Add(new LogDto(_world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
         return View();
     }
 

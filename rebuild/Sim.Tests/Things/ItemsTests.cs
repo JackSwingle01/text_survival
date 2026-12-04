@@ -35,7 +35,7 @@ public class ItemsTests
         Assert.Equal(1.33 - 0.18, player.Body.ClothingClo, 9);        // old Inventory.ClothingClo
         Assert.Equal(3.05 - 0.1, player.Body.ClothingWeightKg, 9);    // old TotalEquipmentWeightKg
         Assert.Equal(4.43 - 0.2 - 0.1, Items.CarriedKg(player), 9);   // old CurrentWeightKg, less the 0.2 kg the hand drill lost to its lightest inputs (#142)
-        Assert.Equal(4.13 / 15, Items.EncumbrancePct(player), 9);
+        Assert.Equal(4.13 / (15 + Items.ClothingAllowanceKg), Items.EncumbrancePct(player), 9); // clothes count against their allowance, not the pack (#717)
     }
 
     [Fact]
@@ -133,9 +133,9 @@ public class ItemsTests
     {
         var light = New();
         var heavy = New();
-        TestKit.Give(Items.Pack(heavy, P), Resource.Stone, 15);
+        TestKit.Give(Items.Pack(heavy, P), Resource.Stone, 1.5 * Items.LoadLimitKg(Items.Pack(heavy, P)));
         int Minutes(World w) => Sim.Step(w, new Travel(P, Direction.East, Pace.Careful), 600).MinutesElapsed;
-        Assert.True(Minutes(heavy) > Minutes(light), "carrying twice your capacity should slow you");
+        Assert.True(Minutes(heavy) > Minutes(light), "carrying past your load limit should slow you");
     }
 
     // ---- the pack ----
@@ -150,8 +150,8 @@ public class ItemsTests
         var events = new List<WorldEvent>();
         var dropped = Items.Receive(w, agent, gained, events);
         // Whole stones: the pack fills to within one stone of full, and the rest go down.
-        Assert.True(Items.CarriedKg(agent) <= Items.CapacityKg(Items.Pack(w, P)) + 1e-9);
-        Assert.True(Items.CapacityKg(Items.Pack(w, P)) - Items.CarriedKg(agent) < Items.LightestKg(dropped, Resource.Stone));
+        Assert.True(Items.PackRoomKg(Items.Pack(w, P)) >= -1e-9);
+        Assert.True(Items.PackRoomKg(Items.Pack(w, P)) < Items.LightestKg(dropped, Resource.Stone));
         Assert.Equal(20, Items.Have(dropped, Resource.Stone) + Items.Have(Items.Pack(w, P), Resource.Stone), 9);
         Assert.Equal(Items.Have(dropped, Resource.Stone), Items.Have(w.Tiles[agent.Tile].Pile!, Resource.Stone), 9);
         Assert.Single(events.OfType<Dropped>());
@@ -183,6 +183,60 @@ public class ItemsTests
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "worn_fur_chest_wrap");
         Assert.Single(w.Agent(P).Body.Worn, g => Items.Def(g).Slot == EquipSlot.Chest);
         Assert.Equal("Hand Drill is not something to wear", Sim.Step(w, new Wear(P, "hand_drill"), 1).InterruptedReason);
+    }
+
+    /// Worn clothes ride on the body, not in the pack: they take no pack room, and the load counts them against an
+    /// allowance the size of the starting outfit (#717).
+    [Fact]
+    public void WornClothes_TakeNoPackRoom()
+    {
+        var w = New();
+        var body = w.Agent(P).Body;
+        var pack = Items.Pack(w, P);
+        double room = Items.PackRoomKg(pack);
+        Assert.Equal(Items.CapacityKg(pack) - Items.WeightKg(pack), room, 12);
+        body.Worn.Add(Items.Make("bear_hide_chest"));
+        Assert.Equal(room, Items.PackRoomKg(pack), 12);
+        body.Worn.Clear();
+        Assert.Equal(room, Items.PackRoomKg(pack), 12);
+    }
+
+    [Fact]
+    public void AFullPack_InTheStartingOutfit_IsAFullLoad_AndWalksAsAFullPackDid()
+    {
+        var w = New();
+        var me = w.Agent(P);
+        var pack = Items.Pack(w, P);
+        Assert.Equal(Items.ClothingWeightKg(Items.StartingClothes()), me.Body.ClothingWeightKg, 12);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        Assert.Equal(1, Items.EncumbrancePct(me), 9);
+        Assert.Equal(SpeciesTable.WalkingSpeed(Species.Human, me.Body, 1), SpeciesTable.WalkingSpeed(Species.Human, me.Body, Items.EncumbrancePct(me)), 9);
+    }
+
+    [Fact]
+    public void WearingMoreThanTheAllowance_RaisesTheLoad()
+    {
+        var w = New();
+        var me = w.Agent(P);
+        Items.Add(Items.Pack(w, P), Resource.Water, 5);
+        double before = Items.EncumbrancePct(me);
+        me.Body.Worn.Add(Items.Make("bear_hide_chest"));
+        Assert.True(me.Body.ClothingWeightKg > Items.ClothingAllowanceKg);
+        Assert.True(Items.EncumbrancePct(me) > before);
+    }
+
+    [Fact]
+    public void Receive_FitsGear_ByPackRoom_NotByWhatIsWorn()
+    {
+        var w = New();
+        var agent = w.Agent(P);
+        var pack = Items.Pack(w, P);
+        var axe = Items.Make("ground_stone_axe");
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack) - Items.WeightKg(axe) - 0.01);
+        var gained = new Inventory();
+        gained.Gear.Add(axe);
+        Assert.True(Items.IsEmpty(Items.Receive(w, agent, gained, null)));
+        Assert.Contains(axe, pack.Gear);
     }
 
     [Fact]

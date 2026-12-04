@@ -305,7 +305,7 @@ public static class Making
                     if (!begun && TargetRefusal(agent, pack, r, m.Target) is { } target) return target;
                     if (!begun && MissingMaterial(from, r) is { } material) return material;
                     if (!begun && WetMaterial(from, r, m.Prefer) is { } wet) return wet;
-                    if (!begun && NoRoom(agent, from, r, m.Prefer) is { } full) return full;
+                    if (!begun && NoRoom(from, r, m.Prefer) is { } full) return full;
                     return MissingTool(pack, r, begun) ?? Unmet(world, agent, r);
                 }
             case Abandon a:
@@ -393,10 +393,10 @@ public static class Making
     }
 
     /// Something carried takes what it needs off the pile into the pack: it must fit there.
-    static Refusal? NoRoom(Agent agent, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
+    static Refusal? NoRoom(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         var offPile = Draws(from, r, prefer).Where(d => d.FromPile).ToList();
-        return offPile.Count > 0 && offPile.Sum(d => d.Kg) > Items.PackRoomKg(agent, from.Pack) + 1e-9
+        return offPile.Count > 0 && offPile.Sum(d => d.Kg) > Items.PackRoomKg(from.Pack) + 1e-9
             ? new($"no room in your pack for the {Names.Of(offPile[0].Resource)} from the pile")
             : null;
     }
@@ -537,8 +537,8 @@ public static class Making
                         if (gone.Count > 0) lost[res] = gone.Sum(piece => piece.Kg);
                         Items.AddPieces(back, res, pieces.Skip(gone.Count));
                     }
-                    Items.Receive(world, agent, back, events);
                     events.Add(new ProjectAbandoned(world.Minute, agent.Id, agent.Tile, a.Recipe, lost, a.Target));
+                    Items.Receive(world, agent, back, events);
                     break;
                 }
         }
@@ -813,8 +813,8 @@ public static class Making
             gained.Gear.Add(piece);
             PutBackOn(agent, p, gained);
         }
-        Items.Receive(world, agent, gained, events);
         events.Add(new Made(world.Minute, agent.Id, agent.Tile, r.Id, outcome?.Text, succeeded, spent, produced, extraGear.AsReadOnly(), target));
+        Items.Receive(world, agent, gained, events);
         return died ?? (succeeded ? MadeIt : Failed);
     }
 
