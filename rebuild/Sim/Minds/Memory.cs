@@ -155,13 +155,36 @@ public static class Memories
         bool back = mem?.VisitedMinute != world.Minute - 1;
         bool knew = mem?.VisitedMinute != null;
         bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent);
-        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && e.Tile == agent.Tile && Narration.Onlooked(e)).ToList();
+        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && e.Tile == agent.Tile && Onlooked(e)).ToList();
         Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
         var receipt = Receipt(world, agent, agent.Tile);
         if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
         if (seen.Count > 0) events.Add(new Witnessed(world.Minute, agent.Id, agent.Tile, seen));
         return nearer;
     }
+
+    /// Another's everyday doing, seen by one who stands there (Memories.Witness).
+    public static bool Onlooked(WorldEvent e) => e switch
+    {
+        FireLit x => Other(x.By),
+        FuelAdded x => Other(x.By),
+        Gathered x => Other(x.Who) && x.What.Length > 0,
+        PutOnPile x => Other(x.Who),
+        PickedUp x => Other(x.Who),
+        Ate x => Other(x.Who),
+        Drank x => Other(x.Who),
+        Washed x => Other(x.Who),
+        UsedRemedy x => Other(x.Who),
+        Butchered x => Other(x.Who) && x.Finished,
+        Built x => Other(x.Who),
+        Made x => Other(x.Who),
+        ProjectAbandoned x => Other(x.Who),
+        TreeFelled x => Other(x.Who),
+        Scavenged x => Other(x.Who),
+        _ => false,
+    };
+
+    static bool Other(AgentId who) => who != AgentId.Player;
 
     /// An NPC's look about while it keeps at something, as often as the player looks.
     public static bool Watch(World world, Agent agent) =>

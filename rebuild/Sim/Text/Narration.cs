@@ -26,29 +26,6 @@ public static class Narration
         return [.. Merged(told).Select(e => Of(world, e)).OfType<Narrated>()];
     }
 
-    /// Another's everyday doing, seen by one who stands there (Memories.Witness).
-    public static bool Onlooked(WorldEvent e) => e switch
-    {
-        FireLit x => Other(x.By),
-        FuelAdded x => Other(x.By),
-        Gathered x => Other(x.Who),
-        PutOnPile x => Other(x.Who),
-        PickedUp x => Other(x.Who),
-        Ate x => Other(x.Who),
-        Drank x => Other(x.Who),
-        Washed x => Other(x.Who),
-        UsedRemedy x => Other(x.Who),
-        Butchered x => Other(x.Who) && x.Finished,
-        Built x => Other(x.Who),
-        Made x => Other(x.Who),
-        ProjectAbandoned x => Other(x.Who),
-        TreeFelled x => Other(x.Who),
-        Scavenged x => Other(x.Who),
-        _ => false,
-    };
-
-    static bool Other(AgentId who) => who != AgentId.Player;
-
     public const int MergeMinutes = 10;
 
     /// Each run of one act (equal but for minute and amount, within MergeMinutes of the first) folded into its first, summed.

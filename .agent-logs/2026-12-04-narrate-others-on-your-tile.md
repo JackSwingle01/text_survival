@@ -44,3 +44,15 @@ Follow-up: `Journal.File` folds a herd's run of `PickedUp` into one entry that k
 away is missing from the receipt. This was already the case before the change.
 Follow-up: `Died`/`FireDied`/`WoundedEscaped` in `ForPlayer` still go by the player's tile at the end of the
 step, not at the event's minute. They could come through `Witnessed` as well.
+
+Review (mp:code-review, two sub-agents):
+Revised: `Onlooked` moved from `Narration` to `Memories`. The standards review was right: what a watcher sees is
+Memories' rule, and `Narration` "decides nothing". Sim no longer calls `Narration`.
+Revised: the `Moved` comment is back. The comment ratchet is met instead by folding Noticed's "never filed"
+line into Witnessed's comment, which covers both.
+Revised: others' empty searches ("X finds nothing.") are not told live, to keep the log quiet.
+Declined: folding `Fold`'s three near-identical arms into a shared interface. The records share no type, and three
+lines read plainly. Declined: building Dev's "unheard" set from `Heard`. Merged events are new records, so
+they can't be compared by reference.
+Follow-up: merging works only within one step's events (a chunk, up to 15 minutes), so repeats split across
+chunks stay separate lines. The player's own repeats (fuel added twice in a chunk) merge too.
