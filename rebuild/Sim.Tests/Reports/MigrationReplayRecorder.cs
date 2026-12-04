@@ -32,7 +32,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         {
             var id = Npc.Spawn(w, map.Camp, map.Camp);
             var mind = (NpcMind)w.Agent(id).Mind;
-            mind.March = rule;
+            if (Env("MIGRATION_NO_MARCH", "0") != "1") mind.March = rule;
             if (settleDay > 0) mind.MarchLastDay = settleDay;
             people.Add(id);
         }
