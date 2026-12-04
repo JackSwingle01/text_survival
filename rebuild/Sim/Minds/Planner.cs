@@ -13,31 +13,32 @@ public abstract class WorldView
     /// A tile a threat within reach keeps off (an NPC's fire where it stands).
     protected virtual bool Deterred(TileId tile) => false;
 
-    public int? NearestThreatTiles(TileId tile)
-    {
-        int? nearest = null;
-        var threats = Threats;
-        for (int i = 0; i < threats.Count; i++)
-            if (MapGen.Manhattan(threats[i], tile) is var d && d <= ThreatReachTiles && (nearest == null || d < nearest)) nearest = d;
-        return nearest == null || Deterred(tile) ? null : nearest;
-    }
+    public int? NearestThreatTiles(TileId tile) => Nearest(tile)?.Tiles;
 
-    public bool Threat(TileId tile) => NearestThreatTiles(tile) != null;
+    public bool Threat(TileId tile) => Nearest(tile) != null;
 
-    /// The tiles a way from here won't go onto: within reach of a threat, unless farther from one than here, so a way out stays open.
+    /// The nearest known threat within reach of the tile, ties to the lower tile: what the reflex flees.
+    public TileId? ThreatTo(TileId tile) => Nearest(tile)?.At;
+
+    /// A way from here won't go onto a tile within reach of a threat, unless farther from one than here, so a way out stays open.
+    public bool Refused(TileId tile, TileId here) => Refused(tile, here, NearestThreatTiles(here));
+
     public Func<TileId, bool> Refusing(TileId here)
     {
         int? hereTiles = NearestThreatTiles(here);
-        return t => t != here && NearestThreatTiles(t) is int d && (hereTiles is not int h || d <= h);
+        return t => Refused(t, here, hereTiles);
     }
 
-    public TileId? ThreatTo(TileId tile)
+    bool Refused(TileId tile, TileId here, int? hereTiles) => tile != here && NearestThreatTiles(tile) is int d && (hereTiles is not int h || d <= h);
+
+    (TileId At, int Tiles)? Nearest(TileId tile)
     {
-        if (NearestThreatTiles(tile) is not int nearest) return null;
-        TileId? first = null;
-        foreach (var t in Threats)
-            if (MapGen.Manhattan(t, tile) == nearest && (first == null || t.CompareTo(first.Value) < 0)) first = t;
-        return first;
+        (TileId At, int Tiles)? nearest = null;
+        var threats = Threats;
+        for (int i = 0; i < threats.Count; i++)
+            if (MapGen.Manhattan(threats[i], tile) is var d && d <= ThreatReachTiles
+                && (nearest is not { } n || d < n.Tiles || d == n.Tiles && threats[i].CompareTo(n.At) < 0)) nearest = (threats[i], d);
+        return nearest == null || Deterred(tile) ? null : nearest;
     }
 
     public abstract bool OpenWater(TileId tile);
