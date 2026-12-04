@@ -50,6 +50,14 @@ static class TestKit
     public static (double Strength, double Speed, double Dexterity, double Perception, double Vision) FacultiesOf(BodyState b) =>
         (Body.Strength(b), Body.Speed(b), Body.Dexterity(b), Body.Perception(b), Body.Vision(b));
 
+    /// Moves the clock on, five minutes at a time (an animal's sensing clock), until this species is about
+    /// (Fauna.ActiveNow), when it attends fully (Noticing).
+    public static void ToActiveHours(World w, Species species)
+    {
+        for (int i = 0; i < 1440 / 5 && !Fauna.ActiveNow(w, species); i++) w.Minute += 5;
+        Assert.True(Fauna.ActiveNow(w, species), $"{species} is never about");
+    }
+
     /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.
     public static void SetHunger(Agent herd, double hunger)
     {

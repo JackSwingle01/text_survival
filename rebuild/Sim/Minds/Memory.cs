@@ -168,15 +168,13 @@ public static class Memories
     public static long? LastSeenMinute(Agent person, AgentId other) =>
         Of(person).Sightings.Where(s => Holds(s, other)).Select(s => (long?)s.Value.Minute).FirstOrDefault();
 
-    /// The herds and people this person knows of: those in view as they are this minute, the rest as last
+    /// The herds and people this person knows of: those noticed as they are this minute, the rest as last
     /// seen. Memory takes a look only every GlanceMinutes (Witness), while a map shows the ground in view as
     /// it is now; drawn from memory alone, someone standing in plain sight would read as seen minutes ago.
     /// Nothing is remembered here: what a look would note is answered, and the next look notes it.
     public static List<KeyValuePair<AgentId, Sighting>> Seen(World world, Agent person)
     {
-        var now = Sim.Looks(person, Sim.ActivityOf(person))
-            ? InView(world, person, Sight.ViewOf(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList()
-            : [];
+        var now = Noticed(world, person).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList();
         var inView = now.SelectMany(s => s.Value.Others is { } others ? others.Prepend(s.Key) : [s.Key]).ToHashSet();
         return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
     }
@@ -233,7 +231,7 @@ public static class Memories
         }
         bool nearer = false;
         var seen = memory.Sightings;
-        foreach (var group in InView(world, agent, view))
+        foreach (var group in Noticed(world, agent))
         {
             var first = group[0];
             // What it remembered of any of them is this sighting now, wherever and however many they were then.
@@ -377,10 +375,13 @@ public static class Memories
 
     static bool HasTreePool(World world, TileId t) => Pools.At(world, t).Any(p => p is TreePool);
 
-    /// The living herds and people in view (Fauna.GroupsAt), the looker left out.
-    static IEnumerable<List<Agent>> InView(World world, Agent person, SightView view) =>
-        world.Agents.Values.Where(a => view.Set.Contains(a.Tile)).Select(a => a.Tile).Distinct().Order()
-            .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]));
+    /// The living herds and people this person notices (Noticing), as Fauna.GroupsAt groups them, the looker left out.
+    static IEnumerable<List<Agent>> Noticed(World world, Agent person)
+    {
+        var noticing = Noticing.Of(world, person);
+        return noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
+            .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+    }
 
 
     /// What a look from a distance takes in of a tile in sight now (Glance notes the same): its trees, open water, fire, shelter and den.

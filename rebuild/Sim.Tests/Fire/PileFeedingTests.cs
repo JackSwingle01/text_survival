@@ -83,7 +83,8 @@ public class PileFeedingTests
         var tile = T(20);
         TestKit.GivePieces(Pile(w, tile), Resource.RawMeat, 3);
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
-        Assert.False(Senses.Now(w, wolf).Sees(w, tile));
+        TestKit.ToActiveHours(w, Species.Wolf);
+        Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);

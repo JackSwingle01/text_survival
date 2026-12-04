@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// What a source gives off to an animal's nose (GLOSSARY "Scent"), uncapped, and how far the wind carries it.
+/// What a source gives off to a nose (GLOSSARY "Scent"), uncapped, and how far the wind carries it; who smells it is Noticing's.
 public static class Scent
 {
     /// A full scent to a nose of 1 in calm air, in tiles: a wolf (2.5) smells a fresh carcass 24 tiles (2.4 km)
@@ -20,20 +20,6 @@ public static class Scent
 
     public static double ReachTiles(double scentLevel, double smellFactor, double windFactor) => FullReachTiles * scentLevel * smellFactor * windFactor;
 
-    public static double FarthestAnimalReachTiles(World world, double smellFactor) => ReachTiles(StrongestHerd(world), smellFactor, 2);
-
-    /// The strongest herd's scent in the world, read once a minute: how far an animal's scan for others must reach.
-    public static double StrongestHerd(World world)
-    {
-        if (world.StrongestScentCache is { } c && c.Minute == world.Minute) return c.Level;
-        var read = new HashSet<(TileId, Species)>();
-        double strongest = 0;
-        foreach (var a in world.Agents.Values)
-            if (read.Add((a.Tile, a.Species))) strongest = Math.Max(strongest, OfHerd(world, a.Tile, a.Species));
-        world.StrongestScentCache = (world.Minute, strongest);
-        return strongest;
-    }
-
     /// A herd (GLOSSARY): the members of one species on a tile in the world give off their amounts together, root-sum-square.
     public static double OfHerd(World world, TileId tile, Species species)
     {
@@ -47,8 +33,6 @@ public static class Scent
 
     public static double SpoilingFactor(double spoiling) =>
         Math.Sqrt(1 + Content.Tables.Effects[EffectKind.Spoiling].ScentPerSpoiling * spoiling);
-
-    public static double FarthestFoodReachTiles(double smellFactor) => ReachTiles(SpoilingFactor(1), smellFactor, 2);
 
     public static double OfStack(Inventory inv, Resource r) =>
         OfFood(r) is > 0 and var level ? level * SpoilingFactor(Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Spoiling)) : 0;
@@ -97,25 +81,4 @@ public static class Scent
         WindDirection.Northwest => (-1, -1),
         _ => (0, 0),
     };
-}
-
-/// The one sensing function (spec "Scent"): what an animal makes out from where it stands, by sight or by scent, in a straight line.
-public readonly record struct Senses(TileId From, double SightBudgetTiles, double SmellFactor, WindDirection Wind, double Vision = 1)
-{
-    public static Senses Now(World world, Agent animal)
-    {
-        var row = SpeciesTable.Of(animal.Species);
-        double vision = Body.Vision(animal.Body);
-        double sight = Sight.BudgetTiles(world, animal.Tile, vision) * row.PerceptionFactor;
-        return new Senses(animal.Tile, sight, row.SmellFactor, Weather.At(world, world.Minute).WindDirection, vision);
-    }
-
-    public bool Sees(World world, TileId tile) => Vision > 0 && Sight.Sees(world, From, tile, SightBudgetTiles);
-
-    public bool Smells(TileId source, double scentLevel) =>
-        scentLevel > 0 && MapGen.StraightLine(source, From) <= Scent.ReachTiles(scentLevel, SmellFactor, Scent.WindFactor(Wind, source, From));
-
-    public bool Finds(World world, TileId tile, double scentLevel) => Smells(tile, scentLevel) || Sees(world, tile);
-
-    public double AnimalScanTiles(World world) => Math.Max(SightBudgetTiles, Scent.FarthestAnimalReachTiles(world, SmellFactor));
 }
