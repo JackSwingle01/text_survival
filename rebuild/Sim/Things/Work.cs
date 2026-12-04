@@ -864,11 +864,9 @@ public static class Work
         LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
-            events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Items.Describe(s.Got), luck, density));
+            Items.TellReceived(world, agent, s.Got, s.Dropped, events, luck, density);
         else if (foraged)
             events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", luck, density));
-        if (!Items.IsEmpty(s.Dropped))
-            events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Items.Describe(s.Dropped)));
     }
 
     /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.

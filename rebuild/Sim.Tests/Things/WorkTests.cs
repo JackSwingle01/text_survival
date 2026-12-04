@@ -83,8 +83,7 @@ public class WorkTests
         var r = Sim.Step(w, new Gather(P, 0), 60);
         Assert.Equal(60, r.MinutesElapsed);
         var said = r.Events.Select(e => Narration.ForPlayer(w, e)?.Text).Where(t => t != null).ToList();
-        // The old failure lines, from the band of the ground's word: bare ground is the lowest band.
-        Assert.Contains(said, t => Clues.Table.Failures[^1].Lines.Contains(t));
+        Assert.Contains("You didn't find anything useful.", said);
     }
 
     /// A pile emptied goes back to null, so a tile with nothing else on it can leave World.Tiles.

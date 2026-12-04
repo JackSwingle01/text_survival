@@ -19,10 +19,9 @@ public sealed record ClueDef(string Text, ClueKind Kind, ClueWhen When, double W
     string? Remains = null, double PredatorBoost = 1, bool Frozen = false);
 
 public sealed record QualityRow(string Word, double AtLeast);
-public sealed record FailureRow(IReadOnlyList<string> Words, IReadOnlyList<string> Lines);
 public sealed record SearchBand(string Word, double BelowPct);
 
-public sealed record ForagingTables(IReadOnlyList<QualityRow> Quality, IReadOnlyList<FailureRow> Failures,
+public sealed record ForagingTables(IReadOnlyList<QualityRow> Quality, string Failure,
     IReadOnlyDictionary<LuckTier, string> Luck, IReadOnlyDictionary<Resource, string> Hints, IReadOnlyList<ClueDef> Clues,
     IReadOnlyDictionary<Tutorial, string> Tutorials, IReadOnlyList<SearchBand> SearchBands);
 
