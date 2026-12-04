@@ -139,7 +139,7 @@ public class NpcFireTests(ITestOutputHelper output)
     void StepsToward(World w, Agent npc, TileId at, Resource fuel, FireForecast forecast, Stat? plan = null)
     {
         Assert.Contains(forecast.Missing, m => m.AnyOf.Contains(fuel));
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{a}; missing {string.Join(", ", forecast.Missing)}");
         var travel = Assert.IsType<Travel>(a);
         Assert.True(MapGen.Manhattan(Map.Step(npc.Tile, travel.Dir), at) < MapGen.Manhattan(npc.Tile, at), $"walked {travel.Dir}, away from {at}");
@@ -260,6 +260,138 @@ public class NpcFireTests(ITestOutputHelper output)
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine(a.ToString());
         Assert.Equal(putsOn, a is PutOn);
+    }
+
+    // ---- room in the pack: it counts only what it carries home (#718) ----
+
+    static void NoForageNear(World w, TileId around)
+    {
+        w.PoolCache = [];
+        for (int dx = -13; dx <= 13; dx++)
+            for (int dy = -13; dy <= 13; dy++)
+                if (Map.Of(w).InBounds(new TileId(around.X + dx, around.Y + dy))) w.PoolCache[new TileId(around.X + dx, around.Y + dy)] = [];
+    }
+
+    /// A pile it remembers, dx tiles east of camp (west when negative).
+    static TileId RememberedPile(World w, Agent npc, int dx, Resource r, double kg)
+    {
+        var camp = Map.Of(w).Camp;
+        var at = new TileId(camp.X + dx, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
+        TestKit.Give(Items.PileAt(w, at), r, kg);
+        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
+        return at;
+    }
+
+    /// Logs, which the fire plan wants, fill the pack but for kg. At camp they go on the pile with the rest of what lies above the kit.
+    static void RoomLeft(Agent npc, double kg) => TestKit.Give(MindOf(npc).Pack, Resource.BirchBranch, Items.PackRoomKg(MindOf(npc).Pack) - kg);
+
+    /// By night with too few sticks, two stick piles two tiles out, one richer than the night wants and one poorer: it
+    /// fetches from the rich one, more than the poor one holds. (Its pack is emptied at camp but for the kit, #719.)
+    [Fact]
+    public void OfTwoPiles_ItFetchesFromTheOneThatHoldsItsWant()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Tinder, 0.3);
+        TestKit.Give(pack, Resource.Stick, 0.6);
+        var rich = RememberedPile(w, npc, 2, Resource.Stick, 30);
+        var poor = RememberedPile(w, npc, -2, Resource.Stick, 2);
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 60 && !log.Any(e => e is PickedUp); i++) log.AddRange(Sim.Advance(w, 1));
+        output.WriteLine(string.Join("\n", log.Where(e => e is Moved or PickedUp)));
+        var took = Assert.IsType<PickedUp>(log.Single(e => e is PickedUp));
+        Assert.Equal(rich, took.Tile);
+        Assert.True(took.Kg > 2, $"took {took.Kg:F2} kg");
+    }
+
+    /// By night, the camp pile's tinder soaked and no dry tinder anywhere: a tile from camp, having seen the pile, it lacks
+    /// tinder as it does standing at camp; it does not walk back to strike with what it remembers as dry.
+    [Fact]
+    public void SoakedTinderOnTheCampPile_IsLackedFromAfar_AsAtCamp()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var pile = Items.PileAt(w, camp);
+        Items.Add(pile, Resource.Tinder, 2, [new HeldEffect(EffectKind.Wet, 1, false)]);
+        TestKit.Give(pile, Resource.Stick, 5);
+        Memories.Receipt(w, npc, camp);
+        var atCamp = new List<WorldEvent>();
+        Npc.Decide(w, npc, atCamp);
+        npc.Tile = new TileId(camp.X + 1, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(npc.Tile).IsPassable());
+        var away = new List<WorldEvent>();
+        var (a, _) = Npc.Decide(w, npc, away);
+        output.WriteLine($"at camp: {string.Join(", ", atCamp)}\naway: {a}; {string.Join(", ", away)}");
+        Assert.Contains(atCamp, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
+        Assert.Contains(away, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
+    }
+
+    /// Cold a tile from camp with no tinder, its pack full of logs but for 1 kg: a forage stint whose whole find, mostly
+    /// stone, is more than the pack's room is planned for its tinder, not lacked for room; with moss, a continuous dressing, in the pack too.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AForageStintHeavierThanTheRoom_IsPlannedForItsTinder(bool moss)
+    {
+        var (w, npc) = Alone(-10);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var forageAt = new TileId(camp.X - 3, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(forageAt).IsPassable());
+        // Mostly stone: the stint's whole find is far heavier than its tinder.
+        w.PoolCache![forageAt] = [new ForagePool("forage", 1.0, [new(Resource.Tinder, 1, 0.03, 0.1), new(Resource.Stone, 4, 0.5, 1.0)])];
+        TestKit.Give(MindOf(npc).Pack, Resource.Stick, 1);
+        if (moss) TestKit.Give(MindOf(npc).Pack, Resource.SphagnumMoss, 0.2);
+        RoomLeft(npc, 1.0);
+        npc.Tile = new TileId(camp.X + 1, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(npc.Tile).IsPassable());
+        npc.Body.CoreTempF = 96.0;
+        var events = new List<WorldEvent>();
+        var (a, _) = Npc.Decide(w, npc, events);
+        output.WriteLine($"{a}; {MindOf(npc).Plan}; {string.Join(", ", events)}");
+        Assert.DoesNotContain(events, e => e is NeedDropped d && d.Reason.Contains("room in the pack"));
+        Assert.Equal(Direction.West, Assert.IsType<Travel>(a).Dir);
+        Assert.Equal(forageAt, MindOf(npc).Plan?.At);
+    }
+
+    /// By night a tile from the camp it shares with a friend, with 5 kg of logs and 0.7 kg of room: of a pile of 1 kg
+    /// sticks a tile off and one of light sticks farther, it goes for the one whose sticks it can carry.
+    [Fact]
+    public void WithLogs_ItPassesThePileWhosePiecesWontFit_ForOneWhoseDo()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Tinder, 0.3);
+        TestKit.Give(pack, Resource.BirchBranch, 5);
+        RoomLeft(npc, 0.7);
+        var friend = w.Agent(Npc.Spawn(w, camp));
+        MindOf(npc).Familiar[friend.Id] = 0.9;
+        npc.Tile = new TileId(camp.X - 1, camp.Y);
+        var heavy = new TileId(camp.X - 2, camp.Y);
+        Items.AddPieces(Items.PileAt(w, heavy), Resource.Stick, Enumerable.Repeat(1.0, 10));
+        Memories.Of(npc).Places[heavy] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 10 }, PileLightestKg = new() { [Resource.Stick] = 1.0 } };
+        var light = new TileId(camp.X, camp.Y + 3);
+        Assert.True(Map.Of(w).TerrainAt(light).IsPassable());
+        Items.AddPieces(Items.PileAt(w, light), Resource.Stick, Enumerable.Repeat(0.1, 50));
+        Memories.Of(npc).Places[light] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 5 }, PileLightestKg = new() { [Resource.Stick] = 0.1 } };
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 60 && !log.Any(e => e is PickedUp); i++)
+        {
+            log.AddRange(Sim.Advance(w, 1));
+            Assert.NotEqual(heavy, npc.Tile);
+        }
+        output.WriteLine(string.Join("\n", log.Where(e => e is Moved or PickedUp or NeedDropped)));
+        Assert.DoesNotContain(log, e => e is NeedDropped d && d.Who == npc.Id && d.Reason.Contains("room in the pack"));
+        Assert.Equal(light, Assert.IsType<PickedUp>(log.First(e => e is PickedUp)).Tile);
     }
 
     // ---- listed equals stepped ----

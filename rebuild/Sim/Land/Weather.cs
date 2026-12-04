@@ -135,6 +135,13 @@ public static class Weather
         return Ramp((m - rise + SunRampMinutes) / (2.0 * SunRampMinutes)) * (1 - Ramp((m - set + SunRampMinutes) / (2.0 * SunRampMinutes)));
     }
 
+    /// 0-1, how high the sun stands: 1 halfway between sunrise and sunset, 0 at either and all night.
+    public static double SunHeightLevel(long minute)
+    {
+        double m = MinuteOfDay(minute), rise = SunriseHour(minute) * 60, set = SunsetHour(minute) * 60;
+        return m <= rise || m >= set ? 0 : Math.Sin(Math.PI * (m - rise) / (set - rise));
+    }
+
     static double Ramp(double t) => t <= 0 ? 0 : t >= 1 ? 1 : (1 - Math.Cos(Math.PI * t)) / 2;
 
     public static double DaylightLevel(World world, long minute) => SunLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);

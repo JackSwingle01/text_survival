@@ -407,8 +407,8 @@ public class WeatherTests
         Assert.True(underTrees < inTheOpen - 0.1, $"forest {underTrees:F3} vs plain {inTheOpen:F3}");
         // The canopy (0.5) halves the precipitation's cooling and the sun's warming; forest wind 0.3.
         var sky = Weather.At(world, 0);
-        Assert.Equal(Exposure.WeatheredAirF(sky, 0.5, 0), Exposure.OpenAirF(world, forest, sky), Digits);
-        Assert.NotEqual(Exposure.WeatheredAirF(sky), Exposure.OpenAirF(world, forest, sky));
+        Assert.Equal(Exposure.WeatheredAirF(sky, 0.5, 0), Exposure.Walking(world, forest, sky).AirF, Digits);
+        Assert.NotEqual(Exposure.WeatheredAirF(sky), Exposure.Walking(world, forest, sky).AirF);
     }
 
     [Fact]

@@ -8,7 +8,8 @@
 // hazard/wind/cover/visibility/temperatureDeltaF/traversal replace the terrain's own values on that tile.
 // features: forage, trees and stock become the tile's pools (forage always first: pool 0 is a tile's
 // forage); a Named site with no trees of its own keeps its terrain's (terrain.json), so a grove on Forest can be
-// felled. water, smallGame, shelter, cache and event are carried for systems that do not exist yet.
+// felled. smallGame replaces its tile's small-game density and mix (terrain.json); only small game (species.json), never an
+// animal that lives as an agent. water, shelter, cache and event are carried for systems that do not exist yet.
 // chance: the odds generation puts the feature there. revealAtHours: 0 is in plain sight.
 // atLeast: no map has fewer of this named place; MapGen adds what the weighted deal left short.
 {
@@ -34,9 +35,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -51,8 +52,7 @@
      "kind": "smallGame",
      "density": 1.2,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     {
@@ -170,8 +170,7 @@
      "kind": "smallGame",
      "density": 0.5,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     { "kind": "stock", "work": "Salvage", "name": "Sacred Center", "description": "The grove's heart. Old offerings remain.", "minutes": 40, "loot": "MedicinalForage" },
@@ -200,7 +199,7 @@
      "items": [
       { "resource": "PlantFiber", "abundance": 6.75, "minKg": 0.15, "maxKg": 0.375 },
       { "resource": "Stick", "abundance": 1.5, "minKg": 0.15, "maxKg": 0.4 },
-      { "resource": "Berries", "abundance": 0.8, "minKg": 0.256, "maxKg": 0.768 }
+      { "resource": "Berries", "abundance": 0.8, "minKg": 0.432, "maxKg": 1.296 }
      ]
     },
     {
@@ -292,9 +291,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -351,9 +350,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -449,8 +448,7 @@
      "kind": "smallGame",
      "density": 0.7,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     }
    ]
@@ -543,9 +541,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -560,8 +558,7 @@
      "kind": "smallGame",
      "density": 1,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     { "kind": "trees", "name": "Forest Edge", "minutesToFell": 120 }
@@ -585,8 +582,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.1536, "maxKg": 0.512 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.128, "maxKg": 0.32 },
+      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
+      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -620,8 +617,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.1536, "maxKg": 0.512 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.128, "maxKg": 0.32 },
+      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
+      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -629,11 +626,8 @@
      "kind": "smallGame",
      "density": 0.6,
      "animals": [
-      { "animal": "Hare", "weight": 1 },
-      { "animal": "Fox", "weight": 0.3 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2.5
+      { "animal": "Hare", "weight": 1 }
+     ]
     },
     { "kind": "event", "event": "fresh_tracks", "revealAtHours": 1 }
    ]
@@ -660,9 +654,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -677,8 +671,7 @@
      "kind": "smallGame",
      "density": 1.3,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     { "kind": "cache", "name": "Rock Cleft", "cache": "RockCleft" },
@@ -714,11 +707,8 @@
      "density": 1.4,
      "animals": [
       { "animal": "Hare", "weight": 2 },
-      { "animal": "Ptarmigan", "weight": 1.5 },
-      { "animal": "Fox", "weight": 0.6 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2
+      { "animal": "Ptarmigan", "weight": 1.5 }
+     ]
     }
    ]
   },
@@ -794,8 +784,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.1536, "maxKg": 0.512 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.128, "maxKg": 0.32 },
+      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
+      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -804,9 +794,7 @@
      "density": 1.6,
      "animals": [
       { "animal": "Hare", "weight": 0.8 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2
+     ]
     }
    ]
   },
@@ -836,8 +824,7 @@
      "density": 1.2,
      "animals": [
       { "animal": "Hare", "weight": 1.5 },
-      { "animal": "Ptarmigan", "weight": 1.2 },
-      { "animal": "Fox", "weight": 0.5 }
+      { "animal": "Ptarmigan", "weight": 1.2 }
      ]
     }
    ]
@@ -886,8 +873,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.1536, "maxKg": 0.512 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.128, "maxKg": 0.32 },
+      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
+      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -896,9 +883,7 @@
      "density": 1.8,
      "animals": [
       { "animal": "Hare", "weight": 0.8 }
-     ],
-     "peakHours": [ 6, 10 ],
-     "peakFactor": 1.8
+     ]
     }
    ]
   },
@@ -1303,11 +1288,8 @@
      "density": 0.7,
      "animals": [
       { "animal": "Ptarmigan", "weight": 1.5 },
-      { "animal": "Hare", "weight": 1 },
-      { "animal": "Fox", "weight": 0.4 }
-     ],
-     "peakHours": [ 6, 9 ],
-     "peakFactor": 1.8
+      { "animal": "Hare", "weight": 1 }
+     ]
     },
     {
      "kind": "stock",
@@ -1478,7 +1460,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1584,7 +1566,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1687,8 +1669,7 @@
      "kind": "smallGame",
      "density": 0.6,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     }
    ]
@@ -1713,7 +1694,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1724,9 +1705,7 @@
      "density": 1,
      "animals": [
       { "animal": "Hare", "weight": 0.8 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 1.5
+     ]
     }
    ]
   },
@@ -1750,7 +1729,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1788,7 +1767,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1847,7 +1826,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1937,7 +1916,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1985,9 +1964,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2030,9 +2009,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2054,11 +2033,8 @@
      "kind": "smallGame",
      "density": 0.9,
      "animals": [
-      { "animal": "Fox", "weight": 2 },
       { "animal": "Hare", "weight": 0.6 }
-     ],
-     "peakHours": [ 4, 7 ],
-     "peakFactor": 1.8
+     ]
     }
    ]
   },
@@ -2084,9 +2060,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2160,7 +2136,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -2293,9 +2269,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2343,9 +2319,7 @@
      "density": 1.5,
      "animals": [
       { "animal": "Hare", "weight": 0.6 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2.2
+     ]
     }
    ]
   },
@@ -2371,9 +2345,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2388,11 +2362,8 @@
      "kind": "smallGame",
      "density": 1.3,
      "animals": [
-      { "animal": "Hare", "weight": 2.5 },
-      { "animal": "Fox", "weight": 0.6 }
-     ],
-     "peakHours": [ 5, 7 ],
-     "peakFactor": 1.8
+      { "animal": "Hare", "weight": 2.5 }
+     ]
     }
    ]
   },
@@ -2461,7 +2432,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -2472,9 +2443,7 @@
     {
      "kind": "smallGame",
      "density": 1.3,
-     "animals": [ { "animal": "Hare", "weight": 1.2 }, { "animal": "Ptarmigan", "weight": 1 } ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 1.8
+     "animals": [ { "animal": "Hare", "weight": 1.2 }, { "animal": "Ptarmigan", "weight": 1 } ]
     }
    ]
   },
@@ -2651,13 +2620,6 @@
      "minutes": 20,
      "items": [
       { "resource": "Bone", "units": 15, "kgPerUnit": 1, "respawnHoursPerUnit": 0 }
-     ]
-    },
-    {
-     "kind": "smallGame",
-     "density": 0.8,
-     "animals": [
-      { "animal": "Fox", "weight": 1.5 }
      ]
     }
    ]
@@ -2858,9 +2820,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.256, "maxKg": 0.768 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0384, "maxKg": 0.1024 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.192, "maxKg": 0.384 },
+      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
+      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
+      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },

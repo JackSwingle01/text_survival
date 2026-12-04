@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml } from './util.js';
+import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -65,7 +65,7 @@ const KIND_ICON = {
   wait: 'ui/clock', rest: 'ui/energy', sleep: 'ui/moon', fire: 'ui/fire', fuel: 'ui/fuel', torch: 'ui/torch', charcoal: 'ui/charcoal',
   gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', remedy: 'ui/medicine', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
   take: 'ui/storage', wear: 'ui/equip', takeoff: 'ui/equip', walk: 'ui/follow', build: 'construction', improve: 'ui/shelter', pack: 'ui/backpack',
-  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/spear', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction', other: 'ui/inspect',
+  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/spear', huntsmallgame: 'ui/spear', setsnare: 'trap', checksnare: 'ui/inspect', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction', other: 'ui/inspect',
 };
 const FIGHT_ICON = {
   Wait: 'ui/clock', Advance: 'ui/follow', Retreat: 'ui/back', Attack: 'ui/spear', Throw: 'ui/throw', 'Throw stone': 'ui/throw', Dodge: 'ui/dodge',
@@ -249,7 +249,7 @@ function renderStatus() {
 
 const VITAL_BAR = { vitality: ['health', 'monitor_heart'], food: ['food', 'restaurant'], water: ['water', 'water_drop'], rest: ['energy', 'bolt'] };
 /** The old fire status's colours, read off the fire's own phase. */
-const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Dying: 'fire-critical' };
+const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
 const statBar = (kind, glyph, pct, tipText) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
@@ -279,7 +279,7 @@ function renderPanels() {
       ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
     ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
     ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate"><span>${esc(i)}</span></div>`), 'None', 'injury-item')}</div>`)}
-    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.carriedKg / p.capacityKg, tip('Carry', [`${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg`]))}
+    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.packKg / p.capacityKg, tip('Carry', [`${p.packKg.toFixed(1)} / ${p.capacityKg} kg`]))}
       ${statRow('local_fire_department', 'Fuel', `${fuelKg.toFixed(1)} kg`)}
       <div class="quick-actions"><button class="btn btn--sm" data-open="pack" aria-pressed="${S.drawer?.kind === 'pack'}" ${tip('Inventory', ['m:Press I'])}>${sym('backpack', '')}Inventory</button>
         <button class="btn btn--sm" data-open="make" aria-pressed="${S.drawer?.kind === 'make'}" ${tip('Craft', ['m:Press M'])}>${sym('construction', '')}Craft</button></div>
@@ -674,7 +674,7 @@ function renderFeels(d, v) {
 
 function renderPack(d, v) {
   const p = v.pack;
-  head('ui/backpack', 'Pack', `<span class="cost num">${p.carriedKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
+  head('ui/backpack', 'Pack', `<span class="cost num">${p.packKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
   // One list of everything carried and worn; a click opens a row: what it is, then what you can do with it.
   const rows = [
     ...p.stacks.map(s => ({ key: `r:${s.resource}`, icon: stackIcon(s.kind, s.resource), name: s.name, amount: s.amount, kg: s.kg, kind: s.kind, facts: s.facts, verbs: v.packVerbs.filter(x => x.resource === s.resource) })),
@@ -684,7 +684,7 @@ function renderPack(d, v) {
   ];
   const others = v.packVerbs.filter(x => !x.resource && !x.gear);
   setHtml($('sideBody'), `
-    <div class="capacity"><div class="bar"><i style="width:${Math.min(1, p.carriedKg / p.capacityKg) * 100}%"></i></div></div>
+    <div class="capacity"><div class="bar"><i style="width:${Math.min(1, p.packKg / p.capacityKg) * 100}%"></i></div></div>
     ${rows.length ? `<div class="bag">${rows.map(r => `<button class="it kind-${r.kind}" data-act="item" data-key="${esc(r.key)}" aria-expanded="${S.openItem === r.key}">
         ${img(r.icon)}<span>${esc(r.name)}<small>${esc(r.amount)}</small></span><span class="kg">${Names.kg(r.kg)}</span></button>
       ${S.openItem === r.key ? `<div class="item-open">${r.facts.length ? `<div class="facts">${r.facts.map(f => `<div class="fact"><span>${esc(f.label)}</span><span>${esc(f.value)}</span></div>`).join('')}</div>` : ''}
@@ -729,7 +729,7 @@ function renderForage(d, v) {
   const focus = forageFocus(f);
   S.forage.focus = focus.focus;
   head('ui/foraging', `Forage · ${v.place.name}`, costChip(dur(S.forage.mins)));
-  const pack = v.pack, full = pack.carriedKg >= pack.capacityKg - 0.05;
+  const pack = v.pack, full = pack.packKg >= pack.capacityKg - 0.05;
   const ended = !running && d.done && showFindsOf(job);
   const showFinds = showFindsOf(job);
   const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : 0;
@@ -746,7 +746,7 @@ function renderForage(d, v) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
-        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.carriedKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
+        : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
     <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
@@ -782,11 +782,12 @@ const timeMins = vb => vb.durations.includes(S.mins[vb.kind]) ? S.mins[vb.kind] 
 function renderTime(d, v) {
   const vb = v.tile.find(x => x.kind === d.verbKind && x.durations);
   if (!vb) { closeDrawer(); return; }
-  const mins = timeMins(vb);
+  const mins = timeMins(vb), forecast = sleepForecast(v.body.coreTempF, vb, mins);
   head(verbIcon(vb), vb.label, costChip(dur(mins)));
   setHtml($('sideBody'), `
     <div class="row"><button class="act" data-verb="${vb.id}" data-run-mins="${mins}">${esc(vb.label)} <span class="num">(${dur(mins)})</span>${vb.kind === 'sleep' ? ' <span class="key">Z</span>' : ''}</button></div>
     <div class="sec"><span class="label">How long</span><div class="chips">${vb.durations.map(m => `<button class="chip" data-mins="${m}" aria-pressed="${m === mins}">${dur(m)}</button>`).join('')}</div>
+      ${forecast ? `<p class="note">${esc(forecast)}</p>` : ''}
       ${vb.kind === 'sleep' ? '<p class="note">You wake sooner once fully rested, or if something disturbs you.</p>' : ''}</div>`);
 }
 
@@ -1127,7 +1128,7 @@ async function showStart(note = '') {
   const s = (await savesNewestFirst().catch(e => { console.warn('reading saves', e); return []; }))[0];
   $('loading').hidden = true;
   $('veil').innerHTML = `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
-    <div class="span muted">Separated from the tribe in the crossing.</div></header>
+    <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
     <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)} · ${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>

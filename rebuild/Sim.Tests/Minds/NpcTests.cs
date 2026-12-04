@@ -143,7 +143,7 @@ public class NpcTests(ITestOutputHelper output)
     [Fact]
     public void NoTinder_ItGathersThenLights_WithoutPingPonging()
     {
-        var (w, npc) = Alone(-10);
+        var (w, npc) = Alone(-30); // cold enough that a working body still needs the fire
         var camp = Map.Of(w).Camp;
         var pack = MindOf(npc).Pack;
         foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
@@ -186,7 +186,7 @@ public class NpcTests(ITestOutputHelper output)
         TestKit.Give(Items.PileAt(w, camp), Resource.BirchBranch, 40); // warmth seen to: food is the Need, and its sources are the forage
         TestKit.Give(Items.PileAt(w, camp), Resource.Tinder, 1);
         npc.Body.CaloriesKcal = 0;
-        var (a, _) = Decide(w, npc);
+        var (a, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{a}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
@@ -262,6 +262,23 @@ public class NpcTests(ITestOutputHelper output)
     }
 
     /// Parched, with a fire and no open water: it sets snow melting at the fire, waits for it, takes the water and drinks there.
+
+    /// A pack full to a hair's room (float dust) takes nothing off the pile: it makes room, then drinks the camp's water (#720's bench, seed 808).
+    [Fact]
+    public void ThirstyWithWaterOnThePile_AndAPackFullToAHair_ItMakesRoomAndDrinks()
+    {
+        var (w, npc) = Alone(5);
+        var camp = Map.Of(w).Camp;
+        Assert.False(Work.CanDrinkHere(w, camp));
+        var pack = MindOf(npc).Pack;
+        TestKit.ClearResources(pack);
+        TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(pack) - 1e-15);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, 3);
+        npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 30);
+        output.WriteLine(string.Join("\n", log.Where(e => e is Drank or PickedUp or PutOnPile).Take(20)));
+        Assert.True(log.OfType<Drank>().Where(e => e.Who == npc.Id).Sum(e => e.Liters) >= 0.5);
+    }
     [Fact]
     public void AnNpc_ShortOfWater_WithAFireAndNoOpenWater_EndsUpHavingDrunk()
     {

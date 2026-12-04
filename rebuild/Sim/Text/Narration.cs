@@ -13,13 +13,49 @@ public sealed record Narrated(long Minute, string Text, Tone Tone, WorldEvent Ev
 /// from Names. Nothing here decides anything.
 public static class Narration
 {
+    /// The lines a step's events tell the player, in order: what they did and felt, and what anyone did on
+    /// the tile where they stood watching (Witnessed), repeats merged. The time away is the receipt's (Noticed).
+    public static List<Narrated> Heard(World world, IEnumerable<WorldEvent> events)
+    {
+        var told = new List<WorldEvent>();
+        foreach (var e in events)
+        {
+            if (e is Witnessed w) told.AddRange(w.Seen);
+            else if (ForPlayer(world, e) != null) told.Add(e);
+        }
+        return [.. Merged(told).Select(e => Of(world, e)).OfType<Narrated>()];
+    }
+
+    public const int MergeMinutes = 10;
+
+    /// Each run of one act (equal but for minute and amount, within MergeMinutes of the first) folded into its first, summed.
+    public static List<WorldEvent> Merged(IEnumerable<WorldEvent> events)
+    {
+        var merged = new List<WorldEvent>();
+        foreach (var e in events)
+        {
+            if (merged.Count > 0 && Fold(merged[^1], e) is { } folded) merged[^1] = folded;
+            else merged.Add(e);
+        }
+        return merged;
+    }
+
+    static WorldEvent? Fold(WorldEvent first, WorldEvent next) => next.Minute - first.Minute > MergeMinutes ? null : (first, next) switch
+    {
+        (PickedUp a, PickedUp b) when a with { Minute = b.Minute, Kg = b.Kg, Pieces = b.Pieces } == b => a with { Kg = a.Kg + b.Kg, Pieces = a.Pieces + b.Pieces },
+        (PutOnPile a, PutOnPile b) when a with { Minute = b.Minute, Kg = b.Kg, Pieces = b.Pieces } == b => a with { Kg = a.Kg + b.Kg, Pieces = a.Pieces + b.Pieces },
+        (FuelAdded a, FuelAdded b) when a with { Minute = b.Minute, Kg = b.Kg, Pieces = b.Pieces } == b => a with { Kg = a.Kg + b.Kg, Pieces = a.Pieces + b.Pieces },
+        _ => null,
+    };
+
     /// The line for an event the player should hear about, or null for the ones they should not:
     /// another's private business, a step's bookkeeping, a fire out of their reach.
     public static Narrated? ForPlayer(World world, WorldEvent e)
     {
         var me = AgentId.Player;
         var here = world.Agents.TryGetValue(me, out var p) ? p.Tile : (TileId?)null;
-        bool mine = e switch
+        // Heard on the tile, awake or asleep: what memory takes in asleep (Memories.Hear), so waking does not tell it again.
+        bool mine = e.Tile == here && Memories.Audible(e) || e switch
         {
             EffectStarted x => x.Who == me,
             EffectEnded x => x.Who == me,
@@ -28,7 +64,7 @@ public static class Narration
             BleedingStopped x => x.Who == me,
             DeprivationStarted x => x.Who == me,
             DeprivationEnded x => x.Who == me,
-            Died x => x.Who == me || x.Tile == here,
+            Died x => x.Who == me,
             Exhausted x => x.Who == me,
             FullyRested x => x.Who == me,
             FireLit x => x.By == me,
@@ -39,6 +75,7 @@ public static class Narration
             CrossedThePass x => x.Who == me,
             Gathered x => x.Who == me,
             Dropped x => x.Who == me,
+            LeftBehind x => x.Who == me,
             PutOnPile x => x.Who == me,
             PickedUp x => x.Who == me,
             PoolDiscovered x => x.Who == me,
@@ -51,13 +88,13 @@ public static class Narration
             Washed x => x.Who == me,
             Butchered x => x.Who == me && x.Finished,
             Killed x => x.By == me || Watched(world, x, p),
+            SmallGameTaken x => x.Who == me,
+            SnareChecked x => x.Who == me,
             EncounterEnded x => x.Agent == me,
-            WoundedEscaped x => x.Tile == here,
             Built x => x.Who == me,
             SkillLeveledUp x => x.Who == me,
             Made x => x.Who == me,
             ProjectAbandoned x => x.Who == me,
-            FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped => e.Tile == here,
             _ => false,
         };
         return mine ? Of(world, e) : null;
@@ -106,8 +143,9 @@ public static class Narration
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
             CrossedThePass x => ($"{Does(x.Who, "cross")} the pass.", Tone.Rare),
             Gathered x => x.What.Length > 0 ? ($"{Does(x.Who, "gather")} {Haul(x.What)}.", Tone.Good)
-                : Me(x.Who) && x.Density is double d ? (FailureLine(d, x.Minute), Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
+                : Me(x.Who) && x.Density is not null ? (Clues.Table.Failure, Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
             Dropped x => ($"No room in the pack: {Haul(x.What)} left on the ground.", Tone.Bad),
+            LeftBehind x => ($"No room in the pack: {Names.Amount(x.Resource, x.Kg, x.Pieces)} left in the {(x.From is CacheKind k ? Names.Of(k) : "pile")}.", Tone.Bad),
             PutOnPile x => ($"{Does(x.Who, "put")} down {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
             PickedUp x => (x.Taken ? $"{Does(x.Who, "take")} {Names.Amount(x.Resource, x.Kg, x.Pieces)} from the {(x.From is StationKind k ? Stations.Word(k) : "pile")}." : $"{Does(x.Who, "pick")} up {Names.Amount(x.Resource, x.Kg, x.Pieces)}.",
                 x.Taken ? Tone.Bad : Tone.Plain),
@@ -123,6 +161,9 @@ public static class Narration
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
             Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
+            SmallGameTaken x => ($"{Does(x.Who, "take")} a {Names.Of(x.Species)}.", Tone.Good),
+            SnareChecked x => ((x.Caught is { } animal ? $"{Does(x.Who, "take")} a {Names.Of(animal)} from the snare." : "The snare is empty.")
+                + (x.UsedUp ? " It is worn out." : ""), x.Caught != null ? Tone.Good : Tone.Plain),
             EncounterEnded x => ($"The fight is over: {EncounterResult(x.Result)}.", x.Result is CombatResult.Victory or CombatResult.AnimalFled ? Tone.Good : Tone.Bad),
             WoundedEscaped x => ($"A wounded {Names.Of(x.Species)} gets away.", Tone.Bad),
             Built x => ($"{Does(x.Who, Recipes.Get(x.Recipe).Requires.Contains(Requirement.Tent) ? "pitch" : "build")} the {Names.Lower(Recipes.Get(x.Recipe).Name)}.", Tone.Good),
@@ -134,14 +175,6 @@ public static class Narration
             _ => null,
         };
         return line is { } l ? new Narrated(e.Minute, l.Text, l.Tone, e) : null;
-    }
-
-    /// What an empty search says, by the band of the ground's word, picked by the minute.
-    public static string FailureLine(double density, long minute)
-    {
-        string word = Pools.QualityWord(density);
-        var lines = Clues.Table.Failures.First(b => b.Words.Contains(word)).Lines;
-        return lines[(int)((ulong)minute * 2654435761UL % (ulong)lines.Count)];
     }
 
     /// Why a transformation is slow or stopped, as the station's menu says it.
@@ -173,8 +206,6 @@ public static class Narration
         ChangeKind.Shelter => c.Now == null ? $"The {(c.Was ?? "shelter").ToLowerInvariant()} is gone." : $"A {c.Now.ToLowerInvariant()} stands here.",
         _ => throw new ArgumentOutOfRangeException(nameof(c), c.Kind, null),
     };
-
-    public static string Sign(TrackSign s) => $"{Names.Title(s.Maker)} prints, {Reading(s)}.";
 
     /// What prints say, without the maker: "heading north, fresh".
     public static string Reading(TrackSign s) =>
@@ -225,7 +256,7 @@ public static class Narration
 
     static string Third(string verb) => verb switch
     {
-        "reach" or "finish" or "cross" => verb + "es",
+        "reach" or "finish" or "cross" or "wash" or "pitch" => verb + "es",
         "bring down" => "brings down",
         _ => verb + "s",
     };

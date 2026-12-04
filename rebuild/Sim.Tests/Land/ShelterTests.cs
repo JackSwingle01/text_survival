@@ -56,7 +56,7 @@ public class ShelterTests
         // The old game never read wind coverage: with none, the port is the old step exactly.
         Assert.Equal(oldIdleF, Exposure.At(w, camp, Cover.In(Overhang with { WindLevel = 0 })).AirBeforeFireF, Digits);
         Assert.Equal(oldMovingF, Exposure.At(w, camp, Cover.In(default)).AirBeforeFireF, Digits);
-        Assert.Equal(oldMovingF, Exposure.OpenAirF(w, camp, s), Digits);
+        Assert.Equal(oldMovingF, Exposure.Walking(w, camp, s).AirF, Digits);
     }
 
     /// Wind coverage cuts the wind that reaches you: the old step on a tile whose wind factor is the
@@ -138,7 +138,7 @@ public class ShelterTests
         // By a fire: the walls cut the chill (WindLevel) and not the drying.
         LightCampFire(w);
         var byFire = Sim.Surroundings(w, w.Agent(P), new Wait(P));
-        var warmth = Fire.WarmthFor(w, P, Shelters.CoverNow(w, camp, stationary: true));
+        var warmth = TestKit.WarmthFor(w, P, Shelters.CoverNow(w, camp, stationary: true));
         Assert.True(byFire.FireBonusF > 0);
         // Tile wind reaches the body (decision 2026-11-21): the camp lets 0.4 of it through.
         Assert.Equal(campWind * (1 - warmth.WindProtectionLevel), byFire.FireDryingWindLevel!.Value, Digits);
@@ -193,7 +193,7 @@ public class ShelterTests
     {
         var w = At(Calm);
         LightCampFire(w);
-        var warmth = Fire.WarmthFor(w, P, Overhang);
+        var warmth = TestKit.WarmthFor(w, P, Overhang);
         Assert.True(warmth.ShelterHeatF > 10);
         var ctx = Sim.Surroundings(w, w.Agent(P), new Sleep(P));
         double open = Exposure.At(w, Map.Of(w).Camp, Cover.In(Overhang)).AirBeforeFireF + warmth.AirHeatF;

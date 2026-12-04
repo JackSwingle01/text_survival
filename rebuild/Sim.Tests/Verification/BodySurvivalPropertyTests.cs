@@ -327,7 +327,7 @@ public class BodySurvivalPropertyTests
         ("GroundWettingPctPerMinute", (c, u) => c with { GroundWettingPctPerMinute = 0.12 * u }),
         ("GroundProtectionLevel", (c, u) => c with { GroundProtectionLevel = u }),
         ("BeddingQualityPct", (c, u) => c with { BeddingQualityPct = u }),
-        ("ActivityFactor", (c, u) => c with { ActivityFactor = 0.5 + 1.5 * u }),
+        ("ActivityFactor", (c, u) => c with { ActivityFactor = Hold.Asleep.ActivityFactor + (Hold.Chopping.ActivityFactor - Hold.Asleep.ActivityFactor) * u }),
         ("IsSleeping", (c, u) => c with { IsSleeping = !c.IsSleeping }),
         ("IsRestingByFire", (c, u) => c with { IsRestingByFire = !c.IsRestingByFire }),
     ];

@@ -178,6 +178,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // The companion setting out would put its own sticks on this pile meanwhile.
+        foreach (var other in w.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         var pack = Items.Pack(w, AgentId.Player);
         pack.Pieces.Remove(Resource.Stick);
@@ -297,6 +299,39 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var sleep = v.Tile.Single(x => x.Kind == "sleep");
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
         Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
+    }
+
+    /// Each sleep length forecasts the core after it, as Sim.CoreAfterF does for a sleep on the tile (#681): on a winter
+    /// night with no fire a full night's sleep cools the core; by a large fire it does not.
+    [Fact]
+    public void Each_sleep_length_forecasts_the_core_after_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        w.Minute = 198 * 1440 + 13 * 60; // 15 January, 22:00
+        foreach (var f in w.Fires.Values.Where(f => f.Tile == me.Tile)) f.BurningKg.Clear();
+
+        var cold = Parse(h.View());
+        var sleep = cold.Tile.Single(x => x.Kind == "sleep");
+        Assert.Equal(sleep.Durations!.Count, sleep.CoreAfterDurationsF!.Count);
+        for (int i = 0; i < sleep.Durations.Count; i++)
+            Assert.Equal(Math.Round(Sim.CoreAfterF(w, AgentId.Player, [(Activities.HoldOf<Sleep>(), me.Tile, sleep.Durations[i])]), 1),
+                sleep.CoreAfterDurationsF[i]);
+        Assert.True(Night(cold) < cold.Body.CoreTempF - 0.5, $"no fire: {Night(cold)} from {cold.Body.CoreTempF}");
+
+        if (Fire.PitAt(w, me.Tile) == null)
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
+        w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
+        var warm = Parse(h.View());
+        Assert.True(Night(warm) >= warm.Body.CoreTempF, $"by a fire: {Night(warm)} from {warm.Body.CoreTempF}");
+
+        static double Night(ViewDto v)
+        {
+            var s = v.Tile.Single(x => x.Kind == "sleep");
+            return s.CoreAfterDurationsF![s.Durations!.ToList().IndexOf(Verbs.SleepMinutes)];
+        }
     }
 
     /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
@@ -564,13 +599,15 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(v.Fire.Phase, here.Fire);
     }
 
-    /// Waking where you slept, what changed in the night is the morning's news, not a homecoming:
-    /// whichever view carries it, its title is "Morning".
+    /// Asleep by the fire, the player hears it go out and is told it then: waking, it is not told again, nor
+    /// is the fire's change. Whatever else the morning tells is titled "Morning", not a homecoming.
     [Fact]
-    public void What_changed_in_the_night_reads_as_morning_on_waking()
+    public void The_fire_heard_going_out_in_the_night_is_told_once()
     {
         var h = new GameHost();
         h.NewGame(Seed);
+        // Alone: a companion would feed or relight the fire, and its going out in the night is what this tells.
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(Scenarios.Apply(h, "supplied"));
         for (int tries = 0; v.Fire is not { Burning: true }; tries++)
         {
@@ -578,6 +615,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             v = Run(h, Find(v, x => x.Kind == "fire" && x.Refused == null, "light a fire"));
             if (v.Fire is not { Burning: true }) v = Run(h, Find(v, x => x.Kind == "wait", "wait"));
         }
+        h.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 48 * 60; // a night long enough for the fire to die
         var receipts = new List<ReceiptDto>();
         var sleep = Parse(Act(h, Find(v, x => x.Kind == "sleep", "sleep").Id));
         for (int i = 0; sleep.Job is { Finished: false } && i < 10_000; i++)
@@ -586,6 +624,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             sleep = Parse(h.Act("""{"advance":60}"""));
         }
         if (sleep.Receipt != null) receipts.Add(sleep.Receipt);
+        Assert.True(sleep.Fire is not { Burning: true } && sleep.Log.Any(l => l.Text == "The fire goes out."), $"the fire should have gone out in the night: {sleep.Fire} {string.Join(" | ", sleep.Log.Select(l => l.Text))}");
         var after = Parse(Act(h, Find(sleep, x => x.Kind == "wait", "wait").Id));
         for (int i = 0; ; i++)
         {
@@ -593,8 +632,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             if (after.Job is not { Finished: false } || i > 100) break;
             after = Parse(h.Act("""{"advance":10}"""));
         }
-        var news = Assert.Single(receipts);
-        Assert.Equal("Morning", news.Title);
+        Assert.True(after.Log.Count < GameHost.MaxLog, "the log let go of lines: the count below would miss some");
+        var told = after.Log.Concat(receipts.SelectMany(r => r.Lines)).Select(l => l.Text).ToList();
+        Assert.Single(told, t => t == "The fire goes out.");
+        Assert.DoesNotContain(told, t => t.StartsWith("The fire was", StringComparison.Ordinal));
+        Assert.All(receipts, r => Assert.Equal("Morning", r.Title));
     }
 
     [Fact]
@@ -851,6 +893,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Empty(v.Alerts);
     }
 
+    /// A full pack in the starting outfit is a full load, not an overload; past it, the page says so (#717).
+    [Fact]
+    public void Overloaded_shows_past_a_full_load_and_not_at_a_full_pack()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var full = Parse(h.View());
+        Assert.DoesNotContain(full.Alerts, a => a.Id == "overloaded");
+        Assert.Equal(full.Pack.CapacityKg, full.Pack.PackKg, 2);
+        Items.Add(pack, Resource.Water, 1);
+        Assert.Contains(Parse(h.View()).Alerts, a => a.Id == "overloaded");
+    }
+
     /// The page reads these from the Sim: the journal is Sim's narration, the pack has its verbs,
     /// and the map carries the ground in sight.
     [Fact]
@@ -1047,6 +1104,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var here = w.Agent(AgentId.Player).Tile;
         var west = Map.Step(here, Direction.West);
         for (int i = 0; i < 3; i++) Tracks.RecordMove(w, west, here, Species.Wolf);
+        Memories.Receipt(w, w.Agent(AgentId.Player), here); // the minute's look underfoot
         var t = Parse(h.View()).Map.Tracks.Single(t => t.X == here.X && t.Y == here.Y && t.Maker == "wolf" && t.Print == "paw");
         Assert.Equal("east", t.Heading);
         Assert.Equal("heading", t.Pattern);
@@ -1054,21 +1112,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(t.FreshnessPct, 0.9, 1);
     }
 
-    /// Prints are read only near the player and in sight: none from further off, wherever they lie.
+    /// Prints are sent only as the player noticed them: a few caribou's prints are not made out from further than a few
+    /// tiles (Noticing), wherever they lie.
     [Fact]
-    public void Prints_beyond_reading_distance_are_not_sent()
+    public void Prints_beyond_noticing_are_not_sent()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
         var here = w.Agent(AgentId.Player).Tile;
         var m = Map.Of(w);
-        var far = Enumerable.Range(1, 20).Select(d => new TileId(here.X + MapView.TrackReadTiles + d, here.Y))
+        var far = Enumerable.Range(1, 20).Select(d => new TileId(here.X + 5 + d, here.Y))
             .First(t => m.InBounds(t) && m.TerrainAt(t).IsPassable() && m.TerrainAt(Map.Step(t, Direction.East)).IsPassable());
         for (int i = 0; i < 5; i++) Tracks.RecordMove(w, Map.Step(far, Direction.East), far, Species.Caribou);
+        Memories.Glance(w, w.Agent(AgentId.Player));
         var v = Parse(h.View());
         Assert.NotEmpty(Tracks.Read(w, far));
-        Assert.All(v.Map.Tracks, t => Assert.True(Math.Max(Math.Abs(t.X - here.X), Math.Abs(t.Y - here.Y)) <= MapView.TrackReadTiles, $"prints at {t.X},{t.Y}"));
+        Assert.DoesNotContain(v.Map.Tracks, t => t.X == far.X && t.Y == far.Y);
         Assert.All(v.Map.Tracks, t => Assert.Contains(t.Y * m.Width + t.X, v.Map.Visible));
     }
 

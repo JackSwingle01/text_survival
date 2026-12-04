@@ -39,6 +39,8 @@ public sealed class TileMemory
     public long SeenMinute { get; set; }
     /// When they last stood here and took it all in: what a receipt counts from (Memories.Receipt).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public long? VisitedMinute { get; set; }
+    /// When they last heard something happen here, asleep (Memories.Hear): a receipt leaves out what was heard.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public long? HeardMinute { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Trees { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Water { get; set; }
     /// How picked-over the ground was, as of VisitedMinute. 0 with no forage.
@@ -61,15 +63,42 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Cache { get; set; }
     /// The pile by resource, to a tenth of a kilo.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? Pile { get; set; }
+    /// The lightest piece of each discrete resource on the pile: whether a piece of it fits in the pack.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? PileLightestKg { get; set; }
+    /// How wet each resource on the pile is, to a tenth, where it is wet at all: whether its tinder takes a spark.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? PileWet { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shelter { get; set; }
     /// The bedding's name, as of VisitedMinute: seen beside it, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Bedding { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Danger Danger { get; set; }
     /// Perception-weighted hours spent searching here, foraging or walking through (Pools.Search): effort, whatever was found.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double SearchedHours { get; set; }
+    /// The person's own snare here as they last left it (Snares): never read live, so a catch since shows only on checking.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SnareSeen? Snare { get; set; }
     /// Foraged here at least once: the ground's quality word is known.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Foraged { get; set; }
+    /// The small game as last hunted here; null until then. Only a hunt renews it, so a drop since is not known (SmallGame.Learn).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SmallGameSeen? SmallGame { get; set; }
+    /// The signs noticed here, each as read when last made out (Memories.Look).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenSign>? Signs { get; set; }
     [JsonIgnore] public bool Visited => VisitedMinute != null;
+}
+
+/// A sign as a person read it (Noticing.Notices(Sign)): the location feature it is a sign of, its kind, its clock and the
+/// facts of its trace. Never its cause: what made it is for the reader to work out.
+public sealed record SeenSign(LocationFeature LocationFeature, SignKind Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? MadeMinute = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TrackSign? Prints { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TrailTier? Tier { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Stumps { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Name { get; init; }
+
+    public static SeenSign Of(Sign s) => new(s.LocationFeature, s.Kind, s.MadeMinute) { Prints = s.Prints, Tier = s.Tier, Stumps = s.Stumps, Name = s.Name };
+
+    /// The same trace: a carcass's sign stays its sign as it turns to bones; a pool gives one sign of each kind.
+    public bool IsOf(LocationFeature feature, SignKind kind) =>
+        LocationFeature == feature && (Kind == kind || feature.Kind != LocationFeatureKind.Pool);
 }
 
 public readonly record struct SeenCarcass(int Id, string Animal, long DiedMinute,
@@ -115,17 +144,18 @@ public sealed record Change(ChangeKind Kind, string Subject, string? Was, string
 
 /// "What happened here since you last saw it". Happened is the tile's
 /// journal over the time away, only at camp, where allies tell you everything (Full). Changes are
-/// memory against what is there now; Signs are prints made since, still readable. In the field there
-/// is no one to tell you: only the changes and the signs, and old or snowed-over prints tell nothing.
+/// memory against what is there now. In the field there is no one to tell you: only the changes. The
+/// signs noticed are held in memory (TileMemory.Signs) and told by no line.
 public sealed record Receipt(AgentId Who, TileId Tile, long? SinceMinute, bool Full,
-    IReadOnlyList<WorldEvent> Happened, IReadOnlyList<Change> Changes, IReadOnlyList<TrackSign> Signs)
+    IReadOnlyList<WorldEvent> Happened, IReadOnlyList<Change> Changes)
 {
-    [JsonIgnore] public bool IsEmpty => Happened.Count == 0 && Changes.Count == 0 && Signs.Count == 0;
+    [JsonIgnore] public bool IsEmpty => Happened.Count == 0 && Changes.Count == 0;
 }
 
-/// The one set of rules every person's memory is kept by. It changes only by looking: the
-/// player looks every minute they are awake (Witness), an NPC whenever it decides (Observe). Asleep
-/// or away, memory stands still, and the map drawn from it shows things as last seen.
+/// The one set of rules every person's memory is kept by. It changes by looking: the player looks
+/// every minute they are awake (Witness), an NPC whenever it decides (Observe). Asleep, the player
+/// only hears what happens where they lie (Hear); away, memory stands still, and the map drawn from
+/// it shows things as last seen.
 public static class Memories
 {
     /// How often a person awake looks around at the tiles in sight, on the clock. They also look
@@ -147,17 +177,66 @@ public static class Memories
     };
 
     /// The player's minute of looking, while awake: a look around when due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
-    /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt.
+    /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt (the minutes before this
+    /// one); what others did underfoot this minute, a Witnessed event.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
     {
         var mem = Of(agent).Places.GetValueOrDefault(agent.Tile);
         bool back = mem?.VisitedMinute != world.Minute - 1;
         bool knew = mem?.VisitedMinute != null;
         bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent);
+        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && e.Tile == agent.Tile && Onlooked(e)).ToList();
         Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
         var receipt = Receipt(world, agent, agent.Tile);
         if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
+        if (seen.Count > 0) events.Add(new Witnessed(world.Minute, agent.Id, agent.Tile, seen));
         return nearer;
+    }
+
+    /// Another's everyday doing, seen by one who stands there (Memories.Witness).
+    public static bool Onlooked(WorldEvent e) => e switch
+    {
+        FireLit x => Other(x.By),
+        FuelAdded x => Other(x.By),
+        Gathered x => Other(x.Who) && x.What.Length > 0,
+        PutOnPile x => Other(x.Who),
+        PickedUp x => Other(x.Who),
+        Ate x => Other(x.Who),
+        Drank x => Other(x.Who),
+        Washed x => Other(x.Who),
+        UsedRemedy x => Other(x.Who),
+        Butchered x => Other(x.Who) && x.Finished,
+        Built x => Other(x.Who),
+        Made x => Other(x.Who),
+        ProjectAbandoned x => Other(x.Who),
+        TreeFelled x => Other(x.Who),
+        Scavenged x => Other(x.Who),
+        _ => false,
+    };
+
+    static bool Other(AgentId who) => who != AgentId.Player;
+
+    /// What anyone on the tile hears of, awake or asleep.
+    public static bool Audible(WorldEvent e) =>
+        e is FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped or Died or WoundedEscaped;
+
+    /// The player's minute asleep: what they hear where they lie (events[from..]) is taken in, so waking does not tell it again.
+    public static void Hear(World world, Agent agent, List<WorldEvent> events, int from)
+    {
+        var mem = Of(agent).Places.GetValueOrDefault(agent.Tile);
+        if (mem == null) return; // a first visit's receipt is empty anyway
+        for (int i = from; i < events.Count; i++)
+        {
+            var e = events[i];
+            if (e.Tile != agent.Tile || !Audible(e)) continue;
+            mem.HeardMinute = e.Minute;
+            if (e is FireBurnedToEmbers or FireDied)
+            {
+                mem.Fire = Fire.PitAt(world, agent.Tile) is FireId pit ? Fire.Phase(world.Fires[pit]) : null;
+                if (!Fire.Burns(mem.Fire)) mem.FireHours = null;
+            }
+            if (e is ShelterCollapsed) mem.Shelter = Shelters.At(world, agent.Tile)?.Name;
+        }
     }
 
     /// An NPC's look about while it keeps at something, as often as the player looks.
@@ -174,7 +253,7 @@ public static class Memories
     /// Nothing is remembered here: what a look would note is answered, and the next look notes it.
     public static List<KeyValuePair<AgentId, Sighting>> Seen(World world, Agent person)
     {
-        var now = Noticed(world, person).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList();
+        var now = Noticed(world, person, Noticing.Of(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList();
         var inView = now.SelectMany(s => s.Value.Others is { } others ? others.Prepend(s.Key) : [s.Key]).ToHashSet();
         return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
     }
@@ -209,10 +288,13 @@ public static class Memories
             if (f.CarriedBy == null && f.Tile != agent.Tile && view.Set.Contains(f.Tile))
                 pits.TryAdd(f.Tile, id);
         var dens = Dens(world);
+        var noticing = Noticing.Of(world, agent);
+        var signTiles = Signs.TilesWith(world);
         // Only tiles with something to note, or a memory to bring up to date: every other tile in view
         // would be passed over (nothing seen, nothing remembered), so it is not visited at all.
         view.TreesOrWater ??= [.. view.Tiles.Where(t => HasTreePool(world, t) || m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t))];
         var look = new SortedSet<TileId>(view.TreesOrWater);
+        look.UnionWith(view.Tiles.Where(signTiles.Contains));
         look.UnionWith(pits.Keys);
         look.UnionWith(dens.Where(view.Set.Contains));
         look.UnionWith(world.Shelters.Keys.Where(view.Set.Contains));
@@ -221,17 +303,20 @@ public static class Memories
         {
             if (t == agent.Tile) continue;
             var mem = memory.Places.GetValueOrDefault(t);
-            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens, knowsPit: mem?.Fire != null);
-            if (mem == null && glimpse.IsBare) continue;
+            var signs = Look(world, noticing, t, mem?.Signs);
+            bool knowsPit = mem?.Fire != null || signs?.Any(s => s.Kind == SignKind.FirePit) == true;
+            var glimpse = Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens, knowsPit);
+            if (mem == null && glimpse.IsBare && signs == null) continue;
             if (mem == null) memory.Places[t] = mem = new TileMemory();
             mem.SeenMinute = now;
+            mem.Signs = signs;
             (mem.Trees, mem.Water, mem.Fire, mem.Shelter) = (glimpse.Trees, glimpse.Water, glimpse.Fire, glimpse.Shelter);
             if (!Fire.Burns(glimpse.Fire)) mem.FireHours = null;
             mem.Danger = glimpse.Den ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
         }
         bool nearer = false;
         var seen = memory.Sightings;
-        foreach (var group in Noticed(world, agent))
+        foreach (var group in Noticed(world, agent, noticing))
         {
             var first = group[0];
             // What it remembered of any of them is this sighting now, wherever and however many they were then.
@@ -308,18 +393,22 @@ public static class Memories
         var pit = pitId is FireId pid ? world.Fires[pid] : null;
         FirePhase? fire = pit != null ? Fire.Phase(pit) : null;
         var state = world.Tiles.GetValueOrDefault(tile);
-        var carcasses = state?.Carcasses is { Count: > 0 } cs
+        var carcasses = state?.Carcasses?.Where(c => Snares.Holding(world, tile, c.Id) == null).ToList() is { Count: > 0 } cs
             ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, c.DiedMinute, Remains.StageOf(world, tile, c) == RemainsStage.Bones,
                 Remains.ReadingOf(world, tile, c))).OrderBy(c => c.Id).ToList() : null;
-        SortedDictionary<Resource, double>? pile = null;
+        SortedDictionary<Resource, double>? pile = null, lightest = null, wet = null;
         if (state?.Pile is { } st)
             foreach (var (r, kg) in Items.Totals(st))
-                if (Math.Round(kg / PilePrecisionKg) > 0) (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
+                if (Math.Round(kg / PilePrecisionKg) > 0)
+                {
+                    (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
+                    if (Items.LightestKg(st, r) is double piece) (lightest ??= [])[r] = piece;
+                    if (Math.Round(Wetness.Of(st, r), 1) is var w and > 0) (wet ??= [])[r] = w;
+                }
         string? shelter = Shelters.At(world, tile)?.Name;
 
         var happened = new List<WorldEvent>();
         var changes = new List<Change>();
-        var signs = new List<TrackSign>();
         bool full = tile == CampOf(world, agent);
         if (mem != null && since is long s)
         {
@@ -335,10 +424,8 @@ public static class Memories
             foreach (var c in before.Where(c => after.All(a => a.Id != c.Id))) changes.Add(new Change(ChangeKind.Carcass, c.Animal, "there", null));
             foreach (var c in after.Where(c => before.All(b => b.Id != c.Id))) changes.Add(new Change(ChangeKind.Carcass, c.Animal, null, "there"));
             if (mem.Shelter != shelter) changes.Add(new Change(ChangeKind.Shelter, "shelter", mem.Shelter, shelter));
-            // Only the time away: what happened this minute, they saw happen.
-            if (full) happened.AddRange(Journal.Between(world, tile, s, now));
-            // People's prints are left out: yours and another's are the same mark.
-            signs.AddRange(Tracks.Read(world, tile).Where(x => x.Maker != Species.Human && x.AgeMinutes < now - s));
+            // Only the time away: what happened this minute, they saw happen, and what they heard lying here, they were told.
+            if (full) happened.AddRange(Journal.Between(world, tile, s, now).Where(e => !(Audible(e) && e.Minute <= mem.HeardMinute)));
         }
 
         if (mem == null) memory.Places[tile] = mem = new TileMemory();
@@ -359,10 +446,21 @@ public static class Memories
         mem.Cache = Caches.At(world, tile).Select(id => world.Caches[id])
             .Any(c => Caches.SnowOverM(world, c) == null || c.Cause?.Who == agent.Id);
         mem.Pile = pile;
+        mem.PileLightestKg = lightest;
+        mem.PileWet = wet;
         mem.Shelter = shelter;
         mem.Bedding = Shelters.BeddingOn(world, tile)?.Name;
         mem.Danger = Dens(world).Contains(tile) ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
-        return new Receipt(agent.Id, tile, since, full, happened, changes, signs);
+        mem.Signs = Look(world, Noticing.Of(world, agent), tile, mem.Signs);
+        return new Receipt(agent.Id, tile, since, full, happened, changes);
+    }
+
+    /// What a person set, checked or took up of their own snare here: null once it is gone from the tile.
+    internal static void KnowSnare(World world, Agent agent, TileId tile, SnareSeen? seen)
+    {
+        var places = Of(agent).Places;
+        if (!places.TryGetValue(tile, out var mem)) places[tile] = mem = new TileMemory { SeenMinute = world.Minute };
+        mem.Snare = seen;
     }
 
     /// The person was hurt here: a place to fear (from the event stream, Journal.File).
@@ -376,11 +474,21 @@ public static class Memories
     static bool HasTreePool(World world, TileId t) => Pools.At(world, t).Any(p => p is TreePool);
 
     /// The living herds and people this person notices (Noticing), as Fauna.GroupsAt groups them, the looker left out.
-    static IEnumerable<List<Agent>> Noticed(World world, Agent person)
-    {
-        var noticing = Noticing.Of(world, person);
-        return noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
+    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing) =>
+        noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
             .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+
+    /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays as read,
+    /// unless its trace is gone. Null when none is held. Not looking (asleep), nothing changes.
+    static List<SeenSign>? Look(World world, Noticing noticing, TileId tile, List<SeenSign>? held)
+    {
+        if (!noticing.Attends) return held;
+        var there = Signs.At(world, tile).ToList();
+        var signs = there.Where(noticing.Notices).Select(SeenSign.Of).ToList();
+        foreach (var h in held ?? [])
+            if (!signs.Any(s => s.IsOf(h.LocationFeature, h.Kind)) && there.Any(s => h.IsOf(s.LocationFeature, s.Kind))) signs.Add(h);
+        signs.Sort((a, b) => a.LocationFeature.CompareTo(b.LocationFeature) is int c and not 0 ? c : a.Kind.CompareTo(b.Kind));
+        return signs.Count > 0 ? signs : null;
     }
 
 
@@ -411,7 +519,7 @@ public static class Journal
     /// What is worth telling: things that happened to the place, not a body's own changes, a walk
     /// through, or a step's tally (which depends on how the work was chunked into steps).
     public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted
-        or FullyRested or Gathered or Dropped or Butchered or Drank or Washed or SkillLeveledUp or Noticed);
+        or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or SkillLeveledUp or Noticed or Witnessed);
 
     /// Files events[filed..] and moves filed past them. Once a day it forgets what is older than KeepMinutes.
     public static void File(World world, List<WorldEvent> events, ref int filed)

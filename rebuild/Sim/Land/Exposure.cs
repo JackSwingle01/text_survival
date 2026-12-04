@@ -182,8 +182,6 @@ public sealed record Exposure(
         return (sunF, -s.PrecipitationPct * exposure * 5);
     }
 
-    public static double OpenAirF(World world, TileId tile, WeatherSample s) => Walking(world, tile, s).AirF;
-
     /// No fire or shelter: a walker keeps still under neither and leaves a fire's warmth at the first step.
     public static (double AirF, double WindLevel) Walking(World world, TileId tile, WeatherSample s)
     {

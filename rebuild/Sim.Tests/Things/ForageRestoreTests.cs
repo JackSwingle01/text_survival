@@ -143,18 +143,6 @@ public class ForageRestoreTests(ITestOutputHelper output)
                 Assert.True(Clues.YieldFactor([frozen], focus, r) < 1);
     }
 
-    [Fact]
-    public void GameClues_AreNoticedOnlyWithHerdsNear()
-    {
-        var w = WithPools(Forage);
-        foreach (var herd in w.Agents.Values.Where(a => a.Mind is HerdMind).ToList()) w.Agents.Remove(herd.Id);
-        for (int draw = 0; draw < 40; draw++)
-        {
-            Pools.ForageStateFor(w, ForageId(w)).ClueDraw = draw;
-            Assert.DoesNotContain(Clues.At(w, P), c => c.Def.Kind == ClueKind.Game);
-        }
-    }
-
     // ---- scavenging ----
 
     [Fact]

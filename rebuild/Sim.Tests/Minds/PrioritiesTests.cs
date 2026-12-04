@@ -80,7 +80,7 @@ public class PrioritiesTests
     }
 
     /// One ladder: a player and a fresh NPC (no plan to see to) sharing a body read the same priorities. Warmth is
-    /// the NPC's own, the camp's fire forecast, so it is left out.
+    /// the NPC's own, the camp's fire forecast, so it is left out; its camp holds its water stock, so water is the body's.
     [Theory]
     [InlineData(0.95, 0.9, 2.0)]
     [InlineData(0.55, 0.2, 17.0)]
@@ -96,6 +96,7 @@ public class PrioritiesTests
             (hydrationPct * Body.MaxHydrationMl, kcalPct * Body.CaloriesCapacityKcal(b), debtHours * 60, Body.BaselineFatPct * b.WeightKg);
         npc.Members[0] = b;
         ((NpcMind)npc.Mind).TargetFatKg = b.FatKg;
+        TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, Npc.WaterStockL);
         Npc.Decide(w, npc, []);
         var decided = ((NpcMind)npc.Mind).LastDecision!.Ranked;
         var read = Priorities.Of(w, AgentId.Player);

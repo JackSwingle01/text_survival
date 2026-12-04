@@ -128,7 +128,8 @@
   "Torch": "torch",
   "Needle": "needle",
   "Shovel": "shovel",
-  "Tent": "tent"
+  "Tent": "tent",
+  "Snare": "snare"
  },
  "Capability": {
   "None": "no tool",
@@ -241,7 +242,9 @@
   "Mammoth": "mammoth",
   "Hare": "hare",
   "Fox": "fox",
-  "Raven": "raven"
+  "Raven": "raven",
+  "Ptarmigan": "ptarmigan",
+  "GroundSquirrel": "ground squirrel"
  },
  "ButcherMode": {
   "QuickStrip": "quick strip",
@@ -261,7 +264,7 @@
   "Building": "building",
   "Roaring": "roaring",
   "Steady": "steady",
-  "Dying": "dying",
+  "Low": "low",
   "Embers": "embers"
  },
  "PitType": {

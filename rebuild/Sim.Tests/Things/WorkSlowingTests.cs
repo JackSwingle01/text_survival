@@ -135,7 +135,7 @@ public class WorkSlowingTests
     public void AWorkVerbsTime_IsBetweenOnceAndTwiceTheWholeBodyTime_ForAnyBody()
     {
         var worlds = Verbs.Select(v => With(Whole(), v.Pool is { } p ? [p] : [])).ToArray();
-        FacultiesTests.AnyBody.Where(t => t.Body.Kind == BodyKind.Human).Check(t =>
+        FacultiesTests.AnyBodyOf(Gen.Const(Species.Human)).Check(t =>
         {
             for (int i = 0; i < Verbs.Length; i++)
             {

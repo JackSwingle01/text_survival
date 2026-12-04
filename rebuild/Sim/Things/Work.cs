@@ -113,6 +113,8 @@ public static class Work
         Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring),
         Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
+        Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
+        Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -153,6 +155,10 @@ public static class Work
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
         NeedsABladeStop = StopReason.Interrupted(NeedsABlade), NoWashingWaterStop = StopReason.Interrupted(NoWashingWater);
+
+    /// Whether the agent is searching the ground of its tile this minute: foraging (Noticing raises its attention there).
+    public static bool Searches(World world, Agent agent) =>
+        Sim.ActivityOf(agent) is Gather g && Pools.At(world, agent.Tile) is var pools && g.Pool < pools.Count && pools[g.Pool] is ForagePool;
 
     public static bool TooDarkToWork(World world, Agent agent) => Weather.IsDark(Weather.LightLevel(world, agent.Tile));
 
@@ -205,7 +211,7 @@ public static class Work
     {
         var def = Pools.Def(world, id);
         var g = new Gather(agent.Id, id.Index, focus);
-        if (Items.PackOf(agent) is not { } pack || ToolRefusal(def, pack) != null || PieceRefusal(world, id, agent, pack) != null)
+        if (Items.PackOf(agent) is not { } pack || ToolRefusal(def, pack) != null || PieceRefusal(world, id, pack) != null)
             return new SortedDictionary<Resource, double>();
         if (NeedsLight(world, def, g)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
         double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, id.Tile, world.Minute + startInMinutes))));
@@ -328,7 +334,7 @@ public static class Work
         Butcher => ButcherNeeds,
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy or Wash or PickUp or PutDown => [Faculty.Dexterity],
+        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -358,10 +364,11 @@ public static class Work
                         TreePool when !Pools.HasTrees(world, id) => new("all the trees here have been felled"),
                         ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
                         CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
+                        SmallGameFind => new("nothing like that here"),
                         StockPool s when !Pools.HasStock(world, id) => new($"the {s.Name} is picked clean"),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
                         TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
-                        TreePool when PieceRefusal(world, id, agent, pack) is { } noRoom => noRoom,
+                        TreePool when PieceRefusal(world, id, pack) is { } noRoom => noRoom,
                         _ => ToolRefusal(def, pack),
                     };
                 }
@@ -375,8 +382,8 @@ public static class Work
                         return new($"this carcass is being butchered {Names.Of(started)}, not {Names.Of(asked)}");
                     bool blade = Items.HasCuttingTool(pack);
                     if (Carcasses.AllCut(c, blade) && c.Pending.Count == 0) return new(NeedsABlade, new MissingCapability(Capability.Cutting));
-                    if (Carcasses.AllCut(c, blade) && Items.PackRoomKg(agent, pack) <= 0)
-                        return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.PackRoomKg(agent, pack)));
+                    if (Carcasses.AllCut(c, blade) && Items.PackRoomKg(pack) <= 0)
+                        return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.PackRoomKg(pack)));
                     return NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent) ? Dark : null;
                 }
             case WalkAbout:
@@ -438,7 +445,7 @@ public static class Work
                 if (CacheHere(world, agent, from) is not { } takeFrom) return new("no such cache here");
                 if (Items.Have(world.Caches[from].Contents, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the {Names.Of(world.Caches[from].Kind)}");
                 return Conditions.Refusal(world, agent.Id, takeFrom) ?? NotHeld(world.Caches[from].Contents, u.Resource, u.Pieces, $"the {Names.Of(world.Caches[from].Kind)}")
-                    ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, u.Pieces, agent, pack);
+                    ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, u.Pieces, pack);
             case PutDown s:
                 if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put down a positive amount");
                 // Putting down, on a pile already here or the first thing that makes one: one gate.
@@ -450,21 +457,34 @@ public static class Work
                 var pile = world.Tiles.GetValueOrDefault(agent.Tile)?.Pile;
                 if (pile == null || Items.Have(pile, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the pile here");
                 return Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? NotHeld(pile, u.Resource, u.Pieces, "the pile here")
-                    ?? PackRoomRefusal(pile, u.Resource, u.Pieces, agent, pack);
+                    ?? PackRoomRefusal(pile, u.Resource, u.Pieces, pack);
             case Wear w:
                 var gear = pack.Gear.FirstOrDefault(x => x.Kind == w.Gear);
-                if (gear == null) return new($"no {(Items.GearKinds.ContainsKey(w.Gear) ? Names.GearWords(w.Gear) : w.Gear)} in your pack", new MissingGear(w.Gear));
+                if (gear == null) return new($"no {GearWords(w.Gear)} in your pack", new MissingGear(w.Gear));
                 return Items.Def(gear).Slot == null ? new($"{Items.Def(gear).Name} is not something to wear") : null;
             case TakeOff t:
                 return agent.Body.Worn.Any(x => x.Kind == t.Gear) ? null : new($"you are not wearing {Names.GearWords(t.Gear)}");
+            case PutDownGear p:
+                if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } gearPileBarred) return gearPileBarred;
+                return pack.Gear.Any(x => x.Kind == p.Gear) ? null : new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
+            case PickUpGear u:
+                {
+                    if (world.Tiles.GetValueOrDefault(agent.Tile)?.Pile is not { } gearPile || LeastWorn(gearPile, u.Gear) is not { } piled)
+                        return new($"no {GearWords(u.Gear)} in the pile here");
+                    if (Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) is { } takeBarred) return takeBarred;
+                    double room = Items.PackRoomKg(pack);
+                    return Items.WeightKg(piled) > room + 1e-9
+                        ? new($"no room in your pack for {GearWords(u.Gear)}", new MissingState(Lack.PackRoomKg, Items.WeightKg(piled), room))
+                        : null;
+                }
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
     }
 
     /// A felled tree's next piece the pack has no room for.
-    static Refusal? PieceRefusal(World world, PoolId id, Agent agent, Inventory pack) =>
-        Pools.NextPieceKg(world, id) is double kg && kg > Items.PackRoomKg(agent, pack) + 1e-9 ? new(PackFull, new MissingState(Lack.PackRoomKg, kg, Items.PackRoomKg(agent, pack))) : null;
+    static Refusal? PieceRefusal(World world, PoolId id, Inventory pack) =>
+        Pools.NextPieceKg(world, id) is double kg && kg > Items.PackRoomKg(pack) + 1e-9 ? new(PackFull, new MissingState(Lack.PackRoomKg, kg, Items.PackRoomKg(pack))) : null;
 
     public static readonly Refusal Dark = new(TooDark, new MissingState(Lack.Light));
 
@@ -472,9 +492,9 @@ public static class Work
         Caches.Find(world, id)?.Tile == agent.Tile ? new LocationFeature(LocationFeatureKind.Cache, agent.Tile, id.Value) : null;
 
     /// A take from a pile or cache into the pack: a full pack, or a least piece too big for what room is left, refuses.
-    static Refusal? PackRoomRefusal(Inventory from, Resource r, ChosenPieces? chosen, Agent agent, Inventory pack)
+    static Refusal? PackRoomRefusal(Inventory from, Resource r, ChosenPieces? chosen, Inventory pack)
     {
-        double room = Items.PackRoomKg(agent, pack);
+        double room = Items.PackRoomKg(pack);
         if (room <= 0) return new("your pack is full", new MissingState(Lack.PackRoomKg, Have: room));
         return Items.LightestKg(from, r, chosen) is double pieceKg && pieceKg > room + 1e-9
             ? new($"no room in your pack for a whole {Names.PieceWord(r)}", new MissingState(Lack.PackRoomKg, pieceKg, room))
@@ -484,6 +504,13 @@ public static class Work
     /// A put-in or bury moves whole pieces only (Items.Move), so a least piece too big for the cache's room refuses.
     static Refusal? CacheRoomRefusal(Inventory pack, Resource r, ChosenPieces? chosen, double roomKg, string cache) =>
         Items.LightestKg(pack, r, chosen) is double pieceKg && pieceKg > roomKg + 1e-9 ? new($"no room in {cache} for a whole {Names.PieceWord(r)}") : null;
+
+    static string GearWords(string kind) => Items.GearKinds.ContainsKey(kind) ? Names.GearWords(kind) : kind;
+
+    /// Of two of a kind, the more worn goes down and the less worn is taken.
+    static Gear? LeastWorn(Inventory inv, string kind) => inv.Gear.Where(x => x.Kind == kind).OrderByDescending(Items.ConditionPct).FirstOrDefault();
+
+    static Gear MostWorn(Inventory inv, string kind) => inv.Gear.Where(x => x.Kind == kind).OrderBy(Items.ConditionPct).First();
 
     /// A piece a person named that is not where they would take it from: eaten, moved or never there.
     static Refusal? NotHeld(Inventory inv, Resource r, ChosenPieces? chosen, string where) =>
@@ -652,7 +679,7 @@ public static class Work
                 }
             case PickUp u:
                 {
-                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.PackRoomKg(agent, pack), u.Pieces);
+                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.PackRoomKg(pack), u.Pieces);
                     return new WorkSession { Activity = activity };
                 }
             case Bury b:
@@ -681,7 +708,23 @@ public static class Work
                 {
                     var off = body.Worn.First(x => x.Kind == t.Gear);
                     body.Worn.Remove(off);
-                    pack.Gear.Add(off);
+                    Items.Receive(world, agent, new Inventory { Gear = [off] }, events);
+                    return new WorkSession { Activity = activity };
+                }
+            case PutDownGear p:
+                {
+                    var down = MostWorn(pack, p.Gear);
+                    pack.Gear.Remove(down);
+                    Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")).Gear.Add(down);
+                    return new WorkSession { Activity = activity };
+                }
+            case PickUpGear u:
+                {
+                    var pile = world.Tiles[agent.Tile].Pile!;
+                    var taken = LeastWorn(pile, u.Gear)!;
+                    pile.Gear.Remove(taken);
+                    pack.Gear.Add(taken);
+                    Items.TidyPile(world, agent.Tile);
                     return new WorkSession { Activity = activity };
                 }
             case Wash:
@@ -753,12 +796,12 @@ public static class Work
                             {
                                 if (Items.Axe(pack) is not { } axe) return StopReason.Interrupted("your axe is broken");
                                 Items.UseFor(axe, 1, ChopMinutesPerAxeUse);
-                                var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), Items.PackRoomKg(agent, pack));
+                                var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), Items.PackRoomKg(pack));
                                 Keep(world, agent, s, chop.Got, events);
                                 if (chop.CameDown) events.Add(new TreeFelled(world.Minute, agent.Id, id));
                                 if (chop.CutUp) return TreeCutUp;
                                 // After the minute, as PieceRefusal asks before the next: a piece the pack can't take stays on the trunk.
-                                return PieceRefusal(world, id, agent, pack) != null ? PackFullStop : null;
+                                return PieceRefusal(world, id, pack) != null ? PackFullStop : null;
                             }
                         case StockPool stock:
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
@@ -792,7 +835,7 @@ public static class Work
                 if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Interrupted("there's nothing left to break free");
                 freed.LooseMinute = world.Minute;
                 return BrokeFree;
-            case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff:
+            case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:
                 Pools.Search(world, agent, Traversal.TravelSearchPct * Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent)) / 60.0, events);
@@ -826,11 +869,9 @@ public static class Work
         LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
-            events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Items.Describe(s.Got), luck, density));
+            Items.TellReceived(world, agent, s.Got, s.Dropped, events, luck, density);
         else if (foraged)
             events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", luck, density));
-        if (!Items.IsEmpty(s.Dropped))
-            events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Items.Describe(s.Dropped)));
     }
 
     /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.

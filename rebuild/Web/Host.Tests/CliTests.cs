@@ -29,6 +29,9 @@ public class CliTests
         var (_, _, output) = Start();
         string text = output.ToString();
         Assert.Contains("Separated from the tribe in the crossing.", text);
+        var lines = text.Split('\n');
+        int first = Array.FindIndex(lines, l => l.Contains("Separated from the tribe"));
+        Assert.Contains("Your goal is to cross the dangerous mountain pass in the east.", lines[first + 1]);
         Assert.Contains("time: day 1", text);
         Assert.Contains("place: ", text);
     }
@@ -47,6 +50,18 @@ public class CliTests
         output.GetStringBuilder().Clear();
         cli.Run("verbs make");
         Assert.Equal(cli.View.Make.Count, Regex.Matches(output.ToString(), @"(?m)^\s*\d+\. ").Count);
+    }
+
+    /// The sleep verb lists each length with the core forecast after it (#681).
+    [Fact]
+    public void Verbs_lists_each_sleep_length_with_its_core_forecast()
+    {
+        var (_, cli, output) = Start();
+        var sleep = cli.View.Tile.Single(v => v.Kind == "sleep");
+        output.GetStringBuilder().Clear();
+        cli.Run("verbs");
+        for (int i = 0; i < sleep.Durations!.Count; i++)
+            Assert.Contains($"{sleep.Durations[i]} min: core {cli.View.Body.CoreTempF:0.0} → {sleep.CoreAfterDurationsF![i]:0.0}°F (est.)", output.ToString());
     }
 
     [Fact]
@@ -365,6 +380,8 @@ public class CliTests
     {
         var (host, cli, output) = Start();
         Scenarios.Apply(host, "winter");
+        foreach (var npc in host.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList())
+            Agents.Remove(host.World, npc); // alone: no one lights a fire at camp
         host.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 10 * 60; // tired enough to sleep on
         cli.Run("status");
         Assert.Empty(cli.View.Alerts);
