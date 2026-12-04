@@ -394,13 +394,13 @@ public static partial class Body
 
     static void ProcessSore(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {
-        double buildPerHour = SorePerActivityHour * Math.Max(0, ctx.ActivityFactor - 1);
+        double buildPerHour = SorePerActivityHour * Math.Max(0, ctx.ActivityFactor - SoreFreeActivityFactor);
         double fadePerHour = ctx.IsSleeping ? SoreFadePerSleepingHour : SoreFadePerAwakeHour;
         Drift(body, EffectKind.Sore, buildPerHour - fadePerHour, minutes, d);
     }
 
-    /// Per hour: gained per activity level above idle (walking +1%, chopping +1.6%); faded awake; faded asleep (8 hours clear 48%).
-    const double SorePerActivityHour = 0.02, SoreFadePerAwakeHour = 0.005, SoreFadePerSleepingHour = 0.06;
+    /// Per hour: gained per activity level above light work (walking +1%, chopping +1.9%); faded awake; faded asleep (8 hours clear 48%).
+    const double SorePerActivityHour = 0.006, SoreFreeActivityFactor = 1.8, SoreFadePerAwakeHour = 0.005, SoreFadePerSleepingHour = 0.06;
 
     static void ProcessStiff(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
     {

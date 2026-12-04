@@ -259,7 +259,7 @@ public class CampBuildsTests
         Branches4(pack);
         Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "mammoth_hide_tent"), 60).InterruptedReason);
         Sewing(pack);
-        Assert.Equal(241, MakeUntilMade(w, "mammoth_hide_tent")); // #444: was 240, the hands cooling by the new wind curve
+        Assert.Equal(240, MakeUntilMade(w, "mammoth_hide_tent")); // #444: 241, the hands cooling by the new wind curve; 240 again, a working body warmer
         Assert.Contains(pack.Gear, g => g.Kind == "mammoth_hide_tent");
     }
 
@@ -292,7 +292,7 @@ public class CampBuildsTests
         w.Minute = 3 * 60;
         int minutes = 0;
         for (int i = 0; i < 10 && Shelters.BeddingOn(w, tile)?.Name != "Sleeping bag"; i++) minutes += Sim.Step(w, new Make(P, "sleeping_bag"), 60).MinutesElapsed;
-        Assert.Equal(("Sleeping bag", 196), (Shelters.BeddingOn(w, tile)?.Name, minutes)); // #444: was 195, the hands cooling by the new wind curve
+        Assert.Equal(("Sleeping bag", 195), (Shelters.BeddingOn(w, tile)?.Name, minutes)); // #444: 196, the hands cooling by the new wind curve; 195 again, a working body warmer
         Assert.Equal((0, 0), (Items.Count(pack, Resource.CuredHide), Items.Count(pack, Resource.Sinew)));
     }
 

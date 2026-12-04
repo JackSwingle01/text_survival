@@ -74,7 +74,7 @@ can reach.
 | waterproofing, cover, ground protection, bedding quality | [0, 1] | |
 | `Precipitation`, `PrecipitationPct` | every kind; the intensity is 0 when nothing falls | |
 | `GroundWettingPctPerMinute` | 0, or 0-0.12 | `Ground.ContactWettingRate`'s rate on soaked ground |
-| `ActivityFactor` | 0.5-2, and 0.5 when asleep | asleep to hard labour |
+| `ActivityFactor` | 0.95-5, and 0.95 when asleep | asleep to chopping (`Hold`) |
 
 ## The laws and where they live
 

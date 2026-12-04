@@ -955,7 +955,7 @@ public static partial class Content
                 if (sped != EffectKind.Cough || factor < 1) yield return $"effects.json {k}: fades {sped} {factor} times as fast: only Cough's fade reads it, by 1 or more";
             foreach (var masked in coreTempMasks[k].Keys)
                 if (rows[masked].CoreTempFPerHour == 0) yield return $"effects.json {k}: masks the core heat of {masked}, which gives none";
-            if (e.MetabolicHeatDelta is < -1 or > 1) yield return $"effects.json {k}: metabolicHeatDelta {e.MetabolicHeatDelta} is not in -1..1";
+            if (e.MetabolicHeatDelta is < -1 or > 4) yield return $"effects.json {k}: metabolicHeatDelta {e.MetabolicHeatDelta} is not in -1..4";
             if (e.HealingDelta is < -1 or > 1) yield return $"effects.json {k}: healingDelta {e.HealingDelta} is not in -1..1";
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";
