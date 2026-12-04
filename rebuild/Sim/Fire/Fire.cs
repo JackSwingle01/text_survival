@@ -972,8 +972,7 @@ public static class Fire
         var agent = world.Agent(a.Who);
         var gained = new Inventory();
         Items.Add(gained, Resource.Charcoal, CollectCharcoal(world.Fires[PitAt(world, agent.Tile)!.Value]));
-        Items.Receive(world, agent, gained, events);
-        events.Add(new Gathered(world.Minute, a.Who, agent.Tile, Items.Describe(gained)));
+        Items.Gather(world, agent, gained, events);
         return null;
     }
 

@@ -376,8 +376,7 @@ public static class Stations
                     var taken = s.Ready;
                     s.Ready = new Inventory();
                     s.ReadyAmounts = 0;
-                    Items.Receive(world, agent, taken, events);
-                    events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Items.Describe(taken)));
+                    Items.Gather(world, agent, taken, events);
                     break;
                 }
             case TakeBack a:

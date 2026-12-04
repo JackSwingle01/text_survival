@@ -567,6 +567,7 @@ public static class Items
         foreach (var r in part.Pieces.Keys)
             foreach (var p in PiecesOf(part, r).ToList())
                 RemovePieces(left, r, PiecesOf(left, r).ToList().IndexOf(p), 1);
+        left.Gear.AddRange(all.Gear.Except(part.Gear));
         return left;
     }
 
@@ -644,6 +645,21 @@ public static class Items
         return dropped;
     }
 
+    /// Receives gained and tells it: what went into the pack as gathered, then what did not as dropped, never both.
+    public static void Gather(World world, Agent agent, Inventory gained, List<WorldEvent> events)
+    {
+        var left = Receive(world, agent, gained, events: null);
+        TellGathered(world, agent, gained, left, events);
+    }
+
+    public static void TellGathered(World world, Agent agent, Inventory got, Inventory left, List<WorldEvent> events,
+        LuckTier? luck = null, double? density = null)
+    {
+        var kept = Without(got, left);
+        if (!IsEmpty(kept)) events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Describe(kept), luck, density));
+        if (!IsEmpty(left)) events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Describe(left)));
+    }
+
     /// Camp storage and dropped things are the same pile: unlimited. The first thing put on an empty pile begins a new pile with this cause and its own id.
     public static Inventory PileAt(World world, TileId tile, Cause made)
     {
@@ -692,11 +708,16 @@ public static class Items
         {
             var to = into ?? new Inventory();
             int had = Count(pile, r);
+            var unbound = into != null && !double.IsPositiveInfinity(limitKg) ? CopyResources(pile) : null;
+            double wouldKg = unbound != null ? Move(unbound, new Inventory(), r, kg, kg, chosen: chosen) : 0;
+            int wouldPieces = unbound != null ? had - Count(unbound, r) : 0;
+            CacheKind? cache = from is CacheId inCache ? Caches.Find(world, inCache)!.Kind : null;
             moved = into == null && IsDiscrete(r) ? Bite(pile, to, r, kg) : Move(pile, to, r, kg, into == null ? kg : limitKg, chosen: into == null ? null : chosen);
             int pieces = Math.Max(0, had - Count(pile, r));
             if (from is CacheId emptied) Caches.Tidy(world, emptied);
             else TidyPile(world, tile);
             if (moved > 0) events.Add(new PickedUp(world.Minute, who, tile, r, moved, taken, into == null ? 0 : pieces, by));
+            if (wouldKg - moved > SliverKg) events.Add(new LeftBehind(world.Minute, who, tile, r, wouldKg - moved, wouldPieces - pieces, cache));
         }
         if (into != null || from != null || kg - moved <= SliverKg) return moved;
         foreach (var (at, ate) in Stations.Eat(world, tile, r, kg - moved))
