@@ -22,7 +22,7 @@ public sealed class Transformation
     public double DonePct { get; set; }
 }
 
-/// GLOSSARY: Transformation, one with no input (melting snow): each full share of the work adds its result.
+/// GLOSSARY: Transformation, one with no input held (melting snow): each full share of the work takes the tile's snow and adds its result.
 public sealed class Ongoing
 {
     public required string Recipe { get; init; }
@@ -57,7 +57,7 @@ public enum TransformationStop { FireOut, Raining, Snowing }
 public sealed record TransformationStopped(long Minute, TileId Tile, IReadOnlyList<Resource> Left, TransformationStop Why)
     : WorldEvent(Minute, Tile);
 
-public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining }
+public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining, NoSnow }
 
 /// What most speeds drying past the recipe's own time.
 public enum Sped { FireBeside, WarmAir, Wind }
@@ -84,13 +84,13 @@ public static class Stations
     /// A hair of slack: fifteen fifteenths are not exactly 1 in floating point.
     const double DoneSlack = 1e-9;
 
-    public const string NoFire = "no fire here", NoRack = "no such rack here";
+    public const string NoFire = "no fire here", NoRack = "no such rack here", NoSnow = "there is no snow here to melt";
 
     /// Each is one instant act at a station (Act): the station works on by itself, on the clock.
     internal static readonly ActivityDef[] Activities =
     [
-        Tended<PutOn>("puton", p => FromNothing(p.Recipe) ? "melt" : "puton", (world, agent, o, v) =>
-            Items.PackOf(agent) is { } pack && !FromNothing(o.Recipe)
+        Tended<PutOn>("puton", p => FromSnow(p.Recipe) ? "melt" : "puton", (world, agent, o, v) =>
+            Items.PackOf(agent) is { } pack && !FromSnow(o.Recipe)
                 ? v with { Variants = Verbs.Ways(world, Verbs.PieceWays(pack, InputOf(Recipes.Get(o.Recipe)), c => o with { Pieces = c }), v.Minutes) }
                 : v),
         Tended<TakeFinished>("takefinished", _ => "take"),
@@ -112,9 +112,14 @@ public static class Stations
 
     public static double InputCapKg(Recipe r) => r.Materials[0].Kg;
 
-    /// Takes nothing: set going, it works until its Result.CapKg waits at the station (the loader's rule).
-    public static bool FromNothing(Recipe r) => r.Materials.Count == 0;
-    public static bool FromNothing(string recipe) => FromNothing(Recipes.Get(recipe));
+    /// Takes nothing held but the tile's snow: set going, it works until its Result.CapKg waits at the station (the loader's rule).
+    public static bool FromSnow(Recipe r) => r.Materials.Count == 0;
+    public static bool FromSnow(string recipe) => FromSnow(Recipes.Get(recipe));
+
+    /// Snow enough to scoop for melting: the depth eating or washing in snow asks.
+    public static bool SnowToMelt(World world, TileId tile) => SnowDepthM(world, tile) >= Survival.Work.MinSnowM;
+
+    static double SnowDepthM(World world, TileId tile) => Ground.Within(world, tile).SnowDepthM;
     static string Lower(string recipe) => Recipes.Get(recipe).Name.ToLowerInvariant();
     public static string StopLabel(string recipe) => $"Stop: {Lower(recipe)}";
 
@@ -224,7 +229,8 @@ public static class Stations
     public static long? Forecast(World world, FireId pit, Ongoing o)
     {
         var r = Recipes.Get(o.Recipe);
-        return Items.Have(At(world, pit).Ready, r.Result.Resource!.Value) >= r.Result.CapKg - DoneSlack ? null : FinishMinute(world, pit, r, o.DonePct);
+        return Items.Have(At(world, pit).Ready, r.Result.Resource!.Value) >= r.Result.CapKg - DoneSlack || !SnowToMelt(world, world.Fires[pit].Tile)
+            ? null : FinishMinute(world, pit, r, o.DonePct);
     }
 
     public static Slowed? SlowedBy(FireState fire) =>
@@ -234,7 +240,7 @@ public static class Stations
     public static StationProgress? Progress(World world, AgentId who, StopWork a)
     {
         if (Fire.PitAt(world, world.Agent(who).Tile) is not FireId pit || At(world, pit).Ongoing.FirstOrDefault(o => o.Recipe == a.Recipe) is not { } o) return null;
-        return new(Forecast(world, pit, o), SlowedBy(world.Fires[pit]));
+        return new(Forecast(world, pit, o), SnowToMelt(world, world.Fires[pit].Tile) ? SlowedBy(world.Fires[pit]) : Slowed.NoSnow);
     }
 
     public static StationProgress? Progress(World world, AgentId who, TakeBack a)
@@ -314,11 +320,13 @@ public static class Stations
                 {
                     var r = Recipes.Get(a.Recipe);
                     if (r.Station != site.Kind) throw new ArgumentException($"{a.Recipe} is not worked at a {word}", nameof(activity));
-                    if (!FromNothing(r) && InputOf(r) is var input
+                    if (FromSnow(r) && !SnowToMelt(world, agent.Tile))
+                        return new(NoSnow, new MissingState(Lack.SnowM, Survival.Work.MinSnowM, SnowDepthM(world, agent.Tile)));
+                    if (!FromSnow(r) && InputOf(r) is var input
                         && (Items.IsDiscrete(input) ? Items.Count(pack, input) == 0 : Items.Have(pack, input) <= Items.SliverKg))
                         return new($"no {Names.Of(input)} to put on", Items.IsDiscrete(input)
                             ? new MissingResource([input], Items.Resources[input].MinPieceKg, 1) : new MissingResource([input], InputCapKg(r), 0));
-                    if (!FromNothing(r) && !Items.Holds(pack, InputOf(r), a.Pieces)) return new($"that {Names.PieceWord(InputOf(r))} is no longer in your pack");
+                    if (!FromSnow(r) && !Items.Holds(pack, InputOf(r), a.Pieces)) return new($"that {Names.PieceWord(InputOf(r))} is no longer in your pack");
                     if (Used(s) >= site.Room)
                         return new($"the {word} has room for {site.Room}, and all of it is taken", new MissingState(Lack.StationRoom, site.Room + 1, Used(s)));
                     if (s.Ongoing.Any(o => o.Recipe == a.Recipe)) return new($"the {word} is already set to {Lower(a.Recipe)}");
@@ -345,7 +353,7 @@ public static class Stations
         if (site.Pit is FireId id && !world.Stations.ContainsKey(id)) world.Stations[id] = s;
         switch (activity)
         {
-            case PutOn a when FromNothing(a.Recipe):
+            case PutOn a when FromSnow(a.Recipe):
                 s.Ongoing.Add(new Ongoing { Recipe = a.Recipe, SetBy = agent.Id });
                 break;
             case PutOn a:
@@ -485,7 +493,7 @@ public static class Stations
 
     /// A finished amount made from an input (dried berries, tallow); a melt's water holds no place.
     static bool HoldsAnAmount(StationState s) =>
-        Items.Totals(s.Ready).Any(x => !Items.IsDiscrete(x.Resource) && Recipes.All.Any(rc => !FromNothing(rc) && rc.Result.Resource == x.Resource));
+        Items.Totals(s.Ready).Any(x => !Items.IsDiscrete(x.Resource) && Recipes.All.Any(rc => !FromSnow(rc) && rc.Result.Resource == x.Resource));
 
     /// After the fires' minute (Fire.Minute): wentOut, the pits that lost their heat in it. Cooking pays the setter, if alive.
     internal static void Minute(World world, IReadOnlySet<FireId> wentOut, List<WorldEvent> events)
@@ -545,9 +553,11 @@ public static class Stations
             var r = Recipes.Get(o.Recipe);
             var made = r.Result.Resource!.Value;
             if (Items.Have(s.Ready, made) >= r.Result.CapKg - DoneSlack) continue; // stopped while its cap waits
+            if (!SnowToMelt(world, at.Tile)) continue;
             o.DonePct += rate / r.Minutes;
             if (o.DonePct < 1 - DoneSlack) continue;
             o.DonePct = Math.Max(0, o.DonePct - 1);
+            Ground.TakeSnow(world, at.Tile, r.Result.Kg);
             Items.Add(s.Ready, made, r.Result.Kg);
             events.Add(new TransformationFinished(world.Minute, at.Tile, at, o.SetBy, o.Recipe, made, r.Result.Kg));
         }

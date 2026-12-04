@@ -181,7 +181,7 @@
   "inputs": [ { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 20,
   "result": { "resource": "Tallow", "sharePct": 0.6 },
   "outcomes": [] },
- // Snow is assumed to be there (an existing gap) and needs no vessel: a litre at a time, until 4 L waits.
+ // The tile's snow, a litre at a time and no vessel, until 4 L waits; none where the tile has no snow (Stations.FromSnow).
  "melt_snow": { "name": "Melt snow", "category": "Processing", "station": "Fire", "driver": "Heat",
   "inputs": [], "tools": [], "requires": [], "minutes": 10,
   "result": { "resource": "Water", "g": 1000, "capG": 4000 },

@@ -182,6 +182,7 @@ const STATES = {
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },
   nightfire: { scenario: 'nightfire', steps: [] },
+  'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
   // One of each mark around camp (#601): a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.

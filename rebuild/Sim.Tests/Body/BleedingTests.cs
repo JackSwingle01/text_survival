@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Each injury bleeds and clots on its own, and the body bleeds their sum (GLOSSARY, Bleeding; #345).
@@ -5,12 +7,6 @@ public class BleedingTests
 {
     static BodyState Person() => BodyState.Create(BodyKind.Human, 68, 0.12, 0.38);
     static Rng TestRng(int seed = 1) => Rng.ForSystem(seed, "bleeding");
-    static World Camp(out TileId camp)
-    {
-        var w = TestWorlds.Bare(17);
-        camp = Map.Of(w).Camp;
-        return w;
-    }
 
     /// The code before #345, transcribed: one Bleeding row, wounds added into it and capped at 1, fading 0.1 an hour,
     /// 3000 ml an hour at full severity scaled by weight to the 0.75; each minute it fades, then bleeds.

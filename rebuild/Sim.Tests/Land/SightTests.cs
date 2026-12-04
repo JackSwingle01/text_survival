@@ -35,17 +35,6 @@ public class SightTests
         Assert.Same(Sight.InView(w, me), Sight.InView(w, me));
     }
 
-    /// An animal and a person with the same four tiles of sight on open ground see the same tile three across and
-    /// two down: 3.6 tiles in a straight line, though five steps away.
-    [Fact]
-    public void AnAnimal_SeesADiagonalTile_AsAPersonWithTheSameBudgetDoes()
-    {
-        var w = Plain();
-        var diagonal = new TileId(Centre.X + 3, Centre.Y + 2);
-        Assert.True(Sight.Sees(w, Centre, diagonal, 4));
-        Assert.True(new Senses(Centre, SightBudgetTiles: 4, SmellFactor: 1, WindDirection.Calm).Sees(w, diagonal));
-    }
-
     /// Vision is the eyes times consciousness: knocked out, a body has nothing in view, not even its own tile,
     /// and a wolf knocked out sees no distance at all.
     [Fact]
@@ -58,7 +47,8 @@ public class SightTests
         foreach (var id in new[] { AgentId.Player, wolves.Ids[0] })
             Body.SetCondition(w.Agent(id).Body, w.Agent(id).Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain"), 0);
         Assert.Empty(Sight.InView(w, w.Agent(AgentId.Player)));
-        Assert.Equal(0, Senses.Now(w, w.Agent(wolves.Ids[0])).SightBudgetTiles);
+        var wolf = w.Agent(wolves.Ids[0]);
+        Assert.False(Noticing.Of(w, wolf).Sees(wolf.Tile));
     }
 
     /// A body barely awake sees only its own tile (a budget that rounds to none); out cold on that same tile it
@@ -92,7 +82,7 @@ public class SightTests
     }
 
     /// A fresh body has vision one, so on a fixed tile under a fixed sky its view is what whole eyes see,
-    /// pinned as the person's tile count and a checksum of their coordinates, and the wolf's budget.
+    /// pinned as the person's tile count and a checksum of their coordinates, and a wolf on the same tile, in its hours, sees the same tiles.
     [Fact]
     public void AFreshPersonAndAFreshWolf_SeeAsFarAsWholeEyes()
     {
@@ -102,7 +92,10 @@ public class SightTests
         CombatTests.Normalize(w, wolves);
         var view = Sight.InView(w, w.Agent(AgentId.Player));
         Assert.Equal((61, 274009L), (view.Count, view.Sum(t => t.X * 1000L + t.Y)));
-        Assert.Equal(11, Senses.Now(w, w.Agent(wolves.Ids[0])).SightBudgetTiles, 12);
+        var wolf = w.Agent(wolves.Ids[0]);
+        TestKit.ToActiveHours(w, Species.Wolf);
+        var around = Enumerable.Range(-12, 25).SelectMany(dx => Enumerable.Range(-12, 25).Select(dy => new TileId(tile.X + dx, tile.Y + dy))).Where(Map.Of(w).InBounds);
+        Assert.Equal(view.Order(), around.Where(Noticing.Of(w, wolf).Sees).Order());
     }
 
     [Fact]

@@ -826,8 +826,9 @@ public class ForecastTests
         var w = At();
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
         PitWith(w, fuel, kg);
+        TestKit.SnowOn(w, w.Agent(P).Tile);
         Sim.Advance(w, 1);
-        Sim.Step(w, new PutOn(P, "melt_snow"), 1);
+        Assert.Equal(1, Sim.Step(w, new PutOn(P, "melt_snow"), 1).MinutesElapsed);
         var pit = Fire.PitAt(w, w.Agent(P).Tile)!.Value;
         var melt = Recipes.Get("melt_snow");
         for (int litre = 0; litre < melt.Result.CapKg / melt.Result.Kg; litre++)

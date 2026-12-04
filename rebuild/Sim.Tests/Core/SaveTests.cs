@@ -276,6 +276,8 @@ public class SaveFixtureTests
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
         // Snow dug off a tile's placements (#467): the snow fallen then, kept on the tile.
         Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
+        // Snow melted from the camp (#664): the water taken and the snow fallen then, kept on the tile.
+        Ground.TakeSnow(w, camp, 2);
         // A flint axe begun with the oak branch and sinew the player chose, held between two steps: a Make with its Prefer, in Doing (#535).
         TestKit.GivePieces(Items.Pack(w, P), Resource.Flint, 1);
         Items.Pack(w, P).Gear.Add(Items.Make("stone")); // to strike with
