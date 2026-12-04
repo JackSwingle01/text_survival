@@ -537,8 +537,8 @@ public static class Making
                         if (gone.Count > 0) lost[res] = gone.Sum(piece => piece.Kg);
                         Items.AddPieces(back, res, pieces.Skip(gone.Count));
                     }
-                    Items.Receive(world, agent, back, events);
                     events.Add(new ProjectAbandoned(world.Minute, agent.Id, agent.Tile, a.Recipe, lost, a.Target));
+                    Items.Receive(world, agent, back, events);
                     break;
                 }
         }
@@ -813,8 +813,8 @@ public static class Making
             gained.Gear.Add(piece);
             PutBackOn(agent, p, gained);
         }
-        Items.Receive(world, agent, gained, events);
         events.Add(new Made(world.Minute, agent.Id, agent.Tile, r.Id, outcome?.Text, succeeded, spent, produced, extraGear.AsReadOnly(), target));
+        Items.Receive(world, agent, gained, events);
         return died ?? (succeeded ? MadeIt : Failed);
     }
 

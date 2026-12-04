@@ -826,7 +826,7 @@ public static class Work
         LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
-            Items.TellGathered(world, agent, s.Got, s.Dropped, events, luck, density);
+            Items.TellReceived(world, agent, s.Got, s.Dropped, events, luck, density);
         else if (foraged)
             events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", luck, density));
     }

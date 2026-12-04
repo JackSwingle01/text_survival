@@ -5,7 +5,6 @@ public class PackOverflowTellsTests
 {
     static readonly AgentId P = AgentId.Player;
 
-    /// Stones fill the pack to all but roomKg.
     static void LeaveRoom(World w, double roomKg) =>
         TestKit.Give(Items.Pack(w, P), Resource.Stone, Items.PackRoomKg(w.Agent(P), Items.Pack(w, P)) - roomKg);
 
@@ -66,6 +65,7 @@ public class PackOverflowTellsTests
         var left = Assert.Single(events.OfType<LeftBehind>());
         Assert.Equal((4, 1.2), (took.Pieces, Math.Round(took.Kg, 9)));
         Assert.Equal((4, 1.2), (left.Pieces, Math.Round(left.Kg, 9)));
+        Assert.Equal(2.4, took.Kg + left.Kg, 9);
         Assert.Equal("No room in the pack: 4 sticks left in the pile.", Narration.ForPlayer(w, left)!.Text);
     }
 

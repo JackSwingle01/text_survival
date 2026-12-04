@@ -15,3 +15,8 @@ Revised: `NarrationTests.EveryLineOfARealDay_IsASentence` foraged with a pack at
 Revised: the new tests were written with the fix rather than run red first → the forage and station cases assert what main gets wrong (Gathered naming the dropped part; Dropped before Gathered), and the pickup cases name the new event.
 Revised: Items.cs and WorldEvent.cs went over the comment ratchet → dropped the new doc comments there; the names carry them.
 Follow-up: putting into a cache or burying (`Work.PutIn`) quietly keeps in the pack what doesn't fit, the same silence on the way out.
+Revised (review): `Items.Gather` shared its name with the `Gather` activity and `TellGathered` also raised `Dropped` → renamed `ReceiveAndTell` and `TellReceived`.
+Revised (review): `TakeFrom` measured the unlimited take by hand beside `WouldMove` → `WouldMove` takes the chosen pieces and `TakeFrom` uses it; the cache is found once.
+Revised (review): Make, abandoning a project and taking down a shelter told "No room in the pack" before what was made or taken down → each raises its own line first, then receives.
+Revised (review): the main pickup test did not check the sum against the 2.4 kg asked → asserts it.
+Follow-up: taking a piece back off a station (`Stations.TakeBack`) raises no line for what went into the pack, only `Dropped` for what didn't; a take-back line is a wording choice the ticket doesn't make.
