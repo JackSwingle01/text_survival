@@ -46,17 +46,21 @@ def header(turn, status, command):
     return f"=== turn {turn} [{status}]: {command}"
 
 
+def without_try(words):
+    """A command's words with any leading `try` taken off: `try` only stops a refusal ending the script."""
+    while words and words[0].lower() == "try":
+        words = words[1:]
+    return words
+
+
 class Turn:
     def __init__(self, number, status, command, lines):
         self.number, self.status, self.command, self.lines = number, status, command, lines
-        self.before = self.after = None  # game minutes, set by parse
+        self.before_minute = self.after_minute = None  # set by parse
 
     @property
     def words(self):
-        words = self.command.split()
-        while words and words[0].lower() == "try":
-            words = words[1:]
-        return words
+        return without_try(self.command.split())
 
     @property
     def is_look(self):
@@ -93,11 +97,11 @@ class Turn:
 
     @property
     def minutes(self):
-        return self.after - self.before
+        return self.after_minute - self.before_minute
 
     @property
     def day(self):
-        return self.before // 1440
+        return self.before_minute // 1440
 
 
 def parse(text):
@@ -111,18 +115,18 @@ def parse(text):
             turns[-1].lines.append(line)
     clock = None
     for t in turns:
-        t.before = clock
+        t.before_minute = clock
         for line in t.lines:
             m = CLOCK.match(line)
             if m:
                 clock = int(m.group(1)) * 1440 + int(m.group(2)) * 60 + int(m.group(3))
-        t.after = clock
-        if t.before is None:
-            t.before = clock
+        t.after_minute = clock
+        if t.before_minute is None:
+            t.before_minute = clock
     return turns
 
 
-def words(command):
+def content_words(command):
     return {w for w in command.lower().split() if w not in ("do", "try") and not w.isdigit()}
 
 
@@ -147,8 +151,7 @@ def measure(turns):
         per_day[t.day].add(t.verb)
     counts = collections.Counter(t.verb for t in actions)
 
-    idle = 0
-    longest = stretch = 0
+    idle = longest = stretch = 0
     for t in played:
         if t.idle:
             idle += t.minutes
@@ -163,11 +166,11 @@ def measure(turns):
         later = [t for t in played[i + 1:] if t.status != "blocked" and not t.is_look]
         if later:
             nxt, old = later[0], played[i]
-            if nxt.command.strip().lower() != old.command.strip().lower() and words(nxt.command) & words(old.command):
+            if nxt.command.strip().lower() != old.command.strip().lower() and content_words(nxt.command) & content_words(old.command):
                 retried += 1
 
     tokens = [t.verb or (t.words[0].lower() if t.words else "") for t in played if t.status != "blocked"]
-    clocks = [t.after for t in turns if t.after is not None]
+    clocks = [t.after_minute for t in turns if t.after_minute is not None]
     elapsed = clocks[-1] - clocks[0] if clocks else 0
     return {
         "commands": len(played),
@@ -175,13 +178,13 @@ def measure(turns):
         "verbs": set(counts),
         "counts": counts,
         "repeated": most_repeated(tokens),
-        "idle": idle,
-        "longest_idle": longest,
-        "elapsed": elapsed,
+        "idle_minutes": idle,
+        "longest_idle_minutes": longest,
+        "elapsed_minutes": elapsed,
         "refused": len(refused),
         "retried": retried,
         "crashes": sum(t.status == "crash" for t in played),
-        "days": elapsed / 1440,
+        "days_survived": elapsed / 1440,
     }
 
 
@@ -206,9 +209,9 @@ def sequence(repeated):
 
 def row(name, m, ended):
     per_day = ", ".join(map(str, m["verbs_per_day"])) or "-"
-    return (f"| {name} | {ended} | {m['days']:.1f} | {m['commands']} | {per_day} | {len(m['verbs'])} | "
-            f"{top(m['counts'])} | {sequence(m['repeated'])} | {share(m['idle'], m['elapsed'])} "
-            f"(longest {hours(m['longest_idle'])}) | {m['refused']} ({m['retried']} retried) | {m['crashes']} |")
+    return (f"| {name} | {ended} | {m['days_survived']:.1f} | {m['commands']} | {per_day} | {len(m['verbs'])} | "
+            f"{top(m['counts'])} | {sequence(m['repeated'])} | {share(m['idle_minutes'], m['elapsed_minutes'])} "
+            f"(longest {hours(m['longest_idle_minutes'])}) | {m['refused']} ({m['retried']} retried) | {m['crashes']} |")
 
 
 def combine(ms):
@@ -220,13 +223,13 @@ def combine(ms):
         "verbs": set(counts),
         "counts": counts,
         "repeated": max(repeats, key=lambda r: (r[1], len(r[0])), default=None),
-        "idle": sum(m["idle"] for m in ms),
-        "longest_idle": max((m["longest_idle"] for m in ms), default=0),
-        "elapsed": sum(m["elapsed"] for m in ms),
+        "idle_minutes": sum(m["idle_minutes"] for m in ms),
+        "longest_idle_minutes": max((m["longest_idle_minutes"] for m in ms), default=0),
+        "elapsed_minutes": sum(m["elapsed_minutes"] for m in ms),
         "refused": sum(m["refused"] for m in ms),
         "retried": sum(m["retried"] for m in ms),
         "crashes": sum(m["crashes"] for m in ms),
-        "days": sum(m["days"] for m in ms),
+        "days_survived": sum(m["days_survived"] for m in ms),
     }
 
 

@@ -15,3 +15,12 @@ Revised (review): a crash's stack trace would show the blind player the code →
 Revised: given `seeds`, the run plays one per seed (up to 5) and `plays` is ignored: the two can disagree, and the seeds are the more specific ask.
 Revised: the workflow writes the issue's title (`Playtest: N plays, <date>`), the model only the body: N and the date are facts the workflow has.
 Revised: the tests go in one `.github/scripts/playtest_test.py`, after the repo's `*_test.py` convention that ci.yml lists, not the spec's `test_playtest_metrics.py`.
+Revised: plays run one at a time (`max-parallel: 1`), as resolve-conflicts.yml does, and each play and the write-up probe plan usage before they start: the plan is shared with Jack's own sessions.
+Revised (review): a refused first call made the transcript before the game started, so the opening was never recorded and the replay check compared the opening with the first command → every call starts the game first, refused or not.
+Revised (review): a write-up that failed, or was held back by plan usage, filed no issue, against "one run files exactly one issue" → `playtest_issue.py fallback` writes a body with the plays and the metrics and says the write-up did not run.
+Revised (review): minute and second counts named without units (`before`, `idle`, `timeout`) → `before_minute`, `idle_minutes`, `timeout_seconds`, `days_survived`; the `try` stripping is one function, `without_try`.
+Revised (review): every failed play step was labelled `timeout` → Claude's turn limit is told apart, and the rest says the step may have failed.
+Revised (review): a seed past 32 bits passed the input check and crashed the CLI → seeds are 1 to 9 digits.
+Follow-up: the play job leaves Claude an empty git repository with no commits; whether claude-code-action accepts it shows only on the first dispatched run on main.
+Follow-up: a command that throws a non-ArgumentException part-way through a job (after it changed the world) is left out of `commands.txt`, so the restarted game differs from the one played; the replay check reports it, but the wrapper does not prevent it.
+Follow-up: the player's `Write` is not confined to its directory; it cannot read the play's files, but could overwrite them if it guessed their path.

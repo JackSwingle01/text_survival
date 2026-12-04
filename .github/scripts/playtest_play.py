@@ -33,7 +33,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from playtest_metrics import CLOCK, HEADER, header  # noqa: E402
+from playtest_metrics import CLOCK, HEADER, header, without_try  # noqa: E402
 
 REFUSED_WORDS = {"save", "load", "report", "look", "quit"}
 SENTINEL = "help"
@@ -47,7 +47,8 @@ class Play:
         self.dir = env["PLAYTEST_DIR"]
         self.max_days = int(env.get("PLAYTEST_MAX_DAYS", "5"))
         self.max_commands = int(env.get("PLAYTEST_MAX_COMMANDS", "400"))
-        self.timeout = float(env.get("PLAYTEST_TIMEOUT", "600"))
+        self.timeout_seconds = float(env.get("PLAYTEST_TIMEOUT", "600"))
+        self.offset = 0  # bytes of out.txt already read
         os.makedirs(self.dir, exist_ok=True)
 
     def path(self, name):
@@ -101,6 +102,7 @@ class Play:
             f.write(str(proc.pid))
         replay = [f"try {c}" for c in self.read("commands.txt").splitlines()]
         opening, _, ended = self.exchange(replay)
+        self.keep_offset()
         if ended:
             raise RuntimeError(f"The game stopped while replaying the play: {opening[-5:]}")
         return opening
@@ -110,7 +112,7 @@ class Play:
         the end, when the game stopped first), whether the sentinel came, and whether the game stopped."""
         with open(self.path("in.fifo"), "w") as fifo:
             fifo.write("".join(c + "\n" for c in [*commands, SENTINEL]))
-        deadline = time.monotonic() + self.timeout
+        deadline = time.monotonic() + self.timeout_seconds
         echo = f"> {SENTINEL}\n"
         while True:
             with open(self.path("out.txt"), "rb") as f:
@@ -131,8 +133,13 @@ class Play:
                 return text.splitlines(), False, True
             if time.monotonic() > deadline:
                 self.stop()
-                return text.splitlines() + [f"(no answer after {self.timeout:.0f} s)"], False, True
+                return text.splitlines() + [f"(no answer after {self.timeout_seconds:.0f} s)"], False, True
             time.sleep(0.05)
+
+    def keep_offset(self):
+        """The next call reads on from here."""
+        with open(self.path("offset"), "w") as f:
+            f.write(str(self.offset))
 
     def stop(self):
         try:
@@ -159,11 +166,6 @@ class Play:
         command = command.strip()
         if self.ended():
             return [OVER.format(self.ended())], 3
-        refusal = refuse(command)
-        if refusal:
-            turn = self.record("blocked", command, [refusal])
-            return self.limits(turn, [refusal], None), 2
-
         opening = None
         if not self.alive():
             first = not os.path.exists(self.path("transcript.txt"))
@@ -173,13 +175,18 @@ class Play:
                 opening = lines
         else:
             self.offset = int(self.read("offset") or 0)
+        before = [*opening, ""] if opening else []
+
+        refusal = refuse(command)
+        if refusal:
+            turn = self.record("blocked", command, [refusal])
+            return self.limits(turn, before + [refusal]), 2
 
         sent = f"try {command}"
         lines, answered, stopped = self.exchange([sent])
         echo = lines.index(f"> {sent}") if f"> {sent}" in lines else -1
         lines = lines[echo + 1:]
-        with open(self.path("offset"), "w") as f:
-            f.write(str(self.offset))
+        self.keep_offset()
 
         status, shown, code = "ok", lines, 0
         skipped = [line for line in lines if line.startswith("  (skipped: ")]
@@ -197,10 +204,9 @@ class Play:
             first = next((line for line in lines if line.strip()), "no output")
             shown = [f"The game stopped unexpectedly: {first}"]
         turn = self.record(status, command, lines if status != "error" else shown)
-        out = ([*opening, ""] if opening else []) + shown
-        return self.limits(turn, out, lines), code
+        return self.limits(turn, before + shown), code
 
-    def limits(self, turn, out, lines):
+    def limits(self, turn, out):
         """Ends the play at its day or command limit; returns what to print."""
         if not self.ended():
             days = [int(m.group(1)) for t in [self.read("transcript.txt")] for m in
@@ -222,9 +228,7 @@ def refuse(command):
         return "play: one command per call, on one line."
     if "--dev" in command:
         return "play: --dev is not part of this playtest."
-    words = command.split()
-    while words and words[0].lower() == "try":
-        words = words[1:]
+    words = without_try(command.split())
     if not words:
         return "play: give a command, e.g. play \"help\"."
     if words[0].lower() in REFUSED_WORDS:

@@ -27,7 +27,8 @@ name: Playtest
 # checked deaths and contradictions against the sim, bugs, expectation gaps, friction, the metrics and a
 # fun verdict, every item tagged `checked`, `observed` or `taste`. GitHub is read-only to it: the "File"
 # step checks the body (playtest_issue.py; a body that fails is filed with the complaints on top) and
-# files it with GITHUB_TOKEN. A run that finds nothing still files the plays, the metrics and the verdict.
+# files it with GITHUB_TOKEN. A run that finds nothing still files the plays, the metrics and the verdict,
+# and a run whose write-up did not run or wrote nothing files the plays and the metrics alone.
 #
 # Usage. No play, and no write-up, starts while any plan usage window is at MAX_PLAN_UTILIZATION or
 # above (the probe resolve-conflicts.yml uses); the run says so in its summary. Runs share one
@@ -123,8 +124,12 @@ jobs:
             goals=$default_goals
           fi
           if [ -n "$SEEDS" ]; then
-            seeds=$(tr ',' '\n' <<< "$SEEDS" | tr -d ' ' | grep -v '^$' | head -n 5)
-            if grep -qv '^[0-9]\+$' <<< "$seeds"; then echo "Seeds must be whole numbers: $SEEDS"; exit 1; fi
+            seeds=$(tr ',' '\n' <<< "$SEEDS" | tr -d ' ' | { grep -v '^$' || true; } | head -n 5)
+            # The CLI reads a seed as a 32-bit int.
+            if [ -z "$seeds" ] || grep -qv '^[0-9]\{1,9\}$' <<< "$seeds"; then
+              echo "Seeds must be whole numbers below a billion: $SEEDS"
+              exit 1
+            fi
           else
             n=${PLAYS:-3}
             n=$(( n < 1 ? 1 : (n > 5 ? 5 : n) ))
@@ -277,8 +282,10 @@ jobs:
               echo "not played: plan usage at or above $MAX_PLAN_UTILIZATION" > "$play/ended"
             elif [ "$OUTCOME" = success ]; then
               echo "the player stopped" > "$play/ended"
+            elif [ -n "${EXEC:-}" ] && grep -q '"error_max_turns"' "$EXEC" 2>/dev/null; then
+              echo "Claude's turn limit" > "$play/ended"
             else
-              echo "timeout" > "$play/ended"
+              echo "timeout (or the Claude step failed: see its log)" > "$play/ended"
             fi
           fi
           # Notes the player wrote with Write rather than `play note`.
@@ -376,7 +383,7 @@ jobs:
           fi
           echo "$result" >> "$GITHUB_OUTPUT"
           if grep -q 'headroom=false' <<< "$result"; then
-            echo "No write-up: plan usage is at or above $MAX_PLAN_UTILIZATION (or the usage check failed). The plays are in the artifacts." >> "$GITHUB_STEP_SUMMARY"
+            echo "No write-up: plan usage is at or above $MAX_PLAN_UTILIZATION (or the usage check failed)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Write up
@@ -470,16 +477,25 @@ jobs:
 
       - name: File
         id: file
-        if: steps.headroom.outputs.headroom == 'true'
+        if: steps.plays.outputs.count != '0'
         env:
           COUNT: ${{ steps.plays.outputs.count }}
           BODY: ${{ runner.temp }}/issue/body.md
+          HEADROOM: ${{ steps.headroom.outputs.headroom }}
+          WRITEUP: ${{ steps.writeup.outcome }}
         shell: bash
         run: |
           set -euo pipefail
+          # One issue a run: without the write-up's body, the plays and the metrics alone.
           if [ ! -s "$BODY" ]; then
-            echo "The write-up wrote no body ($BODY)." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
+            if [ "$HEADROOM" != true ]; then
+              reason="plan usage is at or above $MAX_PLAN_UTILIZATION, or the usage check failed"
+            else
+              reason="the write-up step ended $WRITEUP without a body"
+            fi
+            echo "No body from the write-up: $reason. Filing the plays and metrics alone." >> "$GITHUB_STEP_SUMMARY"
+            mkdir -p "$(dirname "$BODY")"
+            python3 .github/scripts/playtest_issue.py fallback "$RUNNER_TEMP/plays" "$reason" > "$BODY"
           fi
           if ! problems=$(python3 .github/scripts/playtest_issue.py "$BODY"); then
             echo "The body fails the format check; filing it with the complaints on top." >> "$GITHUB_STEP_SUMMARY"

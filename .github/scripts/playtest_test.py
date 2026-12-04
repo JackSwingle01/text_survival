@@ -13,6 +13,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -96,12 +97,12 @@ class Metrics(unittest.TestCase):
 
     def test_idle_is_chosen_wait_and_sleep_from_the_clock(self):
         # 60 + 480 + 60 + 60 chosen; the 600 the body took over is forced. 22 h 46 min passed.
-        self.assertEqual(self.m["idle"], 660)
-        self.assertEqual(self.m["elapsed"], 1366)
-        self.assertEqual(pm.share(self.m["idle"], self.m["elapsed"]), "48%")
+        self.assertEqual(self.m["idle_minutes"], 660)
+        self.assertEqual(self.m["elapsed_minutes"], 1366)
+        self.assertEqual(pm.share(self.m["idle_minutes"], self.m["elapsed_minutes"]), "48%")
 
     def test_longest_idle_stretch_runs_through_looks(self):
-        self.assertEqual(self.m["longest_idle"], 540)  # wait 60, status, sleep 480
+        self.assertEqual(self.m["longest_idle_minutes"], 540)  # wait 60, status, sleep 480
 
     def test_refusals_and_retries_in_other_words(self):
         # `eat berries` (no such command), then `do Eat berries`: retried. The refused forage is
@@ -109,7 +110,7 @@ class Metrics(unittest.TestCase):
         self.assertEqual((self.m["refused"], self.m["retried"]), (2, 1))
 
     def test_days_survived(self):
-        self.assertAlmostEqual(self.m["days"], 1366 / 1440)
+        self.assertAlmostEqual(self.m["days_survived"], 1366 / 1440)
 
     def test_table_has_a_row_per_play_and_one_over_all(self):
         with tempfile.TemporaryDirectory() as d:
@@ -202,14 +203,19 @@ class Play(unittest.TestCase):
             return []
 
     def test_refuses_dev_save_load_report_look_and_quit_without_reaching_the_game(self):
+        # The first call starts the game, refused or not, so the opening is turn 0 and shown.
+        out, _ = self.play("look")
+        self.assertTrue(out.startswith("  [day 1 09:00] Seed 42."), out)
         for command in ["--dev", "save", "load x", "report 3", "look", "quit", "try save", "try try LOOK",
                         "do Wait --dev", "status\nsave"]:
             out, code = self.play(command)
             self.assertEqual(code, 2, command)
             self.assertTrue(out.startswith("play: "), out)
-        self.assertEqual(self.received(), [])
+        self.assertEqual(self.received(), ["help"])  # the start's sentinel only
         self.assertEqual(self.read("commands.txt"), "")
-        self.assertEqual(self.read("transcript.txt").count("[blocked]"), 10)
+        self.assertEqual(self.read("transcript.txt").count("[blocked]"), 11)
+        out, _ = self.play("walk")
+        self.assertEqual(out.splitlines(), ["  walk: finished after 1 min", "time: day 1 09:01, Summer"])
 
     def test_takes_one_command_per_call(self):
         out, code = self.play("status", "verbs")
@@ -291,7 +297,7 @@ class Play(unittest.TestCase):
         with open(os.path.join(self.dir, "seed"), "w") as f:
             f.write("42")
         cli = self.env["PLAYTEST_CLI"]
-        os.environ["STUB_LOG"] = self.env["STUB_LOG"]
+        self.enterContext(mock.patch.dict(os.environ, {"STUB_LOG": self.env["STUB_LOG"]}))
         self.assertTrue(playtest_replay.check(self.dir, cli).startswith("Replay matches: 2 commands"))
         with open(os.path.join(self.dir, "transcript.txt"), "a") as f:
             f.write("=== turn 4 [ok]: rest\n  rest: finished after 9 min\n")
@@ -321,6 +327,21 @@ None found.
 
 
 class Issue(unittest.TestCase):
+    def test_the_fallback_body_passes_the_check_and_lists_the_plays(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(f"{d}/playtest-play-1")
+            for name, text in [("transcript.txt", TRANSCRIPT), ("seed", "40"), ("goal", "Survive"),
+                               ("ended", "died")]:
+                with open(f"{d}/playtest-play-1/{name}", "w") as f:
+                    f.write(text)
+            with open(f"{d}/artifacts.txt", "w") as f:
+                f.write("playtest-play-1: https://example.com/a/1\n")
+            body = playtest_issue.fallback(d, "plan usage at or above 0.8")
+        self.assertEqual(playtest_issue.problems(body), [])
+        self.assertIn("- seed 40, Survive: died, 0.9 days ([artifact](https://example.com/a/1))", body)
+        self.assertIn("| seed 40: Survive | died |", body)
+
+
     def test_a_good_body_passes(self):
         self.assertEqual(playtest_issue.problems(BODY), [])
 
