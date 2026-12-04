@@ -318,8 +318,11 @@ public static class Npc
             if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
             else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)?.Pile));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
-            var starter = Starter ?? (lit && pit == null ? Fire.Starters[0] : null); // fuel goes on a fire still lit: no strike to lack
-            return forecasts[(site, hoursWanted)] = (Fire.Forecast(new FireAsk(pit, PitType.Open, fuel, starter, hoursWanted)), lit);
+            var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted);
+            // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
+            if (lit && pit == null && Fire.Forecast(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
+                Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
+            return forecasts[(site, hoursWanted)] = (Fire.Forecast(ask), lit);
         }
 
         ToolType? Starter => Fire.Starters.Where(t => Items.Tool(pack, t) != null).Cast<ToolType?>().FirstOrDefault();
@@ -359,7 +362,7 @@ public static class Npc
             }
         }
 
-        // ---- warmth: a fire at the site that lasts the night, and a core warmed beside it ----
+        // ---- warmth: a fire at the site that lasts the night, and a core warmed beside it; at a new site with all at hand, it waits for the dark ----
 
         Pursuit ForWarmth(Priority priority)
         {
@@ -372,7 +375,7 @@ public static class Npc
                 mind.Camp = camp;
                 return Pursuit.Cannot($"a fire, without {impossible}");
             }
-            step ??= plan.Missing.Count > 0 ? Explore() : null;
+            step ??= plan.Missing.Count > 0 ? Explore() : AtCamp && Camp != camp ? RestHere() : null;
             if (step is { } s) return s with { ForecastMinutes = plan.ForecastMinutes };
             mind.Camp = camp;
             return plan.Missing.Count > 0 ? Pursuit.Lacking($"{string.Join(", ", plan.Missing)}, with nowhere to look") : NoStep();
@@ -870,8 +873,8 @@ public static class Npc
             var plan = new Tree();
             var packLeft = new Dictionary<Resource, double>(Items.KgByResource(pack));
             var pileLeft = new Dictionary<Resource, double>((Here == site ? (PileHere is { } p0 ? Items.KgByResource(p0) : null) : memory.Places.GetValueOrDefault(site)?.Pile) ?? new SortedDictionary<Resource, double>());
-            // Logs carried go down at camp before a trip: their room counts, wherever the plan is made from.
-            double freeKg = RoomKg + Items.Totals(pack).Where(x => Fire.IsFuel(x.Resource) && !KeptInHand(x.Resource)).Sum(x => x.Kg);
+            // Logs carried go down at the site before a trip; away from it, this trip has only the room the pack has.
+            double freeKg = RoomKg + (Here == site ? Items.Totals(pack).Where(x => Fire.IsFuel(x.Resource) && !KeptInHand(x.Resource)).Sum(x => x.Kg) : 0);
             double tripMinutes = 0, awayWanted = 0, awayPlanned = 0;
             foreach (var req in reqs)
             {
@@ -1061,20 +1064,21 @@ public static class Npc
 
         // ---- doing the plan ----
 
-        /// The nearest leaf away; with none left, or no piece of any fitting in the pack, back to camp.
+        /// The nearest leaf away whose pieces fit in the pack; with none that fit, back to camp.
         Next? NextLeaf(Tree plan, bool toCamp = true)
         {
             var away = plan.Leaves.Where(l => l.Tile != Camp).ToList();
             if (away.Count > 0 && PutDownFor(plan) is { } putDown) return putDown;
-            if (away.Count > 0 && !AtCamp && !away.Any(l => Fits(l, RoomKg))) return WalkTo(Camp);
-            if (away.Count > 0)
+            var fitting = away.Where(l => Fits(l, RoomKg)).ToList();
+            if (away.Count > 0 && !AtCamp && fitting.Count == 0) return WalkTo(Camp);
+            if (fitting.Count > 0)
             {
                 var here = FromHere();
-                var next = away.OrderBy(l => here.MinutesTo(l.Tile, double.PositiveInfinity)).ThenBy(l => l.Tile).First();
+                var next = fitting.OrderBy(l => here.MinutesTo(l.Tile, double.PositiveInfinity)).ThenBy(l => l.Tile).First();
                 return (next.Tile == Here ? Do(next) : WalkTo(next.Tile)) is { } step ? step with { At = next.Tile } : null;
             }
             if (plan.Leaves.FirstOrDefault(l => l.Tile == Here) is { } atHand) return Do(atHand);
-            return toCamp && !AtCamp && (plan.Leaves.Count > 0 || plan.Missing.Count == 0) ? WalkTo(Camp) : null;
+            return toCamp && !AtCamp && (plan.Leaves.Count > 0 || plan.Lacking.Count == 0) ? WalkTo(Camp) : null;
         }
 
         /// A full pack makes room first: the heaviest thing that is not makings, water, food or what the same requirement wants goes down.

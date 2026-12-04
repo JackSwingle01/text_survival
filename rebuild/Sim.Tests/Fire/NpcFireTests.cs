@@ -284,7 +284,7 @@ public class NpcFireTests(ITestOutputHelper output)
     }
 
     /// Water, which it keeps in hand, fills the pack but for kg.
-    static void RoomLeft(Agent npc, double kg) => TestKit.Give(MindOf(npc).Pack, Resource.Water, Items.PackRoomKg(npc, MindOf(npc).Pack) - kg);
+    static void RoomLeft(Agent npc, double kg) => TestKit.Give(MindOf(npc).Pack, Resource.Water, Items.PackRoomKg(MindOf(npc).Pack) - kg);
 
     /// By night with too few sticks, two stick piles two tiles out, one far richer than its pack and one poorer: it
     /// fetches from the rich one, filling its pack to within a stick.
@@ -306,7 +306,7 @@ public class NpcFireTests(ITestOutputHelper output)
         output.WriteLine(string.Join("\n", log.Where(e => e is Moved or PickedUp)));
         var took = Assert.IsType<PickedUp>(log.Single(e => e is PickedUp));
         Assert.Equal(rich, took.Tile);
-        Assert.True(Items.PackRoomKg(npc, pack) < Items.Resources[Resource.Stick].MaxPieceKg, $"left {Items.PackRoomKg(npc, pack):F2} kg of room");
+        Assert.True(Items.PackRoomKg(pack) < Items.Resources[Resource.Stick].MaxPieceKg, $"left {Items.PackRoomKg(pack):F2} kg of room");
     }
 
     /// Cold, with no tinder and too few sticks: a forage stint whose whole find, mostly stone, is more than the pack's room
@@ -332,6 +332,40 @@ public class NpcFireTests(ITestOutputHelper output)
         Assert.DoesNotContain(events, e => e is NeedDropped d && d.Reason.Contains("room in the pack"));
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(sticks, MindOf(npc).Plan?.At);
+    }
+
+    /// By night a tile from the camp it shares with a friend, with 5 kg of logs and 0.7 kg of room: of a pile of 1 kg
+    /// sticks a tile off and one of light sticks farther, it goes for the one whose sticks it can carry.
+    [Fact]
+    public void WithLogs_ItPassesThePileWhosePiecesWontFit_ForOneWhoseDo()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Tinder, 0.3);
+        TestKit.Give(pack, Resource.BirchBranch, 5);
+        RoomLeft(npc, 0.7);
+        var friend = w.Agent(Npc.Spawn(w, camp));
+        MindOf(npc).Familiar[friend.Id] = 0.9;
+        npc.Tile = new TileId(camp.X - 1, camp.Y);
+        var heavy = new TileId(camp.X - 2, camp.Y);
+        Items.AddPieces(Items.PileAt(w, heavy), Resource.Stick, Enumerable.Repeat(1.0, 10));
+        Memories.Of(npc).Places[heavy] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 10 }, PileLightestKg = new() { [Resource.Stick] = 1.0 } };
+        var light = new TileId(camp.X, camp.Y + 3);
+        Assert.True(Map.Of(w).TerrainAt(light).IsPassable());
+        Items.AddPieces(Items.PileAt(w, light), Resource.Stick, Enumerable.Repeat(0.1, 50));
+        Memories.Of(npc).Places[light] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 5 }, PileLightestKg = new() { [Resource.Stick] = 0.1 } };
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 60 && !log.Any(e => e is PickedUp); i++)
+        {
+            log.AddRange(Sim.Advance(w, 1));
+            Assert.NotEqual(heavy, npc.Tile);
+        }
+        output.WriteLine(string.Join("\n", log.Where(e => e is Moved or PickedUp or NeedDropped)));
+        Assert.DoesNotContain(log, e => e is NeedDropped d && d.Who == npc.Id && d.Reason.Contains("room in the pack"));
+        Assert.Equal(light, Assert.IsType<PickedUp>(log.First(e => e is PickedUp)).Tile);
     }
 
     // ---- listed equals stepped ----
