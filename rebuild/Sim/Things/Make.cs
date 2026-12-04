@@ -305,7 +305,7 @@ public static class Making
                     if (!begun && TargetRefusal(agent, pack, r, m.Target) is { } target) return target;
                     if (!begun && MissingMaterial(from, r) is { } material) return material;
                     if (!begun && WetMaterial(from, r, m.Prefer) is { } wet) return wet;
-                    if (!begun && NoRoom(agent, from, r, m.Prefer) is { } full) return full;
+                    if (!begun && NoRoom(from, r, m.Prefer) is { } full) return full;
                     return MissingTool(pack, r, begun) ?? Unmet(world, agent, r);
                 }
             case Abandon a:
@@ -393,7 +393,7 @@ public static class Making
     }
 
     /// Something carried takes what it needs off the pile into the pack: it must fit there.
-    static Refusal? NoRoom(Agent agent, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
+    static Refusal? NoRoom(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         var offPile = Draws(from, r, prefer).Where(d => d.FromPile).ToList();
         return offPile.Count > 0 && offPile.Sum(d => d.Kg) > Items.PackRoomKg(from.Pack) + 1e-9
