@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -782,11 +782,12 @@ const timeMins = vb => vb.durations.includes(S.mins[vb.kind]) ? S.mins[vb.kind] 
 function renderTime(d, v) {
   const vb = v.tile.find(x => x.kind === d.verbKind && x.durations);
   if (!vb) { closeDrawer(); return; }
-  const mins = timeMins(vb);
+  const mins = timeMins(vb), forecast = sleepForecast(v.body.coreTempF, vb, mins);
   head(verbIcon(vb), vb.label, costChip(dur(mins)));
   setHtml($('sideBody'), `
     <div class="row"><button class="act" data-verb="${vb.id}" data-run-mins="${mins}">${esc(vb.label)} <span class="num">(${dur(mins)})</span>${vb.kind === 'sleep' ? ' <span class="key">Z</span>' : ''}</button></div>
     <div class="sec"><span class="label">How long</span><div class="chips">${vb.durations.map(m => `<button class="chip" data-mins="${m}" aria-pressed="${m === mins}">${dur(m)}</button>`).join('')}</div>
+      ${forecast ? `<p class="note">${esc(forecast)}</p>` : ''}
       ${vb.kind === 'sleep' ? '<p class="note">You wake sooner once fully rested, or if something disturbs you.</p>' : ''}</div>`);
 }
 

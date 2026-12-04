@@ -299,6 +299,39 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
     }
 
+    /// Each sleep length forecasts the core after it, as Sim.CoreAfterF does for a sleep on the tile (#681): on a winter
+    /// night with no fire a full night's sleep cools the core; by a large fire it does not.
+    [Fact]
+    public void Each_sleep_length_forecasts_the_core_after_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        w.Minute = 198 * 1440 + 13 * 60; // 15 January, 22:00
+        foreach (var f in w.Fires.Values.Where(f => f.Tile == me.Tile)) f.BurningKg.Clear();
+
+        var cold = Parse(h.View());
+        var sleep = cold.Tile.Single(x => x.Kind == "sleep");
+        Assert.Equal(sleep.Durations!.Count, sleep.CoreAfterDurationsF!.Count);
+        for (int i = 0; i < sleep.Durations.Count; i++)
+            Assert.Equal(Math.Round(Sim.CoreAfterF(w, AgentId.Player, [(Activities.HoldOf<Sleep>(), me.Tile, sleep.Durations[i])]), 1),
+                sleep.CoreAfterDurationsF[i]);
+        Assert.True(Night(cold) < cold.Body.CoreTempF - 0.5, $"no fire: {Night(cold)} from {cold.Body.CoreTempF}");
+
+        if (Fire.PitAt(w, me.Tile) == null)
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
+        w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
+        var warm = Parse(h.View());
+        Assert.True(Night(warm) >= warm.Body.CoreTempF, $"by a fire: {Night(warm)} from {warm.Body.CoreTempF}");
+
+        static double Night(ViewDto v)
+        {
+            var s = v.Tile.Single(x => x.Kind == "sleep");
+            return s.CoreAfterDurationsF![s.Durations!.ToList().IndexOf(Verbs.SleepMinutes)];
+        }
+    }
+
     /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
     [Fact]
     public void A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed()
