@@ -172,7 +172,6 @@ public sealed class BodyState
     public required double FatKg { get; set; }
     public required double MuscleKg { get; set; }
     public double CoreTempF { get; set; } = Body.BaseCoreTempF;
-    [JsonIgnore]
     public bool WetTold { get; set; }
     public double CaloriesKcal { get; set; } = 1500;
     public double SleepDebtMinutes { get; set; } = 60;
