@@ -74,4 +74,26 @@ public static class Nearby
                 if (MapGen.Manhattan(a.Tile, tile) <= radius) found.Add(a);
         return found;
     }
+
+    /// Agents within a straight line of this many tiles, centre to centre (MapGen.Distance), living or dead, in id order.
+    public static List<Agent> InReach(World world, TileId tile, double tiles)
+    {
+        var index = Index(world);
+        var found = new List<Agent>();
+        int r = (int)Math.Floor(tiles);
+        if ((2 * r + 1) * (2 * r + 1) < index.All.Length)
+        {
+            for (int dx = -r; dx <= r; dx++)
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    var t = new TileId(tile.X + dx, tile.Y + dy);
+                    if (MapGen.StraightLine(t, tile) <= tiles) found.AddRange(index.At(t));
+                }
+            found.Sort((a, b) => a.Id.CompareTo(b.Id));
+        }
+        else
+            foreach (var a in index.All)
+                if (MapGen.StraightLine(a.Tile, tile) <= tiles) found.Add(a);
+        return found;
+    }
 }

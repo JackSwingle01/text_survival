@@ -488,7 +488,7 @@ public static partial class Fauna
             double reach = Math.Max(senses.SightBudgetTiles, Scent.FarthestFoodReachTiles(senses.SmellFactor));
             foreach (var t in Carcasses.TilesWith(world))
             {
-                if (MapGen.Manhattan(t, animal.Tile) > reach) continue;
+                if (MapGen.StraightLine(t, animal.Tile) > reach) continue;
                 bool? seen = null;
                 foreach (var c in world.Tiles[t].Carcasses ?? [])
                 {
@@ -503,7 +503,7 @@ public static partial class Fauna
         if (!prey && !rivals && !hunts) return Done();
         List<Sensed>? herds = null;
         Dictionary<(TileId, Species), bool>? herdFound = null;
-        foreach (var other in Nearby.Within(world, animal.Tile, senses.AnimalScanTiles(world)))
+        foreach (var other in Nearby.InReach(world, animal.Tile, senses.AnimalScanTiles(world)))
             if (other.Mind is not PersonMind) Consider(other);
         if (prey)
             foreach (var person in Nearby.People(world)) Consider(person);
@@ -558,7 +558,7 @@ public static partial class Fauna
         foreach (var t in Items.PileTilesOf(world).Concat(Stations.FoodTiles(world)))
         {
             var food = Stations.ExposedFood(world, t)!;
-            if (t != animal.Tile && (MapGen.Manhattan(t, animal.Tile) > reach || !senses.Smells(t, Scent.OfFoodIn(food)))) continue;
+            if (t != animal.Tile && (MapGen.StraightLine(t, animal.Tile) > reach || !senses.Smells(t, Scent.OfFoodIn(food)))) continue;
             if (StoreSensed(mind, t, null) || !EatsFrom(food, animal)) continue;
             (mind.Sightings ??= []).Add(new Sensed(SensedKind.Pile, t, world.Minute));
             found = true;
@@ -575,7 +575,7 @@ public static partial class Fauna
         bool found = false;
         foreach (var (id, c) in world.Caches)
         {
-            if (c.Tile != animal.Tile && (MapGen.Manhattan(c.Tile, animal.Tile) > reach || !senses.Smells(c.Tile, Scent.OfCache(c)))) continue;
+            if (c.Tile != animal.Tile && (MapGen.StraightLine(c.Tile, animal.Tile) > reach || !senses.Smells(c.Tile, Scent.OfCache(c)))) continue;
             if (StoreSensed(mind, c.Tile, id) || !EatsFrom(c.Contents, animal) || Conditions.Blocked(world, animal.Id, Feature(id, c))) continue;
             (mind.Sightings ??= []).Add(new Sensed(SensedKind.Cache, c.Tile, world.Minute, Cache: id));
             found = true;

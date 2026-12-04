@@ -148,6 +148,8 @@ static class MapGen
         return around;
     }
     public static int Manhattan(TileId a, TileId b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+    /// Centre to centre, as every sense measures reach (Sight, Senses).
+    public static double StraightLine(TileId a, TileId b) { double dx = a.X - b.X, dy = a.Y - b.Y; return Math.Sqrt(dx * dx + dy * dy); }
     /// Single precision, as the legacy distance was computed.
     public static double Distance(TileId a, TileId b) { float dx = a.X - b.X, dy = a.Y - b.Y; return MathF.Sqrt(dx * dx + dy * dy); }
     public static (TileId A, TileId B) EdgeKey(TileId a, TileId b) => a.X < b.X || a.X == b.X && a.Y < b.Y ? (a, b) : (b, a);
