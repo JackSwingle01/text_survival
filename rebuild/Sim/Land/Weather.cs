@@ -136,7 +136,7 @@ public static class Weather
     }
 
     /// 0-1, how high the sun stands: 1 halfway between sunrise and sunset, 0 at either and all night.
-    public static double SunHeightPct(long minute)
+    public static double SunHeightLevel(long minute)
     {
         double m = MinuteOfDay(minute), rise = SunriseHour(minute) * 60, set = SunsetHour(minute) * 60;
         return m <= rise || m >= set ? 0 : Math.Sin(Math.PI * (m - rise) / (set - rise));

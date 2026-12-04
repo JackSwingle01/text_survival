@@ -598,15 +598,15 @@ public static partial class Fauna
     /// While at least half its kind is about by the sky and the sun (shares D), in a den too: it wakes to the day outside.
     public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= 0.5;
 
-    const double OffHoursActivityPct = 0.25, MiddayLullPct = 0.4;
+    const double OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
 
     public static double ActivityPct(World world, Species s, long minute) => SpeciesTable.Of(s).Activity switch
     {
-        ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullPct * Weather.SunHeightPct(minute),
-        ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Weather.SunHeightPct(minute),
+        ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullLevel * Weather.SunHeightLevel(minute),
+        ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Weather.SunHeightLevel(minute),
         ActivityPattern.Nocturnal => Weather.IsDarkOut(world, minute) ? 1 : OffHoursActivityPct,
         ActivityPattern.Crepuscular => Weather.IsTwilight(minute) ? 1 : OffHoursActivityPct,
-        _ => throw new ArgumentOutOfRangeException(nameof(s), s, "No activity pattern"),
+        var pattern => throw new ArgumentOutOfRangeException(nameof(s), pattern, $"No share about for {s}'s activity"),
     };
 
     const int AmbushFromM = 5;

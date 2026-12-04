@@ -28,3 +28,13 @@ Revised: `ContentStrictTests`' small-game case edited the first site block, whic
 Revised: `HaulReportTests` loads an old copy of locations.json (`Fixtures/forage-before-152`) that still named Fox and peak hours → the same edit applied to that copy; its forage rows are untouched.
 Revised: `LazyCatchUpTests` asks every stored clock to be listed → `SmallGameStock.Minute` is not a catch-up: regrowth is a fixed line from it over the breeding season's days, as `Grazing.Minute`.
 Revised: tuning by the forecast on Forest at density 1 (seed 17): dawn with a spear 52% an hour, a stone 39%, empty-handed 18%; midday with a spear 17% → `EncountersPerMinute` 0.17 meets the issue's targets.
+Revised: the hypothesis named `HuntSmallGameTests` → the tests live in `SmallGameTests`, named for the system.
+Revised: `Population.RenewalOf` stays exhaustive with a guard on `IsSmallGame` and a last arm that throws for a species with no renewal row, rather than a silent null.
+Revised: the doc's Forecast row (clean-room-architecture.md) lists `SmallGame.HuntForecast`, as "Where things go" asks of a new forecast.
+Revised (review): `SmallGame.Ground`, `SmallGameMix` and `SiteSmallGame` were the same pair three times → `GroundAt` returns `SmallGameMix`; the site row keeps its own flat JSON shape.
+Revised (review): `HuntForecastAt` had no caller → removed; the NPC and animal tickets add the forecast away when a planner reads it.
+Revised (review): `MiddayLullPct` and `SunHeightPct` are 0-baseline values → `MiddayLullLevel`, `SunHeightLevel` (principles-code.md suffixes); `ActivityPct`'s throw names the pattern.
+Revised (review): hare on Plain (0.2) and Marsh (0.3) goes past the spec's "hare in forest, brush and edges" → kept: open tundra and marsh edges hold hares, and a night hunt on open ground has something about; a content number to retune.
+Revised (review): a minute that both catches and cripples the hunter keeps the catch → kept: Work's minute also does the work, then checks the body for the next.
+Follow-up: the forecast reads the hunter's eyes and legs once at its start; a hunt that wears the body down mid-span pays a little less than forecast (the agreement test keeps the body topped up).
+Follow-up: `Pools.Normal` became internal for SmallGame's per-tile draw; a normal draw belongs on `Rng` for both.

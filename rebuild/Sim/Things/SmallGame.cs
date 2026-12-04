@@ -7,8 +7,6 @@ public readonly record struct SmallGameStock(double TakenLevel, long Minute);
 /// and how far every taker has drawn the tile's one stock down. It is a carcass only once taken.
 public static class SmallGame
 {
-    public sealed record Ground(double Density, IReadOnlyList<SmallGameEntry> Animals);
-
     public readonly record struct Forecast(double CatchPct, double Kcal);
 
     public const string NoneHere = "no small game here";
@@ -41,14 +39,14 @@ public static class SmallGame
     ];
 
     /// A named place's small game, or its terrain's drawn around for the tile; none on water, walls and underground.
-    public static Ground? GroundAt(World world, TileId tile)
+    public static SmallGameMix? GroundAt(World world, TileId tile)
     {
         var m = Map.Of(world);
         if (!m.InBounds(tile)) return null;
-        if (Map.SiteFeatures(world.Seed, m, tile).OfType<SiteSmallGame>().FirstOrDefault() is { } site) return new Ground(site.Density, site.Animals);
+        if (Map.SiteFeatures(world.Seed, m, tile).OfType<SiteSmallGame>().FirstOrDefault() is { } site) return new SmallGameMix(site.Density, site.Animals);
         if (m.CaveAt(tile) != Cave.None || m.TerrainAt(tile).Row().SmallGame is not { } mix) return null;
         var rng = Rng.ForSystem(world.Seed, $"small game {TileIdConverter.Format(tile)}");
-        return new Ground(mix.Density * Math.Clamp(Pools.Normal(rng, 1, DensitySpreadPct), 1 - 2 * DensitySpreadPct, 1 + 2 * DensitySpreadPct), mix.Animals);
+        return new SmallGameMix(mix.Density * Math.Clamp(Pools.Normal(rng, 1, DensitySpreadPct), 1 - 2 * DensitySpreadPct, 1 + 2 * DensitySpreadPct), mix.Animals);
     }
 
     /// 0-1: what is left of the tile's small game, every taker's draw counted and the breeding season's regrowth.
@@ -72,7 +70,7 @@ public static class SmallGame
         return total;
     }
 
-    public static void Take(World world, TileId tile, Ground ground)
+    public static void Take(World world, TileId tile, SmallGameMix ground)
     {
         double level = Math.Min(1, TakenLevel(world, tile, world.Minute) + 1 / (AnimalsAtDensityOne * ground.Density));
         if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
@@ -116,7 +114,7 @@ public static class SmallGame
     }
 
     /// Each kind's hazard a minute of being taken: encounters with it, times the hunter's hit on it.
-    static (Species Species, double PerMinute)[] Rates(World world, Agent hunter, Ground ground, double stockPct, double hunterPct, long minute)
+    static (Species Species, double PerMinute)[] Rates(World world, Agent hunter, SmallGameMix ground, double stockPct, double hunterPct, long minute)
     {
         double weights = ground.Animals.Sum(a => a.Weight);
         return [.. ground.Animals.Select(a => (a.Animal, EncountersPerMinute * ground.Density * stockPct * a.Weight / weights
@@ -141,13 +139,9 @@ public static class SmallGame
 
     /// A forecast: a hunt of so many minutes here, stopping at dark.
     public static Forecast HuntForecast(World world, Agent hunter, int minutes) =>
-        Forecasting(world, hunter, hunter.Tile, Math.Min(minutes, Work.MinutesUntilTooDark(world, hunter)), 0);
+        ForecastFrom(world, hunter, hunter.Tile, Math.Min(minutes, Work.MinutesUntilTooDark(world, hunter)), 0);
 
-    /// The same elsewhere, starting there in startInMinutes.
-    public static Forecast HuntForecastAt(World world, Agent hunter, TileId tile, int minutes, int startInMinutes) =>
-        Forecasting(world, hunter, tile, Math.Min(minutes, Work.MinutesUntilTooDarkAt(world, hunter, tile, startInMinutes)), startInMinutes);
-
-    static Forecast Forecasting(World world, Agent hunter, TileId tile, int minutes, int startInMinutes)
+    static Forecast ForecastFrom(World world, Agent hunter, TileId tile, int minutes, int startInMinutes)
     {
         if (GroundAt(world, tile) is not { } ground) return default;
         long start = world.Minute + startInMinutes;

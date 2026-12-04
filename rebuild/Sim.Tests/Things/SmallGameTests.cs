@@ -60,13 +60,13 @@ public class SmallGameTests
     // ---- the hunt ----
 
     /// The bare world with the player on the land richest in this kind, holding a spear, at the given time of day.
-    static World HuntingGround(Species kind, int minuteOfDay, out SmallGame.Ground ground)
+    static World HuntingGround(Species kind, int minuteOfDay, out SmallGameMix ground)
     {
         var w = ConservationWorlds.Bare(-5);
         var m = Map.Of(w);
         TileId best = default;
         double most = 0;
-        SmallGame.Ground? richest = null;
+        SmallGameMix? richest = null;
         for (int x = 0; x < m.Width; x++)
             for (int y = 0; y < m.Height; y++)
                 if (SmallGame.GroundAt(w, new TileId(x, y)) is { } g && g.Animals.Any(a => a.Animal == kind) && g.Density > most)

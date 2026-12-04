@@ -57,7 +57,7 @@ public sealed class TileState
 /// Trees is stated on every row, null where none stand, so a forest cannot lose its timber to a typo.
 public sealed record TerrainRow(bool Passable, double Hazard, double Wind, double Cover, double Visibility, string Substrate,
     TreeRow? Trees, int? TraversalMinutes = null, ForageRef? Forage = null, SmallGameMix? SmallGame = null);
-/// A terrain's small game (SmallGame.Ground): the density drawn around, and the species mix by weight.
+/// Small game on the ground (SmallGame.GroundAt): its density (a terrain's, drawn around per tile), and the species mix by weight.
 public sealed record SmallGameMix(double Density, IReadOnlyList<SmallGameEntry> Animals);
 public sealed record CaveRow(double Hazard, double Wind, double Cover, double Visibility, ForageRef Forage);
 public sealed record ForageRef(string Table, double Density);
