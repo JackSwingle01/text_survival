@@ -568,7 +568,6 @@ public static class Npc
             foreach (var remedy in DressingsInPack())
             {
                 double have = Items.Have(pack, remedy);
-                // A continuous dressing (moss) is counted in doses, a discrete one in pieces.
                 bool discrete = Items.IsDiscrete(remedy);
                 double unitKg = discrete ? have / Items.Count(pack, remedy) : Remedies.DoseKg(remedy)!.Value;
                 int units = Math.Min(dressings, discrete ? Items.Count(pack, remedy) : (int)((have + Items.SliverKg) / unitKg));
@@ -606,7 +605,6 @@ public static class Npc
             var water = priority == Priority.Want ? null : WaterSource(priority);
             // Both trips end at camp, so each step toward one makes the other dearer: no turning back and forth.
             double WaterTrip(TileId t) => here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]);
-            // Water the kit left on the camp pile, as it remembers it: a walk back to camp.
             double pileMinutes = priority > Priority.Want && !AtCamp && memory.Places.GetValueOrDefault(Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
                 ? here.MinutesTo(Camp, double.PositiveInfinity) : double.PositiveInfinity;
             if (water is TileId w && WaterTrip(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = WaterTrip(w), At = w } : null;
