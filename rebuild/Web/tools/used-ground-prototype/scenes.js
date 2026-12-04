@@ -39,6 +39,8 @@ export const STYLES = {
   felled: { A: 'Stumps, trunks, slash', B: 'Clean stumps', C: 'Stumps and drag paths' },
   picked: { A: 'Stick hollows', B: 'Gatherer\'s round', C: 'Swept floor' },
 };
+/** The stump view's columns: felled C (stumps and drag paths) with each proposed stump, 1-5. */
+export const stumpColumns = names => names.slice(1).map((name, i) => ({ label: `${i + 1}: ${name}`, used: { felled: 1 }, style: { felled: 'C', stump: i + 1 } }));
 /** The compare view's columns: the kind untouched, then in each style. */
 export const compareColumns = kind => [{ label: 'Untouched', used: {} },
   ...Object.entries(STYLES[kind]).map(([k, name]) => ({ label: `${k}: ${name}`, used: { [kind]: 1 }, style: { [kind]: k } }))];

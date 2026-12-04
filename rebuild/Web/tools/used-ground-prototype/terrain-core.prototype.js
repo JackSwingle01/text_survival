@@ -197,6 +197,18 @@ function art(rows, keys) {
 const WOOD = { c: '#e2cb92', r: '#b8955c', b: '#5c4329', B: '#3a2a1a', L: '#7d6040', s: '#f4f6f4', S: '#ccd7dd', g: '#2f3a26', x: '#4a3a26', G: '#22291c' };
 const STUMP = art(['.cc.', 'bcrb', 'bBBb'], WOOD);
 const STUMP_SNOW = art(['.ss.', 'bcrb', 'bBBb'], WOOD);
+/**
+ * Proposed stumps, 1-5 (world.used.stump; 0 is the first draft above): [name, bare, in snow].
+ * Each far smaller than a tree, so a felled stand reads as a scatter of points where trees were.
+ */
+export const STUMPS = [
+  ['First draft: pale cut face', ['.cc.', 'bcrb', 'bBBb'], ['.ss.', 'bcrb', 'bBBb']],
+  ['Dark stub', ['bB', 'BB'], ['ss', 'BB']],
+  ['Stub with a cut', ['rb', 'BB'], ['rs', 'BB']],
+  ['Low and round', ['.b.', 'bBB'], ['.s.', 'bBB']],
+  ['Root flare', ['.b.', 'bBb', '.B.'], ['.s.', 'sBb', '.B.']],
+  ['Upright, capped', ['bb', 'bB', 'BB'], ['ss', 'bB', 'BB']],
+].map(([name, bare, snow]) => ({ name, bare: art(bare, WOOD), snow: art(snow, WOOD), rows: { bare, snow } }));
 const LOG_ROWS = [
   ['.LLLLLLLL..', 'cbbbbbbbbbB', '.BBBBBBBB..'],
   ['...LLLL....', '.LLbbbbLL..', 'cbbbBBBbbbB', '.BBB...BB..'],
@@ -1086,7 +1098,7 @@ export function createBaker(map, stateAt, world, tex) {
       for (let gx = Math.floor((px - 5) / STEP); gx <= Math.floor((px + 5) / STEP); gx++) {
         if (gx < 0 || gy < 0) continue;
         const s = spriteAt(gx, gy);
-        if (s && (s.art === STUMP || s.art === STUMP_SNOW)) out.push({ dx: px - s.x, dy: py - s.y });
+        if (s?.stump) out.push({ dx: px - s.x, dy: py - s.y });
       }
     return out;
   }
@@ -1158,7 +1170,7 @@ export function createBaker(map, stateAt, world, tex) {
     const fallen = { A: 'G', B: 'T', C: 'P' }[STYLE.felled], fallenShare = { A: 0.16, B: 0, C: 0 }[STYLE.felled];
     if (u.felled > 0 && 'LMS'.includes(what ?? '-') && lattice(gx, gy, 312) < u.felled * 0.85) what = lattice(gx, gy, 313) < fallenShare ? fallen : 'T';
     else if (u.felled > 0 && !what && lattice(gx, gy, 314) < u.felled * 0.035) what = 'T';
-    if (what === 'T') return { x: ax, y: ay, art: laden ? STUMP_SNOW : STUMP, shadow: true, laden };
+    if (what === 'T') { const st = STUMPS[STYLE.stump ?? 0]; return { x: ax, y: ay, art: laden ? st.snow : st.bare, shadow: true, laden, stump: true }; }
     if (what === 'G') return { x: ax, y: ay, art: (laden ? LOGS_SNOW : LOGS)[Math.floor(lattice(gx, gy, 315) * 3)], shadow: true, laden };
     if (what === 'P') return { x: ax, y: ay, art: laden ? BRUSH_SNOW : BRUSH, shadow: true, laden };
     if (!what) return null;

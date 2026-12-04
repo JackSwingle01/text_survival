@@ -1,10 +1,10 @@
 // PROTOTYPE (issue #612): bakes every scene in the page with the prototype baker, a tile at a time.
-import { createBaker, textureNames, CELL } from './terrain-core.prototype.js';
-import { scene, SEASONS, TERRAINS, COLUMNS, KINDS, STYLES, compareColumns, W, H } from './scenes.js';
+import { createBaker, textureNames, CELL, STUMPS } from './terrain-core.prototype.js';
+import { scene, SEASONS, TERRAINS, COLUMNS, KINDS, STYLES, compareColumns, stumpColumns, W, H } from './scenes.js';
 
 const LEVELS = { light: 0.35, half: 0.65, heavy: 1 };
 const ZOOMS = [1, 2, 3];
-const VIEWS = { worked: 'Worked A/B/C', grazed: 'Grazed A/B/C', felled: 'Felled A/B/C', picked: 'Picked A/B/C', grid: 'Combinations' };
+const VIEWS = { stumps: 'Stumps 1-5', worked: 'Worked A/B/C', grazed: 'Grazed A/B/C', felled: 'Felled A/B/C', picked: 'Picked A/B/C', grid: 'Combinations' };
 /** What each style draws, for the key. */
 const NOTES = {
   worked: {
@@ -29,7 +29,7 @@ const NOTES = {
   },
 };
 const q = new URLSearchParams(location.search);
-const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'heavy', zoom: Number(q.get('zoom') ?? 1), view: q.get('view') ?? 'grid' };
+const opts = { season: q.get('season') ?? 'winter', level: q.get('level') ?? 'heavy', zoom: Number(q.get('zoom') ?? 1), view: q.get('view') ?? 'stumps' };
 /** Jack's picks on #612 (2026-12-03): the combinations view opens in these. */
 const PICKED = { worked: 'C', grazed: 'B', felled: 'C', picked: 'B' };
 for (const k of KINDS) opts[k] = q.get(k) ?? PICKED[k];
@@ -71,8 +71,31 @@ function segment(el, entries, key, after) {
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+/** The proposed stumps drawn large, bare and in snow, each pixel a square. */
+function stumpKey(key) {
+  const Z = 12, grounds = { bare: '#7f8a4e', snow: '#e3eaec' };
+  key.replaceChildren(el('div', { className: 'kind stumps' },
+    el('h2', { textContent: 'Stumps: five proposals' }),
+    el('p', { textContent: 'Each pixel drawn as a square, on bare ground and in snow. Below, each on felled forest (stumps and drag paths) as the map draws it: click a tile to see it larger.' }),
+    el('div', { className: 'stumprow' }, ...STUMPS.slice(1).map((s, i) => el('figure', {},
+      ...['bare', 'snow'].map(g => {
+        const a = s[g === 'bare' ? 'bare' : 'snow'], c = el('canvas', { width: (a.w + 2) * Z, height: (a.h + 2) * Z, className: 'big' });
+        const x = c.getContext('2d');
+        x.fillStyle = grounds[g]; x.fillRect(0, 0, c.width, c.height);
+        for (let j = 0; j < a.h; j++) for (let k = 0; k < a.w; k++) {
+          const o = (j * a.w + k) * 4;
+          if (!a.data[o + 3]) continue;
+          x.fillStyle = `rgb(${a.data[o]},${a.data[o + 1]},${a.data[o + 2]})`;
+          x.fillRect((k + 1) * Z, (j + 1) * Z, Z, Z);
+        }
+        return c;
+      }),
+      el('figcaption', { textContent: `${i + 1}. ${s.name}` }))))));
+}
+
 function buildKey() {
   const key = document.getElementById('key');
+  if (opts.view === 'stumps') { document.getElementById('picks').hidden = true; return stumpKey(key); }
   const kinds = opts.view === 'grid' ? KINDS : [opts.view];
   key.replaceChildren(...kinds.map(k => el('div', { className: 'kind' },
     el('h2', { textContent: k[0].toUpperCase() + k.slice(1) }),
@@ -89,7 +112,7 @@ function buildKey() {
 
 let canvases = [];
 function buildGrid() {
-  const t = document.getElementById('grid'), columns = opts.view === 'grid' ? COLUMNS : compareColumns(opts.view);
+  const t = document.getElementById('grid'), columns = opts.view === 'grid' ? COLUMNS : opts.view === 'stumps' ? stumpColumns(STUMPS.map(s => s.name)) : compareColumns(opts.view);
   canvases = [];
   t.replaceChildren(el('tr', {}, el('th'), ...columns.map(c => el('th', { textContent: c.label }))));
   for (const terrain of TERRAINS) {

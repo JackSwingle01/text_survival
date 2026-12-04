@@ -32,6 +32,11 @@
   .key b { color: var(--text); }
   .picks { display: flex; flex-wrap: wrap; gap: 14px; }
   .picks[hidden] { display: none; }
+  .key .stumps { grid-column: 1 / -1; }
+  .stumprow { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 10px; }
+  .stumprow figure { margin: 0; display: grid; grid-template-columns: auto auto; gap: 6px; align-items: end; }
+  .stumprow figcaption { grid-column: 1 / -1; color: var(--text); }
+  canvas.big { cursor: default; border-radius: 2px; }
   .picks label { color: var(--dim); display: flex; gap: 6px; align-items: center; }
   dialog { padding: 0; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 6px; max-width: 96vw; max-height: 94vh; }
   dialog::backdrop { background: rgba(0, 0, 0, .7); }
