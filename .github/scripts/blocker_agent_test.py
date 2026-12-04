@@ -76,6 +76,50 @@ class Answered(unittest.TestCase):
         self.assertIsNone(sw.answered(i, [comment("Decided: x", "stranger", 30, assoc="NONE")], NOW))
 
 
+class RedMain(unittest.TestCase):
+    # #705: main red at 03:58, parked by triage at 04:00 on "the log does not show the cause", every
+    # build held behind it until 12:38, and never on the report.
+    def red(self, labels=("main-red",), hours=3, **kw):
+        return issue(705, labels, created_at=ago(hours), **kw)
+
+    def test_heads_the_report_from_the_first_scan(self):
+        item, dispatch = sw.red_main(self.red(hours=0.1), None, False, NOW)
+        self.assertEqual((item["key"], dispatch), ("main-red:705:open", None))
+        self.assertIn("every other build", item["text"])
+
+    def test_a_parked_one_is_mentioned_again(self):
+        item, dispatch = sw.red_main(self.red(("main-red", "needs-user")), None, False, NOW)
+        self.assertEqual((item["key"], dispatch), ("main-red:705:parked", None))
+
+    def test_a_fix_waiting_for_review_is_named(self):
+        item, dispatch = sw.red_main(self.red(), "https://github.com/o/r/pull/710", False, NOW)
+        self.assertEqual((item["key"], dispatch), ("main-red:705:pr", None))
+        self.assertIn("pull/710", item["text"])
+
+    def test_two_hours_with_no_pr_dispatches_what_it_waits_on(self):
+        self.assertEqual(sw.red_main(self.red(("main-red", "ready-for-agent")), None, False, NOW)[1], "build")
+        self.assertEqual(sw.red_main(self.red(), None, False, NOW)[1], "triage")
+
+    def test_not_while_fresh_working_or_an_agent_runs(self):
+        self.assertIsNone(sw.red_main(self.red(hours=1), None, False, NOW)[1])
+        self.assertIsNone(sw.red_main(self.red(("main-red", "agent-working")), None, False, NOW)[1])
+        self.assertIsNone(sw.red_main(self.red(), None, True, NOW)[1])
+
+    def test_only_the_red_main_issue(self):
+        self.assertEqual(sw.red_main(issue(5, created_at=ago(3)), None, False, NOW), (None, None))
+
+    def test_it_comes_first_in_the_body(self):
+        items, done, _, state = sw.plan_report(
+            {"report": [{"key": "nightly-red", "text": "n"}], "red_main": {"key": "main-red:705:open", "text": "r"}},
+            [], [], {}, NOW)
+        self.assertEqual([i["key"] for i in items], ["main-red:705:open", "nightly-red"])
+
+    def test_a_dispatch_is_told(self):
+        _, done, _, _ = sw.plan_report({"report": [], "red_dispatch": {"issue": 705, "workflow": "build"}}, [], [], {}, NOW)
+        self.assertEqual(len(done), 1)
+        self.assertIn("#705", done[0])
+
+
 def pr(n=435, draft=False, labels=(), repo=sw.REPO):
     return {"number": n, "draft": draft, "labels": [{"name": x} for x in labels], "updated_at": ago(1),
             "title": f"PR {n}", "head": {"ref": f"{n}-x", "sha": "abc", "repo": {"full_name": repo}}}
