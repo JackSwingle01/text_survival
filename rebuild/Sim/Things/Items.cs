@@ -549,17 +549,17 @@ public static class Items
     public static int WouldMovePieces(Inventory from, Resource r, double kg, double limitKg = double.PositiveInfinity) =>
         Count(WouldMove(from, r, kg, limitKg), r);
 
-    static Inventory WouldMove(Inventory from, Resource r, double kg, double limitKg)
+    static Inventory WouldMove(Inventory from, Resource r, double kg, double limitKg, ChosenPieces? chosen = null)
     {
         var copy = new Inventory();
         if (from.Pieces.ContainsKey(r)) AddPieces(copy, r, PiecesOf(from, r));
         else if (from.Amounts.TryGetValue(r, out var amount)) Add(copy, r, amount, AmountEffectsOf(from, r));
         var moved = new Inventory();
-        Move(copy, moved, r, kg, limitKg);
+        Move(copy, moved, r, kg, limitKg, chosen: chosen);
         return moved;
     }
 
-    /// What is left of all once part, moved out of it, is taken away: part's very pieces, and its amounts.
+    /// What is left of all once part, moved out of it, is taken away: part's very pieces, its amounts and its gear.
     public static Inventory Without(Inventory all, Inventory part)
     {
         var left = CopyResources(all);
@@ -567,6 +567,7 @@ public static class Items
         foreach (var r in part.Pieces.Keys)
             foreach (var p in PiecesOf(part, r).ToList())
                 RemovePieces(left, r, PiecesOf(left, r).ToList().IndexOf(p), 1);
+        left.Gear.AddRange(all.Gear.Except(part.Gear));
         return left;
     }
 
@@ -644,6 +645,18 @@ public static class Items
         return dropped;
     }
 
+    /// Receives gained and tells it: what went into the pack as gathered, then what did not as dropped, never both.
+    public static void ReceiveAndTell(World world, Agent agent, Inventory gained, List<WorldEvent> events) =>
+        TellReceived(world, agent, gained, Receive(world, agent, gained, events: null), events);
+
+    public static void TellReceived(World world, Agent agent, Inventory got, Inventory left, List<WorldEvent> events,
+        LuckTier? luck = null, double? density = null)
+    {
+        var kept = Without(got, left);
+        if (!IsEmpty(kept)) events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Describe(kept), luck, density));
+        if (!IsEmpty(left)) events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Describe(left)));
+    }
+
     /// Camp storage and dropped things are the same pile: unlimited. The first thing put on an empty pile begins a new pile with this cause and its own id.
     public static Inventory PileAt(World world, TileId tile, Cause made)
     {
@@ -687,16 +700,20 @@ public static class Items
         bool taken = taker.Mind is not PersonMind || Memories.CampOf(world, taker) != tile;
         var by = new Cause(who, $"taken by {Cause.Describe(world, who)}");
         double moved = 0;
-        var pile = from is CacheId id ? Caches.Find(world, id) is { } c && c.Tile == tile ? c.Contents : null : world.Tiles.GetValueOrDefault(tile)?.Pile;
+        var cache = from is CacheId id && Caches.Find(world, id) is { } c && c.Tile == tile ? c : null;
+        var pile = from != null ? cache?.Contents : world.Tiles.GetValueOrDefault(tile)?.Pile;
         if (pile != null)
         {
             var to = into ?? new Inventory();
             int had = Count(pile, r);
+            var roomToSpare = into != null && !double.IsPositiveInfinity(limitKg) ? WouldMove(pile, r, kg, kg, chosen) : new Inventory();
             moved = into == null && IsDiscrete(r) ? Bite(pile, to, r, kg) : Move(pile, to, r, kg, into == null ? kg : limitKg, chosen: into == null ? null : chosen);
             int pieces = Math.Max(0, had - Count(pile, r));
             if (from is CacheId emptied) Caches.Tidy(world, emptied);
             else TidyPile(world, tile);
             if (moved > 0) events.Add(new PickedUp(world.Minute, who, tile, r, moved, taken, into == null ? 0 : pieces, by));
+            if (Have(roomToSpare, r) - moved > SliverKg)
+                events.Add(new LeftBehind(world.Minute, who, tile, r, Have(roomToSpare, r) - moved, Count(roomToSpare, r) - pieces, cache?.Kind));
         }
         if (into != null || from != null || kg - moved <= SliverKg) return moved;
         foreach (var (at, ate) in Stations.Eat(world, tile, r, kg - moved))

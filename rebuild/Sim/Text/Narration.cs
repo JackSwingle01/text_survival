@@ -39,6 +39,7 @@ public static class Narration
             CrossedThePass x => x.Who == me,
             Gathered x => x.Who == me,
             Dropped x => x.Who == me,
+            LeftBehind x => x.Who == me,
             PutOnPile x => x.Who == me,
             PickedUp x => x.Who == me,
             PoolDiscovered x => x.Who == me,
@@ -108,6 +109,7 @@ public static class Narration
             Gathered x => x.What.Length > 0 ? ($"{Does(x.Who, "gather")} {Haul(x.What)}.", Tone.Good)
                 : Me(x.Who) && x.Density is double d ? (FailureLine(d, x.Minute), Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
             Dropped x => ($"No room in the pack: {Haul(x.What)} left on the ground.", Tone.Bad),
+            LeftBehind x => ($"No room in the pack: {Names.Amount(x.Resource, x.Kg, x.Pieces)} left in the {(x.From is CacheKind k ? Names.Of(k) : "pile")}.", Tone.Bad),
             PutOnPile x => ($"{Does(x.Who, "put")} down {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
             PickedUp x => (x.Taken ? $"{Does(x.Who, "take")} {Names.Amount(x.Resource, x.Kg, x.Pieces)} from the {(x.From is StationKind k ? Stations.Word(k) : "pile")}." : $"{Does(x.Who, "pick")} up {Names.Amount(x.Resource, x.Kg, x.Pieces)}.",
                 x.Taken ? Tone.Bad : Tone.Plain),

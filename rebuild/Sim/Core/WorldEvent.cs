@@ -29,6 +29,7 @@ namespace Survival;
 [JsonDerivedType(typeof(CrossedThePass), "crossed")]
 [JsonDerivedType(typeof(Gathered), "gathered")]
 [JsonDerivedType(typeof(Dropped), "dropped")]
+[JsonDerivedType(typeof(LeftBehind), "leftbehind")]
 [JsonDerivedType(typeof(PutOnPile), "putonpile")]
 [JsonDerivedType(typeof(PickedUp), "pickedup")]
 [JsonDerivedType(typeof(PoolDiscovered), "pooldiscovered")]
@@ -92,6 +93,8 @@ public sealed record TutorialShown(long Minute, AgentId Who, TileId Tile, Tutori
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Kg = null) : WorldEvent(Minute, Tile);
 /// More than the pack could hold: the rest went on the tile's pile.
 public sealed record Dropped(long Minute, AgentId Who, TileId Tile, string What) : WorldEvent(Minute, Tile);
+public sealed record LeftBehind(long Minute, AgentId Who, TileId Tile, Resource Resource, double Kg, int Pieces = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CacheKind? From = null) : WorldEvent(Minute, Tile);
 public sealed record PutOnPile(long Minute, AgentId Who, TileId Tile, Resource Resource, double Kg, int Pieces = 0) : WorldEvent(Minute, Tile);
 /// Taken: by someone whose camp this was not, as it stood when they took it (Journal.IsNotable).
 /// By: who took it, kept on the event since the taker may die or leave ("taken by a bear").
