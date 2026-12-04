@@ -272,7 +272,7 @@ public static class ReferenceBodies
                     ClothingClo = body.ClothingClo,
                     ClothingWeightKg = body.ClothingWeightKg,
                     IsSleeping = asleep,
-                    ActivityFactor = asleep ? 0.5 : 1.0,
+                    ActivityFactor = (asleep ? Hold.Asleep : Hold.Idle).ActivityFactor,
                 };
                 double loss = Body.CalculateHeatBalance(body, ctx).SensibleLossKcalPerHour;
                 if (name == "still") stillLoss = loss;
@@ -293,10 +293,10 @@ public static class ReferenceBodies
     /// The player's body as World.New makes it: autumn fat, the stores three quarters full.
     static BodyState GameStart() => SpeciesTable.NewBody(Species.Human, Rng.ForSystem(1, "balance report"));
 
-    /// Body.Update a minute at a time in a still 70 °F room, awake or asleep; asleep at Sim's sleeping burn.
+    /// Body.Update a minute at a time in a still 70 °F room, awake (idle) or asleep, at their holds' burn.
     static void Step(BodyState body, bool awake, int minutes, Rng rng)
     {
-        var room = new SurvivalContext { AirTempF = 70, IsSleeping = !awake, ActivityFactor = awake ? 1.0 : 0.5 };
+        var room = new SurvivalContext { AirTempF = 70, IsSleeping = !awake, ActivityFactor = (awake ? Hold.Idle : Hold.Asleep).ActivityFactor };
         for (int m = 0; m < minutes && Body.IsAlive(body); m++) Body.Update(body, room, rng);
     }
 

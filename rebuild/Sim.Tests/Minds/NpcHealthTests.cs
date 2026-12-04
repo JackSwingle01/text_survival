@@ -136,7 +136,7 @@ public class NpcHealthTests
         npc.Tile = AwayFromCamp(w);
         Cut(npc);
         Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
-        npc.Body.CoreTempF = 94.8;
+        npc.Body.CoreTempF = 93.5; // a walk home warms a body: this one is still hypothermic when it gets there
         TestKit.GivePieces(MindOf(npc).Pack, Resource.FibreWrap, 1);
 
         var (act, _) = Npc.Decide(w, npc, []);
