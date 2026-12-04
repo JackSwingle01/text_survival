@@ -54,7 +54,7 @@ public sealed class GameHost
         Reset();
         var with = world.Agents.Values.Where(a => a.Mind is NpcMind npc && npc.Familiar.ContainsKey(AgentId.Player)).Select(a => Names.Person(world, a.Id)).ToList();
         _log.Add(new LogDto(world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
-            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter"));        _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
+            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter")); _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
     }
 
     /// A new game with a settling pass before it (SettlingPass): off unless a front end asks, since the pass takes
