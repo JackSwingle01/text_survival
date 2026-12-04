@@ -136,13 +136,13 @@ public static class SmallGame
         return best;
     }
 
-    /// Its top speed against the quarry's, times their sizes either way (Combat.TargetSizeFactor): a sabre-tooth is too big for a hare.
+    /// Its speed against the quarry's, times their sizes (Combat.TargetSizeFactor); quarry heavier than it must be held down too.
     static double PouncePct(Agent hunter, Species quarry)
     {
         var q = SpeciesTable.Of(quarry);
-        double speed = Math.Min(1, SpeciesTable.Of(hunter.Species).Motion.TopSpeedMps / q.Motion.TopSpeedMps);
-        double small = Math.Min(hunter.Body.WeightKg, q.WeightKg), big = Math.Max(hunter.Body.WeightKg, q.WeightKg);
-        return PounceHitPct * speed * Combat.TargetSizeFactor(small) / Combat.TargetSizeFactor(big);
+        double speed = Math.Min(1, SpeciesTable.Of(hunter.Species).Motion.TopSpeedMps / q.Motion.TopSpeedMps), kg = hunter.Body.WeightKg;
+        double size = q.WeightKg <= kg ? Combat.TargetSizeFactor(q.WeightKg) / Combat.TargetSizeFactor(kg) : Math.Pow(kg / q.WeightKg, 2);
+        return PounceHitPct * speed * size;
     }
 
     static double Throw(ThrownWeapon t, double kg) => Combat.ThrownOdds(ThrowDistanceM, t.RangeM, t.Accuracy, kg).RawPct;
