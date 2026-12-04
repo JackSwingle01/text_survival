@@ -71,23 +71,28 @@ function segment(el, entries, key, after) {
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
-/** The proposed stumps drawn large, bare and in snow, each pixel a square. */
-function stumpKey(key) {
-  const Z = 12, grounds = { bare: '#7f8a4e', snow: '#e3eaec' };
+/** The proposed stumps drawn large beside a spruce, bare and in snow, each pixel a square. */
+async function stumpKey(key) {
+  const Z = 10, grounds = { bare: '#7f8a4e', snow: '#e3eaec' };
+  const spruce = { bare: await load('terrain/sprites/spruce_m_summer'), snow: await load('terrain/sprites/spruce_m_winter') };
+  const paint = (x, a, ox, oy) => {
+    for (let j = 0; j < a.h; j++) for (let k = 0; k < a.w; k++) {
+      const o = (j * a.w + k) * 4;
+      if (!a.data[o + 3]) continue;
+      x.fillStyle = `rgb(${a.data[o]},${a.data[o + 1]},${a.data[o + 2]})`;
+      x.fillRect((ox + k) * Z, (oy + j) * Z, Z, Z);
+    }
+  };
   key.replaceChildren(el('div', { className: 'kind stumps' },
-    el('h2', { textContent: 'Stumps: five proposals' }),
-    el('p', { textContent: 'Each pixel drawn as a square, on bare ground and in snow. Below, each on felled forest (stumps and drag paths) as the map draws it: click a tile to see it larger.' }),
+    el('h2', { textContent: 'Stumps: five proposals, in the trees\' palette' }),
+    el('p', { textContent: 'Each beside the spruce it was cut from, every pixel a square, on bare ground and in snow. Below, each on felled ground as the map draws it: click a tile to see it larger.' }),
     el('div', { className: 'stumprow' }, ...STUMPS.slice(1).map((s, i) => el('figure', {},
       ...['bare', 'snow'].map(g => {
-        const a = s[g === 'bare' ? 'bare' : 'snow'], c = el('canvas', { width: (a.w + 2) * Z, height: (a.h + 2) * Z, className: 'big' });
-        const x = c.getContext('2d');
+        const a = s[g], t = spruce[g], W = 1 + t.w + 2 + a.w + 1, H = 1 + t.h + 1;
+        const c = el('canvas', { width: W * Z, height: H * Z, className: 'big' }), x = c.getContext('2d');
         x.fillStyle = grounds[g]; x.fillRect(0, 0, c.width, c.height);
-        for (let j = 0; j < a.h; j++) for (let k = 0; k < a.w; k++) {
-          const o = (j * a.w + k) * 4;
-          if (!a.data[o + 3]) continue;
-          x.fillStyle = `rgb(${a.data[o]},${a.data[o + 1]},${a.data[o + 2]})`;
-          x.fillRect((k + 1) * Z, (j + 1) * Z, Z, Z);
-        }
+        paint(x, t, 1, 1);
+        paint(x, a, 1 + t.w + 2, 1 + t.h - a.h);
         return c;
       }),
       el('figcaption', { textContent: `${i + 1}. ${s.name}` }))))));
@@ -95,7 +100,7 @@ function stumpKey(key) {
 
 function buildKey() {
   const key = document.getElementById('key');
-  if (opts.view === 'stumps') { document.getElementById('picks').hidden = true; return stumpKey(key); }
+  if (opts.view === 'stumps') { document.getElementById('picks').hidden = true; stumpKey(key).catch(fail); return; }
   const kinds = opts.view === 'grid' ? KINDS : [opts.view];
   key.replaceChildren(...kinds.map(k => el('div', { className: 'kind' },
     el('h2', { textContent: k[0].toUpperCase() + k.slice(1) }),

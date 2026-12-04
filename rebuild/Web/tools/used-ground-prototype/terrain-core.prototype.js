@@ -198,17 +198,19 @@ const WOOD = { c: '#e2cb92', r: '#b8955c', b: '#5c4329', B: '#3a2a1a', L: '#7d60
 const STUMP = art(['.cc.', 'bcrb', 'bBBb'], WOOD);
 const STUMP_SNOW = art(['.ss.', 'bcrb', 'bBBb'], WOOD);
 /**
- * Proposed stumps, 1-5 (world.used.stump; 0 is the first draft above): [name, bare, in snow].
- * Each far smaller than a tree, so a felled stand reads as a scatter of points where trees were.
+ * Proposed stumps, 1-5 (world.used.stump; 0 is the first draft above): [name, bare, in snow]. Drawn
+ * in the spruces' own palette and rules: a 1 px trunk (#3b2b20), the near-black outline, lit on the
+ * left and dark on the right, snow lying on the lit left pixels.
  */
+const TREE = { t: '#3b2b20', a: '#132420', l: '#5a4330', c: '#c9a877', g: '#5d8a6f', s: '#f4f6f4', d: '#1d362e' };
 export const STUMPS = [
-  ['First draft: pale cut face', ['.cc.', 'bcrb', 'bBBb'], ['.ss.', 'bcrb', 'bBBb']],
-  ['Dark stub', ['bB', 'BB'], ['ss', 'BB']],
-  ['Stub with a cut', ['rb', 'BB'], ['rs', 'BB']],
-  ['Low and round', ['.b.', 'bBB'], ['.s.', 'bBB']],
-  ['Root flare', ['.b.', 'bBb', '.B.'], ['.s.', 'sBb', '.B.']],
-  ['Upright, capped', ['bb', 'bB', 'BB'], ['ss', 'bB', 'BB']],
-].map(([name, bare, snow]) => ({ name, bare: art(bare, WOOD), snow: art(snow, WOOD), rows: { bare, snow } }));
+  ['First draft: pale cut face', ['.cc.', 'bcrb', 'bBBb'], ['.ss.', 'bcrb', 'bBBb'], WOOD],
+  ['Trunk alone', ['t'], ['t'], TREE],
+  ['Fresh cut', ['c', 't'], ['c', 't'], TREE],
+  ['Lit stub', ['lt', 'aa'], ['st', 'aa'], TREE],
+  ['Outlined stub', ['aca', 'ltt'], ['asa', 'ltt'], TREE],
+  ['A branch left on', ['.t.', 'gta'], ['.t.', 'sta'], TREE],
+].map(([name, bare, snow, keys]) => ({ name, bare: art(bare, keys), snow: art(snow, keys) }));
 const LOG_ROWS = [
   ['.LLLLLLLL..', 'cbbbbbbbbbB', '.BBBBBBBB..'],
   ['...LLLL....', '.LLbbbbLL..', 'cbbbBBBbbbB', '.BBB...BB..'],
