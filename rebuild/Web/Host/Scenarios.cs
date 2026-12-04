@@ -341,6 +341,7 @@ public static class Scenarios
                     Carcasses.Create(w, camp, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("scenario")), w.Minute - 6 * 60);
                     (p.Tile, p.Crossing) = (camp, null);
                     Sim.Step(w, new Wait(AgentId.Player), 1); // stood on it: everything there is remembered
+                    if (Sim.Refusal(w, new HuntSmallGame(AgentId.Player)) == null) Sim.Step(w, new HuntSmallGame(AgentId.Player), 1); // and its small game, hunted
                     (p.Tile, p.Crossing) = (c, null);
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(prints, Direction.South), prints, Species.Wolf);
                     Agents.SpawnGroup(w, Species.Caribou, herd, 6);

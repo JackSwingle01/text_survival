@@ -123,6 +123,8 @@ static class TileSheet
         if (mem is not { } r) return entries;
         if (r.Foraged && r.ForageDensity is double density)
             entries.Add(One("ui/foraging", "Forage", Names.Cap(Pools.QualityWord(density)), underfoot ? null : r.VisitedMinute));
+        // As last hunted, underfoot too: standing here does not renew it.
+        if (r.SmallGame is { } game) entries.Add(One("ui/spear", "Small game", Names.Cap(Pools.QualityWord(game.Density)), game.Minute));
         if (r.SearchedHours > 0) entries.Add(One("ui/inspect", "Searched", Names.Hours(r.SearchedHours)));
         return entries;
     }

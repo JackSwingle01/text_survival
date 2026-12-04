@@ -299,4 +299,25 @@ public class TileSheetTests
             Assert.Equal(before, Json(Parse(host.View()).Sheet!));
         }
     }
+    /// Small game (#694): unknown until hunted here, then the word on forage's tiers with when it was seen, on the sheet
+    /// and the map.
+    [Fact]
+    public void Small_game_is_unknown_until_hunted_then_the_sheet_and_the_map_show_its_word_and_when()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        PlaceMarkDto? Mark() => MapView.Remembered(w, p).Places.SingleOrDefault(m => (m.X, m.Y) == (p.Tile.X, p.Tile.Y));
+        Assert.DoesNotContain(Facts(Group(Look(h, p.Tile), "Forage")), f => f.Label == "Small game");
+        Assert.Null(Mark()?.SmallGame);
+
+        for (int i = 0; i < 48 && Sim.Refusal(w, new HuntSmallGame(AgentId.Player)) != null; i++) Sim.Step(w, new Wait(AgentId.Player), 30);
+        Sim.Step(w, new HuntSmallGame(AgentId.Player), 1);
+        var seen = Memories.Of(p).Places[p.Tile].SmallGame!.Value;
+        string word = Pools.QualityWord(seen.Density);
+        var fact = Facts(Group(Look(h, p.Tile), "Forage")).Single(f => f.Label == "Small game");
+        Assert.Equal((Names.Cap(word), (long?)seen.Minute), (fact.Value, fact.Minute));
+        Assert.Equal((word, (long?)seen.Minute), (Mark()!.SmallGame, Mark()!.SmallGameMinute));
+    }
 }

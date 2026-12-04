@@ -180,4 +180,44 @@ public class SmallGameTests
         Assert.NotEmpty(taken);
         Assert.DoesNotContain(Species.GroundSquirrel, taken);
     }
+    // ---- what the hunter learns ----
+
+    static SmallGameSeen? Remembered(World w, TileId tile) => Memories.Of(w.Agent(P)).Places.GetValueOrDefault(tile)?.SmallGame;
+
+    [Fact]
+    public void AHunt_TeachesTheGroundsSmallGame_WithTheMinute_AndNothingBefore()
+    {
+        var w = HuntingGround(Species.Hare, 5 * 60, out var ground);
+        var tile = w.Agent(P).Tile;
+        Sim.Step(w, new Wait(P), 5);
+        Assert.Null(Remembered(w, tile));
+        Memories.Of(w.Agent(P)).Places.Remove(tile); // as at a game's start, before the first minute's receipt makes it
+        long before = w.Minute;
+        Sim.Step(w, new HuntSmallGame(P), 1);
+        var seen = Remembered(w, tile) ?? throw new Xunit.Sdk.XunitException("a minute's hunt taught nothing");
+        Assert.InRange(seen.Minute, before, w.Minute);
+        Assert.Equal(ground.Density * SmallGame.StockPct(w, tile), seen.Density, 9);
+    }
+
+    [Fact]
+    public void TheRememberedGround_HoldsAgainstADropMadeOutOfSight_UntilTheyHuntThereAgain()
+    {
+        var w = HuntingGround(Species.Hare, 12 * 60, out var ground);
+        w.Minute += 100 * 1440L; // October, by day: nothing regrows
+        var tile = w.Agent(P).Tile;
+        Sim.Step(w, new HuntSmallGame(P), 1);
+        var before = Remembered(w, tile)!.Value;
+        string word = Pools.QualityWord(before.Density);
+        var away = Map.Of(w).Camp;
+        w.Agent(P).Tile = away;
+        for (int i = 0; i < 25; i++) SmallGame.Take(w, tile, ground);
+        Sim.Step(w, new Wait(P), 30);
+        Assert.NotEqual(word, Pools.QualityWord(ground.Density * SmallGame.StockPct(w, tile)));
+        Assert.Equal(before, Remembered(w, tile));
+        w.Agent(P).Tile = tile;
+        Sim.Step(w, new Wait(P), 5);
+        Assert.Equal(before, Remembered(w, tile));
+        Sim.Step(w, new HuntSmallGame(P), 1);
+        Assert.Equal(ground.Density * SmallGame.StockPct(w, tile), Remembered(w, tile)!.Value.Density, 9);
+    }
 }
