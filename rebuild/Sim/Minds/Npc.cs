@@ -121,7 +121,7 @@ public static class Npc
     sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
         bool Counted = false, double UsedPerHour = 0);
 
-    enum Via { PickUp, Gather, Butcher }
+    enum Via { PickUp, Gather, Butcher, Hunt }
 
     sealed record Leaf(Via Via, TileId Tile, int Index, Req For, double Units, double Kg, int WorkMinutes);
 
@@ -731,7 +731,7 @@ public static class Npc
                 if (leaves.TryGetValue(t, out var known)) return known;
                 Leaf? found = null;
                 if (here.Reaches(t))
-                    foreach (var leaf in Offers(t, req, req.Amount, here.Minutes[t], site: null))
+                    foreach (var leaf in Offers(t, req, req.Amount, here.Minutes[t], site: null).Append(Hunt(t, req, (int)here.Minutes[t])).OfType<Leaf>())
                         if (found == null || Rate(leaf) > Rate(found)) found = leaf;
                 return leaves[t] = found;
             }
@@ -741,6 +741,17 @@ public static class Npc
             var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
                 accept: Passes);
             return plan.At is TileId at ? (at, LeafAt(at)!) : null;
+        }
+
+        /// Not in Build: a stint brings one catch at most. Away, the stock as it is, as nothing yet remembers ground hunted out.
+        Leaf? Hunt(TileId t, Req req, int startIn)
+        {
+            if (!req.AnyOf.Contains(Resource.RawMeat) || !Butchers || !(hunts ??= Able(SmallGame.HuntNeeds))) return null;
+            var f = t == Here ? SmallGame.HuntForecast(world, agent, MaxStintMinutes)
+                : SmallGame.HuntForecastAt(world, agent, t, MaxStintMinutes, startIn, rememberedStockPct: null);
+            if (f.Kcal <= 1e-6) return null;
+            double units = Math.Min(req.Amount, f.Kcal);
+            return new Leaf(Via.Hunt, t, 0, req, units, units / req.PerKg(Resource.RawMeat), MaxStintMinutes + (int)Math.Ceiling(f.ButcherMinutes));
         }
 
         double MealKcal() => Math.Max(Verbs.MealKcal, Survival.Body.CaloriesCapacityKcal(Body) - Body.CaloriesKcal
@@ -841,7 +852,7 @@ public static class Npc
 
         double CookMinutes(Leaf leaf)
         {
-            Resource? raw = leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher => Resource.RawMeat, _ => null };
+            Resource? raw = leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher or Via.Hunt => Resource.RawMeat, _ => null };
             return CookRecipes.FirstOrDefault(c => Stations.InputOf(c) == raw) is { } r ? StationMinutes(r) : 0;
         }
 
@@ -946,7 +957,7 @@ public static class Npc
         }
 
         // What the body refuses here it refuses on any tile: no leaf it would walk to and be refused.
-        bool? forages, gathers, butchers;
+        bool? forages, gathers, butchers, hunts;
         bool Able(Faculty[] needs) => Crippled.Refusal(world, world.Agent(Id), needs) == null;
         bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(Work.GatherNeeds(pool)) : gathers ??= Able(Work.GatherNeeds(pool));
         bool Butchers => butchers ??= Able(Work.ButcherNeeds);
@@ -1025,6 +1036,7 @@ public static class Npc
         {
             Via.Gather => Work.GatherHold(world, new PoolId(leaf.Tile, leaf.Index)),
             Via.Butcher => Activities.HoldOf<Butcher>(),
+            Via.Hunt => Activities.HoldOf<HuntSmallGame>(),
             _ => Activities.HoldOf<Wait>(),
         };
 
@@ -1100,6 +1112,7 @@ public static class Npc
         {
             Via.Gather => Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == leaf.For.Focus) ?? Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == ForageFocus.General),
             Via.Butcher => Offer<Butcher>(b => b.Carcass == leaf.Index && b.Mode == ButcherMode.QuickStrip) ?? Offer<Butcher>(b => b.Carcass == leaf.Index),
+            Via.Hunt => Offer<HuntSmallGame>(),
             _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
         };
 

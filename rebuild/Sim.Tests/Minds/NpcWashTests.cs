@@ -8,12 +8,16 @@ using static TestKit;
 /// Each world is hand-built, with no animals.
 public class NpcWashTests(ITestOutputHelper output)
 {
+    /// From 1 July to 9 October, past the small game's breeding season.
+    const int AutumnDays = 100;
 
-    /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of, so food's
-    /// Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp tile, nor carried water.
+    /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of and the small
+    /// game hunted out everywhere in autumn, when it does not grow back, so food's Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp
+    /// tile, nor carried water.
     static (World World, Agent Npc) Calm()
     {
         var w = ConservationWorlds.Bare(15);
+        w.Minute = AutumnDays * 1440L;
         w.Agents.Remove(AgentId.Player);
         var camp = Map.Of(w).Camp;
         var npc = w.Agent(Npc.Spawn(w, camp));
@@ -22,6 +26,12 @@ public class NpcWashTests(ITestOutputHelper output)
         for (int dx = -13; dx <= 13; dx++)
             for (int dy = -13; dy <= 13; dy++)
                 if (Map.Of(w).InBounds(new TileId(camp.X + dx, camp.Y + dy))) w.PoolCache[new TileId(camp.X + dx, camp.Y + dy)] = [];
+        for (int x = 0; x < Map.Of(w).Width; x++)
+            for (int y = 0; y < Map.Of(w).Height; y++)
+            {
+                if (!w.Tiles.TryGetValue(new TileId(x, y), out var state)) w.Tiles[new TileId(x, y)] = state = new TileState();
+                state.SmallGame = new SmallGameStock(1, w.Minute);
+            }
         var pile = Items.PileAt(w, camp);
         npc.Body.HydrationMl = Body.MaxHydrationMl;
         TestKit.Give(pile, Resource.OakBranch, 60);
