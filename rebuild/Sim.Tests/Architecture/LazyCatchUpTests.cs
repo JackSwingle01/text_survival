@@ -58,6 +58,7 @@ public class LazyCatchUpTests
         ["Sign.MadeMinute"] = "when a sign was made",
         ["TileMemory.SeenMinute"] = "when it was seen",
         ["TileMemory.VisitedMinute"] = "when it was visited",
+        ["TileMemory.HeardMinute"] = "when something was last heard there, asleep",
         ["RememberedGround.SeenMinute"] = "when it was seen",
     };
 

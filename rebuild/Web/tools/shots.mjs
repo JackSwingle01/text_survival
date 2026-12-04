@@ -134,6 +134,9 @@ const STATES = {
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
+  // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
+  'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
+  'sleep-picker-fire': { scenario: 'nightfire', steps: [page.open('time', ", verbKind: 'sleep'")] },
   fight: { scenario: 'fight', steps: [] },
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
   dead: { scenario: 'dead', steps: [] },

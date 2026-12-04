@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml } from './util.js';
+import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -249,7 +249,7 @@ function renderStatus() {
 
 const VITAL_BAR = { vitality: ['health', 'monitor_heart'], food: ['food', 'restaurant'], water: ['water', 'water_drop'], rest: ['energy', 'bolt'] };
 /** The old fire status's colours, read off the fire's own phase. */
-const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Dying: 'fire-critical' };
+const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
 const statBar = (kind, glyph, pct, tipText) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
@@ -782,11 +782,12 @@ const timeMins = vb => vb.durations.includes(S.mins[vb.kind]) ? S.mins[vb.kind] 
 function renderTime(d, v) {
   const vb = v.tile.find(x => x.kind === d.verbKind && x.durations);
   if (!vb) { closeDrawer(); return; }
-  const mins = timeMins(vb);
+  const mins = timeMins(vb), forecast = sleepForecast(v.body.coreTempF, vb, mins);
   head(verbIcon(vb), vb.label, costChip(dur(mins)));
   setHtml($('sideBody'), `
     <div class="row"><button class="act" data-verb="${vb.id}" data-run-mins="${mins}">${esc(vb.label)} <span class="num">(${dur(mins)})</span>${vb.kind === 'sleep' ? ' <span class="key">Z</span>' : ''}</button></div>
     <div class="sec"><span class="label">How long</span><div class="chips">${vb.durations.map(m => `<button class="chip" data-mins="${m}" aria-pressed="${m === mins}">${dur(m)}</button>`).join('')}</div>
+      ${forecast ? `<p class="note">${esc(forecast)}</p>` : ''}
       ${vb.kind === 'sleep' ? '<p class="note">You wake sooner once fully rested, or if something disturbs you.</p>' : ''}</div>`);
 }
 
@@ -1111,7 +1112,7 @@ async function showStart(note = '') {
   const s = (await savesNewestFirst().catch(e => { console.warn('reading saves', e); return []; }))[0];
   $('loading').hidden = true;
   $('veil').innerHTML = `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
-    <div class="span muted">Separated from the tribe in the crossing.</div></header>
+    <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
     <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)} · ${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>

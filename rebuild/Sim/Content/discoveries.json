@@ -69,7 +69,7 @@
    { "resource": "Bone", "units": 2, "unitsMax": 5, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 } ] },
   "ResinPocket": { "name": "Resin-Weeping Pine", "found": ["You find resin-weeping pine. Thick amber resin oozes from a wound in this pine. Burns hot and long."], "work": "Harvest", "minutes": 5, "items": [
    { "resource": "PineResin", "units": 2, "unitsMax": 5, "kgPerUnit": 0.05, "respawnHoursPerUnit": 168 } ] },
-  "CharDeposit": { "name": "Old Fire Scar", "found": ["You find old fire scar. Blackened earth from an old fire. Charcoal fragments scattered in the ash."], "work": "Harvest", "minutes": 5, "items": [
+  "CharDeposit": { "name": "Old Fire Scar", "found": ["You find an old fire scar. Blackened earth from an old fire. Charcoal fragments scattered in the ash."], "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Charcoal", "units": 3, "unitsMax": 7, "kgPerUnit": 0.08, "respawnHoursPerUnit": 0 } ] },
   "AntlerShed": { "name": "Shed Antlers", "found": ["You find shed antlers. Antlers shed by caribou or megaloceros. Dense bone, good for tools."], "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 4, "kgPerUnit": 0.4, "respawnHoursPerUnit": 0 } ] },

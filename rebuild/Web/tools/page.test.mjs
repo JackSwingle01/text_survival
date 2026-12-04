@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, sheetHtml, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -264,4 +264,10 @@ test('each icon keeps to its corner and inside the cell, however many share a co
 test('the place lines name each mark with the icon the map draws it with', () => {
   for (const [mark, name] of Object.entries(MARK_ICON)) assert.deepEqual(placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map(i => i.name), [name], mark);
   assert.equal(new Set(Object.values(MARK_ICON)).size, Object.keys(MARK_ICON).length, 'every mark its own icon');
+});
+
+test('the sleep picker forecasts the core after the length chosen, and a verb with no forecast has no line', () => {
+  const sleep = { durations: [60, 480], coreAfterDurationsF: [98.4, 94.1] };
+  assert.equal(sleepForecast(98.6, sleep, 480), 'Core 98.6 → 94.1°F (est.)');
+  assert.equal(sleepForecast(98.6, { durations: [15, 30] }, 30), null);
 });
