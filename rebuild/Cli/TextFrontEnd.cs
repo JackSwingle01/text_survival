@@ -83,7 +83,7 @@ sealed class TextFrontEnd
         Save(path);
     }
 
-    string Help => $"{Commands}{(_dev != null ? $"Dev commands: {Dev.Commands}" : "")}";
+    string Help => $"{Commands}\n{(_dev != null ? $"Dev commands: {Dev.Commands}" : "")}";
 
     /// Runs one command line. False once the session is over: quit, or the run has ended. A command
     /// the CLI does not know, or a verb the view does not offer, throws ArgumentException.
