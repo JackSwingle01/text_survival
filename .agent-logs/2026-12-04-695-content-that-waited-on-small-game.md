@@ -15,3 +15,8 @@ Revised (review): the loader lets a small-game carcass or find sit only in a ter
 Revised: ForageRestoreTests.GameClues_AreNoticedOnlyWithHerdsNear tested ClueKind.Game, which is gone → deleted; that no Game clue is drawn now holds by there being no such kind.
 Revised: the page path had no test → TileSheetTests.A_found_small_game_hotspot_is_named_under_Here_and_marked_on_the_map; the CLI's look (the same sheet) shows "Burrows" under Here once, after a search on seed 5's 6,47.
 Follow-up: no page screenshot of a found hotspot: no scenario starts with one found. A `?scenario=` with a found Game Trail would let shots.mjs show it.
+Revised (review): the raise was a bare share (Raise, density × (1 + raise)), against principles-code.md's multiplier suffixes → DensityFactor / smallGameFactor 1.45, multiplied.
+Revised (review): the frozen find's test called Make with a made-up mix, so it missed generation's wiring → OnTheMap_EveryFrozenSmallGameFind_IsOfAKindInItsTilesMix checks every one on a generated map against its tile's mix.
+Revised (review): TileSheet filtered the discoveries twice → one pass; GLOSSARY's Small game says a hotspot makes the ground richer.
+Revised (review): the hypothesis named Conditions among the switches to change → left as is: a hotspot has no verbs, so snow burying it bars nothing (PlacementHeightM null).
+Revised (review): the spec review asks whether the raise should wait for the find → kept physical (see the first Revised line); the PR names it as a call for Jack to confirm.

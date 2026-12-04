@@ -42,8 +42,8 @@ public static class SmallGame
     public static SmallGameMix? GroundAt(World world, TileId tile)
     {
         if (BaseAt(world.Seed, Map.Of(world), tile) is not { } ground) return null;
-        double raise = Pools.At(world, tile).OfType<SmallGameFind>().Sum(f => f.Raise);
-        return raise == 0 ? ground : ground with { Density = ground.Density * (1 + raise) };
+        double factor = Pools.At(world, tile).OfType<SmallGameFind>().Aggregate(1.0, (f, find) => f * find.DensityFactor);
+        return factor == 1 ? ground : ground with { Density = ground.Density * factor };
     }
 
     /// A named place's small game, or its terrain's drawn around for the tile; none on water, walls and underground.

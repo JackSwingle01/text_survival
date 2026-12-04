@@ -143,14 +143,14 @@
   "FrozenSmallGame": { "name": "Frozen Carcass", "found": ["Something small lies frozen stiff in the snow, untouched."],
    "carcass": { "smallGame": true, "harvestedPct": [0, 0], "frozen": true } },
   // The old small-game territories found by searching (forest and clearing game trails, plain, hills, rocky): each makes
-  // its tile's small game richer by smallGame, a share of its density (tuned by eye: the old territories' density
-  // was about that share of their terrain's).
+  // its tile's small game smallGameFactor times as dense (tuned by eye: the old territories added about 45% to
+  // their terrain's density).
   "GameTrail": { "name": "Game Trail", "found": ["A narrow trail threads through the brush, packed by small feet. Game moves through here."],
-   "smallGame": 0.45 },
+   "smallGameFactor": 1.45 },
   "Burrows": { "name": "Burrows", "found": ["Burrow mouths dot a low rise, the snow around them trampled and scattered with droppings."],
-   "smallGame": 0.45 },
+   "smallGameFactor": 1.45 },
   "RockBurrows": { "name": "Rock Burrows", "found": ["Among the boulders, holes and ledges marked with droppings and feathers. Small things shelter here."],
-   "smallGame": 0.45 },
+   "smallGameFactor": 1.45 },
   "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over but not empty."],
    "work": "Salvage", "minutes": 15, "outcomes": [
    { "weight": 0.40, "line": "No scavengers in sight. You claim the scraps.", "loot": ["BasicMeat"] },

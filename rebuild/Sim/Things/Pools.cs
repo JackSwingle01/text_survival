@@ -41,8 +41,8 @@ public sealed record CarcassFind(string Name, Species Animal, double HarvestedPc
 public sealed record PileFind(string Name, IReadOnlyList<StockItem> Items, IReadOnlyList<Gear> Gear, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.3) : PoolDef(Name);
 
-/// A small-game hotspot, nothing to gather: its tile's small game is richer by Raise, found or not (SmallGame.GroundAt).
-public sealed record SmallGameFind(string Name, double Raise, double RevealAtHours, IReadOnlyList<string>? Found = null,
+/// A small-game hotspot, nothing to gather: its tile's small game is DensityFactor as dense, found or not (SmallGame.GroundAt).
+public sealed record SmallGameFind(string Name, double DensityFactor, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.2) : PoolDef(Name);
 
 /// How a stock is worked: harvest (no impairment check), salvage (slowed by bad legs), detail (a light look).
@@ -55,7 +55,7 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
-    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGame = null);
+    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null);
 
 /// One way a find can turn out: its loot tables rolled together (none: nothing there), each scaled by Scale (kilos and
 /// how many it picks), told by Line after the find's found line.
@@ -374,7 +374,7 @@ public static class Pools
     internal static PoolDef Make(FindDef d, Rng rng, double revealAtHours, IReadOnlyList<SmallGameEntry>? smallGameAnimals = null)
     {
         if (d.Shelter is ShelterKind kind) return new ShelterFind(ShelterOf(d, kind, rng), revealAtHours, Found: d.Found);
-        if (d.SmallGame is double raise) return new SmallGameFind(d.Name, raise, revealAtHours, d.Found);
+        if (d.SmallGameFactor is double factor) return new SmallGameFind(d.Name, factor, revealAtHours, d.Found);
         if (d.Carcass is { } c)
         {
             var animals = c.SmallGame

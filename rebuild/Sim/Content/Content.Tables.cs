@@ -1218,7 +1218,7 @@ public static partial class Content
                 if (d.SpawnChance is <= 0 or > 1 || d.ExpectedHours <= 0) yield return $"discoveries.json {where}: {d.Find ?? d.WaitsFor} chance or hours";
             }
         // Only a land terrain's draw knows the tile's small game (SmallGame.BaseAt).
-        bool OfSmallGame(string find) => f.Finds.TryGetValue(find, out var d) && (d.SmallGame != null || d.Carcass?.SmallGame == true);
+        bool OfSmallGame(string find) => f.Finds.TryGetValue(find, out var d) && (d.SmallGameFactor != null || d.Carcass?.SmallGame == true);
         foreach (var (t, list) in draws)
             if (terrains.TryGetValue(t, out var row) && row.SmallGame == null && list.FirstOrDefault(d => d.Find != null && OfSmallGame(d.Find)) is { } bad)
                 yield return $"discoveries.json terrains {t}: {bad.Find} needs small game, which {t} has none of";
@@ -1242,7 +1242,7 @@ public static partial class Content
         IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, bool detail)
     {
         if (d.Found is not { Count: > 0 } || d.Found.Any(string.IsNullOrWhiteSpace)) yield return "no found lines";
-        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGame != null ? 1 : 0);
+        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGameFactor != null ? 1 : 0);
         if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
@@ -1268,10 +1268,10 @@ public static partial class Content
             if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "a carcass has no items, minutes or loot";
             yield break;
         }
-        if (d.SmallGame is double raise)
+        if (d.SmallGameFactor is double factor)
         {
             if (detail) yield return "a detail is not small game";
-            if (raise <= 0) yield return $"smallGame {raise}: a raise is above 0";
+            if (factor <= 1) yield return $"smallGameFactor {factor}: a hotspot makes its tile richer, above 1";
             if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "small game has no items, minutes or loot";
             yield break;
         }

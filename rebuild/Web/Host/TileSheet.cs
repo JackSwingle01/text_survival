@@ -68,9 +68,9 @@ static class TileSheet
             entries.Add(b.Read is { } read ? FleshEntry(new("body", "A body", null, visited), read) : BonesEntry(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
-        if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
-        foreach (var id in Memories.Of(person).Discovered.Where(id => id.Tile == t))
-            if (Pools.Def(world, id) is SmallGameFind hotspot) entries.Add(One("ui/inspect", hotspot.Name));
+        var discovered = Memories.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
+        if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
+        foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
         if (mem?.Pile is { Count: > 0 } pile)
             entries.Add(new(new("cache", "Pile", null, visited), [.. pile.Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value)))]));
         if (glimpse.Den) entries.Add(One("danger", "Den"));

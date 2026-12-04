@@ -197,7 +197,7 @@ public class SmallGameTests
     public void ASmallGameFind_RaisesItsTilesDensity_IsFoundBySearching_AndOffersNothingToGather()
     {
         var plain = WithPools(Forage);
-        var w = WithPools(Forage, new SmallGameFind("Game Trail", 0.5, 0.01));
+        var w = WithPools(Forage, new SmallGameFind("Game Trail", 1.5, 0.01));
         var camp = Map.Of(w).Camp;
         Assert.True(SmallGame.GroundAt(w, camp)!.Density > SmallGame.GroundAt(plain, camp)!.Density);
 
@@ -217,7 +217,7 @@ public class SmallGameTests
     {
         var d = Content.Tables.Discoveries;
         foreach (var terrain in HotspotTerrains)
-            Assert.Single(d.Terrains[terrain], x => x.Find is { } f && d.Finds[f].SmallGame != null);
+            Assert.Single(d.Terrains[terrain], x => x.Find is { } f && d.Finds[f].SmallGameFactor != null);
         Assert.Contains(d.Terrains[Terrain.Marsh], x => x.WaitsFor == "small game: marsh waterfowl");
         Assert.DoesNotContain(d.Terrains.Values.SelectMany(x => x), x => x.WaitsFor?.StartsWith("small game") == true && x.WaitsFor != "small game: marsh waterfowl");
     }
@@ -237,6 +237,26 @@ public class SmallGameTests
                 seen.Add(m.TerrainAt(t));
             }
         Assert.Equal(HotspotTerrains.Order(), seen.Order());
+    }
+
+    [Fact]
+    public void OnTheMap_EveryFrozenSmallGameFind_IsOfAKindInItsTilesMix()
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        string name = Content.Tables.Discoveries.Finds["FrozenSmallGame"].Name;
+        int found = 0;
+        for (int x = 0; x < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                var t = new TileId(x, y);
+                foreach (var f in Pools.At(w, t).OfType<CarcassFind>().Where(f => f.Name == name))
+                {
+                    Assert.Contains(SmallGame.BaseAt(w.Seed, m, t)!.Animals, a => a.Animal == f.Animal);
+                    found++;
+                }
+            }
+        Assert.True(found > 0);
     }
 
     [Fact]

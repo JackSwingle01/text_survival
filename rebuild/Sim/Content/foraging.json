@@ -7,7 +7,8 @@
 // hints: the sub-category word a focus shows for each resource it would look for (old GetSubCategory).
 // clues: what a forager may notice before searching, drawn by weight (Clues.At). kind: Resource clues name the
 //   resources they promise and multiply them by yield when the matching focus is chosen; Negative clues cut
-//   the whole search by yield; Scavenge clues leave bone scraps (no animals) or, on a roll (Work.ScavengeCarcassPct), a carcass of one of their animals that ranges near (eaten harvestedPct;
+//   the whole search by yield; Scavenge clues leave bone scraps (no animals) or, on a roll
+//   (Work.ScavengeCarcassPct), a carcass of one of their animals that ranges near (eaten harvestedPct;
 //   frozen: frozen through) when the search ends, once a draw. when: what must be true of the place,
 //   the sky or the animals near for it to be drawn at all. A Resource clue's weight is scaled by the share
 //   of its resources that grow here and by its yield, except an Always one; a Grazed clue's by the grazing;
