@@ -248,6 +248,8 @@ public class SaveFixtureTests
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.Effects = [new(EffectKind.Spoiling, 0.25, false), new(EffectKind.Frozen, 0.6, false)];
         hare.LooseMinute = w.Minute - 30; // broken free of the ground half an hour ago (#469)
+        var hareGround = new TileId(camp.X - 1, camp.Y);
+        SmallGame.Take(w, hareGround, SmallGame.GroundAt(w, hareGround)!); // the hare taken from its ground's stock (#693)
         hare.EatenBy = [Species.Fox]; // a fox's marks on it (#605)
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.

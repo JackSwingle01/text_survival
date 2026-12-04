@@ -87,7 +87,11 @@
             "RawMeat": 0.04
           }
         }
-      ]
+      ],
+      "SmallGame": {
+        "TakenLevel": 0.18961572332284712,
+        "Minute": 142
+      }
     },
     "7,41": {
       "Tracks": {

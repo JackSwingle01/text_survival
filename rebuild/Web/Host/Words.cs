@@ -32,8 +32,8 @@ static class Words
         Species.Human => "boot",
         Species.Wolf or Species.Fox or Species.Hyena or Species.Bear or Species.CaveBear or Species.SaberTooth => "paw",
         Species.Caribou or Species.Megaloceros or Species.Bison or Species.Mammoth => "hoof",
-        Species.Hare => "hare",
-        Species.Raven => "bird",
+        Species.Hare or Species.GroundSquirrel => "hare",
+        Species.Raven or Species.Ptarmigan => "bird",
         _ => throw new ArgumentOutOfRangeException(nameof(s), s, null),
     };
 
@@ -65,7 +65,7 @@ static class Words
         UsedRemedy => "ui/medicine",
         Drank or Washed => "ui/water",
         Butchered => "ui/knife",
-        Killed => "carcass",
+        Killed or SmallGameTaken => "carcass",
         EncounterEnded => "ui/target",
         Built => "construction",
         ShelterCollapsed => "shelter",

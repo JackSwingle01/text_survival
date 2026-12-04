@@ -1,12 +1,12 @@
 namespace Survival;
 
-public enum Species { Human, Wolf, Bear, CaveBear, SaberTooth, Hyena, Caribou, Megaloceros, Bison, Mammoth, Hare, Fox, Raven }
+public enum Species { Human, Wolf, Bear, CaveBear, SaberTooth, Hyena, Caribou, Megaloceros, Bison, Mammoth, Hare, Fox, Raven, Ptarmigan, GroundSquirrel }
 
 /// Who an animal takes for kin: any of its species (Open), or only those it is familiar with (Closed).
 public enum Group { Open, Closed }
 
-/// The hours a species is about: by day, at dawn and dusk (Weather.IsTwilight), or by night.
-public enum ActivityPattern { Diurnal, Crepuscular, Nocturnal }
+/// The hours a species is about, as a share at each minute (Fauna.ActivityPct).
+public enum ActivityPattern { Diurnal, Crepuscular, Nocturnal, Midday }
 
 [Flags]
 public enum Ability { None = 0, Flies = 1 << 0, Climbs = 1 << 1, Digs = 1 << 2, Strong = 1 << 3, Hands = 1 << 4 }
@@ -49,6 +49,8 @@ public sealed record SpeciesStats(
 {
     public bool IsAnimal => Role != Role.Human;
     public bool IsSkittish => Role == Role.Prey || (Role == Role.Scavenger && WeightKg < SmallGameKg);
+    public bool IsSmallGame => IsSmallGameBy(Role, WeightKg);
+    public static bool IsSmallGameBy(Role role, double weightKg) => role == Role.Prey && weightKg < SmallGameKg;
 
     public const double SmallGameKg = 20;
 }

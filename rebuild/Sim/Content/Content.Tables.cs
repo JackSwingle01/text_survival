@@ -193,7 +193,7 @@ public static partial class Content
         Fail(problems);
 
         // Then references, shapes and ranges.
-        problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains));
+        problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains, speciesRows));
         problems.AddRange(ItemProblems(items, resources, slots, packKg, campKg));
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
@@ -202,7 +202,7 @@ public static partial class Content
         problems.AddRange(ShelterProblems(shelters, items.Gear, kinds, materials, beddings));
         problems.AddRange(CacheProblems(caches));
         problems.AddRange(ButcherProblems(butcherRows, yields));
-        problems.AddRange(TerrainProblems(terrain, terrains, caves, forage));
+        problems.AddRange(TerrainProblems(terrain, terrains, caves, forage, speciesRows));
         problems.AddRange(FellingProblems(terrain.Felling, firewoodKg, mixedWood, fuels, locations));
         problems.AddRange(ForageProblems(forage));
         problems.AddRange(DiscoveryProblems(discoveries, draws, detailDraws, terrains, items.Gear, loot, locations));
@@ -1031,7 +1031,7 @@ public static partial class Content
     }
 
     static IEnumerable<string> TerrainProblems(TerrainFile f, Dictionary<Terrain, TerrainRow> terrains, Dictionary<Cave, CaveRow> caves,
-        IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage)
+        IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage, IReadOnlyDictionary<Species, SpeciesRow> species)
     {
         foreach (var (t, r) in terrains)
         {
@@ -1045,6 +1045,9 @@ public static partial class Content
             }
             else if (r.TraversalMinutes != null || r.Forage != null || r.Trees != null) yield return $"{at}: a wall has no traversal, forage or trees";
             if (r.Forage != null && ForageRefProblem(r.Forage, forage) is string fb) yield return $"{at}: {fb}";
+            if (r.Passable && t != Terrain.Water && r.SmallGame == null) yield return $"{at}: land needs its small game";
+            if ((!r.Passable || t == Terrain.Water) && r.SmallGame != null) yield return $"{at}: only land has small game";
+            if (r.SmallGame is { } g && SmallGameProblem(g.Density, g.Animals, species) is string sg) yield return $"{at}: {sg}";
             if (r.Trees is { MinutesToFell: <= 0 }) yield return $"{at}: trees need minutesToFell";
         }
         foreach (var (e, r) in f.Edges)
@@ -1070,6 +1073,11 @@ public static partial class Content
         if (f.UnderSnow is not { SteadyF: <= Survival.Ground.FreezingPointF, FullDepthM: > 0 })
             yield return "terrain.json underSnow: steadyF is at most freezing, fullDepthM above 0";
     }
+
+    static string? SmallGameProblem(double density, IReadOnlyList<SmallGameEntry> animals, IReadOnlyDictionary<Species, SpeciesRow> species) =>
+        density <= 0 || animals.Count == 0 || animals.Any(a => a.Weight <= 0) ? "small game needs a density, and animals of weight above 0"
+        : animals.FirstOrDefault(a => species.TryGetValue(a.Animal, out var row) && !SpeciesStats.IsSmallGameBy(row.Role, row.WeightKg)) is { } agent
+            ? $"{agent.Animal} is not small game (an animal that lives as an agent)" : null;
 
     /// A named place may be windier than any terrain (the Wind Gap funnels it).
     /// Every wood a tree can be has a firewood weight and burns; a mixed stand's shares are fractions that make

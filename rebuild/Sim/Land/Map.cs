@@ -46,14 +46,19 @@ public sealed class TileState
     /// Snow melted from the tile (Ground.TakeSnow). Owned by Ground; null where none has been.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SnowTaken? SnowTaken { get; set; }
+    /// How far its small game has been taken down. Owned by SmallGame; null at full.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SmallGameStock? SmallGame { get; set; }
     /// Nothing here differs from generation, so the tile can leave World.Tiles.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsEmpty => Tracks == null && Pools == null && Pile == null && PileCause == null && PileId == null && Carcasses == null && Trodden == null && SnowFallenWhenDugM == null && SnowTaken == null;
+    public bool IsEmpty => Tracks == null && Pools == null && Pile == null && PileCause == null && PileId == null && Carcasses == null && Trodden == null && SnowFallenWhenDugM == null && SnowTaken == null && SmallGame == null;
 }
 
 /// Trees is stated on every row, null where none stand, so a forest cannot lose its timber to a typo.
 public sealed record TerrainRow(bool Passable, double Hazard, double Wind, double Cover, double Visibility, string Substrate,
-    TreeRow? Trees, int? TraversalMinutes = null, ForageRef? Forage = null);
+    TreeRow? Trees, int? TraversalMinutes = null, ForageRef? Forage = null, SmallGameMix? SmallGame = null);
+/// A terrain's small game (SmallGame.Ground): the density drawn around, and the species mix by weight.
+public sealed record SmallGameMix(double Density, IReadOnlyList<SmallGameEntry> Animals);
 public sealed record CaveRow(double Hazard, double Wind, double Cover, double Visibility, ForageRef Forage);
 public sealed record ForageRef(string Table, double Density);
 public sealed record TreeRow(string Name, double MinutesToFell);
