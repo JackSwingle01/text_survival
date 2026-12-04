@@ -273,6 +273,31 @@ public class ForecastTests
         }, iter: 6);
     }
 
+    /// On marsh, where ptarmigan and hare both feed, from before dawn into the morning: the kinds' hours change under the hunt.
+    [Fact]
+    public void TheHuntForecast_AgreesWithWhatHuntingSmallGameTakes()
+    {
+        var w = Bare(-5);
+        var m = Map.Of(w);
+        var marsh = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && m.TerrainAt(t) == Terrain.Marsh);
+        Me(w).Tile = marsh;
+        var pack = Items.Pack(w, P);
+        pack.Gear.Clear();
+        TestKit.ClearResources(pack);
+        pack.Gear.Add(Items.Make("wooden_spear"));
+        double forecast = 0, taken = 0;
+        for (int run = 0; run < 100; run++)
+        {
+            w.Minute = Clock(4 * 60 + run * 3) + run * 1440L;
+            TestKit.TopUp(Me(w).Body);
+            w.Tiles.GetValueOrDefault(marsh)?.SmallGame = null;
+            forecast += SmallGame.HuntForecast(w, Me(w), 120).Kcal;
+            taken += Sim.Step(w, new HuntSmallGame(P), 120).Events.OfType<SmallGameTaken>().Sum(e => Carcasses.MeatKcalOf(e.Species));
+        }
+        Assert.InRange(taken, forecast * 0.8, forecast * 1.2);
+    }
+
     [Fact]
     public void TheGatherForecast_AgreesWithAnHourOfForaging()
     {

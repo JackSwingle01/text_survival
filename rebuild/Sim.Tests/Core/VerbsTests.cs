@@ -33,13 +33,13 @@ public class VerbsTests
     }
 
     [Fact]
-    public void Sleep_OffersItsLengths_AndNoOtherTileVerbDoes()
+    public void Sleep_OffersItsLengths_AndNoOtherTileVerbButTheHuntDoes()
     {
         var tile = Verbs.At(Camp(out _), P).Tile;
         var sleep = tile.Single(v => v.Activity is Sleep);
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
         Assert.Contains(sleep.Minutes, sleep.Durations!);
-        Assert.All(tile.Where(v => v.Activity is not Sleep), v => Assert.Null(v.Durations));
+        Assert.All(tile.Where(v => v.Activity is not (Sleep or HuntSmallGame)), v => Assert.Null(v.Durations));
     }
 
     [Fact]
