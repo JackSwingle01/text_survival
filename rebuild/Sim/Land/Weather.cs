@@ -82,7 +82,7 @@ public static class Weather
     /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
     public const long PreRollMinutes = 30 * 1440L;
     /// Relative to game start: the whole pre-roll is inside it.
-    const int GracePeriodMinutes = 7 * 1440;
+    internal const int GracePeriodMinutes = 7 * 1440;
 
     static long CalendarMinute(long minute) => minute + (StartDayOfYear - 1) * 1440L + StartMinuteOfDay;
     public static int DayOfYear(long minute) => (int)(CalendarMinute(minute) / 1440 % DaysPerYear) + 1;
@@ -236,7 +236,7 @@ public static class Weather
     /// For systems that integrate over the sky (erosion), which is piecewise constant per state.
     internal static IEnumerable<Spell> SpellsUntil(World world, long minute) => Timeline(world).SpellsUntil(minute);
 
-    static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed);
+    static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed, GracePeriodMinutes + world.PlayerBeganMinute);
 
     /// One realised state of a front: its values hold from Start until the next state's Start.
     internal readonly record struct Spell(long Start, int FrontIndex, FrontType Front, WeatherCondition Condition,
@@ -257,18 +257,18 @@ public static class Weather
     }
 
     /// Each front is drawn when the front before it begins, so season and grace period are read at that minute.
-    static (FrontType Type, List<State> States) Generate(Rng r, int k, long generatedAtMinute)
+    static (FrontType Type, List<State> States) Generate(Rng r, int k, long generatedAtMinute, long graceMinutes)
     {
         var season = SeasonAt(generatedAtMinute);
         if (k == 0) return Initial(r, season);
-        return generatedAtMinute < GracePeriodMinutes ? Gentle(r, season) : Any(r, season);
+        return generatedAtMinute < graceMinutes ? Gentle(r, season) : Any(r, season);
     }
 
     /// Returns the minute the front ends. A skip past the last state ends the front early.
-    internal static long Realise(int seed, int k, long start, long generatedAt, List<Spell> into)
+    internal static long Realise(int seed, int k, long start, long generatedAt, long graceMinutes, List<Spell> into)
     {
         var r = FrontRng(seed, k);
-        var (type, states) = Generate(r, k, generatedAt);
+        var (type, states) = Generate(r, k, generatedAt, graceMinutes);
         long t = start;
         int i = 0;
         while (i < states.Count)
@@ -434,7 +434,7 @@ public static class Weather
 
 /// The front sequence, realised in order on demand. Pure derived data: rebuilt from the seed
 /// after a load, never saved, so it cannot disagree with the seed.
-internal sealed class WeatherTimeline(int seed)
+internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.GracePeriodMinutes)
 {
     readonly List<Weather.Spell> spells = [];
     int nextFront;
@@ -465,7 +465,7 @@ internal sealed class WeatherTimeline(int seed)
     void ExtendOneFront()
     {
         long start = nextStart;
-        nextStart = Weather.Realise(seed, nextFront, start, nextGeneratedAt, spells);
+        nextStart = Weather.Realise(seed, nextFront, start, nextGeneratedAt, graceMinutes, spells);
         nextGeneratedAt = start;
         nextFront++;
     }

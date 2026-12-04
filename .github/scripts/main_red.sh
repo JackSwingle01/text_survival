@@ -8,9 +8,9 @@
 # Every check passed: closes it. Anything else (a check skipped or cancelled) changes nothing.
 # While the issue is open, issue-build.yml builds nothing but that issue: any other build branches from
 # main, so its PR would carry main's red check.
-# The issue is a ticket for the issue agent, and its body is the agent's rule: fix it when the fix is
-# small and obvious, else park it as `needs-user` (nightly_report.py's AGENT_RULE is the same rule for
-# the nightly issue). An issue opened with GITHUB_TOKEN starts no
+# The issue is a ticket for the issue agent, and its body is the agent's rule: find the cause and open a
+# PR, a draft when the fix is a person's call; it is never parked for want of a diagnosis (issue-build.yml,
+# "Red main"). Triage marks it ready without a call. An issue opened with GITHUB_TOKEN starts no
 # workflows, so this dispatches triage for it; the hourly triage covers a dispatch that fails.
 set -euo pipefail
 failed=$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<< "$NEEDS")
@@ -34,10 +34,12 @@ Every PR branched from main inherits the failing check, and the issue build buil
 
 Make the failed checks pass on main again. The failed jobs' log is at the end of your brief.
 
-- **Ready** only when the log shows the cause and the fix is small and obvious: a few lines that restore what the failing check expects. For example, two merged PRs that disagree (one renamed what the other reads), or a formatting failure.
-- **Needs a person** otherwise: the log does not show the cause, the failure may be flaky, the fix changes what the game does, it takes a choice between two PRs' intents, or it would skip, delete or loosen a test.
-- **Acceptance:** the tests that failed pass, and so does the fast suite (\`CLAUDE.md\`, Build and Test).
-- The build answers needs_user, with no pull request, if the fix turns out not to be small and obvious.")
+- **Always a pull request.** Find the cause: run the failing tests on main, and when the log does not show which merge broke it, find the merge between the last green run and this one.
+- **A ready PR** when the fix only restores what the failing check expects: for example, two merged PRs that disagree (one renamed what the other reads), or a formatting failure.
+- **A draft PR** when the fix is a person's call: it changes what the game does, picks between two merged PRs' intents, or changes a test's setup. Jack reviews it instead of driving the issue.
+- **Never** skip, delete or loosen an assertion to get green.
+- **The PR body** says which merge broke main and why, and names the fix it did not take.
+- **Acceptance:** the tests that failed pass, and so does the fast suite (\`CLAUDE.md\`, Build and Test).")
     echo "$url"
     gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f issue="${url##*/}" ||
       echo "Triage was not dispatched; its hourly run picks the issue up."

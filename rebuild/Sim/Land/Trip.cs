@@ -191,7 +191,7 @@ public static class Trip
     /// maxMinutes: nothing farther is reached. until: told each tile as it settles, with its minutes; true ends the
     /// search there (the nearest of some goals, or travel past the best total a planner has found so far).
     /// A lame agent (Traversal.CannotWalk) reaches only the origin. refused: tiles the caller won't route through (never the origin). into: route into this tile from
-    /// everywhere instead, each crossing priced in the direction it would be walked.
+    /// everywhere instead, each crossing priced in the direction it would be walked. anyGround: a person routes over ground it has not seen.
     public static RouteMap Routes(World world, AgentId who, int maxMinutes = int.MaxValue, Func<TileId, int, bool>? until = null,
         Func<TileId, bool>? refused = null, TileId? into = null, bool anyGround = false)
     {
@@ -205,7 +205,7 @@ public static class Trip
         var pricer = new Pricer(world, agent, Pace.Quick, Weather.At(world, world.Minute), scratch);
         var origin = into ?? agent.Tile;
         // A person with no explored ground yet reaches only where it stands.
-        bool walksSeenGround = agent.Mind is PersonMind && !anyGround; // PROTOTYPE (migration): anyGround routes a person over unseen ground
+        bool walksSeenGround = agent.Mind is PersonMind && !anyGround;
         var explored = (agent.Mind as PersonMind)?.Memory.Explored;
         bool Open(TileId t) => !walksSeenGround || t == agent.Tile || explored?.Contains(t) == true;
         bool lame = Traversal.CannotWalk(agent) != null;

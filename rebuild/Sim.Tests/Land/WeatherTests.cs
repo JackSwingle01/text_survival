@@ -275,6 +275,17 @@ public class WeatherTests
             }
     }
 
+    [Fact]
+    public void GracePeriod_CountsFromWhenThePlayersGameBegan()
+    {
+        const int Settled = 10 * 1440;
+        for (int seed = 1; seed <= 200; seed++)
+            foreach (var s in new WeatherTimeline(seed, Weather.GracePeriodMinutes + Settled).SpellsUntil(Settled + 7 * 1440))
+                Assert.True(s.Condition is not (WeatherCondition.Blizzard or WeatherCondition.Whiteout or WeatherCondition.Stormy), $"seed {seed}: {s}");
+        Assert.Contains(Enumerable.Range(1, 200), seed => new WeatherTimeline(seed).SpellsUntil(Settled + 7 * 1440)
+            .Any(s => s.Condition is WeatherCondition.Blizzard or WeatherCondition.Whiteout or WeatherCondition.Stormy));
+    }
+
     // ---- statistical: a year from game start, against the old generator ----
     // Old values: 200 seeded years of old Weather.Update per minute from GameContext.StartTime
     // (tmp harness), catching the old cold-snap skip crash and carrying on as the old game's next

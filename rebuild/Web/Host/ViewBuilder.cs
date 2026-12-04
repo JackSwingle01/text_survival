@@ -130,7 +130,8 @@ sealed class ViewBuilder(World world, int gen)
     {
         var r = Recipes.Get(mk.Recipe);
         double? progress = Making.MinutesDone(world, _player, r, mk.Target) / r.Minutes;
-        var materials = r.Materials.Select(Making.Words)
+        var offPile = Making.FromPile(world, mk);
+        var materials = r.Materials.Select((m, i) => offPile[i] ? $"{Making.Words(m)} (pile)" : Making.Words(m))
             .Concat(r.Items.Select(Names.GearWords)).ToList();
         string result = r.Result.Repair is { } repair && mk.Target is { } kind ? $"{Names.Gear(kind)}, {Names.Pct(repair.RestoresPct)} of its wear made good"
             : r.Result.Gear is { } g ? Names.Gear(g) : r.Result.Resource is { } res ? (Items.IsDiscrete(res) || r.Result.Kg > 0 ? Names.Amount(res, r.Result.Kg, r.Result.Count) : Names.Of(res)) : r.Name;

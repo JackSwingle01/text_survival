@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Migration replay (prototype)</title>
+<title>Settling replay</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* PROTOTYPE (migration): throwaway page for MigrationReplayRecorder's recordings.
+/* The page for SettlingReplayRecorder's recordings: any number of them, stacked and played in step.
    VOICE work: a field survey of two runs of one valley
    IDEA a pair of survey sheets of the same valley, with and without one rule, read side by side
    PICTURE the two maps, in sync, each animal a dot coloured by what it is doing
@@ -49,8 +49,8 @@ td.up{color:var(--mag);font-weight:600}
 details{margin-top:8px}summary{cursor:pointer;font-size:14px;color:var(--mute)}
 </style>
 <div class="band">
-  <h1 id="title">Migration replay</h1>
-  <p class="lede">Prototype. Twenty people leave the starting camp for the far side of the pass, once under each rule, played in step. Each ringed dot is a person, coloured by what they are doing; a line is the way they have come; a red cross is where one died. Small dots are animals.</p>
+  <h1 id="title">Settling replay</h1>
+  <p class="lede">A band leaves the starting camp for the far side of the pass, and whoever is left when the pass ends lives on in the valley. Each recording is one run, played in step with the others. Each ringed dot is a person, coloured by what they are doing; a line is the way they have come; a red cross is where one died. Small dots are animals.</p>
   <div class="bar"><label>Recordings <input type="file" id="files" accept=".json" multiple></label></div>
   <div class="bar">
     <button id="play">Play</button>
@@ -116,7 +116,7 @@ function hover(e){const cv=e.target,r=cv.getBoundingClientRect(),x=Math.floor((e
   $('hover').textContent=`Tile ${x},${y}. `+runs.map(d=>{const here=agents(d,frame).filter(a=>a.x===x&&a.y===y);const left=showSigns?(d.signs||[]).filter(k=>k.x===x&&k.y===y).map(k=>k.what):[];return `${d.label}: `+(left.length?'left here: '+left.join('; ')+'. ':'')+(here.length?here.map(a=>d.names[a.slot]?`${d.names[a.slot]} (${B[a.c][0].toLowerCase()})`:d.species[d.slotSpecies[a.slot]]).join(', '):'nobody');}).join('. ')+'.';}
 let started=false;
 function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=F-1;scale=+$('zoom').value;$('err').textContent='';
-  $('title').textContent=`Migration replay, seed ${runs[0].seed}`;
+  $('title').textContent=`Settling replay, seed ${runs[0].seed}`;
   $('sheets').innerHTML=runs.map((d,i)=>`<div class="sheet"><h2><b>${esc(d.label)}</b> <span id="sum${i}"></span></h2><div class="scroll" data-k="${i}"><canvas id="c${i}"></canvas></div>
     <details><summary>Roster</summary><div class="scroll" style="border:0;background:none"><table id="roster${i}"></table></div></details>
     <details><summary>Run summary</summary><pre>${esc(d.summary)}</pre></details></div>`).join('');
@@ -132,7 +132,7 @@ function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=
     $('trails').onclick=e=>{showTrails=!showTrails;e.target.classList.toggle('on',showTrails);render();};}}
 $('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span><span><b style="color:#ff7a00">▲</b> fire pit left</span><span><b style="color:#7a4a22">■</b> pile left</span><span><b style="color:#2f7fc1">◗</b> shelter left</span><span><b>·</b> tracks still readable</span><span><b>◯</b> a settler camp</span><span><b>┄</b> one household</span>';
 $('files').addEventListener('change',e=>{Promise.all([...e.target.files].map(f=>f.text().then(t=>prep(JSON.parse(t))))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='Could not read the recordings: '+err.message;});});
-const q=new URLSearchParams(location.search);const names=(q.get('runs')||'Band11.json,Band7.json,Band3.json,Fam11.json,Fam7.json,Fam3.json,Lone11.json,Lone7.json,Lone3.json').split(',');
+const q=new URLSearchParams(location.search);const names=(q.get('runs')||'a.json').split(',');
 Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep).catch(()=>null))).then(r=>{runs=r.filter(Boolean);if(runs.length)start();else $('err').textContent='No recordings beside the page. Pick the files above.';});
 }
 </script>

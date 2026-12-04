@@ -446,6 +446,21 @@ keeps the camp of the person it is most familiar with, above a threshold, while 
 it; a companion starts familiar with the player.
 _Avoid_: relationship, opinion, bond
 
+**Settling pass**:
+A step of making the world, run before the player's game begins and only when asked for: a band sets
+out from the starting camp for the crossing and is simulated for ten days. Whoever reaches the far side
+leaves the world; the rest live on as ordinary NPCs, and the player arrives when it ends. A marcher
+walks by day when nothing is at Need (hunger is marched through), halts before dusk, starts into the
+pass only warm and watered, and stops for nothing once in it. The march belongs to the pass and ends
+with it: nothing of it is in a save.
+_Avoid_: migration, pre-simulation
+
+**Household**:
+The people of the band who set out familiar with each other, two to four of them. During the settling
+pass, household members ahead on the way pull a marcher on past the dusk halt and past any stat short
+of Critical. After it a household is only its familiarity.
+_Avoid_: family, group
+
 **Observer mode**:
 A development view of a world with no player in it: the whole map as it truly is, not anyone's
 Memory, with time run at a chosen rate and people, animals or things placed by hand to watch what

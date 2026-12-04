@@ -29,6 +29,7 @@ public class LazyCatchUpTests
     static readonly Dictionary<string, string> NotCatchUps = new()
     {
         ["World.Minute"] = "the world's clock itself",
+        ["World.PlayerBeganMinute"] = "when the player's game began",
         ["WeatherSample.Minute"] = "the minute a sample of the sky is for",
         ["BodyState.DiedMinute"] = "when it died",
         ["BodyState.WoundsLivedThroughMinute"] = "the last minute a body lived, so no minute is lived twice",

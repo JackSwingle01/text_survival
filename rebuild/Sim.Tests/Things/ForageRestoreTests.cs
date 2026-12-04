@@ -293,6 +293,19 @@ public class ForageRestoreTests(ITestOutputHelper output)
 
     // ---- tutorials ----
 
+    [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(0, 1440, false)]
+    [InlineData(10 * 1440, 10 * 1440, true)]
+    [InlineData(10 * 1440, 11 * 1440, false)]
+    public void TheDayOneFuelTutorial_ShowsOnThePlayersFirstDay_WheneverTheirGameBegan(int began, int now, bool shows)
+    {
+        var w = WithPools(Forage);
+        (w.PlayerBeganMinute, w.Minute) = (began, now);
+        var shown = Sim.Step(w, new Gather(P, 0, ForageFocus.Fuel), 30).Events.OfType<TutorialShown>();
+        Assert.Equal(shows, shown.Any(t => t.Tutorial == Tutorial.DayOneFuel));
+    }
+
     [Fact]
     public void TheFirstClueTutorial_ShowsOnce_AndRemembersAcrossASave()
     {

@@ -1,0 +1,73 @@
+using System.Text.Json;
+using Survival.Cli;
+
+namespace Survival.Web.Tests;
+
+/// A game begun with a settling pass, through the host and the CLI: a small band and a short pass, down the same
+/// path as the game's own (which takes minutes, and is run by SettlingTests' Slow test).
+public class SettlingHostTests
+{
+    const int Seed = 1;
+
+    static SettlingDto Progress(string json) => JsonSerializer.Deserialize(json, HostJson.Default.SettlingDto)!;
+    static ViewDto View(string json) => JsonSerializer.Deserialize(json, HostJson.Default.ViewDto)!;
+
+    static SettlingPass Small() => SettlingPass.Begin(World.New(Seed), people: 3, lengthMinutes: 90);
+
+    [Fact]
+    public void The_pass_runs_in_slices_that_say_how_far_it_has_got_and_the_last_begins_the_game()
+    {
+        var h = new GameHost();
+        var begun = Progress(h.BeginSettling(Small()));
+        Assert.Equal((0, 1, 1, false), (begun.DonePct, begun.Day, begun.Days, begun.Done));
+        Assert.Throws<InvalidOperationException>(() => h.View());
+        var half = Progress(h.Settle(45));
+        Assert.Equal((0.5, false), (half.DonePct, half.Done));
+        var done = Progress(h.Settle(600));
+        Assert.Equal((1.0, true, 3), (done.DonePct, done.Done, done.Crossed + done.Dead + done.InValley));
+        var v = View(h.View());
+        Assert.Equal(90, v.Minute);
+        Assert.Equal(["Separated from the tribe in the crossing.", "The tribe left this camp a day ago, for the pass."],
+            v.Log.Select(l => l.Text.Split(". ")[0].TrimEnd('.') + "."));
+        Assert.Contains("made it to the camp with you", v.Log[0].Text);
+        Assert.DoesNotContain(" and ", v.Log[0].Text);
+        Assert.Throws<InvalidOperationException>(() => h.Settle(1));
+    }
+
+    [Fact]
+    public void A_plain_new_game_drops_a_pass_under_way()
+    {
+        var h = new GameHost();
+        h.BeginSettling(Small());
+        Assert.Equal(0, View(h.NewGame(Seed)).Minute);
+        Assert.Throws<InvalidOperationException>(() => h.Settle(1));
+    }
+
+    [Fact]
+    public void The_cli_refuses_to_settle_a_loaded_save()
+    {
+        string save = Path.GetTempFileName();
+        var output = new StringWriter();
+        try
+        {
+            Assert.Equal(1, CommandLine.Run(["--settle", "--load", save, "status"], TextReader.Null, output, inputRedirected: true));
+            Assert.Contains("--settle makes a new world", output.ToString());
+        }
+        finally { File.Delete(save); }
+    }
+
+    [Fact]
+    public void The_cli_says_its_progress_apart_from_its_output()
+    {
+        var host = new GameHost();
+        var (output, progress) = (new StringWriter(), new StringWriter());
+        var cli = new TextFrontEnd(host, output, dev: false);
+        host.BeginSettling(Small());
+        cli.Settle(progress);
+        Assert.Contains("settling: day 1 of 1, 100%", progress.ToString());
+        Assert.Matches(@"settled: \d crossed, \d died, \d live on in the valley", progress.ToString());
+        Assert.DoesNotContain("settl", output.ToString());
+        Assert.Contains("The tribe left this camp", output.ToString());
+        Assert.Contains("time: day 1", output.ToString());
+    }
+}

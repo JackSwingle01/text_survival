@@ -14,15 +14,7 @@ public sealed partial record NpcMind
     /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
     public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
-    [JsonIgnore] public MarchRule? March { get; set; }
-    [JsonIgnore] public bool Marching { get; internal set; }
-    [JsonIgnore] public int? MarchLastDay { get; set; }
-    /// PROTOTYPE (migration): it keeps with those it is Familiar with, as a pack does.
-    [JsonIgnore] public bool Household { get; set; }
 }
-
-/// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry; Commit also goes into the pass warm and stops for nothing in it.
-public enum MarchRule { TopWant, DayMarch, PastHunger, Commit }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
 public sealed record NpcDecision(long Minute, Stat? Serves, IReadOnlyList<(Stat Stat, Priority Priority)> Ranked);
@@ -188,12 +180,7 @@ public static class Npc
         /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
         public Next Decide()
         {
-            mind.Marching = false;
-            if (mind.March != null)
-            {
-                if (Here == map.Exit || Weather.DayNumber(world.Minute) > mind.MarchLastDay && !map.OnPass(Here)) mind.March = null;
-                mind.Camp = Here;
-            }
+            if (march != null) mind.Camp = Here;
             ranked = [.. Ranked()];
             if (Threat() is TileId threat && !BurningHere && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
             if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
@@ -208,16 +195,10 @@ public static class Npc
             // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
             if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
-            if (March() is { } march)
+            if (March() is { } on)
             {
                 mind.Plan = null;
-                mind.Marching = true;
-                return Chose(march, null, "on toward the pass");
-            }
-            if (Regroup() is { } toKin)
-            {
-                mind.Plan = null;
-                return Chose(toKin, null, "to its kin");
+                return Chose(on, null, "on toward the pass");
             }
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
@@ -304,46 +285,42 @@ public static class Npc
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat the NPC pursues"),
         };
 
-        // ---- the ladder ----
+        // ---- the march (SettlingPass): by day toward the crossing, its camp wherever it stops ----
 
-        const double MarchCampHours = 3;
-        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, System.Runtime.CompilerServices.StrongBox<(long At, RouteMap Routes)>> PassRoutes = [];
+        readonly SettlingPass? march = SettlingPass.MarchOf(world, agent.Id);
+        const double MarchCampHours = 3, KinCohesion = 0.5, PassWaterSlackPct = 0.2;
+        const int KinSenseTiles = 16;
 
-        bool OnTheMarch => mind.March >= MarchRule.DayMarch && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
+        bool OnTheMarch => march != null && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
 
+        /// Hunger is marched through; kin ahead on the way pull it on past the dusk halt and all but Critical (GLOSSARY, "Settling pass").
         Next? March()
         {
-            if (mind.March is not { } rule) return null;
-            bool committed = rule == MarchRule.Commit && map.OnPass(Here);
-            var box = PassRoutes.GetOrCreateValue(world);
-            if (box.Value.Routes == null || world.Minute - box.Value.At > 120) box.Value = (world.Minute, Trip.Routes(world, Id, into: map.Exit, anyGround: true));
-            var known = box.Value.Routes;
-            // No interrupt and no leader: kin it can make out ahead pull it on past anything short of Critical.
-            bool pulled = !committed && KinNear().Exists(k => known.MinutesTo(k.Tile) < known.MinutesTo(Here));
+            if (march == null) return null;
+            var routes = march.ToExit(Id);
+            bool committed = map.OnPass(Here);
             if (!committed)
             {
-                if (Weather.IsDarkOut(world, world.Minute) || rule >= MarchRule.DayMarch && !OnTheMarch && !pulled) return null;
-                bool held(Stat s) => pulled ? PrioritiesNow[s] == Priority.Critical
-                    : PrioritiesNow[s] >= Priority.Need && !(rule >= MarchRule.PastHunger && s == Stat.Food && PrioritiesNow[s] == Priority.Need);
-                if (Ladder.Any(held)) return null;
+                if (Weather.IsDarkOut(world, world.Minute)) return null;
+                bool pulled = KinNear().Exists(k => routes.MinutesTo(k.Tile) < routes.MinutesTo(Here));
+                if (!OnTheMarch && !pulled) return null;
+                bool holds(Stat s) => pulled ? PrioritiesNow[s] == Priority.Critical
+                    : PrioritiesNow[s] >= Priority.Need && !(s == Stat.Food && PrioritiesNow[s] == Priority.Need);
+                if (Ladder.Any(holds)) return null;
             }
-            if (!known.Reaches(Here) || known.RouteBack(Here) is not [var to, ..]) return null;
-            if (rule == MarchRule.Commit && !committed && map.OnPass(to) && (Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - 0.2)) return null;
-            return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
+            if (!routes.Reaches(Here) || routes.RouteBack(Here) is not [var to, ..]) return null;
+            if (!committed && map.OnPass(to) && (!march.MayEnterThePass || Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - PassWaterSlackPct))
+                return null;
+            return StepTo(Map.Directions.First(d => Map.Step(Here, d) == to));
         }
 
-        /// Settled, with nothing at Need: its camp is the camp of its kin farthest east, and it walks there by daylight.
-        Next? Regroup()
-        {
-            if (mind.March != null || !mind.Household || PrioritiesNow.Worst >= Priority.Need || Weather.IsDarkOut(world, world.Minute)) return null;
-            var lead = KinNear().Where(k => k.Mind is NpcMind { March: null } && (k.Tile.X, -k.Id.CompareTo(Id)).CompareTo((Here.X, 0)) > 0).MaxBy(k => k.Tile.X);
-            if (lead?.Mind is not NpcMind theirs) return null;
-            mind.Camp = theirs.Camp;
-            if (MapGen.Manhattan(Here, Camp) <= 1) return null;
-            var routes = Trip.Routes(world, Id, into: Camp, anyGround: true);
-            if (!routes.Reaches(Here) || routes.RouteBack(Here) is not [var to, ..]) return null;
-            return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
-        }
+        List<Agent>? kinNear;
+
+        List<Agent> KinNear() => kinNear ??= march == null ? []
+            : [.. mind.Familiar.Where(f => f.Value >= Fauna.KinFamiliarity).Select(f => world.Agents.GetValueOrDefault(f.Key))
+                .Where(k => k != null && Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).Select(k => k!)];
+
+        // ---- the ladder ----
 
         StatPriorities Priorities()
         {
@@ -616,12 +593,6 @@ public static class Npc
                 KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
         }
 
-        const double KinCohesion = 0.5;
-        const int KinSenseTiles = 16;
-        List<Agent>? kinNear;
-        List<Agent> KinNear() => kinNear ??= !mind.Household ? [] : [.. mind.Familiar.Where(f => f.Value >= Fauna.KinFamiliarity).Select(f => f.Key).Where(world.Agents.ContainsKey).Select(world.Agent)
-            .Where(k => Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).OrderBy(k => k.Id)];
-
         // ---- rest: sleep at camp, by its fire where there is one ----
 
         Pursuit ForRest(Priority priority)
@@ -753,21 +724,11 @@ public static class Npc
             return step is { } s ? s with { ForecastMinutes = trip, At = tile } : NoStep();
         }
 
-        /// The strongest remedy its makings in hand allow; else a making it lacks taken off the pile here.
         Next? MakeRemedy(Recipe[] recipes)
         {
-            Next? fetch = null;
             foreach (var r in recipes)
-            {
-                if (Pick<Make>(m => MakesIt(m, r.Id)) is not var (make, refused)) continue;
-                if (refused == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
-                if (fetch != null || refused.Missing is not MissingResource m || PileHere is not { } pile
-                    || !r.Tools.All(c => pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c)))) continue;
-                bool Enough(Resource x) => Items.IsDiscrete(x) ? Items.Count(pile, x) >= m.Count : Items.Have(pile, x) >= m.Kg - Items.SliverKg;
-                if (m.AnyOf.Where(Enough).Cast<Resource?>().FirstOrDefault() is Resource from)
-                    fetch = Take(from, Items.IsDiscrete(from) ? Items.Have(pile, from) : m.Kg, m.AnyOf);
-            }
-            return fetch;
+                if (Pick<Make>(m => MakesIt(m, r.Id)) is (var make, null)) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
+            return null;
         }
 
         // ---- dirty: wash here, or where the view says there is water or snow to wash in ----
