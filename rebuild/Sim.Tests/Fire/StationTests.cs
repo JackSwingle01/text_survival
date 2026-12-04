@@ -266,8 +266,10 @@ public class StationTests
 
     static Verb MeltVerb(World w) => Offer(w, a => a is PutOn { Recipe: "melt_snow" });
 
+    /// Snow laid on the camp, if none lies there, and set melting.
     static void SetSnowMelting(World w)
     {
+        if (!Stations.SnowToMelt(w, Map.Of(w).Camp)) TestKit.SnowOn(w, Map.Of(w).Camp);
         var melt = MeltVerb(w);
         Assert.Equal("Melt snow", melt.Label);
         Assert.Equal(1, Sim.Step(w, melt.Activity, melt.Minutes).MinutesElapsed);
@@ -347,6 +349,56 @@ public class StationTests
         Assert.True(MeltVerb(w).Allowed);
     }
 
+    // ---- melting takes the tile's snow (#664) ----
+
+    [Fact]
+    public void Melting_OnATileWithNoSnow_IsNotOffered_AndIsRefused()
+    {
+        var w = Camp(out var camp); // 1 July under a mild sky: no snow lies
+        Pit(w, 5);
+        Sim.Advance(w, 1);
+        Assert.Equal(0, Ground.Within(w, camp).SnowDepthM);
+        Assert.DoesNotContain(FireMenu(w), v => v.Activity is PutOn { Recipe: "melt_snow" });
+        var refused = Sim.Refusal(w, new PutOn(P, "melt_snow"));
+        Assert.Equal(new Refusal(Stations.NoSnow, new MissingState(Lack.SnowM, Work.MinSnowM, 0)), refused);
+    }
+
+    [Fact]
+    public void Melting_OnATileWithSnow_TakesTheTilesSnow_ByWhatWasMelted()
+    {
+        var w = Camp(out var camp);
+        var id = Pit(w, 5);
+        TestKit.SnowOn(w, camp);
+        Sim.Advance(w, 1);
+        SetSnowMelting(w);
+        Sim.Advance(w, 30);
+        Assert.Equal(3, WaterAt(w, id), 9);
+
+        // The class's snow (Underfoot) is every tile like this one's; the camp's is short by the 3 L, over its whole 100 m.
+        var whole = Ground.Underfoot(w, camp);
+        double waterM = 3.0 / 1000 / (Map.MetresPerTile * Map.MetresPerTile);
+        double taken = whole.SnowDepthM - Ground.Within(w, camp).SnowDepthM;
+        Assert.Equal(Ground.SnowDepthOfWaterM(waterM, whole.SnowPackingLevel), taken, 15);
+        Assert.True(taken > 0);
+    }
+
+    [Fact]
+    public void Melting_WaitsWhileTheSnowIsGone_AndSaysSo()
+    {
+        var w = Camp(out var camp);
+        var id = Pit(w, 5);
+        Sim.Advance(w, 1);
+        SetSnowMelting(w);
+        Sim.Advance(w, 10);
+        Assert.Equal(1, WaterAt(w, id), 9);
+        TestKit.EditGround(w, camp, (g, _) => g.Layers.RemoveAll(l => l.Material == SurfaceMaterial.Snow));
+
+        Assert.DoesNotContain(Sim.Advance(w, 60), e => e is TransformationFinished);
+        Assert.Equal(1, WaterAt(w, id), 9);
+        var stop = Offer(w, a => a is StopWork { Recipe: "melt_snow" });
+        Assert.Equal(new StationProgress(null, Slowed.NoSnow), stop.Progress);
+    }
+
     static long FirstLitre(World w, Action<World> fire)
     {
         fire(w);
@@ -405,6 +457,9 @@ public class StationTests
         SetSnowMelting(w);
         Sim.Advance(w, 14);
         var loaded = TestWorlds.Load(Save.ToJson(w));
+        var camp = Map.Of(w).Camp;
+        Assert.Equal(w.Tiles[camp].SnowTaken, loaded.Tiles[camp].SnowTaken);
+        TestKit.SnowOn(loaded, camp); // the snow laid by the test seam is not saved; the snow melted is
         foreach (var x in new[] { w, loaded })
         {
             Assert.Equal(1, WaterAt(x, id), 9);
@@ -530,9 +585,10 @@ public class StationTests
     [Fact]
     public void TheFiresMenu_OffersCookingAndMelting_OnlyAsPutOn()
     {
-        var w = Camp(out _);
+        var w = Camp(out var camp);
         Pit(w, 5);
         Meat(w, 0.4);
+        TestKit.SnowOn(w, camp);
         var menu = FireMenu(w);
         Assert.Contains(menu, v => v.Activity is PutOn { Recipe: "cook_meat" });
         Assert.Contains(menu, v => v.Activity is PutOn { Recipe: "melt_snow" });

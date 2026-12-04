@@ -79,7 +79,7 @@ a test run is not this check.
 - **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "verbs" "do Forage for fuel" "wait 60" "status"`.
   The CLI is a text front end over `GameHost`, so it offers what the page offers: `verbs` numbers them,
   `do <N|label> [K] [minutes]` runs one. Each argument is one command (stdin lines without arguments);
-  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `look`
+  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `truth`
   and the events the player would not hear of.
 - **The rebuild, in the browser:** `rebuild/Web/README.md`, "Checking it". Once per container, a private
   SDK with the `wasm-tools` workload (`DOTNET_ROOT=~/.dotnet-wasm`). Then, from `rebuild/Web`,
@@ -206,5 +206,6 @@ dispatches a run; hourly as a fallback); it never returns to a PR it opened. It 
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
 page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the
 top problem's fix would change behaviour, the run files it as one `arch-review` issue for the queue
-instead, and files no other while that issue is open. To turn a fix down for good, close its PR
-unmerged, or its issue as not planned.
+instead, and files no other while that issue is open. Every cleanup PR waits for Jack to merge it;
+nothing merges one on its own. To turn a fix down for good, close its PR unmerged, or its issue as not
+planned.

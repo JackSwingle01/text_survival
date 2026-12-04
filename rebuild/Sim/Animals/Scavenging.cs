@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// Ravens and foxes (Opportunist) eat forage, piles and carrion on the planner; these are its rules for carrion.
+/// Ravens and foxes (Opportunist) and hyenas (Scavenger) eat on the planner; these are their rules for carrion.
 public static partial class Fauna
 {
     public const int CarrionRangeTiles = 10;
@@ -14,14 +14,38 @@ public static partial class Fauna
     static bool WalkerKeepsOff(World world, Agent herd, TileId tile) =>
         BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && !Flies(herd.Species) && PredatorAt(world, tile, herd.Species);
 
-    /// A scavenger's rules: off a held kill; an opportunist's carrion, and on the look clock to an attractor, perching there.
+    /// A scavenger's rules: off a held kill; an opportunist's carrion; on the look clock to an attractor, a hyena waiting a tile off one it shadows.
     static (Activity, int)? Scavenge(World world, Agent herd, HerdMind mind)
     {
         if (HeldKill(world, herd)) return KeepOff(world, herd, mind);
-        if (BehaviorOf(herd.Species) != HerdBehavior.Opportunist) return null;
-        if (CanFeed(world, herd)) return (new Feed(herd.Id), 1);
+        var behavior = BehaviorOf(herd.Species);
+        if (behavior is not (HerdBehavior.Opportunist or HerdBehavior.Scavenger)) return null;
+        bool opportunist = behavior == HerdBehavior.Opportunist;
+        if (opportunist && CanFeed(world, herd)) return (new Feed(herd.Id), 1);
         if (world.Minute % CarrionLookEveryMinutes != 0 || Attractor(world, herd) is not TileId goal) return null;
-        return goal == herd.Tile ? Wait(herd) : TowardNearest(world, herd, [goal]);
+        if (goal == herd.Tile) return opportunist ? Wait(herd) : null;
+        if (!opportunist && PredatorAt(world, goal, herd.Species))
+            return BesideShadowed(world, herd, goal) is { } beside ? TowardNearest(world, herd, beside) : Wait(herd);
+        return TowardNearest(world, herd, [goal]);
+    }
+
+    const int ShadowTiles = 1;
+
+    /// What a hyena shadows: the nearest predator of another kind holding a kill, else the nearest pack, within CarrionRangeTiles.
+    static TileId? Shadowed(World world, Agent herd)
+    {
+        var near = Nearby.Within(world, herd.Tile, CarrionRangeTiles)
+            .Where(a => a.Species != herd.Species && a.Mind is HerdMind && Sim.IsAlive(a)).ToList();
+        return Nearest(herd.Tile, near.Where(a => HoldsAKill(world, a)).Select(a => a.Tile).ToHashSet())
+            ?? Nearest(herd.Tile, near.Where(a => BehaviorOf(a.Species) == HerdBehavior.Pack).Select(a => a.Tile).ToHashSet());
+    }
+
+    /// The open tiles a tile off what it shadows, to go to; none when it is there already.
+    static HashSet<TileId>? BesideShadowed(World world, Agent herd, TileId shadowed)
+    {
+        if (MapGen.Manhattan(shadowed, herd.Tile) <= ShadowTiles) return null;
+        var m = Map.Of(world);
+        return MapGen.Neighbors(shadowed).Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).ToHashSet();
     }
 
     static (Activity, int) KeepOff(World world, Agent herd, HerdMind mind)
@@ -36,7 +60,7 @@ public static partial class Fauna
         BehaviorOf(herd.Species) is HerdBehavior.Opportunist or HerdBehavior.Scavenger && (MeatHere(world, herd.Tile) > 0 || CanFeed(world, herd))
         && PredatorAt(world, herd.Tile, herd.Species);
 
-    /// Flesh, else (a flyer's) a predator herd, else a burning fire; a walker shuns held flesh. Ties go to the lower tile.
+    /// Flesh, else (a flyer's) a predator herd, else a burning fire, or a hyena's Shadowed; a walker shuns held flesh. Ties go to the lower tile.
     static TileId? Attractor(World world, Agent herd)
     {
         bool flies = Flies(herd.Species);
@@ -47,7 +71,7 @@ public static partial class Fauna
             if (a.Mind is PersonMind && a.Id != AgentId.Player && !Sim.IsAlive(a) && Remains.StageOf(world, a) == RemainsStage.Flesh) flesh.Add(a.Tile);
         flesh.RemoveWhere(t => WalkerKeepsOff(world, herd, t));
         if (Nearest(herd.Tile, flesh) is TileId food) return food;
-        if (!flies) return null;
+        if (!flies) return BehaviorOf(herd.Species) == HerdBehavior.Scavenger ? Shadowed(world, herd) : null;
         var predators = near.Where(a => a.Mind is HerdMind && IsPredator(a.Species) && Sim.IsAlive(a)).Select(a => a.Tile).ToHashSet();
         if (Nearest(herd.Tile, predators) is TileId predator) return predator;
         var fires = world.Fires.Values.Where(f => f.CarriedBy == null && Fire.Burns(Fire.Phase(f)) && MapGen.Manhattan(f.Tile, herd.Tile) <= CarrionRangeTiles)

@@ -29,6 +29,7 @@ public class StationSteppingTests
         w.Fires[new FireId(w.NextFireId++)] = f;
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4);
         Assert.Equal(1, Sim.Step(w, new PutOn(P, "cook_meat"), 1).MinutesElapsed);
+        TestKit.SnowOn(w, camp);
         Assert.Equal(1, Sim.Step(w, new PutOn(P, "melt_snow"), 1).MinutesElapsed);
         if (!reference && !s.Present) w.Agent(P).Tile = Map.Step(Map.Step(Map.Step(camp, Direction.West), Direction.West), Direction.West);
 
