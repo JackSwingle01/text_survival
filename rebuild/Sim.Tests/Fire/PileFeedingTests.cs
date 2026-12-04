@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Piles feed animals (#124): food left in a pile is food for every animal whose diet takes it, found by scent or on its
@@ -15,7 +17,6 @@ public class PileFeedingTests
     /// PlannerTests.Strip with nobody on it: a person is put there by the tests about people.
     static World Strip(WeatherSample? sky = null) => PlannerTests.Strip(sky ?? Westerly);
 
-    static Agent PlayerAt(World w, TileId tile) => w.Agents[P] = new Agent { Id = P, Tile = tile };
 
     static Inventory Pile(World w, TileId tile) => Items.PileAt(w, tile, new Cause(P, "put down by the player"));
 

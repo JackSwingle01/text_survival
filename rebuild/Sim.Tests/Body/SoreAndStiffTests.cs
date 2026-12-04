@@ -1,6 +1,7 @@
 using CsCheck;
 using Survival;
 using Survival.Tests.Verification;
+using static TestKit;
 
 namespace Survival.Tests;
 
@@ -8,7 +9,6 @@ namespace Survival.Tests;
 /// (documentation/specs/2026-11-30-body-and-survival-flags.md, "Sore and Stiff").
 public class SoreAndStiffTests
 {
-    static Rng TestRng() => Rng.ForSystem(1, "test");
     static SurvivalContext Awake(double activityFactor) => new() { AirTempF = 70, ActivityFactor = activityFactor };
     static SurvivalContext AsleepOnGround(double groundProtectionLevel = 0) => new()
     {

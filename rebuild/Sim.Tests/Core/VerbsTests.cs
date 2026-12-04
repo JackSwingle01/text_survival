@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Verbs.At: the one answer to "what can I do here" (emergent-world-design §3.5), read by the CLI,
@@ -5,13 +7,6 @@ namespace Survival.Tests;
 public class VerbsTests
 {
     static readonly AgentId P = AgentId.Player;
-
-    static World Camp(out TileId camp)
-    {
-        var w = TestWorlds.Bare(17);
-        camp = Map.Of(w).Camp;
-        return w;
-    }
 
     [Fact]
     public void Wash_IsOfferedOnlyWhileDirtyOrBloody()

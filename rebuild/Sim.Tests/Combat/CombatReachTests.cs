@@ -1,3 +1,5 @@
+using static Survival.Tests.CombatTests;
+
 namespace Survival.Tests;
 
 /// Reach, the braced first strike and the weapon table: how far each fighter strikes
@@ -5,8 +7,6 @@ namespace Survival.Tests;
 public class CombatReachTests
 {
     static readonly AgentId P = AgentId.Player;
-    static CombatUnit Me(Encounter e) => Combat.UnitOf(e, P);
-    static CombatUnit B(Encounter e) => e.Units.First(u => u.Team == 1);
 
     static (World W, Encounter E) PlayerVs(Species species, int distanceM, string? weapon, World? world = null)
     {

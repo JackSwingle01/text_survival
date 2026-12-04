@@ -45,8 +45,8 @@ public class CombatTests
     }
     static Fighter Player(Gear? weapon = null) => new(AgentId.Player) { Weapon = weapon };
     static int DistanceFromEdge(Cell p) => Math.Min(Math.Min(p.X, Combat.MapSize - 1 - p.X), Math.Min(p.Y, Combat.MapSize - 1 - p.Y));
-    static CombatUnit B(Encounter e, int i = 0) => e.Units.Where(u => u.Team == 1).ElementAt(i);
-    static CombatUnit Me(Encounter e) => Combat.UnitOf(e, AgentId.Player);
+    internal static CombatUnit B(Encounter e, int i = 0) => e.Units.Where(u => u.Team == 1).ElementAt(i);
+    internal static CombatUnit Me(Encounter e) => Combat.UnitOf(e, AgentId.Player);
 
     /// Every leg barely working: above zero, since a body whose legs give nothing cannot move at all.
     static void Cripple(BodyState body)
