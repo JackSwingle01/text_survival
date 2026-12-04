@@ -991,7 +991,7 @@ public class DenTests
     [Theory]
     [InlineData(17)] // a Wolf Den at (42,53), as the old generator put it
     [InlineData(30)] // three dens
-    [InlineData(19)] // a den nine tiles from camp, inside the safe zone
+    [InlineData(19)] // a den nine tiles from camp
     public void EveryWolfDen_HasAPackLivingOnIt(int seed)
     {
         var w = TestWorlds.New(seed);
