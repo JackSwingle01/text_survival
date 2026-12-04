@@ -67,6 +67,10 @@ public static class Carcasses
     /// The meat a carcass of a body with this much muscle holds (before a megafauna's cap): a hunt's forecast reads it too.
     public static double MeatKgOf(double muscleKg) => muscleKg * MeatOfMusclePct;
 
+    /// The meat a kill of the species leaves, on its average build: a forecast's worth of one (Create's rule).
+    public static double MeatKcalOf(Species s) =>
+        MeatKgOf(SpeciesTable.Of(s).WeightKg * SpeciesTable.Of(s).MusclePct) * Items.Resources[Resource.RawMeat].KcalPerKg;
+
     public static Carcass Create(World world, TileId tile, string animal, BodyState body, long diedMinute,
         bool isBird = false, bool isMegafauna = false, double harvestedPct = 0, IReadOnlyDictionary<Resource, double>? special = null,
         Cause? cause = null)

@@ -35,6 +35,8 @@ public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
 public sealed record PutDownGear(AgentId Who, string Gear) : Activity(Who);
 public sealed record PickUpGear(AgentId Who, string Gear) : Activity(Who);
 
+public sealed record HuntSmallGame(AgentId Who) : Activity(Who);
+
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
 
 /// Repeating it continues a crossing cut short; anything else abandons it.
@@ -142,7 +144,7 @@ public static class Activities
     static readonly Lazy<(IReadOnlyList<ActivityDef> All, Dictionary<Type, ActivityDef> ByType)> Registry = new(() =>
     {
         ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
-            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities];
+            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities];
         var byType = new Dictionary<Type, ActivityDef>();
         foreach (var d in all) byType.TryAdd(d.Type, d);
         return (all, byType);

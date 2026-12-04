@@ -289,7 +289,7 @@ public static class Pools
         return ([.. kg.Select(x => All(x.Key, x.Value))], gear);
     }
 
-    static double Normal(Rng rng, double mean, double sd)
+    internal static double Normal(Rng rng, double mean, double sd)
     {
         double u1 = 1.0 - rng.NextDouble(), u2 = rng.NextDouble();
         return mean + sd * Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
