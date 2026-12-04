@@ -114,11 +114,15 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         var foragedBy = new HashSet<TileId>();
         string progress = Path.ChangeExtension(outPath, ".progress");
 
+        var simClock = new System.Diagnostics.Stopwatch();
         Snap(0);
         int last = days * 1440 / frameMinutes, f = 0;
         for (f = 1; f <= last; f++)
         {
-            foreach (var e in Sim.Advance(w, frameMinutes))
+            simClock.Start();
+            var events = Sim.Advance(w, frameMinutes).ToList();
+            simClock.Stop();
+            foreach (var e in events)
             {
                 if (e is Moved mv && people.Contains(mv.Who)) walked[mv.To] = walked.GetValueOrDefault(mv.To) + 1;
                 if (e is Gathered g && people.Contains(g.Who)) foragedBy.Add(g.Tile);
@@ -144,14 +148,15 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             Snap(f);
             // The far side is the map's edge: whoever reaches it has left the valley.
             foreach (var id in arrived.Keys.Where(w.Agents.ContainsKey).ToList()) Agents.Remove(w, id);
-            if (f * frameMinutes % 720 == 0) File.WriteAllText(progress, $"day {f * frameMinutes / 1440.0:0.0}: across {arrived.Count}, dead {died.Count}, furthest {furthest.Values.Max()}\n");
-            if (people.All(p => died.ContainsKey(p) || arrived.ContainsKey(p))) break;
+            if (f * frameMinutes % 720 == 0) File.WriteAllText(progress, $"day {f * frameMinutes / 1440.0:0.0}: across {arrived.Count}, dead {died.Count}, furthest {furthest.Values.DefaultIfEmpty().Max()}\n");
+            if (count > 0 && people.All(p => died.ContainsKey(p) || arrived.ContainsKey(p))) break;
         }
         int ended = Math.Min(f, last);
 
         int startMinute = Weather.MinuteOfDay(0);
         string Clock(int frame) => $"day {(frame * frameMinutes + startMinute) / 1440 + 1} {(frame * frameMinutes + startMinute) % 1440 / 60:00}:{(frame * frameMinutes + startMinute) % 60:00}";
         var text = new StringBuilder();
+        text.AppendLine($"sim time {simClock.Elapsed.TotalSeconds:0.0} s over {ended * frameMinutes / 1440.0:0.0} days");
         text.AppendLine($"rule {rule}, seed {seed}, {count} people, camp {map.Camp}, exit {map.Exit}, ended {Clock(ended)}");
         int settledAlive = settled.Keys.Count(p => !died.ContainsKey(p));
         text.AppendLine($"crossed {arrived.Count}, died {died.Count} ({settled.Keys.Count(died.ContainsKey)} of them after settling), settled and alive {settledAlive}, still marching {count - arrived.Count - died.Count - settledAlive}");
