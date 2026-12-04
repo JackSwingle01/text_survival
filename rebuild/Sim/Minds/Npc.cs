@@ -12,14 +12,11 @@ public sealed partial record NpcMind
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
-    /// PROTOTYPE (migration): on its way to the pass, by this rule. Not saved.
     [JsonIgnore] public MarchRule? March { get; set; }
-    /// PROTOTYPE (migration): the last decision was a step toward the pass.
     [JsonIgnore] public bool Marching { get; internal set; }
 }
 
-/// PROTOTYPE (migration). TopWant: a step toward the pass whenever no stat is at Need. DayMarch: also, the fire for
-/// tonight is not a Need until CampHours before dark. PastHunger: also, Food at Need does not stop the march.
+/// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry.
 public enum MarchRule { TopWant, DayMarch, PastHunger }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
@@ -186,8 +183,8 @@ public static class Npc
             mind.Marching = false;
             if (mind.March != null)
             {
-                if (Here == map.Exit) mind.March = null; // across: it lives on the far side as any NPC does
-                mind.Camp = Here; // a traveller's camp is where it stands
+                if (Here == map.Exit) mind.March = null;
+                mind.Camp = Here;
             }
             ranked = [.. Ranked()];
             if (Threat() is TileId threat && !BurningHere && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
@@ -296,14 +293,11 @@ public static class Npc
 
         // ---- the ladder ----
 
-        // ---- PROTOTYPE (migration) ----
-
         const double MarchCampHours = 3;
         static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, System.Runtime.CompilerServices.StrongBox<(long At, RouteMap Routes)>> PassRoutes = [];
 
         bool OnTheMarch => mind.March >= MarchRule.DayMarch && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
 
-        /// One step along the quickest way to the far side, over any ground (the tribe knows the way), by daylight.
         Next? March()
         {
             if (mind.March is not { } rule || Weather.IsDarkOut(world, world.Minute)) return null;
