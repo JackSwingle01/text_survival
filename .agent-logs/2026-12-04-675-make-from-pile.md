@@ -17,3 +17,6 @@ Revised: the comment ratchet put Make.cs and Npc.cs over 10% → cut the comment
 Follow-up: GameHostTests.The_daylight_countdown_runs_out_when_work_goes_dark fails on main as well (at 21:00 the page shows 0 min of light, and work is not too dark); not touched here.
 Follow-up: not checked on the page in Chrome: no `?scenario=` puts a recipe's input on the pile (the camp pile holds firewood, which no recipe takes); a scenario with branches on the camp pile would let shots.mjs show the mark. The page prints MakeDto.Materials as given, as the CLI does, and the CLI run shows it.
 Follow-up: the NPC planner (Npc.Offers) leaves out the pile at the build site as a source; with refusals now counting it, the shortfall it plans for already subtracts that pile, so nothing changes, but the exclusion may now be stale.
+Revised: Making.Alternatives was public with no caller outside Make.cs → made private, taking the stores (pack and pile).
+Revised (review): FromPile worked out "begun" a third time → one Making.Begun, used by both refusals and FromPile.
+Revised (review): an NPC with a full pack once fetched a remedy's making off the pile into its pack; it now makes it straight off the pile, or is refused for want of room when the result is carried → kept, the same rule the player has.

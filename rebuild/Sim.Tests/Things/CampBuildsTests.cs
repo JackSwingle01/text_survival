@@ -44,7 +44,7 @@ public class CampBuildsTests
     [Fact]
     public void LeanTo_BuildsFromSixBranchesOnThePile_AndThePileLosesThem()
     {
-        var w = Builder(out var tile, out var pack);
+        var w = Builder(out var tile, out _);
         TestKit.GivePieces(Items.PileAt(w, tile), Resource.PineBranch, 6);
         Assert.Null(Making.Refusal(w, new Make(P, "lean_to")));
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);

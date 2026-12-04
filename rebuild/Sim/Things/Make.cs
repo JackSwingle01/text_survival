@@ -258,6 +258,10 @@ public static class Making
     public static TileProject? TileProjectFor(World world, Agent agent, Recipe r) =>
         world.Projects.TryGetValue(agent.Tile, out var p) && p.Recipe == r.Id ? p : null;
 
+    /// Going on with it takes nothing more: a placed one's materials went in at its start, whoever began it.
+    static bool Begun(World world, Agent agent, Inventory pack, Recipe r, string? target) =>
+        r.Result.Placed ? world.Projects.ContainsKey(agent.Tile) : ProjectFor(pack, r.Id, target) != null;
+
     public static double? MinutesDone(World world, Agent agent, Recipe r, string? target = null) => r.Result.Placed
         ? TileProjectFor(world, agent, r)?.MinutesDone
         : Items.PackOf(agent) is { } pack ? ProjectFor(pack, r.Id, target)?.MinutesDone : null;
@@ -297,7 +301,7 @@ public static class Making
                     if (crippled != null) return crippled;
                     var from = StoresOf(world, agent, pack);
                     if (r.Result.Placed) return PlacedRefusal(world, agent, pack, from, r, m.Prefer);
-                    bool begun = ProjectFor(pack, r.Id, m.Target) != null;
+                    bool begun = Begun(world, agent, pack, r, m.Target);
                     if (!begun && TargetRefusal(agent, pack, r, m.Target) is { } target) return target;
                     if (!begun && MissingMaterial(from, r) is { } material) return material;
                     if (!begun && WetMaterial(from, r, m.Prefer) is { } wet) return wet;
@@ -335,7 +339,7 @@ public static class Making
             return new($"the {there.Name.ToLowerInvariant()} here is as good as a {Shelters.Beddings[bed].Name.ToLowerInvariant()}");
         if (r.Result.Cache is CacheKind cache && Caches.At(world, tile).Any(c => world.Caches[c].Kind == cache))
             return new($"there is already a {Names.Of(cache)} here");
-        bool begun = other != null;
+        bool begun = Begun(world, agent, pack, r, null);
         return MissingTool(pack, r, begun) ?? Unmet(world, agent, r) ?? (begun ? null : MissingMaterial(from, r) ?? WetMaterial(from, r, prefer));
     }
 
@@ -616,8 +620,7 @@ public static class Making
     {
         var agent = world.Agent(m.Who);
         var r = Recipes.Get(m.Recipe);
-        bool begun = r.Result.Placed ? world.Projects.ContainsKey(agent.Tile) : Items.PackOf(agent) is { } held && ProjectFor(held, r.Id, m.Target) != null;
-        if (begun || Items.PackOf(agent) is not { } pack) return [.. r.Materials.Select(_ => false)];
+        if (Items.PackOf(agent) is not { } pack || Begun(world, agent, pack, r, m.Target)) return [.. r.Materials.Select(_ => false)];
         var pile = Draws(StoresOf(world, agent, pack), r, m.Prefer).Where(d => d.FromPile).Select(d => d.Input).ToHashSet();
         return [.. r.Materials.Select((_, i) => pile.Contains(i))];
     }
