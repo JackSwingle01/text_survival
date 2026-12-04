@@ -98,7 +98,7 @@ static class ViewText
                 yield return $"  [{g}]{(feature != null ? Shown(feature) : "")}";
             }
             yield return $"  {n,3}. {Line(v, verb)}";
-            foreach (var extra in Details(v, verb)) yield return $"         {extra}";
+            foreach (var extra in Details(v.Body.CoreTempF, verb)) yield return $"         {extra}";
         }
         if (refusedMakes > 0) yield return $"  ({refusedMakes} more recipes, refused for now: `verbs make` lists them)";
         if (heading == null && group != null) yield return $"  (no heading '{group}': {string.Join(", ", numbered.Select(x => x.Group).Distinct())})";
@@ -133,11 +133,11 @@ static class ViewText
         return string.Join(" ", parts);
     }
 
-    static IEnumerable<string> Details(ViewDto view, VerbDto v)
+    static IEnumerable<string> Details(double coreF, VerbDto v)
     {
         int k = 0;
         if (v.CoreAfterDurationsF is { } cores)
-            foreach (var (minutes, core) in v.Durations!.Zip(cores)) yield return $"{minutes} min: core {view.Body.CoreTempF:0.0} → {core:0.0}°F (est.)";
+            foreach (var (minutes, core) in v.Durations!.Zip(cores)) yield return $"{minutes} min: core {coreF:0.0} → {core:0.0}°F (est.)";
         foreach (var x in v.Variants ?? []) yield return $"{++k}) {x.Label}{(x.Refused != null ? $" (refused: {x.Refused})" : "")}{(x.Minutes is int m ? $" [{m} min]" : "")}";
         if (v.Make is { } mk)
         {

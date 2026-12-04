@@ -10,3 +10,6 @@ Revised (review): six forecasts on the chips break "one fact to a line" → the 
 Revised (review): `CoreAfterF` alone reads as one value on a verb whose Durations Forage also has → named `CoreAfterDurationsF`, one per Durations entry, sleep only.
 Revised (review): a forecast each view costs ~1,860 body minutes even mid-job → kept for every view; measured below, cheap next to the rest of a view.
 Follow-up: the sleep forecast holds a burning fire as it is for the whole length; a forecast that lets the fire burn down (fire hours, then the rest cold, as an NPC's SleepHere reasons) needs a Sim forecast hook.
+Revised (review): the CLI's Details took the whole view to read the core → it takes the core alone.
+Revised (review): Durations and CoreAfterDurationsF are parallel lists matched by index → kept: pairing them would reshape Durations, which the host validates against and Forage shares, for one sleep-only field.
+Revised: the per-view cost was not timed on its own, despite the line above → the Host suite (125 tests) ran in 38 s with it; not measured further.
