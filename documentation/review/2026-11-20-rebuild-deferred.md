@@ -1,4 +1,4 @@
-Last modified: 2026-12-03
+Last modified: 2026-12-04
 
 # Rebuild: what is deferred
 

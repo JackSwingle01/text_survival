@@ -1,3 +1,5 @@
+Last modified: 2026-12-04
+
 # Code cleanup backlog
 
 What the rebuild leaves rough that the player would never notice: code structure, performance, portability, the
