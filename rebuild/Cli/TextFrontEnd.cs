@@ -23,10 +23,11 @@ sealed class TextFrontEnd
     IReadOnlyList<LogDto> _shownLog = [];
     readonly List<string> _journal = [];
 
-    /// The journal lines the last command printed, as printed, and why it skipped when it was a `try` of
-    /// what is not on offer: for RunLog.
+    /// What the last command did beyond the view, for PlaytestLog: the journal lines it printed, why it
+    /// skipped when it was a `try` of what is not on offer, the file it loaded or saved.
     public IReadOnlyList<string> Journal => _journal;
     public string? Skipped { get; private set; }
+    public string? SaveFile { get; private set; }
 
     /// The one whose verb ids the next command posts.
     public ViewDto View => _view;
@@ -52,7 +53,7 @@ sealed class TextFrontEnd
     public bool Run(string line)
     {
         _journal.Clear();
-        Skipped = null;
+        Skipped = SaveFile = null;
         return RunLine(line);
     }
 
@@ -77,11 +78,13 @@ sealed class TextFrontEnd
             case "wait": Wait(Minutes(parts)); break;
             case "sleep": Sleep(Minutes(parts)); break;
             case "save":
+                SaveFile = SavePath(parts);
                 File.WriteAllBytes(SavePath(parts), _host.Save());
                 _out.WriteLine($"Saved to {SavePath(parts)}");
                 return true;
             case "load":
                 _shownLog = [];
+                SaveFile = SavePath(parts);
                 string loaded = _host.Load(File.ReadAllBytes(SavePath(parts)));
                 _dev?.Watch();
                 Show(loaded);
@@ -234,5 +237,5 @@ sealed class TextFrontEnd
     public static int Minutes(string[] parts) =>
         parts.Length == 2 && int.TryParse(parts[1], out int m) && m > 0 ? m : throw new ArgumentException($"{parts[0]} takes minutes: {parts[0]} N");
 
-    public static string SavePath(string[] parts) => parts.Length > 1 ? parts[1] : DefaultSavePath;
+    static string SavePath(string[] parts) => parts.Length > 1 ? parts[1] : DefaultSavePath;
 }

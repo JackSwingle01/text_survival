@@ -6,7 +6,7 @@ namespace Survival.Cli;
 
 /// The CLI's process: its options, then its commands, from args (each arg one command, e.g. "wait 60")
 /// or, failing that, input lines. `--seed N` picks the world seed; `--dev` adds the commands that read
-/// the world itself; `--log FILE` appends a JSON line for the session and one for each command (RunLog).
+/// the world itself; `--log FILE` appends a JSON line for the session and one for each command (PlaytestLog).
 /// A bug report is a seed plus this command list.
 static class CommandLine
 {
@@ -40,7 +40,7 @@ static class CommandLine
         }
 
         bool interactive = commandArgs.Count == 0 && !inputRedirected;
-        var log = logFile != null ? new RunLog(logFile) : null;
+        var log = logFile != null ? new PlaytestLog(logFile) : null;
         log?.Session(seed, dev);
         var cli = new TextFrontEnd(new GameHost(), output, dev);
         cli.Start(seed);
@@ -49,7 +49,7 @@ static class CommandLine
 
     /// Runs the commands until they run out, quit, or the run ends. A failed command ends a script with
     /// exit code 1; at the prompt it is only printed. Each command is logged before anything stops.
-    public static int Play(TextFrontEnd cli, IEnumerable<string> lines, TextWriter output, bool interactive, RunLog? log)
+    public static int Play(TextFrontEnd cli, IEnumerable<string> lines, TextWriter output, bool interactive, PlaytestLog? log)
     {
         foreach (string line in lines)
         {
@@ -62,31 +62,24 @@ static class CommandLine
             }
             catch (Exception e)
             {
-                Log(log, cli, line, before, RunLog.Error, e.Message);
+                Log(log, cli, line, before, PlaytestLog.Error, e.Message);
                 if (e is not (ArgumentException or InvalidOperationException or FormatException or IOException or JsonException)) throw;
                 output.WriteLine($"Error: {e.Message}");
                 if (!interactive) return 1; // a broken script should fail, not limp on
                 continue;
             }
-            if (ViewText.Ending(cli.View) is { } ending && !goOn) Log(log, cli, line, before, RunLog.Ended, ending);
-            else if (cli.Skipped is { } skipped) Log(log, cli, line, before, RunLog.Skipped, skipped);
-            else Log(log, cli, line, before, RunLog.Ok, null);
+            if (ViewText.Ending(cli.View) is { } ending && !goOn) Log(log, cli, line, before, PlaytestLog.Ended, ending);
+            else if (cli.Skipped is { } skipped) Log(log, cli, line, before, PlaytestLog.Skipped, skipped);
+            else Log(log, cli, line, before, PlaytestLog.Ok, null);
             if (!goOn) break;
         }
         return 0;
     }
 
-    static void Log(RunLog? log, TextFrontEnd cli, string line, ViewDto before, string outcome, string? message)
+    static void Log(PlaytestLog? log, TextFrontEnd cli, string line, ViewDto before, string outcome, string? message)
     {
         if (log == null || string.IsNullOrWhiteSpace(line)) return;
-        log.Command(line, before, cli.View, outcome, message, cli.Journal, FileOf(line));
-    }
-
-    /// The file a `load` or `save` (or a `try` of one) reads or writes; null for any other command.
-    static string? FileOf(string line)
-    {
-        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).SkipWhile(p => p == "try").ToArray();
-        return parts.Length > 0 && parts[0] is "load" or "save" ? TextFrontEnd.SavePath(parts) : null;
+        log.Command(line, before, cli.View, outcome, message, cli.Journal, cli.SaveFile);
     }
 
     static IEnumerable<string> Lines(TextReader input, TextWriter output, bool interactive)

@@ -6,11 +6,11 @@ using Survival.Web;
 
 namespace Survival.Cli;
 
-/// `--log FILE`: a run as JSON Lines, appended, so a run spread over many CLI processes builds up in
+/// `--log FILE`, the CLI's playtest log: a run as JSON Lines, appended, so a run spread over many CLI processes builds up in
 /// one file. Each process writes a session line, then a line per command after it runs. Each line is
 /// appended and the file closed at once, so a process that exits next loses nothing. Lines from two
 /// processes writing at the same time may interleave; a run is one process after another.
-sealed class RunLog(string file)
+sealed class PlaytestLog(string file)
 {
     public const string Ok = "ok", Skipped = "skipped", Error = "error", Ended = "ended";
 
@@ -30,7 +30,7 @@ sealed class RunLog(string file)
     /// The commit the CLI was built from: the SDK stamps it from git into the informational version, after a '+'.
     static string Commit()
     {
-        string? version = typeof(RunLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        string? version = typeof(PlaytestLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         int plus = version?.IndexOf('+') ?? -1;
         return plus >= 0 ? version![(plus + 1)..] : "unknown";
     }

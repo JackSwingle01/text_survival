@@ -213,7 +213,7 @@ public class CliTests
             Assert.Equal(times.Order(), times);
             Assert.Equal(7, lines[0].GetProperty("seed").GetInt32());
             Assert.False(lines[0].GetProperty("dev").GetBoolean());
-            Assert.NotEqual("", lines[0].GetProperty("commit").GetString());
+            Assert.Matches("^([0-9a-f]{40}|unknown)$", lines[0].GetProperty("commit").GetString());
 
             var walk = lines[2];
             Assert.Equal("ok", walk.GetProperty("outcome").GetString());
@@ -259,7 +259,7 @@ public class CliTests
         {
             var (host, cli, output) = Start();
             Scenarios.Apply(host, scenario);
-            Assert.Equal(0, CommandLine.Play(cli, ["status", $"save {save}"], output, interactive: false, new RunLog(log)));
+            Assert.Equal(0, CommandLine.Play(cli, ["status", $"save {save}"], output, interactive: false, new PlaytestLog(log)));
             var line = Assert.Single(LogLines(log));
             Assert.Equal("ended", line.GetProperty("outcome").GetString());
             Assert.Contains(ending, line.GetProperty("message").GetString());
