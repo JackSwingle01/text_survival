@@ -18,3 +18,4 @@ Revised (review): test comments named #663 (history) → dropped.
 Revised (review): a hungry hyena with a pack in range and nothing sensed roams beside the pack, not at random → kept: the old game's hyena shadowed packs while hunting, and the bench shows hyena starvation down (0.06 → 0.04 a day) and hunting level; flagged in the PR.
 Revised (review): a sated hyena by day may trail a pack rather than lie up → kept: off-hours sleep debt raises Rest to Need (`Due`), which pre-empts `Scavenge`.
 Follow-up: the bench ran at 674d9b59; the review commit also drops closed tiles from `Scavenge`'s goals beside a predator, so `FOOD_BENCH=1 FOOD_BENCH_DAYS=60` on the PR head may differ in the last digit.
+Revised: `documentation/porting.md` asks a decided audit item to carry a `decision` → CMB-15 records the hyena half as restored, with the 10-tile range named as the change from the old 12.
