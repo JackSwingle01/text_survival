@@ -1,16 +1,15 @@
 using Survival;
 using Survival.Tests.Verification;
 
-/// A person bonded to another keeps that one's camp as its own while it is safe to (#674): the companion lives from
+/// A person familiar with another keeps that one's camp as its own while it is safe to (#674): the companion lives from
 /// the player's camp, its fire and its pile, instead of carrying the pile off to a fire of its own.
-public class NpcBondTests
+public class NpcFamiliarityTests
 {
     static readonly Resource[] StartingFirewood = [.. Content.Tables.StartingCamp.Keys];
 
     static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
-    /// The first day of a run on the seeds where the companion once took the pile to a neighbouring tile in its
-    /// first minutes: its camp stays the player's, every fire is lit there, and it never walks off with firewood
+    /// The first day of a run: the companion's camp stays the player's, every fire is lit there, and it never walks off with firewood
     /// taken from the camp's pile that it has not put back or burned there. Firewood it chops elsewhere is its own to carry.
     [Theory]
     [Trait("Category", TestCategories.LongRun)]
@@ -39,19 +38,19 @@ public class NpcBondTests
         }
     }
 
-    /// The same first minutes with the bond set low: it weighs the sites as any person does, and moves its camp.
+    /// The same first minutes with its familiarity set low: it weighs the sites as any person does, and moves its camp.
     [Fact]
-    public void ACompanion_WithALowBond_MovesCampAsAnyoneWould()
+    public void ACompanion_OfLowFamiliarity_MovesCampAsAnyoneWould()
     {
         var w = World.Start(7);
         var camp = Map.Of(w).Camp;
         var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
-        MindOf(companion).Bonds[AgentId.Player] = 0.1;
+        MindOf(companion).Familiar[AgentId.Player] = 0.1;
         for (int m = 0; m < 30 && MindOf(companion).Camp == camp; m++) Sim.Advance(w, 1);
         Assert.NotEqual(camp, MindOf(companion).Camp);
     }
 
-    /// Bonded to the player, but chilled and standing on a stand of trees well off from camp, deep in the cold, with the
+    /// Familiar with the player, but chilled and standing on a stand of trees well off from camp, deep in the cold, with the
     /// player's camp bare and nothing else to burn near it: it could not carry fuel there and live, so it makes its
     /// camp where it stands.
     [Fact]
@@ -61,7 +60,7 @@ public class NpcBondTests
         var camp = Map.Of(w).Camp;
         var stand = NearestTreedTile(w, camp, minTiles: 8);
         var companion = w.Agent(Npc.Spawn(w, stand, camp));
-        MindOf(companion).Bonds[AgentId.Player] = 0.8;
+        MindOf(companion).Familiar[AgentId.Player] = 0.8;
         TestKit.ClearResources(Items.PileAt(w, camp));
         var pools = w.PoolCache = [];
         for (int dx = -13; dx <= 13; dx++)
