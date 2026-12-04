@@ -19,7 +19,8 @@ public static class Narration
     {
         var me = AgentId.Player;
         var here = world.Agents.TryGetValue(me, out var p) ? p.Tile : (TileId?)null;
-        bool mine = e switch
+        // Heard on the tile, awake or asleep: what memory takes in asleep (Memories.Hear), so waking does not tell it again.
+        bool mine = e.Tile == here && Memories.Heard(e) || e switch
         {
             EffectStarted x => x.Who == me,
             EffectEnded x => x.Who == me,
@@ -28,7 +29,7 @@ public static class Narration
             BleedingStopped x => x.Who == me,
             DeprivationStarted x => x.Who == me,
             DeprivationEnded x => x.Who == me,
-            Died x => x.Who == me || x.Tile == here,
+            Died x => x.Who == me,
             Exhausted x => x.Who == me,
             FullyRested x => x.Who == me,
             FireLit x => x.By == me,
@@ -52,12 +53,10 @@ public static class Narration
             Butchered x => x.Who == me && x.Finished,
             Killed x => x.By == me || Watched(world, x, p),
             EncounterEnded x => x.Agent == me,
-            WoundedEscaped x => x.Tile == here,
             Built x => x.Who == me,
             SkillLeveledUp x => x.Who == me,
             Made x => x.Who == me,
             ProjectAbandoned x => x.Who == me,
-            FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped => e.Tile == here,
             _ => false,
         };
         return mine ? Of(world, e) : null;
