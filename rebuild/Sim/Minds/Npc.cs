@@ -131,6 +131,8 @@ public static class Npc
         public List<string> Missing { get; } = [];
         /// Why no fire can be had at all: in Missing too, for every other reader.
         public string? Impossible { get; set; }
+        /// What no piece of fits the pack: in Missing too, for every other reader.
+        public List<string> NoRoom { get; } = [];
         public double ForecastMinutes { get; set; }
     }
 
@@ -414,10 +416,10 @@ public static class Npc
             Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
         /// The fire's site is a one of: the camp, here, or one of the nearest places it remembers trees, by the walk
-        /// there plus the tree there. Committing to the plan there moves the camp. The camp of a person it is familiar with is kept while safe.
+        /// there plus the tree there. Committing to the plan there moves the camp. A familiar person's camp is kept while safe and lacking only room.
         TileId ChooseSite(Priority priority)
         {
-            if (FamiliarCamp() is TileId kept && FirePlan(kept, HoursWanted(priority)).Missing.Count == 0
+            if (FamiliarCamp() is TileId kept && FirePlan(kept, HoursWanted(priority)) is var keptPlan && keptPlan.Missing.Count == keptPlan.NoRoom.Count
                 && CoreAfterF(WalkLegs(Here, kept)) > HypothermiaCoreF + ColdSleepBufferF)
                 return kept;
             var here = FromHere();
@@ -887,19 +889,14 @@ public static class Npc
                 while (left > 1e-6)
                 {
                     double roomKg = freeKg - plan.Leaves.Where(l => l.Tile != site).Sum(l => l.Kg);
-                    if (roomKg <= FullPackKg)
+                    if (Quickest(req, left, site, plan, roomKg, out bool tooBig) is not { } found)
                     {
-                        plan.Missing.Add($"room in the pack for {req.Name}");
-                        break;
-                    }
-                    if (Quickest(req, left, site, plan) is not { } found)
-                    {
-                        plan.Missing.Add(req.Name);
+                        if (tooBig) plan.NoRoom.Add($"room in the pack for {req.Name}");
+                        plan.Missing.Add(tooBig ? plan.NoRoom[^1] : req.Name);
                         break;
                     }
                     var (leaf, travel) = found;
-                    double frac = Math.Min(1, roomKg / Math.Max(leaf.Kg, 1e-9));
-                    var taken = leaf with { Units = leaf.Units * frac, Kg = leaf.Kg * frac };
+                    var taken = Fitted(leaf, roomKg);
                     int same = plan.Leaves.FindIndex(l => l.Tile == taken.Tile && l.Via == taken.Via && l.Index == taken.Index);
                     if (same >= 0) plan.Leaves[same] = plan.Leaves[same] with { Units = plan.Leaves[same].Units + taken.Units, Kg = plan.Leaves[same].Kg + taken.Kg };
                     else
@@ -909,7 +906,7 @@ public static class Npc
                     }
                     left -= taken.Units;
                     awayPlanned += taken.Units;
-                    if (frac < 1) break;
+                    if (taken.Kg < leaf.Kg) break;
                 }
             }
             // This trip, as many times over as it takes to bring what is wanted: later trips look alike.
@@ -918,9 +915,10 @@ public static class Npc
             return plan;
         }
 
-        /// The one of: fewest minutes a unit, walks and work counted, among sources the survival forecast passes; the plan's At kept.
-        (Leaf Leaf, double Travel)? Quickest(Req req, double want, TileId site, Tree plan)
+        /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the survival forecast passes; the plan's At kept.
+        (Leaf Leaf, double Travel)? Quickest(Req req, double want, TileId site, Tree plan, double roomKg, out bool tooBig)
         {
+            tooBig = false;
             var here = FromHere();
             var back = ToSite(site);
             if (!back.Reaches(Here)) return null;
@@ -933,9 +931,15 @@ public static class Npc
                 double travel = t == site || plan.Leaves.Any(l => l.Tile == t) ? 0 : outMinutes + back.MinutesTo(t, outMinutes) - legHome;
                 foreach (var leaf in Offers(t, req, want, (int)outMinutes, site))
                 {
-                    double net = leaf.Units - req.UsedPerHour * (travel + leaf.WorkMinutes) / 60;
+                    if (!Fits(leaf, roomKg))
+                    {
+                        tooBig = true;
+                        continue;
+                    }
+                    var fitted = Fitted(leaf, roomKg);
+                    double net = fitted.Units - req.UsedPerHour * (travel + fitted.WorkMinutes) / 60;
                     if (net <= 1e-6) continue;
-                    double perUnit = (travel + leaf.WorkMinutes) / net;
+                    double perUnit = (travel + fitted.WorkMinutes) / net;
                     offers.Add((leaf, travel, perUnit));
                     best = Math.Min(best, perUnit);
                 }
@@ -943,6 +947,32 @@ public static class Npc
             foreach (var o in offers.OrderBy(o => o.Leaf.Tile == held && o.PerUnit <= KeepSourceFactor * best ? 0 : 1).ThenBy(o => o.PerUnit).ThenBy(o => o.Leaf.Tile))
                 if (Survives(o.Leaf.Tile, o.Leaf.WorkMinutes, HoldFor(o.Leaf), site)) return (o.Leaf, o.Travel);
             return null;
+        }
+
+        /// A piece of what the leaf brings fits: the lightest on a pile as seen, else the lightest its kind comes in.
+        bool Fits(Leaf leaf, double roomKg)
+        {
+            IEnumerable<Resource> kinds = leaf.Via == Via.PickUp ? [(Resource)leaf.Index] : leaf.For.AnyOf;
+            return kinds.Any(r => roomKg >= ((leaf.Via == Via.PickUp ? PileLightestKg(leaf.Tile, r) : null) ?? LightestPieceKg(r)));
+        }
+
+        double? PileLightestKg(TileId t, Resource r) =>
+            t == Here ? (PileHere is { } pile ? Items.LightestKg(pile, r) : null) : memory.Places.GetValueOrDefault(t)?.PileLightestKg?.GetValueOrDefault(r) is double kg and > 0 ? kg : null;
+
+        static double LightestPieceKg(Resource r) => Items.IsDiscrete(r) ? Items.Resources[r].MinPieceKg : DustKg;
+
+        /// The part of the leaf that fits in the room; a stint is cut to it, a tree comes down whole.
+        Leaf Fitted(Leaf leaf, double roomKg)
+        {
+            if (leaf.Kg <= roomKg) return leaf;
+            double part = roomKg / leaf.Kg;
+            bool stint = leaf.Via == Via.Gather && Pools.Def(world, new PoolId(leaf.Tile, leaf.Index)) is not TreePool;
+            return leaf with
+            {
+                Units = leaf.Units * part,
+                Kg = roomKg,
+                WorkMinutes = stint ? (int)Math.Max(MinStintMinutes, Math.Ceiling(leaf.WorkMinutes * part)) : leaf.WorkMinutes,
+            };
         }
 
         // What the body refuses here it refuses on any tile: no leaf it would walk to and be refused.
@@ -983,15 +1013,15 @@ public static class Npc
                 };
                 if (minutes <= 0) continue;
                 var kg = Expected(id, req.Focus, minutes, startIn, seen);
-                double units = req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r)), all = kg.Values.Sum();
+                double units = req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r)), wantedKg = req.AnyOf.Sum(r => kg.GetValueOrDefault(r));
                 if (units <= 1e-6) continue;
                 // A tree comes down whole: what it brings past the want is still brought.
                 if (pools[i] is not TreePool && units > want)
                 {
                     double part = want / units;
-                    (minutes, units, all) = ((int)Math.Max(MinStintMinutes, Math.Ceiling(minutes * part)), want, all * part);
+                    (minutes, units, wantedKg) = ((int)Math.Max(MinStintMinutes, Math.Ceiling(minutes * part)), want, wantedKg * part);
                 }
-                yield return new Leaf(Via.Gather, t, i, req, units, all, minutes);
+                yield return new Leaf(Via.Gather, t, i, req, units, wantedKg, minutes);
             }
             if (req.AnyOf.Contains(Resource.RawMeat) && Butchers)
                 foreach (var seenCarcass in seen?.Carcasses ?? [])
@@ -1038,12 +1068,12 @@ public static class Npc
 
         // ---- doing the plan ----
 
-        /// The nearest leaf away; with none left, or the pack full, back to camp.
+        /// The nearest leaf away; with none left, or no piece of any fitting in the pack, back to camp.
         Next? NextLeaf(Tree plan, bool toCamp = true)
         {
             var away = plan.Leaves.Where(l => l.Tile != Camp).ToList();
             if (away.Count > 0 && PutDownFor(plan) is { } putDown) return putDown;
-            if (away.Count > 0 && RoomKg <= FullPackKg && !AtCamp) return WalkTo(Camp);
+            if (away.Count > 0 && !AtCamp && !away.Any(l => Fits(l, RoomKg))) return WalkTo(Camp);
             if (away.Count > 0)
             {
                 var here = FromHere();

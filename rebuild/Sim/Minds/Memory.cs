@@ -61,6 +61,8 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Cache { get; set; }
     /// The pile by resource, to a tenth of a kilo.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? Pile { get; set; }
+    /// The lightest piece of each discrete resource on the pile: whether a piece of it fits in the pack.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? PileLightestKg { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shelter { get; set; }
     /// The bedding's name, as of VisitedMinute: seen beside it, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Bedding { get; set; }
@@ -311,10 +313,14 @@ public static class Memories
         var carcasses = state?.Carcasses is { Count: > 0 } cs
             ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, c.DiedMinute, Remains.StageOf(world, tile, c) == RemainsStage.Bones,
                 Remains.ReadingOf(world, tile, c))).OrderBy(c => c.Id).ToList() : null;
-        SortedDictionary<Resource, double>? pile = null;
+        SortedDictionary<Resource, double>? pile = null, lightest = null;
         if (state?.Pile is { } st)
             foreach (var (r, kg) in Items.Totals(st))
-                if (Math.Round(kg / PilePrecisionKg) > 0) (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
+                if (Math.Round(kg / PilePrecisionKg) > 0)
+                {
+                    (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
+                    if (Items.LightestKg(st, r) is double piece) (lightest ??= [])[r] = piece;
+                }
         string? shelter = Shelters.At(world, tile)?.Name;
 
         var happened = new List<WorldEvent>();
@@ -359,6 +365,7 @@ public static class Memories
         mem.Cache = Caches.At(world, tile).Select(id => world.Caches[id])
             .Any(c => Caches.SnowOverM(world, c) == null || c.Cause?.Who == agent.Id);
         mem.Pile = pile;
+        mem.PileLightestKg = lightest;
         mem.Shelter = shelter;
         mem.Bedding = Shelters.BeddingOn(world, tile)?.Name;
         mem.Danger = Dens(world).Contains(tile) ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;

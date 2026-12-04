@@ -262,6 +262,78 @@ public class NpcFireTests(ITestOutputHelper output)
         Assert.Equal(putsOn, a is PutOn);
     }
 
+    // ---- room in the pack: it counts only what it carries home (#718) ----
+
+    static void NoForageNear(World w, TileId around)
+    {
+        w.PoolCache = [];
+        for (int dx = -13; dx <= 13; dx++)
+            for (int dy = -13; dy <= 13; dy++)
+                if (Map.Of(w).InBounds(new TileId(around.X + dx, around.Y + dy))) w.PoolCache[new TileId(around.X + dx, around.Y + dy)] = [];
+    }
+
+    /// A pile it remembers, dx tiles east of camp (west when negative).
+    static TileId RememberedPile(World w, Agent npc, int dx, Resource r, double kg)
+    {
+        var camp = Map.Of(w).Camp;
+        var at = new TileId(camp.X + dx, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
+        TestKit.Give(Items.PileAt(w, at), r, kg);
+        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
+        return at;
+    }
+
+    /// Water, which it keeps in hand, fills the pack but for kg.
+    static void RoomLeft(Agent npc, double kg) => TestKit.Give(MindOf(npc).Pack, Resource.Water, Items.PackRoomKg(npc, MindOf(npc).Pack) - kg);
+
+    /// By night with too few sticks, two stick piles two tiles out, one far richer than its pack and one poorer: it
+    /// fetches from the rich one, filling its pack to within a stick.
+    [Fact]
+    public void OfTwoPiles_ItFetchesFromTheOneRicherThanItsPack_AndFillsIt()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Tinder, 0.3);
+        TestKit.Give(pack, Resource.Stick, 0.6);
+        RoomLeft(npc, 4);
+        var rich = RememberedPile(w, npc, 2, Resource.Stick, 30);
+        var poor = RememberedPile(w, npc, -2, Resource.Stick, 2);
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 60 && !log.Any(e => e is PickedUp); i++) log.AddRange(Sim.Advance(w, 1));
+        output.WriteLine(string.Join("\n", log.Where(e => e is Moved or PickedUp)));
+        var took = Assert.IsType<PickedUp>(log.Single(e => e is PickedUp));
+        Assert.Equal(rich, took.Tile);
+        Assert.True(Items.PackRoomKg(npc, pack) < Items.Resources[Resource.Stick].MaxPieceKg, $"left {Items.PackRoomKg(npc, pack):F2} kg of room");
+    }
+
+    /// Cold, with no tinder and too few sticks: a forage stint whose whole find, mostly stone, is more than the pack's room
+    /// is planned for its tinder, and the sticks on a pile nearer than the forage are planned too, not lacked for room.
+    [Fact]
+    public void AForageStintHeavierThanTheRoom_LeavesRoomForTheSticks()
+    {
+        var (w, npc) = Alone(-10);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        var forageAt = new TileId(camp.X - 3, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(forageAt).IsPassable());
+        // Mostly stone: the stint's whole find is far heavier than its tinder.
+        w.PoolCache![forageAt] = [new ForagePool("forage", 1.0, [new(Resource.Tinder, 1, 0.03, 0.1), new(Resource.Stone, 4, 0.5, 1.0)])];
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Stick, 0.3);
+        RoomLeft(npc, 1.0);
+        var sticks = RememberedPile(w, npc, 1, Resource.Stick, 10);
+        npc.Body.CoreTempF = 96.0;
+        var events = new List<WorldEvent>();
+        var (a, _) = Npc.Decide(w, npc, events);
+        output.WriteLine($"{a}; {MindOf(npc).Plan}; {string.Join(", ", events)}");
+        Assert.DoesNotContain(events, e => e is NeedDropped d && d.Reason.Contains("room in the pack"));
+        Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
+        Assert.Equal(sticks, MindOf(npc).Plan?.At);
+    }
+
     // ---- listed equals stepped ----
 
     public enum PitKind { None, Cold, Glowing, Burning }
