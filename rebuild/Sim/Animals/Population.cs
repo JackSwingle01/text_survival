@@ -12,8 +12,8 @@ public sealed record ArrivalRow(double ValleyPerScore, int MinMembers, int MaxMe
 // Dens are authored sites (Content) that predators are put at; a megafauna herd killed off stays dead for the run.
 public static class Population
 {
-    /// Herds start more than 2.4 km from camp.
-    public const int SafeZoneTiles = 24;
+    /// Herds start more than 0.5 km from camp.
+    public const int SafeZoneTiles = 5;
 
     /// Predators are put this far apart: the ground around one is off-limits to the next.
     public const int SpacingTiles = 6;
@@ -42,30 +42,36 @@ public static class Population
         }
         // Only the start is taken: bears overlap. Every Bear Cave holds one.
         var bearCaves = SitesNamed(m, "bear_cave");
-        for (int i = 0, bears = Math.Max(3 + rng.NextInt(3), bearCaves.Count); i < bears; i++)
+        // A start boxed in is struck off and another drawn, so the valley still gets its bears.
+        for (int i = 0, bears = Math.Max(3 + rng.NextInt(3), bearCaves.Count); i < bears;)
         {
             bool den = i < bearCaves.Count;
             if (!den && available.Count == 0) break;
             var start = den ? bearCaves[i] : available[rng.NextInt(available.Count)];
-            if (Reach(m, start, den ? Around(m, start, SpacingTiles) : available, SpacingTiles).Count < 3) continue;
+            if (Reach(m, start, den ? Around(m, start, SpacingTiles) : available, SpacingTiles).Count < 3)
+            {
+                if (den) i++; else available.Remove(start);
+                continue;
+            }
+            i++;
             Agents.SpawnGroup(world, rng.NextDouble() < 0.5 ? Species.CaveBear : Species.Bear, start, 1);
             available.Remove(start);
         }
         for (int i = 0, herds = 2 + rng.NextInt(2); i < herds && preyLand.Count >= 8; i++)
         {
             var start = preyLand[rng.NextInt(preyLand.Count)];
-            if (Reach(m, start, preyLand, SpacingTiles).Count >= 6) SpawnStart(world, Species.Caribou, start, rng);
+            if (Reach(m, start, preyLand, SpacingTiles).Count >= 6) SpawnStart(world, preyLand, Species.Caribou, start, rng);
         }
         int large = 8 + rng.NextInt(8);
         for (int i = 0; i < large / 2 && preyLand.Count > 0; i++)
         {
             var start = preyLand[rng.NextInt(preyLand.Count)];
-            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) SpawnStart(world, Species.Megaloceros, start, rng);
+            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) SpawnStart(world, preyLand, Species.Megaloceros, start, rng);
         }
         for (int i = 0; i < large - large / 2 && preyLand.Count > 0; i++)
         {
             var start = preyLand[rng.NextInt(preyLand.Count)];
-            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) SpawnStart(world, Species.Bison, start, rng);
+            if (Reach(m, start, preyLand, SpacingTiles).Count >= 3) SpawnStart(world, preyLand, Species.Bison, start, rng);
         }
         // Saber-tooths stay off the packs' ground.
         for (int i = 0, cats = 1 + rng.NextInt(2); i < cats && available.Count > 0; i++)
@@ -96,9 +102,13 @@ public static class Population
         PopulateOpportunists(world, m, interior);
     }
 
-    /// A start group, sized by the species' arrival row's bounds as a group arriving is.
-    static void SpawnStart(World world, Species species, TileId start, Rng rng) =>
+    /// A start group, sized by the species' arrival row's bounds as a group arriving is. Its tile is taken, so no
+    /// two groups start on one tile and merge into a herd bigger than either.
+    static void SpawnStart(World world, List<TileId> preyLand, Species species, TileId start, Rng rng)
+    {
         Agents.SpawnGroup(world, species, start, Members(RenewalOf(species)!.Arrival!, rng));
+        preyLand.Remove(start);
+    }
 
     static int Members(ArrivalRow arrival, Rng rng) => arrival.MinMembers + rng.NextInt(arrival.MaxMembers - arrival.MinMembers + 1);
 
@@ -196,7 +206,9 @@ public static class Population
         Species.Bear => new(100, 140, 0.004, 0.0009, new(0.0012, 1, 1)),
         Species.CaveBear => new(100, 140, 0.004, 0.0012, null), // its den is a cave
         // A dead megafauna hunter stays dead and none arrive. People and small game are not herds.
-        Species.SaberTooth or Species.Human or Species.Hare => null,
+        Species.SaberTooth or Species.Human => null,
+        _ when SpeciesTable.Of(s).IsSmallGame => null,
+        _ => throw new InvalidOperationException($"{s} has no renewal row"),
     };
 
     const double ArrivalsPerDay = 0.05; // at the valley's full deficit

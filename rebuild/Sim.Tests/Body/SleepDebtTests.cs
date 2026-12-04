@@ -1,11 +1,11 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// A body stepped minute by minute and read through its faculties, its tiredness and its debt (#334).
 public class SleepDebtTests
 {
     static readonly SpeciesStats Human = SpeciesTable.Of(Species.Human);
-    static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
-    static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
 
     /// Fed and watered each hour, so the debt is the only store that moves the faculties.
     static BodyState Rested()

@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Sim.Step says how a step ended: the activity finished, was refused before any time passed, or was
@@ -5,13 +7,6 @@ namespace Survival.Tests;
 public class StepOutcomeTests
 {
     static readonly AgentId P = AgentId.Player;
-
-    static World Camp(out TileId camp)
-    {
-        var w = TestWorlds.Bare(17);
-        camp = Map.Of(w).Camp;
-        return w;
-    }
 
     [Fact]
     public void AWaitThatRunsItsMinutes_Finished_WithNoReason()

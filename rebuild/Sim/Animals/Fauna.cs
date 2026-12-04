@@ -595,12 +595,18 @@ public static partial class Fauna
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
 
-    /// In its species' active hours (species.json activity), read from the open sky's light (in a den too: it wakes to the day outside).
-    public static bool ActiveNow(World world, Species s) => SpeciesTable.Of(s).Activity switch
+    /// While at least half its kind is about by the sky and the sun (shares D), in a den too: it wakes to the day outside.
+    public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= 0.5;
+
+    const double OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
+
+    public static double ActivityPct(World world, Species s, long minute) => SpeciesTable.Of(s).Activity switch
     {
-        ActivityPattern.Diurnal => !Weather.IsDarkOut(world, world.Minute),
-        ActivityPattern.Nocturnal => Weather.IsDarkOut(world, world.Minute),
-        _ => Weather.IsTwilight(world.Minute),
+        ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullLevel * Weather.SunHeightLevel(minute),
+        ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Weather.SunHeightLevel(minute),
+        ActivityPattern.Nocturnal => Weather.IsDarkOut(world, minute) ? 1 : OffHoursActivityPct,
+        ActivityPattern.Crepuscular => Weather.IsTwilight(minute) ? 1 : OffHoursActivityPct,
+        var pattern => throw new ArgumentOutOfRangeException(nameof(s), pattern, $"No share about for {s}'s activity"),
     };
 
     const int AmbushFromM = 5;
@@ -651,7 +657,7 @@ public static partial class Fauna
         herd.Doing = null;
     }
 
-    const int JustRanMinutes = 30;
+    internal const int JustRanMinutes = 30;
 
     static void StartFleeing(World world, HerdMind mind, TileId from)
     {
@@ -804,20 +810,14 @@ public static partial class Fauna
         return resolve >= Combat.PressingEnterResolve ? resolve : null;
     }
 
-    /// The tiles of the people it senses (Senses: seen, or smelled as the herd of people there) and would come for now.
+    /// The tiles of the people it notices (Noticing) and would come for now.
     static HashSet<TileId> PeopleSensed(World world, Agent predator)
     {
         var found = new HashSet<TileId>();
-        var senses = Senses.Now(world, predator);
-        Dictionary<(TileId, Species), bool>? herdFound = null;
+        var noticing = Noticing.Of(world, predator);
         foreach (var h in Nearby.People(world))
-        {
-            if (found.Contains(h.Tile) || Combat.EncounterOf(world, h.Id) != null) continue;
-            var herd = (h.Tile, h.Species);
-            if (!(herdFound ??= []).TryGetValue(herd, out bool sensed))
-                herdFound[herd] = sensed = senses.Finds(world, h.Tile, Scent.OfHerd(world, h.Tile, h.Species));
-            if (sensed && WouldComeFor(world, predator, h) != null) found.Add(h.Tile);
-        }
+            if (!found.Contains(h.Tile) && Combat.EncounterOf(world, h.Id) == null && noticing.Notices(h) && WouldComeFor(world, predator, h) != null)
+                found.Add(h.Tile);
         return found;
     }
 

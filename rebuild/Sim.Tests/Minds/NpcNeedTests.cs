@@ -2,6 +2,7 @@ using CsCheck;
 using Survival;
 using Survival.Tests.Verification;
 using Xunit.Abstractions;
+using static TestKit;
 
 /// No Need dropped without a reason, and no pacing (#271): every stat at Need or Critical the NPC passes over is told
 /// (NeedDropped) with why, none is left with no answer (NeedStuck), and it does not walk back and forth. Each world is
@@ -17,7 +18,6 @@ public class NpcNeedTests(ITestOutputHelper output)
         return (w, npc);
     }
 
-    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
     static readonly bool Tracing = Environment.GetEnvironmentVariable("NPC_TRACE") is { Length: > 0 };
     [ThreadStatic] static List<string>? trace;

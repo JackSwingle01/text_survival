@@ -176,6 +176,7 @@ public class SaveFixtureTests
         Shelters.Place(w, new TileId(camp.X, camp.Y + 2), new ShelterDef("Lean-to", ShelterKind.LeanTo), null, new Cause(P, "built by the player"), materials: leanTo);
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
+        ((NpcMind)w.Agent(npc).Mind).Familiar[P] = 0.8; // familiar with the player, as a companion is
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
@@ -247,6 +248,8 @@ public class SaveFixtureTests
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.Effects = [new(EffectKind.Spoiling, 0.25, false), new(EffectKind.Frozen, 0.6, false)];
         hare.LooseMinute = w.Minute - 30; // broken free of the ground half an hour ago (#469)
+        var hareGround = new TileId(camp.X - 1, camp.Y);
+        SmallGame.Take(w, hareGround, SmallGame.GroundAt(w, hareGround)!); // the hare taken from its ground's stock (#693)
         hare.EatenBy = [Species.Fox]; // a fox's marks on it (#605)
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
@@ -275,6 +278,8 @@ public class SaveFixtureTests
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
         // Snow dug off a tile's placements (#467): the snow fallen then, kept on the tile.
         Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
+        // Snow melted from the camp (#664): the water taken and the snow fallen then, kept on the tile.
+        Ground.TakeSnow(w, camp, 2);
         // A flint axe begun with the oak branch and sinew the player chose, held between two steps: a Make with its Prefer, in Doing (#535).
         TestKit.GivePieces(Items.Pack(w, P), Resource.Flint, 1);
         Items.Pack(w, P).Gear.Add(Items.Make("stone")); // to strike with
@@ -284,11 +289,12 @@ public class SaveFixtureTests
         Making.Begin(w, axe, []);
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
         // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
-        // tile sheet reads as last seen (#601, #605).
+        // tile sheet reads as last seen (#601, #605), and a minute heard asleep there (#678).
         Memories.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
             SeenMinute = w.Minute,
             VisitedMinute = w.Minute,
+            HeardMinute = w.Minute - 30, // heard the fire die there, asleep (#678)
             Carcasses = [new SeenCarcass(7, "Caribou", w.Minute - 9000, Bones: true),
                 new SeenCarcass(8, "Caribou", w.Minute - 60, Read: new([new WoundMaker(Species.Wolf)], null, [Species.Wolf, Species.Raven]))],
             Bodies = [new SeenBody(w.Minute - 600, new([], DeathLook.Frozen, []))],

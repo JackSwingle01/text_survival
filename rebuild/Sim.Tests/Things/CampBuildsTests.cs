@@ -40,6 +40,59 @@ public class CampBuildsTests
         Assert.Equal((ShelterKind.LeanTo, 0.5, 0.5, 0.5), (s.Kind, s.InsulationCap, s.OverheadCap, s.WindCap));
     }
 
+    /// Making takes from the tile's pile as well as the pack (#675).
+    [Fact]
+    public void LeanTo_BuildsFromSixBranchesOnThePile_AndThePileLosesThem()
+    {
+        var w = Builder(out var tile, out _);
+        TestKit.GivePieces(Items.PileAt(w, tile), Resource.PineBranch, 6);
+        Assert.Null(Making.Refusal(w, new Make(P, "lean_to")));
+        var r = Sim.Step(w, new Make(P, "lean_to"), 60);
+        Assert.Equal(Shelters.BuiltReason, r.Stop);
+        Assert.Equal(0, Items.Count(w.Tiles.GetValueOrDefault(tile)?.Pile ?? new Inventory(), Resource.PineBranch));
+        Assert.Equal(ShelterKind.LeanTo, Shelters.At(w, tile)!.Kind);
+    }
+
+    [Fact]
+    public void InputsSplitAcrossPackAndPile_TakeThePacksFirst()
+    {
+        var w = Builder(out var tile, out var pack);
+        TestKit.GivePieces(pack, Resource.BirchBranch, 2);
+        TestKit.GivePieces(Items.PileAt(w, tile), Resource.PineBranch, 6);
+        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "lean_to"), 60).Stop);
+        Assert.Equal(0, Items.Count(pack, Resource.BirchBranch));
+        Assert.Equal(2, Items.Count(w.Tiles[tile].Pile!, Resource.PineBranch));
+    }
+
+    [Fact]
+    public void Refusals_CountPackAndPileTogether_AndAPileOnAnotherTileNotAtAll()
+    {
+        var w = Builder(out var tile, out var pack);
+        TestKit.GivePieces(pack, Resource.PineBranch, 3);
+        TestKit.GivePieces(Items.PileAt(w, tile), Resource.PineBranch, 2);
+        var next = Map.Step(tile, Direction.East);
+        TestKit.GivePieces(Items.PileAt(w, next), Resource.PineBranch, 6);
+        var refused = Making.Refusal(w, new Make(P, "lean_to"))!;
+        Assert.StartsWith("you need 6 pine branches", refused.Reason);
+        Assert.Equal(1, ((MissingResource)refused.Missing!).Count);
+        TestKit.GivePieces(Items.PileAt(w, tile), Resource.PineBranch, 1);
+        Assert.Null(Making.Refusal(w, new Make(P, "lean_to")));
+    }
+
+    /// Something carried takes what it needs off the pile into the pack, so it must fit there.
+    [Fact]
+    public void ACarriedMake_TakesOffThePile_WhileThePackHasRoom()
+    {
+        var w = Builder(out var tile, out var pack);
+        Items.AddPiece(Items.PileAt(w, tile), Resource.Stone, 1.4);
+        Items.Add(pack, Resource.PlantFiber, Items.PackRoomKg(pack) - 1);
+        Assert.StartsWith("no room in your pack for the stone", Making.Refusal(w, new Make(P, "crude_edge"))!.Reason);
+        Items.Take(pack, Resource.PlantFiber, 1);
+        Assert.Null(Making.Refusal(w, new Make(P, "crude_edge")));
+        Sim.Step(w, new Make(P, "crude_edge"), 60);
+        Assert.Null(w.Tiles.GetValueOrDefault(tile)?.Pile);
+    }
+
     [Fact]
     public void BranchHut_TakesTwelveBranchesAndTwoRope_AndCoversUpToFourFifths()
     {

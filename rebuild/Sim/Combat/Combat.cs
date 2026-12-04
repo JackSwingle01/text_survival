@@ -774,7 +774,7 @@ public static partial class Combat
     static double ThrownChance(World world, CombatUnit attacker, CombatUnit target, ThrownWeapon t) =>
         ThrownAccuracy(attacker.Position.DistanceTo(target.Position), t.RangeM, t.Accuracy, BodyOf(world, target).WeightKg);
 
-    static Weapon Stone => Items.GearKinds[StoneKind].Weapon!;
+    internal static Weapon Stone => Items.GearKinds[StoneKind].Weapon!;
 
     /// Too quick to dodge or block. Needs no weapon in hand.
     static ActionResult ThrowStone(World world, Encounter enc, CombatUnit attacker, CombatUnit target, List<WorldEvent> events)

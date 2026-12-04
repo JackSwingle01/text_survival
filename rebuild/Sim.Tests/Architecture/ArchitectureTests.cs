@@ -106,7 +106,7 @@ public class ArchitectureTests
         (@"\(1 - [^()]*(WindProtectionLevel|WallsLevel|\.WindLevel)\)", "cuts a wind by walls or shelter", []),
         (@"(?i)\.WindLevel\s*\*[^;]*(WindFactor|tileWind)|(WindFactor|tileWind)\w*\s*(\([^)]*\))?\s*\*[^;]*\.WindLevel\b",
             "scales the sky's wind by a tile's", []),
-        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt|OpenAirF)\(", "calls exposure's parts directly", []),
+        (@"\b(WeatheredAirF|ShelterStep|SiteAirF|WindAt)\(", "calls exposure's parts directly", []),
         // Planning reads of the sky are allowed where listed: they ask what the weather will do to a walk,
         // through Exposure, and routing them through Exposure.At would build a whole exposure per question.
         (@"\bWeather\.At\(", "reads the sky directly",
@@ -118,7 +118,7 @@ public class ArchitectureTests
              ("Trip.cs", "PaceMatters", "whether care slows the crossing, against the sky its minutes are priced by"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
-             ("Scent.cs", "Now", "which way scent carries: the wind's heading, nothing about warmth"),
+             ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth"),
              ("Clues.cs", "Place", "what a forager notices: wind, rain and hard frost as signs on the ground, nothing about warmth")]),
     ];
 
@@ -128,8 +128,11 @@ public class ArchitectureTests
         @"(?:(?:public|internal|private|protected|static|readonly|override|sealed|partial|virtual|abstract)\s+)*" +
         @"(?:[\w<>\[\],.?]+|\([^)]*\)\??)\s+(\w+)\s*(?:<[^>]*>)?\s*(?:\(|=>)");
 
+    /// The exposure rules' breaches in one file's lines.
+    internal static List<string> ExposureViolations(string file, IEnumerable<string> lines) => Violations(ExposureRules, file, lines);
+
     /// The rule breaches in one file's lines, each with the member it is in (the nearest declaration at or above it).
-    internal static List<string> ExposureViolations(string file, IEnumerable<string> lines)
+    static List<string> Violations((string Pattern, string What, (string File, string Member, string Why)[] Allowed)[] rules, string file, IEnumerable<string> lines)
     {
         var violations = new List<string>();
         string member = "";
@@ -139,7 +142,7 @@ public class ArchitectureTests
             i++;
             if (MemberDeclaration.Match(line) is { Success: true } decl) member = decl.Groups[1].Value;
             if (line.TrimStart().StartsWith("//")) continue;
-            foreach (var r in ExposureRules)
+            foreach (var r in rules)
                 if (Regex.IsMatch(line, r.Pattern) && !r.Allowed.Any(a => a.File == file && a.Member == member))
                     violations.Add($"{file}:{i} ({member}) {r.What}: {line.Trim()}");
         }
@@ -169,10 +172,67 @@ public class ArchitectureTests
     {
         string[] lines = ["    static double Forecast(World world, TileId tile)", "    {", body, "    }"];
         Assert.NotEmpty(ExposureViolations("Npc.cs", lines));
-        // Allowed in Scent.Now, which reads the wind's heading; not in another member of the same file.
-        string[] scent = ["    static double Now(World world, long minute)", "    {", "        var sky = Weather.At(world, minute);", "    }",
+        // Allowed in Noticing.WindNow, which reads the wind's heading; not in another member of the same file.
+        string[] scent = ["    static double WindNow(World world, long minute)", "    {", "        var sky = Weather.At(world, minute);", "    }",
                           "    static double Other(World world)", "    {", "        var sky = Weather.At(world, 0);", "    }"];
-        Assert.Equal(["Scent.cs:7 (Other) reads the sky directly: var sky = Weather.At(world, 0);"], ExposureViolations("Scent.cs", scent));
+        Assert.Equal(["Noticing.cs:7 (Other) reads the sky directly: var sky = Weather.At(world, 0);"], ExposureViolations("Noticing.cs", scent));
+    }
+
+    /// One noticing model (decision 2026-11-29 "One noticing model for every agent", 2026-12-04 "Noticing starts at map
+    /// scale"): only Noticing.cs decides whether a watcher notices an agent or a food source. Each rule names the members
+    /// that may still say it and why; anything else that does is a second noticing model. Not a ratchet: combat's
+    /// allowance goes when combat is rebuilt (#59), not on a daily burn-down.
+    /// Declared before the rules that read it: static fields start in order.
+    static readonly (string File, string Member, string Why)[] SpeciesLoading =
+    [
+        ("Content.Tables.cs", "ToStats", "the species table's loading"),
+        ("Content.Tables.cs", "SpeciesProblems", "the species table's loading: its checks"),
+    ];
+
+    static readonly (string Pattern, string What, (string File, string Member, string Why)[] Allowed)[] NoticingRules =
+    [
+        (@"\bSight\.Sees\(", "casts a sight ray at a target", []),
+        (@"\bScent\.ReachTiles\(", "works out how far a scent reaches", []),
+        (@"\bScent\.WindFactor\(", "works out how the wind carries a scent", []),
+        (@"\bScent\.OfHerd\(", "reads a herd's scent", []),
+        (@"\bScent\.OfFoodIn\(", "reads a food store's scent", []),
+        (@"\bScent\.OfCache\(", "reads a cache's scent", []),
+        (@"\bCarcasses\.Scent\(", "reads a carcass's scent", []),
+        (@"\.SmellFactor\b", "reads a nose", SpeciesLoading),
+        (@"\.PerceptionFactor\b", "reads a sight's perception",
+            [.. SpeciesLoading, ("Needs.cs", "RoamTiles", "how far an animal roams, not noticing")]),
+        (@"\.StealthFactor\b", "reads a target's stealth",
+            [.. SpeciesLoading, ("Fauna.cs", "PreyNotices", "combat's pack-hunt roll, until the combat rebuild (#59)")]),
+    ];
+
+    [Fact]
+    public void OnlyNoticing_DecidesWhoNotices()
+    {
+        var violations = SimFiles()
+            .Where(f => Path.GetFileName(f) != "Noticing.cs")
+            .SelectMany(f => Violations(NoticingRules, Path.GetFileName(f), File.ReadLines(f)))
+            .ToList();
+        Assert.True(violations.Count == 0, string.Join("\n", violations));
+    }
+
+    /// The rules catch a second noticing model however it is written, and an allowance covers only its own member.
+    [Theory]
+    [InlineData("        return Sight.Sees(world, herd.Tile, threat.Tile, 11);")]
+    [InlineData("        double reach = Scent.ReachTiles(level, row.SmellFactor, 1);")]
+    [InlineData("        double reach = 6 * Scent.OfHerd(world, t, s) * Scent.WindFactor(wind, t, herd.Tile);")]
+    [InlineData("        bool smelled = Scent.OfFoodIn(pile) > 0.5;")]
+    [InlineData("        bool smelled = Scent.OfCache(cache) > 0.5;")]
+    [InlineData("        bool smelled = Carcasses.Scent(world, c) > 0.5;")]
+    [InlineData("        double seen = 11 * SpeciesTable.Of(herd.Species).PerceptionFactor;")]
+    [InlineData("        double seen = 11 / SpeciesTable.Of(other.Species).StealthFactor;")]
+    public void NoticingRules_CatchASecondModel(string body)
+    {
+        string[] lines = ["    static bool Spots(World world, Agent herd, Agent threat)", "    {", body, "    }"];
+        Assert.NotEmpty(Violations(NoticingRules, "Needs.cs", lines));
+        // Allowed in PreyNotices, combat's roll until the combat rebuild; not in another member of the same file.
+        string[] fauna = ["    public static bool PreyNotices(World world, Agent predator, Agent prey)", "    {", "        stealth *= row.StealthFactor;", "    }",
+                          "    static bool Other(World world)", "    {", "        stealth *= row.StealthFactor;", "    }"];
+        Assert.Equal(["Fauna.cs:7 (Other) reads a target's stealth: stealth *= row.StealthFactor;"], Violations(NoticingRules, "Fauna.cs", fauna));
     }
 
     // ---- world events: every one names its tile, and every one can be filed ----

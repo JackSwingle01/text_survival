@@ -273,6 +273,55 @@ public class ForecastTests
         }, iter: 6);
     }
 
+    /// On marsh, where ptarmigan and hare both feed, from before dawn into the morning: the kinds' hours change under the hunt.
+    [Fact]
+    public void TheHuntForecast_AgreesWithWhatHuntingSmallGameTakes()
+    {
+        var w = Bare(-5);
+        var m = Map.Of(w);
+        var marsh = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && m.TerrainAt(t) == Terrain.Marsh);
+        Me(w).Tile = marsh;
+        var pack = Items.Pack(w, P);
+        pack.Gear.Clear();
+        TestKit.ClearResources(pack);
+        pack.Gear.Add(Items.Make("wooden_spear"));
+        double forecast = 0, taken = 0;
+        for (int run = 0; run < 100; run++)
+        {
+            w.Minute = Clock(4 * 60 + run * 3) + run * 1440L;
+            TestKit.TopUp(Me(w).Body);
+            w.Tiles.GetValueOrDefault(marsh)?.SmallGame = null;
+            forecast += SmallGame.HuntForecast(w, Me(w), 120).Kcal;
+            taken += Sim.Step(w, new HuntSmallGame(P), 120).Events.OfType<SmallGameTaken>().Sum(e => Carcasses.MeatKcalOf(e.Species));
+        }
+        Assert.InRange(taken, forecast * 0.8, forecast * 1.2);
+    }
+
+    /// A hunt forecast from a tile away says what the same forecast says standing there, in daylight and in the dark.
+    [Fact]
+    public void TheHuntForecastAway_AgreesWithTheForecastThere()
+    {
+        var w = Bare(-5);
+        var m = Map.Of(w);
+        var marsh = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && m.TerrainAt(t) == Terrain.Marsh);
+        var pack = Items.Pack(w, P);
+        pack.Gear.Clear();
+        TestKit.ClearResources(pack);
+        pack.Gear.Add(Items.Make("wooden_spear"));
+        foreach (int minuteOfDay in new[] { 5 * 60, 9 * 60, 13 * 60, 23 * 60 })
+        {
+            w.Minute = Clock(minuteOfDay);
+            Me(w).Tile = Camp(w);
+            var away = SmallGame.HuntForecastAt(w, Me(w), marsh, 120, 0);
+            Me(w).Tile = marsh;
+            var there = SmallGame.HuntForecast(w, Me(w), 120);
+            Assert.Equal(there.Kcal, away.Kcal, 6);
+            Assert.Equal(there.ButcherMinutes, away.ButcherMinutes, 6);
+        }
+    }
+
     [Fact]
     public void TheGatherForecast_AgreesWithAnHourOfForaging()
     {
@@ -826,8 +875,9 @@ public class ForecastTests
         var w = At();
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
         PitWith(w, fuel, kg);
+        TestKit.SnowOn(w, w.Agent(P).Tile);
         Sim.Advance(w, 1);
-        Sim.Step(w, new PutOn(P, "melt_snow"), 1);
+        Assert.Equal(1, Sim.Step(w, new PutOn(P, "melt_snow"), 1).MinutesElapsed);
         var pit = Fire.PitAt(w, w.Agent(P).Tile)!.Value;
         var melt = Recipes.Get("melt_snow");
         for (int litre = 0; litre < melt.Result.CapKg / melt.Result.Kg; litre++)

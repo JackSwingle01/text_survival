@@ -65,9 +65,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0.4, Items.Have(Items.Pack(w, AgentId.Player), Resource.CookedMeat), 9);
     }
 
-    /// The fire's menu sets snow melting, needing nothing carried, and Take collects the water (#186).
-    [Fact]
-    public void The_fire_menu_sets_snow_melting_and_takes_the_water()
+    static GameHost AtABurningFire()
     {
         var h = new GameHost();
         h.NewGame(Seed);
@@ -76,15 +74,35 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
         w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
-        static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
+        return h;
+    }
+
+    static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
+
+    /// With no snow on the tile the fire's menu does not offer melting it (#664).
+    [Fact]
+    public void The_fire_menu_offers_no_melting_where_no_snow_lies()
+    {
+        var h = AtABurningFire();
+        Assert.Equal(0, Ground.Within(h.World, h.World.Agent(AgentId.Player).Tile).SnowDepthM);
+        Assert.DoesNotContain(FireMenuOf(Parse(h.View())), x => x.Label == "Melt snow");
+    }
+
+    /// The fire's menu sets snow melting, needing nothing carried, and Take collects the water (#186).
+    [Fact]
+    public void The_fire_menu_sets_snow_melting_and_takes_the_water()
+    {
+        var h = AtABurningFire();
+        var w = h.World;
+        Snow(w, w.Agent(AgentId.Player).Tile, 0.5);
         double before = Items.Have(Items.Pack(w, AgentId.Player), Resource.Water);
 
-        Run(h, FireMenu(Parse(h.View())).Single(x => x.Label == "Melt snow"));
-        Assert.Null(FireMenu(Parse(h.View())).Single(x => x.Label == "Stop: melt snow").Refused);
-        var waits = WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
+        Run(h, FireMenuOf(Parse(h.View())).Single(x => x.Label == "Melt snow"));
+        Assert.Null(FireMenuOf(Parse(h.View())).Single(x => x.Label == "Stop: melt snow").Refused);
+        var waits = WaitUntil(h, v => FireMenuOf(v).Any(x => x.Kind == "take"));
         Assert.Contains(waits.SelectMany(v => v.Log), l => l.Text == "1 L water waits at the fire.");
         var waited = waits[^1];
-        var take = FireMenu(waited).Single(x => x.Kind == "take");
+        var take = FireMenuOf(waited).Single(x => x.Kind == "take");
         Assert.Matches(@"^Take [\d.]+ L water$", take.Label);
         var took = Run(h, take);
         Assert.True(Items.Have(Items.Pack(w, AgentId.Player), Resource.Water) >= before + 1 - 1e-9);
@@ -151,6 +169,33 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             .Menu.Single(x => x.Activity is TakeBack).Progress!.FinishMinute;
         Assert.Equal(simFinish, v.LocationFeatures.Single(t => t.Kind == "rack").Menu.Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
+    }
+
+    /// An input that would come off the tile's pile says so (#675); the rest come from the pack.
+    [Fact]
+    public void The_make_drawer_marks_an_input_taken_from_the_pile()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        var pack = Items.Pack(w, AgentId.Player);
+        pack.Pieces.Remove(Resource.Stick);
+        for (int i = 0; i < 4; i++)
+        {
+            Items.AddPiece(pack, Resource.BirchBranch, 2);
+            Items.AddPiece(Items.PileAt(w, me.Tile), Resource.Stick, 0.3);
+        }
+        Items.AddPiece(pack, Resource.Rope, 0.2);
+
+        var build = Parse(h.View()).Make.Single(x => x.Label == "Build a curing rack");
+        Assert.Null(build.Refused);
+        var materials = build.Make!.Materials;
+        Assert.Contains("4 sticks (pile)", materials);
+        Assert.DoesNotContain(materials, m => m.Contains("branches") && m.EndsWith("(pile)", StringComparison.Ordinal));
+        Assert.Contains("1 rope", materials);
+        Run(h, build);
+        Assert.Equal(0, Items.Count(w.Tiles.GetValueOrDefault(me.Tile)?.Pile ?? new Inventory(), Resource.Stick));
     }
 
     [Fact]
@@ -252,6 +297,39 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var sleep = v.Tile.Single(x => x.Kind == "sleep");
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
         Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
+    }
+
+    /// Each sleep length forecasts the core after it, as Sim.CoreAfterF does for a sleep on the tile (#681): on a winter
+    /// night with no fire a full night's sleep cools the core; by a large fire it does not.
+    [Fact]
+    public void Each_sleep_length_forecasts_the_core_after_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        w.Minute = 198 * 1440 + 13 * 60; // 15 January, 22:00
+        foreach (var f in w.Fires.Values.Where(f => f.Tile == me.Tile)) f.BurningKg.Clear();
+
+        var cold = Parse(h.View());
+        var sleep = cold.Tile.Single(x => x.Kind == "sleep");
+        Assert.Equal(sleep.Durations!.Count, sleep.CoreAfterDurationsF!.Count);
+        for (int i = 0; i < sleep.Durations.Count; i++)
+            Assert.Equal(Math.Round(Sim.CoreAfterF(w, AgentId.Player, [(Activities.HoldOf<Sleep>(), me.Tile, sleep.Durations[i])]), 1),
+                sleep.CoreAfterDurationsF[i]);
+        Assert.True(Night(cold) < cold.Body.CoreTempF - 0.5, $"no fire: {Night(cold)} from {cold.Body.CoreTempF}");
+
+        if (Fire.PitAt(w, me.Tile) == null)
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
+        w.Fires[Fire.PitAt(w, me.Tile)!.Value].BurningKg[Resource.BirchFirewood] = 5;
+        var warm = Parse(h.View());
+        Assert.True(Night(warm) >= warm.Body.CoreTempF, $"by a fire: {Night(warm)} from {warm.Body.CoreTempF}");
+
+        static double Night(ViewDto v)
+        {
+            var s = v.Tile.Single(x => x.Kind == "sleep");
+            return s.CoreAfterDurationsF![s.Durations!.ToList().IndexOf(Verbs.SleepMinutes)];
+        }
     }
 
     /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
@@ -519,13 +597,15 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(v.Fire.Phase, here.Fire);
     }
 
-    /// Waking where you slept, what changed in the night is the morning's news, not a homecoming:
-    /// whichever view carries it, its title is "Morning".
+    /// Asleep by the fire, the player hears it go out and is told it then: waking, it is not told again, nor
+    /// is the fire's change. Whatever else the morning tells is titled "Morning", not a homecoming.
     [Fact]
-    public void What_changed_in_the_night_reads_as_morning_on_waking()
+    public void The_fire_heard_going_out_in_the_night_is_told_once()
     {
         var h = new GameHost();
         h.NewGame(Seed);
+        // Alone: a companion would feed or relight the fire, and its going out in the night is what this tells.
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(Scenarios.Apply(h, "supplied"));
         for (int tries = 0; v.Fire is not { Burning: true }; tries++)
         {
@@ -533,6 +613,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             v = Run(h, Find(v, x => x.Kind == "fire" && x.Refused == null, "light a fire"));
             if (v.Fire is not { Burning: true }) v = Run(h, Find(v, x => x.Kind == "wait", "wait"));
         }
+        h.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 48 * 60; // a night long enough for the fire to die
         var receipts = new List<ReceiptDto>();
         var sleep = Parse(Act(h, Find(v, x => x.Kind == "sleep", "sleep").Id));
         for (int i = 0; sleep.Job is { Finished: false } && i < 10_000; i++)
@@ -541,6 +622,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             sleep = Parse(h.Act("""{"advance":60}"""));
         }
         if (sleep.Receipt != null) receipts.Add(sleep.Receipt);
+        Assert.True(sleep.Fire is not { Burning: true } && sleep.Log.Any(l => l.Text == "The fire goes out."), $"the fire should have gone out in the night: {sleep.Fire} {string.Join(" | ", sleep.Log.Select(l => l.Text))}");
         var after = Parse(Act(h, Find(sleep, x => x.Kind == "wait", "wait").Id));
         for (int i = 0; ; i++)
         {
@@ -548,8 +630,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             if (after.Job is not { Finished: false } || i > 100) break;
             after = Parse(h.Act("""{"advance":10}"""));
         }
-        var news = Assert.Single(receipts);
-        Assert.Equal("Morning", news.Title);
+        Assert.True(after.Log.Count < GameHost.MaxLog, "the log let go of lines: the count below would miss some");
+        var told = after.Log.Concat(receipts.SelectMany(r => r.Lines)).Select(l => l.Text).ToList();
+        Assert.Single(told, t => t == "The fire goes out.");
+        Assert.DoesNotContain(told, t => t.StartsWith("The fire was", StringComparison.Ordinal));
+        Assert.All(receipts, r => Assert.Equal("Morning", r.Title));
     }
 
     [Fact]
@@ -777,16 +862,20 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(died > 0, "died at the first minute: the scenario did not live through its bleeding");
     }
 
-    /// The daylight countdown is the light work goes by: while it shows light left, nothing is too dark
-    /// to see by, and it runs out the minute work would be.
+    /// The daylight countdown is the sky's light, which work goes by where no fire burns: while it shows light
+    /// left, nothing is too dark to see by, and it runs out the minute work would be. The player is alone
+    /// here, so nobody lights the camp.
     [Fact]
     public void The_daylight_countdown_runs_out_when_work_goes_dark()
     {
         var h = new GameHost();
-        var v = Parse(h.NewGame(Seed));
+        h.NewGame(Seed);
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
+        var v = Parse(h.View());
         var p = h.World.Agent(AgentId.Player);
         for (int i = 0; i < 96; i++) // two days and nights, half an hour at a time
         {
+            Assert.False(Fire.FlameOn(h.World, p.Tile), "a fire burns at the camp: this walk is by the sky's light alone");
             bool dark = Work.TooDarkToWork(h.World, p);
             Assert.True(dark == (v.Clock.DaylightLeftMinutes == 0),
                 $"at {v.Clock.MinuteOfDay / 60}:{v.Clock.MinuteOfDay % 60:00} the page shows {v.Clock.DaylightLeftMinutes} min of light, and work is {(dark ? "" : "not ")}too dark");
@@ -800,6 +889,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var v = Parse(new GameHost().NewGame(Seed));
         Assert.Empty(v.Alerts);
+    }
+
+    /// A full pack in the starting outfit is a full load, not an overload; past it, the page says so (#717).
+    [Fact]
+    public void Overloaded_shows_past_a_full_load_and_not_at_a_full_pack()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var full = Parse(h.View());
+        Assert.DoesNotContain(full.Alerts, a => a.Id == "overloaded");
+        Assert.Equal(full.Pack.CapacityKg, full.Pack.PackKg, 2);
+        Items.Add(pack, Resource.Water, 1);
+        Assert.Contains(Parse(h.View()).Alerts, a => a.Id == "overloaded");
     }
 
     /// The page reads these from the Sim: the journal is Sim's narration, the pack has its verbs,
@@ -821,7 +925,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ---- the ground on the map: in sight as it is, out of sight as last seen ----
 
-    /// Nothing stores ground per tile, so a scene's ground is set on the tile's whole class (Ground.SetClassState).
+    /// Ground is kept per class, so a scene's ground is set on the tile's whole class (Ground.SetClassState).
     static void EditGround(World w, TileId t, Action<GroundState> edit)
     {
         var g = Ground.At(w, t);

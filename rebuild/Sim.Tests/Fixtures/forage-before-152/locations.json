@@ -49,8 +49,7 @@
      "kind": "smallGame",
      "density": 1.2,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     {
@@ -168,8 +167,7 @@
      "kind": "smallGame",
      "density": 0.5,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     { "kind": "stock", "work": "Salvage", "name": "Sacred Center", "description": "The grove's heart. Old offerings remain.", "minutes": 40, "loot": "MedicinalForage" },
@@ -447,8 +445,7 @@
      "kind": "smallGame",
      "density": 0.7,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     }
    ]
@@ -558,8 +555,7 @@
      "kind": "smallGame",
      "density": 1,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     { "kind": "trees", "name": "Forest Edge", "minutesToFell": 120 }
@@ -627,11 +623,8 @@
      "kind": "smallGame",
      "density": 0.6,
      "animals": [
-      { "animal": "Hare", "weight": 1 },
-      { "animal": "Fox", "weight": 0.3 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2.5
+      { "animal": "Hare", "weight": 1 }
+     ]
     },
     { "kind": "event", "event": "fresh_tracks", "revealAtHours": 1 }
    ]
@@ -675,8 +668,7 @@
      "kind": "smallGame",
      "density": 1.3,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     },
     { "kind": "cache", "name": "Rock Cleft", "cache": "RockCleft" },
@@ -712,11 +704,8 @@
      "density": 1.4,
      "animals": [
       { "animal": "Hare", "weight": 2 },
-      { "animal": "Ptarmigan", "weight": 1.5 },
-      { "animal": "Fox", "weight": 0.6 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2
+      { "animal": "Ptarmigan", "weight": 1.5 }
+     ]
     }
    ]
   },
@@ -802,9 +791,7 @@
      "density": 1.6,
      "animals": [
       { "animal": "Hare", "weight": 0.8 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2
+     ]
     }
    ]
   },
@@ -834,8 +821,7 @@
      "density": 1.2,
      "animals": [
       { "animal": "Hare", "weight": 1.5 },
-      { "animal": "Ptarmigan", "weight": 1.2 },
-      { "animal": "Fox", "weight": 0.5 }
+      { "animal": "Ptarmigan", "weight": 1.2 }
      ]
     }
    ]
@@ -894,9 +880,7 @@
      "density": 1.8,
      "animals": [
       { "animal": "Hare", "weight": 0.8 }
-     ],
-     "peakHours": [ 6, 10 ],
-     "peakFactor": 1.8
+     ]
     }
    ]
   },
@@ -1301,11 +1285,8 @@
      "density": 0.7,
      "animals": [
       { "animal": "Ptarmigan", "weight": 1.5 },
-      { "animal": "Hare", "weight": 1 },
-      { "animal": "Fox", "weight": 0.4 }
-     ],
-     "peakHours": [ 6, 9 ],
-     "peakFactor": 1.8
+      { "animal": "Hare", "weight": 1 }
+     ]
     },
     {
      "kind": "stock",
@@ -1677,8 +1658,7 @@
      "kind": "smallGame",
      "density": 0.6,
      "animals": [
-      { "animal": "Hare", "weight": 0.6 },
-      { "animal": "Fox", "weight": 0.3 }
+      { "animal": "Hare", "weight": 0.6 }
      ]
     }
    ]
@@ -1714,9 +1694,7 @@
      "density": 1,
      "animals": [
       { "animal": "Hare", "weight": 0.8 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 1.5
+     ]
     }
    ]
   },
@@ -2044,11 +2022,8 @@
      "kind": "smallGame",
      "density": 0.9,
      "animals": [
-      { "animal": "Fox", "weight": 2 },
       { "animal": "Hare", "weight": 0.6 }
-     ],
-     "peakHours": [ 4, 7 ],
-     "peakFactor": 1.8
+     ]
     }
    ]
   },
@@ -2333,9 +2308,7 @@
      "density": 1.5,
      "animals": [
       { "animal": "Hare", "weight": 0.6 }
-     ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 2.2
+     ]
     }
    ]
   },
@@ -2378,11 +2351,8 @@
      "kind": "smallGame",
      "density": 1.3,
      "animals": [
-      { "animal": "Hare", "weight": 2.5 },
-      { "animal": "Fox", "weight": 0.6 }
-     ],
-     "peakHours": [ 5, 7 ],
-     "peakFactor": 1.8
+      { "animal": "Hare", "weight": 2.5 }
+     ]
     }
    ]
   },
@@ -2462,9 +2432,7 @@
     {
      "kind": "smallGame",
      "density": 1.3,
-     "animals": [ { "animal": "Hare", "weight": 1.2 }, { "animal": "Ptarmigan", "weight": 1 } ],
-     "peakHours": [ 5, 8 ],
-     "peakFactor": 1.8
+     "animals": [ { "animal": "Hare", "weight": 1.2 }, { "animal": "Ptarmigan", "weight": 1 } ]
     }
    ]
   },
@@ -2640,13 +2608,6 @@
      "minutes": 20,
      "items": [
       { "resource": "Bone", "units": 15, "kgPerUnit": 1, "respawnHoursPerUnit": 0 }
-     ]
-    },
-    {
-     "kind": "smallGame",
-     "density": 0.8,
-     "animals": [
-      { "animal": "Fox", "weight": 1.5 }
      ]
     }
    ]

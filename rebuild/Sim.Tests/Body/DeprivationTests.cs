@@ -1,10 +1,10 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Hungry, thirsty and tired are read from the body's stores each minute, never stored (#332).
 public class DeprivationTests
 {
-    static Rng TestRng() => Rng.ForSystem(1, "test");
-    static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
 
     static BodyState Emptied(Deprivation d)
     {

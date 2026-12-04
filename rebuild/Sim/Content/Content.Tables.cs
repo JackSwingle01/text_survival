@@ -95,7 +95,7 @@ public static partial class Content
     sealed record DiscoveriesFile(Dictionary<string, FindDef> Finds, Dictionary<string, FindDef> Details,
         Dictionary<string, IReadOnlyList<DiscoveryDraw>> Terrains, IReadOnlyList<DiscoveryDraw> Cave, IReadOnlyList<DealtFind> CavePerMap,
         Dictionary<string, IReadOnlyList<string>> DetailDraws, IReadOnlyList<string> ExamineOnly);
-    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, IReadOnlyList<FailureRow> Failures, Dictionary<string, string> Luck,
+    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, string Failure, Dictionary<string, string> Luck,
         Dictionary<string, string> Hints, IReadOnlyList<ClueDef> Clues, Dictionary<string, string> Tutorials, IReadOnlyList<SearchBand> SearchBands);
     sealed record RecipeFileRow(string Name, MakeCategory Category, IReadOnlyList<InputRow> Inputs, IReadOnlyList<Capability> Tools,
         IReadOnlyList<Requirement> Requires, int Minutes, ResultRow Result, IReadOnlyList<string> Outcomes, IReadOnlyList<Capability>? Faster = null,
@@ -193,7 +193,7 @@ public static partial class Content
         Fail(problems);
 
         // Then references, shapes and ranges.
-        problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains));
+        problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains, speciesRows));
         problems.AddRange(ItemProblems(items, resources, slots, packKg, campKg));
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
@@ -202,7 +202,7 @@ public static partial class Content
         problems.AddRange(ShelterProblems(shelters, items.Gear, kinds, materials, beddings));
         problems.AddRange(CacheProblems(caches));
         problems.AddRange(ButcherProblems(butcherRows, yields));
-        problems.AddRange(TerrainProblems(terrain, terrains, caves, forage));
+        problems.AddRange(TerrainProblems(terrain, terrains, caves, forage, speciesRows));
         problems.AddRange(FellingProblems(terrain.Felling, firewoodKg, mixedWood, fuels, locations));
         problems.AddRange(ForageProblems(forage));
         problems.AddRange(DiscoveryProblems(discoveries, draws, detailDraws, terrains, items.Gear, loot, locations));
@@ -255,7 +255,7 @@ public static partial class Content
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
-            new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
+            new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
             injuries.Infection,
             ReadOnly(conditions));
@@ -300,20 +300,14 @@ public static partial class Content
         }
     }
 
-    /// foraging.json: words for every band, highest first; one failure band for every word; a mood for every
+    /// foraging.json: words for every band, highest first; a failure line; a mood for every
     /// luck but Normal; each clue with exactly what its kind reads.
     static IEnumerable<string> ForagingProblems(ForagingFile f, Dictionary<LuckTier, string> luck)
     {
         for (int i = 1; i < f.Quality.Count; i++)
             if (f.Quality[i].AtLeast >= f.Quality[i - 1].AtLeast) yield return $"foraging.json quality: {f.Quality[i].Word} is not below {f.Quality[i - 1].Word}";
         if (f.Quality.Count == 0 || f.Quality[^1].AtLeast != 0) yield return "foraging.json quality: the last word starts at 0";
-        foreach (var q in f.Quality)
-            if (f.Failures.Count(b => b.Words.Contains(q.Word)) != 1) yield return $"foraging.json failures: {q.Word} is in {f.Failures.Count(b => b.Words.Contains(q.Word))} bands";
-        foreach (var b in f.Failures)
-        {
-            if (b.Lines.Count == 0) yield return "foraging.json failures: a band with no lines";
-            foreach (var w in b.Words) if (f.Quality.All(q => q.Word != w)) yield return $"foraging.json failures: no quality word '{w}'";
-        }
+        if (string.IsNullOrWhiteSpace(f.Failure)) yield return "foraging.json failure: no line";
         foreach (var t in Enum.GetValues<LuckTier>())
             if ((t == LuckTier.Normal) == luck.ContainsKey(t)) yield return $"foraging.json luck: {t} {(t == LuckTier.Normal ? "says nothing" : "needs its line")}";
         for (int i = 1; i < f.SearchBands.Count; i++)
@@ -322,13 +316,12 @@ public static partial class Content
         {
             string at = $"foraging.json clues '{c.Text}'";
             if (c.Weight <= 0 || c.Yield <= 0) yield return $"{at}: weight and yield are positive";
-            bool resources = c.Resources is { Count: > 0 }, game = c.Game != null, scavenge = c.HarvestedPct != null;
+            bool resources = c.Resources is { Count: > 0 }, scavenge = c.HarvestedPct != null;
             switch (c.Kind)
             {
-                case ClueKind.Resource when !resources || game || scavenge: yield return $"{at}: a resource clue names resources and nothing else"; break;
-                case ClueKind.Game when !game || resources || scavenge: yield return $"{at}: a game clue names its game and nothing else"; break;
-                case ClueKind.Negative when resources || game || scavenge || c.Yield >= 1: yield return $"{at}: a negative clue cuts the yield, nothing else"; break;
-                case ClueKind.Scavenge when c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1 || c.Remains == null || resources || game:
+                case ClueKind.Resource when !resources || scavenge: yield return $"{at}: a resource clue names resources and nothing else"; break;
+                case ClueKind.Negative when resources || scavenge || c.Yield >= 1: yield return $"{at}: a negative clue cuts the yield, nothing else"; break;
+                case ClueKind.Scavenge when c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1 || c.Remains == null || resources:
                     yield return $"{at}: a scavenge clue has harvestedPct [min, max] in 0-1 and its remains"; break;
             }
             if (c.Animals?.Any(a => a.Weight <= 0) == true) yield return $"{at}: an animal with no weight";
@@ -543,10 +536,10 @@ public static partial class Content
                         case ExtraProduct x when Enum.TryParse<Resource>(x.What, out var xr) && resources[xr].Discrete && xr != r.Resource:
                             problems.Add($"{at}: extra_product {x.What} is discrete: an extra piece is of the recipe's own result, and an extra resource otherwise an amount"); break;
                     }
-            bool fromNothing = row.Station != null && materials.Count == 0 && items.Count == 0; // Stations.FromNothing, before the Recipe exists
-            if (r.CapG != 0 && !fromNothing) problems.Add($"{at}: capG is for a station-worked recipe with no input");
+            bool fromSnow = row.Station != null && materials.Count == 0 && items.Count == 0; // Stations.FromSnow, before the Recipe exists
+            if (r.CapG != 0 && !fromSnow) problems.Add($"{at}: capG is for a station-worked recipe with no input");
             if (stationWorked) problems.AddRange(StationProblems(at, row, materials, items, faster, outcomes, resources));
-            if (problems.Count == before && !fromNothing) problems.AddRange(WeightProblems(at, materials, items, r, outcomes, gear, resources));
+            if (problems.Count == before && !fromSnow) problems.AddRange(WeightProblems(at, materials, items, r, outcomes, gear, resources));
             double sum = outcomes.Sum(o => o.BasePct);
             if (sum > MaxOutcomePct + 1e-12) problems.Add($"{at}: outcomes' odds add up to {sum}, above {MaxOutcomePct}");
             if (problems.Count > before) continue;
@@ -559,8 +552,7 @@ public static partial class Content
     }
 
     /// A station-worked recipe (Stations): nothing is rolled, nothing is held in hand, and one piece goes on and one
-    /// piece or an amount comes off, or nothing goes on and grams of a continuous resource come off, until its cap
-    /// waits (melting snow).
+    /// piece or an amount comes off, or the tile's snow goes on and grams of water come off, until its cap waits.
     static IEnumerable<string> StationProblems(string at, RecipeFileRow row, List<MaterialInput> materials, List<string> items,
         IReadOnlyList<Capability> faster, List<Outcome> outcomes, IReadOnlyDictionary<Resource, ResourceDef> resources)
     {
@@ -572,8 +564,8 @@ public static partial class Content
         if (items.Count > 0 || materials.Count > 1) yield return $"{at}: a station-worked recipe has one input";
         else if (materials.Count == 0)
         {
-            if (row.Result.Resource is not Resource result || resources[result].Discrete || row.Result.G <= 0 || row.Result.CapG < row.Result.G)
-                yield return $"{at}: a station-worked recipe with no input makes grams of a continuous resource, up to a capG of at least its g";
+            if (row.Result.Resource != Resource.Water || row.Result.G <= 0 || row.Result.CapG < row.Result.G)
+                yield return $"{at}: a station-worked recipe with no input melts the tile's snow (Stations.FromSnow): it makes grams of Water, up to a capG of at least its g";
             yield break;
         }
         else if (materials[0] is not { AnyOf.Count: 1 } m || (resources[m.AnyOf[0]].Discrete ? m.Count != 1 : m.Kg <= 0))
@@ -1032,7 +1024,7 @@ public static partial class Content
     }
 
     static IEnumerable<string> TerrainProblems(TerrainFile f, Dictionary<Terrain, TerrainRow> terrains, Dictionary<Cave, CaveRow> caves,
-        IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage)
+        IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage, IReadOnlyDictionary<Species, SpeciesRow> species)
     {
         foreach (var (t, r) in terrains)
         {
@@ -1046,6 +1038,9 @@ public static partial class Content
             }
             else if (r.TraversalMinutes != null || r.Forage != null || r.Trees != null) yield return $"{at}: a wall has no traversal, forage or trees";
             if (r.Forage != null && ForageRefProblem(r.Forage, forage) is string fb) yield return $"{at}: {fb}";
+            if (r.Passable && t != Terrain.Water && r.SmallGame == null) yield return $"{at}: land needs its small game";
+            if ((!r.Passable || t == Terrain.Water) && r.SmallGame != null) yield return $"{at}: only land has small game";
+            if (r.SmallGame is { } g && SmallGameProblem(g.Density, g.Animals, species) is string sg) yield return $"{at}: {sg}";
             if (r.Trees is { MinutesToFell: <= 0 }) yield return $"{at}: trees need minutesToFell";
         }
         foreach (var (e, r) in f.Edges)
@@ -1071,6 +1066,11 @@ public static partial class Content
         if (f.UnderSnow is not { SteadyF: <= Survival.Ground.FreezingPointF, FullDepthM: > 0 })
             yield return "terrain.json underSnow: steadyF is at most freezing, fullDepthM above 0";
     }
+
+    static string? SmallGameProblem(double density, IReadOnlyList<SmallGameEntry> animals, IReadOnlyDictionary<Species, SpeciesRow> species) =>
+        density <= 0 || animals.Count == 0 || animals.Any(a => a.Weight <= 0) ? "small game needs a density, and animals of weight above 0"
+        : animals.FirstOrDefault(a => species.TryGetValue(a.Animal, out var row) && !SpeciesStats.IsSmallGameBy(row.Role, row.WeightKg)) is { } agent
+            ? $"{agent.Animal} is not small game (an animal that lives as an agent)" : null;
 
     /// A named place may be windier than any terrain (the Wind Gap funnels it).
     /// Every wood a tree can be has a firewood weight and burns; a mixed stand's shares are fractions that make
@@ -1217,6 +1217,16 @@ public static partial class Content
                 if (d.Find != null && !f.Finds.ContainsKey(d.Find)) yield return $"discoveries.json {where}: no find '{d.Find}'";
                 if (d.SpawnChance is <= 0 or > 1 || d.ExpectedHours <= 0) yield return $"discoveries.json {where}: {d.Find ?? d.WaitsFor} chance or hours";
             }
+        // Only a land terrain's draw knows the tile's small game (SmallGame.BaseAt).
+        bool OfSmallGame(string find) => f.Finds.TryGetValue(find, out var d) && (d.SmallGameFactor != null || d.Carcass?.SmallGame == true);
+        foreach (var (t, list) in draws)
+            if (terrains.TryGetValue(t, out var row) && row.SmallGame == null && list.FirstOrDefault(d => d.Find != null && OfSmallGame(d.Find)) is { } bad)
+                yield return $"discoveries.json terrains {t}: {bad.Find} needs small game, which {t} has none of";
+        foreach (var d in f.Cave.Where(d => d.Find != null && OfSmallGame(d.Find))) yield return $"discoveries.json cave: {d.Find} needs a terrain's small game";
+        foreach (var d in f.CavePerMap.Where(d => OfSmallGame(d.Find))) yield return $"discoveries.json cavePerMap: {d.Find} needs a terrain's small game";
+        foreach (var l in locations)
+            foreach (var find in l.All.OfType<SiteFind>().Where(s => OfSmallGame(s.Find)))
+                yield return $"locations.json {l.Id}: {find.Find} needs a terrain's small game";
         foreach (var d in f.CavePerMap)
         {
             if (!f.Finds.ContainsKey(d.Find)) yield return $"discoveries.json cavePerMap: no find '{d.Find}'";
@@ -1232,8 +1242,8 @@ public static partial class Content
         IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, bool detail)
     {
         if (d.Found is not { Count: > 0 } || d.Found.Any(string.IsNullOrWhiteSpace)) yield return "no found lines";
-        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0);
-        if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass or a pile, one of them"; yield break; }
+        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGameFactor != null ? 1 : 0);
+        if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
         {
@@ -1252,9 +1262,17 @@ public static partial class Content
         if (d.Carcass is { } c)
         {
             if (detail) yield return "a detail is not a carcass";
-            if (c.Animals.Count == 0 || c.Animals.Any(a => a.Weight <= 0)) yield return "a carcass needs animals, each with a weight";
+            if (c.SmallGame != (c.Animals == null)) yield return "a carcass names its animals or is the tile's small game, one of them";
+            if (c.Animals is { } animals && (animals.Count == 0 || animals.Any(a => a.Weight <= 0))) yield return "a carcass needs animals, each with a weight";
             if (c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1) yield return "harvestedPct is [min, max] in 0-1";
             if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "a carcass has no items, minutes or loot";
+            yield break;
+        }
+        if (d.SmallGameFactor is double factor)
+        {
+            if (detail) yield return "a detail is not small game";
+            if (factor <= 1) yield return $"smallGameFactor {factor}: a hotspot makes its tile richer, above 1";
+            if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "small game has no items, minutes or loot";
             yield break;
         }
         if (d.Pile)

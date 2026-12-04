@@ -79,7 +79,7 @@ a test run is not this check.
 - **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "verbs" "do Forage for fuel" "wait 60" "status"`.
   The CLI is a text front end over `GameHost`, so it offers what the page offers: `verbs` numbers them,
   `do <N|label> [K] [minutes]` runs one. Each argument is one command (stdin lines without arguments);
-  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `look`
+  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `truth`
   and the events the player would not hear of.
 - **The rebuild, in the browser:** `rebuild/Web/README.md`, "Checking it". Once per container, a private
   SDK with the `wasm-tools` workload (`DOTNET_ROOT=~/.dotnet-wasm`). Then, from `rebuild/Web`,
@@ -163,9 +163,11 @@ get the outcome you want from an issue you write:
   finds the issue too big, fails or times out hands it to the full build once.
 - **A red main is a ticket.** CI opens one `main-red` issue while a check fails on `main`
   (`.github/scripts/main_red.sh`), and the build queue builds nothing else until it closes. Triage
-  marks it ready only when the failed jobs' log shows a small, obvious fix; otherwise it gets
-  `needs-user`, and the queue waits for you. A failing nightly run's `nightly` issue is triaged by
-  the same rule, but holds nothing back.
+  marks it ready at once, with no triage call, and the build always comes back with a PR: a ready one
+  when the fix only restores what the check expects, a draft when it is your call (a behaviour change,
+  a choice between two PRs' intents, a test's setup), naming the merge that turned main red and the
+  fix it did not take. A failing nightly run's `nightly` issue is still triaged: ready only when the
+  failed jobs' log shows a small, obvious fix, otherwise `needs-user`; it holds nothing back.
 - To pause the agent, disable either workflow in the Actions tab: triage stops labelling, or the
   build stops building and the labelled issues wait.
 
@@ -183,7 +185,9 @@ The blocker agent (`.github/workflows/blocker-agent.yml`) looks hourly for work 
 keeps the list on one open issue, "Blockers" (label `blocker-report`), mentioning Jack when an item
 first shows and again past 48 hours. It fixes what is undoable: it unparks a `needs-user` ticket whose note waited only on issues
 or PRs that have since closed, closes a done ratchet issue or finished map, pushes a fix to a PR red
-only from merging main, and dispatches a missing nightly. The rest it reports. Close the items, not
+only from merging main, and dispatches a missing nightly. A `main-red` issue heads the list from its
+first scan, with its PR once there is one; after two hours with no PR and no agent on it, it starts
+the build (or triage) for it. The rest it reports. Close the items, not
 that issue. It skips drafts, `needs-user` PRs, branches with a run going, and hand-set `agent-working`.
 
 ### Agent labels
@@ -206,5 +210,6 @@ dispatches a run; hourly as a fallback); it never returns to a PR it opened. It 
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
 page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the
 top problem's fix would change behaviour, the run files it as one `arch-review` issue for the queue
-instead, and files no other while that issue is open. To turn a fix down for good, close its PR
-unmerged, or its issue as not planned.
+instead, and files no other while that issue is open. Every cleanup PR waits for Jack to merge it;
+nothing merges one on its own. To turn a fix down for good, close its PR unmerged, or its issue as not
+planned.

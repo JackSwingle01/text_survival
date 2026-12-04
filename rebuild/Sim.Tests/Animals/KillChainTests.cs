@@ -591,6 +591,59 @@ public class KillChainTests
         Assert.DoesNotContain(Signs.At(w, w.Agent(ravens).Tile), s => s.LocationFeature.Kind == LocationFeatureKind.Agent);
     }
 
+    /// Hyenas trail a pack on its kill, wait a tile off it while the pack holds it, and move in once the pack is gone.
+    [Theory]
+    [InlineData(0.2)] // nothing due: Scavenge's attractor draws them
+    [InlineData(0.8)] // hungry, with nothing else sensed: the roam does
+    public void Hyenas_ShadowAPackOnItsKill_AndMoveInWhenItLeaves(double hunger)
+    {
+        var w = Bare();
+        var tile = Map.Step(Map.Step(Map.Of(w).Camp, Direction.East), Direction.East);
+        Caribou(w, tile);
+        var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
+        var hyenas = Animals.Spawn(w, Species.Hyena, new TileId(tile.X, tile.Y - 6), 3);
+        void Step()
+        {
+            foreach (var wolf in wolves.In(w)) TestKit.SetHunger(wolf, 0);
+            foreach (var hyena in hyenas.In(w)) TestKit.SetHunger(hyena, hunger);
+            Sim.Advance(w, 1);
+        }
+        bool beside = false;
+        for (int i = 0; i < 3 * 60 && !beside; i++)
+        {
+            Step();
+            Assert.All(hyenas.In(w), h => Assert.NotEqual(tile, h.Tile));
+            beside = hyenas.In(w).Any(h => MapGen.Manhattan(h.Tile, tile) == 1);
+        }
+        Assert.True(beside, $"the hyenas are {MapGen.Manhattan(w.Agent(hyenas).Tile, tile)} tiles from the pack's kill after three hours");
+        for (int i = 0; i < 60; i++)
+        {
+            Step();
+            Assert.All(hyenas.In(w), h => Assert.True(MapGen.Manhattan(h.Tile, tile) is > 0 and <= 2, $"a hyena is {MapGen.Manhattan(h.Tile, tile)} tiles from the held kill"));
+        }
+        foreach (var wolf in wolves.In(w).ToList()) Agents.Remove(w, wolf.Id);
+        for (int i = 0; i < 60 && !hyenas.In(w).Any(h => h.Tile == tile); i++) Step();
+        Assert.Contains(hyenas.In(w), h => h.Tile == tile);
+    }
+
+    /// With no predator near, a hungry hyena goes to flesh it senses and eats.
+    [Fact]
+    public void A_HungryHyena_WithNoPredatorNear_EatsTheCarcass()
+    {
+        var w = Bare();
+        var tile = Map.Step(Map.Step(Map.Of(w).Camp, Direction.East), Direction.East);
+        var c = Caribou(w, tile);
+        double meat = Carcasses.MeatKg(c);
+        // Downwind of the carcass (Bare's wind is from the north), so they smell it from where they start.
+        var hyenas = Animals.Spawn(w, Species.Hyena, new TileId(tile.X, tile.Y + 6), 3);
+        for (int i = 0; i < 3 * 60 && Carcasses.MeatKg(c) >= meat; i++)
+        {
+            foreach (var hyena in hyenas.In(w)) TestKit.SetHunger(hyena, 0.8);
+            Sim.Advance(w, 1);
+        }
+        Assert.True(Carcasses.MeatKg(c) < meat, "the hyenas ate nothing");
+    }
+
     /// The signs that read ravens read only ravens: a fox by a pack or at flesh is not ravens circling.
     [Fact]
     public void A_Fox_ReadsAsNoRavens()

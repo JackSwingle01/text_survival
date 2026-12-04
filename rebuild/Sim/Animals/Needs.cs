@@ -269,13 +269,10 @@ public static partial class Fauna
         {
             if (seen[i] is not { Quarry: Species quarry } s || s.Tile != tile) continue;
             double chance = GatedKillChance(animal, hunting.Hunters, quarry, s.Count);
-            best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
+            best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, Carcasses.MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
         }
         return best;
     }
-
-    /// The meat a kill of the species leaves (Carcasses.Create's rule, on the species' build).
-    static double MeatKcalOf(Species s) => Carcasses.MeatKgOf(SpeciesTable.Of(s).WeightKg * SpeciesTable.Of(s).MusclePct) * MeatKcalPerKg;
 
     /// The quarry on its tile it has the best kill chance against of those that pass the gate (HuntPays), the first in id order on a tie.
     static Agent? QuarryHere(World world, Agent predator)
@@ -338,12 +335,17 @@ public static partial class Fauna
         return null;
     }
 
-    /// A roam (a food plan paying nothing): where a packmate beside it goes, else a seeded open tile at its sight's edge, clear of threats.
+    /// A roam (a food plan paying nothing): where a packmate beside it goes, beside what a hyena shadows (none when there: it waits), else an open tile.
     static Plan? Roam(World world, Agent animal, WorldView view, Priority priority)
     {
         TileId? target = PackmatesTrip(world, animal);
         // The first of its pack beside it in id order leads a roam; the rest follow it (Cohere) rather than pick their own.
         if (target == null && IsClosedGroup(animal.Species) && KinBeside(world, animal).Exists(k => k.Id.CompareTo(animal.Id) < 0)) return null;
+        if (target == null && BehaviorOf(animal.Species) == HerdBehavior.Scavenger && Shadowed(world, animal) is TileId shadowed)
+        {
+            if (BesideShadowed(world, animal, shadowed) is not { } beside) return null;
+            target = Nearest(animal.Tile, beside);
+        }
         if (target == null)
         {
             var m = Map.Of(world);
@@ -373,7 +375,7 @@ public static partial class Fauna
         {
             if (s.Kind != SensedKind.Quarry) continue;
             var quarry = s.Quarry!.Value;
-            double meat = MeatKcalOf(quarry);
+            double meat = Carcasses.MeatKcalOf(quarry);
             double with = GatedKillChance(animal, pack, quarry, s.Count) * Math.Min(1, meat / (pack * roomKcal));
             double alone = GatedKillChance(animal, 1, quarry, s.Count) * Math.Min(1, meat / roomKcal) / (1 + cohesion);
             if (alone <= with) continue;
@@ -474,54 +476,44 @@ public static partial class Fauna
         return false;
     }
 
-    /// Prey sense predators and people, a pack its rivals, hunters quarry, meat-eaters carcasses and piles (Senses); true: food anew.
+    /// Prey sense predators and people, a pack its rivals, hunters quarry, meat-eaters carcasses and piles (Noticing); true: food anew.
     static bool Sense(World world, Agent animal, HerdMind mind)
     {
         mind.Sightings?.RemoveAll(s => s.Kind is SensedKind.Threat or SensedKind.Quarry && world.Minute - s.Minute > KeepSightingMinutes);
         var behavior = BehaviorOf(animal.Species);
         bool prey = behavior == HerdBehavior.Prey, foodSeen = false;
         bool rivals = IsClosedGroup(animal.Species), hunts = !prey && Combat.Hunts(animal.Species);
-        var senses = Senses.Now(world, animal);
+        var noticing = Noticing.Of(world, animal);
         if (!prey)
         {
-            mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Carcass && senses.Sees(world, s.Tile) && !HasMeat(world, s.Tile, s.Carcass!.Value));
-            double reach = Math.Max(senses.SightBudgetTiles, Scent.FarthestFoodReachTiles(senses.SmellFactor));
-            foreach (var t in Carcasses.TilesWith(world))
+            mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Carcass && noticing.Sees(s.Tile) && !HasMeat(world, s.Tile, s.Carcass!.Value));
+            foreach (var (t, c) in noticing.Carcasses())
             {
-                if (MapGen.StraightLine(t, animal.Tile) > reach) continue;
-                bool? seen = null;
-                foreach (var c in world.Tiles[t].Carcasses ?? [])
-                {
-                    if (!senses.Smells(t, Carcasses.Scent(world, c)) && !(seen ??= senses.Sees(world, t))) continue;
-                    if (Remains.MeatKg(world, t, c) <= 0 || mind.Sightings?.Exists(s => s.Kind == SensedKind.Carcass && s.Carcass == c.Id) == true) continue;
-                    (mind.Sightings ??= []).Add(new Sensed(SensedKind.Carcass, t, world.Minute, Carcass: c.Id));
-                    foodSeen = true;
-                }
+                if (Remains.MeatKg(world, t, c) <= 0 || mind.Sightings?.Exists(s => s.Kind == SensedKind.Carcass && s.Carcass == c.Id) == true) continue;
+                (mind.Sightings ??= []).Add(new Sensed(SensedKind.Carcass, t, world.Minute, Carcass: c.Id));
+                foodSeen = true;
             }
-            if (Eats(animal.Species).Count > 0) foodSeen |= SensePiles(world, animal, mind, senses) | SenseCaches(world, animal, mind, senses);
+            if (Eats(animal.Species).Count > 0) foodSeen |= SensePiles(world, animal, mind, noticing) | SenseCaches(world, animal, mind, noticing);
         }
         if (!prey && !rivals && !hunts) return Done();
         List<Sensed>? herds = null;
-        Dictionary<(TileId, Species), bool>? herdFound = null;
-        foreach (var other in Nearby.InReach(world, animal.Tile, senses.AnimalScanTiles(world)))
-            if (other.Mind is not PersonMind) Consider(other);
-        if (prey)
-            foreach (var person in Nearby.People(world)) Consider(person);
+        foreach (var other in noticing.Agents(Matters)) Consider(other);
         if (hunts)
         {
             foreach (var h in herds ?? [])
                 if (mind.Sightings?.Exists(s => s.Kind == SensedKind.Quarry && s.Quarry == h.Quarry && s.Tile == h.Tile) != true) foodSeen = true;
-            // Forgotten where it would be sensed unhurt at its kind's weight, or sensed anew (a bleeding herd is smelled farther).
-            mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Quarry && s.Quarry!.Value is var q && (senses.Finds(world, s.Tile, Scent.OfBody(SpeciesTable.Of(q).WeightKg, q)) || herds?.Exists(h => h.Tile == s.Tile && h.Quarry == q) == true));
+            mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Quarry && s.Quarry!.Value is var q && (noticing.WouldNotice(s.Tile, q) || herds?.Exists(h => h.Tile == s.Tile && h.Quarry == q) == true));
             if (herds != null) (mind.Sightings ??= []).AddRange(herds);
         }
         return Done();
 
+        bool Threat(Agent other) => (prey || rivals) && IsThreatTo(world, animal, other);
+        bool Quarry(Agent other) => hunts && IsQuarry(other.Species) && other.Mind is HerdMind && Sim.IsAlive(other);
+        bool Matters(Agent other) => (prey || other.Mind is not PersonMind) && (Threat(other) || Quarry(other));
+
         void Consider(Agent other)
         {
-            bool threat = (prey || rivals) && IsThreatTo(world, animal, other), quarry = hunts && IsQuarry(other.Species) && other.Mind is HerdMind && Sim.IsAlive(other);
-            if (!threat && !quarry || !Found(other)) return;
-            if (threat)
+            if (Threat(other))
             {
                 mind.Sightings ??= [];
                 mind.Sightings.RemoveAll(s => s.Kind == SensedKind.Threat && s.Who == other.Id);
@@ -534,14 +526,6 @@ public static partial class Fauna
             else herds[at] = herds[at] with { Count = herds[at].Count + 1 };
         }
 
-        // Where a herd is sensed, every member is: its scent read once per tile and species.
-        bool Found(Agent other)
-        {
-            var herd = (other.Tile, other.Species);
-            if ((herdFound ??= []).TryGetValue(herd, out bool sensed)) return sensed;
-            return herdFound[herd] = senses.Finds(world, other.Tile, Scent.OfHerd(world, other.Tile, other.Species));
-        }
-
         bool Done()
         {
             if (mind.Sightings?.Count == 0) mind.Sightings = null;
@@ -549,17 +533,13 @@ public static partial class Fauna
         }
     }
 
-    /// Piles holding what it eats, smelled or on its tile, never seen; one seen to hold nothing it eats is forgotten.
-    static bool SensePiles(World world, Agent animal, HerdMind mind, Senses senses)
+    static bool SensePiles(World world, Agent animal, HerdMind mind, Noticing noticing)
     {
-        mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Pile && senses.Sees(world, s.Tile) && !EatsFrom(StoreContents(world, s.Tile, null), animal));
-        double reach = Scent.FarthestFoodReachTiles(senses.SmellFactor);
+        mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Pile && noticing.Sees(s.Tile) && !EatsFrom(StoreContents(world, s.Tile, null), animal));
         bool found = false;
-        foreach (var t in Items.PileTilesOf(world).Concat(Stations.FoodTiles(world)))
+        foreach (var t in noticing.FoodTiles())
         {
-            var food = Stations.ExposedFood(world, t)!;
-            if (t != animal.Tile && (MapGen.StraightLine(t, animal.Tile) > reach || !senses.Smells(t, Scent.OfFoodIn(food)))) continue;
-            if (StoreSensed(mind, t, null) || !EatsFrom(food, animal)) continue;
+            if (StoreSensed(mind, t, null) || !EatsFrom(Stations.ExposedFood(world, t)!, animal)) continue;
             (mind.Sightings ??= []).Add(new Sensed(SensedKind.Pile, t, world.Minute));
             found = true;
         }
@@ -567,15 +547,13 @@ public static partial class Fauna
     }
 
     /// Caches it gets into holding what it eats, by scent (Scent.OfCache) or on its tile; one gone, shut, or seen empty of it is forgotten.
-    static bool SenseCaches(World world, Agent animal, HerdMind mind, Senses senses)
+    static bool SenseCaches(World world, Agent animal, HerdMind mind, Noticing noticing)
     {
         mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Cache && s.Cache!.Value is var id && (Caches.Find(world, id) is not { } c
-            || Conditions.Blocked(world, animal.Id, Feature(id, c)) || senses.Sees(world, c.Tile) && !EatsFrom(c.Contents, animal)));
-        double reach = Scent.FarthestFoodReachTiles(senses.SmellFactor);
+            || Conditions.Blocked(world, animal.Id, Feature(id, c)) || noticing.Sees(c.Tile) && !EatsFrom(c.Contents, animal)));
         bool found = false;
-        foreach (var (id, c) in world.Caches)
+        foreach (var (id, c) in noticing.Caches())
         {
-            if (c.Tile != animal.Tile && (MapGen.StraightLine(c.Tile, animal.Tile) > reach || !senses.Smells(c.Tile, Scent.OfCache(c)))) continue;
             if (StoreSensed(mind, c.Tile, id) || !EatsFrom(c.Contents, animal) || Conditions.Blocked(world, animal.Id, Feature(id, c))) continue;
             (mind.Sightings ??= []).Add(new Sensed(SensedKind.Cache, c.Tile, world.Minute, Cache: id));
             found = true;

@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Piles feed animals (#124): food left in a pile is food for every animal whose diet takes it, found by scent or on its
@@ -15,7 +17,6 @@ public class PileFeedingTests
     /// PlannerTests.Strip with nobody on it: a person is put there by the tests about people.
     static World Strip(WeatherSample? sky = null) => PlannerTests.Strip(sky ?? Westerly);
 
-    static Agent PlayerAt(World w, TileId tile) => w.Agents[P] = new Agent { Id = P, Tile = tile };
 
     static Inventory Pile(World w, TileId tile) => Items.PileAt(w, tile, new Cause(P, "put down by the player"));
 
@@ -83,7 +84,8 @@ public class PileFeedingTests
         var tile = T(20);
         TestKit.GivePieces(Pile(w, tile), Resource.RawMeat, 3);
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
-        Assert.False(Senses.Now(w, wolf).Sees(w, tile));
+        TestKit.ToActiveHours(w, Species.Wolf);
+        Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);

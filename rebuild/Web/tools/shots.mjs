@@ -134,6 +134,9 @@ const STATES = {
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
+  // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
+  'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
+  'sleep-picker-fire': { scenario: 'nightfire', steps: [page.open('time', ", verbKind: 'sleep'")] },
   fight: { scenario: 'fight', steps: [] },
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
   dead: { scenario: 'dead', steps: [] },
@@ -182,6 +185,7 @@ const STATES = {
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },
   nightfire: { scenario: 'nightfire', steps: [] },
+  'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
   // One of each mark around camp (#601): a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.

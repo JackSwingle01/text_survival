@@ -28,9 +28,8 @@ name: Cleanup
 # unmerged, an `arch-review` issue closed as not planned: each body carries a `<!-- cleanup: ... -->`
 # fingerprint); decision records, the principles, the glossary, content numbers and the save fixture.
 #
-# Auto-merge. Off until the repo variable CLEANUP_AUTO_MERGE is "true" (Jack's call, two clean weeks
-# after the first run). Then a PR whose proof is docs or comments merges itself once CI and review
-# pass; refactors always wait for Jack.
+# Merging. Every cleanup PR waits for Jack, whatever its proof class (Jack, 2026-12-04): nothing here
+# merges or enables auto-merge.
 #
 # Usage limits. The plan is shared with Jack's own sessions: no run starts when any usage window is
 # at MAX_PLAN_UTILIZATION or above, the same probe as the issue build.
@@ -307,12 +306,6 @@ jobs:
             status success "Proven: $cls"
             echo "passed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Auto-merge
-        if: steps.check.outputs.passed == 'true' && vars.CLEANUP_AUTO_MERGE == 'true' && (steps.check.outputs.class == 'docs' || steps.check.outputs.class == 'comments')
-        env:
-          PR: ${{ steps.check.outputs.pr }}
-        run: gh pr merge "$PR" --auto --squash
 
       # At most one issue, and none when this run opened a PR or another arch-review issue is open.
       - name: File the issue

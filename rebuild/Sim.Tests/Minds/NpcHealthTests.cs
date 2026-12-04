@@ -1,5 +1,6 @@
 using Survival;
 using Survival.Tests.Verification;
+using static TestKit;
 
 /// Health on the NPC's ladder (#347): first in rank, and answered through the remedy-use activity the player has.
 /// Each world is hand-built, with no animals.
@@ -14,7 +15,6 @@ public class NpcHealthTests
         return (w, npc);
     }
 
-    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
     /// A cut on the left arm, bleeding from open skin; extra bleeding on top makes it a bleed-out.
     static Injury Cut(Agent npc, double extraBleeding = 0)

@@ -9,7 +9,6 @@ whose proof holds:
   docs      only Markdown changed.
   comments  every changed C# file compiles to byte-identical assemblies (deterministic Release build,
             no PDB), and every changed web file parses the same with comments ignored (same_syntax.mjs).
-            Certain, so these may merge themselves once auto-merge is on.
   refactor  the world fingerprint (rebuild/Tools/Fingerprint) is the same on both builds; when the web
             page changed, its node suites pass and shots.mjs finds nothing on the head it didn't on main.
             Shots are not compared pixel for pixel: two runs of one build differ in a third of them. Test files

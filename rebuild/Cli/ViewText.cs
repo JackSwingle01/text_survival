@@ -28,7 +28,7 @@ static class ViewText
         string light = c.DaylightLeftMinutes > 0 ? $"dark at {OfDay(c.DarkAtMinute)}" : $"light at {OfDay(c.LightAtMinute)}";
         yield return $"time: {Clock(v, v.Minute)}, {c.Season}, {c.Light}, {light}";
         yield return $"weather: {c.Sky}, {c.AirF:0}°F, wind {c.WindMph:0} mph {c.WindDirection}, feels {v.Feels.TotalF:0}°F";
-        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}{(x.Priority == "none" ? "" : $" ({x.Priority})")}, {x.Detail}";
+        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}, {x.Detail}";
         var p = v.Place;
         yield return $"place: {p.Name} ({p.Terrain}) at {p.X},{p.Y}{(p.Camp ? ", camp" : "")}{(p.Dark ? ", dark" : "")}";
         if (p.Story != null) yield return $"story: {p.Story}";
@@ -37,11 +37,23 @@ static class ViewText
             yield return $"fire: {f.Phase}, {f.TemperatureF:0}°F, {f.FuelHours:0.0} h of fuel, embers {f.EmberHours:0.0} h{(f.CharcoalKg > 0 ? $", {f.CharcoalKg:0.00} kg charcoal" : "")}";
             if (f.Fuel.Count > 0) yield return $"fire fuel: {string.Join(", ", f.Fuel.Select(x => $"{x.Name} {x.Kg:0.00} kg {(x.Burning ? "burning" : "waiting")} ({x.Hours:0.0} h)"))}";
         }
-        foreach (var a in v.Alerts) yield return $"alert: {a.Text}{(a.Lines.Count > 0 ? $" ({string.Join("; ", a.Lines)})" : "")}";
+        foreach (var a in v.Alerts) yield return $"alert: {Alert(a)}";
         if (v.Body.Effects.Count > 0) yield return $"effects: {string.Join(", ", v.Body.Effects.Select(e => $"{e.Name} {Pct(e.Severity)}"))}";
         if (v.Body.Injuries.Count > 0) yield return $"injuries: {string.Join(", ", v.Body.Injuries)}";
-        yield return $"carrying: {v.Pack.CarriedKg:0.0}/{v.Pack.CapacityKg:0} kg";
+        yield return $"pack: {v.Pack.PackKg:0.0}/{v.Pack.CapacityKg:0} kg";
+        foreach (var w in v.Walk) yield return $"{w.Label.ToLowerInvariant()}: {Walk(w)}";
     }
+
+    /// A walk as the page's walk button shows it, read from this view: never stale after a step.
+    static string Walk(VerbDto w)
+    {
+        if (w.Refused != null) return $"refused: {w.Refused}";
+        return w.Trip is { } trip ? Trip(trip) : w.Minutes is int m ? $"{m} min" : "until done";
+    }
+
+    static string Trip(TripDto trip) => $"{trip.TotalMinutes} min to {trip.To}{(trip.Risk is { } r ? $", {r.TotalPct * 100:0.#}% injury risk" : "")}";
+
+    public static string Alert(AlertDto a) => $"{a.Text}{(a.Lines.Count > 0 ? $" ({string.Join("; ", a.Lines)})" : "")}";
 
     /// The run's end, or null while it goes on.
     public static string? Ending(ViewDto v) => v.Outcome switch
@@ -66,22 +78,31 @@ static class ViewText
         if (c.Chase is { } ch) yield return $"  chase: {ch.Name}, {Pct(ch.Pct)} to run it down, {ch.Seconds:0} s over {ch.Metres:0} m";
     }
 
-    /// What `verbs` prints: every verb numbered, under its heading, then the forage ground.
-    public static IEnumerable<string> Verbs(ViewDto v, IReadOnlyList<NumberedVerb> numbered)
+    /// What `verbs` prints: every verb numbered, under its heading, then the forage ground. group: one heading's verbs
+    /// alone. Without it, a refused recipe is left out, and counted: there are dozens.
+    public static IEnumerable<string> Verbs(ViewDto v, IReadOnlyList<NumberedVerb> numbered, string? group = null)
     {
-        string? group = null;
-        int n = 0;
-        foreach (var (g, verb, feature) in numbered)
+        string? heading = null;
+        int refusedMakes = 0;
+        foreach (var ((g, verb, feature), n) in numbered.Select((x, i) => (x, i + 1)))
         {
-            if (g != group)
+            if (group != null && !g.StartsWith(group, StringComparison.OrdinalIgnoreCase)) continue;
+            if (group == null && g == VerbChoice.MakeGroup && verb.Refused != null)
             {
-                group = g;
+                refusedMakes++;
+                continue;
+            }
+            if (g != heading)
+            {
+                heading = g;
                 yield return $"  [{g}]{(feature != null ? Shown(feature) : "")}";
             }
-            yield return $"  {++n,3}. {Line(v, verb)}";
-            foreach (var extra in Details(verb)) yield return $"         {extra}";
+            yield return $"  {n,3}. {Line(v, verb)}";
+            foreach (var extra in Details(v.Body.CoreTempF, verb)) yield return $"         {extra}";
         }
-        if (v.Forage is { } f)
+        if (refusedMakes > 0) yield return $"  ({refusedMakes} more recipes, refused for now: `verbs make` lists them)";
+        if (heading == null && group != null) yield return $"  (no heading '{group}': {string.Join(", ", numbered.Select(x => x.Group).Distinct())})";
+        if (group == null && v.Forage is { } f)
         {
             yield return $"  [forage ground] {(f.Quality is { } q ? $"{q}, " : "")}searched: {f.Effort}, yield {Pct(f.Yield.TotalPct)}";
             foreach (var x in f.Foci) yield return $"     focus {x.Focus}: {x.Hint}";
@@ -101,7 +122,7 @@ static class ViewText
         var parts = new List<string> { v.Label };
         if (v.Refused != null) parts.Add($"(refused: {v.Refused})");
         if (v.Odds != null) parts.Add($"[{Pct(v.Odds.TotalPct)}]");
-        if (v.Trip is { } trip) parts.Add($"[{trip.TotalMinutes} min to {trip.To}{(trip.Risk is { } r ? $", {r.TotalPct * 100:0.#}% injury risk" : "")}]");
+        if (v.Trip is { } trip) parts.Add($"[{Trip(trip)}]");
         else if (v.Kind == "fight-move") parts.Add("[do Move X Y]");
         else parts.Add(v.Minutes is int m ? $"[{m} min]" : "[until done]");
         if (v.Durations is { } d) parts.Add($"[runs {string.Join("/", d)} min]");
@@ -112,9 +133,11 @@ static class ViewText
         return string.Join(" ", parts);
     }
 
-    static IEnumerable<string> Details(VerbDto v)
+    static IEnumerable<string> Details(double coreF, VerbDto v)
     {
         int k = 0;
+        if (v.CoreAfterDurationsF is { } cores)
+            foreach (var (minutes, core) in v.Durations!.Zip(cores)) yield return $"{minutes} min: core {coreF:0.0} → {core:0.0}°F (est.)";
         foreach (var x in v.Variants ?? []) yield return $"{++k}) {x.Label}{(x.Refused != null ? $" (refused: {x.Refused})" : "")}{(x.Minutes is int m ? $" [{m} min]" : "")}";
         if (v.Make is { } mk)
         {
@@ -128,8 +151,8 @@ static class ViewText
     /// An odds sheet: the base, each factor's signed share, the total.
     public static string Odds(string what, OddsDto o)
     {
-        var terms = string.Join(" ", o.Terms.Select(t => $"{(t.DeltaPct >= 0 ? "+" : "")}{Pct(t.DeltaPct)} {t.Factor}"));
-        return $"  {what}: {o.Base} {Pct(o.BasePct)} {terms} = {Pct(o.TotalPct)}{(o.Capped ? " (capped)" : "")}";
+        var terms = o.Terms.Where(t => Math.Round(t.DeltaPct * 100) != 0).Select(t => $" {(t.DeltaPct >= 0 ? "+" : "")}{Pct(t.DeltaPct)} {t.Factor}");
+        return $"  {what}: {o.Base} {Pct(o.BasePct)}{string.Concat(terms)} = {Pct(o.TotalPct)}{(o.Capped ? " (capped)" : "")}";
     }
 
     /// How a job ended, and a forage's haul.
@@ -143,7 +166,7 @@ static class ViewText
 
     public static IEnumerable<string> Pack(PackDto p)
     {
-        yield return $"carrying: {p.CarriedKg:0.0}/{p.CapacityKg:0} kg";
+        yield return $"pack: {p.PackKg:0.0}/{p.CapacityKg:0} kg";
         foreach (var s in p.Stacks) yield return $"  {s.Name}: {s.Amount} ({s.Kg:0.00} kg, {s.Kind}){Facts(s.Facts)}";
         foreach (var g in p.Gear) yield return $"  gear: {Gear(g)}";
         foreach (var g in p.Worn) yield return $"  worn: {Gear(g)}";
@@ -170,25 +193,72 @@ static class ViewText
         foreach (var s in b.Skills) yield return $"skill: {s.Name} {s.Level}";
     }
 
-    /// The map as the player knows it: one character per tile ('.' never seen, else the terrain's code), '@' for the player.
-    public static IEnumerable<string> Map(ViewDto v)
+    /// The map's codes, with the names the page's hover gives them; frozen water in lower case, as the page draws ice.
+    static readonly (char Code, string Name)[] Legend = [('@', "you"), ('.', "never seen"), ('F', "forest"), ('C', "clearing"), ('P', "plain"),
+        ('H', "hills"), ('W', "water"), ('w', "frozen water"), ('M', "marsh"), ('R', "rock"), ('X', "mountain"), ('D', "deep water"),
+        ('d', "frozen deep water"), ('c', "cave"), ('e', "cave mouth")];
+
+    /// The map as the player knows it: one character per tile, the legend of the codes on it, then what is remembered on
+    /// it, ravines and cliffs (edges between tiles, which the page draws) among them. radius: only the tiles that near
+    /// the player, with their coordinates.
+    public static IEnumerable<string> Map(ViewDto v, int? radius = null)
     {
         var m = v.Map;
-        for (int y = 0; y < m.Height; y++)
+        var codes = m.Known.ToCharArray();
+        foreach (int i in m.FrozenWater) codes[i] = char.ToLowerInvariant(codes[i]);
+        codes[v.Place.Y * m.Width + v.Place.X] = '@';
+        int r = radius ?? Math.Max(m.Width, m.Height);
+        int x0 = Math.Max(0, v.Place.X - r), x1 = Math.Min(m.Width - 1, v.Place.X + r);
+        int y0 = Math.Max(0, v.Place.Y - r), y1 = Math.Min(m.Height - 1, v.Place.Y + r);
+        bool inside(int x, int y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+
+        if (radius != null) yield return $"  x {x0} to {x1}, y {y0} to {y1}; north is up";
+        if (radius != null) yield return $"      {Ruler(x0, x1)}";
+        var shown = new HashSet<char>();
+        for (int y = y0; y <= y1; y++)
         {
-            var row = m.Known.Substring(y * m.Width, m.Width).ToCharArray();
-            if (y == v.Place.Y) row[v.Place.X] = '@';
-            yield return $"  {new string(row)}";
+            var row = new string(codes, y * m.Width + x0, x1 - x0 + 1);
+            shown.UnionWith(row);
+            yield return radius != null ? $"  {y,3} {row}" : $"  {row}";
         }
-        yield return $"camp: {m.CampX},{m.CampY}";
-        foreach (var n in m.Named) yield return $"named: {n.Name} at {n.X},{n.Y}";
-        foreach (var p in m.Places)
+        yield return $"legend: {string.Join(", ", Legend.Where(l => shown.Contains(l.Code)).Select(l => $"{l.Code} {l.Name}"))}";
+        if (inside(m.CampX, m.CampY)) yield return $"camp: {m.CampX},{m.CampY}";
+        foreach (var n in m.Named.Where(n => inside(n.X, n.Y))) yield return $"named: {n.Name} at {n.X},{n.Y}";
+        foreach (var e in m.Edges.Where(e => inside(e.Ax, e.Ay) || inside(e.Bx, e.By))) yield return $"{e.Kind}: between {e.Ax},{e.Ay} and {e.Bx},{e.By}";
+        foreach (var p in m.Places.Where(p => inside(p.X, p.Y)))
         {
-            var things = new[] { p.Fire is { } f ? $"fire {f}{(p.FireHoursLeft is double h ? $" ({h:0.0} h)" : "")}" : null, p.Shelter, p.Carcass ? "carcass" : null,
-                p.Pile ? "pile" : null, p.Den ? "den" : null, p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Forage is { } fo ? $"forage {fo}" : null };
+            var things = new[] { p.Fire is { } f ? $"fire {f}{(p.FireHoursLeft is double h ? $" ({h:0.0} h)" : "")}" : null, p.Shelter, p.Bedding, p.Carcass ? "carcass" : null,
+                p.Bones ? "bones" : null, p.Body ? "a body" : null, p.Pile ? "pile" : null, p.Cache ? "cache" : null, p.Rack ? "rack" : null, p.Den ? "den" : null,
+                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null };
             yield return $"place {p.X},{p.Y}: {string.Join(", ", things.Where(t => t != null))} (seen {Clock(v, p.SeenMinute)})";
         }
-        foreach (var s in m.Sightings) yield return $"sighting {s.X},{s.Y}: {s.Count} {s.Name ?? s.Species}{(s.Activity is { } a ? $", {a.ToLowerInvariant()}" : "")} ({Clock(v, s.Minute)})";
-        foreach (var t in m.Tracks) yield return $"tracks {t.X},{t.Y}: {t.Maker}, {t.Reading}, heading {t.Heading} ({t.Pattern}), {t.AgeMinutes / 60} h old";
+        foreach (var s in m.Sightings.Where(s => inside(s.X, s.Y))) yield return $"sighting {s.X},{s.Y}: {s.Count} {s.Name ?? s.Species}{(s.Activity is { } a ? $", {a.ToLowerInvariant()}" : "")} ({Clock(v, s.Minute)})";
+        foreach (var t in m.Tracks.Where(t => inside(t.X, t.Y))) yield return $"tracks {t.X},{t.Y}: {t.Maker}, {t.Reading}, heading {t.Heading} ({t.Pattern}), {t.AgeMinutes / 60} h old";
     }
+
+    /// Column numbers over a stretch of map: each multiple of 10 written from its own column.
+    static string Ruler(int x0, int x1)
+    {
+        var ruler = new string(' ', x1 - x0 + 4).ToCharArray();
+        for (int x = x0; x <= x1; x++)
+            if (x % 10 == 0) x.ToString().CopyTo(ruler.AsSpan(x - x0));
+        return new string(ruler).TrimEnd();
+    }
+
+    /// The sheet of a looked-at tile (ViewDto.Sheet): its groups, each fact on its line, the facts beneath it indented.
+    public static IEnumerable<string> Sheet(ViewDto v, TileSheetDto s)
+    {
+        yield return $"{s.Title} at {s.X},{s.Y}{(s.SeenMinute is long seen ? $", as you last saw it ({Clock(v, seen)})" : ", in sight")}";
+        foreach (var g in s.Groups.Where(g => g.Entries.Count > 0))
+        {
+            yield return $"  [{g.Title}]";
+            foreach (var e in g.Entries)
+            {
+                yield return $"    {Fact(v, e.Fact)}";
+                foreach (var line in e.Lines) yield return $"      {Fact(v, line)}";
+            }
+        }
+    }
+
+    static string Fact(ViewDto v, SheetFactDto f) => $"{f.Label}{(f.Value is { } value ? $": {value}" : "")}{(f.Minute is long at ? $" ({Clock(v, at)})" : "")}";
 }

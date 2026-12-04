@@ -336,9 +336,11 @@ public class FacultiesTests
     static readonly Gen<double> MostlyWhole = Gen.Frequency((1, Gen.Const(1.0)), (1, Condition), (1, Gen.Const(0.0)));
 
     /// Any species and sex, any wounds, blood, effects, build and load, in the dark or the light.
-    internal static readonly Gen<(BodyState Body, AbilityContext Context)> AnyBody =
+    internal static readonly Gen<(BodyState Body, AbilityContext Context)> AnyBody = AnyBodyOf(Gen.Enum<Species>());
+
+    internal static Gen<(BodyState Body, AbilityContext Context)> AnyBodyOf(Gen<Species> kinds) =>
         Gen.Select(
-            Gen.Select(Gen.Enum<Species>(), Gen.Enum<Sex>(), MostlyWhole.Array[48], Gen.Double[0, 1]),
+            Gen.Select(kinds, Gen.Enum<Sex>(), MostlyWhole.Array[48], Gen.Double[0, 1]),
             Gen.Select(Gens.Kind, Gens.Severity).Array[0, 6],
             Gen.Select(Gen.Double[0, 3], Gen.Double[0, 2]),
             Gen.Select(Gen.Double[0, 5], Gen.Double[0, 1]))

@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Animals eat from fires and racks (#192): what sits at a station, working or finished, is food in the tile's pile by the
@@ -46,7 +48,8 @@ public class StationFeedingTests
         var tile = T(20);
         var rack = Rack(w, tile, Meat, Meat, Meat);
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
-        Assert.False(Senses.Now(w, wolf).Sees(w, tile));
+        TestKit.ToActiveHours(w, Species.Wolf);
+        Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
@@ -55,7 +58,6 @@ public class StationFeedingTests
         Assert.True(Working(w, rack, Resource.RawMeat) < 3, "the wolf smelled the meat on the rack and did not eat it");
     }
 
-    static Agent PlayerAt(World w, TileId tile) => w.Agents[P] = new Agent { Id = P, Tile = tile };
 
     /// The wolf downwind, a sleeper at the rack: with no fire it comes onto the tile (for the sleeper, as a starving pack
     /// does); beside a strong fire it keeps off, though it smelled the meat, and the meat stays. A fire deters only as
@@ -110,7 +112,8 @@ public class StationFeedingTests
         Items.AddPiece(ready, Resource.CookedMeat, 1);
         w.Stations[pit] = new StationState { Ready = ready };
         var wolf = Hungry(w, Species.Wolf, T(32), hunger: 0.85);
-        Assert.False(Senses.Now(w, wolf).Sees(w, tile));
+        TestKit.ToActiveHours(w, Species.Wolf);
+        Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(tile, Fauna.MindOf(wolf).Plan?.At);
         Sim.Advance(w, 240);

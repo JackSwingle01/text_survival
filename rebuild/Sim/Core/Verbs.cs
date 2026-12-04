@@ -26,7 +26,7 @@ public sealed record MissingGear(IReadOnlyList<string> AnyOf) : Missing
 /// Need is the line and Have where it stands, in the unit the Lack names; both null for a state that is there or not.
 public sealed record MissingState(Lack Lack, double? Need = null, double? Have = null) : Missing;
 
-public enum Lack { Light, BurningFire, FireHeatF, FireRoomKg, PackRoomKg, FrostF, Shelter, Dry, StationRoom, MoundPit, Trees, DryMaterial }
+public enum Lack { Light, BurningFire, FireHeatF, FireRoomKg, PackRoomKg, FrostF, Shelter, Dry, StationRoom, MoundPit, Trees, DryMaterial, SnowM }
 
 /// A faculty at zero (GLOSSARY: Crippled), and why: what would have to mend or be put down.
 public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> Because) : Missing;
@@ -125,6 +125,7 @@ public static class Verbs
             if (Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
             if (Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
         }
+        if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
         var carried = new List<(string, Activity, int)>();
         if (pack != null)
         {
@@ -330,6 +331,7 @@ public static class Verbs
                 new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
+            SmallGameFind => null, // a place to hunt and set snares, nothing to take from
             _ => throw new NotSupportedException($"No verb for a {def.GetType().Name}"),
         };
         return verb is { } v ? [v] : [];
@@ -366,12 +368,15 @@ public static class Verbs
         return menu;
     }
 
-    /// Put on, for each recipe the station works whose input is carried; Take, for everything finished; Take back, for each thing working.
+    /// Put on, for each recipe whose input is carried or, melting, whose tile has snow; Take, for everything finished; Take back, for each thing working.
     static List<(string, Activity, int)> StationVerbs(World world, AgentId who, StationKind kind, StationState station, RackId? rack, Inventory? pack)
     {
         var menu = new List<(string, Activity, int)>();
         foreach (var r in Stations.RecipesOf(kind))
-            if (Stations.FromNothing(r)) menu.Add((r.Name, new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
+            if (Stations.FromSnow(r))
+            {
+                if (Stations.SnowToMelt(world, world.Agent(who).Tile)) menu.Add((r.Name, new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
+            }
             else if (pack != null && Items.Have(pack, Stations.InputOf(r)) > Items.SliverKg)
                 menu.Add(($"Put on {Names.Of(Stations.InputOf(r))}", new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
         if (Items.HasResources(station.Ready)) menu.Add(($"Take {Items.Describe(station.Ready)}", new TakeFinished(who, rack), Stations.HandlingMinutes));
