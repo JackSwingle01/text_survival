@@ -678,21 +678,11 @@ public static class Npc
             return step is { } s ? s with { ForecastMinutes = trip, At = tile } : NoStep();
         }
 
-        /// The strongest remedy its makings in hand allow; else a making it lacks taken off the pile here.
         Next? MakeRemedy(Recipe[] recipes)
         {
-            Next? fetch = null;
             foreach (var r in recipes)
-            {
-                if (Pick<Make>(m => MakesIt(m, r.Id)) is not var (make, refused)) continue;
-                if (refused == null) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
-                if (fetch != null || refused.Missing is not MissingResource m || PileHere is not { } pile
-                    || !r.Tools.All(c => pack.Gear.Any(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(c)))) continue;
-                bool Enough(Resource x) => Items.IsDiscrete(x) ? Items.Count(pile, x) >= m.Count : Items.Have(pile, x) >= m.Kg - Items.SliverKg;
-                if (m.AnyOf.Where(Enough).Cast<Resource?>().FirstOrDefault() is Resource from)
-                    fetch = Take(from, Items.IsDiscrete(from) ? Items.Have(pile, from) : m.Kg, m.AnyOf);
-            }
-            return fetch;
+                if (Pick<Make>(m => MakesIt(m, r.Id)) is (var make, null)) return new(make, Verbs.UntilDoneMinutes, r.Minutes);
+            return null;
         }
 
         // ---- dirty: wash here, or where the view says there is water or snow to wash in ----

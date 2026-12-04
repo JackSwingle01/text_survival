@@ -171,6 +171,33 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("working", Mark(v));
     }
 
+    /// An input that would come off the tile's pile says so (#675); the rest come from the pack.
+    [Fact]
+    public void The_make_drawer_marks_an_input_taken_from_the_pile()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        var pack = Items.Pack(w, AgentId.Player);
+        pack.Pieces.Remove(Resource.Stick);
+        for (int i = 0; i < 4; i++)
+        {
+            Items.AddPiece(pack, Resource.BirchBranch, 2);
+            Items.AddPiece(Items.PileAt(w, me.Tile), Resource.Stick, 0.3);
+        }
+        Items.AddPiece(pack, Resource.Rope, 0.2);
+
+        var build = Parse(h.View()).Make.Single(x => x.Label == "Build a curing rack");
+        Assert.Null(build.Refused);
+        var materials = build.Make!.Materials;
+        Assert.Contains("4 sticks (pile)", materials);
+        Assert.DoesNotContain(materials, m => m.Contains("branches") && m.EndsWith("(pile)", StringComparison.Ordinal));
+        Assert.Contains("1 rope", materials);
+        Run(h, build);
+        Assert.Equal(0, Items.Count(w.Tiles.GetValueOrDefault(me.Tile)?.Pile ?? new Inventory(), Resource.Stick));
+    }
+
     [Fact]
     public void A_new_game_lists_the_tiles_verbs_with_ids_and_the_four_walks()
     {

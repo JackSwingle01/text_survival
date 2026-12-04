@@ -238,7 +238,7 @@ public static class Making
             {
                 Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
                 Variants = Items.PackOf(agent) is { } pack
-                    ? Verbs.Ways(world, Choices(Alternatives(pack, Recipes.Get(m.Recipe))).Select(c => ($"with {string.Join(" and ", c.Select(r => Names.Of(r)))}", (Activity)(m with { Prefer = c }))), v.Minutes)
+                    ? Verbs.Ways(world, Choices(Alternatives(StoresOf(world, agent, pack), Recipes.Get(m.Recipe))).Select(c => ($"with {string.Join(" and ", c.Select(r => Names.Of(r)))}", (Activity)(m with { Prefer = c }))), v.Minutes)
                     : null,
             },
         },
@@ -257,6 +257,10 @@ public static class Making
 
     public static TileProject? TileProjectFor(World world, Agent agent, Recipe r) =>
         world.Projects.TryGetValue(agent.Tile, out var p) && p.Recipe == r.Id ? p : null;
+
+    /// Going on with it takes nothing more: a placed one's materials went in at its start, whoever began it.
+    static bool Begun(World world, Agent agent, Inventory pack, Recipe r, string? target) =>
+        r.Result.Placed ? world.Projects.ContainsKey(agent.Tile) : ProjectFor(pack, r.Id, target) != null;
 
     public static double? MinutesDone(World world, Agent agent, Recipe r, string? target = null) => r.Result.Placed
         ? TileProjectFor(world, agent, r)?.MinutesDone
@@ -295,11 +299,13 @@ public static class Making
                         ? Crippled.Refusal(world, agent, Faculty.Speed, Faculty.Dexterity)
                         : Crippled.Refusal(world, agent, Faculty.Dexterity);
                     if (crippled != null) return crippled;
-                    if (r.Result.Placed) return PlacedRefusal(world, agent, pack, r);
-                    bool begun = ProjectFor(pack, r.Id, m.Target) != null;
+                    var from = StoresOf(world, agent, pack);
+                    if (r.Result.Placed) return PlacedRefusal(world, agent, pack, from, r, m.Prefer);
+                    bool begun = Begun(world, agent, pack, r, m.Target);
                     if (!begun && TargetRefusal(agent, pack, r, m.Target) is { } target) return target;
-                    if (!begun && MissingMaterial(pack, r) is { } material) return material;
-                    if (!begun && WetMaterial(pack, r) is { } wet) return wet;
+                    if (!begun && MissingMaterial(from, r) is { } material) return material;
+                    if (!begun && WetMaterial(from, r, m.Prefer) is { } wet) return wet;
+                    if (!begun && NoRoom(agent, from, r, m.Prefer) is { } full) return full;
                     return MissingTool(pack, r, begun) ?? Unmet(world, agent, r);
                 }
             case Abandon a:
@@ -322,7 +328,7 @@ public static class Making
         return RepairTarget(agent, pack, target) == null ? new($"your {words}: nothing to {Verb(r)}") : null;
     }
 
-    static Refusal? PlacedRefusal(World world, Agent agent, Inventory pack, Recipe r)
+    static Refusal? PlacedRefusal(World world, Agent agent, Inventory pack, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         var tile = agent.Tile;
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.Dark;
@@ -333,48 +339,66 @@ public static class Making
             return new($"the {there.Name.ToLowerInvariant()} here is as good as a {Shelters.Beddings[bed].Name.ToLowerInvariant()}");
         if (r.Result.Cache is CacheKind cache && Caches.At(world, tile).Any(c => world.Caches[c].Kind == cache))
             return new($"there is already a {Names.Of(cache)} here");
-        bool begun = other != null;
-        return MissingTool(pack, r, begun) ?? Unmet(world, agent, r) ?? (begun ? null : MissingMaterial(pack, r));
+        bool begun = Begun(world, agent, pack, r, null);
+        return MissingTool(pack, r, begun) ?? Unmet(world, agent, r) ?? (begun ? null : MissingMaterial(from, r) ?? WetMaterial(from, r, prefer));
     }
 
-    static bool Enough(Inventory pack, MaterialInput m, bool discrete) => discrete
-        ? m.Discrete().Any() && m.Discrete().Sum(x => Items.Count(pack, x)) >= m.Count
-        : m.Continuous().Any() && m.Continuous().Sum(x => Items.Have(pack, x)) >= m.Kg - 1e-9;
+    /// Where a maker's inputs come from: the pack, then the pile on the tile when nothing there bars it.
+    readonly record struct Stores(Inventory Pack, Inventory? Pile)
+    {
+        public IEnumerable<(Inventory Store, bool FromPile)> InOrder() => Pile is { } pile ? [(Pack, false), (pile, true)] : [(Pack, false)];
+        public int Count(Resource r) => InOrder().Sum(s => Items.Count(s.Store, r));
+        public double Have(Resource r) => InOrder().Sum(s => Items.Have(s.Store, r));
+    }
+
+    static Stores StoresOf(World world, Agent agent, Inventory pack) =>
+        new(pack, LocationFeatures.PileAt(world, agent.Tile) is { } pile && Conditions.Refusal(world, agent.Id, pile) == null
+            ? world.Tiles[agent.Tile].Pile : null);
+
+    static bool Enough(Stores from, MaterialInput m, bool discrete) => discrete
+        ? m.Discrete().Any() && m.Discrete().Sum(from.Count) >= m.Count
+        : m.Continuous().Any() && m.Continuous().Sum(from.Have) >= m.Kg - 1e-9;
 
     /// "2 stones", "300 g of plant fibre or 1 sinew".
     public static string Words(MaterialInput m) => string.Join(" or ",
         m.AnyOf.Select(x => Items.IsDiscrete(x) ? Names.Pieces(x, m.Count) : $"{Names.Measure(x, m.Kg)} of {Names.Of(x)}"));
 
-    static Refusal? MissingMaterial(Inventory pack, Recipe r)
+    static Refusal? MissingMaterial(Stores from, Recipe r)
     {
         foreach (var m in r.Materials)
-            if (!Enough(pack, m, discrete: true) && !Enough(pack, m, discrete: false))
+            if (!Enough(from, m, discrete: true) && !Enough(from, m, discrete: false))
             {
                 // For a planner: kilos that, gathered, would make up the shortfall of the input's first form.
                 bool discrete = Items.IsDiscrete(m.AnyOf[0]);
-                int shortPieces = Math.Max(0, m.Count - m.Discrete().Sum(x => Items.Count(pack, x)));
+                int shortPieces = Math.Max(0, m.Count - m.Discrete().Sum(from.Count));
                 double kg = discrete ? shortPieces * m.Discrete().Average(x => (Items.Resources[x].MinPieceKg + Items.Resources[x].MaxPieceKg) / 2)
-                    : m.Kg - m.Continuous().Sum(x => Items.Have(pack, x));
+                    : m.Kg - m.Continuous().Sum(from.Have);
                 return new($"you need {Words(m)}", new MissingResource(m.AnyOf, kg, discrete ? shortPieces : 0));
             }
         foreach (var (kind, n) in r.Items.GroupBy(k => k).Select(g => (g.Key, g.Count())))
-            if (pack.Gear.Count(g => g.Kind == kind) < n) return new($"you need a {Items.GearKinds[kind].Name.ToLowerInvariant()}", new MissingGear(kind));
+            if (from.Pack.Gear.Count(g => g.Kind == kind) < n) return new($"you need a {Items.GearKinds[kind].Name.ToLowerInvariant()}", new MissingGear(kind));
         return null;
     }
 
-    /// The pieces it would take, lightest first as TakeMaterials takes them, and any amount, each dry enough to work.
-    static Refusal? WetMaterial(Inventory pack, Recipe r)
+    /// The very pieces and amounts it would take, each dry enough to work.
+    static Refusal? WetMaterial(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         if (!r.Requires.Contains(Requirement.DryMaterials)) return null;
-        foreach (var m in r.Materials)
-        {
-            var wet = m.Discrete().SelectMany(x => Items.PiecesOf(pack, x).Select(p => (Resource: x, Wet: p.Severity(EffectKind.Wet)))).Take(m.Count)
-                .Concat(m.Continuous().Where(x => Items.Have(pack, x) > 0).Select(x => (Resource: x, Wet: Wetness.Of(pack, x))))
-                .FirstOrDefault(x => Wetness.TooWetToWork(x.Wet));
-            if (wet.Wet > 0)
-                return new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet));
-        }
-        return null;
+        var wet = Draws(from, r, prefer)
+            .SelectMany(d => d.Pieces?.Select(p => p.Severity(EffectKind.Wet)) ?? [Wetness.Of(d.Store, d.Resource)], (d, wetness) => (d.Resource, Wet: wetness))
+            .FirstOrDefault(x => Wetness.TooWetToWork(x.Wet));
+        return wet.Wet > 0
+            ? new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet))
+            : null;
+    }
+
+    /// Something carried takes what it needs off the pile into the pack: it must fit there.
+    static Refusal? NoRoom(Agent agent, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
+    {
+        var offPile = Draws(from, r, prefer).Where(d => d.FromPile).ToList();
+        return offPile.Count > 0 && offPile.Sum(d => d.Kg) > Items.PackRoomKg(agent, from.Pack) + 1e-9
+            ? new($"no room in your pack for the {Names.Of(offPile[0].Resource)} from the pile")
+            : null;
     }
 
     /// Before the work begins, the items it would consume do not count: the knife cannot cut its own handle.
@@ -470,7 +494,7 @@ public static class Making
                         pack.Gear.Remove(tent);
                         p.Materials.Gear.Add(tent);
                     }
-                    TakeMaterials(pack, r, p.Materials, m.Prefer);
+                    TakeMaterials(world, agent, StoresOf(world, agent, pack), r, p.Materials, m.Prefer, events);
                     world.Projects[agent.Tile] = p;
                     break;
                 }
@@ -487,7 +511,7 @@ public static class Making
                         pack.Gear.Remove(g);
                         p.Materials.Gear.Add(g);
                     }
-                    TakeMaterials(pack, r, p.Materials, m.Prefer);
+                    TakeMaterials(world, agent, StoresOf(world, agent, pack), r, p.Materials, m.Prefer, events);
                     (pack.Projects ??= []).Add(p);
                     break;
                 }
@@ -520,45 +544,85 @@ public static class Making
         }
     }
 
-    /// For each input that may be any of several, the ones held in enough to cover it alone: what a maker can
-    /// choose between (Make.Prefer), so the one chosen is the one taken. Inputs with no choice are left out.
-    public static IReadOnlyList<IReadOnlyList<Resource>> Alternatives(Inventory pack, Recipe r) =>
-        [.. r.Materials.Select(i => (IReadOnlyList<Resource>)[.. i.AnyOf.Where(x => Covers(pack, i, x))]).Where(alone => alone.Count > 1)];
+    /// For each input that may be any of several, the ones held in enough to cover it alone, pack and pile together: what a
+    /// maker can choose between (Make.Prefer), so the one chosen is the one taken. Inputs with no choice are left out.
+    static IReadOnlyList<IReadOnlyList<Resource>> Alternatives(Stores from, Recipe r) =>
+        [.. r.Materials.Select(i => (IReadOnlyList<Resource>)[.. i.AnyOf.Where(x => Covers(from, i, x))]).Where(alone => alone.Count > 1)];
 
     /// Every way to pick one from each input's alternatives, in order. None where nothing is chosen.
     static IEnumerable<IReadOnlyList<Resource>> Choices(IReadOnlyList<IReadOnlyList<Resource>> alternatives) =>
         alternatives.Aggregate<IReadOnlyList<Resource>, IEnumerable<IReadOnlyList<Resource>>>(alternatives.Count == 0 ? [] : [[]],
             (soFar, input) => soFar.SelectMany(picked => input.Select(r => (IReadOnlyList<Resource>)[.. picked, r])));
 
-    static bool Covers(Inventory pack, MaterialInput m, Resource r) =>
-        Items.IsDiscrete(r) ? Items.Count(pack, r) >= m.Count : Items.Have(pack, r) >= m.Kg - 1e-9;
+    static bool Covers(Stores from, MaterialInput m, Resource r) =>
+        Items.IsDiscrete(r) ? from.Count(r) >= m.Count : from.Have(r) >= m.Kg - 1e-9;
 
-    static void TakeMaterials(Inventory pack, Recipe r, Inventory into, IReadOnlyList<Resource>? prefer)
+    /// One take toward the recipe's input number Input: these pieces (lightest first), or Kg of a continuous Resource.
+    readonly record struct Draw(int Input, Resource Resource, Inventory Store, bool FromPile, IReadOnlyList<Piece>? Pieces, double Kg);
+
+    /// What starting the work would take, and from where: per input, the chosen alternative first, then the pack's before
+    /// the pile's, in the order listed. Short where there is not enough.
+    static List<Draw> Draws(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
-        foreach (var input in r.Materials)
+        var draws = new List<Draw>();
+        var usedPieces = new Dictionary<(Inventory, Resource), int>();
+        var usedKg = new Dictionary<(Inventory, Resource), double>();
+        for (int i = 0; i < r.Materials.Count; i++)
         {
-            IEnumerable<Resource> First(IEnumerable<Resource> any) => any.OrderBy(x => prefer?.Contains(x) == true ? 0 : 1);
-            Resource? chosen = input.AnyOf.Cast<Resource?>().FirstOrDefault(x => prefer?.Contains(x!.Value) == true && Covers(pack, input, x!.Value));
+            var input = r.Materials[i];
+            Resource? chosen = input.AnyOf.Cast<Resource?>().FirstOrDefault(x => prefer?.Contains(x!.Value) == true && Covers(from, input, x!.Value));
             bool discrete = chosen is { } pick ? Items.IsDiscrete(pick)
-                : Items.IsDiscrete(input.AnyOf[0]) ? Enough(pack, input, true) : !Enough(pack, input, false);
-            if (discrete)
-            {
-                int left = input.Count;
-                foreach (var res in First(input.Discrete()))
-                {
-                    left -= Items.MovePieces(pack, into, res, left).Count;
-                }
-                continue;
-            }
+                : Items.IsDiscrete(input.AnyOf[0]) ? Enough(from, input, true) : !Enough(from, input, false);
+            var order = from.InOrder().SelectMany(s => (discrete ? input.Discrete() : input.Continuous()).Select(x => (s.Store, s.FromPile, Resource: x)))
+                .OrderBy(x => prefer?.Contains(x.Resource) == true ? 0 : 1);
+            int left = input.Count;
             double kgLeft = input.Kg;
-            foreach (var res in First(input.Continuous()))
+            foreach (var (store, fromPile, res) in order)
             {
-                if (kgLeft <= 0) break;
-                double took = Items.Take(pack, res, kgLeft, out var effects);
-                Items.Add(into, res, took, effects);
-                kgLeft -= took;
+                if (discrete)
+                {
+                    int used = usedPieces.GetValueOrDefault((store, res));
+                    var pieces = Items.PiecesOf(store, res).Skip(used).Take(left).ToList();
+                    if (pieces.Count == 0) continue;
+                    usedPieces[(store, res)] = used + pieces.Count;
+                    left -= pieces.Count;
+                    draws.Add(new(i, res, store, fromPile, pieces, pieces.Sum(p => p.Kg)));
+                }
+                else
+                {
+                    double used = usedKg.GetValueOrDefault((store, res));
+                    double took = Math.Min(kgLeft, Items.Have(store, res) - used);
+                    if (took <= 0) continue;
+                    usedKg[(store, res)] = used + took;
+                    kgLeft -= took;
+                    draws.Add(new(i, res, store, fromPile, null, took));
+                }
             }
         }
+        return draws;
+    }
+
+    static void TakeMaterials(World world, Agent agent, Stores from, Recipe r, Inventory into, IReadOnlyList<Resource>? prefer, List<WorldEvent> events)
+    {
+        foreach (var d in Draws(from, r, prefer))
+            if (d.FromPile)
+                Items.TakeFrom(world, agent.Id, null, d.Resource, d.Kg, events, into, chosen: d.Pieces is { } pieces ? new ChosenPieces(pieces) : null);
+            else if (d.Pieces is { } pieces) Items.MovePieces(d.Store, into, d.Resource, pieces.Count);
+            else
+            {
+                double took = Items.Take(d.Store, d.Resource, d.Kg, out var effects);
+                Items.Add(into, d.Resource, took, effects);
+            }
+    }
+
+    /// For each of the recipe's inputs, whether starting the work now would take any of it off the tile's pile.
+    public static IReadOnlyList<bool> FromPile(World world, Make m)
+    {
+        var agent = world.Agent(m.Who);
+        var r = Recipes.Get(m.Recipe);
+        if (Items.PackOf(agent) is not { } pack || Begun(world, agent, pack, r, m.Target)) return [.. r.Materials.Select(_ => false)];
+        var pile = Draws(StoresOf(world, agent, pack), r, m.Prefer).Where(d => d.FromPile).Select(d => d.Input).ToHashSet();
+        return [.. r.Materials.Select((_, i) => pile.Contains(i))];
     }
 
     static void RemoveProject(Inventory pack, MakeProject p)
