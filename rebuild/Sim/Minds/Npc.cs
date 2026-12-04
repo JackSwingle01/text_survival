@@ -14,6 +14,7 @@ public sealed partial record NpcMind
     /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
     public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
+    internal readonly FireForecastCache FireForecasts = new();
 }
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
@@ -125,7 +126,7 @@ public static class Npc
     sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
         bool Counted = false, double UsedPerHour = 0, bool Dry = false);
 
-    enum Via { PickUp, Gather, Butcher }
+    enum Via { PickUp, Gather, Butcher, Hunt }
 
     /// PieceKg: the lightest piece it brings, so the least room it can use.
     sealed record Leaf(Via Via, TileId Tile, int Index, Req For, double Units, double Kg, int WorkMinutes, double PieceKg);
@@ -352,9 +353,9 @@ public static class Npc
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
             var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
-            if (lit && pit == null && Fire.Forecast(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
+            if (lit && pit == null && mind.FireForecasts.Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
                 Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
-            return forecasts[(site, hoursWanted)] = (Fire.Forecast(ask), lit);
+            return forecasts[(site, hoursWanted)] = (mind.FireForecasts.Of(ask), lit);
         }
 
         ToolType? starter;
@@ -929,8 +930,11 @@ public static class Npc
                 if (leaves.TryGetValue(t, out var known)) return known;
                 Leaf? found = null;
                 if (here.Reaches(t))
+                {
                     foreach (var leaf in Offers(t, req, req.Amount, here.Minutes[t], site))
                         if (found == null || Rate(leaf) > Rate(found)) found = leaf;
+                    if (Hunt(t, req, (int)here.Minutes[t]) is { } hunt && (found == null || Rate(hunt) > Rate(found))) found = hunt;
+                }
                 return leaves[t] = found;
             }
             static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
@@ -939,6 +943,17 @@ public static class Npc
             var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
                 accept: Passes);
             return plan.At is TileId at ? (at, LeafAt(at)!) : null;
+        }
+
+        /// Not in Build: a stint brings one catch at most. Away, the stock as it is, as nothing yet remembers ground hunted out.
+        Leaf? Hunt(TileId t, Req req, int startIn)
+        {
+            if (!req.AnyOf.Contains(Resource.RawMeat) || !Butchers || !(hunts ??= Able(SmallGame.HuntNeeds))) return null;
+            var f = t == Here ? SmallGame.HuntForecast(world, agent, MaxStintMinutes)
+                : SmallGame.HuntForecastAt(world, agent, t, MaxStintMinutes, startIn);
+            if (f.Kcal <= 1e-6) return null;
+            double units = Math.Min(req.Amount, f.Kcal);
+            return new Leaf(Via.Hunt, t, 0, req, units, units / req.PerKg(Resource.RawMeat), MaxStintMinutes + (int)Math.Ceiling(f.ButcherMinutes), LightestPieceKg(Resource.RawMeat));
         }
 
         double MealKcal() => Math.Max(Verbs.MealKcal, MealRoomKcal());
@@ -1042,7 +1057,7 @@ public static class Npc
 
         double CookMinutes(Leaf leaf)
         {
-            Resource? raw = leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher => Resource.RawMeat, _ => null };
+            Resource? raw = leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher or Via.Hunt => Resource.RawMeat, _ => null };
             return CookRecipes.FirstOrDefault(c => Stations.InputOf(c) == raw) is { } r ? StationMinutes(r) : 0;
         }
 
@@ -1171,7 +1186,7 @@ public static class Npc
         static int CutStint(int minutes, double part) => (int)Math.Max(MinStintMinutes, Math.Ceiling(minutes * part));
 
         // What the body refuses here it refuses on any tile: no leaf it would walk to and be refused.
-        bool? forages, gathers, butchers;
+        bool? forages, gathers, butchers, hunts;
         bool Able(Faculty[] needs) => Crippled.Refusal(world, world.Agent(Id), needs) == null;
         bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(Work.GatherNeeds(pool)) : gathers ??= Able(Work.GatherNeeds(pool));
         bool Butchers => butchers ??= Able(Work.ButcherNeeds);
@@ -1252,6 +1267,7 @@ public static class Npc
         {
             Via.Gather => Work.GatherHold(world, new PoolId(leaf.Tile, leaf.Index)),
             Via.Butcher => Activities.HoldOf<Butcher>(),
+            Via.Hunt => Activities.HoldOf<HuntSmallGame>(),
             _ => Activities.HoldOf<Wait>(),
         };
 
@@ -1322,6 +1338,7 @@ public static class Npc
         {
             Via.Gather => Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == leaf.For.Focus) ?? Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == ForageFocus.General),
             Via.Butcher => Offer<Butcher>(b => b.Carcass == leaf.Index && b.Mode == ButcherMode.QuickStrip) ?? Offer<Butcher>(b => b.Carcass == leaf.Index),
+            Via.Hunt => Offer<HuntSmallGame>(),
             _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
         };
 

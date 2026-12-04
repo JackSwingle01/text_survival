@@ -17,6 +17,7 @@ public class NpcFamiliarityTests
     [InlineData(11)]
     [InlineData(3)]
     [InlineData(21)]
+    [InlineData(4)]
     public void ACompanion_KeepsThePlayersCamp_AndItsFirewood_ThroughDayOne(int seed)
     {
         var w = World.Start(seed);

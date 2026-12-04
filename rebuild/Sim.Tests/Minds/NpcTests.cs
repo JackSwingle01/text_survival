@@ -143,7 +143,7 @@ public class NpcTests(ITestOutputHelper output)
     [Fact]
     public void NoTinder_ItGathersThenLights_WithoutPingPonging()
     {
-        var (w, npc) = Alone(-10);
+        var (w, npc) = Alone(-30); // cold enough that a working body still needs the fire
         var camp = Map.Of(w).Camp;
         var pack = MindOf(npc).Pack;
         foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
