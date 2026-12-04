@@ -5,7 +5,38 @@ namespace Survival;
 /// The world as an agent knows it, read by every source listing and the planner: the slow world plus sensing for animals.
 public abstract class WorldView
 {
-    public abstract bool Threat(TileId tile);
+    /// How near a known threat the mind's reflex flees: the planner, the reflex and a plan's "threat on the way" all read Threat
+    /// at this reach, so no plan walks where the reflex would turn it back.
+    protected abstract int ThreatReachTiles { get; }
+
+    /// The tiles where it knows threats are.
+    protected abstract IReadOnlyList<TileId> Threats { get; }
+
+    /// A threat within reach holds off this tile (an NPC's fire where it stands).
+    protected virtual bool Deterred(TileId tile) => false;
+
+    /// A known threat within reach of the tile, unless something there holds it off.
+    public bool Threat(TileId tile)
+    {
+        var threats = Threats;
+        for (int i = 0; i < threats.Count; i++)
+            if (MapGen.Manhattan(threats[i], tile) <= ThreatReachTiles) return !Deterred(tile);
+        return false;
+    }
+
+    /// The nearest known threat within reach of the tile, ties to the lower tile, unless something there holds it off: what the reflex flees.
+    public TileId? ThreatTo(TileId tile)
+    {
+        if (!Threat(tile)) return null;
+        TileId? nearest = null;
+        int best = int.MaxValue;
+        foreach (var t in Threats)
+        {
+            int d = MapGen.Manhattan(t, tile);
+            if (d < best || d == best && t.CompareTo(nearest!.Value) < 0) (nearest, best) = (t, d);
+        }
+        return nearest;
+    }
 
     public abstract bool OpenWater(TileId tile);
 

@@ -16,13 +16,13 @@ public class HerdTests(ITestOutputHelper output)
 
     /// An open tile far from camp and a few tiles off every populated animal, so a test's own herds meet
     /// nobody else's.
-    static TileId Quiet(World w, Terrain terrain = Terrain.Plain)
+    static TileId Quiet(World w, Terrain terrain = Terrain.Plain, Func<TileId, bool>? also = null)
     {
         var m = Map.Of(w);
         var claimed = Herds(w).SelectMany(h => Enumerable.Range(-4, 9).SelectMany(dx => Enumerable.Range(-4, 9).Select(dy => new TileId(h.Tile.X + dx, h.Tile.Y + dy)))).ToHashSet();
         return Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == terrain && m.CaveAt(t) == Cave.None && !claimed.Contains(t)
-                && MapGen.Manhattan(t, m.Camp) > 30 && MapGen.Neighbors(t).All(n => Map.Blocked(m, t, n) == null && !claimed.Contains(n)));
+                && MapGen.Manhattan(t, m.Camp) > 30 && MapGen.Neighbors(t).All(n => Map.Blocked(m, t, n) == null && !claimed.Contains(n)) && also?.Invoke(t) != false);
     }
 
     /// A hungry pack and a caribou herd on one tile, both left to their own minds.
@@ -701,6 +701,31 @@ public class HerdTests(ITestOutputHelper output)
         for (int i = 0; i < 1440 && !events.OfType<Moved>().Any(m => herd.Ids.Skip(1).Contains(m.Who)); i++) events.AddRange(Sim.Advance(w, 1));
         Assert.Contains(events.OfType<Moved>(), m => herd.Ids.Skip(1).Contains(m.Who));
         Assert.Equal(tile, w.Agent(herd[0]).Tile); // it could not follow
+    }
+
+    /// A threat sensed beside the way a thirsty caribou planned to water: its next plan keeps a tile off the threat, as its flight
+    /// would, rather than walking up beside it, and it still gets to water.
+    [Fact]
+    public void AThreatBesideItsWay_ItsRouteKeepsOffIt()
+    {
+        var w = TestWorlds.New(17);
+        var dry = Quiet(w, also: t => !Enumerable.Range(-4, 9).Any(dx => Enumerable.Range(-4, 9).Any(dy => Work.HasUnfrozenWater(w, new TileId(t.X + dx, t.Y + dy)))));
+        var id = Animals.Spawn(w, Species.Caribou, dry, 1);
+        var caribou = w.Agent(id[0]);
+        var mind = Fauna.MindOf(caribou);
+        caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
+        for (int i = 0; i < 60 && mind.Plan is not { Route.Count: >= 3 }; i++) Idle(w, 1);
+        var plan = Assert.IsType<Plan>(mind.Plan);
+        Assert.True(plan.Route.Count >= 3, $"no walk to water: {plan}");
+        var start = caribou.Tile;
+        var threat = MapGen.Neighbors(plan.Route[1]).First(t => !plan.Route.Contains(t) && t != plan.At && MapGen.Manhattan(t, start) >= 3);
+        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, threat, w.Minute, Who: new AgentId(-1)));
+        for (int i = 0; i < 120 && mind.Plan?.At != caribou.Tile; i++)
+        {
+            Idle(w, 1);
+            Assert.True(MapGen.Manhattan(caribou.Tile, threat) > 1, $"at {caribou.Tile}, beside the threat at {threat}, minute {w.Minute}");
+        }
+        Assert.Equal(caribou.Tile, mind.Plan?.At); // and it still got to water
     }
 
     [Fact]
