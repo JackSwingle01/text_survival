@@ -39,8 +39,8 @@ public class NpcBenchReport(ITestOutputHelper output)
         var w = World.New(seed);
         var npc = NpcBench.Spawn(w, Map.Of(w).Camp);
         var agent = w.Agent(npc);
-        int fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0;
-        double kcal = 0, forageMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
+        int fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0, smallGame = 0;
+        double kcal = 0, forageMinutes = 0, huntMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
         var reversals = new Reversals(npc);
         var camp = Memories.CampOf(w, agent);
         long until = days * 1440L;
@@ -58,6 +58,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                     $"camp {mind.Camp} plan {mind.Plan?.Stat}/{mind.Plan?.Priority} core {b.CoreTempF:0.0} water {b.HydrationPct:0.00} awake {b.SleepDebtMinutes / 60:0.0}h kcal {b.CaloriesKcal:0} | {now}");
             }
             if (Sim.ActivityOf(agent) is Gather { Focus: ForageFocus.Food }) forageMinutes++;
+            if (Sim.ActivityOf(agent) is HuntSmallGame) huntMinutes++;
             foreach (var e in Sim.Advance(w, 1))
             {
                 reversals.Read(e);
@@ -75,6 +76,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                     case EncounterEnded x when x.Agent == npc: hunts++; break;
                     case Killed k when k.By == npc: kills++; break;
                     case Washed x when x.Who == npc: washes++; break;
+                    case SmallGameTaken g when g.Who == npc: smallGame++; break;
                 }
             }
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
@@ -87,6 +89,7 @@ public class NpcBenchReport(ITestOutputHelper output)
         double lived = w.Minute / 1440.0;
         return $"seed {seed,7}: {(alive ? "alive" : "dead "),-5} day {lived,5:0.0}{(alive ? "" : $" ({Body.CauseOfDeath(agent.Body).What})"),-18} " +
                $"fat {agent.Body.FatKg,4:0.0} kg, lowest core {lowestCoreF:0.0}F, {kcal / Math.Max(1, lived),5:0} kcal/day, forage {forageMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
+               $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
                $"camp moves {campMoves}, reversals {reversals.Count}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}";
     }

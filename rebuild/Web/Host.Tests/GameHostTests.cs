@@ -604,6 +604,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         h.NewGame(Seed);
+        // Alone: a companion would feed or relight the fire, and its going out in the night is what this tells.
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(Scenarios.Apply(h, "supplied"));
         for (int tries = 0; v.Fire is not { Burning: true }; tries++)
         {
@@ -887,6 +889,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var v = Parse(new GameHost().NewGame(Seed));
         Assert.Empty(v.Alerts);
+    }
+
+    /// A full pack in the starting outfit is a full load, not an overload; past it, the page says so (#717).
+    [Fact]
+    public void Overloaded_shows_past_a_full_load_and_not_at_a_full_pack()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var full = Parse(h.View());
+        Assert.DoesNotContain(full.Alerts, a => a.Id == "overloaded");
+        Assert.Equal(full.Pack.CapacityKg, full.Pack.PackKg, 2);
+        Items.Add(pack, Resource.Water, 1);
+        Assert.Contains(Parse(h.View()).Alerts, a => a.Id == "overloaded");
     }
 
     /// The page reads these from the Sim: the journal is Sim's narration, the pack has its verbs,

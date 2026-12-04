@@ -127,7 +127,7 @@ public sealed record MakeDto(string Recipe, string Name, string Category, int Wo
     double? ProgressPct, string? Target = null, IReadOnlyList<FactDto>? Facts = null);
 public sealed record MakeOutcomeDto(string Text, bool Succeeds, bool FailureLike, OddsDto Odds);
 
-public sealed record PackDto(double CarriedKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,
+public sealed record PackDto(double PackKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,
     IReadOnlyList<GearDto> Worn, IReadOnlyList<ProjectDto> Projects);
 /// Amount in words (Names.Amount): a discrete resource's count ("3 stones"), a continuous one's grams or kilos.
 /// Kind: what sort of thing it is, for the page's colour (its category, or tinder); Facts: Items.Facts.

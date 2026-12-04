@@ -6,9 +6,9 @@
 // luck: the mood line for a search's luck (one roll a search, Pools.Luck); Normal says nothing.
 // hints: the sub-category word a focus shows for each resource it would look for (old GetSubCategory).
 // clues: what a forager may notice before searching, drawn by weight (Clues.At). kind: Resource clues name the
-//   resources they promise and multiply them by yield when the matching focus is chosen; Game clues wait for
-//   small game; Negative clues cut the whole search by yield; Scavenge clues leave bone scraps (no animals) or,
-//   on a roll (Work.ScavengeCarcassPct), a carcass of one of their animals that ranges near (eaten harvestedPct;
+//   resources they promise and multiply them by yield when the matching focus is chosen; Negative clues cut
+//   the whole search by yield; Scavenge clues leave bone scraps (no animals) or, on a roll
+//   (Work.ScavengeCarcassPct), a carcass of one of their animals that ranges near (eaten harvestedPct;
 //   frozen: frozen through) when the search ends, once a draw. when: what must be true of the place,
 //   the sky or the animals near for it to be drawn at all. A Resource clue's weight is scaled by the share
 //   of its resources that grow here and by its yield, except an Always one; a Grazed clue's by the grazing;
@@ -55,11 +55,6 @@
   { "text": "Berry bushes along the shore", "kind": "Resource", "when": "Water", "resources": ["Berries", "RoseHip"], "yield": 1.2, "weight": 1.5 },
   { "text": "Branches torn down by recent wind", "kind": "Resource", "when": "Wind", "resources": ["Stick", "PineBranch", "BirchBranch", "OakBranch"], "yield": 1.5, "weight": 1.3 },
   { "text": "Bracket fungi swollen after the rain", "kind": "Resource", "when": "Rain", "resources": ["BirchPolypore", "Amadou"], "yield": 1.4, "weight": 1.4 },
-  { "text": "Fresh tracks in the snow", "kind": "Game", "when": "Snow", "game": "Caribou", "weight": 1.0 },
-  { "text": "Scat visible against the white", "kind": "Game", "when": "Snow", "game": "Hare", "weight": 1.0 },
-  { "text": "Animal trails through the brush", "kind": "Game", "when": "Forest", "game": "Caribou", "weight": 0.8 },
-  { "text": "Fresh feeding marks in the bark", "kind": "Game", "when": "DawnDusk", "game": "Caribou", "weight": 1.0 },
-  { "text": "Movement in the underbrush", "kind": "Game", "when": "DawnDusk", "game": "Hare", "weight": 1.0 },
   { "text": "The ground is going barren", "kind": "Negative", "when": "NearlyDepleted", "yield": 0.8, "weight": 2.0 },
   { "text": "Everything frozen solid", "kind": "Negative", "when": "Frozen", "yield": 0.7, "weight": 1.5 },
   { "text": "Trampled and grazed bare", "kind": "Negative", "when": "Grazed", "yield": 0.7, "weight": 2.0 },
