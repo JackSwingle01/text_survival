@@ -812,6 +812,7 @@ public static class Npc
             var melt = MeltRecipe;
             if (st.Ongoing.FirstOrDefault(o => o.Recipe == melt.Id) is { } under)
                 return !SnowAt(Here) ? StopWork(melt) : WaitFor(Stations.Forecast(world, id, under)) ?? Tend(MeltFireHours);
+            if (!SnowAt(Here)) return null;
             if (!BurningHere) return Tend(MeltFireHours);
             if (Stations.FinishMinute(world, id, melt, 0) == null) return Tend(double.PositiveInfinity);
             if (PutOnFire(melt) is not var (put, refused)) return null;

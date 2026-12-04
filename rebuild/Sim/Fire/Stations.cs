@@ -114,12 +114,12 @@ public static class Stations
 
     /// Takes nothing held but the tile's snow: set going, it works until its Result.CapKg waits at the station (the loader's rule).
     public static bool FromSnow(Recipe r) => r.Materials.Count == 0;
+    public static bool FromSnow(string recipe) => FromSnow(Recipes.Get(recipe));
 
     /// Snow enough to scoop for melting: the depth eating or washing in snow asks.
     public static bool SnowToMelt(World world, TileId tile) => SnowDepthM(world, tile) >= Survival.Work.MinSnowM;
 
     static double SnowDepthM(World world, TileId tile) => Ground.Within(world, tile).SnowDepthM;
-    public static bool FromSnow(string recipe) => FromSnow(Recipes.Get(recipe));
     static string Lower(string recipe) => Recipes.Get(recipe).Name.ToLowerInvariant();
     public static string StopLabel(string recipe) => $"Stop: {Lower(recipe)}";
 
@@ -553,7 +553,7 @@ public static class Stations
             var r = Recipes.Get(o.Recipe);
             var made = r.Result.Resource!.Value;
             if (Items.Have(s.Ready, made) >= r.Result.CapKg - DoneSlack) continue; // stopped while its cap waits
-            if (!SnowToMelt(world, at.Tile)) continue; // and while there is no snow to melt
+            if (!SnowToMelt(world, at.Tile)) continue;
             o.DonePct += rate / r.Minutes;
             if (o.DonePct < 1 - DoneSlack) continue;
             o.DonePct = Math.Max(0, o.DonePct - 1);

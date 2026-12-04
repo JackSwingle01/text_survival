@@ -283,6 +283,24 @@ public class NpcTests(ITestOutputHelper output)
     }
 
     /// Every place on an open fire cooking and no water: it waits by the fire for a place, rather than exploring for water.
+    /// Thirsty at a snowless camp beside embers, with sticks in hand: it does not feed the fire for a melt that cannot be set (#664).
+    [Fact]
+    public void AnNpc_ShortOfWater_AtASnowlessCamp_DoesNotTendTheFireToMelt()
+    {
+        var (w, npc) = Alone(5);
+        var camp = Map.Of(w).Camp;
+        Assert.False(Stations.SnowToMelt(w, camp));
+        var f = new FireState { Tile = camp, Pit = PitType.Open, HasEmbers = true, EmberStartTempF = 400, EmberDurationHours = 2, EmberHoursRemaining = 2 };
+        w.Fires[new FireId(w.NextFireId++)] = f;
+        var pack = MindOf(npc).Pack;
+        TestKit.ClearResources(pack);
+        TestKit.Give(pack, Resource.Stick, 2);
+        npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
+        var (a, _) = Decide(w, npc);
+        Assert.IsNotType<AddFuel>(a);
+        Assert.IsNotType<PutOn>(a);
+    }
+
     [Fact]
     public void AnNpc_ShortOfWater_AtAFireFullOfMeat_WaitsForAPlace_ThenDrinks()
     {

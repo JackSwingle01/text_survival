@@ -26,3 +26,8 @@ Follow-up: an NPC whose water trip is dropped for a predator near the water re-p
 Follow-up: an NPC steps between camp and its neighbour with water a tile off until it dies of thirst (NPC bench seed 505, day 23 onward, NPC_BENCH_TRACE).
 Follow-up: six NPC bench seeds (7, 11, 101, 606, 1111, 1212) did not finish in the 30-minute budget; the nightly bench on this branch (`gh workflow run nightly.yml --ref 664-melting-snow-needs-snow-on-the-tile`) gives the whole set.
 Follow-up: washing in snow and burying a cache read Ground.Underfoot, not the melted tile (Ground.Within); by microns a litre it changes nothing yet, but the reads differ.
+Revised (review): MeltHere still fed embers back to flame for a melt at a snowless camp before PutOn refused it → it returns nothing there when no melt is under way; NpcTests.AnNpc_ShortOfWater_AtASnowlessCamp_DoesNotTendTheFireToMelt, red without the line.
+Revised (review): a comment restating the no-snow guard in Stations.Work, and SnowToMelt splitting the FromSnow overloads → comment cut, SnowToMelt moved after them.
+Revised (review): SnowTaken is never cleared once snowfall fills the hollow, so a melted-from tile stays in World.Tiles → kept, as SnowFallenWhenDugM is; one tile per camp.
+Revised (review): ConservationMakeTests (FromNothing renamed FromSnow) and SaveTests (SampleWorld melts snow at camp, per save-format.md) changed with no line of their own → this line.
+Follow-up: SnowTaken and SnowFallenWhenDugM are never cleared once fresh snow covers them; Map.Tidy asks owners to null their fields when nothing differs.
