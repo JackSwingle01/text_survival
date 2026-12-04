@@ -8,7 +8,7 @@ public sealed class Noticing
     public const double MetresPerTile = 100;
 
     /// Fauna.PreyNotices keeps its own copy of these until the combat rebuild.
-    public const double FleeingAttention = 1.3, LyingUpAttention = 0.6, JustRanAttention = 1.4, OffHoursAttention = 0.7;
+    public const double FleeingAttentionFactor = 1.3, LyingUpAttentionFactor = 0.6, JustRanAttentionFactor = 1.4, OffHoursAttentionFactor = 0.7;
 
     static readonly Func<Noticing, Target, bool>[] Senses = [static (n, t) => n.Smells(t), static (n, t) => n.SightReaches(t)];
 
@@ -18,6 +18,7 @@ public sealed class Noticing
     readonly World world;
     readonly Agent watcher;
     readonly double attention, sightM, nose;
+    readonly bool sees;
     readonly WindDirection wind;
     /// Where a herd is noticed, every member is.
     Dictionary<(TileId, Species), bool>? herds;
@@ -29,7 +30,8 @@ public sealed class Noticing
         attention = Attention(world, watcher);
         var row = SpeciesTable.Of(watcher.Species);
         double vision = Body.Vision(watcher.Body);
-        sightM = vision > 0 && attention > 0 ? Sight.BudgetTiles(world, watcher.Tile, vision) * row.PerceptionFactor * attention * MetresPerTile : -1;
+        sees = vision > 0 && attention > 0;
+        sightM = Sight.BudgetTiles(world, watcher.Tile, vision) * row.PerceptionFactor * attention * MetresPerTile;
         nose = row.SmellFactor * attention;
         wind = WindNow(world);
     }
@@ -77,14 +79,14 @@ public sealed class Noticing
     {
         double reach = FoodScanTiles();
         foreach (var t in Items.PileTilesOf(world).Concat(Stations.FoodTiles(world)))
-            if ((t == watcher.Tile || MapGen.StraightLine(t, watcher.Tile) <= reach) && NoticesFoodAt(t)) yield return t;
+            if (MapGen.StraightLine(t, watcher.Tile) <= reach && NoticesFoodAt(t)) yield return t;
     }
 
     public IEnumerable<(CacheId Id, CacheState Cache)> Caches()
     {
         double reach = FoodScanTiles();
         foreach (var (id, c) in world.Caches)
-            if ((c.Tile == watcher.Tile || MapGen.StraightLine(c.Tile, watcher.Tile) <= reach) && Notices(c)) yield return (id, c);
+            if (MapGen.StraightLine(c.Tile, watcher.Tile) <= reach && Notices(c)) yield return (id, c);
     }
 
     bool Reaches(Target target)
@@ -99,7 +101,7 @@ public sealed class Noticing
     static Target Unseen(TileId tile, double scent) => new(tile, scent, 1, Visible: false);
 
     bool SightReaches(Target t) =>
-        t.Visible && sightM >= 0 && Sight.Sees(world, watcher.Tile, t.Tile, sightM / t.Stealth / MetresPerTile);
+        t.Visible && sees && Sight.Sees(world, watcher.Tile, t.Tile, sightM / t.Stealth / MetresPerTile);
 
     bool Smells(Target t) =>
         t.ScentLevel > 0 && nose > 0
@@ -111,13 +113,13 @@ public sealed class Noticing
 
     /// As far as it could see the least stealthy kind, or smell the strongest herd in the world downwind.
     double AgentScanTiles() =>
-        Math.Max(sightM / LeastStealth / MetresPerTile, SmellReachM(StrongestHerd(world), MostWindFactor) / MetresPerTile);
+        Math.Max(sightM / LeastStealthFactor / MetresPerTile, SmellReachM(StrongestHerd(world), MostWindFactor) / MetresPerTile);
 
     double FoodScanTiles() => SmellReachM(Scent.SpoilingFactor(1), MostWindFactor) / MetresPerTile;
 
     static double Stealth(Species s) => SpeciesTable.Of(s).StealthFactor;
 
-    static readonly double LeastStealth = Content.Tables.Species.Values.Min(r => r.StealthFactor);
+    static readonly double LeastStealthFactor = Content.Tables.Species.Values.Min(r => r.StealthFactor);
 
     /// The strongest herd's scent in the world, read once a minute.
     static double StrongestHerd(World world)
@@ -138,9 +140,9 @@ public sealed class Noticing
     {
         if (watcher.Mind is not HerdMind mind) return Sim.Looks(watcher, Sim.ActivityOf(watcher)) ? 1 : 0;
         bool fleeing = Fauna.Fleeing(mind), lyingUp = !fleeing && Fauna.LyingUp(mind);
-        double a = fleeing ? FleeingAttention : lyingUp ? LyingUpAttention : 1;
-        if (lyingUp && world.Minute - mind.FledMinute < Fauna.JustRanMinutes) a *= JustRanAttention;
-        if (!Fauna.ActiveNow(world, watcher.Species)) a *= OffHoursAttention;
+        double a = fleeing ? FleeingAttentionFactor : lyingUp ? LyingUpAttentionFactor : 1;
+        if (lyingUp && world.Minute - mind.FledMinute < Fauna.JustRanMinutes) a *= JustRanAttentionFactor;
+        if (!Fauna.ActiveNow(world, watcher.Species)) a *= OffHoursAttentionFactor;
         return a;
     }
 }
