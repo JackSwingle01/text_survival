@@ -49,6 +49,18 @@ public class CliTests
         Assert.Equal(cli.View.Make.Count, Regex.Matches(output.ToString(), @"(?m)^\s*\d+\. ").Count);
     }
 
+    /// The sleep verb lists each length with the core forecast after it (#681).
+    [Fact]
+    public void Verbs_lists_each_sleep_length_with_its_core_forecast()
+    {
+        var (_, cli, output) = Start();
+        var sleep = cli.View.Tile.Single(v => v.Kind == "sleep");
+        output.GetStringBuilder().Clear();
+        cli.Run("verbs");
+        for (int i = 0; i < sleep.Durations!.Count; i++)
+            Assert.Contains($"{sleep.Durations[i]} min: core {cli.View.Body.CoreTempF:0.0} → {sleep.CoreAfterDurationsF![i]:0.0}°F (est.)", output.ToString());
+    }
+
     [Fact]
     public void Do_by_label_runs_the_forage_and_prints_its_log()
     {
