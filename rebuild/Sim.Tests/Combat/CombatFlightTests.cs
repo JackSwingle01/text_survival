@@ -1,3 +1,5 @@
+using static Survival.Tests.CombatTests;
+
 namespace Survival.Tests;
 
 /// Flight and catch-up: the closed-form chase, its odds and thresholds, what a
@@ -5,8 +7,6 @@ namespace Survival.Tests;
 public class CombatFlightTests
 {
     static readonly AgentId P = AgentId.Player;
-    static CombatUnit Me(Encounter e) => Combat.UnitOf(e, P);
-    static CombatUnit B(Encounter e, int i = 0) => e.Units.Where(u => u.Team == 1).ElementAt(i);
 
     static (World W, Encounter E) PlayerVs(Species species, int distanceM, int count = 1)
     {

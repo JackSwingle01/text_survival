@@ -1,6 +1,5 @@
 using Survival;
 
-/// Gives an agent the gear and fuel the fire tests need.
 static class TestKit
 {
     /// The clock moved on a minute by hand, nobody living it: only the fires burn it, as the world's minute would.
@@ -36,6 +35,24 @@ static class TestKit
         Ground.SetClassState(world, tile, state);
     }
 
+    public static Rng TestRng() => Rng.ForSystem(1, "test");
+
+    /// A bare seed-17 world (TestWorlds.Bare) and its camp tile.
+    public static World Camp(out TileId camp)
+    {
+        var w = TestWorlds.Bare(17);
+        camp = Map.Of(w).Camp;
+        return w;
+    }
+
+    public static Agent PlayerAt(World w, TileId tile) => w.Agents[AgentId.Player] = new Agent { Id = AgentId.Player, Tile = tile };
+
+    public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+
+    /// 70 F still air, at rest.
+    public static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
+    public static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
+
     /// Snow of this water equivalent laid on the tile's ground class (EditGround): 0.1 m lies about a metre deep.
     public static void SnowOn(World world, TileId tile, double waterEquivalentM = 0.1) =>
         EditGround(world, tile, (g, sub) => new Ground.Column(g, sub).AddSnow(waterEquivalentM));
@@ -53,6 +70,14 @@ static class TestKit
     /// A body's five faculties, read with no surroundings (no dark, wet or load): what the world sees of its capacities.
     public static (double Strength, double Speed, double Dexterity, double Perception, double Vision) FacultiesOf(BodyState b) =>
         (Body.Strength(b), Body.Speed(b), Body.Dexterity(b), Body.Perception(b), Body.Vision(b));
+
+    /// Moves the clock on, five minutes at a time (an animal's sensing clock), until this species is about
+    /// (Fauna.ActiveNow), when it attends fully (Noticing).
+    public static void ToActiveHours(World w, Species species)
+    {
+        for (int i = 0; i < 1440 / 5 && !Fauna.ActiveNow(w, species); i++) w.Minute += 5;
+        Assert.True(Fauna.ActiveNow(w, species), $"{species} is never about");
+    }
 
     /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.
     public static void SetHunger(Agent herd, double hunger)

@@ -39,8 +39,6 @@ sealed class TextFrontEnd
           save [FILE]          saves, to rebuild-save.json without FILE
           load [FILE]
           quit
-        Options, before the commands: --seed N (the world), --load FILE (start from a save instead),
-          --save FILE (save when the session ends, however it ends: an error, a death, the win).
         """;
 
     readonly GameHost _host;
@@ -48,6 +46,13 @@ sealed class TextFrontEnd
     readonly Dev? _dev;
     ViewDto _view = null!;
     IReadOnlyList<LogDto> _shownLog = [];
+    readonly List<string> _journal = [];
+
+    /// What the last command did beyond the view, for PlaytestLog: the journal lines it printed, why it
+    /// skipped when it was a `try` of what is not on offer, the file it loaded or saved.
+    public IReadOnlyList<string> Journal => _journal;
+    public string? Skipped { get; private set; }
+    public string? SaveFile { get; private set; }
     /// What `verbs` last listed: what a number in `do N` names.
     List<NumberedVerb>? _listed;
     bool _stops = true;
@@ -89,13 +94,23 @@ sealed class TextFrontEnd
     /// the CLI does not know, or a verb the view does not offer, throws ArgumentException.
     public bool Run(string line)
     {
+        _journal.Clear();
+        Skipped = SaveFile = null;
+        return RunLine(line);
+    }
+
+    bool RunLine(string line)
+    {
         string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return true;
         switch (parts[0])
         {
             case "quit": return false;
             case "try": return Try(string.Join(' ', parts[1..]));
-            case "help": _out.Write(Help); return true;
+            case "help":
+                _out.WriteLine(Help);
+                _out.WriteLine(CommandLine.Options);
+                return true;
             case "verbs":
                 _listed = VerbChoice.Numbered(_view);
                 Print(ViewText.Verbs(_view, _listed, parts.Length > 1 ? string.Join(' ', parts[1..]) : null));
@@ -135,12 +150,14 @@ sealed class TextFrontEnd
 
     void Save(string path)
     {
+        SaveFile = path;
         File.WriteAllBytes(path, _host.Save());
         _out.WriteLine($"Saved to {path}");
     }
 
     void Load(string path)
     {
+        SaveFile = path;
         _shownLog = [];
         _listed = null;
         string loaded = _host.Load(File.ReadAllBytes(path));
@@ -167,10 +184,11 @@ sealed class TextFrontEnd
     {
         try
         {
-            return Run(line);
+            return RunLine(line);
         }
         catch (ArgumentException e)
         {
+            Skipped = e.Message;
             _out.WriteLine($"  (skipped: {e.Message})");
             return true;
         }
@@ -285,9 +303,10 @@ sealed class TextFrontEnd
         var log = _view.Log;
         int seen = Overlap(_shownLog, log);
         if (seen == 0 && _shownLog.Count > 0 && log.Count > 0) _out.WriteLine("  (earlier lines not shown)");
-        foreach (var line in log.Skip(seen)) _out.WriteLine(ViewText.Log(_view, line));
+        foreach (var line in log.Skip(seen)) PrintJournal(ViewText.Log(_view, line));
         _shownLog = log;
-        if (_view.Receipt is { } receipt) Print(ViewText.Receipt(_view, receipt));
+        if (_view.Receipt is { } receipt)
+            foreach (var line in ViewText.Receipt(_view, receipt)) PrintJournal(line);
         _dev?.PrintUnheard(_view);
     }
 
@@ -298,6 +317,12 @@ sealed class TextFrontEnd
         for (int k = Math.Min(shown.Count, log.Count); k > 0; k--)
             if (shown.Skip(shown.Count - k).SequenceEqual(log.Take(k))) return k;
         return 0;
+    }
+
+    void PrintJournal(string line)
+    {
+        _out.WriteLine(line);
+        _journal.Add(line.Trim());
     }
 
     void Status()

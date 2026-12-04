@@ -35,14 +35,15 @@
 //     (a person's 8). Grazers sleep little, hunters a lot (D, from the literature's ranges).
 //   activity: Diurnal, Crepuscular (dawn and dusk) or Nocturnal: its active hours. Outside them it would rather rest,
 //     watches less and is warier (Fauna.ActiveNow); the spec's list, with the hare crepuscular (D).
-//   perceptionFactor (optional, 1): its sight budget against a person's, for sensing what moves (Fauna.Sense).
-//   stealthFactor (optional, 1): how hard a hunter of its kind is to notice coming (Fauna.PreyNotices; the old herd stealth).
+//   perceptionFactor (optional, 1): its sight budget against a person's, for noticing what moves (Noticing).
+//   stealthFactor (optional, 1): how hard one of its kind is to see: it divides a watcher's sight reach to it (Noticing), and
+//     a pack hunt's roll reads it too (Fauna.PreyNotices, until the combat rebuild; the old herd stealth).
 //   healDays (optional, 3.47): the days a full-depth injury takes to heal, the same for every kind (Body.Heal with its Healing);
 //     the default is the flat mending animals had, 0.0002 of condition a minute (Fauna.DefaultHealDays).
 //   abilities (optional, none): what its body lets it do to get at food (GLOSSARY: Ability): flies, climbs, digs,
 //     strong, hands. A cache lets in the abilities it lists (caches.json). Hands: it eats and drinks with its
 //     hands and needs dexterity for it; without, it eats with its mouth and needs speed (Crippled.ToEat). People only.
-//   smellFactor: its sense of smell, scaling how far it smells a scent (Scent; a nose of 1 smells a full scent
+//   smellFactor: its sense of smell, scaling how far it smells a scent (Noticing; a nose of 1 smells a full scent
 //     Scent.FullReachTiles in calm air). baseScent: how strongly its body smells for its mass, 1 an average mammal (D: people's dense
 //     sweat glands, smoke and hides 1.5; scent glands 1.2; hyena's paste and fox's musk 2; grooming cats 0.6;
 //     wallowing bison 1.3; feathered ravens 0.3). Its body's scent is Scent.OfBody, from this and its weight.

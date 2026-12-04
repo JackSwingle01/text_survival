@@ -2,15 +2,17 @@ namespace Survival.Tests;
 
 /// Scent (spec "Scent"): a source's scent level x the animal's sense of smell x the wind sets how many
 /// tiles it is smelled from: Scent.FullReachTiles in calm air for a full-strength source to a nose of 1,
-/// about twice that straight downwind and half straight upwind. Sight and scent are one sensing
-/// function (Senses): what either finds, the animal finds.
+/// about twice that straight downwind and half straight upwind. Who smells what is Noticing's (NoticingTests).
 public class ScentTests
 {
     static readonly TileId Source = new(20, 20);
 
-    /// A nose of the given sense of smell standing dx, dy off the source, blind, in this wind.
-    static bool Smells(int dx, int dy, double scentLevel = 1, double smell = 1, WindDirection wind = WindDirection.Calm) =>
-        new Senses(new TileId(Source.X + dx, Source.Y + dy), SightBudgetTiles: 0, smell, wind).Smells(Source, scentLevel);
+    /// Whether the scent reaches a nose of the given sense of smell standing dx, dy off the source, in this wind.
+    static bool Smells(int dx, int dy, double scentLevel = 1, double smell = 1, WindDirection wind = WindDirection.Calm)
+    {
+        var nose = new TileId(Source.X + dx, Source.Y + dy);
+        return scentLevel > 0 && MapGen.StraightLine(nose, Source) <= Scent.ReachTiles(scentLevel, smell, Scent.WindFactor(wind, Source, nose));
+    }
 
     [Fact]
     public void InCalmAir_AFullScent_ReachesSixTiles_TheSameInEveryDirection()
@@ -30,20 +32,6 @@ public class ScentTests
         Assert.True(Smells(4, 4));
         Assert.True(Smells(-4, 4));
         Assert.True(Smells(4, -4));
-    }
-
-    /// Blind, an animal sees nothing, the tile it stands on included, as a blind person sees nothing; its nose
-    /// still finds what lies there.
-    [Fact]
-    public void ABlindAnimal_SeesNotEvenItsOwnTile_ButSmellsWhatIsOnIt()
-    {
-        var w = TestWorlds.Bare(17);
-        var at = w.Agent(AgentId.Player).Tile;
-        var blind = new Senses(at, SightBudgetTiles: 0, SmellFactor: 1, WindDirection.Calm, Vision: 0);
-        Assert.False(blind.Sees(w, at));
-        Assert.True(blind.Smells(at, Scent.ScentSourceLevel));
-        Assert.True(blind.Finds(w, at, Scent.ScentSourceLevel));
-        Assert.False(blind.Finds(w, at, scentLevel: 0));
     }
 
     /// A north wind comes from the north and carries scent south (North is up, y - 1).
@@ -81,18 +69,6 @@ public class ScentTests
         Assert.True(Smells(12, 0, smell: 2));
         Assert.False(Smells(13, 0, smell: 2));
         Assert.False(Smells(1, 0, scentLevel: 0));
-    }
-
-    [Fact]
-    public void WhatIsSeen_IsSensed_ThoughItGivesNoScent()
-    {
-        var w = TestWorlds.Bare(17);
-        var at = w.Agent(AgentId.Player).Tile;
-        var senses = new Senses(at, SightBudgetTiles: 11, SmellFactor: 1, WindDirection.Calm);
-        var near = new TileId(at.X + 1, at.Y);
-        Assert.Equal(Sight.Sees(w, at, near, 11), senses.Finds(w, near, scentLevel: 0));
-        Assert.True(senses.Finds(w, at, scentLevel: 0));
-        Assert.False(new Senses(at, 0, 1, WindDirection.Calm).Finds(w, near, scentLevel: 0));
     }
 
     /// A person's scent: their body's, then blood and the food they carry, as root-sum-square (spec "Scent").
@@ -317,11 +293,11 @@ public class ScentTests
         var w = Strip(Sky(WindDirection.West));
         var person = Bleeding(w, T(20));
         var pack = StarvingPack(w, T(downwind ? 34 : 6));
-        Assert.False(Senses.Now(w, pack).Sees(w, person.Tile));
+        Assert.False(Noticing.Of(w, pack).Sees(person.Tile));
         var (activity, _) = Fauna.Decide(w, pack);
         var toward = downwind ? Direction.West : Direction.East;
         Assert.Equal(downwind, activity is Travel t && t.Dir == toward);
-        Assert.Equal(downwind, Senses.Now(w, pack).Finds(w, person.Tile, Scent.Of(w, person)));
+        Assert.Equal(downwind, Noticing.Of(w, pack).Notices(person));
     }
 
     /// In calm air the same bleeding person is smelled fourteen tiles off from either side (15 tiles).
@@ -351,8 +327,8 @@ public class ScentTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         if (bleeding) Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
-        Assert.False(Senses.Now(w, pack).Sees(w, caribou.Tile));
-        Assert.Equal(bleeding, Senses.Now(w, pack).Finds(w, caribou.Tile, Scent.Of(w, caribou)));
+        Assert.False(Noticing.Of(w, pack).Sees(caribou.Tile));
+        Assert.Equal(bleeding, Noticing.Of(w, pack).Notices(caribou));
         var (activity, _) = Fauna.Decide(w, pack);
         Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
     }
@@ -387,10 +363,10 @@ public class ScentTests
         var pack = StarvingPack(w, new TileId(10, 2));
         var at = new TileId(18, 9);
         var caribou = PlannerTests.Animal(w, Species.Caribou, at);
-        var senses = Senses.Now(w, pack);
-        Assert.True(MapGen.Manhattan(pack.Tile, at) > Math.Ceiling(senses.AnimalScanTiles(w)), "within a scan measured in steps");
-        Assert.False(senses.Smells(at, Scent.OfHerd(w, at, Species.Caribou)));
-        Assert.True(senses.Sees(w, at));
+        TestKit.ToActiveHours(w, Species.Wolf);
+        Assert.True(MapGen.Manhattan(pack.Tile, at) > Sight.OpenGroundTiles, "within sight measured in steps");
+        Assert.True(Noticing.Of(w, pack).Notices(caribou));
+        Assert.True(Noticing.Of(w, pack).Sees(at));
         Fauna.Decide(w, pack);
         Assert.True(((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == at) == true);
     }
@@ -418,9 +394,9 @@ public class ScentTests
         var pack = StarvingPack(w, T(34));
         var pack0 = Items.PackOf(person)!;
         foreach (var r in Items.KgByResource(pack0).Keys.ToList()) Items.Move(pack0, new Inventory(), r, double.MaxValue);
-        Assert.False(Senses.Now(w, pack).Finds(w, person.Tile, Scent.Of(w, person)));
+        Assert.False(Noticing.Of(w, pack).Notices(person));
         Items.AddPiece(pack0, Resource.CookedMeat, 1);
-        Assert.True(Senses.Now(w, pack).Finds(w, person.Tile, Scent.Of(w, person)));
+        Assert.True(Noticing.Of(w, pack).Notices(person));
     }
 
     /// In a whiteout among trees a caribou cannot see the next tile (11 x 0.1 = 1.1 tiles of budget, the half of its own
@@ -439,7 +415,7 @@ public class ScentTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         TestKit.SetHunger(caribou, 0.85); // hungry enough to weigh food it cannot find
         var person = w.Agent(Npc.Spawn(w, T(fromUpwind ? 20 - tiles : 20 + tiles)));
-        Assert.False(Senses.Now(w, caribou).Sees(w, T(21)));
+        Assert.False(Noticing.Of(w, caribou).Sees(T(21)));
         var (activity, _) = Fauna.Decide(w, caribou);
         Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == person.Id) == true);
         if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");
@@ -456,7 +432,7 @@ public class ScentTests
         var w = Strip(Sky(WindDirection.East));
         for (int i = 0; i < n; i++) PlannerTests.Animal(w, Species.Caribou, T(20));
         var pack = StarvingPack(w, T(6));
-        Assert.False(Senses.Now(w, pack).Sees(w, T(20)));
+        Assert.False(Noticing.Of(w, pack).Sees(T(20)));
         var (activity, _) = Fauna.Decide(w, pack);
         bool herd = n > 1;
         var sighting = ((HerdMind)pack.Mind).Sightings?.Find(s => s.Quarry == Species.Caribou && s.Tile == T(20));
@@ -464,8 +440,8 @@ public class ScentTests
         Assert.Equal(herd, activity is Travel t && t.Dir == Direction.East);
     }
 
-    /// In the whiteout below, a caribou smells one person upwind 6.5 tiles off (6 x 0.36 x 1.5 x 2); two on one tile
-    /// (√2 x 0.36 = 0.51) 9.2 tiles. Eight tiles upwind, it has two and not one.
+    /// In the whiteout below, by day, a caribou smells one person upwind 6.5 tiles off (6 x 0.36 x 1.5 x 2); two on one
+    /// tile (√2 x 0.36 = 0.51) 9.2 tiles. Eight tiles upwind, it has two and not one.
     [Theory]
     [InlineData(2, true)]
     [InlineData(1, false)]
@@ -473,6 +449,7 @@ public class ScentTests
     {
         var w = Strip(Sky(WindDirection.West, WeatherCondition.Whiteout, -15), Terrain.Forest);
         w.Minute = Night + 5 * 60;
+        TestKit.ToActiveHours(w, Species.Caribou);
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         TestKit.SetHunger(caribou, 0.85);
         var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(w, T(12))).ToList();

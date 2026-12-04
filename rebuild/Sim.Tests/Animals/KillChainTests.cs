@@ -634,7 +634,8 @@ public class KillChainTests
         var tile = Map.Step(Map.Step(Map.Of(w).Camp, Direction.East), Direction.East);
         var c = Caribou(w, tile);
         double meat = Carcasses.MeatKg(c);
-        var hyenas = Animals.Spawn(w, Species.Hyena, new TileId(tile.X, tile.Y - 6), 3);
+        // Downwind of the carcass (Bare's wind is from the north), so they smell it from where they start.
+        var hyenas = Animals.Spawn(w, Species.Hyena, new TileId(tile.X, tile.Y + 6), 3);
         for (int i = 0; i < 3 * 60 && Carcasses.MeatKg(c) >= meat; i++)
         {
             foreach (var hyena in hyenas.In(w)) TestKit.SetHunger(hyena, 0.8);

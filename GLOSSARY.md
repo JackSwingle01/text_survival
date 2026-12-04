@@ -182,7 +182,7 @@ Worked out each time, never stored.
 _Avoid_: unprotected, unguarded
 
 **Scent**:
-What a source gives off to an animal's nose: a strength (per food; for Bloody and Dirty; for a carcass;
+What a source gives off to a nose, an animal's or a person's: a strength (per food; for Bloody and Dirty; for a carcass;
 for Bleeding, read from how fast the body bleeds; for a body, read from its weight and its species' base
 scent) scaled by a cache's scent
 multiplier and, for food and a carcass, raised by its Spoiling, carried further downwind than upwind and read through the species' sense of smell. An
@@ -317,6 +317,13 @@ A location feature you gather from again and again, whose supply runs down and m
 bush, deadfall, a stand of trees, forage ground.
 _Avoid_: pool, patch, resource node
 
+**Small game**:
+Prey too small to live as agents (hare, ptarmigan): ambient on every land tile, read from the ground's
+density and how far it has been taken down, and made into a carcass only when a snare or a hunt takes
+one. Every taker draws from the same stock, which regrows over weeks. Small animals that behave (fox,
+raven) are agents, not small game.
+_Avoid_: small animals (a fox is small but an agent), critters
+
 **Shelter**:
 A location feature that keeps weather off a person, built or natural: a lean-to, a pitched tent, a
 rock overhang, a cave.
@@ -446,7 +453,9 @@ _Avoid_: debug mode, god mode, spectator, fog-of-war off
 **Playtest log**:
 A record of one play session in the browser (`?log`): every call the page made to the game with its
 wall-clock time, the player's marks and drawers opened, and a save now and then. Replayed on a fresh
-client from its seed, it rebuilds the same world.
+client from its seed, it rebuilds the same world. The CLI keeps its own with `--log FILE`: a line for each
+command with its wall-clock and game time, the player's tile and the journal lines it printed, appended
+across the many processes one run is played in.
 _Avoid_: telemetry, analytics, journal (the journal is the player's own log of the game)
 
 ## Bodies
