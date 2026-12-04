@@ -95,7 +95,7 @@ public static partial class Content
     sealed record DiscoveriesFile(Dictionary<string, FindDef> Finds, Dictionary<string, FindDef> Details,
         Dictionary<string, IReadOnlyList<DiscoveryDraw>> Terrains, IReadOnlyList<DiscoveryDraw> Cave, IReadOnlyList<DealtFind> CavePerMap,
         Dictionary<string, IReadOnlyList<string>> DetailDraws, IReadOnlyList<string> ExamineOnly);
-    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, IReadOnlyList<FailureRow> Failures, Dictionary<string, string> Luck,
+    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, string Failure, Dictionary<string, string> Luck,
         Dictionary<string, string> Hints, IReadOnlyList<ClueDef> Clues, Dictionary<string, string> Tutorials, IReadOnlyList<SearchBand> SearchBands);
     sealed record RecipeFileRow(string Name, MakeCategory Category, IReadOnlyList<InputRow> Inputs, IReadOnlyList<Capability> Tools,
         IReadOnlyList<Requirement> Requires, int Minutes, ResultRow Result, IReadOnlyList<string> Outcomes, IReadOnlyList<Capability>? Faster = null,
@@ -255,7 +255,7 @@ public static partial class Content
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
-            new ForagingTables(foraging.Quality, foraging.Failures, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
+            new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
             injuries.Infection,
             ReadOnly(conditions));
@@ -300,20 +300,14 @@ public static partial class Content
         }
     }
 
-    /// foraging.json: words for every band, highest first; one failure band for every word; a mood for every
+    /// foraging.json: words for every band, highest first; a failure line; a mood for every
     /// luck but Normal; each clue with exactly what its kind reads.
     static IEnumerable<string> ForagingProblems(ForagingFile f, Dictionary<LuckTier, string> luck)
     {
         for (int i = 1; i < f.Quality.Count; i++)
             if (f.Quality[i].AtLeast >= f.Quality[i - 1].AtLeast) yield return $"foraging.json quality: {f.Quality[i].Word} is not below {f.Quality[i - 1].Word}";
         if (f.Quality.Count == 0 || f.Quality[^1].AtLeast != 0) yield return "foraging.json quality: the last word starts at 0";
-        foreach (var q in f.Quality)
-            if (f.Failures.Count(b => b.Words.Contains(q.Word)) != 1) yield return $"foraging.json failures: {q.Word} is in {f.Failures.Count(b => b.Words.Contains(q.Word))} bands";
-        foreach (var b in f.Failures)
-        {
-            if (b.Lines.Count == 0) yield return "foraging.json failures: a band with no lines";
-            foreach (var w in b.Words) if (f.Quality.All(q => q.Word != w)) yield return $"foraging.json failures: no quality word '{w}'";
-        }
+        if (string.IsNullOrWhiteSpace(f.Failure)) yield return "foraging.json failure: no line";
         foreach (var t in Enum.GetValues<LuckTier>())
             if ((t == LuckTier.Normal) == luck.ContainsKey(t)) yield return $"foraging.json luck: {t} {(t == LuckTier.Normal ? "says nothing" : "needs its line")}";
         for (int i = 1; i < f.SearchBands.Count; i++)

@@ -106,7 +106,7 @@ public static class Narration
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
             CrossedThePass x => ($"{Does(x.Who, "cross")} the pass.", Tone.Rare),
             Gathered x => x.What.Length > 0 ? ($"{Does(x.Who, "gather")} {Haul(x.What)}.", Tone.Good)
-                : Me(x.Who) && x.Density is double d ? (FailureLine(d, x.Minute), Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
+                : Me(x.Who) && x.Density is not null ? (Clues.Table.Failure, Tone.Bad) : ($"{Does(x.Who, "find")} nothing.", Tone.Bad),
             Dropped x => ($"No room in the pack: {Haul(x.What)} left on the ground.", Tone.Bad),
             LeftBehind x => ($"No room in the pack: {Names.Amount(x.Resource, x.Kg, x.Pieces)} left in the {(x.From is CacheKind k ? Names.Of(k) : "pile")}.", Tone.Bad),
             PutOnPile x => ($"{Does(x.Who, "put")} down {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
@@ -135,14 +135,6 @@ public static class Narration
             _ => null,
         };
         return line is { } l ? new Narrated(e.Minute, l.Text, l.Tone, e) : null;
-    }
-
-    /// What an empty search says, by the band of the ground's word, picked by the minute.
-    public static string FailureLine(double density, long minute)
-    {
-        string word = Pools.QualityWord(density);
-        var lines = Clues.Table.Failures.First(b => b.Words.Contains(word)).Lines;
-        return lines[(int)((ulong)minute * 2654435761UL % (ulong)lines.Count)];
     }
 
     /// Why a transformation is slow or stopped, as the station's menu says it.
