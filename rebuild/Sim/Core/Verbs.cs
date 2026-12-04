@@ -331,6 +331,7 @@ public static class Verbs
                 new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
+            SmallGameFind => null, // a place to hunt and set snares, nothing to take from
             _ => throw new NotSupportedException($"No verb for a {def.GetType().Name}"),
         };
         return verb is { } v ? [v] : [];
