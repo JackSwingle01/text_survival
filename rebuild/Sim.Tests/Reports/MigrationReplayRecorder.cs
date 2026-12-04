@@ -81,12 +81,26 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             }
         }
 
+        // What the valley held before anyone set out, so the signs are only what the travellers left.
+        bool Pit(TileId t) => Fire.CurrentPitAt(w, t) != null;
+        bool Pile(TileId t) => w.Tiles.TryGetValue(t, out var st) && st.Pile != null;
+        IEnumerable<TileId> AllTiles() => Enumerable.Range(0, width * height).Select(i => new TileId(i % width, i / width));
+        var pitsBefore = AllTiles().Where(Pit).ToHashSet();
+        var pilesBefore = AllTiles().Where(Pile).ToHashSet();
+        var sheltersBefore = w.Shelters.Keys.ToHashSet();
+        var foragedBefore = w.Tiles.Where(t => t.Value.Pools != null).Select(t => t.Key).ToHashSet();
+        var walked = new Dictionary<TileId, int>();
+        var foragedBy = new HashSet<TileId>();
+        string progress = Path.ChangeExtension(outPath, ".progress");
+
         Snap(0);
         int last = days * 1440 / frameMinutes, f = 0;
         for (f = 1; f <= last; f++)
         {
             foreach (var e in Sim.Advance(w, frameMinutes))
             {
+                if (e is Moved mv && people.Contains(mv.Who)) walked[mv.To] = walked.GetValueOrDefault(mv.To) + 1;
+                if (e is Gathered g && people.Contains(g.Who)) foragedBy.Add(g.Tile);
                 if (e is NeedDropped d && people.Contains(d.Who))
                 {
                     string key = $"{d.Stat} at {d.Priority}: {d.Reason}";
@@ -107,6 +121,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
                 deaths.Add(new { f, slot = slots[id], x = tile.X, y = tile.Y, cause });
             }
             Snap(f);
+            if (f * frameMinutes % 720 == 0) File.WriteAllText(progress, $"day {f * frameMinutes / 1440.0:0.0}: across {arrived.Count}, dead {died.Count}, furthest {furthest.Values.Max()}\n");
             if (people.All(p => died.ContainsKey(p) || arrived.ContainsKey(p))) break;
         }
         int ended = Math.Min(f, last);
@@ -123,6 +138,18 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
                 : $"alive at {w.Agent(id).Tile}";
             text.AppendLine($"  {name,-8} furthest x {furthest[id],3}  {fate}");
         }
+        var signs = new List<(string kind, int x, int y, string what)>();
+        void Sign(string kind, TileId t, string what) => signs.Add((kind, t.X, t.Y, what));
+        foreach (var t in AllTiles().Where(t => Pit(t) && !pitsBefore.Contains(t))) Sign("fire", t, "a fire pit");
+        foreach (var t in AllTiles().Where(t => Pile(t) && !pilesBefore.Contains(t)))
+            Sign("pile", t, string.Join(", ", Enum.GetValues<Resource>().Select(r => (R: r, Kg: Items.Have(w.Tiles[t].Pile!, r))).Where(r => r.Kg > 0.005).OrderByDescending(r => r.Kg).Take(4).Select(r => $"{r.Kg:0.0#} kg {r.R}")));
+        foreach (var t in w.Shelters.Keys.Where(t => !sheltersBefore.Contains(t))) Sign("shelter", t, "a shelter");
+        foreach (var (_, dd) in died) Sign("body", dd.Tile, dd.Cause);
+        int fresh = 0;
+        foreach (var t in walked.Keys)
+            if (Tracks.Read(w, t).FirstOrDefault(x => x.Maker == Species.Human) is { } track) { fresh++; Sign("track", t, $"human tracks, {track.FreshnessPct:0%} fresh"); }
+        text.AppendLine($"signs left by the end: {signs.Count(x => x.kind == "fire")} fire pits, {signs.Count(x => x.kind == "pile")} piles, " +
+            $"{signs.Count(x => x.kind == "shelter")} shelters, {died.Count} bodies, {walked.Count} tiles walked ({fresh} still show human tracks), {foragedBy.Count} tiles foraged");
         text.AppendLine("person-frames by what they were doing:");
         foreach (var (k, v) in serving.OrderByDescending(x => x.Value)) text.AppendLine($"  {v,7}  {k}");
         text.AppendLine("needs passed over or stuck:");
@@ -147,6 +174,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             frameIndex,
             deaths,
             arrivals,
+            signs = signs.Select(x => new { x.kind, x.x, x.y, x.what }),
+            walked = walked.Select(x => new[] { x.Key.X, x.Key.Y, x.Value }),
             summary = text.ToString(),
         }));
     }

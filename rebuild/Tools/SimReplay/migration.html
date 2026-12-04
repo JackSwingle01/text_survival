@@ -58,6 +58,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:14px;color:var(--mute)}
     <select id="zoom" aria-label="Zoom"><option value="4">Zoom 1×</option><option value="6" selected>Zoom 1.5×</option><option value="9">Zoom 2.25×</option></select>
     <button id="animals" class="on">Animals</button>
     <button id="trails" class="on">Trails</button>
+    <button id="signs">Signs left at the end</button>
     <span class="clock" id="clock">day 1 00:00</span>
     <input type="range" id="scrub" min="0" value="0" aria-label="Time">
   </div>
@@ -71,7 +72,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:14px;color:var(--mute)}
 const B={10:['Animal','#9aa3a6'],11:['Marching','#d6127e'],12:['Warmth: fuel and fire','#e08a1e'],13:['Water','#2f7fc1'],14:['Food','#3f9b45'],15:['Asleep','#13242e'],16:['Health','#e0312b'],17:['Resting','#8f989c'],18:['Washing','#7b4fc9'],19:['Idle','#d8d0b8'],20:['Across','#f2c200']};
 const TER=['#6f8f5a','#b7cc8a','#e3e0b2','#c7b78c','#9fd0e2','#9cbfa6','#bdb6ac','#948b83','#5f9cbd'];
 const $=id=>document.getElementById(id);
-let runs=[],F=0,frame=0,playing=false,scale=6,showAnimals=true,showTrails=true;
+let runs=[],F=0,frame=0,playing=false,scale=6,showAnimals=true,showTrails=true,showSigns=false;
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function agents(d,f){f=Math.min(f,d.frameIndex.length-1);const o=d.frameIndex[f],n=d.fr[o]|(d.fr[o+1]<<8),out=[];for(let i=0;i<n;i++){const p=o+2+i*6;out.push({slot:d.fr[p]|(d.fr[p+1]<<8),x:d.fr[p+2],y:d.fr[p+3],c:d.fr[p+4],h:d.fr[p+5]});}return out;}
@@ -88,6 +89,12 @@ function clock(f,d){const m=f*d.frameMinutes;return `day ${Math.floor(m/1440)+1}
 function draw(d,i){const cv=$('c'+i);if(cv.width!==d.width*scale){cv.width=d.width*scale;cv.height=d.height*scale;}
   const g=cv.getContext('2d');g.drawImage(ground(d),0,0);const f=Math.min(frame,d.frameIndex.length-1);
   if(showTrails){g.lineWidth=1.5;g.strokeStyle='rgba(214,18,126,.45)';for(const s in d.path){const p=d.path[s];g.beginPath();let on=false;for(let k=0;k<=f;k++){const a=p[k];if(!a)continue;const x=a.x*scale+scale/2,y=a.y*scale+scale/2;on?g.lineTo(x,y):g.moveTo(x,y);on=true;}g.stroke();}}
+  if(showSigns){for(const [x,y,n] of d.walked||[]){g.fillStyle=`rgba(214,18,126,${Math.min(.6,.15+n*.03)})`;g.fillRect(x*scale,y*scale,scale,scale);}
+    for(const k of d.signs||[]){const x=k.x*scale+scale/2,y=k.y*scale+scale/2,r=scale*.75;
+      if(k.kind==='track'){g.fillStyle='#13242e';g.fillRect(x-1,y-1,2,2);}
+      else if(k.kind==='fire'){g.fillStyle='#ff7a00';g.strokeStyle='#13242e';g.lineWidth=1;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y+r);g.lineTo(x-r,y+r);g.closePath();g.fill();g.stroke();}
+      else if(k.kind==='pile'){g.fillStyle='#7a4a22';g.strokeStyle='#fff';g.lineWidth=1;g.fillRect(x-r*.7,y-r*.7,r*1.4,r*1.4);g.strokeRect(x-r*.7,y-r*.7,r*1.4,r*1.4);}
+      else if(k.kind==='shelter'){g.fillStyle='#2f7fc1';g.beginPath();g.arc(x,y,r,Math.PI,0);g.fill();}}}
   const all=agents(d,f);
   if(showAnimals)for(const a of all){if(d.slotSpecies[a.slot]===d.human)continue;g.fillStyle='rgba(60,70,75,.55)';g.fillRect(a.x*scale+scale*.3,a.y*scale+scale*.3,Math.max(2,scale*.4),Math.max(2,scale*.4));}
   g.strokeStyle='#c0392b';g.lineWidth=2.5;for(const k of d.deaths)if(k.f<=f){const x=k.x*scale+scale/2,y=k.y*scale+scale/2,r=scale*.9;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();}
@@ -103,7 +110,7 @@ function draw(d,i){const cv=$('c'+i);if(cv.width!==d.width*scale){cv.width=d.wid
 function render(){if(!runs.length)return;$('clock').textContent=clock(frame,runs[0]);$('scrub').value=frame;runs.forEach(draw);}
 let last=0;function tick(t){if(playing){const fps=+$('speed').value;if(t-last>=1000/fps){last=t;frame=Math.min(F-1,frame+1);if(frame>=F-1){playing=false;$('play').textContent='Play';}render();}}requestAnimationFrame(tick);}
 function hover(e){const cv=e.target,r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/scale),y=Math.floor((e.clientY-r.top)/scale);
-  $('hover').textContent=`Tile ${x},${y}. `+runs.map(d=>{const here=agents(d,frame).filter(a=>a.x===x&&a.y===y);return `${d.label}: `+(here.length?here.map(a=>d.names[a.slot]?`${d.names[a.slot]} (${B[a.c][0].toLowerCase()})`:d.species[d.slotSpecies[a.slot]]).join(', '):'nobody');}).join('. ')+'.';}
+  $('hover').textContent=`Tile ${x},${y}. `+runs.map(d=>{const here=agents(d,frame).filter(a=>a.x===x&&a.y===y);const left=showSigns?(d.signs||[]).filter(k=>k.x===x&&k.y===y).map(k=>k.what):[];return `${d.label}: `+(left.length?'left here: '+left.join('; ')+'. ':'')+(here.length?here.map(a=>d.names[a.slot]?`${d.names[a.slot]} (${B[a.c][0].toLowerCase()})`:d.species[d.slotSpecies[a.slot]]).join(', '):'nobody');}).join('. ')+'.';}
 let started=false;
 function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=F-1;scale=+$('zoom').value;$('err').textContent='';
   $('title').textContent=`Migration replay, seed ${runs[0].seed}`;
@@ -118,8 +125,9 @@ function start(){F=Math.max(...runs.map(d=>d.frameIndex.length));$('scrub').max=
     $('scrub').oninput=e=>{frame=+e.target.value;render();};
     $('zoom').onchange=e=>{scale=+e.target.value;render();};
     $('animals').onclick=e=>{showAnimals=!showAnimals;e.target.classList.toggle('on',showAnimals);render();};
+    $('signs').onclick=e=>{showSigns=!showSigns;e.target.classList.toggle('on',showSigns);render();};
     $('trails').onclick=e=>{showTrails=!showTrails;e.target.classList.toggle('on',showTrails);render();};}}
-$('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span>';
+$('legend').innerHTML=Object.entries(B).map(([k,b])=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('')+'<span><b style="color:#c0392b">×</b> died here</span><span><b style="color:#ff7a00">▲</b> fire pit left</span><span><b style="color:#7a4a22">■</b> pile left</span><span><b style="color:#2f7fc1">◗</b> shelter left</span><span><b>·</b> tracks still readable</span>';
 $('files').addEventListener('change',e=>{Promise.all([...e.target.files].map(f=>f.text().then(t=>prep(JSON.parse(t))))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='Could not read the recordings: '+err.message;});});
 const q=new URLSearchParams(location.search);const names=(q.get('runs')||'TopWant.json,DayMarch.json,PastHunger.json').split(',');
 Promise.all(names.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();}).then(prep))).then(r=>{runs=r;start();}).catch(err=>{$('err').textContent='No recordings beside the page ('+err.message+'). Pick the files above.';});
