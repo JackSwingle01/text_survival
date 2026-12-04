@@ -1,4 +1,4 @@
-Last modified: 2026-12-03
+Last modified: 2026-12-04
 
 # Rebuild roadmap (re-ordered 2026-11-21: playable MVP first)
 
@@ -162,7 +162,7 @@ A desktop run where you survive, prepare, hunt, get hunted, and try the pass.
    - Commit the travel determinism fix and the random action-sequence tests with them.
 2. **Predators engage the player.** One general engagement rule, through the herd mind's boldness,
    with fire's heat and light as a boldness term. Applies to NPCs and the player alike.
-3. **Hunting that can work.** Retune per `documentation/review/2026-11-20-rebuild-combat-balance.md`: detection over the
+3. **Hunting that can work.** Retune per issue #59: detection over the
    approach, spear lethality, following a wounded animal. A careful, prepared hunter usually gets
    meat.
 4. **Crafting core.**
@@ -218,7 +218,7 @@ Injuries heal slowly on their own in the MVP (no treatment yet).
   daily schedule (`documentation/review/2026-11-20-rebuild-npc-food-and-forage-review.md`). The forage focus gain is decided: it
   reverts to the old filter (see "Restoring the old game").
 - **Hunting thresholds:** bison only when starving; prey worth computed from the animal
-  (`documentation/review/2026-11-20-rebuild-npc-hunting.md`).
+  (issue #379).
 - **Mammoth sinew:** about 300 kg, uncapped.
 - **The Bloody effect:** its treatment floor contradicts the "dries on its own" comment. Washing is
   restored and Bloody still dries on its own (see "Restoring the old game"). Check the floor against

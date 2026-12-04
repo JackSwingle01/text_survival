@@ -493,7 +493,7 @@ public class HerdTests(ITestOutputHelper output)
     // The stalk's odds are a balance question, not this test's.
     public void ThePlayer_CanHuntAHerdMember_ButcherItAndEat()
     {
-        // Kills are rare (documentation/review/2026-11-20-rebuild-combat-balance.md; the first one comes at seed 80 today), so this looks
+        // Kills are rare (#59; the first one comes at seed 80 today), so this looks
         // until one comes: a fixed handful of seeds broke whenever anything else shifted an agent id or a
         // tile. How rare is the combat balance's (Tools/Tune).
         for (int seed = 1; seed <= 200; seed++)

@@ -1,4 +1,4 @@
-Last modified: 2026-11-25
+Last modified: 2026-12-04
 
 # Emergent World: Signs, Settling and Conditions
 
@@ -482,7 +482,7 @@ Each step stops at a playable, testable state.
 6. **Travellers:** NPCs that survive a season, travelling through the valley and leaving camps,
    stashes, graves and bodies; human encounters with a narrow verb set (hail, trade, give, ask
    about, recruit, part). Depends on NPC competence (`documentation/review/2026-11-20-rebuild-npc-food-and-forage-review.md`,
-   `documentation/review/2026-11-20-rebuild-npc-hunting.md`).
+   issue #379).
    *Gate:* a settle produces camps, stashes, bodies and frozen travellers at target ratios; one
    traveller's log reads as an arc.
 

@@ -15,9 +15,6 @@ bias) are not listed. Gaps the player would never notice (code structure, perfor
   NPC make these through `Things/Make.cs` at these points.
 - `Content/loot.json` (`AncientCache`) - the old ancient cache's fishing rod or net is left out. Upgrade: add with
   fishing.
-- `Content/Content.cs` (`SiteSmallGame`, `SiteEvent`, `LocationDef.FirstVisitEvent`), `Things/Pools.cs` (`SitePools`)
-  - a site's small game, `FirstVisitEvent` and `SiteEvent` are carried as data only. Upgrade: small game as a
-  density to hunt in; events fire on arrival and in `Pools.Search` when found (emergent-world moments).
 - `Content/Content.cs` (`LocationDef.Edges`, `Escape`, `Vantage`) - a site's `Edges` (old climb on all sides) is
   carried, not applied (the old game never read it); `Escape` waits for combat escape terrain and `Vantage` (read
   only as rocky ground by `Clues`) for scouting. Upgrade: apply in `GeneratedMap.EdgeBetween` (`Land/Map.cs`) if
@@ -30,9 +27,6 @@ bias) are not listed. Gaps the player would never notice (code structure, perfor
   frozen lake gives water without a hole. Upgrade: give Ground ice thickness, then port `IceCuttingStrategy`.
 - `Content/recipes.json` (`melt_snow`), run by `Fire/Stations.cs` - melting snow never checks there is snow (old:
   "assumed freely available", even in July). Upgrade: take it from `Ground`'s snow depth on the tile.
-- `Land/Ground.cs` (`Ground.DigOut`) - digging takes the snow off all of a tile's placements as one hole; burial
-  access by placement (old `GroundSurface.Excavation`, `DigUpStrategy`) is not ported. Upgrade: per-placement
-  elevation, footprint and hole depth on `TileState`.
 - `Land/Ground.cs` (`Column.Compact`) - no route packing (`Compact` is ported, nothing but tests calls it); the old
   game deferred it too.
 - `Land/Map.cs` (`EdgeRow`, `Map.Blocked`) - no seasons on edges (the old river could flood in spring).
@@ -64,16 +58,11 @@ bias) are not listed. Gaps the player would never notice (code structure, perfor
   alone. Upgrade: an opinions store fed from the `WorldEvent` stream (plan decision 4).
 - `Fire/Fire.cs` (`FuelHours`) - fuel hours as a person reckons a woodpile (a fuel's description, the page's fire fuel
   list) ignore a stone pit's efficiency and a small fire's slower burn (both under 15%).
-- `Minds/Sight.cs` (`BudgetTiles`) - sight is cut by terrain and the weather but not by the dark: a person sees as far
-  by night as by day (the old game's sight read no darkness either).
 - What an NPC reads from the world rather than its memory, deliberately (plan decision 7): the forage pools of a
   remembered tile and, when it remembers no density, the pool's full density (`Minds/Npc.cs` (`Offers`, `Expected`):
   "the look of the country"); passability and every crossing's minutes, snow and mud included, along its routes over
   the ground it has explored (`Land/Trip.cs` (`Routes`, `StepMinutes`)); and the weather overhead (felt, not seen).
   Upgrade: route the first two through its `Memory` once a person can not know the ground.
-- `Minds/Npc.cs` (`Offers`) - an NPC does not hunt: its food is what piles, forage and remembered carcasses give.
-  Upgrade: with NPC hunting (`documentation/review/2026-11-20-rebuild-npc-hunting.md`), a kill-odds estimate from the combat model, and tracking or
-  remembered herds (`Sighting`s) to reach them.
 - `Minds/Npc.cs` (`SleepHere`) - beside a cold pit with nothing to light it, an NPC sleeps the longest stretch (up to
   `MaxSleepMinutes`) that the cold will not take its core under the Critical line plus `ColdSleepBufferF`, but it
   reckons that from the weather now: seed 11 (day 30, before round four) lay down at 00:46 judging 120 minutes safe,
@@ -93,31 +82,15 @@ bias) are not listed. Gaps the player would never notice (code structure, perfor
   tinder that can leave nothing to follow the next strike (review 4.1's 48-seed sweep, the old mind: most cold deaths
   ended there, seed 11 day 13.7). Upgrade: keep a strike's kindling back from tending, as `MakeRoom` keeps
   `StrikeReserveKg`.
-- `Minds/Memory.cs` (`Journal.IsNotable`, `Journal.Files`) - a carcass going (butchered away) is not a notable
-  journal entry: `Butchered` is a step's tally and is not filed. Upgrade: a once-only `CarcassGone` event when one
-  leaves its tile.
 - `Content/accidents.json` (`Sprains`), `Body/Effects.cs` (`EffectKind`) - old sprains also added SprainedAnkle /
   Clumsy effects; there are no such effect kinds yet.
 
 ## Knowledge, receipts and skills
 
-- `Minds/Memory.cs` (`Memories.Receipt`) - receipts leave out human prints: yours and another person's are the same
-  mark. Upgrade: remember a tile's human traffic as of the visit and report only what was added since.
-- `Minds/Memory.cs` (`Memories.CampOf`) - the player's camp, where a receipt tells everything, is the generated camp
-  (`Map.Camp`); moving camp does not move it. Upgrade: a camp the player chooses (a tent pitched, a shelter built)
-  once camps can move.
-- `Minds/Memory.cs` (`Memories.Observe`) - an NPC's receipts are computed and dropped; the old `WitnessedTheft` /
-  `StoleFrom` memories wait on them. Allies do not share memory yet (short-loop step 8). Herds keep their learned
-  fear on `HerdMind.Fear`, outside `Memory`.
 - `Minds/Memory.cs` (`Danger`) - `Danger` has Hurt and Den; no thin ice, since lakes and rivers freeze by the date
   alone (`Map.IsFrozen`), with no ice thickness.
 - `Fire/Stations.cs` (`Stations.Minute`), `Minds/Skills.cs` - Cooking teaches the person who set the food and pays
   nothing (cooking has no bad results yet). Upgrade: cooking quality (short-loop feature 8).
-- `Core/Odds.cs` - odds come as factors for fire-starting, throws, injury on hazardous ground, forage yield and
-  crafting outcomes. Not yet: stalking detection (`Combat.DetectionChance`, a power curve the stalk redesign
-  replaces), defence (`Combat.DefenceChance`), shove (`Combat.ShoveOdds`) and the flat 90% blow (`Combat.Attack`)
-  (no player choice rides on them yet), butchering yield (one product per resource; a sheet when butchering becomes
-  a trickle bar), a forage find's own chance (it hangs on a luck rolled when the forage begins, `Pools.RollLuck`).
 
 ## Shelter and bedding
 
@@ -139,12 +112,6 @@ bias) are not listed. Gaps the player would never notice (code structure, perfor
 
 ## Emergent-world kill chain (build step 3, part A)
 
-- `Animals/Population.cs` (`RenewalOf`) - every renewal number is a judgment (the old game had no calving,
-  recruitment, arrivals or starving herds): seasons, birth rates, capacity per forage score or prey kg, valley
-  capacity, arrivals at 5% a day at the full deficit (`ArrivalsPerDay`). Tuned on five seeds over two years. Newborns
-  are full-grown bodies (no growth model). Capacity reads generation's forage, not today's grazing (`ForageScore`).
-  Saber-tooths neither breed, arrive nor thin; cave bears breed but never arrive; mammoths breed slowly and never
-  arrive.
 - `Animals/Population.cs` (`Arrive`, `ArrivalLand`) - arrivals land anywhere on open land outside camp's safe zone
   (`SafeZoneTiles`), for a predator more than `SpacingTiles` from any pack's den, beyond anyone's sight
   (`ArrivalClearanceTiles`, `Sight.MaxTiles`), sized to the room left; not at the valley's edge or along a migration
