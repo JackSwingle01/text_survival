@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Survival.Cli;
 
@@ -188,6 +189,91 @@ public class CliTests
         output.GetStringBuilder().Clear();
         cli.Run("wait 60");
         Assert.Contains("[raw ", output.ToString());
+    }
+
+    static string TempPath(string name) => Path.Combine(Path.GetTempPath(), $"cli-{Guid.NewGuid():N}-{name}");
+
+    static List<JsonElement> LogLines(string path) =>
+        File.ReadAllLines(path).Select(l => JsonDocument.Parse(l).RootElement.Clone()).ToList();
+
+    /// Two processes append to one log (#668): a session line each, then a line per command, the failed one last.
+    [Fact]
+    public void A_run_split_over_processes_appends_to_one_log()
+    {
+        string log = TempPath("run.log"), save = TempPath("s.json");
+        try
+        {
+            Assert.Equal(0, CommandLine.Run(["--seed", "7", "--log", log, "wait 30", "do Walk east", $"save {save}"], TextReader.Null, new StringWriter(), inputRedirected: true));
+            Assert.Equal(1, CommandLine.Run(["--seed", "7", "--log", log, $"load {save}", "status", "do Nonsense"], TextReader.Null, new StringWriter(), inputRedirected: true));
+            var lines = LogLines(log);
+            Assert.Equal(["session", "command", "command", "command", "session", "command", "command", "command"], lines.Select(l => l.GetProperty("type").GetString()));
+            Assert.Equal(["wait 30", "do Walk east", $"save {save}", $"load {save}", "status", "do Nonsense"],
+                lines.Where(l => l.GetProperty("type").GetString() == "command").Select(l => l.GetProperty("command").GetString()));
+            var times = lines.Select(l => DateTimeOffset.Parse(l.GetProperty("time").GetString()!, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            Assert.Equal(times.Order(), times);
+            Assert.Equal(7, lines[0].GetProperty("seed").GetInt32());
+            Assert.False(lines[0].GetProperty("dev").GetBoolean());
+            Assert.NotEqual("", lines[0].GetProperty("commit").GetString());
+
+            var walk = lines[2];
+            Assert.Equal("ok", walk.GetProperty("outcome").GetString());
+            Assert.True(walk.GetProperty("after").GetProperty("minute").GetInt64() > walk.GetProperty("before").GetProperty("minute").GetInt64());
+            Assert.Matches(@"^day \d+ \d\d:\d\d$", walk.GetProperty("after").GetProperty("clock").GetString());
+            Assert.NotEqual(lines[1].GetProperty("tile").GetRawText(), walk.GetProperty("tile").GetRawText());
+            Assert.NotEqual("", walk.GetProperty("place").GetString());
+            Assert.NotEmpty(walk.GetProperty("journal").EnumerateArray());
+            Assert.Equal(save, lines[3].GetProperty("path").GetString());
+            Assert.Equal(save, lines[5].GetProperty("path").GetString());
+            Assert.Equal(lines[3].GetProperty("tile").GetRawText(), lines[5].GetProperty("tile").GetRawText());
+
+            var last = lines[^1];
+            Assert.Equal("error", last.GetProperty("outcome").GetString());
+            Assert.Contains("Nonsense", last.GetProperty("message").GetString());
+        }
+        finally { File.Delete(log); File.Delete(save); }
+    }
+
+    [Fact]
+    public void A_try_of_a_verb_not_offered_is_logged_as_skipped_and_the_run_goes_on()
+    {
+        string log = TempPath("run.log");
+        try
+        {
+            Assert.Equal(0, CommandLine.Run(["--log", log, "try do Fly to the moon", "status"], TextReader.Null, new StringWriter(), inputRedirected: true));
+            var lines = LogLines(log);
+            Assert.Equal(3, lines.Count);
+            Assert.Equal("skipped", lines[1].GetProperty("outcome").GetString());
+            Assert.Contains("Fly to the moon", lines[1].GetProperty("message").GetString());
+            Assert.Equal("ok", lines[2].GetProperty("outcome").GetString());
+        }
+        finally { File.Delete(log); }
+    }
+
+    [Theory]
+    [InlineData("won", "The run is won.")]
+    [InlineData("dead", "The run is over.")]
+    public void An_ending_is_logged_and_stops_the_list(string scenario, string ending)
+    {
+        string log = TempPath("run.log"), save = TempPath("s.json");
+        try
+        {
+            var (host, cli, output) = Start();
+            Scenarios.Apply(host, scenario);
+            Assert.Equal(0, CommandLine.Play(cli, ["status", $"save {save}"], output, interactive: false, new RunLog(log)));
+            var line = Assert.Single(LogLines(log));
+            Assert.Equal("ended", line.GetProperty("outcome").GetString());
+            Assert.Contains(ending, line.GetProperty("message").GetString());
+            Assert.False(File.Exists(save));
+        }
+        finally { File.Delete(log); File.Delete(save); }
+    }
+
+    [Fact]
+    public void Help_names_the_options()
+    {
+        var output = new StringWriter();
+        Assert.Equal(0, CommandLine.Run(["help"], TextReader.Null, output, inputRedirected: true));
+        Assert.Contains("--log FILE", output.ToString());
     }
 
     /// The default mode never reaches past the view: no Sim step, no verb list of its own, no activity

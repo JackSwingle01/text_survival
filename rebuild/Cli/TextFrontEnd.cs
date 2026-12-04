@@ -21,6 +21,12 @@ sealed class TextFrontEnd
     readonly Dev? _dev;
     ViewDto _view = null!;
     IReadOnlyList<LogDto> _shownLog = [];
+    readonly List<string> _journal = [];
+
+    /// The journal lines the last command printed, as printed, and why it skipped when it was a `try` of
+    /// what is not on offer: for RunLog.
+    public IReadOnlyList<string> Journal => _journal;
+    public string? Skipped { get; private set; }
 
     /// The one whose verb ids the next command posts.
     public ViewDto View => _view;
@@ -45,13 +51,23 @@ sealed class TextFrontEnd
     /// the CLI does not know, or a verb the view does not offer, throws ArgumentException.
     public bool Run(string line)
     {
+        _journal.Clear();
+        Skipped = null;
+        return RunLine(line);
+    }
+
+    bool RunLine(string line)
+    {
         string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return true;
         switch (parts[0])
         {
             case "quit": return false;
             case "try": return Try(string.Join(' ', parts[1..]));
-            case "help": _out.WriteLine(Help); return true;
+            case "help":
+                _out.WriteLine(Help);
+                _out.WriteLine(CommandLine.Options);
+                return true;
             case "verbs": Print(ViewText.Verbs(_view, VerbChoice.Numbered(_view))); return true;
             case "inv": Print(ViewText.Pack(_view.Pack)); return true;
             case "body": Print(ViewText.Body(_view)); return true;
@@ -93,10 +109,11 @@ sealed class TextFrontEnd
     {
         try
         {
-            return Run(line);
+            return RunLine(line);
         }
         catch (ArgumentException e)
         {
+            Skipped = e.Message;
             _out.WriteLine($"  (skipped: {e.Message})");
             return true;
         }
@@ -181,9 +198,10 @@ sealed class TextFrontEnd
         var log = _view.Log;
         int seen = Overlap(_shownLog, log);
         if (seen == 0 && _shownLog.Count > 0 && log.Count > 0) _out.WriteLine("  (earlier lines not shown)");
-        foreach (var line in log.Skip(seen)) _out.WriteLine(ViewText.Log(_view, line));
+        foreach (var line in log.Skip(seen)) PrintJournal(ViewText.Log(_view, line));
         _shownLog = log;
-        if (_view.Receipt is { } receipt) Print(ViewText.Receipt(_view, receipt));
+        if (_view.Receipt is { } receipt)
+            foreach (var line in ViewText.Receipt(_view, receipt)) PrintJournal(line);
         _dev?.PrintUnheard(_view);
     }
 
@@ -194,6 +212,12 @@ sealed class TextFrontEnd
         for (int k = Math.Min(shown.Count, log.Count); k > 0; k--)
             if (shown.Skip(shown.Count - k).SequenceEqual(log.Take(k))) return k;
         return 0;
+    }
+
+    void PrintJournal(string line)
+    {
+        _out.WriteLine(line);
+        _journal.Add(line.Trim());
     }
 
     void Status()
@@ -210,5 +234,5 @@ sealed class TextFrontEnd
     public static int Minutes(string[] parts) =>
         parts.Length == 2 && int.TryParse(parts[1], out int m) && m > 0 ? m : throw new ArgumentException($"{parts[0]} takes minutes: {parts[0]} N");
 
-    static string SavePath(string[] parts) => parts.Length > 1 ? parts[1] : DefaultSavePath;
+    public static string SavePath(string[] parts) => parts.Length > 1 ? parts[1] : DefaultSavePath;
 }
