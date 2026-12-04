@@ -604,6 +604,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         h.NewGame(Seed);
+        // Alone: a companion would feed or relight the fire, and its going out in the night is what this tells.
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(Scenarios.Apply(h, "supplied"));
         for (int tries = 0; v.Fire is not { Burning: true }; tries++)
         {
