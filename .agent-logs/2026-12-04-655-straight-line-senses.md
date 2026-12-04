@@ -10,3 +10,4 @@ Revised (review): MapGen.Distance is single precision while Sight's rays measure
 Revised: seams decided without a person: Senses.Sees/Smells for sight, smell and blindness, Fauna.Decide's sightings for the scan; Senses carries Vision (default 1, so existing test constructions stand)
 Follow-up: Scavenging's carrion sense (Nearby.Within(CarrionRangeTiles), MeatSensed) and Kin's KinSenseTiles still measure Manhattan; they don't go through Senses and the issue doesn't name them — fold them in with #656's noticing module
 Revised: the every-direction smell test's out-of-reach offsets (4,3) and (-3,-4) are 5 tiles in a straight line, now within a full scent's 6 → (5,4) and (-4,-5)
+Revised: CommentHygieneTests' 10% ratchet failed on Scent.cs → cut the comments I added to one clause on the Senses summary

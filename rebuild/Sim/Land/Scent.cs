@@ -99,8 +99,7 @@ public static class Scent
     };
 }
 
-/// The one sensing function (spec "Scent"): what an animal makes out from where it stands, by sight or by scent.
-/// Every sense reaches in a straight line from tile centre to tile centre, as a person's view does (Sight).
+/// The one sensing function (spec "Scent"): what an animal makes out from where it stands, by sight or by scent, in a straight line.
 public readonly record struct Senses(TileId From, double SightBudgetTiles, double SmellFactor, WindDirection Wind, double Vision = 1)
 {
     public static Senses Now(World world, Agent animal)
@@ -111,7 +110,6 @@ public readonly record struct Senses(TileId From, double SightBudgetTiles, doubl
         return new Senses(animal.Tile, sight, row.SmellFactor, Weather.At(world, world.Minute).WindDirection, vision);
     }
 
-    /// At vision zero, blind or out cold, nothing is seen, the tile underfoot included (Sight.Visible).
     public bool Sees(World world, TileId tile) => Vision > 0 && Sight.Sees(world, From, tile, SightBudgetTiles);
 
     public bool Smells(TileId source, double scentLevel) =>
@@ -119,6 +117,5 @@ public readonly record struct Senses(TileId From, double SightBudgetTiles, doubl
 
     public bool Finds(World world, TileId tile, double scentLevel) => Smells(tile, scentLevel) || Sees(world, tile);
 
-    /// How far, in a straight line, a scan for other animals must reach to find every one these senses could.
     public double AnimalScanTiles(World world) => Math.Max(SightBudgetTiles, Scent.FarthestAnimalReachTiles(world, SmellFactor));
 }
