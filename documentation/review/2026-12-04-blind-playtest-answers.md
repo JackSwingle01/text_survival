@@ -1,10 +1,11 @@
 Last modified: 2026-12-04
 
-# Blind playtest: what the player felt was missing
+# Blind playtest: debrief and what the player felt was missing
 
 An agent played the rebuild's CLI blind, two runs, and narrated as a first-time player. Its logs are
 [run 1, seed 7](2026-12-04-blind-playtest-run1-seed7.md) and [run 2, seed 11](2026-12-04-blind-playtest-run2-seed11.md).
-This file holds its answers to the questions put to it after the runs.
+This file holds its answers to the questions put to it after the runs: a player debrief, and what it felt was
+missing. The two were asked separately (see the debrief's note).
 
 ## How it was played
 
@@ -22,6 +23,169 @@ This file holds its answers to the questions put to it after the runs.
 - **Caveat:** the agent knows survival-game conventions and reads every line of output. A human playing
   for the first time is likelier to skim and to get stuck on what it worked out, so its confusions weigh
   more than its successes.
+
+## Debrief
+
+A standard player debrief, asked after both runs. The agent answered from memory, with no more play and no
+rereading of its logs. Its session had been cut back to the end of run 2 first, so it had not yet been asked
+what felt missing (the next section) and had seen no code. Lightly edited for format.
+
+### Recall
+
+**Walk me through what happened.**
+
+*Run 1 (seed 7, no goal):*
+- It started at a forest camp with an overhang, a hand drill, 180 g of tinder, and a companion, Hesk, "who
+  never did anything I could see".
+- Two hand-drill fires failed; birch bark got the third to catch.
+- It spent four days in a small radius: foraging, feeding the fire, stuffing moss and fibre into the shelter,
+  sleeping.
+- "Forage for food" in the forest gave tinder and moss again and again, under "jackpot luck" banners. Food
+  came only from plains and one southern clearing, in handfuls of roots and berries.
+- It never saw an animal. It made stone tools, a bone knife and a spear it never used.
+- It ended day 4 hypothermic after a wait ran past the fire dying and it slept through shivering.
+
+*Run 2 (seed 11, goal: the pass in the east):*
+- A fire kit on day 1, then east through a valley ringed by mountains, a long canyon, and a snowstorm on an
+  open plain.
+- A river, and a line of rock tiles across it: stepping stones. "I felt very clever." Then it learned it could
+  have walked round the river's source anyway.
+- Wall after wall of north–south ridges, two near-hypothermic nights, a dead-end pocket on day 6.
+- On day 7 a one-tile rock corridor through the last ridge was the pass: "You cross the pass… The run is won."
+
+**What do you remember most?**
+1. Stepping off the last rock tile onto the river's far bank. The best moment of both runs.
+2. Waking at "warmth 50% (critical), Body 94.3°F, Hypothermic", because a fire it thought it had lit hadn't
+   caught, and nothing told it.
+3. "Jackpot" next to a pile of tinder while starving: "that's the moment the food system lost my trust".
+
+### Mental model
+
+**What was the goal?**
+- Run 1: none was stated. It assumed "survive", and took day 4 as the finish line it had been given.
+- Run 2: "cross the mountain pass in the east", from us; the game never said it. The only hint in play was the
+  opening line, "Separated from the tribe in the crossing". The `map` command's named places ("Pass
+  Approach", "The Pass Proper", "Far Side") were the guide, and it noticed them only once over the top.
+
+**Hunger.**
+- Its guess at the rules:
+  - the stomach holds kcal (about 1500 at the start) and drains around 100 kcal an hour when active
+  - the food % is stomach fill; "(want)" becomes "(need)" at about 30%
+  - an empty stomach burns body fat (11.9 kg at the start, about 0.1 kg a day, "which seemed slow")
+  - effects: "Hungry" up to 100%, then "foggy head" (a small fire-odds penalty) and "Consciousness 90%"
+  - starving to death must exist further out, but in 7 days at food near 0% vitality never left 100%
+- Confidence: high that hunger isn't a short-term threat; medium on the fat-burn rate.
+- Evidence: fat went 11.9 → 11.4 kg over four days; "Hungry 100%" held 60+ hours with vitality at 100%; the
+  want→need flip came at 29%.
+- "The game made me *feel* starving (a red-ish 'need' for days) while the body said I was fine. I stopped
+  believing the bar."
+
+**Temperature.**
+- Its guess at the rules:
+  - `body` shows "feels" as air plus terms for wind, sun, snow, shelter and fire
+  - core temperature drifts toward what clothing (1.15 clo) lets "feels" pull it to
+  - warmth % is a buffer from core temperature, with "need" and "critical" bands; shivering from about 97°F,
+    hypothermia about 94–95°F
+  - wetness is a separate % that rain, marsh and snow raise and a fire dries in about 30 minutes; it makes cold
+    worse
+  - an improved shelter keeps you warm after the fire dies
+- Confidence: medium-high on the shape, low on the numbers.
+- Evidence: the `body` breakdown ("Shelter +10°F, Fire +103°F"); a night at 100% in a moss-stuffed overhang with
+  no fire; 94°F after sleeping in the open at 36°F.
+- What it couldn't square: "feels 113°F" by a fire while warmth fell; "Wind +16°F" in a snowstorm; summer
+  with heavy snow at 21°F; "frozen ground" on a 47°F day.
+
+**Crafting.**
+- Its guess at the rules:
+  - a recipe needs materials plus tool *properties* ("cutting", "striking", "sewing", "light", sometimes "a
+    fire burning"), and any item with the property counts. A thrown "Stone" hunting weapon counts as
+    striking, "which I'd never have guessed".
+  - some crafts can fail and eat their inputs; the flint knife did, and that recipe showed no failure chance
+    (the torch recipe did show one)
+  - fuel has a heat ladder: tinder catches a spark, sticks raise the heat, then pine or birch, then oak, which is
+    refused until the fire is hot ("not hot enough for oak branches")
+  - building counts only what is in the pack, not the pile underfoot
+- Confidence: high on tool properties (it saw them in refusals); medium on the fuel ladder (trial and error over
+  two runs).
+- Evidence: refusals name only the *first* missing input ("you need 1 bone", then later "you need something
+  for striking"); `inv` lines such as "Needs a fire of 250°F".
+
+### Specific moments
+
+**When were you confused?**
+- Forest food forages giving tinder plus "(jackpot luck)", five times; it never knew whether food grew there.
+- "Melt snow" offered in rain with no snow; it turned out to mean "make water".
+- `try`, which it couldn't explain for about 20 calls.
+- `do Move X Y`, listed in `help`, answering "No verb 'Move' here".
+- Verb numbers shifting under it, so `do 30 3` dropped its water.
+- Labels it couldn't type back ("Take 5 sticks, 82% wet").
+- Walls it couldn't see until it walked into them, and cliffs not drawn at all.
+- Injuries on entering clearings, on walks listed at 0.1–0.2% risk.
+- The pine firewood pile vanishing in the first half hour with no message.
+
+**When did you feel clever?**
+- Reading the river: R tiles crossing the D tiles, and the opening line saying "crossing".
+- Guessing a hunting-weapon stone would serve as its hammer.
+- Working out that ridges open at their ends, and then the pass looking like exactly that.
+- Carrying two pine branches as an emergency fire after the snowstorm.
+- "Two of those clever moments were me reverse-engineering what the game could simply have told me."
+
+**When did you want to quit?**
+- Run 1, day 2 morning: the sixth food forage, still nothing edible, no animals, nothing to aim for.
+- Run 2, day 6: walking 20 tiles back out of a sealed pocket in the north-east.
+- "I'd honestly have quit run 1 at home. Run 2 I wouldn't have, because the goal pulled me through."
+
+### Positioning
+
+**What does this remind you of?** The Long Dark (temperature, fire, scavenging, cold as the killer), crossed
+with a text roguelike and "a bit of Dwarf Fortress-style simulation you can't see into". The pass journey
+felt like Oregon Trail without the guidebook.
+
+**How would you describe it to a friend?** "A really deep Ice Age survival sim where fire, wet and cold are
+modelled seriously. Right now you mostly play the interface and the map rather than the survival, but once you
+know where you're going, crossing it is tense and great."
+
+### Retention signal
+
+**If you were home right now, would you keep playing?**
+- After run 1 alone: no.
+- After run 2: yes, a couple more times: to try a run knowing the goal and the named places from minute one, and
+  to finally see an animal and hunt it. After that, "it depends on whether hunting and food become real".
+
+**What would you do next?** Start a seed, read `map`'s named places early and plan a route; build a proper
+shelter kit for the road; look for "Game Trail" or "Kill Site" to find animals and use the spear; test whether
+hunger ever kills.
+
+### Sean Ellis test
+
+**How would you feel if you could no longer play this?** **Somewhat disappointed.** "The simulation underneath
+(heat ladder, wetness, the river crossing, weather on the road) is good enough that I'd miss it. But the
+friction around it is too high for 'very'."
+
+### Feature requests, and what it was trying to do
+
+1. **Tell me the goal exists, and roughly where.** Run 2 day 1, at camp facing a 224-column empty map, trying to
+   decide which way to go and what to prepare. And day 6, half a day lost in a sealed pocket, not knowing the
+   pass lay further south.
+2. **A map legend.** Run 1's first `map`, trying to tell water from mountain to go and find food. Run 2 at the
+   river, trying to work out whether R tiles in D water could be walked on.
+3. **Show walls and cliffs a little further than one tile.** Run 2, every batch ending "mountains block the way",
+   trying to plan more than three tiles ahead. And at 64,70, a "sheer cliff" between tiles drawn as plain.
+4. **When a food forage finds no food, say so, and where food grows.** Run 1's forest food forages, trying to get
+   any calories at all and to learn whether it was doing it wrong or the place was barren.
+5. **Sleep and wait should stop or warn when the fire dies or shivering starts.** Run 1's end and run 2 night 5,
+   trying to rest and wake up alive; woke at about 94–95°F both times.
+6. **`do` should report every refusal and failure, and `try` should be explained.** Run 2: `do Walk north` ×5 did
+   nothing silently, and `try do Start a fire` failed silently before night 5. It was trying to chain actions
+   safely without checking every line.
+7. **Let a build use materials from the pile underfoot.** Run 2 night 1 at Deadfall Maze, 11 pine branches on the
+   ground, trying to build a lean-to so as not to wake stiff and cold; the pack limit made six branches
+   impossible.
+8. **Announce named places, and the pass, when they enter the `map` list.** Run 2 day 7, learning at "Upper
+   Descent" that it had already walked through "The Pass Proper"; it wanted to know when it was close, to push
+   on and to enjoy it.
+9. **Make `do Move X Y` work, or take it out of `help`.** Run 2, the first attempt to cross the map, trying to
+   travel without typing every step.
 
 ## What did you feel was missing?
 
