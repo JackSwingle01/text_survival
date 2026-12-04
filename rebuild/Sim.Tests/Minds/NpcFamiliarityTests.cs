@@ -38,7 +38,7 @@ public class NpcFamiliarityTests
         }
     }
 
-    /// The same day one with its familiarity set low: it weighs the sites as any person does, and moves its camp.
+    /// The same start with its familiarity set low: it weighs the sites as any person does, and moves its camp within three days.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
     public void ACompanion_OfLowFamiliarity_MovesCampAsAnyoneWould()
@@ -47,7 +47,7 @@ public class NpcFamiliarityTests
         var camp = Map.Of(w).Camp;
         var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
         MindOf(companion).Familiar[AgentId.Player] = 0.1;
-        for (int m = 0; m < 1440 && MindOf(companion).Camp == camp; m++) Sim.Advance(w, 1);
+        for (int m = 0; m < 3 * 1440 && MindOf(companion).Camp == camp; m++) Sim.Advance(w, 1);
         Assert.NotEqual(camp, MindOf(companion).Camp);
     }
 

@@ -213,7 +213,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     const int PacingMinutes = 600, MostReversals = 3;
 
     /// A tile beside open water with passable ground east of it: the water scenes make their camp that far off.
-    static TileId WaterEdge(World w, int tiles)
+    internal static TileId WaterEdge(World w, int tiles)
     {
         var m = Map.Of(w);
         var camp = m.Camp;
