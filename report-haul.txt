@@ -1,0 +1,84 @@
+# haul, seed 11: fresh ground at its terrain's base density, General focus, a healthy unskilled searcher
+# hour: the forecast's first hour; sampled: the mean of 1000 first hours on the seed's draws; day: 8 h on one tile, thinning
+# a target is met within 20 %
+ground       resource          hour_g  sampled_g    day_g  target_g
+Forest       PineBranch          1335       1294     6259
+Forest       BirchBranch         1168       1211     5477
+Forest       OakBranch            834        816     3912
+Forest       Stick               1602       1587     7511
+Forest       Tinder               214        212     1001
+Forest       Berries              273        274     1282
+Forest       Nuts                   5          5       24
+Forest       Roots                 38         36      180
+Forest       PlantFiber           300        305     1408       300  ok
+Forest       Stone                 80         76      376
+Forest       BirchPolypore         33         33      156
+Forest       Chaga                 28         30      130
+Forest       Amadou                22         21      105
+Forest       PineNeedles          160        157      751
+Forest       BirchBark            199        205      935       200  ok
+Forest       PineResin             29         29      138        30  ok
+Forest       Usnea                 37         37      175
+Clearing     PineBranch          1002        975     4987
+Clearing     BirchBranch          876        799     4364
+Clearing     OakBranch            626        657     3117
+Clearing     Stick               1202       1171     5984
+Clearing     Tinder               160        157      798
+Clearing     Berries              205        206     1021
+Clearing     Nuts                   4          4       19
+Clearing     Roots                 29         35      144
+Clearing     PlantFiber           225        232     1122
+Clearing     Stone                 60         65      299
+Clearing     BirchPolypore         25         24      125
+Clearing     Chaga                 21         20      104
+Clearing     Amadou                17         18       84
+Clearing     PineNeedles          120        117      598
+Clearing     BirchBark            150        148      745
+Clearing     PineResin             22         22      110
+Clearing     Usnea                 28         26      140
+Plain        Tinder                59         56      390
+Plain        Stick                 33         31      214
+Plain        Berries               27         32      178
+Plain        Roots                 36         31      240
+Plain        PlantFiber           187        180     1229
+Hills        Stone                404        390     2885
+Hills        Tinder                 5          5       36
+Hills        Flint                 41         40      292
+Water        Stick                341        343     2399
+Water        Stone                 50         53      349
+Marsh        Stick                559        525     3434
+Marsh        BirchBranch          798        824     4906
+Marsh        Stone                112        106      687
+Marsh        Roots                 61         63      377
+Marsh        WillowBark           100        106      613       100  ok
+Marsh        SphagnumMoss         287        290     1766
+Rock         Stone                523        517     3633
+Rock         Tinder                 7          6       46
+Rock         Flint                 53         51      368        50  ok
+CaveEntrance Stone                165        168     1149
+CaveEntrance Flint                 40         41      277
+CaveEntrance Bone                  33         34      230
+CaveEntrance Pyrite                 2          1       11
+CaveEntrance Stick                 43         44      302
+CaveEntrance Tinder                13         14       92
+CaveFloor    Stone                167        163     1211
+CaveFloor    Flint                 40         42      291
+CaveFloor    Bone                  33         33      242
+CaveFloor    Pyrite                 2          2       12
+
+need                  from    hours  budget  ground           not foraged
+Cordage                recipe   1.00     1.0  Forest           -  ok
+Torch                  recipe   0.22     1.0  Forest           -  ok
+Resin torch            recipe   1.03     1.0  Forest           -  ok
+Birch-bark pouch       recipe   0.47     1.0  Forest           -  ok
+Simple snare           spec     0.22     1.0  Forest           -  ok
+Net                    spec     0.63     4.0  Forest           -  ok
+Padded bed             recipe   4.82     4.0  Forest           CuredHide  OVER
+Moss bed               recipe   6.62     4.0  Marsh+Forest     CuredHide  OVER
+
+# food: a fresh Forest hour; the day is 7 food-focused hours, each on a fresh tile, and 17 resting
+                       forecast  sampled
+hour, general kcal          182
+hour, food focus kcal       272      264
+day, food focus kcal       1907     1847
+day's burn kcal            1905  ok
