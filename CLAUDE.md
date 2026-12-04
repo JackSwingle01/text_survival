@@ -206,5 +206,6 @@ dispatches a run; hourly as a fallback); it never returns to a PR it opened. It 
 assemblies and web syntax for comment changes, the same world fingerprint for refactors (and for the
 page, its node suites and no new complaint from shots.mjs). Each run opens one thing at most: when the
 top problem's fix would change behaviour, the run files it as one `arch-review` issue for the queue
-instead, and files no other while that issue is open. To turn a fix down for good, close its PR
-unmerged, or its issue as not planned.
+instead, and files no other while that issue is open. Every cleanup PR waits for Jack to merge it;
+nothing merges one on its own. To turn a fix down for good, close its PR unmerged, or its issue as not
+planned.
