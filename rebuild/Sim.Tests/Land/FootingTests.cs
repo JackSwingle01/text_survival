@@ -32,7 +32,7 @@ public class FootingTests
         Assert.True(loose.TraversalFactor > (loose with { SnowPackingLevel = 1 }).TraversalFactor);
     }
 
-    /// Treacherous is exactly where the ground is hazardous to cross (Traversal.IsHazardous), tile by tile, in a winter world.
+    /// Treacherous is exactly where the ground is hazardous to cross (TestKit.IsHazardous), tile by tile, in a winter world.
     [Fact]
     public void Treacherous_IsWhereTheCrossingIsHazardous()
     {
@@ -46,7 +46,7 @@ public class FootingTests
                 var t = new TileId(x, y);
                 if (!m.TerrainAt(t).IsPassable()) continue;
                 bool word = Traversal.FootingOf(m, t, w.Minute, SeenSurface.Of(Ground.Underfoot(w, t))) == FootingGrade.Treacherous;
-                Assert.Equal(Traversal.IsHazardous(w, t), word);
+                Assert.Equal(TestKit.IsHazardous(w, t), word);
                 if (word) treacherous++; else others++;
             }
         Assert.True(treacherous > 0 && others > 0, $"{treacherous} treacherous, {others} not");

@@ -35,6 +35,14 @@ static class TestKit
         Ground.SetClassState(world, tile, state);
     }
 
+    /// The fire, torch and shelter warmth around someone where they stand.
+    public static Fire.Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
+        Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
+
+    /// Whether a quick crossing of the tile risks a fall enough for the pace to matter.
+    public static bool IsHazardous(World world, TileId tile) =>
+        Traversal.PaceMatters(Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)));
+
     public static Rng TestRng() => Rng.ForSystem(1, "test");
 
     /// A bare seed-17 world (TestWorlds.Bare) and its camp tile.
