@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Caches (#125): a cache lets in the abilities it lists (Shut, a condition: Conditions), an animal without hands breaks in
@@ -253,5 +255,4 @@ public class CacheTests
         Assert.Equal(Precipitation.None, held.Falling);
     }
 
-    static Agent PlayerAt(World w, TileId tile) => w.Agents[P] = new Agent { Id = P, Tile = tile };
 }

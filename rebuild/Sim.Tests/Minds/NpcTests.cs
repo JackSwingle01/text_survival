@@ -1,6 +1,7 @@
 using Survival;
 using Survival.Tests.Verification;
 using Xunit.Abstractions;
+using static TestKit;
 
 /// The NPC mind's capabilities and orderings (Npc.cs): what it chooses, never how long it survives. The bench
 /// (NpcBenchReport) reports survival and never gates.
@@ -21,7 +22,6 @@ public class NpcTests(ITestOutputHelper output)
         return (w, w.Agent(npc));
     }
 
-    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
     static (Activity Activity, int Minutes) Decide(World w, Agent a) => Npc.Decide(w, a, []);
 

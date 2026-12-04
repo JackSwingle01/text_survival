@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Animals eat from fires and racks (#192): what sits at a station, working or finished, is food in the tile's pile by the
@@ -55,7 +57,6 @@ public class StationFeedingTests
         Assert.True(Working(w, rack, Resource.RawMeat) < 3, "the wolf smelled the meat on the rack and did not eat it");
     }
 
-    static Agent PlayerAt(World w, TileId tile) => w.Agents[P] = new Agent { Id = P, Tile = tile };
 
     /// The wolf downwind, a sleeper at the rack: with no fire it comes onto the tile (for the sleeper, as a starving pack
     /// does); beside a strong fire it keeps off, though it smelled the meat, and the meat stays. A fire deters only as

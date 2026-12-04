@@ -1,3 +1,5 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Narration: the player's words for what happens, shared by the CLI and the web host. Second person,
@@ -5,13 +7,6 @@ namespace Survival.Tests;
 public class NarrationTests
 {
     static readonly AgentId P = AgentId.Player;
-
-    static World Camp(out TileId camp)
-    {
-        var w = TestWorlds.Bare(17);
-        camp = Map.Of(w).Camp;
-        return w;
-    }
 
     [Fact]
     public void ThePlayersOwnDoings_ReadInTheSecondPersonPresent()

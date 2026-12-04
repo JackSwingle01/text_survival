@@ -1,6 +1,5 @@
 using Survival;
 
-/// Gives an agent the gear and fuel the fire tests need.
 static class TestKit
 {
     /// The clock moved on a minute by hand, nobody living it: only the fires burn it, as the world's minute would.
@@ -35,6 +34,24 @@ static class TestKit
         edit(state, Ground.Substrate(Map.Of(world), tile));
         Ground.SetClassState(world, tile, state);
     }
+
+    public static Rng TestRng() => Rng.ForSystem(1, "test");
+
+    /// A bare seed-17 world (TestWorlds.Bare) and its camp tile.
+    public static World Camp(out TileId camp)
+    {
+        var w = TestWorlds.Bare(17);
+        camp = Map.Of(w).Camp;
+        return w;
+    }
+
+    public static Agent PlayerAt(World w, TileId tile) => w.Agents[AgentId.Player] = new Agent { Id = AgentId.Player, Tile = tile };
+
+    public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+
+    /// 70 F still air, at rest.
+    public static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
+    public static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
 
     public static Region RegionOf(BodyState b, string name) => b.Regions.Single(r => r.Name == name);
 

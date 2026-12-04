@@ -2,6 +2,7 @@ using CsCheck;
 using Survival;
 using Survival.Tests.Verification;
 using Xunit.Abstractions;
+using static TestKit;
 
 /// The NPC's fire (#270): it plans, strikes and tends by Fire.Forecast alone. Each world is hand-built, with no animals.
 public class NpcFireTests(ITestOutputHelper output)
@@ -15,7 +16,6 @@ public class NpcFireTests(ITestOutputHelper output)
         return (w, npc);
     }
 
-    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
     static FireState Pit(World w, TileId tile)
     {

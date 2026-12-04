@@ -1,9 +1,10 @@
+using static TestKit;
+
 namespace Survival.Tests;
 
 /// Dirty and washing (spec 2026-11-23-predators-and-items, "Dirty and washing"; GLOSSARY "Dirty").
 public class DirtyTests
 {
-    static Rng TestRng() => Rng.ForSystem(1, "test");
 
     static void Live(BodyState b, SurvivalContext ctx, int minutes)
     {

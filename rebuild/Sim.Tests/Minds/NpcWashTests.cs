@@ -2,12 +2,12 @@ using CsCheck;
 using Survival;
 using Survival.Tests.Verification;
 using Xunit.Abstractions;
+using static TestKit;
 
 /// The NPC washes (#266): a Want above half Dirty, last on the ladder, and a wash before it idles when dirty at all.
 /// Each world is hand-built, with no animals.
 public class NpcWashTests(ITestOutputHelper output)
 {
-    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
     /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of, so food's
     /// Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp tile, nor carried water.

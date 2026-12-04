@@ -1,3 +1,5 @@
+using static Survival.Tests.CombatTests;
+
 namespace Survival.Tests;
 
 /// The fighter state machine (combat grilling rounds 1, 2 and 6, 2026-11-21): one resolve with hysteresis
@@ -6,8 +8,6 @@ namespace Survival.Tests;
 public class CombatStateTests
 {
     static readonly AgentId P = AgentId.Player;
-    static CombatUnit Me(Encounter e) => Combat.UnitOf(e, P);
-    static CombatUnit B(Encounter e, int i = 0) => e.Units.Where(u => u.Team == 1).ElementAt(i);
 
     static (World W, Encounter E) PlayerVs(Species species, int distanceM, Awareness b = Awareness.Engaged, int count = 1, bool spear = false)
     {
