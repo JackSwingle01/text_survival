@@ -20,6 +20,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         var rule = Enum.Parse<MarchRule>(Env("MIGRATION_RULE", "TopWant"));
         // Whoever has not crossed by the end of this day gives up the march and lives where they stand (0: never).
         int settleDay = int.Parse(Env("MIGRATION_SETTLE_DAY", "10"));
+        // People a household (0: everyone travels alone). Sizes run 2, 3, 4, 2, 3, 4... up to this.
+        int household = int.Parse(Env("MIGRATION_HOUSEHOLD", "0"));
         string outPath = Env("MIGRATION_OUT", Path.Combine(Path.GetTempPath(), "migration-replay.json"));
 
         var w = TestWorlds.New(seed);
@@ -33,6 +35,13 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             mind.March = rule;
             if (settleDay > 0) mind.MarchLastDay = settleDay;
             people.Add(id);
+        }
+        var households = new List<List<AgentId>>();
+        for (int i = 0, size = 2; household > 0 && i < people.Count; i += size, size = size >= household ? 2 : size + 1)
+        {
+            var members = people.Skip(i).Take(size).ToList();
+            households.Add(members);
+            foreach (var id in members) ((NpcMind)w.Agent(id).Mind).Kin = [.. members.Where(m => m != id)];
         }
         int width = map.Width, height = map.Height;
         var terrain = new byte[width * height];
@@ -141,6 +150,18 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         text.AppendLine($"rule {rule}, seed {seed}, {count} people, camp {map.Camp}, exit {map.Exit}, ended {Clock(ended)}");
         int settledAlive = settled.Keys.Count(p => !died.ContainsKey(p));
         text.AppendLine($"crossed {arrived.Count}, died {died.Count} ({settled.Keys.Count(died.ContainsKey)} of them after settling), settled and alive {settledAlive}, still marching {count - arrived.Count - died.Count - settledAlive}");
+        // Who is left, grouped: each within ClusterTiles of another in its cluster.
+        const int ClusterTiles = 10;
+        var left = people.Where(p => w.Agents.TryGetValue(p, out var a) && Sim.IsAlive(a) && !arrived.ContainsKey(p)).Select(w.Agent).ToList();
+        var clusters = new List<List<Agent>>();
+        foreach (var a in left)
+        {
+            var joined = clusters.Where(c => c.Exists(b => MapGen.Manhattan(a.Tile, b.Tile) <= ClusterTiles)).ToList();
+            var merged = joined.SelectMany(c => c).Append(a).ToList();
+            clusters.RemoveAll(joined.Contains);
+            clusters.Add(merged);
+        }
+        text.AppendLine($"left in the valley: {left.Count} alive in {clusters.Count} clusters ({string.Join(", ", clusters.OrderByDescending(c => c.Count).Select(c => $"{c.Count} near {c[0].Tile.X},{c[0].Tile.Y}"))})");
         foreach (var id in people)
         {
             string name = Names.Person(w, id);
@@ -148,7 +169,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
                 : died.TryGetValue(id, out var dd) ? $"died {Clock(dd.Frame)} at {dd.Tile.X},{dd.Tile.Y} of {dd.Cause}{(settled.ContainsKey(id) ? " (had settled)" : "")}"
                 : settled.TryGetValue(id, out var ss) ? $"settled {Clock(ss.Frame)}; alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}, camp {((NpcMind)w.Agent(id).Mind).Camp.X},{((NpcMind)w.Agent(id).Mind).Camp.Y}, fat {w.Agent(id).Body.FatKg:0.0} kg"
                 : $"alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}";
-            text.AppendLine($"  {name,-8} furthest x {furthest[id],3}  {fate}");
+            int house = households.FindIndex(h => h.Contains(id));
+            text.AppendLine($"  {(house < 0 ? "" : $"h{house + 1} "),-4}{name,-8} furthest x {furthest[id],3}  {fate}");
         }
         var signs = new List<(string kind, int x, int y, string what)>();
         void Sign(string kind, TileId t, string what) => signs.Add((kind, t.X, t.Y, what));
@@ -183,6 +205,7 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             terrain = Convert.ToBase64String(terrain),
             slotSpecies,
             names = people.ToDictionary(p => slots[p].ToString(), p => Names.Person(w, p)),
+            households = households.Select(h => h.Select(p => slots[p])),
             frames = Convert.ToBase64String(frames.ToArray()),
             frameIndex,
             deaths,

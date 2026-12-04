@@ -15,6 +15,8 @@ public sealed partial record NpcMind
     [JsonIgnore] public MarchRule? March { get; set; }
     [JsonIgnore] public bool Marching { get; internal set; }
     [JsonIgnore] public int? MarchLastDay { get; set; }
+    /// PROTOTYPE (migration): whom it is bonded to, as a pack's Familiar (issue 674 brings the real bond).
+    [JsonIgnore] public HashSet<AgentId>? Kin { get; set; }
 }
 
 /// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry; Commit also goes into the pass warm and stops for nothing in it.
@@ -313,6 +315,8 @@ public static class Npc
             if (box.Value.Routes == null || world.Minute - box.Value.At > 120) box.Value = (world.Minute, Trip.Routes(world, Id, into: map.Exit, anyGround: true));
             var known = box.Value.Routes;
             if (!known.Reaches(Here) || known.RouteBack(Here) is not [var to, ..]) return null;
+            // No interrupt and no leader: whoever is ahead does not walk on from kin it can make out behind it.
+            if (!committed && KinNear().Exists(k => known.MinutesTo(k.Tile) > known.MinutesTo(Here))) return null;
             if (rule == MarchRule.Commit && !committed && map.OnPass(to) && (Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - 0.2)) return null;
             return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == to));
         }
@@ -455,6 +459,9 @@ public static class Npc
         TileId ChooseSite(Priority priority)
         {
             var here = FromHere();
+            // Issue 674's rule in small: the camp of the first of its kin, while a fire can be had there.
+            if (KinNear().FirstOrDefault(k => k.Id.CompareTo(Id) < 0 && k.Mind is NpcMind { March: null }) is { Mind: NpcMind theirs }
+                && here.Reaches(theirs.Camp) && FirePlan(theirs.Camp, HoursWanted(priority)).Missing.Count == 0) return theirs.Camp;
             var candidates = here.Minutes.Keys.Where(t => t != Camp && memory.Places.GetValueOrDefault(t)?.Trees == true)
                 .OrderBy(t => here.Minutes[t]).ThenBy(t => t).Take(SiteCandidates).Prepend(Here).Where(t => t != Camp).Distinct().ToList();
             if (candidates.Count == 0) return Camp;
@@ -575,8 +582,18 @@ public static class Npc
 
         /// Minutes alone (no kcal earning rate), no herd, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
         /// a route search inside the planner's callbacks would take a fresh scratch.
-        static Asking Ask(Stat stat, Priority priority, double amount) =>
-            new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: 0, KinAt: _ => true, Noise: 0);
+        Asking Ask(Stat stat, Priority priority, double amount)
+        {
+            var kin = KinNear();
+            return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? KinCohesion : 0,
+                KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
+        }
+
+        const double KinCohesion = 0.5;
+        const int KinSenseTiles = 8;
+        List<Agent>? kinNear;
+        List<Agent> KinNear() => kinNear ??= [.. (mind.Kin ?? []).Where(world.Agents.ContainsKey).Select(world.Agent)
+            .Where(k => Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).OrderBy(k => k.Id)];
 
         // ---- rest: sleep at camp, by its fire where there is one ----
 
