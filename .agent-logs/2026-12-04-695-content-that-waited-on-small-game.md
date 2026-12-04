@@ -13,3 +13,5 @@ Revised (review): the frozen find needs the tile's mix at generation, and Ground
 Revised (review): the web page keeps only StockPool discoveries on the map and tile sheet (MapView, TileSheet) → a found SmallGameFind is kept there too, so the find tells you something; Work refuses Gathering it.
 Revised (review): the loader lets a small-game carcass or find sit only in a terrain's draws (never cave, cavePerMap, details or a site's finds), where generation has a mix.
 Revised: ForageRestoreTests.GameClues_AreNoticedOnlyWithHerdsNear tested ClueKind.Game, which is gone → deleted; that no Game clue is drawn now holds by there being no such kind.
+Revised: the page path had no test → TileSheetTests.A_found_small_game_hotspot_is_named_under_Here_and_marked_on_the_map; the CLI's look (the same sheet) shows "Burrows" under Here once, after a search on seed 5's 6,47.
+Follow-up: no page screenshot of a found hotspot: no scenario starts with one found. A `?scenario=` with a found Game Trail would let shots.mjs show it.
