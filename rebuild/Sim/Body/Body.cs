@@ -399,6 +399,26 @@ public static partial class Body
         return result;
     }
 
+    /// An accident to a person at work or on the move: the blow and any effect it brings, told as what it started, and the
+    /// death if it kills. Injured is placed on the tile given; the rest on the agent's.
+    public static StopReason? Injure(World world, Agent agent, TileId tile, DamageInfo hit, List<WorldEvent> events,
+        EffectKind? effect = null, double severity = 0)
+    {
+        var body = agent.Body;
+        var kindsBefore = body.Effects.Select(e => e.Kind).ToList();
+        bool bledBefore = Bleeding.IsBleeding(body);
+        var result = Damage(body, hit, world.Rng("body", agent.Id));
+        if (effect is EffectKind kind) Effects.Add(body, kind, severity);
+        events.Add(new Injured(world.Minute, agent.Id, tile, result.HitRegion, hit.Type, hit.Amount));
+        if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
+        foreach (var k in body.Effects.Select(e => e.Kind).Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
+
+        if (IsAlive(body)) return null;
+        MarkDead(body, world.Minute, hit.By ?? UnnamedInjuries);
+        events.Add(new Died(world.Minute, agent.Id, agent.Tile));
+        return StopReason.Died;
+    }
+
     static DamageResult Wound(BodyState body, DamageInfo hit, Rng rng)
     {
         var result = new DamageResult();
