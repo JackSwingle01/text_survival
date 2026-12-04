@@ -35,7 +35,7 @@ public class ForageFollowupTests
     [Fact]
     public void TheForageWords_NeverSayPickedOver_ThePlaceGoesBarren()
     {
-        var lines = Clues.Table.Clues.Select(c => c.Text).Concat(Clues.Table.Failures.SelectMany(f => f.Lines)).ToList();
+        var lines = Clues.Table.Clues.Select(c => c.Text).Append(Clues.Table.Failure).ToList();
         Assert.DoesNotContain(lines, l => l.Contains("picked", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(Clues.Table.Clues, c => c.When == ClueWhen.NearlyDepleted && c.Text.Contains("barren"));
     }

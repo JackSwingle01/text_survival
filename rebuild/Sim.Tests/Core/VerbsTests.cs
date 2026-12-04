@@ -33,13 +33,13 @@ public class VerbsTests
     }
 
     [Fact]
-    public void Sleep_OffersItsLengths_AndNoOtherTileVerbDoes()
+    public void Sleep_OffersItsLengths_AndNoOtherTileVerbButTheHuntDoes()
     {
         var tile = Verbs.At(Camp(out _), P).Tile;
         var sleep = tile.Single(v => v.Activity is Sleep);
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
         Assert.Contains(sleep.Minutes, sleep.Durations!);
-        Assert.All(tile.Where(v => v.Activity is not Sleep), v => Assert.Null(v.Durations));
+        Assert.All(tile.Where(v => v.Activity is not (Sleep or HuntSmallGame)), v => Assert.Null(v.Durations));
     }
 
     [Fact]
@@ -179,6 +179,7 @@ public class VerbsTests
     {
         var w = Camp(out _);
         TestKit.Supply(w);
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         // Whole logs: what went down is what is offered back, all of it.
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 2), 1);
         double pine = Items.Have(Items.PileAt(w, Map.Of(w).Camp), Resource.PineBranch);
@@ -199,6 +200,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         TestKit.Supply(w);
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         Sim.Step(w, new Wait(P), 1);
         var light = Verbs.At(w, P).Tile.Single(v => v.Activity is StartFire);
         // Kindling in whole sticks, lightest first, up to a kilo.
@@ -431,6 +433,24 @@ public class VerbsTests
     }
 
     /// Taking something off puts it in the pack, and wearing it again puts it back on.
+    /// With no room in the pack, what is taken off goes on the tile's pile, and the player hears it (#717).
+    [Fact]
+    public void TakingOff_OntoAFullPack_PutsItOnThePile()
+    {
+        var w = Camp(out var camp);
+        var pack = Items.Pack(w, P);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var boots = w.Agent(P).Body.Worn.Single(g => g.Kind == "worn_hide_boots");
+        var r = Sim.Step(w, new TakeOff(P, "worn_hide_boots"), 1);
+        Assert.Equal(StepOutcome.Finished, r.Outcome);
+        Assert.DoesNotContain(boots, w.Agent(P).Body.Worn);
+        Assert.DoesNotContain(boots, pack.Gear);
+        Assert.Contains(boots, w.Tiles[camp].Pile!.Gear);
+        Assert.True(Items.PackRoomKg(pack) >= -1e-9);
+        var dropped = r.Events.OfType<Dropped>().Single(d => d.Who == P);
+        Assert.Equal("No room in the pack: worn hide boots left on the ground.", Narration.ForPlayer(w, dropped)?.Text);
+    }
+
     [Fact]
     public void TakingOff_PutsItInThePack()
     {

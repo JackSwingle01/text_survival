@@ -155,7 +155,7 @@ public static class Traversal
 
     public const double TravelSearchPct = 0.25;
 
-    /// encumbrancePct is carried weight over capacity (Items.EncumbrancePct): past half, a load slows you.
+    /// encumbrancePct is carried weight over the load limit (Items.EncumbrancePct): past half, a load slows you.
     public static int CrossingMinutes(World world, BodyState body, TileId from, TileId to, Pace pace, WeatherSample sky, double encumbrancePct = 0,
         Species species = Species.Human) =>
         Trip.Terms(world, body, from, to, pace, sky, encumbrancePct, species).TotalMinutes;

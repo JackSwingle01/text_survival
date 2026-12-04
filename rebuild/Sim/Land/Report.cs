@@ -118,6 +118,9 @@ public static class Report
                             Add(t, "pile find", FindCategory.Resource, null, $"{sf.Name}, hidden");
                             break;
                         case CarcassFind or PileFind: break; // found: the carcass or pile's own row says so
+                        case SmallGameFind sg:
+                            Add(t, "small game find", FindCategory.Resource, null, Invariant($"{sg.Name} (small game x{sg.DensityFactor:0.##}){(FoundByAnyone(w, id) ? "" : ", hidden")}"));
+                            break;
                         case ForagePool or TreePool: break; // the skeleton: see the class comment
                         default: throw new InvalidOperationException($"Report has no row for pool {pools[i].GetType().Name}");
                     }

@@ -64,12 +64,27 @@ public static class Carcasses
 
     const double MeatOfMusclePct = 0.65;
 
+    internal const double MegafaunaKg = 500;
+
     /// The meat a carcass of a body with this much muscle holds (before a megafauna's cap): a hunt's forecast reads it too.
     public static double MeatKgOf(double muscleKg) => muscleKg * MeatOfMusclePct;
 
-    public static Carcass Create(World world, TileId tile, string animal, BodyState body, long diedMinute,
-        bool isBird = false, bool isMegafauna = false, double harvestedPct = 0, IReadOnlyDictionary<Resource, double>? special = null,
-        Cause? cause = null)
+    /// The meat a kill of the species leaves, on its average build: a forecast's worth of one (Create's rule).
+    public static double MeatKcalOf(Species s) =>
+        MeatKgOf(SpeciesTable.Of(s).WeightKg * SpeciesTable.Of(s).MusclePct) * Items.Resources[Resource.RawMeat].KcalPerKg;
+
+    /// A forecast: butchering a fresh kill of the species' average build.
+    public static int ButcherMinutesOf(Species s, ButcherMode mode)
+    {
+        var body = SpeciesTable.Average(s);
+        double kg = Yields(body, isBird: false, body.WeightKg > MegafaunaKg, 0, SpeciesTable.Of(s).SpecialYieldsKg).Values.Sum();
+        return ButcherMinutes(0, kg, mode);
+    }
+
+    static int ButcherMinutes(double setupDoneMinutes, double workKg, ButcherMode mode) =>
+        (int)Math.Ceiling((Math.Max(0, BaseButcheringMinutes - setupDoneMinutes) + workKg * MinutesPerKgYield) * ModeProps(mode).TimeFactor);
+
+    static Dictionary<Resource, double> Yields(BodyState body, bool isBird, bool isMegafauna, double harvestedPct, IReadOnlyDictionary<Resource, double>? special)
     {
         var y = new Dictionary<Resource, double>();
         bool specialHide = special?.ContainsKey(Resource.MammothHide) == true;
@@ -96,6 +111,14 @@ public static class Carcasses
             if (y.ContainsKey(Resource.Hide)) y[Resource.Hide] *= Math.Max(0.5, left);
             y[Resource.Sinew] *= Math.Max(0.8, left);
         }
+        return y;
+    }
+
+    public static Carcass Create(World world, TileId tile, string animal, BodyState body, long diedMinute,
+        bool isBird = false, bool isMegafauna = false, double harvestedPct = 0, IReadOnlyDictionary<Resource, double>? special = null,
+        Cause? cause = null)
+    {
+        var y = Yields(body, isBird, isMegafauna, harvestedPct, special);
         foreach (var r in y.Keys.ToList()) y[r] *= ThoroughFactor(r);
         var c = new Carcass
         {
@@ -222,7 +245,7 @@ public static class Carcasses
     public static bool IsButchered(Carcass c) => AllCut(c) && c.Pending.Count == 0;
 
     public static int RemainingMinutes(Carcass c, ButcherMode mode, bool hasCuttingTool = true) =>
-        (int)Math.Ceiling((Math.Max(0, BaseButcheringMinutes - c.SetupMinutes) + WorkKg(c, hasCuttingTool) * MinutesPerKgYield) * ModeProps(mode).TimeFactor);
+        ButcherMinutes(c.SetupMinutes, WorkKg(c, hasCuttingTool), mode);
 
     /// Charged at a careful butcher's yield, so the ledger's scale (ThoroughFactor) takes no longer.
     static double WorkKg(Carcass c, bool hasCuttingTool) =>
