@@ -52,6 +52,7 @@ namespace Survival;
 [JsonDerivedType(typeof(NeedStuck), "needstuck")]
 [JsonDerivedType(typeof(SkillLeveledUp), "skillup")]
 [JsonDerivedType(typeof(Noticed), "noticed")]
+[JsonDerivedType(typeof(Witnessed), "witnessed")]
 [JsonDerivedType(typeof(Made), "made")]
 [JsonDerivedType(typeof(TransformationFinished), "transformationfinished")]
 [JsonDerivedType(typeof(TransformationStopped), "transformationstopped")]
@@ -130,5 +131,6 @@ public sealed record WoundedEscaped(long Minute, AgentId Agent, Species Species,
 
 public sealed record SkillLeveledUp(long Minute, AgentId Who, TileId Tile, Skill Skill, int Level) : WorldEvent(Minute, Tile);
 /// What changed on a remembered tile since the player last saw it (Memories.Receipt).
-/// Never filed in a journal: it is a reading of one.
 public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Receipt) : WorldEvent(Minute, Tile);
+/// What others did where the player stood, awake, this minute (Memories.Witness). Neither this nor Noticed is filed in a journal: each is a reading of one.
+public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);

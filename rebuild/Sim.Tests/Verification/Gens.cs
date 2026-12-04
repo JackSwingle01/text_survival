@@ -171,8 +171,8 @@ static class Gens
     public static readonly Gen<double> ClothingWeightKg = Gen.Double[0, 10];
     /// Ground wetting 0..0.12 per minute: Ground.ContactWettingRate's rate on soaked ground.
     public static readonly Gen<double> GroundWettingPctPerMinute = Gen.Frequency((1, Gen.Const(0.0)), (2, Gen.Double[0, 0.12]));
-    /// Metabolic multiplier 0.5 (asleep) .. 2 (hard labour).
-    public static readonly Gen<double> ActivityFactor = Gen.Double[0.5, 2.0];
+    /// Metabolic multiplier, the holds' range: asleep .. chopping (Hold).
+    public static readonly Gen<double> ActivityFactor = Gen.Double[Hold.Asleep.ActivityFactor, Hold.Chopping.ActivityFactor];
 
     public static readonly Gen<SurvivalContext> Contexts = Gen.Select(
         AirTempF, Level, Gen.Frequency((1, Gen.Const((double?)null)), (1, Level.Select(l => (double?)l))), FireBonusF, TorchHeatF,
@@ -198,7 +198,7 @@ static class Gens
             // Bedding keeps the ground off only a sleeper (Sim.Surroundings).
             GroundProtectionLevel = asleep ? bed : 0,
             BeddingQualityPct = quality,
-            ActivityFactor = asleep ? 0.5 : activity,
+            ActivityFactor = asleep ? Hold.Asleep.ActivityFactor : activity,
             IsSleeping = asleep,
         });
 

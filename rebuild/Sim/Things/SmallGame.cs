@@ -3,8 +3,10 @@ namespace Survival;
 /// How far a tile's small game has been taken down (0 untouched, 1 none left) as of Minute; it regrows from there (SmallGame).
 public readonly record struct SmallGameStock(double TakenLevel, long Minute);
 
-/// Small game (GLOSSARY): ambient prey on the land, read from the ground's density and mix, the share of each kind about,
-/// and how far every taker has drawn the tile's one stock down. It is a carcass only once taken.
+/// A tile's small game as a person last hunted it: its density times the stock left, read on forage's tiers (Pools.QualityWord).
+public readonly record struct SmallGameSeen(double Density, long Minute);
+
+/// Small game (GLOSSARY): ambient prey read from the ground's density and mix, drawn down by every taker; a carcass once taken.
 public static class SmallGame
 {
     public readonly record struct Forecast(double CatchPct, double Kcal, double ButcherMinutes);
@@ -108,10 +110,19 @@ public static class SmallGame
         if (Roll(world, hunter.Tile, ground, rates, world.Rng("smallgame", hunter.Id), new Cause(hunter.Id, Cause.Describe(world, hunter.Id))) is { } carcass)
         {
             events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, Enum.Parse<Species>(carcass.Animal), carcass.Id));
+            Learn(world, hunter, ground);
             return Caught;
         }
+        Learn(world, hunter, ground);
         if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return StopReason.Interrupted(crippled.Reason);
         return Work.TooDarkToWork(world, hunter) ? Work.TooDarkStop : null;
+    }
+
+    static void Learn(World world, Agent hunter, SmallGameMix ground)
+    {
+        if (hunter.Mind is not PersonMind mind) return;
+        if (!mind.Memory.Places.TryGetValue(hunter.Tile, out var place)) mind.Memory.Places[hunter.Tile] = place = new TileMemory { SeenMinute = world.Minute };
+        place.SmallGame = new SmallGameSeen(ground.Density * StockPct(world, hunter.Tile), world.Minute);
     }
 
     /// Each kind's hazard a minute of being taken: encounters with it, times the taker's chance at it (a hunter's hit, a snare's take).
@@ -152,7 +163,6 @@ public static class SmallGame
 
     static double Throw(ThrownWeapon t, double kg) => Combat.ThrownOdds(ThrowDistanceM, t.RangeM, t.Accuracy, kg).RawPct;
 
-    /// A forecast: a hunt of so many minutes here, stopping at dark.
     public static Forecast HuntForecast(World world, Agent hunter, int minutes) =>
         ForecastFrom(world, hunter, hunter.Tile, Math.Min(minutes, Work.MinutesUntilTooDark(world, hunter)), 0, StockPct(world, hunter.Tile),
             Fire.AbilityContextFor(world, hunter));

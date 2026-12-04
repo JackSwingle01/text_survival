@@ -465,6 +465,32 @@ public class VerbsTests
         Assert.Contains(boots, w.Agent(P).Body.Worn);
     }
 
+    /// Gear put down lies on the pile, where the pile offers it to take again; of two of a kind the more worn goes
+    /// down, the less worn comes up. A pack without room for it refuses the take.
+    [Fact]
+    public void Gear_PutDown_LiesOnThePile_AndIsTakenAgain()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        var (worn, sharp) = (Items.Make("flint_knife", 3), Items.Make("flint_knife"));
+        pack.Gear.AddRange([worn, sharp]);
+        var put = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is PutDownGear { Gear: "flint_knife" });
+        Assert.Equal(("Put down flint knife", (Activity)new PutDownGear(P, "flint_knife")), (put.Label, put.Activity));
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, put.Activity, 1).Outcome);
+        Assert.Equal([sharp], pack.Gear.Where(g => g.Kind == "flint_knife"));
+        Sim.Step(w, new PutDownGear(P, "flint_knife"), 1);
+        var pile = w.Tiles[w.Agent(P).Tile].Pile!;
+        Assert.Contains(worn, pile.Gear);
+        Assert.Equal("no flint knife in your pack", Sim.Refusal(w, new PutDownGear(P, "flint_knife"))?.Reason);
+        var take = Verbs.At(w, P).LocationFeatures.Single(f => f.LocationFeature.Kind == LocationFeatureKind.Pile).Menu.Single(v => v.Activity is PickUpGear);
+        Assert.Equal(("Take flint knife", (Activity)new PickUpGear(P, "flint_knife")), (take.Label, take.Activity));
+        AssertEveryVerbIsTrue(w, P);
+        Sim.Step(w, take.Activity, 1);
+        Assert.Equal([sharp], pack.Gear.Where(g => g.Kind == "flint_knife"));
+        TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(pack));
+        Assert.IsType<MissingState>(Sim.Refusal(w, new PickUpGear(P, "flint_knife"))?.Missing);
+    }
+
     /// Every camp recipe is offered to build, refused with what it lacks (no hidden recipes), as the rest are.
     [Fact]
     public void EveryStructure_IsOfferedToBuild()

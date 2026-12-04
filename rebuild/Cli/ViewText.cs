@@ -229,7 +229,8 @@ static class ViewText
         {
             var things = new[] { p.Fire is { } f ? $"fire {f}{(p.FireHoursLeft is double h ? $" ({h:0.0} h)" : "")}" : null, p.Shelter, p.Bedding, p.Carcass ? "carcass" : null,
                 p.Bones ? "bones" : null, p.Body ? "a body" : null, p.Pile ? "pile" : null, p.Cache ? "cache" : null, p.Rack ? "rack" : null, p.Den ? "den" : null,
-                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null };
+                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null,
+                p.SmallGame is { } sg ? $"small game {sg} ({Clock(v, p.SmallGameMinute!.Value)})" : null };
             yield return $"place {p.X},{p.Y}: {string.Join(", ", things.Where(t => t != null))} (seen {Clock(v, p.SeenMinute)})";
         }
         foreach (var s in m.Sightings.Where(s => inside(s.X, s.Y))) yield return $"sighting {s.X},{s.Y}: {s.Count} {s.Name ?? s.Species}{(s.Activity is { } a ? $", {a.ToLowerInvariant()}" : "")} ({Clock(v, s.Minute)})";

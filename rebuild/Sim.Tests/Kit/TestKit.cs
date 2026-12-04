@@ -57,6 +57,18 @@ static class TestKit
 
     public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
+    /// The NPC's decision once it has packed its trip kit: each put-down, or take off the pile, is stepped and it decides again.
+    public static (Activity Activity, int Minutes) DecideAfterPacking(World w, Agent npc, List<WorldEvent>? events = null)
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            var (a, minutes) = Npc.Decide(w, npc, events ?? []);
+            if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
+            Sim.Step(w, a, 1);
+        }
+        throw new InvalidOperationException($"{npc.Id} was still packing after 30 steps");
+    }
+
     /// 70 F still air, at rest.
     public static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
     public static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };

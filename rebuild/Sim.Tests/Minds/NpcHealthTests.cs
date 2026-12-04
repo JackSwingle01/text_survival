@@ -136,7 +136,7 @@ public class NpcHealthTests
         npc.Tile = AwayFromCamp(w);
         Cut(npc);
         Assert.Equal(Priority.Need, Priorities.HealthPriority(npc.Body));
-        npc.Body.CoreTempF = 94.8;
+        npc.Body.CoreTempF = 93.5; // a walk home warms a body: this one is still hypothermic when it gets there
         TestKit.GivePieces(MindOf(npc).Pack, Resource.FibreWrap, 1);
 
         var (act, _) = Npc.Decide(w, npc, []);
@@ -163,7 +163,7 @@ public class NpcHealthTests
         Assert.Equal(Resource.SealedBandage, Assert.IsType<UseRemedy>(act).Remedy);
     }
 
-    /// The criterion's run: dressed through the remedy-use activity alone, and two more made for the next wound.
+    /// The criterion's run: dressed through the remedy-use activity alone, and two more made for the next wound, kept at camp.
     [Fact]
     public void AtCamp_AnUndressedCut_WithTheMakings_IsDressed_AndTwoDressingsKept()
     {
@@ -181,7 +181,8 @@ public class NpcHealthTests
         var used = Assert.Single(log.OfType<UsedRemedy>(), u => u.Who == npc.Id);
         Assert.Equal(Resource.FibreWrap, used.Remedy);
         Assert.Equal(Resource.FibreWrap, cut.Dressed?.Remedy);
-        Assert.Equal(2, Items.Count(pack, Resource.FibreWrap));
+        // Kept at camp: a warmth trip's room may put them down on the camp pile (PutDownFor).
+        Assert.Equal(2, Items.Count(pack, Resource.FibreWrap) + Items.Count(Items.PileAt(w, Map.Of(w).Camp), Resource.FibreWrap));
     }
 
     [Fact]
@@ -283,7 +284,7 @@ public class NpcHealthTests
         Provided(w, npc);
         Festering(npc);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = DecideAfterPacking(w, npc);
 
         Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
         if (act is Gather g) Assert.Equal(ForageFocus.Medicine, g.Focus);
