@@ -164,6 +164,8 @@ const STATES = {
   'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },
   // A caribou herd in sight (#604): its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
+  // Four wolves' prints in sight (#606): their sheet gives the count as a number, the heading and when made, as noticed.
+  'sheet-prints': { scenario: 'sheet', steps: [`(() => { const t = window.ui.S.view.map.tracks.find(t => t.maker === 'wolf'); return window.ui.openSheet(t.x, t.y).then(() => true); })()`] },
   'sheet-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`] },
   'hover-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name), r = document.getElementById('mapArea').getBoundingClientRect();
     window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`] },
