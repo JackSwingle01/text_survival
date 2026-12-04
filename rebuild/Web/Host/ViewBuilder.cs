@@ -51,7 +51,7 @@ sealed class ViewBuilder(World world, int gen)
             Minute: world.Minute,
             Clock: ClockOf(world, sky),
             Feels: new FeelsDto(Math.Round(feeling.FeltF, 1), [.. feeling.Terms.Select(t => new FeelsTermDto(t.Factor, Math.Round(t.DeltaF, 1)))]),
-            Vitals: Vitals(body, priorities, exposure),
+            Vitals: Vitals(body, exposure),
             Alerts: Alerts(body, priorities, sky),
             Place: Place(),
             Fire: FireHere(),
@@ -157,18 +157,18 @@ sealed class ViewBuilder(World world, int gen)
 
     public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);
 
-    static VitalDto[] Vitals(BodyState b, StatPriorities priorities, Exposure e)
+    static VitalDto[] Vitals(BodyState b, Exposure e)
     {
         // Warmth's bar spans the core from the hypothermia line's far side (90F) to normal.
         double warmth = Math.Clamp((b.CoreTempF - 90.0) / (Body.BaseCoreTempF - 90.0), 0, 1);
         bool warming = e.Warmth.PitHeatF + e.Warmth.AirHeatF > 1;
         return
         [
-            new("warmth", warmth, Words.Code(priorities.Warmth), $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
-            new("food", Math.Clamp(b.CaloriesPct, 0, 1), Words.Code(priorities.Food), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
-            new("water", Math.Clamp(b.HydrationPct, 0, 1), Words.Code(priorities.Water), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
-            new("rest", Rested(b), Words.Code(priorities.Rest), $"{Rested(b):P0}"),
-            new("vitality", Body.Vitality(b), Words.Code(Priorities.VitalityPriority(b)), VitalityWords(b)),
+            new("warmth", warmth, $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
+            new("food", Math.Clamp(b.CaloriesPct, 0, 1), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
+            new("water", Math.Clamp(b.HydrationPct, 0, 1), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
+            new("rest", Rested(b), $"{Rested(b):P0}"),
+            new("vitality", Body.Vitality(b), VitalityWords(b)),
         ];
     }
 

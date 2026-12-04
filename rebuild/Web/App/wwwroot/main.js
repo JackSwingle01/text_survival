@@ -229,14 +229,15 @@ function renderTop() {
 
 /** Weather.LightPhaseAt, as the light chip says it. */
 const LIGHT_WORD = { dawn: 'Dawn', dusk: 'Dusk', lastlight: 'Dusk', night: 'Night' };
-const PRIORITY_CLASS = { none: '', want: '', need: 'low', critical: 'crit' };
+/** A bar's class by how low it is (ui-design, Vitals): orange-red below 35%, pulsing red below 15%. */
+const LOW = pct => pct < 0.15 ? 'crit' : pct < 0.35 ? 'low' : '';
 const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'], vitality: ['Vitality', 'ui/vitality'] };
 function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some(t => t.name === 'Fire');
   // The old survival bars' colours (old-web.css): warmth orange by a fire, else the old body-temperature red.
   const color = { warmth: warming ? 'var(--fire-orange)' : 'var(--vital-red)', food: 'var(--fire-orange)', water: 'var(--water-blue)', rest: 'var(--energy-yellow)', vitality: 'var(--health-green)' };
-  const bars = v.vitals.map(x => `<div class="vbar ${PRIORITY_CLASS[x.priority]}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(x.priority === 'need' || x.priority === 'critical' ? [`b:${cap(x.priority)}`] : [])])}>
+  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
   setHtml($('status'), `<div class="plate vitals" aria-label="Vitals">${bars}</div>
@@ -246,20 +247,18 @@ function renderStatus() {
 
 // ---------------------------------------------------------------- the old web game's left panels (not on a phone)
 
-/** The bar fill's class by how pressing a need is: the old survival bars went amber, then red. */
-const PRESS = { need: 'warning', critical: 'danger' };
 const VITAL_BAR = { vitality: ['health', 'monitor_heart'], food: ['food', 'restaurant'], water: ['water', 'water_drop'], rest: ['energy', 'bolt'] };
 /** The old fire status's colours, read off the fire's own phase. */
 const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Dying: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
-const statBar = (kind, glyph, pct, tipText, fill = '') => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
-  <div class="bar bar--${kind}"><div class="bar__fill ${fill}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
+const statBar = (kind, glyph, pct, tipText) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
+  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[LOW(pct)] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
 
 function renderPanels() {
   const v = S.view, f = v.fire, b = v.body, p = v.pack, c = v.clock;
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
-  const vitalTip = x => tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : []), ...(PRESS[x.priority] ? [`b:${cap(x.priority)}`] : [])]);
+  const vitalTip = x => tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
   const heat = v.feels.terms.find(t => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v) || campFeatures(v).length;
   const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
@@ -272,11 +271,11 @@ function renderPanels() {
   const list = (items, none, cls) => items.length ? items.join('') : `<div class="${cls}">${none}</div>`;
   setHtml($('panels'), `
     ${panel('local_fire_department', 'Fire', fire)}
-    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, warm.detail, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), PRESS[warm.priority] ?? '')}
+    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, warm.detail, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]))}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`)}
-    ${panel('favorite', 'Survival', `${['vitality', 'food', 'water', 'rest'].map(k => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), PRESS[vit[k].priority] ?? '')).join('')}
+    ${panel('favorite', 'Survival', `${['vitality', 'food', 'water', 'rest'].map(k => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]))).join('')}
       ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
     ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
     ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate"><span>${esc(i)}</span></div>`), 'None', 'injury-item')}</div>`)}
@@ -639,9 +638,9 @@ function renderMake(d, v) {
 function renderBody(d, v) {
   const b = v.body;
   head('ui/person', 'Body', '');
-  const g = (name, ic, val, color, text, priority, stat) => {
+  const g = (name, ic, val, color, text, stat, cls = LOW(val)) => {
     const on = Math.round(val * 10);
-    return `<div class="gauge ${PRIORITY_CLASS[priority] ?? ''}">${img(ic)}<span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>
+    return `<div class="gauge ${cls}">${img(ic)}<span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>
       <span class="ticks" style="--c:${color}">${Array.from({ length: 10 }, (_, i) => `<span class="${i < on ? 'on' : ''}"></span>`).join('')}</span></div>`;
   };
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
@@ -650,13 +649,13 @@ function renderBody(d, v) {
   setHtml($('sideBody'), `
     ${acts.length ? `<div class="menu">${acts.map(x => x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
-      ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct), vit.vitality.priority)}
+      ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
       <p class="note">${esc(vit.vitality.detail)}</p>
-      ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, vit.warmth.priority, 'warmth')}
-      ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, vit.food.priority, 'food')}
-      ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, vit.water.priority, 'water')}
-      ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), vit.rest.priority, 'rest')}
-      ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), b.bloodPct < 0.7 ? 'need' : '') : ''}
+      ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, 'warmth')}
+      ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, 'food')}
+      ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, 'water')}
+      ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), 'rest')}
+      ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), null, b.bloodPct < 0.7 ? 'low' : '') : ''}
     </div>
     ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}<span class="why"> ${esc(a.lines.join(' · '))}</span></span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}

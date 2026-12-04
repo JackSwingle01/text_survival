@@ -11,6 +11,8 @@ public sealed partial record NpcMind
     public NpcPlan? Plan { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
+    /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
+    public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
 }
 
@@ -38,6 +40,7 @@ public static class Npc
     /// A new fire site must be clearly quicker than the camp: the forecasts are too rough to split hairs over.
     const double SiteMoveFactor = 0.5;
     const int SiteMoveMinutes = 30, SiteCandidates = 6;
+    const double CompanionFamiliarity = 0.8, KeepCampFamiliarity = 0.5;
     const double InjuryPriceMinutes = 60;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
@@ -64,7 +67,9 @@ public static class Npc
     public static AgentId Companion(World world)
     {
         var camp = Map.Of(world).Camp;
-        return Spawn(world, camp, camp);
+        var id = Spawn(world, camp, camp);
+        ((NpcMind)world.Agent(id).Mind).Familiar[AgentId.Player] = CompanionFamiliarity;
+        return id;
     }
 
     public static AgentId Spawn(World world, TileId tile, TileId? camp = null)
@@ -409,9 +414,12 @@ public static class Npc
             Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
         /// The fire's site is a one of: the camp, here, or one of the nearest places it remembers trees, by the walk
-        /// there plus the tree there. Committing to the plan there moves the camp.
+        /// there plus the tree there. Committing to the plan there moves the camp. The camp of a person it is familiar with is kept while safe.
         TileId ChooseSite(Priority priority)
         {
+            if (FamiliarCamp() is TileId kept && FirePlan(kept, HoursWanted(priority)).Missing.Count == 0
+                && CoreAfterF(WalkLegs(Here, kept)) > HypothermiaCoreF + ColdSleepBufferF)
+                return kept;
             var here = FromHere();
             var candidates = here.Minutes.Keys.Where(t => t != Camp && memory.Places.GetValueOrDefault(t)?.Trees == true)
                 .OrderBy(t => here.Minutes[t]).ThenBy(t => t).Take(SiteCandidates).Prepend(Here).Where(t => t != Camp).Distinct().ToList();
@@ -427,6 +435,9 @@ public static class Npc
             if (best.Cost is not double bestCost) return Camp;
             return campCost is not double stay || bestCost < SiteMoveFactor * stay - SiteMoveMinutes ? best.Tile : Camp;
         }
+
+        TileId? FamiliarCamp() => mind.Familiar.Where(f => f.Value > KeepCampFamiliarity).OrderByDescending(f => f.Value).ThenBy(f => f.Key)
+            .Select(f => world.Agents.GetValueOrDefault(f.Key)).Where(a => a != null && Sim.IsAlive(a)).Select(a => (TileId?)Memories.CampOf(world, a!)).FirstOrDefault();
 
         Next? AtFire(Tree plan, Priority priority)
         {
