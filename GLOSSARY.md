@@ -317,6 +317,13 @@ A location feature you gather from again and again, whose supply runs down and m
 bush, deadfall, a stand of trees, forage ground.
 _Avoid_: pool, patch, resource node
 
+**Small game**:
+Prey too small to live as agents (hare, ptarmigan): ambient on every land tile, read from the ground's
+density and how far it has been taken down, and made into a carcass only when a snare or a hunt takes
+one. Every taker draws from the same stock, which regrows over weeks. Small animals that behave (fox,
+raven) are agents, not small game.
+_Avoid_: small animals (a fox is small but an agent), critters
+
 **Shelter**:
 A location feature that keeps weather off a person, built or natural: a lean-to, a pitched tent, a
 rock overhang, a cave.
