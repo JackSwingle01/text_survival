@@ -18,3 +18,7 @@ Follow-up: the pass was not watched to its end in a browser: the interpreter bui
 Follow-up: the day-one fuel tutorial (`Work.cs`, `DayNumber == 1`) and the first week's gentle weather (`Weather.GracePeriodMinutes`) are tied to the world's clock, so a settled game's player gets neither; giving them back needs the minute the player's game began, which is a saved field.
 Follow-up: the three who lived on at seed 11 were the last of their households, so no household is left together in the valley; whether settlers should end up in company is a design question for the optimization pass.
 Follow-up: the pass costs about 2 minutes natively for 10 days and 20 people; it comes on by default only when that is seconds in the browser (#731 is the first step).
+Revised: the camp was not empty on seed 11: `look` lists no pile on main either, and the save showed the first pile whole with the second laid on top of it → `Finish` lays nothing; what the band leaves or takes at the camp is what the player finds.
+Revised (review): `--settle` with `--load` loaded the save and said nothing → refused with an error.
+Follow-up: on seed 11 the player sees nothing of the band from the camp: the nearest of its 84 fire pits and 81 piles lie along the way east, and its prints at the camp have faded in ten days. Whether the start should show a trace is a design question.
+Follow-up: the screenshot of the loading plate is not on `pr-evidence`: this session could push only to its own branch.

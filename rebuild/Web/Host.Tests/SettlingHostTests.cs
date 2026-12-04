@@ -44,6 +44,19 @@ public class SettlingHostTests
     }
 
     [Fact]
+    public void The_cli_refuses_to_settle_a_loaded_save()
+    {
+        string save = Path.GetTempFileName();
+        var output = new StringWriter();
+        try
+        {
+            Assert.Equal(1, CommandLine.Run(["--settle", "--load", save, "status"], TextReader.Null, output, inputRedirected: true));
+            Assert.Contains("--settle makes a new world", output.ToString());
+        }
+        finally { File.Delete(save); }
+    }
+
+    [Fact]
     public void The_cli_says_its_progress_apart_from_its_output()
     {
         var host = new GameHost();

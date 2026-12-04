@@ -56,6 +56,11 @@ static class CommandLine
             output.WriteLine($"Error: no save at {loadPath}");
             return 1;
         }
+        if (loadPath != null && settle)
+        {
+            output.WriteLine("Error: --settle makes a new world; it does not go with --load");
+            return 1;
+        }
         log?.Session(seed, dev, settle);
         var cli = new TextFrontEnd(new GameHost(), output, dev);
         if (loadPath != null) cli.Start(loadPath);

@@ -80,13 +80,12 @@ public sealed class SettlingPass
         Crossed++;
     }
 
-    /// The player's game begins, with a camp's starting pile laid again: the band has long used the first.
+    /// The player's game begins: they and their companion arrive at the camp as in any new game.
     public World Finish()
     {
         if (!Done) throw new InvalidOperationException($"The settling pass has {LengthMinutes - ElapsedMinutes} minutes left");
         if (world.Settling != this) throw new InvalidOperationException("This settling pass has finished");
         world.Settling = null;
-        Items.LayStartingCamp(world, Map.Of(world).Camp);
         world.Agents[AgentId.Player] = World.NewPlayer(world);
         Memories.Glance(world, world.Agents[AgentId.Player]);
         return World.Arrive(world);
