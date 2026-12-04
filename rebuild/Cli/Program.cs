@@ -4,11 +4,12 @@ using Survival.Cli;
 using Survival.Web;
 
 // Commands come from args (each arg one command, e.g. "wait 60") or, failing that, stdin lines.
-// `--seed N` first picks the world seed; `--dev` adds the commands that read the world itself.
-// A bug report is a seed plus this command list.
+// Options first (TextFrontEnd.Commands): `--seed N`, `--load FILE`, `--save FILE`, and `--dev`, which adds
+// the commands that read the world itself. A bug report is a seed plus this command list.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 int seed = 1;
 bool dev = false;
+string? loadPath = null, savePath = null;
 var commandArgs = args.ToList();
 while (commandArgs.Count > 0 && commandArgs[0].StartsWith("--", StringComparison.Ordinal))
 {
@@ -17,9 +18,12 @@ while (commandArgs.Count > 0 && commandArgs[0].StartsWith("--", StringComparison
         dev = true;
         commandArgs.RemoveAt(0);
     }
-    else if (commandArgs[0] == "--seed" && commandArgs.Count >= 2)
+    else if (commandArgs[0] is "--seed" or "--load" or "--save" && commandArgs.Count >= 2)
     {
-        seed = int.Parse(commandArgs[1], CultureInfo.InvariantCulture);
+        string value = commandArgs[1];
+        if (commandArgs[0] == "--seed") seed = int.Parse(value, CultureInfo.InvariantCulture);
+        else if (commandArgs[0] == "--load") loadPath = value;
+        else savePath = value;
         commandArgs.RemoveRange(0, 2);
     }
     else break;
@@ -27,7 +31,14 @@ while (commandArgs.Count > 0 && commandArgs[0].StartsWith("--", StringComparison
 
 bool interactive = commandArgs.Count == 0 && !Console.IsInputRedirected;
 var cli = new TextFrontEnd(new GameHost(), Console.Out, dev);
-cli.Start(seed);
+if (loadPath != null && !File.Exists(loadPath))
+{
+    Console.WriteLine($"Error: no save at {loadPath}");
+    return 1;
+}
+if (loadPath != null) cli.Start(loadPath);
+else cli.Start(seed);
+int exit = 0;
 foreach (string line in commandArgs.Count > 0 ? commandArgs : ReadStdin())
 {
     if (!interactive) Console.WriteLine($"> {line}");
@@ -38,10 +49,13 @@ foreach (string line in commandArgs.Count > 0 ? commandArgs : ReadStdin())
     catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException or IOException or JsonException)
     {
         Console.WriteLine($"Error: {e.Message}");
-        if (!interactive) return 1; // a broken script should fail, not limp on
+        if (interactive) continue;
+        exit = 1; // a broken script should fail, not limp on
+        break;
     }
 }
-return 0;
+if (savePath != null) cli.SaveOnExit(savePath);
+return exit;
 
 IEnumerable<string> ReadStdin()
 {

@@ -79,7 +79,7 @@ a test run is not this check.
 - **The rebuild, as text:** `dotnet run --project rebuild/Cli -c Release -- --seed N "verbs" "do Forage for fuel" "wait 60" "status"`.
   The CLI is a text front end over `GameHost`, so it offers what the page offers: `verbs` numbers them,
   `do <N|label> [K] [minutes]` runs one. Each argument is one command (stdin lines without arguments);
-  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `look`
+  a seed plus the command list replays a run. `help` lists the commands; `--dev` adds `report`, `truth`
   and the events the player would not hear of.
 - **The rebuild, in the browser:** `rebuild/Web/README.md`, "Checking it". Once per container, a private
   SDK with the `wasm-tools` workload (`DOTNET_ROOT=~/.dotnet-wasm`). Then, from `rebuild/Web`,
