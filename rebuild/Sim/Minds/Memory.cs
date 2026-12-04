@@ -73,6 +73,8 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Danger Danger { get; set; }
     /// Perception-weighted hours spent searching here, foraging or walking through (Pools.Search): effort, whatever was found.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double SearchedHours { get; set; }
+    /// The person's own snare here as they last left it (Snares): never read live, so a catch since shows only on checking.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SnareSeen? Snare { get; set; }
     /// Foraged here at least once: the ground's quality word is known.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Foraged { get; set; }
     /// The small game as last hunted here; null until then. Only a hunt renews it, so a drop since is not known (SmallGame.Learn).
@@ -391,7 +393,7 @@ public static class Memories
         var pit = pitId is FireId pid ? world.Fires[pid] : null;
         FirePhase? fire = pit != null ? Fire.Phase(pit) : null;
         var state = world.Tiles.GetValueOrDefault(tile);
-        var carcasses = state?.Carcasses is { Count: > 0 } cs
+        var carcasses = state?.Carcasses?.Where(c => Snares.Holding(world, tile, c.Id) == null).ToList() is { Count: > 0 } cs
             ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, c.DiedMinute, Remains.StageOf(world, tile, c) == RemainsStage.Bones,
                 Remains.ReadingOf(world, tile, c))).OrderBy(c => c.Id).ToList() : null;
         SortedDictionary<Resource, double>? pile = null, lightest = null, wet = null;
@@ -451,6 +453,14 @@ public static class Memories
         mem.Danger = Dens(world).Contains(tile) ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
         mem.Signs = Look(world, Noticing.Of(world, agent), tile, mem.Signs);
         return new Receipt(agent.Id, tile, since, full, happened, changes);
+    }
+
+    /// What a person set, checked or took up of their own snare here: null once it is gone from the tile.
+    internal static void KnowSnare(World world, Agent agent, TileId tile, SnareSeen? seen)
+    {
+        var places = Of(agent).Places;
+        if (!places.TryGetValue(tile, out var mem)) places[tile] = mem = new TileMemory { SeenMinute = world.Minute };
+        mem.Snare = seen;
     }
 
     /// The person was hurt here: a place to fear (from the event stream, Journal.File).

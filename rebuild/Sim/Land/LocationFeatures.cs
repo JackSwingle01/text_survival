@@ -5,7 +5,7 @@ namespace Survival;
 /// Switches over it have no default arm and CS8509 is an error in Sim, so a new kind fails the build
 /// wherever it is not handled.
 [JsonConverter(typeof(JsonStringEnumConverter<LocationFeatureKind>))]
-public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Trodden, Rack, Cache, Bedding }
+public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Trodden, Rack, Cache, Bedding, Snare }
 
 /// Index must survive save and load and never shift when another is removed. Track: (int)Species, or TrailIndexBase + (int)Direction
 /// for a desire path named from its west or north end. Bedding: (int)BeddingKind, which a bed made over it
@@ -74,6 +74,7 @@ public static class LocationFeatures
             if (f.CarriedBy == null && f.Tile == tile) found.Add(new(LocationFeatureKind.Fire, tile, id.Value));
         foreach (var rack in Stations.RacksAt(world, tile)) found.Add(new(LocationFeatureKind.Rack, tile, rack.Value));
         foreach (var cache in Caches.At(world, tile)) found.Add(new(LocationFeatureKind.Cache, tile, cache.Value));
+        foreach (var snare in Snares.At(world, tile)) found.Add(new(LocationFeatureKind.Snare, tile, snare.Value));
         if (ShelterAt(world, tile) is LocationFeature shelter) found.Add(shelter);
         if (BeddingAt(world, tile) is LocationFeature bedding) found.Add(bedding);
         if (state?.Tracks != null)
@@ -105,6 +106,7 @@ public static class LocationFeatures
             LocationFeatureKind.Bedding => BeddingAt(world, t.Tile) == t,
             LocationFeatureKind.Rack => world.Racks.TryGetValue(new RackId(t.Index), out var rack) && rack.Tile == t.Tile,
             LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Tile == t.Tile,
+            LocationFeatureKind.Snare => world.Snares.GetValueOrDefault(new SnareId(t.Index))?.Tile == t.Tile,
             LocationFeatureKind.Track => t.TrailDirection is Direction dir ? LocationFeature.Trail(t.Tile, dir) == t && TrailTo(world, t.Tile, dir) != TrailTier.None
                 : Enum.IsDefined((Species)t.Index) && Tracks.Read(world, t.Tile).Any(s => (int)s.Maker == t.Index),
             LocationFeatureKind.Trodden => t.Index == 0 && IsTrodden(world, t.Tile),

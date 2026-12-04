@@ -36,6 +36,9 @@ public sealed record PutDownGear(AgentId Who, string Gear) : Activity(Who);
 public sealed record PickUpGear(AgentId Who, string Gear) : Activity(Who);
 
 public sealed record HuntSmallGame(AgentId Who) : Activity(Who);
+public sealed record SetSnare(AgentId Who, string Gear) : Activity(Who);
+public sealed record CheckSnare(AgentId Who, SnareId Snare) : Activity(Who);
+public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
 
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
 
@@ -144,7 +147,7 @@ public static class Activities
     static readonly Lazy<(IReadOnlyList<ActivityDef> All, Dictionary<Type, ActivityDef> ByType)> Registry = new(() =>
     {
         ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
-            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities];
+            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities];
         var byType = new Dictionary<Type, ActivityDef>();
         foreach (var d in all) byType.TryAdd(d.Type, d);
         return (all, byType);

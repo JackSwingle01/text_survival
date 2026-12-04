@@ -750,6 +750,9 @@ public static partial class Content
                 yield return $"{at}: thrown rangeM {t.RangeM}, accuracy {t.Accuracy} and damage {t.Damage} (above 0)";
             if ((g.Tool == ToolType.Axe) != (g.ChopFactor != null)) yield return $"{at}: axes, and only axes, state their chopFactor";
             if (g.ChopFactor is <= 0) yield return $"{at}: chopFactor {g.ChopFactor} (above 0)";
+            if ((g.Tool == ToolType.Snare) != (g.Snare != null)) yield return $"{at}: snares, and only snares, state their hold (snare)";
+            if (g.Snare is { } snare && (snare.HoldKg <= 0 || g.MaxDurability < 1))
+                yield return $"{at}: a snare holds above 0 kg ({snare.HoldKg}) and lasts a catch or more (maxDurability {g.MaxDurability})";
             if (g.Capabilities.Contains(Capability.None)) yield return $"{at}: capabilities names None (an empty list is nothing)";
             if (g.Capabilities.Distinct().Count() != g.Capabilities.Count) yield return $"{at}: a capability listed twice";
         }

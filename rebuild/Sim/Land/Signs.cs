@@ -30,7 +30,8 @@ public static class Signs
             {
                 LocationFeatureKind.Agent => [], // the living are noticed, not read as signs
                 LocationFeatureKind.Body => [OfBody(world.Agent(new AgentId(t.Index)).Body, t)],
-                LocationFeatureKind.Carcass => [Of(world, t, Carcasses.Find(world, tile, t.Index)!)],
+                // A snare's catch is learned by checking the snare.
+                LocationFeatureKind.Carcass => Snares.Holding(world, tile, t.Index) == null ? [Of(world, t, Carcasses.Find(world, tile, t.Index)!)] : [],
                 LocationFeatureKind.Pool => OfPool(world, t),
                 LocationFeatureKind.Pile => [new Sign(t, SignKind.Pile, null, state!.PileCause)],
                 LocationFeatureKind.Fire => [new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause)],
@@ -39,6 +40,7 @@ public static class Signs
                 LocationFeatureKind.Track => [OfTrack(world, t, prints ??= Tracks.Read(world, tile))],
                 LocationFeatureKind.Rack => [],
                 LocationFeatureKind.Cache => [],
+                LocationFeatureKind.Snare => [],
                 LocationFeatureKind.Trodden => [new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null)],
             });
         return signs;

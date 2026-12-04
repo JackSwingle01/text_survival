@@ -231,6 +231,43 @@ public class TileSheetTests
         [.. Group(s, "Here").Entries.Single(e => e.Fact.Label == label).Lines.Select(l => (l.Label, l.Value))];
 
     [Fact]
+    public void The_sheet_scenario_sets_a_snare_at_the_old_camp()
+    {
+        var (h, w, _) = Scenario("sheet");
+        var camp = OldCamp(w);
+        Assert.Single(Snares.At(w, camp));
+        Assert.Contains(Group(Look(h, camp), "Here").Entries, e => e.Fact.Label == "Simple Snare" && e.Fact.Value == "Set");
+    }
+
+    /// A snare is shown as its setter last left it (#698): a catch made since shows only once they check it.
+    [Fact]
+    public void A_snare_shows_as_last_checked_on_the_sheet_and_the_map()
+    {
+        var (h, w, p) = Scenario("sheet");
+        var t = p.Tile;
+        long setAt = w.Minute;
+        var id = new SnareId(w.NextSnareId++);
+        w.Snares[id] = new SnareState { Tile = t, Gear = Items.Make("sinew_snare"), SetBy = p.Id };
+        Memories.KnowSnare(w, p, t, new SnareSeen("sinew_snare", SnareFound.Set, setAt));
+        Sim.Step(w, new Wait(AgentId.Player), 30);
+        // Since then it has taken a hare, unseen.
+        var hare = Carcasses.Create(w, t, "Hare", SpeciesTable.NewBody(Species.Hare, w.Rng("test")), w.Minute);
+        w.Snares[id].Held = hare.Id;
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+
+        var line = Assert.Single(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Sinew Snare").Fact;
+        Assert.Equal(("Set", (long?)setAt), (line.Value, line.Minute));
+        Assert.DoesNotContain(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Carcass");
+        Assert.True(Parse(h.View()).Map.Places.Single(m => (m.X, m.Y) == (t.X, t.Y)).Snare);
+
+        long checkedAt = w.Minute;
+        Sim.Step(w, new CheckSnare(p.Id, id), Snares.CheckMinutes);
+        line = Assert.Single(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Sinew Snare").Fact;
+        Assert.Equal(("Took a catch", (long?)checkedAt), (line.Value, line.Minute));
+        Assert.Contains(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Carcass" && e.Fact.Value == "Hare");
+    }
+
+    [Fact]
     public void A_wolf_kill_shows_a_wolfs_tooth_marks()
     {
         var sheet = Found((w, t) => Carcasses.Create(w, t, "Caribou",

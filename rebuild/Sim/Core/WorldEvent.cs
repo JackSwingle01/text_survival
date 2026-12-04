@@ -58,6 +58,8 @@ namespace Survival;
 [JsonDerivedType(typeof(TransformationStopped), "transformationstopped")]
 [JsonDerivedType(typeof(ProjectAbandoned), "projectabandoned")]
 [JsonDerivedType(typeof(SmallGameTaken), "smallgametaken")]
+[JsonDerivedType(typeof(SnareCaught), "snarecaught")]
+[JsonDerivedType(typeof(SnareChecked), "snarechecked")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
@@ -114,6 +116,10 @@ public sealed record Washed(long Minute, AgentId Who, TileId Tile, WashedIn In) 
 public sealed record Butchered(long Minute, AgentId Who, TileId Tile, int Carcass, bool Finished) : WorldEvent(Minute, Tile);
 
 public sealed record SmallGameTaken(long Minute, AgentId Who, TileId Tile, Species Species, int Carcass) : WorldEvent(Minute, Tile);
+/// A snare took one, out of its setter's sight: they learn of it by checking (SnareChecked).
+public sealed record SnareCaught(long Minute, TileId Tile, SnareId Snare, AgentId SetBy, Species Species, int Carcass) : WorldEvent(Minute, Tile);
+/// Caught: the animal taken out, null for an empty snare. UsedUp: at the end of its wear, it is gone.
+public sealed record SnareChecked(long Minute, AgentId Who, TileId Tile, Species? Caught, bool UsedUp) : WorldEvent(Minute, Tile);
 /// An animal member died on Tile: a carcass of this species and mass. By struck the blow; null if it bled out.
 public sealed record Killed(long Minute, AgentId Agent, Species Species, double MassKg, TileId Tile, AgentId? By) : WorldEvent(Minute, Tile);
 /// Result is from this agent's side; Rounds is minutes lasted.
