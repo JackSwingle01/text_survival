@@ -195,7 +195,7 @@ public static class Npc
         public Next Decide()
         {
             ranked = [.. Ranked()];
-            if (Threat() is TileId threat && !BurningHere && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
+            if (View.ThreatTo(Here) is TileId threat && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
             if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
             if (mind.Plan is { } worse && PrioritiesNow[worse.Stat] > worse.Priority) mind.Plan = worse with { Priority = PrioritiesNow[worse.Stat] };
             if (mind.Plan is { } held && Interrupt(held) != null) (mind.Plan, priorities, bodyWants) = (null, null, null);
@@ -1412,7 +1412,13 @@ public static class Npc
             return routes;
         }
 
-        RouteMap Routes(TileId? into) => Trip.Routes(world, Id, into: into, refused: n => !View.InRange(n) || View.Threat(n));
+        /// Into a threatened site, no way at all.
+        RouteMap Routes(TileId? into)
+        {
+            var avoiding = View.Avoiding(Here);
+            return Trip.Routes(world, Id, into: into, until: into is TileId site && View.Threat(site) ? (_, _) => true : null,
+                refused: n => !View.InRange(n) || avoiding(n));
+        }
 
         Next? WalkTo(TileId target)
         {
@@ -1443,12 +1449,14 @@ public static class Npc
         MemoryView? view;
         MemoryView View => view ??= new(this, world);
 
-        /// Memory as the planner and its routes read it, near here or camp: no threat here or at camp; here, as it is.
+        /// Memory as the planner and its routes read it, near here or camp; here, as it is. A fire burning here holds threats off it.
         sealed class MemoryView(Mind m, World world) : WorldView
         {
             List<TileId>? threats;
-            public override bool Threat(TileId tile) => tile != m.Here && tile != m.Camp
-                && (threats ??= [.. m.Threats()]).Exists(p => MapGen.Manhattan(p, tile) < ThreatTiles);
+            protected override int ThreatReachTiles => ThreatTiles;
+            protected override IReadOnlyList<TileId> Threats => threats ??= [.. m.memory.Sightings.Values
+                .Where(s => world.Minute - s.Minute <= ThreatMemoryMinutes && Fauna.IsPredator(s.Species)).Select(s => s.Tile)];
+            protected override bool Deterred(TileId tile) => tile == m.Here && m.BurningHere;
             public override bool OpenWater(TileId tile) => tile == m.Here ? Work.CanDrinkHere(world, tile) : m.memory.Places.GetValueOrDefault(tile)?.Water == true;
             public override GroundSeen Ground(TileId tile)
             {
@@ -1459,12 +1467,6 @@ public static class Npc
         }
 
         // ---- danger ----
-
-        IEnumerable<TileId> Threats() => memory.Sightings.Values
-            .Where(s => world.Minute - s.Minute <= ThreatMemoryMinutes && Fauna.IsPredator(s.Species)).Select(s => s.Tile);
-
-        TileId? Threat() => Threats().Where(t => MapGen.Manhattan(t, Here) <= ThreatTiles)
-            .OrderBy(t => MapGen.Manhattan(t, Here)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault();
 
         Next? Flee(TileId from) => Enum.GetValues<Direction>()
             .Select(d => (Dir: d, To: Map.Step(Here, d))).Where(x => map.InBounds(x.To) && Map.Blocked(map, Here, x.To) == null)
