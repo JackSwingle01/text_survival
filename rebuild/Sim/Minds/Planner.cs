@@ -17,7 +17,6 @@ public abstract class WorldView
 
     public bool Threat(TileId tile) => Nearest(tile) != null;
 
-    /// The nearest known threat within reach of the tile, ties to the lower tile: what the reflex flees.
     public TileId? ThreatTo(TileId tile) => Nearest(tile)?.At;
 
     /// A way from here won't go onto a tile within reach of a threat, unless farther from one than here, so a way out stays open.
