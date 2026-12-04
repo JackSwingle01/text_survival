@@ -197,12 +197,12 @@ public class CarcassTests
         Assert.Equal(Work.PackFull, r.InterruptedReason); // all cut, not all carried: the carcass is not done
         Assert.Contains(r.Events, e => e is Butchered { Finished: false });
         // Full to within a piece: the next cut of meat would not fit whole.
-        Assert.InRange(Items.CapacityKg(Items.Pack(w, P)) - Items.CarriedKg(w.Agent(P)), 0, Items.Resources[Resource.RawMeat].MaxPieceKg);
+        Assert.InRange(Items.PackRoomKg(Items.Pack(w, P)), 0, Items.Resources[Resource.RawMeat].MaxPieceKg);
         Assert.Equal(0, Carcasses.TotalRemainingKg(c));
         Assert.InRange(c.Pending.Values.Sum(), total - 20, total - 9); // ~10 kg taken, the rest of the meat's loss is decay
         Assert.Contains(c, w.Tiles[Map.Of(w).Camp].Carcasses!);
         Assert.Equal(Work.PackFull, Sim.Step(w, new Butcher(P, c.Id), 60).InterruptedReason); // refused: no room, nothing to cut
-        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // the hide comes whole, 12 kg, more than a bare pack's room beside the clothes (#142)
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // the hide comes whole, 12 kg: room for it beside what the pack holds (#142)
         for (int i = 0; i < 40 && !Carcasses.IsButchered(c); i++)
         {
             Sim.Step(w, new PutDown(P, Resource.RawMeat, 99), 1);

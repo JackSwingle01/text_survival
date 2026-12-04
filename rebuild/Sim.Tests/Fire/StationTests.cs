@@ -174,7 +174,7 @@ public class StationTests
         var take = Offer(w, a => a is TakeFinished);
         Assert.True(take.Allowed);
         var pack = Items.Pack(w, P);
-        Items.Add(pack, Resource.Water, Items.PackRoomKg(w.Agent(P), pack) - 0.55); // room for the lighter piece only
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack) - 0.55); // room for the lighter piece only
 
         Assert.Equal(1, Sim.Step(w, take.Activity, take.Minutes).MinutesElapsed);
         Assert.Equal([0.5], pack.Pieces[Resource.CookedMeat]);
