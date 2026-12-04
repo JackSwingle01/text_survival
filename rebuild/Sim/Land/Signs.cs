@@ -18,6 +18,8 @@ public sealed record Sign(LocationFeature LocationFeature, SignKind Kind, long? 
 /// Signs are a projection over state that already exists; none is stored. Age and fading come from the location features' own clocks.
 public static class Signs
 {
+    public static bool IsMade(SignKind kind) => kind is SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding;
+
     public static IEnumerable<Sign> At(World world, TileId tile)
     {
         var signs = new List<Sign>();
@@ -42,10 +44,9 @@ public static class Signs
         return signs;
     }
 
-    /// Every tile a sign may lie on, worked out once a minute for looks over many tiles.
+    /// Every tile a sign may lie on: what a look over many tiles asks before it reads one.
     public static IReadOnlySet<TileId> TilesWith(World world)
     {
-        if (world.SignTilesCache is { } c && c.Minute == world.Minute) return c.Tiles;
         var tiles = new HashSet<TileId>();
         foreach (var (t, s) in world.Tiles)
             if (s.Tracks != null || s.Pools != null || s.Pile != null || s.Carcasses != null || s.Trodden != null) tiles.Add(t);
@@ -60,7 +61,6 @@ public static class Signs
         }
         foreach (var a in world.Agents.Values)
             if (!Sim.IsAlive(a)) tiles.Add(a.Tile);
-        world.SignTilesCache = (world.Minute, tiles);
         return tiles;
     }
 

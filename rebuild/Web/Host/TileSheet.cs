@@ -80,11 +80,18 @@ static class TileSheet
     {
         SignKind.FirePit or SignKind.Shelter => null,
         SignKind.Bedding => One("bed", "Bedding", sign.Name),
-        SignKind.Carcass => FleshEntry(new("carcass", "Carcass", sign.Name), mem.Carcasses?.FirstOrDefault(c => c.Id == sign.LocationFeature.Index).Read),
+        SignKind.Carcass => mem.Carcasses?.Where(c => c.Id == sign.LocationFeature.Index).Select(c => (SeenCarcass?)c).FirstOrDefault() is { } seen
+            ? FleshEntry(new("carcass", "Carcass", sign.Name, visited), seen.Read)
+            : One("carcass", "Carcass", sign.Name),
         SignKind.Bones => BonesEntry(new("bones", "Bones", sign.Name), sign.MadeMinute!.Value),
-        SignKind.Body => mem.Bodies?.FirstOrDefault(b => b.DiedMinute == sign.MadeMinute) is { Read: null } skeleton
-            ? BonesEntry(new("bones", "A body", "Skeleton"), skeleton.DiedMinute)
-            : FleshEntry(new("body", "A body"), mem.Bodies?.FirstOrDefault(b => b.DiedMinute == sign.MadeMinute).Read),
+        // A body is known by when it died: a dead person's mark keeps no id.
+        SignKind.Body => mem.Bodies?.Where(b => b.DiedMinute == sign.MadeMinute).Select(b => (SeenBody?)b).FirstOrDefault() switch
+        {
+            { Read: null } skeleton => BonesEntry(new("bones", "A body", "Skeleton", visited), skeleton.DiedMinute),
+            { } flesh => FleshEntry(new("body", "A body", null, visited), flesh.Read),
+            null => One("body", "A body"),
+        },
+        // Seen from afar, a pile's goods are not known.
         SignKind.Pile => new(new("cache", "Pile"), [.. (mem.Pile ?? []).Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value), visited))]),
         SignKind.Prints => sign.Prints is { } p ? new(new(Words.TrackIcon(p.Maker), "Prints", Names.Title(p.Maker)), [
                 new("ui/tracks", "Count", p.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),

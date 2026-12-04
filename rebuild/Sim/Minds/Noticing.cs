@@ -69,13 +69,13 @@ public sealed class Noticing
 
     public bool Notices(CacheState cache) => Underfoot(cache.Tile, Unseen(cache.Tile, Scent.OfCache(cache)));
 
-    /// What one can use (a pile, a fire pit, a shelter, bedding) is noticed underfoot whatever its look, as a pile's food is.
+    /// What one can use (Signs.IsMade) is noticed underfoot whatever its look, as a pile's food is.
     public bool Notices(Sign sign)
     {
         var tile = sign.LocationFeature.Tile;
         if (attention <= 0) return false;
         bool underfoot = tile == watcher.Tile;
-        if (underfoot && sign.Kind is SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding) return true;
+        if (underfoot && Signs.IsMade(sign.Kind)) return true;
         if (!sees) return false;
         double reachM = sightM * ReachFactor(sign) * (underfoot && Work.Searches(world, watcher) ? SearchingAttentionFactor : 1);
         return underfoot ? reachM >= UnderfootM : Sight.Sees(world, watcher.Tile, tile, reachM / MetresPerTile);
