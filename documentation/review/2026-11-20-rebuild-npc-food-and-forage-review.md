@@ -1,4 +1,4 @@
-Last modified: 2026-12-03
+Last modified: 2026-12-04
 
 # NPC food, forage balance and fire keeping: open for review
 

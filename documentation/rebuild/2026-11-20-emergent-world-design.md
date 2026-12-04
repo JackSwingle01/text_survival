@@ -1,4 +1,4 @@
-Last modified: 2026-11-25
+Last modified: 2026-12-04
 
 # Emergent World: Signs, Settling and Conditions
 

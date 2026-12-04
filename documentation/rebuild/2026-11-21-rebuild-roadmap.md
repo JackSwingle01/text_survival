@@ -1,4 +1,4 @@
-Last modified: 2026-12-03
+Last modified: 2026-12-04
 
 # Rebuild roadmap (re-ordered 2026-11-21: playable MVP first)
 
