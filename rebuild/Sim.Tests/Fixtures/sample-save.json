@@ -1017,6 +1017,7 @@
             "10,42": {
               "SeenMinute": 144,
               "VisitedMinute": 144,
+              "HeardMinute": 114,
               "Carcasses": [
                 {
                   "Id": 7,

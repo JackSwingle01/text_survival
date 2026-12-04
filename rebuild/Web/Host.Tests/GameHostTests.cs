@@ -564,10 +564,10 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(v.Fire.Phase, here.Fire);
     }
 
-    /// Waking where you slept, what changed in the night is the morning's news, not a homecoming:
-    /// whichever view carries it, its title is "Morning".
+    /// Asleep by the fire, the player hears it go out and is told it then: waking, it is not told again, nor
+    /// is the fire's change. Whatever else the morning tells is titled "Morning", not a homecoming.
     [Fact]
-    public void What_changed_in_the_night_reads_as_morning_on_waking()
+    public void The_fire_heard_going_out_in_the_night_is_told_once()
     {
         var h = new GameHost();
         h.NewGame(Seed);
@@ -578,6 +578,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             v = Run(h, Find(v, x => x.Kind == "fire" && x.Refused == null, "light a fire"));
             if (v.Fire is not { Burning: true }) v = Run(h, Find(v, x => x.Kind == "wait", "wait"));
         }
+        h.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 48 * 60; // a night long enough for the fire to die
         var receipts = new List<ReceiptDto>();
         var sleep = Parse(Act(h, Find(v, x => x.Kind == "sleep", "sleep").Id));
         for (int i = 0; sleep.Job is { Finished: false } && i < 10_000; i++)
@@ -586,6 +587,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             sleep = Parse(h.Act("""{"advance":60}"""));
         }
         if (sleep.Receipt != null) receipts.Add(sleep.Receipt);
+        Assert.True(sleep.Fire is not { Burning: true } && sleep.Log.Any(l => l.Text == "The fire goes out."), $"the fire should have gone out in the night: {sleep.Fire} {string.Join(" | ", sleep.Log.Select(l => l.Text))}");
         var after = Parse(Act(h, Find(sleep, x => x.Kind == "wait", "wait").Id));
         for (int i = 0; ; i++)
         {
@@ -593,8 +595,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             if (after.Job is not { Finished: false } || i > 100) break;
             after = Parse(h.Act("""{"advance":10}"""));
         }
-        var news = Assert.Single(receipts);
-        Assert.Equal("Morning", news.Title);
+        Assert.True(after.Log.Count < GameHost.MaxLog, "the log let go of lines: the count below would miss some");
+        var told = after.Log.Concat(receipts.SelectMany(r => r.Lines)).Select(l => l.Text).ToList();
+        Assert.Single(told, t => t == "The fire goes out.");
+        Assert.DoesNotContain(told, t => t.StartsWith("The fire was", StringComparison.Ordinal));
+        Assert.All(receipts, r => Assert.Equal("Morning", r.Title));
     }
 
     [Fact]
