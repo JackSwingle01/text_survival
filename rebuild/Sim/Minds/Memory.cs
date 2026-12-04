@@ -39,6 +39,8 @@ public sealed class TileMemory
     public long SeenMinute { get; set; }
     /// When they last stood here and took it all in: what a receipt counts from (Memories.Receipt).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public long? VisitedMinute { get; set; }
+    /// When they last heard something happen here, asleep (Memories.Hear): a receipt leaves out what was heard.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public long? HeardMinute { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Trees { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Water { get; set; }
     /// How picked-over the ground was, as of VisitedMinute. 0 with no forage.
@@ -61,6 +63,8 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Cache { get; set; }
     /// The pile by resource, to a tenth of a kilo.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? Pile { get; set; }
+    /// The lightest piece of each discrete resource on the pile: whether a piece of it fits in the pack.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<Resource, double>? PileLightestKg { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shelter { get; set; }
     /// The bedding's name, as of VisitedMinute: seen beside it, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Bedding { get; set; }
@@ -123,9 +127,10 @@ public sealed record Receipt(AgentId Who, TileId Tile, long? SinceMinute, bool F
     [JsonIgnore] public bool IsEmpty => Happened.Count == 0 && Changes.Count == 0 && Signs.Count == 0;
 }
 
-/// The one set of rules every person's memory is kept by. It changes only by looking: the
-/// player looks every minute they are awake (Witness), an NPC whenever it decides (Observe). Asleep
-/// or away, memory stands still, and the map drawn from it shows things as last seen.
+/// The one set of rules every person's memory is kept by. It changes by looking: the player looks
+/// every minute they are awake (Witness), an NPC whenever it decides (Observe). Asleep, the player
+/// only hears what happens where they lie (Hear); away, memory stands still, and the map drawn from
+/// it shows things as last seen.
 public static class Memories
 {
     /// How often a person awake looks around at the tiles in sight, on the clock. They also look
@@ -158,6 +163,29 @@ public static class Memories
         var receipt = Receipt(world, agent, agent.Tile);
         if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
         return nearer;
+    }
+
+    /// What anyone on the tile hears of, awake or asleep.
+    public static bool Audible(WorldEvent e) =>
+        e is FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped or Died or WoundedEscaped;
+
+    /// The player's minute asleep: what they hear where they lie (events[from..]) is taken in, so waking does not tell it again.
+    public static void Hear(World world, Agent agent, List<WorldEvent> events, int from)
+    {
+        var mem = Of(agent).Places.GetValueOrDefault(agent.Tile);
+        if (mem == null) return; // a first visit's receipt is empty anyway
+        for (int i = from; i < events.Count; i++)
+        {
+            var e = events[i];
+            if (e.Tile != agent.Tile || !Audible(e)) continue;
+            mem.HeardMinute = e.Minute;
+            if (e is FireBurnedToEmbers or FireDied)
+            {
+                mem.Fire = Fire.PitAt(world, agent.Tile) is FireId pit ? Fire.Phase(world.Fires[pit]) : null;
+                if (!Fire.Burns(mem.Fire)) mem.FireHours = null;
+            }
+            if (e is ShelterCollapsed) mem.Shelter = Shelters.At(world, agent.Tile)?.Name;
+        }
     }
 
     /// An NPC's look about while it keeps at something, as often as the player looks.
@@ -311,10 +339,14 @@ public static class Memories
         var carcasses = state?.Carcasses is { Count: > 0 } cs
             ? cs.Select(c => new SeenCarcass(c.Id, c.Animal, c.DiedMinute, Remains.StageOf(world, tile, c) == RemainsStage.Bones,
                 Remains.ReadingOf(world, tile, c))).OrderBy(c => c.Id).ToList() : null;
-        SortedDictionary<Resource, double>? pile = null;
+        SortedDictionary<Resource, double>? pile = null, lightest = null;
         if (state?.Pile is { } st)
             foreach (var (r, kg) in Items.Totals(st))
-                if (Math.Round(kg / PilePrecisionKg) > 0) (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
+                if (Math.Round(kg / PilePrecisionKg) > 0)
+                {
+                    (pile ??= [])[r] = Math.Round(kg / PilePrecisionKg) * PilePrecisionKg;
+                    if (Items.LightestKg(st, r) is double piece) (lightest ??= [])[r] = piece;
+                }
         string? shelter = Shelters.At(world, tile)?.Name;
 
         var happened = new List<WorldEvent>();
@@ -335,8 +367,8 @@ public static class Memories
             foreach (var c in before.Where(c => after.All(a => a.Id != c.Id))) changes.Add(new Change(ChangeKind.Carcass, c.Animal, "there", null));
             foreach (var c in after.Where(c => before.All(b => b.Id != c.Id))) changes.Add(new Change(ChangeKind.Carcass, c.Animal, null, "there"));
             if (mem.Shelter != shelter) changes.Add(new Change(ChangeKind.Shelter, "shelter", mem.Shelter, shelter));
-            // Only the time away: what happened this minute, they saw happen.
-            if (full) happened.AddRange(Journal.Between(world, tile, s, now));
+            // Only the time away: what happened this minute, they saw happen, and what they heard lying here, they were told.
+            if (full) happened.AddRange(Journal.Between(world, tile, s, now).Where(e => !(Audible(e) && e.Minute <= mem.HeardMinute)));
             // People's prints are left out: yours and another's are the same mark.
             signs.AddRange(Tracks.Read(world, tile).Where(x => x.Maker != Species.Human && x.AgeMinutes < now - s));
         }
@@ -359,6 +391,7 @@ public static class Memories
         mem.Cache = Caches.At(world, tile).Select(id => world.Caches[id])
             .Any(c => Caches.SnowOverM(world, c) == null || c.Cause?.Who == agent.Id);
         mem.Pile = pile;
+        mem.PileLightestKg = lightest;
         mem.Shelter = shelter;
         mem.Bedding = Shelters.BeddingOn(world, tile)?.Name;
         mem.Danger = Dens(world).Contains(tile) ? mem.Danger | Danger.Den : mem.Danger & ~Danger.Den;
@@ -411,7 +444,7 @@ public static class Journal
     /// What is worth telling: things that happened to the place, not a body's own changes, a walk
     /// through, or a step's tally (which depends on how the work was chunked into steps).
     public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted
-        or FullyRested or Gathered or Dropped or Butchered or Drank or Washed or SkillLeveledUp or Noticed);
+        or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or SkillLeveledUp or Noticed);
 
     /// Files events[filed..] and moves filed past them. Once a day it forgets what is older than KeepMinutes.
     public static void File(World world, List<WorldEvent> events, ref int filed)

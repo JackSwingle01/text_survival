@@ -98,8 +98,13 @@ sealed class ViewBuilder(World world, int gen)
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
             Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null,
             Resource: v.Resource?.ToString(), Gear: v.Gear,
-            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null);
+            Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null,
+            CoreAfterDurationsF: v.Activity is Sleep && v.Durations is { } lengths ? [.. lengths.Select(SleptCoreF)] : null);
     }
+
+    /// The core after sleeping here this long, as the fire, shelter, sky and wetness stand now: the forecast an NPC sleeps by.
+    double SleptCoreF(int minutes) =>
+        Math.Round(Sim.CoreAfterF(world, AgentId.Player, [(Activities.HoldOf<Sleep>(), _player.Tile, minutes)]), 1);
 
     /// What sort of thing a resource is, for the page's colour and icon: its category, or tinder.
     static string StackKind(Resource r) => Fire.Tinders.Contains(r) ? "tinder" : Words.Code(Items.Resources[r].Category);
@@ -203,7 +208,7 @@ sealed class ViewBuilder(World world, int gen)
                 list.Add(new("impaired-" + name.ToLowerInvariant(), $"{name} impaired", "warn", 40, "ui/capacities", [$"{name} {v:P0}"]));
         }
         if (Items.EncumbrancePct(_player) > 1)
-            list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried", "Moving slower"]));
+            list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried, clothes included", "Moving slower"]));
         foreach (var (id, s) in Memories.Seen(world, _player))
             if (Fauna.IsPredator(s.Species) && world.Minute - s.Minute <= NearbyMinutes
                 && Math.Abs(s.Tile.X - _player.Tile.X) + Math.Abs(s.Tile.Y - _player.Tile.Y) <= NearbyTiles)
@@ -250,7 +255,7 @@ sealed class ViewBuilder(World world, int gen)
         var pack = Items.PackOf(_player) ?? new Inventory();
         GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null,
             Math.Round(Items.WeightKg(g), 2), Words.Code(Items.Def(g).Category), Facts(Items.Facts(g)));
-        return new PackDto(Math.Round(Items.CarriedKg(_player), 2), Items.CapacityKg(pack),
+        return new PackDto(Math.Round(Items.WeightKg(pack), 2), Items.CapacityKg(pack),
             [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource),
                 StackKind(x.Resource), Facts(Items.Facts(x.Resource))))],
             [.. pack.Gear.Select(G)], [.. _player.Body.Worn.Select(G)],

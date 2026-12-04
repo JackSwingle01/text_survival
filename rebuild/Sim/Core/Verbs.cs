@@ -125,6 +125,7 @@ public static class Verbs
             if (Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
             if (Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
         }
+        if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
         var carried = new List<(string, Activity, int)>();
         if (pack != null)
         {
@@ -330,6 +331,7 @@ public static class Verbs
                 new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
+            SmallGameFind => null, // a place to hunt and set snares, nothing to take from
             _ => throw new NotSupportedException($"No verb for a {def.GetType().Name}"),
         };
         return verb is { } v ? [v] : [];

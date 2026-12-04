@@ -226,7 +226,7 @@ public class WhereThingsGoTests
     static readonly Dictionary<string, (int Count, string Why)> SpeciesNamedInCode = new()
     {
         ["Combat.cs"] = (2, "SelectFormation picks a formation per species"),
-        ["Population.cs"] = (26, "herd counts and placements, the population table and IsMegafauna per species"),
+        ["Population.cs"] = (25, "herd counts and placements, the population table and IsMegafauna per species"),
     };
 
     static readonly string[] SpeciesLoadingFiles = ["Species.cs", "Content.cs", "Content.Tables.cs"];

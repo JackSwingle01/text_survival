@@ -267,10 +267,10 @@ public class FireTests
         var r = Sim.Step(world, new AddFuel(P, Resource.Stick, 2.0), 15);
         Assert.Null(r.InterruptedReason);
         Assert.Contains(r.Events, e => e is FuelAdded { Fuel: Resource.Stick });
-        Assert.True(Fire.WarmthFor(world, P).PitHeatF > 0);
+        Assert.True(TestKit.WarmthFor(world, P).PitHeatF > 0);
         Assert.True(Fire.HasLight(world, P));
         world.Agent(P).Tile = new TileId(0, 0);
-        Assert.Equal(default, Fire.WarmthFor(world, P));
+        Assert.Equal(default, TestKit.WarmthFor(world, P));
     }
 
     [Fact]
@@ -318,10 +318,10 @@ public class FireTests
     {
         var world = LitCamp();
         Sim.Step(world, new AddFuel(P, Resource.Stick, 2.0), 5);
-        Assert.Equal(0.0, Fire.WarmthFor(world, P).TorchHeatF);
+        Assert.Equal(0.0, TestKit.WarmthFor(world, P).TorchHeatF);
         Assert.Null(Sim.Step(world, new LightTorch(P), 1).InterruptedReason);
         // A fresh torch adds 5°F to its carrier only, not to the tile. (One minute burned since lighting.)
-        Assert.Equal(3.0 + 2.0 * 59 / 60, Fire.WarmthFor(world, P).TorchHeatF, 6);
+        Assert.Equal(3.0 + 2.0 * 59 / 60, TestKit.WarmthFor(world, P).TorchHeatF, 6);
 
         world.Agent(P).Tile = new TileId(0, 0);
         Assert.True(Fire.HasLight(world, P));
@@ -343,12 +343,12 @@ public class FireTests
         pack.Gear.Add(Items.Make("resin_torch"));
         Assert.Null(Sim.Step(world, new LightTorch(P), 1).InterruptedReason);
         Assert.DoesNotContain(pack.Gear, g => g.Kind == "resin_torch");
-        Assert.Equal(5.0, Fire.WarmthFor(world, P).TorchHeatF, 6);
+        Assert.Equal(5.0, TestKit.WarmthFor(world, P).TorchHeatF, 6);
 
         world.Agent(P).Tile = new TileId(0, 0);
         Assert.DoesNotContain(Sim.Step(world, new Wait(P), 61).Events, e => e is FireDied);
         Assert.True(Fire.HasLight(world, P));
-        Assert.Equal(3.0 + 2.0 * 58 / 60, Fire.WarmthFor(world, P).TorchHeatF, 6); // 58 minutes left of 120
+        Assert.Equal(3.0 + 2.0 * 58 / 60, TestKit.WarmthFor(world, P).TorchHeatF, 6); // 58 minutes left of 120
         Assert.Contains(Sim.Step(world, new Wait(P), 60).Events, e => e is FireDied);
         Assert.False(Fire.HasLight(world, P));
     }

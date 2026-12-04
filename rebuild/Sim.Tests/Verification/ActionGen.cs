@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -57,7 +57,7 @@ static class ActionGen
         Act.Wait or Act.Rest => Gen.Int[1, Math.Max(1, (int)(180 * scale))],
         Act.Sleep => Gen.Int[1, Math.Max(1, (int)(480 * scale))],
         Act.Travel => Gen.Int[1, Math.Max(1, (int)(60 * scale))],
-        Act.Gather or Act.Butcher or Act.Build or Act.Improve or Act.Make => Gen.Int[1, Math.Max(1, (int)(150 * scale))],
+        Act.Gather or Act.Butcher or Act.Build or Act.Improve or Act.Make or Act.HuntSmallGame => Gen.Int[1, Math.Max(1, (int)(150 * scale))],
         Act.Fight => Gen.Const(1),
         _ => Gen.Int[1, 20], // fire acts and instant work: the act, then waiting it out
     };
@@ -70,7 +70,7 @@ static class ActionGen
             (1, Gen.Const(Act.PutDown)), (1, Gen.Const(Act.PickUp)), (1, Gen.Const(Act.Bury)), (1, Gen.Const(Act.RepairCache)), (1, Gen.Const(Act.DigOut)), (1, Gen.Const(Act.BreakFree)), (2, Gen.Const(Act.Butcher)), (1, Gen.Const(Act.Build)),
             (1, Gen.Const(Act.Improve)), (1, Gen.Const(Act.Fight)), (2, Gen.Const(Act.Make)), (1, Gen.Const(Act.Abandon)),
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)),
-            (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)))
+            (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)), (1, Gen.Const(Act.HuntSmallGame)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -230,6 +230,7 @@ static class ActionGen
                     var herds = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is HerdMind).Select(a => a.Id).ToList();
                     return new Hunt(P, PickOf(herds, pick, P)); // no herd here: refused
                 }
+            case Act.HuntSmallGame: return new HuntSmallGame(P); // on water, underground or in the dark: refused
             default: throw new NotSupportedException(i.Act.ToString());
         }
     }
@@ -257,7 +258,7 @@ static class ActionGen
     /// step left off. The others act once when they start (light, eat, put down, a round), so two steps
     /// of them are two acts, not one act cut in half; they always run as one step.
     /// A fight is splittable too: every minute of a Fight step is one round of the same action.
-    public static bool Splittable(Activity a) => a is Wait or Rest or Sleep or Travel or Gather or WalkAbout or Butcher or ImproveShelter or Fight or Make;
+    public static bool Splittable(Activity a) => a is Wait or Rest or Sleep or Travel or Gather or WalkAbout or Butcher or ImproveShelter or Fight or Make or HuntSmallGame;
 
     /// An intent turned into a round keeps its minutes, up to a few rounds.
     static int MinutesOf(Activity a, Intent i) => a is Fight ? Math.Min(i.Minutes, 5) : i.Minutes;
