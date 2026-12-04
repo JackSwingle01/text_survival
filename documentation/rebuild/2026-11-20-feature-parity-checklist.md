@@ -191,7 +191,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Blood and circulation | `Blood.cs` | Done | `BodyTests.BloodLoss_CollapsesCirculationAtHalf`, `SurvivalTests.Bleeding_DrainsBloodUntilDeath` | | |
 | Abilities: vitality, strength, speed, perception, dexterity, cold resistance | `AbilityCalculator`, `AbilityContext` | Done | `BodyTests.Speed_HeavyLoadSlows`, `Perception_FullInDaylight_HearingCarriesItInTheDark`, `Dexterity_DarknessAndWetHandsHurt`, `ColdResistance_FatInsulatesWithDiminishingReturns` | | |
 | Damage: layered penetration, targeting, armour | `DamageCalculator`, `BodyTargetResolver` | Done | `BodyTests.Damage_*`, `Clothing_ReducesBluntByCushioning_ButNotInternal` | | |
-| Skills (Fighting, Hunting, Foraging, Firecraft, Crafting, Healing, Mending...) | `Skills/Skill.cs`, `SkillRegistry.cs` | Missing | No skills anywhere in `rebuild/`. The short-loop plan asks for skills on `Agent` during the rebuild, with the old free first level-up fixed. The combat skill bonus is skipped for now (`documentation/review/2026-11-20-rebuild-combat-balance.md`) | M | |
+| Skills (Fighting, Hunting, Foraging, Firecraft, Crafting, Healing, Mending...) | `Skills/Skill.cs`, `SkillRegistry.cs` | Missing | No skills anywhere in `rebuild/`. The short-loop plan asks for skills on `Agent` during the rebuild, with the old free first level-up fixed. The combat skill bonus is skipped for now (issue #59) | M | |
 | Serpentine, arachnid and flying bodies | `BodyPartFactory` | Cut | Plan Keep/Port/Cut | | |
 
 ## 5. Effects
@@ -408,7 +408,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Headless fights for NPCs and herds | `CombatOrchestrator.ResolveHeadless` | Core, no FE | `CombatTests.HeadlessFightsAreDeterministic`, `CombatGoldenTests.HeadlessOutcomes_MatchOldStatistically` | | |
 | Combat aftermath: carcasses, herd losses, fear, wounded escape | `CombatAftermath` | Core, no FE | `CombatAftermath.cs`; `CombatTests.AWoundedAnimalThatGetsAwaySplitsIntoItsOwnAgent`, `OpeningMoraleAndTheFearAFightLeaves` | | |
 | Butchering: modes, decay, tools, frozen carcass, blood and scent | `ButcherStrategy`, `CarcassFeature`, `ButcheringProcessor` | Core, no FE | `Carcass.cs`, `Butcher`; CLI `butcher` exists, but no CLI route makes a carcass (no hunt or fight command), so it is unreachable in play. `CarcassTests.Yields_AndButcheringTimes_MatchOld`, `Butchering_ByDecayAndBlade_MatchesOld`, `DecayTimeline_MatchesOld` | | |
-| Combat balance after the self-ally fix | `CombatScenario` | Partial | Retune deferred: spear against a lone wolf wins about 8% (`documentation/review/2026-11-20-rebuild-combat-balance.md`) | S | a design call |
+| Combat balance after the self-ally fix | `CombatScenario` | Partial | Retune deferred: spear against a lone wolf wins about 8% (issue #59) | S | a design call |
 | Carcasses decay to bones and leave | (old: never) | Missing | Overnight review: 90-day-old kills still hold 35-75 kg. Emergent step 3's body and bone pipeline. Not old behaviour; needed by the settling pass | S | §25 |
 
 ## 22. Small game, trapping and fishing
@@ -439,7 +439,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Threat response: flee or fight | `NPC` (old had none) | Core, no FE | `NpcTests.WolvesNextDoor_Flees`, `BearNextToLitCamp_HoldsTheFireAndSleeps` | | |
 | Joins the player's fight | `NPC.DecideToHelpInCombat`, `CompanionCombat` | Core, no FE | `NpcTests.PlayerFightingWolves_BoldNpcJoinsIn` | | |
 | NPCs placed in a new game (starting ally near camp, groups) | `NPCFactory.SpawnNearCamp`, `PopulateGroups` | Missing | `World.New` spawns none; only tests call `Npc.Spawn` | S | |
-| NPC hunting by following prints | (old: none effective) | Partial | NPCs hunt only prey already within 3 tiles; in gate runs they never did (`documentation/review/2026-11-20-rebuild-npc-hunting.md`) | M | |
+| NPC hunting by following prints | (old: none effective) | Partial | NPCs hunt only prey already within 3 tiles; in gate runs they never did (issue #379) | M | |
 | NPC crafts its own tools | `NPCActions` crafting | Missing | The spawn kit's axe and knife stand in (`Npc.cs:55-57`) | S | crafting |
 | NPC death leaves a body with belongings; decays; found on arrival | `NPCBodyFeature`, notices | Missing | A dead NPC is just a dead agent | S | |
 | Loot and bury a body | `LootBodyStrategy`, `BuryStrategy` | Missing | | S | the row above |
