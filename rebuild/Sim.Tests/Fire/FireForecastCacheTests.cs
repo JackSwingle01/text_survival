@@ -18,7 +18,11 @@ public class FireForecastCacheTests
 
     static FireState Embers(double hoursLeft) => new()
     {
-        Tile = default, HasEmbers = true, EmberDurationHours = 1, EmberHoursRemaining = hoursLeft, EmberStartTempF = 900,
+        Tile = default,
+        HasEmbers = true,
+        EmberDurationHours = 1,
+        EmberHoursRemaining = hoursLeft,
+        EmberStartTempF = 900,
     };
 
     static readonly FireAsk Base = new(null, PitType.Open, Fuel(), ToolType.FireStriker, 8);
