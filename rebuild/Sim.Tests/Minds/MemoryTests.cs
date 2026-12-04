@@ -382,7 +382,7 @@ public class MemoryTests
         var camp = Map.Of(w).Camp;
         var pit = PlacePit(w, camp, 0.6);
         Sim.Step(w, new Wait(P), 1); // the player sees the fire burning
-        Assert.Equal(FirePhase.Dying, Memory(w, P, camp)!.Fire);
+        Assert.Equal(FirePhase.Low, Memory(w, P, camp)!.Fire);
         long left = w.Minute;
         var far = OutOfView(w, camp);
         Put(w, P, far);
@@ -398,7 +398,7 @@ public class MemoryTests
         long back = left + awayMinutes;
         while (w.Minute < back)
             Sim.Step(w, new Wait(P), chunk == 0 ? (int)(back - w.Minute) : (int)Math.Min(chunk, back - w.Minute));
-        Assert.Equal(FirePhase.Dying, Memory(w, P, camp)!.Fire); // away, it is still as last seen
+        Assert.Equal(FirePhase.Low, Memory(w, P, camp)!.Fire); // away, it is still as last seen
         Assert.True(died < back, $"the fire died at {died}, after the player was back at {back}");
 
         Put(w, P, camp);
@@ -622,21 +622,47 @@ public class MemoryTests
         Assert.Null(Memory(w, P, camp)!.FireHours);
     }
 
-    /// Sleeping counts as being away: the morning receipt tells what happened in the night.
+    /// Asleep where they lie, a person hears the fire die and is told it then: the morning receipt tells what
+    /// they did not hear (another's take from the pile), not the fire again.
     [Fact]
-    public void Waking_GivesTheMorningReceipt()
+    public void Waking_TellsWhatWasNotHeard_NotTheFireHeardDying()
+    {
+        var w = Mild17();
+        var camp = Map.Of(w).Camp;
+        var pit = PlacePit(w, camp, 1.0);
+        TestKit.Give(Items.PileAt(w, camp), Resource.DriedMeat, 2);
+        Sim.Step(w, new Wait(P), 1);
+        long died = DiesAt(w, pit);
+        w.Agent(P).Body.SleepDebtMinutes = 48 * 60;
+        var night = Sim.Step(w, new Sleep(P), 8 * 60).Events;
+        Assert.Equal(died, Assert.Single(night.OfType<FireDied>()).Minute);
+        var npc = Npc.Spawn(w, camp, camp: Away(w, camp, 25));
+        Sim.Step(w, new PickUp(npc, Resource.DriedMeat, 1), 1);
+        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp);
+        night.AddRange(Sim.Step(w, new Sleep(P), 60).Events);
+        Assert.DoesNotContain(night, e => e is Noticed);
+        var morning = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
+        Assert.DoesNotContain(morning.Happened, e => e is FireDied or FireBurnedToEmbers);
+        Assert.DoesNotContain(morning.Changes, c => c.Kind == ChangeKind.Fire);
+        Assert.Contains(morning.Happened.OfType<PickedUp>(), u => u.Who == npc);
+        Assert.Contains(morning.Changes, c => c is { Kind: ChangeKind.Pile, Subject: nameof(Resource.DriedMeat) });
+    }
+
+    /// Away, nothing is heard: coming back to a fire that died tells its death and the change.
+    [Fact]
+    public void ComingBack_TellsTheFireThatDiedWhileAway()
     {
         var w = Mild17();
         var camp = Map.Of(w).Camp;
         var pit = PlacePit(w, camp, 1.0);
         Sim.Step(w, new Wait(P), 1);
         long died = DiesAt(w, pit);
-        w.Agent(P).Body.SleepDebtMinutes = 48 * 60;
-        var night = Sim.Step(w, new Sleep(P), 8 * 60);
-        Assert.DoesNotContain(night.Events, e => e is Noticed);
-        var morning = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
-        Assert.Equal(died, Assert.Single(morning.Happened.OfType<FireDied>()).Minute);
-        Assert.Contains(morning.Changes, c => c.Kind == ChangeKind.Fire && c.Now == nameof(FirePhase.Cold));
+        Put(w, P, OutOfView(w, camp));
+        while (w.Minute <= died) Sim.Step(w, new Wait(P), 60);
+        Put(w, P, camp);
+        var r = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
+        Assert.Equal(died, Assert.Single(r.Happened.OfType<FireDied>()).Minute);
+        Assert.Contains(r.Changes, c => c.Kind == ChangeKind.Fire && c.Now == nameof(FirePhase.Cold));
     }
 
     /// The receipt's differences: a pile emptied while away, a carcass come and gone.

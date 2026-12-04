@@ -151,13 +151,17 @@ public static class Sim
     /// The work under way for this person, held between steps, or null: what the forage screen reads its finds from.
     public static WorkSession? WorkUnderWay(World world, AgentId who) => world.Agent(who).Doing is { Held: true, Work: { } w } ? w : null;
 
-    /// The close of every minute the world lives: the person stepping, awake, looks about, and the
-    /// minute's events go into the tile journals. True when they saw a predator come into sight or nearer.
+    /// The close of every minute the world lives: the person stepping, awake, looks about (asleep, the
+    /// player hears what happens where they lie), and the minute's events go into the tile journals. True when they saw a predator come into sight or nearer.
     static bool EndMinute(World world, Agent? person, Activity activity, List<WorldEvent> events, ref int filed)
     {
         bool nearer = false;
-        if (person != null && Looks(person, activity) && world.Agents.ContainsKey(person.Id))
-            nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
+        if (person != null && world.Agents.ContainsKey(person.Id))
+        {
+            if (Looks(person, activity))
+                nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
+            else if (person.Mind is PlayerMind && IsAlive(person)) Memories.Hear(world, person, events, filed);
+        }
         Journal.File(world, events, ref filed);
         return nearer;
     }

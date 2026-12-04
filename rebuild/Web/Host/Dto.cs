@@ -87,11 +87,13 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Minutes: what it runs for, or null for work that stops itself. Refused: why it cannot start now.
 /// Uses: what it takes from the pack, in words, where the verb says (lighting a fire, feeding one).
 /// Durations: the minutes it can be run for (ActDto.Minutes), where how long is the player's choice.
+/// CoreAfterDurationsF: on a sleep, the core forecast after each of Durations (Sim.CoreAfterF), as things stand now.
 /// Progress: on a Take back, how the piece on the station is going.
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
     IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null,
-    string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null);
+    string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null,
+    IReadOnlyList<double>? CoreAfterDurationsF = null);
 /// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.
 public sealed record VariantDto(string Label, string? Refused, int? Minutes);
 
