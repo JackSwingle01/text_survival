@@ -853,7 +853,7 @@ public static class Npc
                 : SmallGame.HuntForecastAt(world, agent, t, MaxStintMinutes, startIn);
             if (f.Kcal <= 1e-6) return null;
             double units = Math.Min(req.Amount, f.Kcal);
-            return new Leaf(Via.Hunt, t, 0, req, units, units / req.PerKg(Resource.RawMeat), MaxStintMinutes + (int)Math.Ceiling(f.ButcherMinutes));
+            return new Leaf(Via.Hunt, t, 0, req, units, units / req.PerKg(Resource.RawMeat), MaxStintMinutes + (int)Math.Ceiling(f.ButcherMinutes), LightestPieceKg(Resource.RawMeat));
         }
 
         double MealKcal() => Math.Max(Verbs.MealKcal, Survival.Body.CaloriesCapacityKcal(Body) - Body.CaloriesKcal
