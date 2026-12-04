@@ -41,7 +41,12 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
         {
             var members = people.Skip(i).Take(size).ToList();
             households.Add(members);
-            foreach (var id in members) ((NpcMind)w.Agent(id).Mind).Kin = [.. members.Where(m => m != id)];
+            foreach (var id in members)
+            {
+                var mind = (NpcMind)w.Agent(id).Mind;
+                mind.Household = true;
+                foreach (var other in members.Where(m => m != id)) mind.Familiar[other] = HouseholdFamiliarity;
+            }
         }
         int width = map.Width, height = map.Height;
         var terrain = new byte[width * height];
@@ -222,6 +227,8 @@ public class MigrationReplayRecorder(ITestOutputHelper output)
             summary = text.ToString(),
         }));
     }
+
+    const double HouseholdFamiliarity = 0.8;
 
     static readonly string[] DoingNames = ["Marching", "Warmth", "Water", "Food", "Asleep", "Health", "Rest", "Dirty", "Idle", "Across"];
 

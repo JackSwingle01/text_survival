@@ -17,8 +17,8 @@ public sealed partial record NpcMind
     [JsonIgnore] public MarchRule? March { get; set; }
     [JsonIgnore] public bool Marching { get; internal set; }
     [JsonIgnore] public int? MarchLastDay { get; set; }
-    /// PROTOTYPE (migration): whom it is bonded to, as a pack's Familiar (issue 674 brings the real bond).
-    [JsonIgnore] public HashSet<AgentId>? Kin { get; set; }
+    /// PROTOTYPE (migration): it keeps with those it is Familiar with, as a pack does.
+    [JsonIgnore] public bool Household { get; set; }
 }
 
 /// PROTOTYPE (migration): TopWant marches when nothing is at Need; DayMarch also puts off tonight's fire; PastHunger also marches hungry; Commit also goes into the pass warm and stops for nothing in it.
@@ -335,7 +335,7 @@ public static class Npc
         /// Settled, with nothing at Need: its camp is the camp of its kin farthest east, and it walks there by daylight.
         Next? Regroup()
         {
-            if (mind.March != null || mind.Kin == null || PrioritiesNow.Worst >= Priority.Need || Weather.IsDarkOut(world, world.Minute)) return null;
+            if (mind.March != null || !mind.Household || PrioritiesNow.Worst >= Priority.Need || Weather.IsDarkOut(world, world.Minute)) return null;
             var lead = KinNear().Where(k => k.Mind is NpcMind { March: null } && (k.Tile.X, -k.Id.CompareTo(Id)).CompareTo((Here.X, 0)) > 0).MaxBy(k => k.Tile.X);
             if (lead?.Mind is not NpcMind theirs) return null;
             mind.Camp = theirs.Camp;
@@ -486,9 +486,6 @@ public static class Npc
                 && CoreAfterF(WalkLegs(Here, kept)) > HypothermiaCoreF + ColdSleepBufferF)
                 return kept;
             var here = FromHere();
-            // Issue 674's rule in small: the camp of its kin farthest east, while a fire can be had there.
-            if (KinNear().Where(k => k.Mind is NpcMind { March: null } && (k.Tile.X, -k.Id.CompareTo(Id)).CompareTo((Here.X, 0)) > 0).MaxBy(k => k.Tile.X) is { Mind: NpcMind theirs }
-                && here.Reaches(theirs.Camp) && FirePlan(theirs.Camp, HoursWanted(priority)).Missing.Count == 0) return theirs.Camp;
             var candidates = here.Minutes.Keys.Where(t => t != Camp && memory.Places.GetValueOrDefault(t)?.Trees == true)
                 .OrderBy(t => here.Minutes[t]).ThenBy(t => t).Take(SiteCandidates).Prepend(Here).Where(t => t != Camp).Distinct().ToList();
             if (candidates.Count == 0) return Camp;
@@ -622,7 +619,7 @@ public static class Npc
         const double KinCohesion = 0.5;
         const int KinSenseTiles = 16;
         List<Agent>? kinNear;
-        List<Agent> KinNear() => kinNear ??= [.. (mind.Kin ?? []).Where(world.Agents.ContainsKey).Select(world.Agent)
+        List<Agent> KinNear() => kinNear ??= !mind.Household ? [] : [.. mind.Familiar.Where(f => f.Value >= Fauna.KinFamiliarity).Select(f => f.Key).Where(world.Agents.ContainsKey).Select(world.Agent)
             .Where(k => Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).OrderBy(k => k.Id)];
 
         // ---- rest: sleep at camp, by its fire where there is one ----
