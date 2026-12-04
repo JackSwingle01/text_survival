@@ -3,8 +3,7 @@ namespace Survival;
 /// What a source gives off to a nose (GLOSSARY "Scent"), uncapped, and how far the wind carries it; who smells it is Noticing's.
 public static class Scent
 {
-    /// A full scent to a nose of 1 in calm air, in tiles: a wolf (2.5) smells a fresh carcass 24 tiles (2.4 km)
-    /// straight downwind, as Isle Royale wolves scented moose (Mech 1966, R).
+    /// A full scent to a nose of 1 in calm air, in tiles: a wolf (2.5) smells a carcass 2.4 km downwind (Mech 1966, R).
     public const double FullReachTiles = 6;
     public const double FullLevel = 1, BleedingLevel = 0.9, BloodyLevel = 0.8, ScentSourceLevel = 0.5, DirtyLevel = 0.2;
 

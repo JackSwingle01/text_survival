@@ -500,7 +500,6 @@ public static partial class Fauna
         {
             foreach (var h in herds ?? [])
                 if (mind.Sightings?.Exists(s => s.Kind == SensedKind.Quarry && s.Quarry == h.Quarry && s.Tile == h.Tile) != true) foodSeen = true;
-            // Forgotten where it would be noticed unhurt at its kind's weight, or noticed anew (a bleeding herd is smelled farther).
             mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Quarry && s.Quarry!.Value is var q && (noticing.WouldNotice(s.Tile, q) || herds?.Exists(h => h.Tile == s.Tile && h.Quarry == q) == true));
             if (herds != null) (mind.Sightings ??= []).AddRange(herds);
         }
@@ -508,7 +507,6 @@ public static partial class Fauna
 
         bool Threat(Agent other) => (prey || rivals) && IsThreatTo(world, animal, other);
         bool Quarry(Agent other) => hunts && IsQuarry(other.Species) && other.Mind is HerdMind && Sim.IsAlive(other);
-        // Only prey keep watch for people.
         bool Matters(Agent other) => (prey || other.Mind is not PersonMind) && (Threat(other) || Quarry(other));
 
         void Consider(Agent other)
@@ -533,7 +531,6 @@ public static partial class Fauna
         }
     }
 
-    /// Piles holding what it eats, smelled or on its tile, never seen; one seen to hold nothing it eats is forgotten.
     static bool SensePiles(World world, Agent animal, HerdMind mind, Noticing noticing)
     {
         mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Pile && noticing.Sees(s.Tile) && !EatsFrom(StoreContents(world, s.Tile, null), animal));
