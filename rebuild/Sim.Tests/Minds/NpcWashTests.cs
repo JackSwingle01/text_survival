@@ -61,7 +61,7 @@ public class NpcWashTests(ITestOutputHelper output)
         TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.7);
-        var (first, _) = Npc.Decide(w, npc, []);
+        var (first, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{first}; plan {MindOf(npc).Plan}");
         Assert.IsType<Travel>(first);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
@@ -131,7 +131,7 @@ public class NpcWashTests(ITestOutputHelper output)
         TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.7);
-        Assert.IsType<Travel>(Npc.Decide(w, npc, []).Activity);
+        Assert.IsType<Travel>(DecideAfterPacking(w, npc).Activity);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl; // water at Need

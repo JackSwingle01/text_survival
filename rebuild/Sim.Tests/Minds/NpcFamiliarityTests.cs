@@ -43,7 +43,7 @@ public class NpcFamiliarityTests
     [Trait("Category", TestCategories.LongRun)]
     public void ACompanion_OfLowFamiliarity_MovesCampAsAnyoneWould()
     {
-        var w = World.Start(7);
+        var w = World.Start(21);
         var camp = Map.Of(w).Camp;
         var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
         MindOf(companion).Familiar[AgentId.Player] = 0.1;

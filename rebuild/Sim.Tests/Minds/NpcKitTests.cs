@@ -1,0 +1,120 @@
+using Survival;
+using Survival.Tests.Verification;
+using Xunit.Abstractions;
+using static TestKit;
+
+/// The trip kit (#719): setting out from camp, an NPC carries the kit and leaves the rest on the camp pile.
+public class NpcKitTests(ITestOutputHelper output)
+{
+    /// A bare world with only the NPC, at camp by day, its pack emptied, and one place it knows of to fetch from.
+    static (World World, Agent Npc, TileId Camp) Alone(PoolDef source)
+    {
+        var w = ConservationWorlds.Bare(0);
+        w.Agents.Remove(AgentId.Player);
+        var npc = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
+        var pack = MindOf(npc).Pack;
+        TestKit.ClearResources(pack);
+        pack.Gear.Clear();
+        var camp = Map.Of(w).Camp;
+        w.PoolCache = [];
+        for (int dx = -13; dx <= 13; dx++)
+            for (int dy = -13; dy <= 13; dy++)
+                if (Map.Of(w).InBounds(new TileId(camp.X + dx, camp.Y + dy))) w.PoolCache[new TileId(camp.X + dx, camp.Y + dy)] = [];
+        var at = new TileId(camp.X - 3, camp.Y);
+        Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
+        w.PoolCache[at] = [source];
+        return (w, npc, camp);
+    }
+
+    static ForagePool Sticks => new("forage", 1.0, [new(Resource.Stick, 1, 0.1, 0.5)]);
+
+    static void Give(Agent npc, params string[] gear) => MindOf(npc).Pack.Gear.AddRange(gear.Select(k => Items.Make(k)));
+
+    /// Steps the world until the NPC first stands off camp: what it set out with.
+    List<WorldEvent> SetOut(World w, Agent npc, TileId camp)
+    {
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 120 && npc.Tile == camp; i++) log.AddRange(Sim.Advance(w, 1));
+        output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp or Moved or NeedDropped)));
+        Assert.NotEqual(camp, npc.Tile);
+        return log;
+    }
+
+    static double Kcal(Inventory inv) => Items.KgByResource(inv).Sum(x => x.Value * Items.Resources[x.Key].KcalPerKg);
+
+    [Fact]
+    public void SettingOutOnAForageTrip_ItLeavesWithTheKitOnly()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        var pack = MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Stick, 5);
+        TestKit.Give(pack, Resource.Tinder, 1);
+        TestKit.Give(pack, Resource.Water, 3);
+        TestKit.Give(pack, Resource.Nuts, 0.25);
+        TestKit.Give(pack, Resource.Berries, 3);
+        Give(npc, "staff", "flint_tipped_spear", "flint_knife", "hand_drill", "fire_striker");
+        Assert.Equal(3000, Kcal(pack), 1);
+        SetOut(w, npc, camp);
+        var pile = w.Tiles[camp].Pile!;
+        Assert.Equal(["fire_striker", "flint_knife", "flint_tipped_spear"], pack.Gear.Select(g => g.Kind).Order());
+        Assert.Equal(["hand_drill", "staff"], pile.Gear.Select(g => g.Kind).Order());
+        Assert.InRange(Items.Have(pack, Resource.Water), 0, 1.5 + 1e-9);
+        Assert.InRange(Kcal(pack), 0, 500 + 1e-6);
+        Assert.True(Items.Have(pack, Resource.Nuts) > 0, "the densest food is the kit's");
+        Assert.Equal(5 * Verbs.TinderKg, Items.Have(pack, Resource.Tinder), 6);
+        Assert.Equal(0, Items.Have(pack, Resource.Stick));
+        Assert.Equal(5, Items.Have(pile, Resource.Stick), 6);
+        Assert.Equal(3 - Items.Have(pack, Resource.Water), Items.Have(pile, Resource.Water), 6);
+    }
+
+    /// The same trip for logs off a stand of trees keeps an axe that a trip for sticks leaves on the pile.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATripThatFellsATree_KeepsAnAxe(bool fells)
+    {
+        var (w, npc, camp) = Alone(fells ? new TreePool("trees", Resource.BirchFirewood, 60) : Sticks);
+        var at = new TileId(camp.X - 3, camp.Y);
+        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Trees = fells };
+        Give(npc, "flint_tipped_spear", "ground_stone_axe", "flint_knife", "fire_striker");
+        TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.25);
+        SetOut(w, npc, camp);
+        Assert.Equal(fells, MindOf(npc).Pack.Gear.Any(g => g.Kind == "ground_stone_axe"));
+        Assert.Equal(!fells, w.Tiles.GetValueOrDefault(camp)?.Pile?.Gear.Any(g => g.Kind == "ground_stone_axe") ?? false);
+    }
+
+    /// A kit piece the pack lacks is taken off the camp pile; a better one there is left while the pack holds one.
+    [Fact]
+    public void AKitPieceThePackLacks_IsTakenOffTheCampPile()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        Give(npc, "ground_stone_axe", "hand_drill");
+        TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.25);
+        var pile = Items.PileAt(w, camp);
+        pile.Gear.AddRange([Items.Make("flint_knife"), Items.Make("flint_tipped_spear")]);
+        SetOut(w, npc, camp);
+        Assert.Equal(["flint_knife", "ground_stone_axe", "hand_drill"], MindOf(npc).Pack.Gear.Select(g => g.Kind).Order());
+        Assert.Equal(["flint_tipped_spear"], pile.Gear.Select(g => g.Kind));
+    }
+
+    /// In the field with a full pack, food beyond the kit goes down to make room for sticks it is fetching.
+    [Fact]
+    public void InTheField_MakingRoom_PutsDownFoodBeyondTheKit()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        var pack = MindOf(npc).Pack;
+        Give(npc, "fire_striker");
+        TestKit.Give(pack, Resource.Tinder, 0.25);
+        TestKit.Give(pack, Resource.Berries, Items.PackRoomKg(pack));
+        var pileAt = new TileId(camp.X + 1, camp.Y);
+        npc.Tile = pileAt;
+        TestKit.Give(Items.PileAt(w, pileAt), Resource.Stick, 20);
+        Memories.Of(npc).Places[pileAt] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 20 } };
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 30 && !log.Any(e => e is PickedUp { Resource: Resource.Stick }); i++) log.AddRange(Sim.Advance(w, 1));
+        output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp or Moved or NeedDropped)));
+        Assert.Contains(log, e => e is PutOnPile { Resource: Resource.Berries } p && p.Tile == pileAt);
+        Assert.Contains(log, e => e is PickedUp { Resource: Resource.Stick });
+        Assert.Equal(500, Items.Have(pack, Resource.Berries) * Items.Resources[Resource.Berries].KcalPerKg, 1);
+    }
+}

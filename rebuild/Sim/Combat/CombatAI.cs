@@ -247,8 +247,10 @@ public static partial class Combat
     static List<Agent> PeopleWith(World world, Agent target) =>
         Nearby.At(world, target.Tile).Where(a => a.Id != target.Id && a.Mind is PersonMind && Sim.InTheWorld(world, a)).ToList();
 
-    public static Gear? BestWeapon(Agent person) =>
-        Items.PackOf(person)!.Gear.Where(g => Items.Def(g).Weapon != null && Items.Works(g)).OrderByDescending(g => WeaponWorth(Items.Def(g).Weapon!)).FirstOrDefault();
+    public static Gear? BestWeapon(Agent person) => BestWeapon(Items.PackOf(person)!.Gear);
+
+    public static Gear? BestWeapon(IEnumerable<Gear> gear) =>
+        gear.Where(g => Items.Def(g).Weapon != null && Items.Works(g)).OrderByDescending(g => WeaponWorth(Items.Def(g).Weapon!)).FirstOrDefault();
 
     public static double? ResolveOnTile(World world, Agent herd, TileId tile)
     {

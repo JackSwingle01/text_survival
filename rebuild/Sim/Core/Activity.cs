@@ -32,6 +32,8 @@ public sealed record DigOut(AgentId Who) : Activity(Who);
 public sealed record BreakFree(AgentId Who, int Carcass) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
+public sealed record PutDownGear(AgentId Who, string Gear) : Activity(Who);
+public sealed record PickUpGear(AgentId Who, string Gear) : Activity(Who);
 
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
 
