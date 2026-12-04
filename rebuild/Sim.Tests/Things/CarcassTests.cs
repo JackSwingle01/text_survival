@@ -54,6 +54,20 @@ public class CarcassTests
         Assert.Equal(minutes, new[] { ButcherMode.QuickStrip, ButcherMode.Careful, ButcherMode.FullProcessing }.Select(m => Carcasses.RemainingMinutes(c, m)));
     }
 
+    /// The forecast of what butchering a kill costs is what a fresh kill of the species' average build takes, in each mode.
+    [Theory]
+    [InlineData(Species.Hare)]
+    [InlineData(Species.Ptarmigan)]
+    [InlineData(Species.GroundSquirrel)]
+    [InlineData(Species.Wolf)]
+    public void ButcherMinutesOf_IsWhatAFreshKillOfAverageBuildTakes(Species s)
+    {
+        var w = TestWorlds.Bare(17);
+        var c = Combat.LeaveCarcass(w, Map.Of(w).Camp, s, SpeciesTable.Average(s), new Cause(null, "a test"));
+        foreach (var mode in Enum.GetValues<ButcherMode>())
+            Assert.Equal(Carcasses.RemainingMinutes(c, mode), Carcasses.ButcherMinutesOf(s, mode));
+    }
+
     /// Old CarcassFeature.Harvest had no setup in it: the cut alone, all of it in one go, read off the
     /// carcass's yield ledger (what Sim.Step carries off a minute at a time).
     static Inventory CutAll(Carcass c, double minutes, bool knife, bool handsImpaired, ButcherMode mode)

@@ -81,7 +81,7 @@ public static partial class Combat
     }
 
     internal static Carcass LeaveCarcass(World world, TileId tile, Species species, BodyState body, Cause cause, double harvestedPct = 0, long? diedMinute = null) =>
-        Carcasses.Create(world, tile, species.ToString(), body, diedMinute ?? world.Minute, isMegafauna: body.WeightKg > 500, harvestedPct: harvestedPct,
+        Carcasses.Create(world, tile, species.ToString(), body, diedMinute ?? world.Minute, isMegafauna: body.WeightKg > Carcasses.MegafaunaKg, harvestedPct: harvestedPct,
             special: SpeciesTable.Of(species).SpecialYieldsKg,
             cause: cause);
 
