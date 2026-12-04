@@ -740,7 +740,7 @@ public static class Making
                     else for (int i = 0; i < uses; i++) Items.Use(tool);
                     break;
                 case SelfInjury j:
-                    died ??= Injure(world, agent, j, events);
+                    died ??= Body.Injure(world, agent, agent.Tile, new DamageInfo(j.Amount, DamageType.Sharp, j.Target, By: Slip), events);
                     break;
             }
 
@@ -772,20 +772,4 @@ public static class Making
             if (g.MadeOf is { } made) Items.AddAll(parts, Items.CopyResources(made));
         return parts;
     }
-
-    static StopReason? Injure(World world, Agent agent, SelfInjury j, List<WorldEvent> events)
-    {
-        var body = agent.Body;
-        var before = body.Effects.Select(e => e.Kind).ToList();
-        bool bledBefore = Bleeding.IsBleeding(body);
-        var hit = Body.Damage(body, new DamageInfo(j.Amount, DamageType.Sharp, j.Target, By: Slip), world.Rng("body", agent.Id));
-        events.Add(new Injured(world.Minute, agent.Id, agent.Tile, hit.HitRegion, DamageType.Sharp, j.Amount));
-        if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
-        foreach (var k in body.Effects.Select(e => e.Kind).Except(before)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
-        if (Body.IsAlive(body)) return null;
-        Body.MarkDead(body, world.Minute, Slip);
-        events.Add(new Died(world.Minute, agent.Id, agent.Tile));
-        return StopReason.Died;
-    }
-
 }

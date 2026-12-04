@@ -260,18 +260,7 @@ public static class Traversal
         foreach (var (a, weight) in weighted)
             if ((roll -= weight) < 0) { accident = a; break; }
 
-        var body = agent.Body;
-        var kindsBefore = body.Effects.Select(e => e.Kind).ToList();
-        bool bledBefore = Bleeding.IsBleeding(body);
-        var hit = Body.Damage(body, new DamageInfo(accident.Amount, accident.Type, accident.Target, By: Fall), world.Rng("body", agent.Id));
-        if (accident.Effect is EffectKind kind) Effects.Add(body, kind, accident.Severity);
-        events.Add(new Injured(world.Minute, agent.Id, tile, hit.HitRegion, accident.Type, accident.Amount));
-        if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
-        foreach (var k in body.Effects.Select(e => e.Kind).Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
-
-        if (Body.IsAlive(body)) return null;
-        Body.MarkDead(body, world.Minute, Fall);
-        events.Add(new Died(world.Minute, agent.Id, agent.Tile));
-        return StopReason.Died;
+        return Body.Injure(world, agent, tile, new DamageInfo(accident.Amount, accident.Type, accident.Target, By: Fall), events,
+            accident.Effect, accident.Severity);
     }
 }
