@@ -665,7 +665,9 @@ public class HerdTests(ITestOutputHelper output)
         // Raised 2026-11-30 by Jack (#415), past the old 12,192 MB ceiling: 21,871 MB, Release, seed 17, 80,398 moves. Grazers
         // and omnivores weigh their ground on the sensing tick while grazing (#404, kept on purpose for every species that
         // grazes), which doubled moves and cost from 11,289 MB. Raised only by Jack, to 20% over a fresh measurement.
-        Assert.True(allocatedMB < 26_300, $"allocated {allocatedMB} MB");
+        // Raised 2026-12-04 by Jack (#750): 26,379 MB, Release, seed 17 (25,863 MB before). Routes keep out of each actor's
+        // whole threat reach, so searches widen round threats; interrupts for a threat on the way fell from 198 to 35.
+        Assert.True(allocatedMB < 31_700, $"allocated {allocatedMB} MB");
         // The wall-clock backstop rose with the cap (#441, Jack): 52.6 s alone, 133 to 207 s on CI beside the other Slow tests.
         Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
         Assert.True(json < 1_000_000, $"save is {json} bytes");
