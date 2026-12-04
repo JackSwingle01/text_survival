@@ -5,7 +5,8 @@ Last modified: 2026-12-04
 An agent played the rebuild's CLI blind, two runs, and narrated as a first-time player. Its logs are
 [run 1, seed 7](2026-12-04-blind-playtest-run1-seed7.md) and [run 2, seed 11](2026-12-04-blind-playtest-run2-seed11.md).
 This file holds its answers to the questions put to it after the runs: a player debrief, and what it felt was
-missing. The two were asked separately (see the debrief's note).
+missing. The two were asked separately (see the debrief's note). Afterwards it read the code and checked all of
+this against it: [codebase review](2026-12-04-blind-playtest-codebase-review.md).
 
 ## How it was played
 
@@ -266,6 +267,13 @@ the gap. Lightly edited for format.
 - No combat. "I missed *animals*, not enemies."
 
 ## Findings to check before acting
+
+The [codebase review](2026-12-04-blind-playtest-codebase-review.md) settles several of these. Its retractions:
+- Refusals always printed; the player's own output filters hid them (feature request 6).
+- The forest has food, just thin.
+- The injury risk numbers came from a stale verb list.
+- "The crossing" in the opening line is the mountain crossing, not the river.
+
 
 These are one player's reports, not verified against the code:
 - **Animals:** the nightly NPC and food benches show animals living and hunting. Run `FOOD_BENCH`/`NPC_BENCH` on
