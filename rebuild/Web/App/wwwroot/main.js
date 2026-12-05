@@ -527,7 +527,7 @@ function renderCamp(d, v) {
   head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
   const f = v.fire, light = lightVerb(v);
   const fireRow = fireFeature(v) || light ? `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${f?.burning ? 'Fire' : 'Start fire'}
-    <small>${esc(f?.burning ? `${f.phase} · ${dur(f.fuelHours * 60)} of fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire')}</small></span><span class="m">F</span></button></div>` : '';
+    ${f?.burning ? `<small>${esc(f.phase)}</small><small>${dur(f.fuelHours * 60)} of fuel</small>` : `<small>${esc(light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire')}</small>`}</span><span class="m">F</span></button></div>` : '';
   setHtml($('sideBody'), `${fireRow}${campFeatures(v).map(t => section(cap(t.name), campSection(t))).join('')}`);
 }
 
