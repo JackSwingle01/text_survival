@@ -6,7 +6,6 @@ using Xunit.Abstractions;
 /// "Animals are individuals; a herd is derived"). Driven through the world: spawn, advance, read.
 public class IndividualsTests(ITestOutputHelper output)
 {
-    static readonly AgentId P = AgentId.Player;
     static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => a.Mind is HerdMind);
 
     /// An open plain far from camp with nobody on it or next to it.
