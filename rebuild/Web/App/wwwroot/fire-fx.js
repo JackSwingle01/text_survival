@@ -66,7 +66,7 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(A.master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    s.connect(f).connect(g).connect(A.master); s.start(t, Math.random() * Math.max(0, s.buffer.duration - dur - 0.1)); s.stop(t + dur + 0.05);
   }
   const crackle = (amp = 1) => burst({ f0: 1200 + Math.random() * 4000, q: 2 + Math.random() * 4, gain: (0.08 + Math.random() * 0.35) * amp, dur: 0.015 + Math.random() * 0.05 });
   /** A swell of pink noise through a moving filter: f and g are [seconds, value] points; gain ramps linearly so nothing hits at once. */
@@ -77,7 +77,7 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.Q.value = q;
     fl.frequency.setValueAtTime(f[0][1], t); for (const [d, v] of f.slice(1)) fl.frequency.exponentialRampToValueAtTime(v, t + d);
     const gn = ctx.createGain(); gn.gain.setValueAtTime(0.0001, t); for (const [d, v] of g) gn.gain.linearRampToValueAtTime(v, t + d);
-    src.connect(fl).connect(gn).connect(A.master); src.start(t, Math.random() * Math.max(0, 2.9 - end)); src.stop(t + end + 0.05);
+    src.connect(fl).connect(gn).connect(A.master); src.start(t, Math.random() * Math.max(0, src.buffer.duration - end - 0.1)); src.stop(t + end + 0.05);
   }
   const crackles = (n, over, amp = 1, from = 0, late = false) => { for (let i = 0; i < n; i++) { const u = Math.random(); setTimeout(() => crackle(amp), 1000 * (from + over * (late ? Math.sqrt(u) : u))); } };
   // Kindle: small at first, the crackles thickening as it takes.

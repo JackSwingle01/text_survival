@@ -73,7 +73,7 @@ export function hit({ buf = 'white', type = 'bandpass', f0 = 2000, f1 = f0, q = 
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
   const g = E.ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g); route(g, pan, E.bus[bus]); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  s.connect(f).connect(g); route(g, pan, E.bus[bus]); s.start(t, Math.random() * Math.max(0, s.buffer.duration - dur - 0.1)); s.stop(t + dur + 0.05);
 }
 
 /** A pitched blip sliding from f0 to f1; partials are frequency multiples, each quieter than the last. */
@@ -100,7 +100,7 @@ export function swell({ buf = 'pink', type = 'bandpass', q = 0.7, f, g, at = 0, 
   const fl = E.ctx.createBiquadFilter(); fl.type = type; fl.Q.value = q;
   fl.frequency.setValueAtTime(f[0][1], t); for (const [d, v] of f.slice(1)) fl.frequency.exponentialRampToValueAtTime(v, t + d);
   const gn = E.ctx.createGain(); gn.gain.setValueAtTime(0.0001, t); for (const [d, v] of g) gn.gain.linearRampToValueAtTime(v, t + d);
-  s.connect(fl).connect(gn); route(gn, pan, E.bus[bus]); s.start(t, Math.random() * Math.max(0, 2.9 - end)); s.stop(t + end + 0.05);
+  s.connect(fl).connect(gn); route(gn, pan, E.bus[bus]); s.start(t, Math.random() * Math.max(0, s.buffer.duration - end - 0.1)); s.stop(t + end + 0.05);
 }
 
 /** A looping noise bed through a filter, silent until its gain is raised. */

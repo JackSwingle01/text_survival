@@ -1,7 +1,7 @@
 // The page's one-shot sounds, by name. Callers ask for a name (cue, play); this file decides what it sounds like,
 // so a sound can change, or become a recorded file, without touching its callers. Every press makes a sound:
 // one with no cue of its own gets the tick (cueForVerb, drawerCue), and the more particular cue asked for in the
-// same press wins over it (chooseCue). Each sound is the one Jack picked from three on the variants board.
+// same press wins over it (chooseCue).
 import { hit, tone, swell, rand, unlock } from './sound.js';
 
 const crunch = (at, { n = 5, lo = 1500, hi = 3800, gain = [0.05, 0.13], span = 0.08, pan = 0, bus = 'actions' } = {}) => {
