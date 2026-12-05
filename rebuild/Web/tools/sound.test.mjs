@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CUES, KIND_CUE, cueForVerb, drawerCue, chooseCue } from '../App/wwwroot/cues.js';
 import { ambienceOf, mixOf } from '../App/wwwroot/ambience.js';
+import { heatScale } from '../App/wwwroot/fire-sound.js';
 
 test('every verb kind with a sound of its own names a sound that exists', () => {
   for (const [kind, name] of Object.entries(KIND_CUE)) assert.ok(CUES[name], `${kind} -> ${name}`);
@@ -44,7 +45,7 @@ const view = ({ windMph = 0, sky = { falling: 'none', fallingPct: 0 }, terms = [
 
 test('a still, clear day with no fire is silent', () => {
   const m = mixOf(ambienceOf(view()));
-  for (const k of ['windGain', 'whistleGain', 'rainGain', 'dropsPerSec', 'fireGain', 'cracklesPerSec']) assert.equal(m[k], 0, k);
+  for (const k of ['windGain', 'whistleGain', 'rainGain', 'dropsPerSec', 'fireLevel', 'fireLoudnessPct']) assert.equal(m[k], 0, k);
   assert.equal(m.steps, false);
   assert.equal(m.busGain, 1);
 });
@@ -79,12 +80,17 @@ test('falling snow is heard as the wind deadened, more so the harder it falls', 
   assert.ok(heavy.whistleGain < clear.whistleGain);
 });
 
-test('a burning fire on the tile is heard, louder as it is hotter, and not under the fire popup', () => {
+test('a burning fire on the tile is heard at a third of the popup, by its heat, and not under the fire popup', () => {
   const at = (temperatureF, firePopup = false) => mixOf(ambienceOf(view({ fire: { burning: true, temperatureF } }), { firePopup }));
-  assert.ok(at(300).fireGain > 0);
-  assert.ok(at(900).fireGain > at(300).fireGain);
-  assert.equal(at(900, true).fireGain, 0);
-  assert.equal(mixOf(ambienceOf(view({ fire: { burning: false, temperatureF: 200 } }))).fireGain, 0);
+  assert.ok(at(300).fireLoudnessPct > 0 && at(300).fireLoudnessPct < 1);
+  assert.ok(at(900).fireLevel > at(300).fireLevel);
+  assert.equal(at(900, true).fireLoudnessPct, 0);
+  assert.equal(mixOf(ambienceOf(view({ fire: { burning: false, temperatureF: 200 } }))).fireLoudnessPct, 0);
+});
+
+test('a hotter fire crackles more often and louder', () => {
+  assert.ok(heatScale(0.9).ratePct > heatScale(0.2).ratePct);
+  assert.ok(heatScale(0.9).levelPct > heatScale(0.2).levelPct);
 });
 
 test('asleep the world is quieter; walking makes steps', () => {

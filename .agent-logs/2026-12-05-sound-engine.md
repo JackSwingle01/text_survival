@@ -29,5 +29,11 @@ no sound of its own and deadens the wind (quieter, duller, less whistle) the har
 Revised (review): `swell` drew its start offset as if every buffer were the 3 s pink one; a drink's swells
 on the 2 s brown buffer often started past its end and were silent. `hit` (and the popup's own burst and
 swell) had the same flaw for long bursts. Each now sizes the offset from the buffer it plays.
+Revised: the fire's roar and crackles read as wind: the same slow, held, filtered noise, with crackles of 15-65 ms
+and up to 16 a second. On the fire sound tuner Jack mixed four layers (short crackles in runs, a faint sizzle,
+a fluttering rumble, pops and settling); `fire-sound.js` plays that mix for the popup and, at a third, the tile.
+Farnell's published fire (Designing Sound, Practical 11) was tried on the tuner and dropped: its clipped 30 Hz
+lapping rattled small speakers and still did not sound like fire once tamed.
+Follow-up: a recorded campfire loop (CC0 or Sonniss) for the rumble, with the generated crackles on top.
 Follow-up: footsteps sound the same on any ground; a snow-or-earth step needs the ground under the player in
 the view.

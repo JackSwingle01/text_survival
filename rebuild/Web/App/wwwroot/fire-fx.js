@@ -4,6 +4,7 @@
 // chosen here, for show.
 
 import { unlock, isMuted, loop } from './sound.js';
+import { createFireSound } from './fire-sound.js';
 
 /** A real flame's colour is its glowing soot: deep red, red, orange, yellow as it gets hotter. The game's °F tops
  *  out near oak's 950 (Content/fire.json), so the ramp runs along that scale rather than real flame temperatures. */
@@ -48,13 +49,14 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
 
   // ---- sound
   let A = null;
+  const burning = createFireSound('fire');
   function audio() {
     const E = unlock();
     if (!E || A) return A;
     A = { ctx: E.ctx, master: E.bus.fire, white: E.buf.white, brown: E.buf.brown, pink: E.buf.pink,
       scrape: loop('white', 'bandpass', 900, { q: 1.4, bus: 'fire' }), // the drill's wood on wood
       hiss: loop('white', 'highpass', 4200, { bus: 'fire' }),          // the smoking ember
-      bed: loop('brown', 'lowpass', 380, { bus: 'fire' }) };           // a fire's low roar
+      bed: loop('brown', 'lowpass', 380, { bus: 'fire' }) };           // the ember's low glow as it takes
     return A;
   }
   const set = (param, v, k = 0.05) => A && param.setTargetAtTime(v, A.ctx.currentTime, k);
@@ -180,10 +182,8 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     }
     if (A) {
       set(A.scrape.g.gain, 0, 0.05);
-      const on = !isMuted() && F.burning;
-      set(A.hiss.g.gain, on ? 0.015 + 0.02 * k : 0, 0.3);
-      set(A.bed.g.gain, on ? 0.12 + 0.55 * k : 0, 0.4); set(A.bed.f.frequency, 250 + 500 * k, 0.4);
-      if (on && Math.random() < dt * (2 + 14 * k)) crackle(0.4 + k);
+      set(A.hiss.g.gain, 0, 0.3); set(A.bed.g.gain, 0, 0.4); // the strike's
+      burning.set(k, F.burning ? 1 : 0);
     }
   }
   function frame(now) {
@@ -194,7 +194,7 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     if (F.strike) stepStrike(dt); else stepFire(dt);
     draw(now, dt);
   }
-  function silence() { if (A) { set(A.scrape.g.gain, 0, 0.02); set(A.hiss.g.gain, 0, 0.2); set(A.bed.g.gain, 0, 0.3); } }
+  function silence() { burning.set(0, 0); if (A) { set(A.scrape.g.gain, 0, 0.02); set(A.hiss.g.gain, 0, 0.2); set(A.bed.g.gain, 0, 0.3); } }
 
   return {
     /** The fire as the view has it. */
