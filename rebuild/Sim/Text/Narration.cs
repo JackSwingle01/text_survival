@@ -137,7 +137,8 @@ public static class Narration
                 TransformationStop.Raining => $"Rain stops the drying of {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on the rack.",
                 TransformationStop.Snowing => $"Snow stops the drying of {string.Join(" and ", x.Left.Distinct().Select(r => Names.Of(r)))} on the rack.",
             }, Tone.Bad),
-            Moved x => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
+            // The map shows where you are: only a named place, reached for the first time, is told.
+            Moved { FirstArrival: true } x when IsNamed(Map.Of(world), x.To) => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
             Injured x => (Me(x.Who) ? $"You hurt your {x.Region.ToLowerInvariant()}."
                 : world.Agents.TryGetValue(x.Who, out var hurt) && hurt.Mind is HerdMind ? $"A {Names.Of(hurt.Species)} is hurt." // one of the herd, not the herd
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
@@ -222,9 +223,11 @@ public static class Narration
     public static string Place(World world, TileId t)
     {
         var m = Map.Of(world);
-        if (m.SiteAt(t) != null || t == m.Camp || m.CaveAt(t) != Cave.None) return Map.Describe(m, t);
+        if (IsNamed(m, t)) return Map.Describe(m, t);
         return $"the {Names.Of(m.TerrainAt(t))}{(m.BesideRiver(t) ? " by the river" : "")}";
     }
+
+    static bool IsNamed(GeneratedMap m, TileId t) => m.SiteAt(t) != null || t == m.Camp || m.CaveAt(t) != Cave.None;
 
     static (string, Tone) MadeLine(World world, Made m)
     {

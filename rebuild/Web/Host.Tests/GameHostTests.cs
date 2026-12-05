@@ -730,7 +730,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
         v = Run(h, v.Walk.First(w => w.Refused == null && !w.Careful));
-        Assert.Contains(v.Log, l => l.Text.StartsWith("You reach", StringComparison.Ordinal));
+        Assert.DoesNotContain(v.Log, l => l.Text.StartsWith("You reach", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
         v = Parse(Scenarios.Apply(h, "fight"));
         Assert.Empty(v.Combat!.Lines);
         long from = v.Minute;
@@ -940,7 +940,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.PackVerbs, x => x.Kind == "putdown");
         var go = v.Walk.First(w => w.Refused == null && !w.Careful);
         var after = Run(h, go, chunk: 3);
-        Assert.Contains(after.Log, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal) && l.Icon == "ui/follow");
+        Assert.DoesNotContain(after.Log, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
         Assert.All(after.Log, l => Assert.DoesNotMatch("[a-z][A-Z]", l.Text));
         Assert.All(after.Map.Surface, s => Assert.NotEqual('.', after.Map.Known[s.I]));
         Assert.Equal(after.Map.Surface.OrderBy(s => s.I).Select(s => s.I), after.Map.Surface.Select(s => s.I));

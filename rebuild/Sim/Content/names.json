@@ -358,7 +358,7 @@
  },
  "TrailTier": {
   "None": "no trail",
-  "Trace": "trail",
+  "Trace": "faint trail",
   "Path": "path",
   "Trail": "trail"
  },
