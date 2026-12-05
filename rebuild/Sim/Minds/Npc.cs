@@ -194,6 +194,7 @@ public static class Npc
         /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
         public Next Decide()
         {
+            if (march != null) mind.Camp = Here;
             ranked = [.. Ranked()];
             if (View.ThreatTo(Here) is TileId threat && Flee(threat) is { } flee) return Chose(flee, null, "a predator close by");
             if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
@@ -208,6 +209,11 @@ public static class Npc
             // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
             if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
+            if (March() is { } on)
+            {
+                mind.Plan = null;
+                return Chose(on, null, "on toward the pass");
+            }
             var kept = mind.Plan;
             if (kept != null && Pursue(kept.Stat, kept.Priority).Step is { } step)
             {
@@ -304,6 +310,41 @@ public static class Npc
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat the NPC pursues"),
         };
 
+        // ---- the march (SettlingPass): by day toward the crossing, its camp wherever it stops ----
+
+        readonly SettlingPass? march = SettlingPass.MarchOf(world, agent.Id);
+        const double MarchCampHours = 3, KinCohesion = 0.5, PassWaterSlackPct = 0.2;
+        const int KinSenseTiles = 16;
+
+        bool OnTheMarch => march != null && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
+
+        /// Hunger is marched through; kin ahead on the way pull it on past the dusk halt and all but Critical (GLOSSARY, "Settling pass").
+        Next? March()
+        {
+            if (march == null) return null;
+            var routes = march.ToExit(Id);
+            bool committed = map.OnPass(Here);
+            if (!committed)
+            {
+                if (Weather.IsDarkOut(world, world.Minute)) return null;
+                bool pulled = KinNear().Exists(k => routes.MinutesTo(k.Tile) < routes.MinutesTo(Here));
+                if (!OnTheMarch && !pulled) return null;
+                bool holds(Stat s) => pulled ? PrioritiesNow[s] == Priority.Critical
+                    : PrioritiesNow[s] >= Priority.Need && !(s == Stat.Food && PrioritiesNow[s] == Priority.Need);
+                if (Ladder.Any(holds)) return null;
+            }
+            if (!routes.Reaches(Here) || routes.RouteBack(Here) is not [var to, ..]) return null;
+            if (!committed && map.OnPass(to) && (!march.MayEnterThePass || Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - PassWaterSlackPct))
+                return null;
+            return StepTo(Map.Directions.First(d => Map.Step(Here, d) == to));
+        }
+
+        List<Agent>? kinNear;
+
+        List<Agent> KinNear() => kinNear ??= march == null ? []
+            : [.. mind.Familiar.Where(f => f.Value >= Fauna.KinFamiliarity).Select(f => world.Agents.GetValueOrDefault(f.Key))
+                .Where(k => k != null && Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).Select(k => k!)];
+
         // ---- the ladder ----
 
         StatPriorities? bodyWants;
@@ -314,8 +355,8 @@ public static class Npc
 
         StatPriorities Priorities() => BodyWants with
         {
-            Warmth = WarmthPriority(CoreAtCampF(), mind.Plan?.Stat == Stat.Warmth, RememberedLeftAt(Camp) + ForecastAt(Camp, 0).Hours, TonightHours() - NightSlackHours),
-            Water = BodyWants.Water > Priority.None || !StockWanted(WaterStock) ? BodyWants.Water : Priority.Want,
+            Warmth = OnTheMarch ? BodyWants.Warmth : WarmthPriority(CoreAtCampF(), mind.Plan?.Stat == Stat.Warmth, RememberedLeftAt(Camp) + ForecastAt(Camp, 0).Hours, TonightHours() - NightSlackHours),
+            Water = OnTheMarch || BodyWants.Water > Priority.None || !StockWanted(WaterStock) ? BodyWants.Water : Priority.Want,
         };
 
         bool StockWanted(Req stock) => StockShort(stock) > 1e-6 && !Weather.IsDarkOut(world, world.Minute);
@@ -740,8 +781,12 @@ public static class Npc
 
         /// Minutes alone (no kcal earning rate), no herd, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
         /// a route search inside the planner's callbacks would take a fresh scratch.
-        static Asking Ask(Stat stat, Priority priority, double amount) =>
-            new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: 0, KinAt: _ => true, Noise: 0);
+        Asking Ask(Stat stat, Priority priority, double amount)
+        {
+            var kin = KinNear();
+            return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? KinCohesion : 0,
+                KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
+        }
 
         // ---- rest: sleep at camp, by its fire where there is one ----
 

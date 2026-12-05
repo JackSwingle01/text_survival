@@ -129,6 +129,7 @@ function happened(since) {
   const out = [], seen = new Set();
   for (const e of since) {
     if (e.op === 'newGame') out.push(`- New game, seed ${e.arg}`);
+    else if (e.op === 'newSettledGame') out.push(`- New game after a settling pass, seed ${e.arg}`);
     else if (e.op === 'load') out.push('- Loaded a save');
     else if (e.error) out.push(`- Refused: ${e.error}`);
     else if (e.job?.finished && !seen.has(`job|${e.job.label}|${e.minute}`)) { // a view after the end shows it again

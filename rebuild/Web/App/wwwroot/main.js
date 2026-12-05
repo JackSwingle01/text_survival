@@ -9,7 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
-import { startsAtOnce, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1086,8 +1086,24 @@ async function newGame(seed) {
   $('veil').hidden = true; $('veil').dataset.kind = '';
   S.drawer = null; S.strikes = []; S.notes = []; S.selected = null;
   await clearAutosave().catch(e => console.warn('clearing the autosave', e)); // Continue never brings back the run this one replaces
-  apply(await client.newGame(seed));
+  apply(await firstView(seed));
+  $('loading').hidden = true;
   gameReady();
+}
+
+/** A new game's first view. With ?settle=1 the settling pass runs first, its day and a bar on the loading plate. */
+async function firstView(seed) {
+  if (!settles(params)) return client.newGame(seed);
+  $('loading').hidden = false;
+  $('loadingTitle').textContent = 'Settling the valley';
+  $('loadingBar').hidden = false;
+  try {
+    return await client.newSettledGame(seed, p => {
+      const { line, width } = settlingProgress(p);
+      $('loadingNote').textContent = line;
+      $('loadingBar').firstElementChild.style.width = width;
+    });
+  } finally { $('loadingBar').hidden = true; }
 }
 
 // ---------------------------------------------------------------- the start: straight in, or Continue / New game
@@ -1134,7 +1150,7 @@ async function start() {
   buildId = await build().catch(() => 'unknown');
   try {
     if (!startsAtOnce(params)) { await showStart(); return aGame; }
-    S.view = await client.newGame(+(params.get('seed') ?? 1));
+    S.view = await firstView(+(params.get('seed') ?? 1));
     if (params.get('scenario')) S.view = await client.scenario(params.get('scenario'));
     S.drawPos = { x: S.view.place.x, y: S.view.place.y };
     render();

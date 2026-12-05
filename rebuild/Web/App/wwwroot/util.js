@@ -78,6 +78,12 @@ export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].joi
  *  the start screen. */
 export const startsAtOnce = params => params.has('seed') || params.has('scenario');
 
+/** ?settle=1 asks for the settling pass before a new game. Off otherwise: the pass takes minutes. */
+export const settles = params => params.get('settle') === '1';
+
+/** A settling pass's progress on the loading plate: the line under the title, and the bar's width. */
+export const settlingProgress = p => ({ line: `Day ${p.day} of ${p.days}`, width: `${Math.round(Math.min(1, p.donePct) * 100)}%` });
+
 /** What a key does while a popup covers the page. A receipt is news to read and go on from: Escape,
  * Space or Enter close it ('close'); an action key (a letter or an arrow) closes it and goes on to do
  * what it does ('pass'). Other keys (Shift, Tab) and the end of the run leave it be ('keep'). The question
