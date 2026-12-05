@@ -17,3 +17,4 @@ Revised: regenerating the save fixture changed nothing: the sample world's journ
 Revised: "trail" for the faint tier matched the worn tier's word → Jack chose "faint trail".
 Follow-up: Phase2GateTests.ThirtyDays_SaveAndLoadAtDay15_MatchesAStraightRun and Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps_IsByteIdenticalToAStraightRun (Slow) fail on main 476fac4b too ("nothing butchered"), with or without this branch.
 Revised: CliTests.A_run_split_over_processes_appends_to_one_log asserts the walk leaves a journal line, a fourth test of the old rule outside the three I may change → stopped before pushing and reported.
+Revised: CliTests.A_run_split_over_processes_appends_to_one_log checked the walk's journal line → it now checks the second process's status is logged at the walk's place (coordinator approved).

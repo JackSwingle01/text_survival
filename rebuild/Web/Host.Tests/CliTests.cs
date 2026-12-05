@@ -240,7 +240,8 @@ public class CliTests
             Assert.Matches(@"^day \d+ \d\d:\d\d$", walk.GetProperty("after").GetProperty("clock").GetString());
             Assert.NotEqual(lines[1].GetProperty("tile").GetRawText(), walk.GetProperty("tile").GetRawText());
             Assert.NotEqual("", walk.GetProperty("place").GetString());
-            Assert.NotEmpty(walk.GetProperty("journal").EnumerateArray());
+            // The second process carries on where the first's walk ended: its status is logged at the walk's place.
+            Assert.Equal(walk.GetProperty("place").GetString(), lines[6].GetProperty("place").GetString());
             Assert.Equal(save, lines[3].GetProperty("path").GetString());
             Assert.Equal(save, lines[5].GetProperty("path").GetString());
             Assert.Equal(lines[3].GetProperty("tile").GetRawText(), lines[5].GetProperty("tile").GetRawText());
