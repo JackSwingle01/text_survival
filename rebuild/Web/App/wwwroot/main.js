@@ -71,6 +71,11 @@ const FIGHT_ICON = {
   Wait: 'ui/clock', Advance: 'ui/follow', Retreat: 'ui/back', Attack: 'ui/spear', Throw: 'ui/throw', 'Throw stone': 'ui/throw', Dodge: 'ui/dodge',
   Block: 'ui/block', Shove: 'ui/shove', Intimidate: 'ui/intimidate', Flee: 'ui/flee', 'Call help': 'ui/call-help', 'Call retreat': 'ui/call-retreat', Move: 'ui/target',
 };
+/** A location feature's icon, by its kind (LocationFeatureKind). */
+const FEATURE_ICON = {
+  agent: 'ui/person', body: 'body', carcass: 'carcass', pool: 'ui/water', pile: 'ui/materials', fire: 'fire', shelter: 'shelter',
+  track: 'ui/tracks', trodden: 'ui/tracks', rack: 'curing', cache: 'cache', bedding: 'bed', snare: 'ui/target',
+};
 const verbIcon = vb => vb.kind.startsWith('fight') ? FIGHT_ICON[vb.label] ?? 'ui/target' : vb.label.startsWith('Chop') ? 'forest' : KIND_ICON[vb.kind] ?? 'ui/inspect';
 /** What a verb costs in time, in words. */
 const verbTime = vb => vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : dur(vb.minutes);
@@ -488,8 +493,12 @@ function renderHere(d, v) {
     const open = S.openFeature === i;
     if (isForage(v, t)) return menuItem(t.menu[0], { name: 'Forage', sub: v.forage.quality ?? '', open: 'forage' });
     if (action && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
-    return `<div class="feature"><div class="feature-h"><b>${px(cap(t.name))}</b>${conds}
-        ${action ? '' : t.interact ? `<button class="xbtn" data-act="menu" data-i="${i}">${open ? 'CLOSE' : 'INTERACT'}</button>` : t.menu.length === 0 ? '<span class="muted">nothing to do</span>' : ''}</div>
+    // A feature with a menu is a disclosure: the whole row opens it, a chevron says so.
+    const title = `${img(FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(cap(t.name))}</b>${conds}`;
+    const row = !action && t.interact
+      ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
+      : `<div class="feature-h">${title}${!action && t.menu.length === 0 ? '<span class="muted">nothing to do</span>' : ''}</div>`;
+    return `<div class="feature${open ? ' open' : ''}">${row}
       ${action ? `<div class="menu">${menuItem(action)}</div>` : ''}
       ${open ? `<div class="menu">${t.menu.map(x => menuItem(x)).join('')}</div>` : ''}</div>`;
   }).join('');
