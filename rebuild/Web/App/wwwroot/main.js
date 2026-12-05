@@ -498,7 +498,7 @@ function renderHere(d, v) {
     const row = !action && t.interact
       ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
       : `<div class="feature-h">${title}${!action && t.menu.length === 0 ? '<span class="muted">nothing to do</span>' : ''}</div>`;
-    return `<div class="feature${open ? ' open' : ''}">${row}
+    return `<div class="feature${!action && t.interact ? ' disclosure' : ''}${open ? ' open' : ''}">${row}
       ${action ? `<div class="menu">${menuItem(action)}</div>` : ''}
       ${open ? `<div class="menu">${t.menu.map(x => menuItem(x)).join('')}</div>` : ''}</div>`;
   }).join('');

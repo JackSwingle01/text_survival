@@ -337,7 +337,9 @@ button { font: inherit; color: inherit; }
 .feature-h b { font: 500 14px/1.1 var(--f-pixel); flex: 1; }
 .feature-h .ico { flex: none; width: 20px; font-size: 20px; text-align: center; }
 /* A feature with a menu: the whole row is the button that opens it, its chevron turning as it does. */
-button.feature-h { width: 100%; margin: -8px -10px; padding: 8px 10px; box-sizing: content-box; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border-box; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.feature.disclosure { padding: 0; gap: 0; }
+.feature.disclosure > .menu { padding: 6px 10px 10px; }
 .feature-h .chev { flex: none; font-size: 22px; transition: transform var(--transition-base, .15s); }
 .feature-h[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .cond { font-size: 11px; padding: 2px 6px; background: #3a1d14; color: var(--minus); clip-path: var(--notch-s); }
