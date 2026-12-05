@@ -39,7 +39,7 @@ var on = lines.Select(l => rule.Match(l)).Where(m => m.Success && m.Groups[2].Va
 var missing = on.Where(id => !ids.Contains(id)).ToList();
 if (missing.Count > 0) throw new InvalidOperationException($"Not in SonarAnalyzer {version}: {string.Join(", ", missing)}");
 
-var head = lines.TakeWhile(l => !(rule.Match(l) is { Success: true } m && m.Groups[2].Value == "none"));
+var kept = lines.Where(l => !(rule.Match(l) is { Success: true } m && m.Groups[2].Value == "none"));
 var off = ids.Where(id => !on.Contains(id)).Select(id => $"dotnet_diagnostic.{id}.severity = none");
-File.WriteAllLines(configPath, head.Concat(off));
+File.WriteAllLines(configPath, kept.Concat(off));
 Console.WriteLine($"SonarAnalyzer {version}: {ids.Count} rules, {on.Count} on, {ids.Count - on.Count} off");
