@@ -315,6 +315,7 @@ button { font: inherit; color: inherit; }
 .where-btn small { color: var(--bone-3); font-size: 11px; }
 .where-btn:hover b { color: var(--ochre); }
 .sheets { display: flex; gap: 4px; flex: none; }
+.dock-dots { display: none; }
 .sbtn { display: grid; justify-items: center; gap: 3px; padding: 6px 8px 5px; background: var(--ink); border: 2px solid var(--seam); clip-path: var(--notch-s); cursor: pointer; }
 .sbtn img { width: 26px; height: 26px; image-rendering: pixelated; }
 .sbtn[aria-pressed="true"] { border-color: var(--ember); }
@@ -674,8 +675,18 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .t-light { flex: 1 1 0 !important; min-width: 0; } /* the daylight takes what the clock and the temperature leave */
   .t-light .lbar { flex: 1 1 0; width: auto; min-width: 14px; max-width: 48px; }
   .t-light .num { flex: 0 0.001 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* shrinks only once the bar is at its least */
-  .dock .verbs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 122px;
-    overflow-x: auto; overflow-y: hidden; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  /* Two whole columns of verbs show beside the sheet buttons, never a sliver of a third: the grid scrolls a column at a
+     time, and dots under it say where it is and that there is more. */
+  .dock:not(:has(.group)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 4px; }
+  /* The sheet buttons stand beside the verbs only, row for row: same top, same bottom, same gap. */
+  .dock:not(:has(.group)) > .sheets { grid-column: 2; grid-row: 1; grid-template-rows: 1fr 1fr; grid-auto-rows: auto; align-content: stretch; gap: 6px; }
+  .dock .verbs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: calc((100% - 6px) / 2);
+    overflow-x: auto; overflow-y: hidden; mask-image: none; scroll-snap-type: x mandatory; }
+  .dock .verbs > .verb { scroll-snap-align: start; }
+  .dock .verb .vn, .dock .verb.small .vn { font-size: 12px; letter-spacing: .5px; }
+  .dock-dots { display: flex; justify-content: center; gap: 6px; }
+  .dock-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-dim); }
+  .dock-dots i.on { background: var(--text-bright); }
   .drawer { inset: auto 0 0 0; width: auto; height: 50%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
   .combatside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; }
 }

@@ -32,6 +32,7 @@ const S = {
   walking: false,
   displayMinute: null,   // the clock as shown while time is being played out
   selected: null,
+  dockStop: 0,             // which place the phone's verb grid is scrolled to (dockDots)
   openFeature: null,       // the location feature whose Interact menu is open
   makeSel: null,         // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null,         // the pack row opened: its facts and its verbs
@@ -78,6 +79,9 @@ const FEATURE_ICON = {
 };
 const verbIcon = vb => vb.kind.startsWith('fight') ? FIGHT_ICON[vb.label] ?? 'ui/target' : vb.label.startsWith('Chop') ? 'forest' : KIND_ICON[vb.kind] ?? 'ui/inspect';
 /** What a verb costs in time, in words. */
+/** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
+const shortDur = m => m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`;
+const durRange = mins => `${shortDur(Math.min(...mins))}–${shortDur(Math.max(...mins))}`;
 const verbTime = vb => vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : dur(vb.minutes);
 
 // ---------------------------------------------------------------- running a verb: paced jobs
@@ -337,24 +341,35 @@ function dockVerbs(v) {
   const fire = fireFeature(v), light = lightVerb(v), camp = campFeatures(v);
   // The fire, the pile, the shelter and the rack are one place to look: the camp drawer.
   if (fire || camp.length) out.push(verbButton(fire?.menu[0] ?? light ?? camp[0].menu[0], { name: v.place.camp ? 'Camp' : fire ? 'Tend fire' : cap(camp[0].name),
-    sub: fire ? `fire ${fire.name.replace(/^fire \(|\)$/g, '')}${v.fire?.burning ? ` · ${dur(v.fire.fuelHours * 60)} fuel` : ''}` : light?.odds ? `fire: ${pct(light.odds.totalPct)} chance` : `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, key: 'F', open: 'fire' }));
+    sub: fire ? (v.fire?.burning ? `${dur(v.fire.fuelHours * 60)} fuel` : `fire ${fire.name.replace(/^fire \(|\)$/g, '')}`) : light?.odds ? `${pct(light.odds.totalPct)} to light` : `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, key: 'F', open: 'fire' }));
   else if (light) out.push(verbButton(light, { name: 'Start fire', sub: light.odds ? `${pct(light.odds.totalPct)} chance` : verbTime(light), key: 'F', open: 'fire' }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
-    if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'search the ground', key: 'G', open: 'forage' })); continue; }
-    if (t.action) { const a = t.menu.find(x => x.id === t.action); out.push(verbButton(a, { sub: a.refused ? '' : a.label.toLowerCase() === t.name.toLowerCase() ? verbTime(a) : `${t.name} · ${verbTime(a)}`, key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '' })); }
+    if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched', key: 'G', open: 'forage' })); continue; }
+    if (t.action) { const a = t.menu.find(x => x.id === t.action); out.push(verbButton(a, { sub: a.refused ? '' : verbTime(a), key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '' })); }
     else if (t.interact) out.push(verbButton({ ...t.menu[0], label: cap(t.name), refused: null }, { name: cap(t.name), sub: `${t.menu.length} things to do`, open: `feature:${v.locationFeatures.indexOf(t)}` }));
   }
   for (const vb of v.tile) {
     if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
     out.push(verbButton(vb, { key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '', small: vb.kind === 'wait' || vb.kind === 'rest',
-      open: vb.durations && !vb.refused ? `time:${vb.kind}` : null, sub: vb.durations ? 'choose how long' : vb.does ? `${verbTime(vb)} · ${vb.does}` : verbTime(vb) }));
+      open: vb.durations && !vb.refused ? `time:${vb.kind}` : null, sub: vb.durations ? durRange(vb.durations) : verbTime(vb) }));
   }
   const makeable = v.make.filter(x => x.kind === 'make' && !x.refused).length;
-  out.push(verbButton({ id: 'make', kind: 'make', label: 'Make' }, { name: 'Make', sub: makeable ? `${makeable} you can make` : 'nothing yet', key: 'M', open: 'make' }));
+  out.push(verbButton({ id: 'make', kind: 'make', label: 'Make' }, { name: 'Make', sub: makeable ? `${makeable} ready` : 'nothing yet', key: 'M', open: 'make' }));
   return out.join('');
 }
 
+/** Where the phone's verb grid is scrolled to: a dot for each place it stops, the current one lit. Off a phone they are hidden. */
+function dockDots(count) {
+  const stops = Math.ceil(count / 2) - 1; // two columns show at once, so the grid stops at every column but the last
+  return stops > 1 ? `<div class="dock-dots" aria-hidden="true">${Array.from({ length: stops }, (_, i) => `<i class="${i === S.dockStop ? 'on' : ''}"></i>`).join('')}</div>` : '';
+}
+$('dock').addEventListener('scroll', e => {
+  if (!e.target.matches('.verbs')) return;
+  const col = e.target.querySelector('.verb')?.offsetWidth ?? 1;
+  const stop = Math.round(e.target.scrollLeft / (col + 6));
+  if (stop !== S.dockStop) { S.dockStop = stop; renderDock(); }
+}, true);
 function renderDock() {
   const v = S.view;
   if (v.combat) {
@@ -364,7 +379,8 @@ function renderDock() {
       <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`);
     return;
   }
-  setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${dockVerbs(v)}</div>
+  const verbs = dockVerbs(v);
+  setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
 }
