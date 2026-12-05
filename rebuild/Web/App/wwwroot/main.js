@@ -179,7 +179,6 @@ function finishJob(verb, v, startMinute, logFrom) {
     S.strikes.push(!!lit);
     if (S.drawer?.kind !== 'fire') openDrawer({ kind: 'fire' });
     S.drawer.result = lit ? { good: true, text: 'It caught.' } : { good: false, text: fresh.find(l => l.icon === 'ui/fire')?.text ?? cap(job.reason ?? 'It did not catch.') };
-    fireSay(lit ? 'It caught.' : 'It didn\'t take.', lit);
   } else if (S.drawer?.kind === 'forage') {
     S.drawer.done = { job, lines: fresh, walked: verb.kind === 'walkabout' };
   } else if (S.drawer?.kind === 'job' && S.drawer.verbId === verb.id) {
@@ -540,10 +539,6 @@ let fx = null;
 const fireFx = () => fx ??= createFireFx($('fpCanvas'), { onStrike: (p, word) => {
   $('fpFill').style.width = `${p * 100}%`; $('fpStage').textContent = word; $('fpPhase').textContent = p < 0.25 ? 'No fire' : 'Smouldering';
 } });
-function fireSay(text, good) {
-  const el = $('fpSay'); el.textContent = text; el.className = `fp-say on ${good ? 'good' : 'bad'}`;
-  clearTimeout(fireSay.t); fireSay.t = setTimeout(() => { el.className = 'fp-say'; }, 1800);
-}
 const fpRow = (cls, label, value, why = '') => `<div class="fp-stat ${cls}"><span>${esc(label)}${why ? `<small>${esc(why)}</small>` : ''}</span><b>${value}</b></div>`;
 function fuelRow(vb, i) {
   return `<button class="fp-fuel ${vb.refused ? 'cold' : ''}" data-verb="${vb.id}" ${vb.refused ? 'aria-disabled="true"' : ''}>${img(stackIcon('fuel', vb.resource))}
