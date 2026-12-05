@@ -178,7 +178,7 @@ function finishJob(verb, v, startMinute, logFrom) {
     const lit = v.fire?.burning;
     S.strikes.push(!!lit);
     if (S.drawer?.kind !== 'fire') openDrawer({ kind: 'fire' });
-    S.drawer.result = lit ? { good: true, text: 'It caught.' } : { good: false, text: fresh.find(l => l.icon === 'ui/fire')?.text ?? cap(job.reason ?? 'It did not catch.') };
+    S.drawer.result = lit ? null : { good: false, text: fresh.find(l => l.icon === 'ui/fire')?.text ?? cap(job.reason ?? 'It did not catch.') };
   } else if (S.drawer?.kind === 'forage') {
     S.drawer.done = { job, lines: fresh, walked: verb.kind === 'walkabout' };
   } else if (S.drawer?.kind === 'job' && S.drawer.verbId === verb.id) {
