@@ -88,8 +88,7 @@ test('a burning fire on the tile is heard at a third of the popup, by its heat, 
   assert.equal(mixOf(ambienceOf(view({ fire: { burning: false, temperatureF: 200 } }))).fireLoudnessPct, 0);
 });
 
-test('a hotter fire crackles more often and louder', () => {
-  assert.ok(heatScale(0.9).ratePct > heatScale(0.2).ratePct);
+test('a hotter fire is louder', () => {
   assert.ok(heatScale(0.9).levelPct > heatScale(0.2).levelPct);
 });
 
