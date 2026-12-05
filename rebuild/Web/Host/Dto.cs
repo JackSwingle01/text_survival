@@ -61,8 +61,10 @@ public sealed record SheetFactDto(string Icon, string Label, string? Value = nul
 /// DaylightLeftMinutes counts down to the dark, 0 in it. DuskFromMinute is when this evening's light first dims, to come or past (Weather.DuskAt);
 /// Light is Weather.LightPhaseAt's word and DimLevel how dim the sky is for eyes and hands (Weather.DimLevel).
 /// Front names the weather pattern the sky is in ("Storm system"), never what it will do next.
+/// Falling is what falls from the open sky (none, snow, rain, blizzard: WeatherSample.Precipitation) and FallingPct how hard, 0-1.
 public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sky, double AirF, double WindMph, string WindDirection,
-    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel, string Front);
+    double DaylightLevel, int LightAtMinute, int DarkAtMinute, int DaylightLeftMinutes, int DuskFromMinute, string Light, double DimLevel, string Front,
+    string Falling, double FallingPct);
 
 /// What the air feels like on the player: the base air, then each thing that moves it, summing to TotalF.
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);

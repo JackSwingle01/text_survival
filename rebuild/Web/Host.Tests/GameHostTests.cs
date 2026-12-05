@@ -1170,6 +1170,19 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         foreach (var front in Enum.GetValues<FrontType>()) Assert.Matches("^[A-Z][a-z ]+$", Names.Title(front));
     }
 
+    /// The page's sound reads what falls from the sky and how hard from the clock, as the sky has it.
+    [Fact]
+    public void The_clock_says_what_falls_and_how_hard()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(h.View());
+        var sky = Weather.At(h.World, h.World.Minute);
+        Assert.Equal(Words.Code(sky.Precipitation), v.Clock.Falling);
+        Assert.Equal(Math.Round(sky.PrecipitationPct, 2), v.Clock.FallingPct);
+        Assert.InRange(v.Clock.FallingPct, 0, 1);
+    }
+
     /// The dusk scenario opens in a winter evening with the light going, not yet dark.
     [Fact]
     public void The_dusk_scenario_opens_with_the_light_going()
