@@ -44,7 +44,7 @@ const view = ({ windMph = 0, sky = { falling: 'none', fallingPct: 0 }, terms = [
 
 test('a still, clear day with no fire is silent', () => {
   const m = mixOf(ambienceOf(view()));
-  for (const k of ['windGain', 'snowGain', 'rainGain', 'dropsPerSec', 'fireGain', 'cracklesPerSec']) assert.equal(m[k], 0, k);
+  for (const k of ['windGain', 'whistleGain', 'rainGain', 'dropsPerSec', 'fireGain', 'cracklesPerSec']) assert.equal(m[k], 0, k);
   assert.equal(m.steps, false);
   assert.equal(m.busGain, 1);
 });
@@ -58,12 +58,25 @@ test('the wind grows with its speed, and a shelter muffles it', () => {
   assert.ok(sheltered.windHz < at(30).windHz);
 });
 
-test('snow and rain each sound only when they fall, and harder when they fall harder', () => {
+test('only a strong wind in the open whistles', () => {
+  const at = (mph, terms) => mixOf(ambienceOf(view({ windMph: mph, terms })));
+  assert.equal(at(10).whistleGain, 0);
+  assert.ok(at(35).whistleGain > 0);
+  assert.equal(at(35, [{ name: 'Shelter', deltaF: 8 }]).whistleGain, 0);
+});
+
+test('rain sounds when it falls, harder when it falls harder', () => {
   const at = (falling, fallingPct) => mixOf(ambienceOf(view({ sky: { falling, fallingPct } })));
-  assert.ok(at('snow', 0.3).snowGain > 0); assert.equal(at('snow', 0.3).rainGain, 0);
-  assert.ok(at('blizzard', 0.9).snowGain > at('snow', 0.2).snowGain);
-  assert.ok(at('rain', 0.5).rainGain > 0); assert.equal(at('rain', 0.5).snowGain, 0);
+  assert.ok(at('rain', 0.5).rainGain > 0); assert.equal(at('snow', 0.5).rainGain, 0);
   assert.ok(at('rain', 0.9).dropsPerSec > at('rain', 0.1).dropsPerSec);
+});
+
+test('falling snow is heard as the wind deadened, more so the harder it falls', () => {
+  const at = (falling, fallingPct) => mixOf(ambienceOf(view({ windMph: 35, sky: { falling, fallingPct } })));
+  const clear = at('none', 0), light = at('snow', 0.2), heavy = at('blizzard', 0.9);
+  assert.ok(light.windGain < clear.windGain && heavy.windGain < light.windGain);
+  assert.ok(light.windHz < clear.windHz && heavy.windHz < light.windHz);
+  assert.ok(heavy.whistleGain < clear.whistleGain);
 });
 
 test('a burning fire on the tile is heard, louder as it is hotter, and not under the fire popup', () => {

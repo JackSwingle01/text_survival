@@ -19,7 +19,12 @@ Revised: the popup played its roar only after a strike or a feed had made its co
 fire already lit was silent. Opening it now starts the engine (it opens from a press), so the roar plays at
 once.
 
-Follow-up: the sounds are variant A of the variants board; Jack's picks replace them in `cues.js` and
-`ambience.js`.
+Revised: on the phone's upright layout the top strip has no room for the mute (the daylight's words were
+cut); there it is hidden, and the Save drawer has the same switch on every layout.
+
+Revised: Jack's picks are in: wind C (moan and whistle), rain A (hiss), campfire A, footsteps C (thud and
+crunch), tick A, refused A, pack A, take and put A, eat C (bite and swallow), drink A, forage A. The hiss
+was right for rain and wrong for snow. From a snow-only card Jack picked "Muffled world": falling snow has
+no sound of its own and deadens the wind (quieter, duller, less whistle) the harder it falls.
 Follow-up: footsteps sound the same on any ground; a snow-or-earth step needs the ground under the player in
 the view.

@@ -1,8 +1,7 @@
 // The page's one-shot sounds, by name. Callers ask for a name (cue, play); this file decides what it sounds like,
 // so a sound can change, or become a recorded file, without touching its callers. Every press makes a sound:
 // one with no cue of its own gets the tick (cueForVerb, drawerCue), and the more particular cue asked for in the
-// same press wins over it (chooseCue). The sounds are the first pass's variant A, until picks from the
-// variants board replace them.
+// same press wins over it (chooseCue). Each sound is the one Jack picked from three on the variants board.
 import { hit, tone, swell, rand, unlock } from './sound.js';
 
 const crunch = (at, { n = 5, lo = 1500, hi = 3800, gain = [0.05, 0.13], span = 0.08, pan = 0, bus = 'actions' } = {}) => {
@@ -24,14 +23,14 @@ export const CUES = {
   packClose: () => rustle(0, { len: 0.22, f: 850, gain: 0.13 }),
   take: () => thud(0, { f0: 900 * rand(0.9, 1.1), f1: 300, gain: 0.2, dur: 0.09 }),
   put: () => thud(0, { f0: 520 * rand(0.9, 1.1), f1: 140, gain: 0.28, dur: 0.12 }),
-  eat: () => [0, 0.24, 0.47].forEach(at => crunch(at + rand(-0.02, 0.02), { n: 6, lo: 1200, hi: 3800, gain: [0.05, 0.12] })),
+  eat: () => { crunch(0, { n: 7, lo: 1300, hi: 3600, gain: [0.06, 0.13], span: 0.09 }); tone({ f0: 240, f1: 110, gain: 0.14, attack: 0.02, dur: 0.18, at: 0.42, lp: 600 }); },
   drink: () => [0, 0.3].forEach(at => {
     tone({ f0: 270 * rand(0.95, 1.05), f1: 150, gain: 0.16, attack: 0.015, dur: 0.15, at, lp: 900 });
     swell({ buf: 'brown', type: 'lowpass', f: [[0, 300], [0.12, 160]], g: [[0.03, 0.12], [0.14, 0]], at });
   }),
   forageFound: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 523, gain: 0.07, dur: 0.22, at: 0.3, partials: [1, 4], lp: 3000 }); tone({ f0: 659, gain: 0.07, dur: 0.35, at: 0.42, partials: [1, 4], lp: 3000 }); },
   forageNothing: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 330, gain: 0.05, dur: 0.25, at: 0.3, lp: 1200 }); },
-  step: pan => crunch(0, { n: 7, lo: 1400, hi: 3600, gain: [0.03, 0.08], span: 0.09, pan, bus: 'ambient' }),
+  step: pan => { thud(0, { f0: rand(180, 240), f1: 80, gain: 0.22, dur: 0.11, pan, bus: 'ambient' }); crunch(0.03, { n: 5, lo: 1600, hi: 3200, gain: [0.02, 0.05], span: 0.07, pan, bus: 'ambient' }); },
 };
 
 /** A verb's own sound, by its kind (VerbDto.Kind, as KIND_ICON in main.js); a kind not listed gets the tick. */

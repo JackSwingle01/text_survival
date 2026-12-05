@@ -56,6 +56,7 @@ window.ui = { S, ready: null, client, log }; // for the headless checks (tools/s
 
 // Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
 const ambience = createAmbience();
+const hear = () => ambience.update(S.view?.outcome === 'surviving' ? ambienceOf(S.view, { walking: S.walking, firePopup: S.drawer?.kind === 'fire' }) : null);
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, unlock, { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button,[data-verb],[data-open],[data-act]')) cue('tick'); }, { capture: true });
 
@@ -155,12 +156,12 @@ async function run(id, extra = {}) {
       }
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
-      S.walking = v.job.kind === 'walk';
+      S.walking = v.job.kind === 'walk'; hear();
       while (!v.job.finished) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
         if (v.job.label !== pacing) {
-          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk';
+          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; hear();
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
@@ -826,6 +827,7 @@ async function renderSave(d) {
     ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)} · ${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
       <div class="row"><button class="act" data-act="save">${sym('save')}Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>${sym('restore')}Load</button></div>`)}
     ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">${sym('download')}Download</button><button class="act quiet" data-act="upload">${sym('upload')}Upload</button></div>`)}
+    ${section('Sound', `<div class="row"><button class="act quiet" data-act="sound" aria-pressed="${isMuted()}">${sym(isMuted() ? 'volume_off' : 'volume_up')}${isMuted() ? 'Sound off' : 'Sound on'}</button></div>`)}
     ${section('Start again', `<div class="row again"><button class="act quiet" data-act="new">${sym('restart_alt')}New game</button></div>`)}
     ${d.note ? `<p class="note" id="saveNote">${esc(d.note)}</p>` : ''}`);
 }
@@ -1184,7 +1186,7 @@ function renderLogChip() {
 
 function render() {
   if (!S.view) return;
-  ambience.update(S.view.outcome === 'surviving' ? ambienceOf(S.view, { walking: S.walking, firePopup: S.drawer?.kind === 'fire' }) : null);
+  hear();
   renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
 }
 
