@@ -82,7 +82,7 @@ No agent, person or animal, has perfect knowledge of the world. What an agent ac
 
 ## Legibility
 
-The survival math runs in the background; what the player meets is narration, the map and the action list. They carry the dynamics, so the player can read cause and effect.
+The survival math runs in the background; what the player meets is the page: the map, the bars, the sheets and the action list. They carry the dynamics, showing what happens and why (where you are, what changed, what hurt you), so the player can read cause and effect at a glance. Text is the last resort, for what the screen can't show: a line that repeats what the map or a bar already says is noise, and is cut.
 
 **Communicate dynamics, not just outcomes.** "A wolf attacks" is an outcome. "You hear movement behind you—something has been following your blood trail" is a dynamic made visible. Surface *why* something is happening, not just *what*. This lets players update their mental models and make better decisions next time—closing the skill atom loop of attempt → feedback → learning → refined attempt.
 
