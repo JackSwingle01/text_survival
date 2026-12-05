@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-05
 
 # Clean-Room Architecture
 
@@ -96,7 +96,7 @@ same folder under `Sim.Tests/`.
 | `Things` | Items and the work done with them: `Items`, `ItemEffects`, `Make`, `Work`, `Pools`, `Carcass`, `Remains` |
 | `Animals` | The animal mind and its populations: `Fauna` and its partials (`Needs`, `Kin`, `Scavenging`), `Species`, `Population` |
 | `Combat` | `Combat` and its `CombatAI`, `CombatFlight`, `CombatAftermath`, `CombatObserver` |
-| `Minds` | What people decide from: `Npc`, `Planner`, `Priorities`, `Memory`, `Sight`, `Noticing`, `Skills` |
+| `Minds` | What people decide from: `Npc`, `Planner`, `Priorities`, `Memory`, `Sight`, `Noticing`, `Skills`, and the settling pass that sends a band of them across the valley before the game (`Settling`) |
 | `Text` | Words for the player: `Names`, `Narration`, `Tutorials` |
 
 `Sim.Tests/` adds `Architecture` (the rules over the code), `Verification` (properties and

@@ -14,6 +14,10 @@ namespace Survival.Web;
 public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
     CellDto? Look = null);
 
+/// How far a settling pass has got (GameHost.Settle): the share done, the day it is in of how many, and whether
+/// the player's game has begun. What became of the band is for a dev front end; the page shows the day alone.
+public sealed record SettlingDto(double DonePct, int Day, int Days, bool Done, int Crossed, int Dead, int InValley);
+
 public sealed record ViewDto(
     int Gen,
     long Minute,
@@ -265,6 +269,7 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ActDto))]
+[JsonSerializable(typeof(SettlingDto))]
 [JsonSerializable(typeof(ViewDto))]
 [JsonSerializable(typeof(ObserverStartDto))]
 [JsonSerializable(typeof(MapDto))]

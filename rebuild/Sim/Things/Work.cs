@@ -954,7 +954,7 @@ public static class Work
         if (Items.Tool(pack, ToolType.Shovel) != null) Tutorials.Show(world, agent, Tutorial.Shovel, events);
         double fuelFound = Items.Totals(s.Got).Where(x => Items.Resources[x.Resource].Category == ResourceCategory.Fuel).Sum(x => x.Kg);
         double fuelHeld = Items.Totals(pack).Where(x => Items.Resources[x.Resource].Category == ResourceCategory.Fuel).Sum(x => x.Kg);
-        if (Weather.DayNumber(world.Minute) == 1 && fuelFound > 0 && fuelHeld < DayOneFuelKg)
+        if (Weather.DayNumber(world.Minute) == Weather.DayNumber(world.PlayerBeganMinute) && fuelFound > 0 && fuelHeld < DayOneFuelKg)
             Tutorials.Show(world, agent, Tutorial.DayOneFuel, events, DayOneFuelKg - fuelHeld);
     }
 
