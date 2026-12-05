@@ -226,6 +226,14 @@
   "result": { "gear": "stone_club" },
   "outcomes": ["fail=.03", "succeed:injury:LeftArm|RightArm:0.03=.04"] },
 
+ // Snares (recipes spec 2026-11-24): a stick and a noose of fibre or sinew, cut to shape. Set on a tile, they catch small game (Snares).
+ "simple_snare": { "name": "Simple snare", "category": "HuntingWeapon",
+  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "PlantFiber", "g": 30 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 10,
+  "result": { "gear": "simple_snare" }, "outcomes": [] },
+ "sinew_snare": { "name": "Sinew snare", "category": "HuntingWeapon",
+  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "Sinew", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 15,
+  "result": { "gear": "sinew_snare" }, "outcomes": [] },
+
  // ---- torches: a torch, and a resin torch that burns twice as long ----
  "torch": { "name": "Torch", "category": "Lighting",
   "inputs": [ { "of": "Stick", "count": 1 }, { "of": "BirchBark|Tinder", "g": 50 } ], "tools": [], "requires": [], "minutes": 5,

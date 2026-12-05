@@ -273,6 +273,11 @@ public class SaveFixtureTests
         TestKit.GivePieces(w.Caches[buried].Contents, Resource.RawMeat, 2);
         Caches.BreakIn(w.Caches[buried]);
         Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings!.Add(new Sensed(SensedKind.Cache, new TileId(camp.X + 1, camp.Y), w.Minute, Cache: buried));
+        // A sinew snare set above camp, sprung on a hare it holds, and known to the player only as set (#698).
+        var snareTile = new TileId(camp.X, camp.Y - 1);
+        var snared = Carcasses.Create(w, snareTile, "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute - 60);
+        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = snareTile, Gear = Items.Make("sinew_snare", 9), SetBy = P, Held = snared.Id };
+        Memories.KnowSnare(w, w.Agent(P), snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
@@ -289,7 +294,7 @@ public class SaveFixtureTests
         Making.Begin(w, axe, []);
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
         // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
-        // tile sheet reads as last seen (#601, #605), and a minute heard asleep there (#678).
+        // tile sheet reads as last seen (#601, #605), a minute heard asleep there (#678), and its small game as last hunted (#694).
         Memories.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
             SeenMinute = w.Minute,
@@ -300,6 +305,7 @@ public class SaveFixtureTests
             Bodies = [new SeenBody(w.Minute - 600, new([], DeathLook.Frozen, []))],
             Rack = true,
             Cache = true,
+            SmallGame = new SmallGameSeen(0.45, w.Minute - 120),
         };
         // The pack remembered as last seen, hunting: a sighting's activity (#604).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();

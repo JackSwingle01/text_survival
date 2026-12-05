@@ -35,6 +35,14 @@ static class TestKit
         Ground.SetClassState(world, tile, state);
     }
 
+    /// The fire, torch and shelter warmth around someone where they stand.
+    public static Fire.Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
+        Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
+
+    /// Whether a quick crossing of the tile risks a fall enough for the pace to matter.
+    public static bool IsHazardous(World world, TileId tile) =>
+        Traversal.PaceMatters(Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)));
+
     public static Rng TestRng() => Rng.ForSystem(1, "test");
 
     /// A bare seed-17 world (TestWorlds.Bare) and its camp tile.
@@ -48,6 +56,18 @@ static class TestKit
     public static Agent PlayerAt(World w, TileId tile) => w.Agents[AgentId.Player] = new Agent { Id = AgentId.Player, Tile = tile };
 
     public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+
+    /// The NPC's decision once it has packed its trip kit: each put-down, or take off the pile, is stepped and it decides again.
+    public static (Activity Activity, int Minutes) DecideAfterPacking(World w, Agent npc, List<WorldEvent>? events = null)
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            var (a, minutes) = Npc.Decide(w, npc, events ?? []);
+            if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
+            Sim.Step(w, a, 1);
+        }
+        throw new InvalidOperationException($"{npc.Id} was still packing after 30 steps");
+    }
 
     /// 70 F still air, at rest.
     public static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };

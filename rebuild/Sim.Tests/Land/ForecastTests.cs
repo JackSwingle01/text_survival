@@ -298,6 +298,30 @@ public class ForecastTests
         Assert.InRange(taken, forecast * 0.8, forecast * 1.2);
     }
 
+    /// A hunt forecast from a tile away says what the same forecast says standing there, in daylight and in the dark.
+    [Fact]
+    public void TheHuntForecastAway_AgreesWithTheForecastThere()
+    {
+        var w = Bare(-5);
+        var m = Map.Of(w);
+        var marsh = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && m.TerrainAt(t) == Terrain.Marsh);
+        var pack = Items.Pack(w, P);
+        pack.Gear.Clear();
+        TestKit.ClearResources(pack);
+        pack.Gear.Add(Items.Make("wooden_spear"));
+        foreach (int minuteOfDay in new[] { 5 * 60, 9 * 60, 13 * 60, 23 * 60 })
+        {
+            w.Minute = Clock(minuteOfDay);
+            Me(w).Tile = Camp(w);
+            var away = SmallGame.HuntForecastAt(w, Me(w), marsh, 120, 0);
+            Me(w).Tile = marsh;
+            var there = SmallGame.HuntForecast(w, Me(w), 120);
+            Assert.Equal(there.Kcal, away.Kcal, 6);
+            Assert.Equal(there.ButcherMinutes, away.ButcherMinutes, 6);
+        }
+    }
+
     [Fact]
     public void TheGatherForecast_AgreesWithAnHourOfForaging()
     {

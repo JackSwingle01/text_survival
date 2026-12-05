@@ -179,6 +179,7 @@ public class VerbsTests
     {
         var w = Camp(out _);
         TestKit.Supply(w);
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         // Whole logs: what went down is what is offered back, all of it.
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 2), 1);
         double pine = Items.Have(Items.PileAt(w, Map.Of(w).Camp), Resource.PineBranch);
@@ -199,6 +200,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         TestKit.Supply(w);
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         Sim.Step(w, new Wait(P), 1);
         var light = Verbs.At(w, P).Tile.Single(v => v.Activity is StartFire);
         // Kindling in whole sticks, lightest first, up to a kilo.
@@ -431,6 +433,24 @@ public class VerbsTests
     }
 
     /// Taking something off puts it in the pack, and wearing it again puts it back on.
+    /// With no room in the pack, what is taken off goes on the tile's pile, and the player hears it (#717).
+    [Fact]
+    public void TakingOff_OntoAFullPack_PutsItOnThePile()
+    {
+        var w = Camp(out var camp);
+        var pack = Items.Pack(w, P);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var boots = w.Agent(P).Body.Worn.Single(g => g.Kind == "worn_hide_boots");
+        var r = Sim.Step(w, new TakeOff(P, "worn_hide_boots"), 1);
+        Assert.Equal(StepOutcome.Finished, r.Outcome);
+        Assert.DoesNotContain(boots, w.Agent(P).Body.Worn);
+        Assert.DoesNotContain(boots, pack.Gear);
+        Assert.Contains(boots, w.Tiles[camp].Pile!.Gear);
+        Assert.True(Items.PackRoomKg(pack) >= -1e-9);
+        var dropped = r.Events.OfType<Dropped>().Single(d => d.Who == P);
+        Assert.Equal("No room in the pack: worn hide boots left on the ground.", Narration.ForPlayer(w, dropped)?.Text);
+    }
+
     [Fact]
     public void TakingOff_PutsItInThePack()
     {
@@ -443,6 +463,32 @@ public class VerbsTests
         Assert.Equal("you are not wearing worn hide boots", Sim.Refusal(w, new TakeOff(P, "worn_hide_boots"))?.Reason);
         Sim.Step(w, new Wear(P, "worn_hide_boots"), 1);
         Assert.Contains(boots, w.Agent(P).Body.Worn);
+    }
+
+    /// Gear put down lies on the pile, where the pile offers it to take again; of two of a kind the more worn goes
+    /// down, the less worn comes up. A pack without room for it refuses the take.
+    [Fact]
+    public void Gear_PutDown_LiesOnThePile_AndIsTakenAgain()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        var (worn, sharp) = (Items.Make("flint_knife", 3), Items.Make("flint_knife"));
+        pack.Gear.AddRange([worn, sharp]);
+        var put = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is PutDownGear { Gear: "flint_knife" });
+        Assert.Equal(("Put down flint knife", (Activity)new PutDownGear(P, "flint_knife")), (put.Label, put.Activity));
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, put.Activity, 1).Outcome);
+        Assert.Equal([sharp], pack.Gear.Where(g => g.Kind == "flint_knife"));
+        Sim.Step(w, new PutDownGear(P, "flint_knife"), 1);
+        var pile = w.Tiles[w.Agent(P).Tile].Pile!;
+        Assert.Contains(worn, pile.Gear);
+        Assert.Equal("no flint knife in your pack", Sim.Refusal(w, new PutDownGear(P, "flint_knife"))?.Reason);
+        var take = Verbs.At(w, P).LocationFeatures.Single(f => f.LocationFeature.Kind == LocationFeatureKind.Pile).Menu.Single(v => v.Activity is PickUpGear);
+        Assert.Equal(("Take flint knife", (Activity)new PickUpGear(P, "flint_knife")), (take.Label, take.Activity));
+        AssertEveryVerbIsTrue(w, P);
+        Sim.Step(w, take.Activity, 1);
+        Assert.Equal([sharp], pack.Gear.Where(g => g.Kind == "flint_knife"));
+        TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(pack));
+        Assert.IsType<MissingState>(Sim.Refusal(w, new PickUpGear(P, "flint_knife"))?.Missing);
     }
 
     /// Every camp recipe is offered to build, refused with what it lacks (no hidden recipes), as the rest are.
@@ -484,10 +530,10 @@ public class VerbsTests
         var w = Camp(out var camp);
         var m = Map.Of(w);
         var start = Enumerable.Range(1, m.Height - 2).SelectMany(y => Enumerable.Range(1, m.Width - 2).Select(x => new TileId(x, y)))
-            .First(t => m.TerrainAt(t).IsPassable() && Directions.Any(d => m.TerrainAt(Map.Step(t, d)).IsPassable() && Traversal.IsHazardous(w, Map.Step(t, d))));
+            .First(t => m.TerrainAt(t).IsPassable() && Directions.Any(d => m.TerrainAt(Map.Step(t, d)).IsPassable() && TestKit.IsHazardous(w, Map.Step(t, d))));
         w.Agent(P).Tile = start;
         Sim.Step(w, new Wait(P), 1);
-        var dir = Directions.First(d => m.TerrainAt(Map.Step(start, d)).IsPassable() && Traversal.IsHazardous(w, Map.Step(start, d)));
+        var dir = Directions.First(d => m.TerrainAt(Map.Step(start, d)).IsPassable() && TestKit.IsHazardous(w, Map.Step(start, d)));
         var walks = Verbs.At(w, P).Walk;
         var quick = walks.Single(v => v.Activity == new Travel(P, dir));
         var careful = walks.Single(v => v.Activity == new Travel(P, dir, Pace.Careful));

@@ -120,7 +120,7 @@ public static class Verbs
         if (agent.Mind is NpcMind) tile.Add(("Rest", new Rest(who), WaitMinutes));
         if (pack != null)
         {
-            if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(who, pack, PitType.Open), 1));
+            if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(world, who, pack, PitType.Open), 1));
             if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             if (Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
             if (Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
@@ -151,9 +151,13 @@ public static class Verbs
                         if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.Of(r)} in the {Names.Of(world.Caches[c].Kind)}", new PutDown(who, r, kg, c), 1));
                     if (Items.Resources[r].Category == ResourceCategory.Food) carried.Add(($"Bury {Names.Of(r)} in the snow", new Bury(who, r, kg), 1));
                 }
-            // By kind: Wear and TakeOff name a kind, so two of one kind are one verb.
+            // By kind: Wear, TakeOff and PutDownGear name a kind, so two of one kind are one verb.
             foreach (var kind in pack.Gear.Where(g => Items.Def(g).Slot != null).Select(g => g.Kind).Distinct())
                 carried.Add(($"Wear {Names.GearWords(kind)}", new Wear(who, kind), 1));
+            foreach (var kind in pack.Gear.Where(g => Items.Def(g).Snare != null).Select(g => g.Kind).Distinct())
+                carried.Add(($"Set {Names.A(Names.GearWords(kind))}", new SetSnare(who, kind), Snares.SetMinutes));
+            foreach (var kind in pack.Gear.Select(g => g.Kind).Distinct())
+                carried.Add(($"Put down {Names.GearWords(kind)}", new PutDownGear(who, kind), 1));
         }
         foreach (var kind in agent.Body.Worn.Select(g => g.Kind).Distinct()) carried.Add(($"Take off {Names.GearWords(kind)}", new TakeOff(who, kind), 1));
 
@@ -258,9 +262,9 @@ public static class Verbs
     static double Portion(BodyState body, Resource food, double haveKg) =>
         Math.Min(haveKg, Math.Max(Body.CaloriesCapacityKcal(body) - body.CaloriesKcal, MealKcal) / Items.Resources[food].KcalPerKg);
 
-    static StartFire Light(AgentId who, Inventory pack, PitType pit)
+    static StartFire Light(World world, AgentId who, Inventory pack, PitType pit)
     {
-        var tool = Fire.Starters.FirstOrDefault(t => Items.Tool(pack, t) != null, ToolType.HandDrill);
+        var tool = Fire.BestStarter(world, world.Agent(who), pack, pack.Gear) is { } starter ? Items.Def(starter).Tool!.Value : ToolType.HandDrill;
         var tinder = Fire.TinderToStrike(pack, TinderKg);
         return new StartFire(who, tool, tinder, TinderKg, Items.WouldMoveKg(pack, Resource.Stick, KindlingKg), pit);
     }
@@ -269,7 +273,11 @@ public static class Verbs
     {
         LocationFeatureKind.Agent or LocationFeatureKind.Body => t.Index != who.Value,
         LocationFeatureKind.Pool => Pools.Knows(world, who, new PoolId(t.Tile, t.Index)) && !Pools.LaysItsOwnFeature(Pools.Def(world, new PoolId(t.Tile, t.Index))),
-        LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
+        LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
+        LocationFeatureKind.Snare => true,
+        LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
+        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind is PersonMind p
+            && p.Memory.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
     /// What a thing on a tile is called, the same whoever looks (and with no one there to look).
@@ -287,6 +295,7 @@ public static class Verbs
         LocationFeatureKind.Trodden => "trodden ground",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),
+        LocationFeatureKind.Snare => Snares.NameOf(world.Snares[new SnareId(t.Index)]),
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
@@ -300,13 +309,22 @@ public static class Verbs
             LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, who, t),
             LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),
-            LocationFeatureKind.Pile => [.. Items.Totals(world.Tiles[t.Tile].Pile!).Select(x => ($"Take {Names.Held(world.Tiles[t.Tile].Pile!, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg), 1))],
+            LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
             LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
+            LocationFeatureKind.Snare => world.Snares[new SnareId(t.Index)].SetBy != who ? []
+                : [("Check the snare", new CheckSnare(who, new SnareId(t.Index)), Snares.CheckMinutes),
+                    ("Take up the snare", new TakeUpSnare(who, new SnareId(t.Index)), Snares.TakeUpMinutes)],
         });
     }
+
+    static List<(string, Activity, int)> PileVerbs(AgentId who, Inventory pile) =>
+    [
+        .. Items.Totals(pile).Select(x => ($"Take {Names.Held(pile, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg), 1)),
+        .. pile.Gear.Select(g => g.Kind).Distinct().Select(kind => ($"Take {Names.GearWords(kind)}", (Activity)new PickUpGear(who, kind), 1)),
+    ];
 
     /// Take each thing in it; repair it once torn open. Putting in is offered with what is carried.
     static List<(string, Activity, int)> CacheVerbs(World world, AgentId who, CacheId id)
@@ -331,6 +349,7 @@ public static class Verbs
                 new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
+            SmallGameFind => null, // a place to hunt and set snares, nothing to take from
             _ => throw new NotSupportedException($"No verb for a {def.GetType().Name}"),
         };
         return verb is { } v ? [v] : [];
@@ -361,7 +380,7 @@ public static class Verbs
         var menu = new List<(string, Activity, int)>();
         foreach (var (r, kg) in have)
             if (Fire.IsFuel(r)) menu.Add(($"Add {Names.Of(r)}", new AddFuel(who, r, Items.WouldMoveKg(pack!, r, FuelKg)), 1));
-        if (!Fire.IsActive(pit) && pack != null) menu.Add(("Light the fire", Light(who, pack, pit.Pit), 1));
+        if (!Fire.IsActive(pit) && pack != null) menu.Add(("Light the fire", Light(world, who, pack, pit.Pit), 1));
         if (pit.CharcoalKg > 0) menu.Add(("Gather charcoal", new GatherCharcoal(who), 1));
         menu.AddRange(StationVerbs(world, who, StationKind.Fire, Stations.At(world, new FireId(t.Index)), null, pack));
         return menu;

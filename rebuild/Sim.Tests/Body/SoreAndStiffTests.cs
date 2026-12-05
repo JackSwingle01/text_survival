@@ -13,7 +13,7 @@ public class SoreAndStiffTests
     static SurvivalContext AsleepOnGround(double groundProtectionLevel = 0) => new()
     {
         AirTempF = 70,
-        ActivityFactor = 0.5,
+        ActivityFactor = Hold.Asleep.ActivityFactor,
         IsSleeping = true,
         GroundProtectionLevel = groundProtectionLevel,
     };
@@ -34,14 +34,15 @@ public class SoreAndStiffTests
 
     // ---- Sore ----
 
-    /// Above the idle hour's (which only fades), an hour builds 2% per activity level over 1.
+    /// Above the idle hour's (which only fades), an hour builds 0.6% per activity level over light work's 1.8.
     [Theory]
-    [InlineData(1.5, 0.01)] // walking, foraging, butchering
-    [InlineData(1.8, 0.016)] // chopping
-    [InlineData(1.0, 0.0)] // idle, crafting, waiting, fighting
+    [InlineData(3.5, 0.0102)] // walking, foraging, butchering
+    [InlineData(5.0, 0.0192)] // chopping
+    [InlineData(1.8, 0.0)] // crafting
+    [InlineData(1.3, 0.0)] // idle, waiting
     public void AnHourOfWork_BuildsSore_ByItsActivityLevel(double activityFactor, double built)
     {
-        double idle = After(With(EffectKind.Sore, 0.5), Awake(1.0), 60, EffectKind.Sore);
+        double idle = After(With(EffectKind.Sore, 0.5), Awake(Hold.Idle.ActivityFactor), 60, EffectKind.Sore);
         double worked = After(With(EffectKind.Sore, 0.5), Awake(activityFactor), 60, EffectKind.Sore);
         Assert.Equal(built, worked - idle, 9);
         Assert.Equal(0.5 - 0.005, idle, 9);
@@ -50,7 +51,7 @@ public class SoreAndStiffTests
     [Fact]
     public void Idling_BuildsNoSore()
     {
-        Assert.Equal(0, After(BodyState.BaselineHuman(), Awake(1.0), 8 * 60, EffectKind.Sore));
+        Assert.Equal(0, After(BodyState.BaselineHuman(), Awake(Hold.Busy.ActivityFactor), 8 * 60, EffectKind.Sore));
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public class SoreAndStiffTests
     [Fact]
     public void AwakeAndStanding_BuildsNoStiff()
     {
-        Assert.Equal(0, After(BodyState.BaselineHuman(), Awake(1.0), 8 * 60, EffectKind.Stiff));
+        Assert.Equal(0, After(BodyState.BaselineHuman(), Awake(Hold.Busy.ActivityFactor), 8 * 60, EffectKind.Stiff));
     }
 
     [Fact]

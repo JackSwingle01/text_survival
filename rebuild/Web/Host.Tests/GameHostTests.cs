@@ -178,6 +178,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // The companion setting out would put its own sticks on this pile meanwhile.
+        foreach (var other in w.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         var pack = Items.Pack(w, AgentId.Player);
         pack.Pieces.Remove(Resource.Stick);
@@ -604,6 +606,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         h.NewGame(Seed);
+        // Alone: a companion would feed or relight the fire, and its going out in the night is what this tells.
+        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(Scenarios.Apply(h, "supplied"));
         for (int tries = 0; v.Fire is not { Burning: true }; tries++)
         {
@@ -889,6 +893,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Empty(v.Alerts);
     }
 
+    /// A full pack in the starting outfit is a full load, not an overload; past it, the page says so (#717).
+    [Fact]
+    public void Overloaded_shows_past_a_full_load_and_not_at_a_full_pack()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var pack = Items.Pack(h.World, AgentId.Player);
+        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        var full = Parse(h.View());
+        Assert.DoesNotContain(full.Alerts, a => a.Id == "overloaded");
+        Assert.Equal(full.Pack.CapacityKg, full.Pack.PackKg, 2);
+        Items.Add(pack, Resource.Water, 1);
+        Assert.Contains(Parse(h.View()).Alerts, a => a.Id == "overloaded");
+    }
+
     /// The page reads these from the Sim: the journal is Sim's narration, the pack has its verbs,
     /// and the map carries the ground in sight.
     [Fact]
@@ -1085,6 +1104,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var here = w.Agent(AgentId.Player).Tile;
         var west = Map.Step(here, Direction.West);
         for (int i = 0; i < 3; i++) Tracks.RecordMove(w, west, here, Species.Wolf);
+        Memories.Receipt(w, w.Agent(AgentId.Player), here); // the minute's look underfoot
         var t = Parse(h.View()).Map.Tracks.Single(t => t.X == here.X && t.Y == here.Y && t.Maker == "wolf" && t.Print == "paw");
         Assert.Equal("east", t.Heading);
         Assert.Equal("heading", t.Pattern);
@@ -1092,21 +1112,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(t.FreshnessPct, 0.9, 1);
     }
 
-    /// Prints are read only near the player and in sight: none from further off, wherever they lie.
+    /// Prints are sent only as the player noticed them: a few caribou's prints are not made out from further than a few
+    /// tiles (Noticing), wherever they lie.
     [Fact]
-    public void Prints_beyond_reading_distance_are_not_sent()
+    public void Prints_beyond_noticing_are_not_sent()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
         var here = w.Agent(AgentId.Player).Tile;
         var m = Map.Of(w);
-        var far = Enumerable.Range(1, 20).Select(d => new TileId(here.X + MapView.TrackReadTiles + d, here.Y))
+        var far = Enumerable.Range(1, 20).Select(d => new TileId(here.X + 5 + d, here.Y))
             .First(t => m.InBounds(t) && m.TerrainAt(t).IsPassable() && m.TerrainAt(Map.Step(t, Direction.East)).IsPassable());
         for (int i = 0; i < 5; i++) Tracks.RecordMove(w, Map.Step(far, Direction.East), far, Species.Caribou);
+        Memories.Glance(w, w.Agent(AgentId.Player));
         var v = Parse(h.View());
         Assert.NotEmpty(Tracks.Read(w, far));
-        Assert.All(v.Map.Tracks, t => Assert.True(Math.Max(Math.Abs(t.X - here.X), Math.Abs(t.Y - here.Y)) <= MapView.TrackReadTiles, $"prints at {t.X},{t.Y}"));
+        Assert.DoesNotContain(v.Map.Tracks, t => t.X == far.X && t.Y == far.Y);
         Assert.All(v.Map.Tracks, t => Assert.Contains(t.Y * m.Width + t.X, v.Map.Visible));
     }
 

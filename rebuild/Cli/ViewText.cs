@@ -40,7 +40,7 @@ static class ViewText
         foreach (var a in v.Alerts) yield return $"alert: {Alert(a)}";
         if (v.Body.Effects.Count > 0) yield return $"effects: {string.Join(", ", v.Body.Effects.Select(e => $"{e.Name} {Pct(e.Severity)}"))}";
         if (v.Body.Injuries.Count > 0) yield return $"injuries: {string.Join(", ", v.Body.Injuries)}";
-        yield return $"carrying: {v.Pack.CarriedKg:0.0}/{v.Pack.CapacityKg:0} kg";
+        yield return $"pack: {v.Pack.PackKg:0.0}/{v.Pack.CapacityKg:0} kg";
         foreach (var w in v.Walk) yield return $"{w.Label.ToLowerInvariant()}: {Walk(w)}";
     }
 
@@ -166,7 +166,7 @@ static class ViewText
 
     public static IEnumerable<string> Pack(PackDto p)
     {
-        yield return $"carrying: {p.CarriedKg:0.0}/{p.CapacityKg:0} kg";
+        yield return $"pack: {p.PackKg:0.0}/{p.CapacityKg:0} kg";
         foreach (var s in p.Stacks) yield return $"  {s.Name}: {s.Amount} ({s.Kg:0.00} kg, {s.Kind}){Facts(s.Facts)}";
         foreach (var g in p.Gear) yield return $"  gear: {Gear(g)}";
         foreach (var g in p.Worn) yield return $"  worn: {Gear(g)}";
@@ -229,7 +229,8 @@ static class ViewText
         {
             var things = new[] { p.Fire is { } f ? $"fire {f}{(p.FireHoursLeft is double h ? $" ({h:0.0} h)" : "")}" : null, p.Shelter, p.Bedding, p.Carcass ? "carcass" : null,
                 p.Bones ? "bones" : null, p.Body ? "a body" : null, p.Pile ? "pile" : null, p.Cache ? "cache" : null, p.Rack ? "rack" : null, p.Den ? "den" : null,
-                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null };
+                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null,
+                p.SmallGame is { } sg ? $"small game {sg} ({Clock(v, p.SmallGameMinute!.Value)})" : null };
             yield return $"place {p.X},{p.Y}: {string.Join(", ", things.Where(t => t != null))} (seen {Clock(v, p.SeenMinute)})";
         }
         foreach (var s in m.Sightings.Where(s => inside(s.X, s.Y))) yield return $"sighting {s.X},{s.Y}: {s.Count} {s.Name ?? s.Species}{(s.Activity is { } a ? $", {a.ToLowerInvariant()}" : "")} ({Clock(v, s.Minute)})";

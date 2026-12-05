@@ -20,7 +20,7 @@ public enum ResourceCategory { Fuel, Food, Water, Medicine, Material }
 
 public enum GearCategory { Tool, Clothing, Accessory }
 
-public enum ToolType { Axe, Knife, FireStriker, HandDrill, BowDrill, WaterContainer, Spear, Club, Torch, Needle, Shovel, Tent }
+public enum ToolType { Axe, Knife, FireStriker, HandDrill, BowDrill, WaterContainer, Spear, Club, Torch, Needle, Shovel, Tent, Snare }
 
 public enum EquipSlot { Head, Chest, Legs, Feet, Hands }
 
@@ -73,11 +73,13 @@ public sealed record GearDef(
     string Name, GearCategory Category, double BaseWeightKg, int MaxDurability, IReadOnlyList<Capability> Capabilities,
     ToolType? Tool = null, Weapon? Weapon = null, EquipSlot? Slot = null,
     double Insulation = 0, double Cushioning = 0, double Toughness = 0, double WaterproofLevel = 0,
-    double CapacityBonusKg = 0, double BurnMinutes = 0, double? ChopFactor = null)
+    double CapacityBonusKg = 0, double BurnMinutes = 0, double? ChopFactor = null, SnareDef? Snare = null)
 {
     /// Here, not on Items: Content's validation calls it, and on wasm any call into Items runs Items' initializer, which reads Content.
     public bool CanBeWornTo(int durability) => MaxDurability > 0 && durability >= 0 && durability <= MaxDurability;
 }
+
+public sealed record SnareDef(double HoldKg);
 
 /// One discrete item. Durability -1 never wears out; 0 is broken.
 public sealed class Gear
@@ -225,6 +227,9 @@ public static class Items
 
     /// Sums to 1.
     public static readonly IReadOnlyDictionary<EquipSlot, double> SlotCoverage = Content.Tables.SlotCoverage;
+
+    /// Worn clothes take no pack room; the load limit allows for the starting outfit, so dressed so, a full pack is a full load.
+    public static readonly double ClothingAllowanceKg = ClothingWeightKg(StartingClothes());
 
     public static GearDef Def(Gear g) =>
         GearKinds.TryGetValue(g.Kind, out var d) ? d : throw new KeyNotFoundException($"No gear kind '{g.Kind}'");
@@ -403,11 +408,11 @@ public static class Items
 
     /// A weight of r as it would be fetched: a continuous amount, or the largest pieces r comes in, the last what is
     /// left raised to the least piece. Returns the kilos added, which may exceed kg by less than a least piece.
-    public static double AddKg(Inventory inv, Resource r, double kg)
+    public static double AddKg(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (!IsDiscrete(r))
         {
-            Add(inv, r, kg);
+            Add(inv, r, kg, effects);
             return kg;
         }
         var def = Resources[r];
@@ -415,7 +420,7 @@ public static class Items
         while (kg - added > RangeSlackKg)
         {
             double piece = Math.Max(def.MinPieceKg, Math.Min(def.MaxPieceKg, kg - added));
-            AddPiece(inv, r, piece);
+            AddPiece(inv, r, piece, effects);
             added += piece;
         }
         return added;
@@ -614,10 +619,12 @@ public static class Items
     public static double CarriedKg(Agent agent) =>
         (PackOf(agent) is { } pack ? WeightKg(pack) : 0) + agent.Members.Sum(b => ClothingWeightKg(b.Worn));
 
-    public static double PackRoomKg(Agent agent, Inventory pack) => CapacityKg(pack) - CarriedKg(agent);
+    public static double PackRoomKg(Inventory pack) => CapacityKg(pack) - WeightKg(pack);
+
+    public static double LoadLimitKg(Inventory pack) => CapacityKg(pack) + ClothingAllowanceKg;
 
     public static double EncumbrancePct(Agent agent) =>
-        PackOf(agent) is { } pack ? CarriedKg(agent) / CapacityKg(pack) : 0;
+        PackOf(agent) is { } pack ? CarriedKg(agent) / LoadLimitKg(pack) : 0;
 
     /// Returns what did not fit, dropped on the tile's pile unless dropExcess is false.
     public static Inventory Receive(World world, Agent agent, Inventory gained, List<WorldEvent>? events, bool dropExcess = true)
@@ -627,14 +634,14 @@ public static class Items
         var rest = CopyResources(gained);
         foreach (var (r, kg) in Totals(gained).ToList())
         {
-            double room = Math.Max(0, PackRoomKg(agent, pack));
+            double room = Math.Max(0, PackRoomKg(pack));
             // A sliver over capacity rides with the rest of an amount; a piece fits whole or not at all.
             Move(rest, pack, r, kg, IsDiscrete(r) ? room : kg - room <= SliverKg ? kg : room);
             MoveAll(rest, dropped, r);
         }
         foreach (var g in gained.Gear)
         {
-            if (CarriedKg(agent) + WeightKg(g) <= CapacityKg(pack)) pack.Gear.Add(g);
+            if (WeightKg(g) <= PackRoomKg(pack)) pack.Gear.Add(g);
             else dropped.Gear.Add(g);
         }
         if (dropExcess && !IsEmpty(dropped))
@@ -750,7 +757,6 @@ public static class Items
         string.Join(", ", Totals(inv).Select(x => Names.Held(inv, x.Resource))
             .Concat(inv.Gear.Select(g => Def(g).Name)));
 
-    /// New items each call, as is StartingPack.
     public static List<Gear> StartingClothes() => [.. Content.Tables.StartingClothes.Select(Make)];
 
     public static Inventory StartingPack()

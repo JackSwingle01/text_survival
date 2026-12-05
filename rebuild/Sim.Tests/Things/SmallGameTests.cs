@@ -247,4 +247,131 @@ public class SmallGameTests
         Assert.NotEmpty(taken);
         Assert.DoesNotContain(Species.GroundSquirrel, taken);
     }
+    // ---- what the hunter learns ----
+
+    static SmallGameSeen? Remembered(World w, TileId tile) => Memories.Of(w.Agent(P)).Places.GetValueOrDefault(tile)?.SmallGame;
+
+    [Fact]
+    public void AHunt_TeachesTheGroundsSmallGame_WithTheMinute_AndNothingBefore()
+    {
+        var w = HuntingGround(Species.Hare, 5 * 60, out var ground);
+        var tile = w.Agent(P).Tile;
+        Sim.Step(w, new Wait(P), 5);
+        Assert.Null(Remembered(w, tile));
+        Memories.Of(w.Agent(P)).Places.Remove(tile); // as at a game's start, before the first minute's receipt makes it
+        long before = w.Minute;
+        Sim.Step(w, new HuntSmallGame(P), 1);
+        var seen = Remembered(w, tile) ?? throw new Xunit.Sdk.XunitException("a minute's hunt taught nothing");
+        Assert.InRange(seen.Minute, before, w.Minute);
+        Assert.Equal(ground.Density * SmallGame.StockPct(w, tile), seen.Density, 9);
+    }
+
+    [Fact]
+    public void TheRememberedGround_HoldsAgainstADropMadeOutOfSight_UntilTheyHuntThereAgain()
+    {
+        var w = HuntingGround(Species.Hare, 12 * 60, out var ground);
+        w.Minute += 100 * 1440L; // October, by day: nothing regrows
+        var tile = w.Agent(P).Tile;
+        Sim.Step(w, new HuntSmallGame(P), 1);
+        var before = Remembered(w, tile)!.Value;
+        string word = Pools.QualityWord(before.Density);
+        var away = Map.Of(w).Camp;
+        w.Agent(P).Tile = away;
+        for (int i = 0; i < 25; i++) SmallGame.Take(w, tile, ground);
+        Sim.Step(w, new Wait(P), 30);
+        Assert.NotEqual(word, Pools.QualityWord(ground.Density * SmallGame.StockPct(w, tile)));
+        Assert.Equal(before, Remembered(w, tile));
+        w.Agent(P).Tile = tile;
+        Sim.Step(w, new Wait(P), 5);
+        Assert.Equal(before, Remembered(w, tile));
+        Sim.Step(w, new HuntSmallGame(P), 1);
+        Assert.Equal(ground.Density * SmallGame.StockPct(w, tile), Remembered(w, tile)!.Value.Density, 9);
+    }
+
+    // ---- the discoveries that waited on small game (#695) ----
+
+    static readonly ForagePool Forage = new("forage", 1.0, Pools.MixedForest);
+
+    static World WithPools(params PoolDef[] pools)
+    {
+        var w = TestWorlds.Bare(17);
+        w.FixedWeather = new WeatherSample(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
+        w.PoolCache = new() { [Map.Of(w).Camp] = pools };
+        return w;
+    }
+
+    [Fact]
+    public void ASmallGameFind_RaisesItsTilesDensity_IsFoundBySearching_AndOffersNothingToGather()
+    {
+        var plain = WithPools(Forage);
+        var w = WithPools(Forage, new SmallGameFind("Game Trail", 1.5, 0.01));
+        var camp = Map.Of(w).Camp;
+        Assert.True(SmallGame.GroundAt(w, camp)!.Density > SmallGame.GroundAt(plain, camp)!.Density);
+
+        var id = new PoolId(camp, 1);
+        Assert.False(Pools.Knows(w, P, id));
+        Sim.Step(w, new Gather(P, 0), 30);
+        Assert.True(Pools.Knows(w, P, id));
+        var listed = Assert.Single(Verbs.At(w, P).LocationFeatures, f => f.LocationFeature == new LocationFeature(LocationFeatureKind.Pool, camp, 1));
+        Assert.Empty(listed.Verbs);
+        Assert.NotNull(Sim.Refusal(w, new Gather(P, 1)));
+    }
+
+    static readonly Terrain[] HotspotTerrains = [Terrain.Forest, Terrain.Clearing, Terrain.Plain, Terrain.Hills, Terrain.Rock];
+
+    [Fact]
+    public void TheFiveSmallGameDiscoveries_AreFinds_AndTheMarshsWaterfowlStillWaits()
+    {
+        var d = Content.Tables.Discoveries;
+        foreach (var terrain in HotspotTerrains)
+            Assert.Single(d.Terrains[terrain], x => x.Find is { } f && d.Finds[f].SmallGameFactor != null);
+        Assert.Contains(d.Terrains[Terrain.Marsh], x => x.WaitsFor == "small game: marsh waterfowl");
+        Assert.DoesNotContain(d.Terrains.Values.SelectMany(x => x), x => x.WaitsFor?.StartsWith("small game") == true && x.WaitsFor != "small game: marsh waterfowl");
+    }
+
+    [Fact]
+    public void OnTheMap_EachTerrainsSmallGameFind_RaisesItsTile_AboveTheGroundsOwn()
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        var seen = new HashSet<Terrain>();
+        for (int x = 0; x < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                var t = new TileId(x, y);
+                if (!Pools.At(w, t).OfType<SmallGameFind>().Any()) continue;
+                Assert.True(SmallGame.GroundAt(w, t)!.Density > SmallGame.BaseAt(w.Seed, m, t)!.Density, $"{t}");
+                seen.Add(m.TerrainAt(t));
+            }
+        Assert.Equal(HotspotTerrains.Order(), seen.Order());
+    }
+
+    [Fact]
+    public void OnTheMap_EveryFrozenSmallGameFind_IsOfAKindInItsTilesMix()
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        string name = Content.Tables.Discoveries.Finds["FrozenSmallGame"].Name;
+        int found = 0;
+        for (int x = 0; x < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                var t = new TileId(x, y);
+                foreach (var f in Pools.At(w, t).OfType<CarcassFind>().Where(f => f.Name == name))
+                {
+                    Assert.Contains(SmallGame.BaseAt(w.Seed, m, t)!.Animals, a => a.Animal == f.Animal);
+                    found++;
+                }
+            }
+        Assert.True(found > 0);
+    }
+
+    [Fact]
+    public void AFrozenSmallGameFind_IsOfAKindInTheTilesMix_NeverAHareWhereNoneIs()
+    {
+        var def = Content.Tables.Discoveries.Finds["FrozenSmallGame"];
+        IReadOnlyList<SmallGameEntry> noHare = [new(Species.Ptarmigan, 0.5), new(Species.GroundSquirrel, 0.5)];
+        var kinds = Enumerable.Range(0, 200).Select(i => Assert.IsType<CarcassFind>(Pools.Make(def, Rng.ForSystem(i, "frozen"), 1, noHare)).Animal).ToHashSet();
+        Assert.Equal([Species.Ptarmigan, Species.GroundSquirrel], kinds.Order());
+    }
 }

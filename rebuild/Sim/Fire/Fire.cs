@@ -222,9 +222,6 @@ public static class Fire
 
     const double OpenAirHeatPct = 0.4;
 
-    public static Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
-        Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
-
     /// Walls keep wind off only while the pit burns.
     internal readonly record struct FiresAround(List<FireState> Pits, double TorchHeatF, double WallsLevel);
 
@@ -797,7 +794,18 @@ public static class Fire
     public static readonly IReadOnlyList<Resource> Tinders =
         [.. new[] { Resource.ResinTinder, Resource.Amadou, Resource.BirchBark, Resource.Usnea, Resource.Tinder, Resource.Chaga }.OrderByDescending(r => Props[r].IgnitionBonusPct)];
 
-    public static bool IsStrikeMaking(Resource r) => r == Resource.Stick || Tinders.Contains(r);
+    public static bool IsStrikeMaking(Resource r) => r == Resource.Stick || IsTinder(r);
+
+    public static bool IsTinder(Resource r) => Tinders.Contains(r);
+
+    /// The working spark gear with the surest strike for this person with this pack's tinder; of equal odds, the first of Starters.
+    public static Gear? BestStarter(World world, Agent agent, Inventory pack, IEnumerable<Gear> gear)
+    {
+        var tinder = TinderToStrike(pack, Verbs.TinderKg);
+        return gear.Where(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(Capability.Spark) && Items.Def(g).Tool is ToolType t && Starters.Contains(t))
+            .OrderByDescending(g => StartOdds(world, agent, Items.Def(g).Tool!.Value, tinder).TotalPct)
+            .ThenBy(g => Starters.TakeWhile(t => t != Items.Def(g).Tool).Count()).FirstOrDefault();
+    }
 
     /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough (else the pack's surest), the sticks it holds.
     public static StartFire StrikeFromPack(StartFire offered, Inventory pack, FireStrike s) =>
