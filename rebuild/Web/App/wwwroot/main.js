@@ -350,7 +350,7 @@ function dockVerbs(v) {
   const fire = fireFeature(v), light = lightVerb(v), camp = campFeatures(v);
   // The fire is its own popup; the pile, the shelter and the rack beside it are the camp drawer.
   if (fire || light) out.push(verbButton({ id: 'fire', kind: 'fire', label: 'Fire' }, { name: v.fire?.burning ? 'Fire' : 'Start fire',
-    sub: v.fire?.burning ? `${v.fire.phase.toLowerCase()} · ${dur(v.fire.fuelHours * 60)} fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
+    sub: v.fire?.burning ? `${dur(v.fire.fuelHours * 60)} of fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
   if (camp.length) out.push(verbButton({ id: 'camp', kind: 'improve', label: 'Camp' }, { name: v.place.camp ? 'Camp' : cap(camp[0].name), sub: `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, open: 'camp' }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
@@ -527,7 +527,7 @@ function renderCamp(d, v) {
   head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
   const f = v.fire, light = lightVerb(v);
   const fireRow = fireFeature(v) || light ? `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${f?.burning ? 'Fire' : 'Start fire'}
-    <small>${esc(f?.burning ? `${f.phase} · ${dur(f.fuelHours * 60)} of fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire')}</small></span><span class="m">F</span></button></div>` : '';
+    <small>${esc(f?.burning ? `${dur(f.fuelHours * 60)} of fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire')}</small></span><span class="m">F</span></button></div>` : '';
   setHtml($('sideBody'), `${fireRow}${campFeatures(v).map(t => section(cap(t.name), campSection(t))).join('')}`);
 }
 
