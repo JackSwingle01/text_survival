@@ -74,6 +74,35 @@ sealed class TextFrontEnd
         Status();
     }
 
+    /// The hours of the pass each slice lives before saying how far it has got.
+    const int SettleSliceMinutes = 6 * 60;
+
+    /// A new world with its settling pass run first (--settle). progress gets a line a slice and what became of the
+    /// band; the output gets what a plain start gives it, from the day the player arrives.
+    public void StartSettled(int seed, TextWriter progress)
+    {
+        _host.NewSettledGame(seed);
+        Settle(progress);
+    }
+
+    /// Runs the host's pass under way to its end, then starts as a plain start does.
+    internal void Settle(TextWriter progress)
+    {
+        SettlingDto at;
+        do
+        {
+            at = Settling(_host.Settle(SettleSliceMinutes));
+            progress.WriteLine($"settling: day {at.Day} of {at.Days}, {at.DonePct:0%}");
+        } while (!at.Done);
+        progress.WriteLine($"settled: {at.Crossed} crossed, {at.Dead} died, {at.InValley} live on in the valley");
+        string view = _host.View();
+        _dev?.Watch();
+        Show(view);
+        Status();
+    }
+
+    static SettlingDto Settling(string json) => JsonSerializer.Deserialize(json, HostJson.Default.SettlingDto) ?? throw new JsonException("The host gave no progress");
+
     /// Starts from a save instead of a new world.
     public void Start(string savePath)
     {

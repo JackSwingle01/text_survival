@@ -11,6 +11,8 @@ const ready = (async () => {
 
 const ops = {
   newGame: (G, seed) => JSON.parse(G.NewGame(seed)),
+  newSettledGame: (G, seed) => JSON.parse(G.NewSettledGame(seed)),
+  settle: (G, minutes) => JSON.parse(G.Settle(minutes)),
   act: (G, action) => JSON.parse(G.Act(JSON.stringify(action))),
   view: G => JSON.parse(G.View()),
   save: G => G.Save(),

@@ -20,6 +20,7 @@ namespace Survival.Web;
 public sealed class GameHost
 {
     World? _world;
+    SettlingPass? _settling;
     Job? _job;
     int _gen;
     readonly Dictionary<string, Func<CellDto?, int?, int?, Job>> _verbs = [];
@@ -42,14 +43,49 @@ public sealed class GameHost
 
     public string NewGame(int seed)
     {
-        _world = World.Start(seed); // it has already looked around once: the map opens on what is in view
-        Reset();
-        var with = _world.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => Names.Person(_world, a.Id)).ToList();
-        _log.Add(new LogDto(_world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
-            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter"));
-        _log.Add(new LogDto(_world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
+        _settling = null;
+        Begin(World.Start(seed)); // it has already looked around once: the map opens on what is in view
         return View();
     }
+
+    void Begin(World world)
+    {
+        _world = world;
+        Reset();
+        var with = world.Agents.Values.Where(a => a.Mind is NpcMind npc && npc.Familiar.ContainsKey(AgentId.Player)).Select(a => Names.Person(world, a.Id)).ToList();
+        _log.Add(new LogDto(world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
+            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter")); _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
+    }
+
+    /// A new game with a settling pass before it (SettlingPass): off unless a front end asks, since the pass takes
+    /// minutes. This only begins it; Settle runs it in the caller's slices, and until it is done there is no game to view.
+    public string NewSettledGame(int seed) => BeginSettling(SettlingPass.Begin(seed));
+
+    internal string BeginSettling(SettlingPass pass)
+    {
+        (_world, _settling) = (null, pass);
+        return Progress(pass);
+    }
+
+    /// Lives up to this many more minutes of the pass and says how far it has got. The slice that ends it begins the
+    /// player's game: View answers from then on.
+    public string Settle(int minutes)
+    {
+        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewSettledGame first");
+        pass.Advance(minutes);
+        if (pass.Done)
+        {
+            _settling = null;
+            Begin(pass.Finish());
+            _log.Add(new LogDto(W.Minute, $"The tribe left this camp {(Days(pass) == 1 ? "a day" : $"{Days(pass)} days")} ago, for the pass.", "plain", "shelter"));
+        }
+        return Progress(pass);
+    }
+
+    static int Days(SettlingPass pass) => (pass.LengthMinutes + 1439) / 1440;
+
+    static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.ElapsedMinutes / (double)pass.LengthMinutes,
+        Math.Min(pass.ElapsedMinutes / 1440 + 1, Days(pass)), Days(pass), pass.Done, pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
 
     /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the job under way
     /// for up to 15 game minutes; {"stop":true} drops it. Returns the view after.

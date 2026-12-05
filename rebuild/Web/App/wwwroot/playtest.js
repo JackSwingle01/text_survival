@@ -1,5 +1,5 @@
 // The playtest log, on only with ?log in the URL. It records every call the page makes to the game
-// (client.js's newGame, act, view, save, load, scenario) with the wall-clock time it was made, what
+// (client.js's newGame, newSettledGame, act, view, save, load, scenario) with the wall-clock time it was made, what
 // came back in words (the minute, the place, the job's end, the new journal lines), the player's marks
 // and the drawers they opened. Sim is deterministic from its seed, so the calls are the whole game:
 // replay() runs them again on a fresh client and reaches the same world. A save is kept every few game
@@ -16,7 +16,7 @@
 
 const SNAPSHOT_MINUTES = 6 * 60;
 const FLUSH_MS = 5000;
-const REPLAYED = new Set(['newGame', 'act', 'view', 'save', 'load', 'scenario']);
+const REPLAYED = new Set(['newGame', 'newSettledGame', 'act', 'view', 'save', 'load', 'scenario']);
 const two = n => String(n).padStart(2, '0');
 
 /** A wall-clock time as the chip shows it and a player reads it out: 24-hour, local, "22:31:05". */
@@ -90,7 +90,7 @@ export function withLog(inner, { endpoint = null, build = 'unknown', now = Date.
     const entry = { t, op, ...(arg !== undefined && { arg: op === 'load' ? new TextDecoder().decode(arg) : arg }) };
     try {
       const value = await call(arg);
-      if (op === 'load' || op === 'newGame' || op === 'scenario') { shown = new Set(); lastSnapshot = null; }
+      if (op === 'load' || op === 'newGame' || op === 'newSettledGame' || op === 'scenario') { shown = new Set(); lastSnapshot = null; }
       if (value && typeof value === 'object' && 'minute' in value) {
         Object.assign(entry, summary(value));
         await snapshot(value, entry);
@@ -108,6 +108,7 @@ export function withLog(inner, { endpoint = null, build = 'unknown', now = Date.
   const client = {
     ...inner,
     newGame: logged('newGame', seed => inner.newGame(seed)),
+    newSettledGame: (seed, onProgress) => logged('newSettledGame', s => inner.newSettledGame(s, onProgress))(seed),
     act: logged('act', action => inner.act(action)),
     view: logged('view', () => inner.view()),
     save: logged('save', () => inner.save()),

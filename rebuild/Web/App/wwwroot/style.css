@@ -327,6 +327,7 @@ button { font: inherit; color: inherit; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--night); }
 .loading .plate { padding: 18px 22px; display: grid; gap: 8px; justify-items: center; }
 .loading b { font: 500 18px/1 var(--f-pixel); }
+.loading .lbar { width: 220px; }
 .loading.err .plate { border-color: var(--blood); }
 .verb .vt.no { color: var(--minus); }
 .verb:disabled { opacity: .55; }
@@ -335,6 +336,13 @@ button { font: inherit; color: inherit; }
 .feature { display: grid; gap: 6px; padding: 8px 10px; background: var(--ink-2); clip-path: var(--notch-s); }
 .feature-h { display: flex; align-items: center; gap: 8px; }
 .feature-h b { font: 500 14px/1.1 var(--f-pixel); flex: 1; }
+.feature-h .ico { flex: none; width: 20px; font-size: 20px; text-align: center; }
+/* A feature with a menu: the whole row is the button that opens it, its chevron turning as it does. */
+button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border-box; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.feature.disclosure { padding: 0; gap: 0; }
+.feature.disclosure > .menu { padding: 6px 10px 10px; }
+.feature-h .chev { flex: none; font-size: 22px; transition: transform var(--transition-base, .15s); }
+.feature-h[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .cond { font-size: 11px; padding: 2px 6px; background: #3a1d14; color: var(--minus); clip-path: var(--notch-s); }
 .menu { display: grid; gap: 4px; }
 .mi { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; background: var(--ink); border: 2px solid var(--seam);
@@ -480,6 +488,10 @@ button { font: inherit; color: inherit; }
 .mi > span:nth-child(2) { color: var(--text-bright); }
 .clue.still { background: transparent; border-color: transparent; }
 .feature, .found .item, .preview, .terrain-chip, .stale, .eff { background: var(--bg-surface); border: 1px solid var(--border-dim); }
+.feature-h .ms { color: var(--text-faint); }
+button.feature-h:hover { background: var(--hover-bg-light); }
+button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
+.feature.open { border-color: var(--hover-border); }
 .feature-h b, .tcard .h b, .phase, .result-line, .zone { font-family: var(--font-display); letter-spacing: 1px; text-transform: uppercase; font-weight: 400; }
 .cond { background: var(--effect-danger-bg); color: var(--warm-muted); }
 /* bars: the old thin rounded bars */
@@ -693,7 +705,7 @@ button { font: inherit; color: inherit; }
 .tcard .risk { margin: 0; font-size: 11px; color: var(--bone-2); }
 .tcard .risk b { color: var(--minus); font-family: var(--f-num); }
 .tcard .tbtns { display: flex; gap: 6px; }
-.tcard .tbtns .act { flex: 1 1 auto; padding: 9px 10px; font-size: 13px; white-space: nowrap; }
+.tcard .tbtns .act { flex: 1 1 0; min-width: 0; padding: 9px 6px; font-size: 13px; }
 .tcard .tbtns .info { flex: 0 0 44px; padding: 6px; }
 .tcard .tbtns .info img { width: 22px; height: 22px; image-rendering: pixelated; }
 /* On a phone on its side the map is short: the card is wide and low, the buttons beside what it says. */
@@ -799,3 +811,10 @@ body:has(#firepop:not([hidden])) .dock { display: none; } /* the popup covers th
   .fp-fig { height: 110px; } .fp-phase { font-size: 18px; margin-bottom: 6px; }
   .fp-acts { margin-top: 8px; padding-top: 8px; } .fp-acts .btn { min-height: 40px; }
 }
+/* An icon before a section's label (the camp's parts) and before a button's words (the save drawer). */
+.sec-h .label .ms { font-size: 16px; vertical-align: -3px; margin-right: 6px; }
+.act > .ms { font-size: 18px; vertical-align: -4px; margin-right: 6px; }
+.tcard .risks { display: grid; gap: 2px; }
+/* A trip button's time is small and bare, so Careful and Go fit side by side on a phone. */
+.tcard .tbtns .act .num { font-size: 11px; }
+.vchips .chip .muted { white-space: nowrap; }

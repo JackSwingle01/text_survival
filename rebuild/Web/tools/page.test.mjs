@@ -2,13 +2,21 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
   assert.equal(startsAtOnce(new URLSearchParams('scenario=fight')), true);
   assert.equal(startsAtOnce(new URLSearchParams('log=1')), false);
   assert.equal(startsAtOnce(new URLSearchParams('')), false);
+});
+
+test('the settling pass runs only when the URL asks for it, and shows its day and a bar', () => {
+  assert.equal(settles(new URLSearchParams('seed=7')), false);
+  assert.equal(settles(new URLSearchParams('settle=0')), false);
+  assert.equal(settles(new URLSearchParams('seed=7&settle=1')), true);
+  assert.deepEqual(settlingProgress({ donePct: 0.254, day: 3, days: 10 }), { line: 'Day 3 of 10', width: '25%' });
+  assert.deepEqual(settlingProgress({ donePct: 1, day: 10, days: 10 }), { line: 'Day 10 of 10', width: '100%' });
 });
 
 test('a receipt closes on Escape, Space or Enter, and any other key closes it and acts', () => {
