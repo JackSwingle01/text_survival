@@ -26,5 +26,8 @@ Revised: Jack's picks are in: wind C (moan and whistle), rain A (hiss), campfire
 crunch), tick A, refused A, pack A, take and put A, eat C (bite and swallow), drink A, forage A. The hiss
 was right for rain and wrong for snow. From a snow-only card Jack picked "Muffled world": falling snow has
 no sound of its own and deadens the wind (quieter, duller, less whistle) the harder it falls.
+Revised (review): `swell` drew its start offset as if every buffer were the 3 s pink one; a drink's swells
+on the 2 s brown buffer often started past its end and were silent. `hit` (and the popup's own burst and
+swell) had the same flaw for long bursts. Each now sizes the offset from the buffer it plays.
 Follow-up: footsteps sound the same on any ground; a snow-or-earth step needs the ground under the player in
 the view.
