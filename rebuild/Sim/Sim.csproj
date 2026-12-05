@@ -27,4 +27,10 @@
     <EmbeddedResource Include="Content\*.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Advisory only: which rules run, and at what severity, is in Sonar.globalconfig. -->
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" PrivateAssets="all" />
+    <GlobalAnalyzerConfigFiles Include="Sonar.globalconfig" />
+  </ItemGroup>
+
 </Project>
