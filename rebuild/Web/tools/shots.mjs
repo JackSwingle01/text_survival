@@ -110,6 +110,12 @@ const STATES = {
   walk: { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle] },
   fire: { scenario: 'supplied', steps: [page.open('fire')] },
   lit: { scenario: 'supplied', steps: ['strike'] },
+  // The fire popup mid-strike: the bar part way, the icon smouldering.
+  striking: { scenario: 'supplied', steps: [page.open('fire'), `(() => { const v = window.ui.S.view; const l = v.tile.find(x => x.kind === 'fire') ?? v.locationFeatures.find(t => t.kind === 'fire')?.menu.find(x => x.kind === 'fire');
+    window.ui.S.strikeMs = 30000; window.ui.run(l.id); return new Promise(r => setTimeout(() => r(true), 15000)); })()`] },
+  // A lit fire fed a stick: the popup's fuel and how it burns.
+  'fire-fed': { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'fuel' && !v.refused`), page.idle] },
+  camp: { scenario: 'supplied', steps: [page.open('camp')] },
   forage: { steps: [page.run(FORAGE), page.idle] },
   // The forage drawer open before a search, then after one: the bar and its line above the finds.
   'forage-open': { steps: [page.open('forage')] },
@@ -227,8 +233,10 @@ const REMEMBERED = `(() => {
   return n;
 })()`;
 
-// Strike until the fire catches (each failed strike is a minute; the odds sheet says how likely).
+// Strike until the fire catches (each failed strike is a minute; the odds sheet says how likely). The page's
+// 20-second strike bar is skipped: the sim's answer is the same either way.
 const STRIKE = `(async () => {
+  window.ui.S.strikeMs = 0;
   for (let i = 0; i < 25; i++) {
     const v = window.ui.S.view;
     if (v.fire?.burning) break;

@@ -9,6 +9,7 @@ import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
+import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
 import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -20,7 +21,7 @@ const { client, log } = logging ? withLog(createClient(), { ...logging, build: b
 
 const S = {
   view: null,
-  drawer: null,          // { kind: 'here'|'fire'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }
+  drawer: null,          // { kind: 'here'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup
   trip: null,            // the direction of the trip card open on the map, or null
   forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus (anything is General), how long
   mins: {},              // by verb kind, how long the 'time' drawer has chosen (sleep)
@@ -38,6 +39,8 @@ const S = {
   openItem: null,         // the pack row opened: its facts and its verbs
   improveWith: 0,         // the material the camp drawer's improve buttons use, by its place in their choices
   strikes: [],           // this fire's strikes: true caught, false failed
+  strikeMs: 20000,       // how long a strike's bar takes to fill on the page; the sim's strike is one minute either way
+  held: null,            // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
   run: null,             // the job under way, for the progress bar: { label, startMinute, total }
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
@@ -58,6 +61,8 @@ const CAMP_KINDS = new Set(['pile', 'shelter', 'rack', 'cache']), BODY_KINDS = n
 const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) && t.menu.length);
 /** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
+/** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
+const fuelVerbs = v => fireFeature(v)?.menu.filter(x => x.kind === 'fuel') ?? [];
 const walkVerb = (v, dir, careful = false) => v.walk.find(w => w.dir === dir && w.careful === careful);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find(d => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
@@ -115,8 +120,13 @@ async function run(id, extra = {}) {
   if (S.busy || !S.view) return;
   const verb = byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
-  if (verb.refused) { toast('ui/blocked', cap(verb.refused)); shake(id); return; }
+  if (verb.refused) { toast('ui/blocked', cap(verb.refused)); shake(id); if (S.drawer?.kind === 'fire') fireFx().refuse(); return; }
   S.trip = null;
+  // A strike from the fire popup plays its bar (fire-fx.js) from the click: the sim's minute answers at once, and the
+  // bar runs on to where that answer lands it.
+  const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
+  const shown = strikeShow ? fireFx().strike(S.strikeMs) : null;
+  if (strikeShow) { S.drawer.striking = true; S.drawer.result = null; S.held = S.view; }
   S.busy = true; S.stop = false;
   if (S.drawer?.kind === 'job') S.drawer = null; // the last job's result gives way to this one
   if (S.drawer?.kind === 'forage') Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
@@ -148,19 +158,24 @@ async function run(id, extra = {}) {
         const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70));
         const t0 = performance.now();
         v = await client.act({ advance: chunk });
-        S.view = v; // the job's progress, before the clock catches up
+        if (!S.held) S.view = v; // the job's progress, before the clock catches up
         await playClock(before, v.minute, (v.minute - before) / rate - (performance.now() - t0), v.job);
         apply(v, { keepDrawer: true });
       }
     }
     S.walking = false;
     S.displayMinute = null;
+    if (strikeShow) { fireFx().resolve(!!v.fire?.burning); await shown; S.held = null; apply(v, { keepDrawer: true }); }
+    if (S.drawer?.kind === 'fire') S.drawer.striking = false;
     finishJob(verb, v, startMinute, logFrom);
     await autosave(v);
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
   } finally {
+    if (strikeShow && fireFx().striking) { fireFx().resolve(false); fireFx().skip(); }
+    if (strikeShow && S.held) { const last = S.held; S.held = null; apply(last); }
+    if (S.drawer?.kind === 'fire') S.drawer.striking = false;
     S.busy = false; S.walking = false; S.displayMinute = null; S.run = null;
     if (S.view) { S.drawPos = { x: S.view.place.x, y: S.view.place.y }; render(); }
   }
@@ -172,7 +187,8 @@ function finishJob(verb, v, startMinute, logFrom) {
     const lit = v.fire?.burning;
     S.strikes.push(!!lit);
     if (S.drawer?.kind !== 'fire') openDrawer({ kind: 'fire' });
-    S.drawer.result = lit ? { good: true, text: 'It caught.' } : { good: false, text: fresh.find(l => l.icon === 'ui/fire')?.text ?? cap(job.reason ?? 'It did not catch.') };
+    // the popup shows the odds already, so the line under the bar drops the log's "(65% chance)"
+    S.drawer.result = lit ? null : { good: false, text: (fresh.find(l => l.icon === 'ui/fire')?.text ?? cap(job.reason ?? 'It did not catch.')).replace(/\s*\(\d+% chance\)/, '') };
   } else if (S.drawer?.kind === 'forage') {
     S.drawer.done = { job, lines: fresh, walked: verb.kind === 'walkabout' };
   } else if (S.drawer?.kind === 'job' && S.drawer.verbId === verb.id) {
@@ -182,6 +198,7 @@ function finishJob(verb, v, startMinute, logFrom) {
     // end is: its grid is gone, and the round's reason is how it ended.
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
+  if (verb.kind === 'fuel' && S.drawer?.kind === 'fire' && job.outcome !== 'refused') fireFx().feed(fuelSize(verb.resource));
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
   if (v.receipt) showReceipt(v.receipt);
@@ -202,6 +219,7 @@ const trendRate = stat => { const r = S.trend[stat], dp = stat === 'warmth' ? 1 
 const trendMark = stat => { const d = trendDir(stat); return d ? `<span class="trend ${d}">${d === 'up' ? '▲' : '▼'}</span>` : ''; };
 
 function apply(v, { keepDrawer = false } = {}) {
+  if (S.held) { S.held = v; return; } // a strike's bar is running: its answer waits for it
   S.view = v;
   sampleTrend(v);
   if (pinned) hideTip();
@@ -269,7 +287,7 @@ function renderPanels() {
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
   const vitalTip = x => tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
   const heat = v.feels.terms.find(t => t.name === 'Fire');
-  const fireOpen = fireFeature(v) || lightVerb(v) || campFeatures(v).length;
+  const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
       ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}${f.burning ? ` · ${dur(f.fuelHours * 60)}` : ''}</span></button>
       ${statRow('layers', 'Fuel', f.burning ? dur(f.fuelHours * 60) : '–')}
@@ -339,10 +357,10 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
 function dockVerbs(v) {
   const out = [];
   const fire = fireFeature(v), light = lightVerb(v), camp = campFeatures(v);
-  // The fire, the pile, the shelter and the rack are one place to look: the camp drawer.
-  if (fire || camp.length) out.push(verbButton(fire?.menu[0] ?? light ?? camp[0].menu[0], { name: v.place.camp ? 'Camp' : fire ? 'Tend fire' : cap(camp[0].name),
-    sub: fire ? (v.fire?.burning ? `${dur(v.fire.fuelHours * 60)} fuel` : `fire ${fire.name.replace(/^fire \(|\)$/g, '')}`) : light?.odds ? `${pct(light.odds.totalPct)} to light` : `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, key: 'F', open: 'fire' }));
-  else if (light) out.push(verbButton(light, { name: 'Start fire', sub: light.odds ? `${pct(light.odds.totalPct)} chance` : verbTime(light), key: 'F', open: 'fire' }));
+  // The fire is its own popup; the pile, the shelter and the rack beside it are the camp drawer.
+  if (fire || light) out.push(verbButton({ id: 'fire', kind: 'fire', label: 'Fire' }, { name: v.fire?.burning ? 'Fire' : 'Start fire',
+    sub: v.fire?.burning ? `${dur(v.fire.fuelHours * 60)} fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
+  if (camp.length) out.push(verbButton({ id: 'camp', kind: 'improve', label: 'Camp' }, { name: v.place.camp ? 'Camp' : cap(camp[0].name), sub: `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, open: 'camp' }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
     if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched', key: 'G', open: 'forage' })); continue; }
@@ -386,7 +404,10 @@ function renderDock() {
 }
 
 document.addEventListener('click', e => {
+  if (e.target.id === 'firepop') { if (S.drawer?.striking) fireFx().skip(); else if (!S.busy) closeDrawer(); return; } // a click beside the popup
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
+  if (b?.dataset.act === 'firesound') { fireFx().setMuted(!fireFx().muted); return renderDrawer(); }
+  if (b?.dataset.act === 'close' && S.drawer?.striking) return fireFx().skip();
   if (!b || S.busy && !['stop', 'mark', 'logfile'].includes(b.dataset.act)) return; // while time runs, only Stop (and the playtest log's buttons)
   if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : b.dataset.runMins ? { minutes: +b.dataset.runMins } : b.dataset.choice != null ? { choice: +b.dataset.choice } : {});
   if (b.dataset.open) {
@@ -465,10 +486,13 @@ function oddsSheet(o, { title = 'Chance' } = {}) {
 }
 
 function renderDrawer() {
-  const d = S.drawer, v = S.view;
-  $('drawer').hidden = !d || !!v.combat;
+  const d = S.drawer, v = S.view, pop = d?.kind === 'fire' && !v.combat;
+  $('firepop').hidden = !pop;
+  if (!pop) fx?.setOpen(false);
+  $('drawer').hidden = !d || !!v.combat || pop;
   if (!d || v.combat) return;
-  ({ here: renderHere, fire: renderFire, place: renderPlace, make: renderMake, body: renderBody, feels: renderFeels, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
+  if (pop) return renderFirePop(d, v);
+  ({ here: renderHere, camp: renderCamp, place: renderPlace, make: renderMake, body: renderBody, feels: renderFeels, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
 }
 
 /** A camp feature's verbs. The shelter's improve verbs share one material picker: pick the material once, then which
@@ -524,28 +548,80 @@ function renderHere(d, v) {
     ${p.story ? `<p class="story">${esc(p.story)}</p>` : ''}`);
 }
 
-function renderFire(d, v) {
-  const fire = fireFeature(v), light = lightVerb(v);
-  const camp = campFeatures(v);
-  head(camp.length ? 'shelter' : 'fire', v.place.camp || camp.length ? 'Camp' : fire && v.fire?.burning ? 'The fire' : 'Start a fire', '');
-  const hist = S.strikes.length ? `<div class="hist" ${tip('Strikes', [`${S.strikes.filter(Boolean).length} of ${S.strikes.length} caught`])}>${S.strikes.map(s => `<span class="${s ? 's' : 'f'}"></span>`).join('')}</div>` : '';
-  const result = d.result ? `<div class="result-line ${d.result.good ? 'good' : 'bad'} ${d.result.good ? 'flash' : 'shake'}">${esc(d.result.text)}</div>` : '';
-  const tend = fire ? fire.menu.filter(x => x.kind !== 'fire') : [];
-  const striking = light && !v.fire?.burning;
-  setHtml($('sideBody'), `
-    ${striking ? `<div class="sec"><div class="row">${light.refused ? `<p class="note">${esc(cap(light.refused))}</p>` : `<button class="act" data-verb="${light.id}">Strike <span class="num">(1 min)</span> <span class="key">F</span></button>`}${hist}</div>
-      ${result}${light.odds ? oddsSheet(light.odds, { title: 'Chance it catches' }) : ''}</div>` : result}
-    ${v.fire ? section('The fire', fireBlock(v)) : ''}
-    ${tend.length ? section('Tend', `<div class="menu">${tend.map(x => menuItem(x)).join('')}</div>`) : ''}
-    ${camp.map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}
-    ${striking ? `${light.odds ? '' : `<p class="note">${esc(cap(light.refused ?? 'No fire-starting tool in the pack.'))}</p>`}
-      ${light.uses ? `<p class="note">${strikeUses(light.uses)}</p>` : ''}` : ''}`);
+function renderCamp(d, v) {
+  head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
+  const f = v.fire, light = lightVerb(v);
+  const fireRow = fireFeature(v) || light ? `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${f?.burning ? 'Fire' : 'Start fire'}
+    ${f?.burning ? `<small>${esc(f.phase)}</small><small>${dur(f.fuelHours * 60)} of fuel</small>` : `<small>${esc(light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire')}</small>`}</span><span class="m">F</span></button></div>` : '';
+  setHtml($('sideBody'), `${fireRow}${campFeatures(v).map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}`);
 }
 
-/** A strike's uses are [tinder, kindling?, tool]: the tinder goes each strike, the sticks only when it catches (Fire.Kindle). */
-function strikeUses(uses) {
-  const [tinder, ...rest] = uses, tool = rest.pop(), kindling = rest[0];
-  return `Each strike uses ${esc(tinder)}, with the ${esc(tool)}.${kindling ? ` If it catches, ${esc(kindling)} go on as kindling.` : ''}`;
+// ---------------------------------------------------------------- the fire popup
+// The old web game's FireOverlay: what goes into the fire on the left, an arrow, the fire itself on the right
+// (fire-fx.js draws it, tinted by its heat). Before it is lit the left is what a strike uses and the right its odds;
+// once lit, the left is the fuel and the right how it burns.
+
+let fx = null;
+const fireFx = () => fx ??= createFireFx($('fpCanvas'), { onStrike: (p, word) => {
+  $('fpFill').style.width = `${p * 100}%`; $('fpStage').textContent = word; $('fpPhase').textContent = p < 0.25 ? 'No fire' : 'Smouldering';
+} });
+const fpRow = (cls, label, value, why = '') => `<div class="fp-stat ${cls}"><span>${esc(label)}${why ? `<small>${esc(why)}</small>` : ''}</span><b>${value}</b></div>`;
+function fuelRow(vb, i) {
+  return `<button class="fp-fuel ${vb.refused ? 'cold' : ''}" data-verb="${vb.id}" ${vb.refused ? 'aria-disabled="true"' : ''}>${img(stackIcon('fuel', vb.resource))}
+    <span class="n">${esc(vb.label)}<small>${esc(vb.refused ? cap(vb.refused) : vb.uses?.join(', ') ?? '')}</small></span><span class="m">${esc(verbTime(vb))}</span>${i < 9 ? `<span class="key">${i + 1}</span>` : ''}</button>`;
+}
+
+function renderFirePop(d, v) {
+  const f = v.fire, light = lightVerb(v), fire = fireFeature(v), fuels = fuelVerbs(v);
+  const lit = !!f?.burning && !d.striking; // a strike shows its bar to the end before the fire it lit
+  const fx = fireFx();
+  fx.setFire(d.striking ? {} : { heatF: f?.temperatureF ?? 0, burning: !!f?.burning, embers: f?.phase === 'Embers' });
+  fx.setOpen(true);
+  $('fpTitle').textContent = lit ? 'Tend fire' : 'Start fire';
+  const other = fire ? fire.menu.filter(x => x.kind !== 'fuel' && x.kind !== 'fire') : [];
+  const otherHtml = other.length ? `<div class="fp-sec">${sym('more_horiz')}At the fire</div><div class="menu">${other.map(x => menuItem(x)).join('')}</div>` : '';
+  if (!lit) {
+    const [tinder, ...rest] = light?.uses ?? [], tool = rest.pop(), kindling = rest[0];
+    const embers = f?.phase === 'Embers' && fuels.length;
+    setHtml($('fpLeft'), `<div class="fp-ph">${sym('handyman')}<span>Materials</span></div>
+      ${light?.odds ? `<div class="fp-sec">${sym('construction')}Tool</div><div class="fp-item">${img('ui/fire')}<span>${esc(cap(tool ?? light.odds.base))}</span></div>
+        ${tinder ? `<div class="fp-sec">${sym('grass')}Tinder</div><div class="fp-item">${img('ui/tinder')}<span>${esc(cap(tinder))}<small>each strike</small></span></div>` : ''}
+        ${kindling ? `<div class="fp-sec">${sym('park')}Kindling</div><div class="fp-need">${sym('check_circle')}<span>${esc(cap(kindling))}<small>go on if it catches</small></span></div>` : ''}`
+      : `<p class="note">${esc(cap(light?.refused ?? 'No fire-starting tool in the pack.'))}</p>`}
+      ${embers ? `<div class="fp-sec">${sym('local_fire_department')}Or feed the embers</div><div class="fp-fuels">${fuels.map(fuelRow).join('')}</div>` : ''}
+      ${otherHtml}`);
+    const o = light?.odds;
+    setHtml($('fpRight'), o ? `<div class="fp-stats">${fpRow('', o.base, pct(o.basePct))}
+        ${o.terms.map(t => fpRow(t.deltaPct >= 0 ? 'plus' : 'minus', t.factor, signed(+(t.deltaPct * 100).toFixed(Math.abs(t.deltaPct) < 0.1 ? 1 : 0), '%'), t.why ?? '')).join('')}
+        ${o.capped ? fpRow('', 'Capped', pct(o.totalPct)) : ''}</div>
+      <div class="fp-chance"><span>Chance it catches</span><b class="${o.totalPct >= 0.7 ? '' : o.totalPct >= 0.4 ? 'mid' : 'low'}">${pct(o.totalPct)}</b></div>` : '');
+    if (!d.striking) {
+      $('fpPhase').textContent = f ? f.phase : 'No fire'; $('fpPhase').style.color = '';
+      $('fpFill').style.width = d.result && !d.result.good ? $('fpFill').style.width : '0';
+      $('fpStage').textContent = d.result ? d.result.text : light && !light.refused ? 'Ready' : '';
+    }
+    $('fpBar').className = `fp-bar ${d.striking ? '' : d.result ? (d.result.good ? 'ok' : 'fail') : ''}`;
+  } else {
+    setHtml($('fpLeft'), `<div class="fp-ph">${sym('local_fire_department')}<span>Fuel</span></div>
+      ${fuels.length ? `<div class="fp-fuels">${fuels.map(fuelRow).join('')}</div>` : '<p class="note">No fuel to hand.</p>'}
+      ${otherHtml}
+      <p class="note fp-foot">A hotter fire takes bigger wood.</p>`);
+    const k = heatK(f.temperatureF), warm = v.feels.terms.find(t => t.name === 'Fire');
+    $('fpPhase').textContent = f.phase; $('fpPhase').style.color = `rgb(${fireRGB(Math.max(0.3, k))})`;
+    setHtml($('fpRight'), `<div class="fp-ramp" style="background:${FIRE_GRADIENT}" ${tip('Heat', [`${deg(f.temperatureF)}`])}><i style="left:${k * 100}%"></i></div>
+      <div class="fp-stats">${fpRow('', 'Heat', deg(f.temperatureF))}${fpRow('', 'Burning', `${dur(f.fuelHours * 60)} left`)}
+        ${f.emberHours > 0 ? fpRow('', 'Embers after', dur(f.emberHours * 60)) : ''}${warm ? fpRow('plus', 'Warms you', signed(Math.round(warm.deltaF), '°F')) : ''}
+        ${f.charcoalKg > 0 ? fpRow('', 'Charcoal', `${f.charcoalKg} kg`) : ''}</div>
+      ${f.fuel.length ? `<div class="fp-sec">${sym('inventory_2')}In the fire</div><div class="fp-stats">${f.fuel.map(x => fpRow(x.burning ? 'plus' : '', `${x.name} ${x.kg} kg`, dur(x.hours * 60))).join('')}</div>` : ''}`);
+  }
+  $('fpProg').hidden = lit;
+  const hist = S.strikes.length ? `<span class="hist" ${tip('Strikes', [`${S.strikes.filter(Boolean).length} of ${S.strikes.length} caught`])}>${S.strikes.map(s => `<span class="${s ? 's' : 'f'}"></span>`).join('')}</span>` : '';
+  setHtml($('fpHist'), hist);
+  const canStrike = !lit && light && !light.refused;
+  setHtml($('fpActs'), `${canStrike ? `<button class="btn btn--primary fp-strike" data-verb="${light.id}" ${S.busy ? 'disabled' : ''}>${d.striking ? 'Striking…' : `Strike <span class="num">(1 min)</span> <span class="key">F</span>`}</button>` : ''}
+    <button class="btn" data-act="close">Done <span class="key">Esc</span></button>`);
+  setHtml($('fpSound'), sym(fx.muted ? 'volume_off' : 'volume_up', ''));
+  $('fpSound').setAttribute('aria-label', fx.muted ? 'Sound off' : 'Sound on');
 }
 
 // ---------------------------------------------------------------- the trip card
@@ -1011,6 +1087,7 @@ document.addEventListener('keydown', e => {
     if (does === 'close') { e.preventDefault(); return; }
   }
   if (log && k.toLowerCase() === 'n' && !e.repeat) { markLog(); return; }
+  if (k === 'Escape' && S.drawer?.striking) { fireFx().skip(); return; }
   if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else closeDrawer(); return; }
   if (S.busy || v.combat) return;
   const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
@@ -1021,6 +1098,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   const key = k.toLowerCase();
+  if (S.drawer?.kind === 'fire' && /^[1-9]$/.test(k) && v.fire?.burning) { const vb = fuelVerbs(v)[+k - 1]; if (vb) run(vb.id); return; }
   if (key === 'enter' && S.trip) { const w = walkVerb(v, S.trip); if (w) run(w.id); }
   else if (key === 'f') {
     const light = lightVerb(v);
