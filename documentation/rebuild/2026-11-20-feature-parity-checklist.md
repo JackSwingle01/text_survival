@@ -156,7 +156,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Fire chance reads the firecraft skill | `FireHandler.CalculateFireChance(skillLevel)` | Partial | Dexterity and consciousness are now passed (`Fire.cs` `Start`); skill is not (no skills exist, §4). The short-loop "Ask" (chance returns its factors) is not done | S | skills |
 | Add fuel, temperature-gated, capped by the pit | `FireHandler.AddFuel`, `TendFire` | Done | `Fire.Feed`; CLI `fuel`; `FireTests.AddFuel_IsCappedByPitCapacity`, `StepRulesTests.StartFire_OnAFullPit_IsRefused_AndLightsNothing` | | |
 | Embers, and relighting from embers | `StartFromEmber`, ember phase | Done | `FireTests.Embers_DecayThenDie_AndLeaveCharcoal`, `FireTests.AddFuel_ToEmbers_Relights` | | |
-| Fire warms the tile and the body; lazy catch-up while away | `HeatSourceFeature`, `Location.GetTemperature` | Done | `Exposure.At`, `Fire.CatchUp`; `FireTests.UnattendedFire_CatchesUpLazily_WithEventsAtTheRightMinute`, `FireBodyTests.RestingByAFire_StaysWarmerThanRestingWithout` | | |
+| Fire warms the tile and the body; lazy catch-up while away | `HeatSourceFeature`, `Location.GetTemperature` | Done | `Exposure.At`, `Fire.Minute`; `FireTests.UnattendedFire_BurnsOutWhileNobodyIsNear_WithEventsInTheMinuteTheyHappen`, `FireBodyTests.RestingByAFire_StaysWarmerThanRestingWithout` | | |
 | Charcoal left by a dead fire | `FireHandler.CollectCharcoal` | Done | `GatherCharcoal`; CLI `charcoal`; `ItemsTests.GatherCharcoal_PutsWhatADeadFireLeftInThePack` | | |
 | Fire-starter tools wear out | `Gear.Use` | Reduced | Every fire-starter row has `maxDurability: -1`, so crafted drills and strikers never wear out (old: 5/15/20/30 uses). Sim: `Items.Use` in `Fire.Start`; covered by `ItemsTests.StartFire_*` | | |
 | Pit types: open, mound, stone | `HeatSourceFeature` pit types | Done | A struck fire is an Open pit; a mound is dug and a stone ring laid on it (#151). Sim: `PitType`, room, fuel, wind and efficiency (`Content/fire.json` pits); `FireTests.StonePit_BurnsSlowerThanOpen`, `CampBuildsTests.EachPitType_BehavesAsTheFireDataSays` | | |
@@ -171,15 +171,15 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 
 | Feature | Old source | Status | Evidence | Size | Depends on |
 |---|---|---|---|---|---|
-| Energy, hydration, calories each minute | `SurvivalProcessor` | Done | `BodySurvival.cs`; `SurvivalTests.AnHourAwake_SpendsEnergyWaterAndFood`, `GoldenTests.BodyProcess_MatchesOld` | | |
+| Energy, hydration, calories each minute | `SurvivalProcessor` | Done | `BodySurvival.cs`; `SurvivalTests.AnHourAwake_AddsSleepDebt_AndSpendsWaterAndFood`, `GoldenTests.BodyProcess_MatchesOld` | | |
 | BMR metabolism from body composition | `SurvivalProcessor` | Done | `SurvivalTests.Metabolism_IsKatchMcArdleOnLeanMass` | | |
-| Sleep restores energy; rest does not | `CampHandler` sleep | Reduced | Sleep is a fixed 8 h with Stop; the old choice of 1-8 hours is gone (its fire warning stays out, decision "The UI shows what the game knows"). Sim: CLI `sleep`/`rest`; `SurvivalTests.Sleep_RestoresEnergy_BurnsLess_AndLosesSeventyPercentWater`, `CoreTests.Rest_DoesNotRestoreEnergy_OnlySleepDoes`, `CoreTests.Sleep_StopsWhenFullyRested` | | |
+| Sleep restores energy; rest does not | `CampHandler` sleep | Reduced | Sleep is a fixed 8 h with Stop; the old choice of 1-8 hours is gone (its fire warning stays out, decision "The UI shows what the game knows"). Sim: CLI `sleep`/`rest`; `SurvivalTests.Sleep_RepaysSleepDebt_BurnsLess_AndLosesSeventyPercentWater`, `CoreTests.Rest_DoesNotRepaySleepDebt_OnlySleepDoes`, `CoreTests.Sleep_StopsWhenFullyRested` | | |
 | Starvation: fat, then muscle, then organs; food past full becomes fat | `SurvivalProcessor` | Done | `SurvivalTests.Starvation_ThenMuscle_ThenOrgans`, `SurvivalTests.Eat_PastAFullStore_BecomesFat_NothingLost` (old bug fixed) | | |
-| Dehydration kills | `SurvivalProcessor` | Done | `SurvivalTests.Dehydration_KillsWithinAnHourOrSo` | | |
+| Dehydration kills | `SurvivalProcessor` | Done | `SurvivalTests.Dehydration_KillsInAboutThreeDays_AtRest` | | |
 | Heat transfer: clothing clo, wind chill, sun, shelter, fire | `SurvivalProcessor`, `Location.GetTemperature` | Done | `SurvivalTests.Cold_CoolsYou_AndInsulationSlowsIt`, `GoldenTests.EffectiveHeatOnAnExposedTile_MatchesOld` | | |
 | Shivering, hypothermia, frostbite, hyperthermia, sweating | `SurvivalProcessor`, `EffectFactory` | Done | `SurvivalTests.BitterCold_Naked_ShiversThenHypothermiaThenSevere`, `SurvivalTests.RealOverheating_SpendsWater`; frostbite is an injury from each hand's and foot's own cold (#349): `FrostbiteTests` | | |
-| Wetness: precipitation and ground contact, drying by fire, freezing below zero, lost insulation | `SurvivalContext`, wetness effect | Reduced | Clothing waterproofing is never read: the garments' base levels do nothing. Sim: `SurvivalTests.SixHoursInRain_MakesYouWet`, `WetClothes_FreezeBelowZero_OnlyAFireDriesThem`, `Wetness_RobsClothingOfInsulation`; `GroundTests.CrossingAFootOfWaterSoaksYouFarMoreThanWalkingOnDampGround` | | |
-| Regeneration when fed, watered and rested; blood regrows | `SurvivalProcessor` | Done | `SurvivalTests.FedWateredAndRested_Heals_AndRegrowsBlood`, `SleepHeals_FasterThanRegenerationAlone` | | |
+| Wetness: precipitation and ground contact, drying by fire, freezing below zero, lost insulation | `SurvivalContext`, wetness effect | Reduced | Clothing waterproofing is never read: the garments' base levels do nothing. Sim: `SurvivalTests.SixHoursInRain_MakesYouWet`, `WetClothes_BelowFreezing_DrySlowly_AndAFireDriesThemFaster`, `Wetness_RobsClothingOfInsulation`; `GroundTests.CrossingAFootOfWaterSoaksYouFarMoreThanWalkingOnDampGround` | | |
+| Regeneration when fed, watered and rested; blood regrows | `SurvivalProcessor` | Done | `SurvivalTests.FedWateredAndRested_Heals_AndRegrowsBlood`, `Sleep_HealsFasterThanWaking_ByTheSleepFactor` | | |
 | Activity profiles (metabolic factor, fire proximity, stationary) | `Config/ActivityConfig.cs` | Done | `Sim.Surroundings` (the event multiplier is gone with events); covered across `WorkTests`, `ShelterTests` | | |
 
 ## 4. Body and abilities
@@ -187,9 +187,9 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Feature | Old source | Status | Evidence | Size | Depends on |
 |---|---|---|---|---|---|
 | Regions, tissues, organs; human and quadruped plans | `Bodies/Body.cs`, `BodyPartFactory` | Done | `Body.cs`; `BodyTests.BodyPlans_HumanHasSevenRegions_QuadrupedFourLegs` | | |
-| Capacities from tissue and organ condition | `CapacityCalculator` | Done | `BodyTests.DestroyedLung_HalvesBreathingRoughly`, `HalfDamagedArm_RoughlyHalvesItsManipulation` | | |
-| Blood and circulation | `Blood.cs` | Done | `BodyTests.BloodLoss_CollapsesCirculationAtHalf`, `SurvivalTests.Bleeding_DrainsBloodUntilDeath` | | |
-| Abilities: vitality, strength, speed, perception, dexterity, cold resistance | `AbilityCalculator`, `AbilityContext` | Done | `BodyTests.Speed_HeavyLoadSlows`, `Perception_FullInDaylight_HearingCarriesItInTheDark`, `Dexterity_DarknessAndWetHandsHurt`, `ColdResistance_FatInsulatesWithDiminishingReturns` | | |
+| Capacities from tissue and organ condition | `CapacityCalculator` | Done | `FacultiesTests.ADestroyedLung_FogsTheHead_OnceBreathIsBelowThreeTenths`, `BodyTests.HalfDamagedArms_RoughlyHalveDexterity` | | |
+| Blood and circulation | `Blood.cs` | Done | `BodyTests.BloodLoss_AtThreeQuarters_HalvesVision_AndAtHalfKills`, `SurvivalTests.Bleeding_DrainsBloodUntilDeath` | | |
+| Abilities: vitality, strength, speed, perception, dexterity, cold resistance | `AbilityCalculator`, `AbilityContext` | Done | `BodyTests.Speed_HeavyLoadSlows`, `Perception_FallsWithDarkness_HearingKeepsItsHalf`, `Dexterity_DarknessAndWetHandsHurt`, `ColdResistance_FatInsulatesWithDiminishingReturns` | | |
 | Damage: layered penetration, targeting, armour | `DamageCalculator`, `BodyTargetResolver` | Done | `BodyTests.Damage_*`, `Clothing_ReducesBluntByCushioning_ButNotInternal` | | |
 | Skills (Fighting, Hunting, Foraging, Firecraft, Crafting, Healing, Mending...) | `Skills/Skill.cs`, `SkillRegistry.cs` | Missing | No skills anywhere in `rebuild/`. The short-loop plan asks for skills on `Agent` during the rebuild, with the old free first level-up fixed. The combat skill bonus is skipped for now (issue #59) | M | |
 | Serpentine, arachnid and flying bodies | `BodyPartFactory` | Cut | Plan Keep/Port/Cut | | |
@@ -201,8 +201,8 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Hungry, Thirsty, Tired from low stats | `EffectFactory` | Done | `Effects.cs`; `SurvivalTests.LowStats_RaiseHungryThirstyTired` | | |
 | Temperature effects (Shivering, Hypothermia, Hyperthermia, Sweating; frostbite is an injury, #349) | `EffectFactory` | Done | `SurvivalTests.Shivering_StartsWhereConstrictionRunsOut`, `SurvivalTests.Heat_MakesYouSweat` | | |
 | Wet, Bloody | `EffectFactory.Wet/Bloody` | Done | `SurvivalTests.Drying_ToZero_RemovesWet`, `StepRulesTests.BriefBleeding_LeavesATinyBloody_NotTheTreatmentFloor` | | |
-| Damage-triggered Bleeding, Pain, Dazed, Shock | `EffectFactory`, `DamageCalculator` | Done | `BodyTests.Damage_Cut_TriggersBleedingAndPain`, `SurvivalTests.Shock_NeedsTreatmentOnlyWhenSevere` | | |
-| Effects decay; treatment-required ones stop at a floor | `EffectRegistry` | Done | `SurvivalTests.Effects_DecayAndClear_ButTreatmentOnesStopAtAFloor` | | |
+| Damage-triggered Bleeding, Pain, Dazed, Shock | `EffectFactory`, `DamageCalculator` | Done | `BodyTests.Damage_Cut_TriggersBleedingAndPain`, `SurvivalTests.Shock_FadesAwayUntreated_HoweverSevere` | | |
+| Effects decay; treatment-required ones stop at a floor | `EffectRegistry` | Done | `SurvivalTests.Effects_DecayAndClear` | | |
 | Illness: Fever, Inflamed (wound infection), Nauseous, Coughing | `EffectFactory` and the Wound/Infection and Fever arcs | Missing | The design keeps these as real body effects ("WoundUntreated, FeverRising → body effects", emergent-world-design §1), so they are not covered by cutting events. They need an infection model on open wounds | M | treatment (§6) |
 | Physical impairment: SprainedAnkle, Sore, Stiff, Clumsy, Exhausted (effect) | `EffectFactory` (applied by events and accident variants) | Missing | Travel injuries do tissue damage only. A sprain from a quick crossing or a fall is the obvious carrier | S | |
 | Burn | `EffectFactory.Burn` (camp events) | Missing | Nothing in the rebuild burns you; natural home is a fire mishap or cooking | S | moments |
@@ -269,11 +269,11 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Hunting weapons: wooden, heavy, stone-tipped and ivory-tipped spears | HuntingWeapon | Done (#147) | A staff, a wooden spear sharpened and fire-hardened in one recipe, flint-, obsidian- and ivory-tipped spears and a stone club. No crude or heavy spear; the flint point stands for the stone one (spec 2026-11-24 recipes-that-make-sense). Sim: `SpearsAndClubTests` | S | engine |
 | Trapping: simple and reinforced snares | Trapping | Missing | | S | engine, §22 |
 | Fishing: rod, net | Fishing | Missing | | S | engine, §22 |
-| Processing: scrape hide, render fat, process willow bark, rope | Processing | Partial | Scraping (0.8 of the hide, with a blade) is made by hand and curing (0.9 of the scraped hide, 48 h) on a curing rack (#191), for a mammoth hide too, and a cured hide cuts into two or three hide strips (#146): `MakeTests.AHide_Scrapes_ToAShareOfItsWeight`, `RackTests.AHide_IsScraped_ThenCuredOnTheRack_ThenCutIntoStrips`, `ACuredHide_CutsIntoTwoOrThreeStrips`, `TheThirdStrip_ComesAboutHalfTheTime`. Raw fat renders by hand at a fire to 0.6 of its weight in tallow (the fire works it as a station in #189), willow bark gives 0.8 of its weight in fibre, and 300 g of fibre makes a rope (#150): `MakeTests.EachRecipe_IsMadeFromWhatItLists_AndRefusedWithoutItsToolOrFire`, `AHalfKiloOfRawFat_RendersToThreeHundredGramsOfTallow` | S | engine |
+| Processing: scrape hide, render fat, process willow bark, rope | Processing | Partial | Scraping (0.8 of the hide, with a blade) is made by hand and curing (0.9 of the scraped hide, 48 h) on a curing rack (#191), for a mammoth hide too, and a cured hide cuts into two or three hide strips (#146): `MakeTests.AHide_Scrapes_ToAShareOfItsWeight`, `RackTests.AHide_IsScraped_ThenCuredOnTheRack_ThenCutIntoStrips`, `ACuredHide_CutsIntoTwoOrThreeStrips`, `TheThirdStrip_ComesAboutHalfTheTime`. Raw fat renders by hand at a fire to 0.6 of its weight in tallow (the fire works it as a station in #189), willow bark gives 0.8 of its weight in fibre, and 300 g of fibre makes a rope (#150): `MakeTests.EachRecipe_IsMadeFromWhatItLists_AndRefusedWithoutItsTool`, `StationTests.HalfAKiloOfFat_AtAGoodFire_Is300GramsOfTallow_20MinutesLater_WithNoOneActing_WaitingAsAnAmount` | S | engine |
 | Treatment: teas, poultices, wraps, bandages, resin seal | Treatment | Missing | See §6 | S | engine, §6 |
 | Clothing: hide gloves, cap, wrap, leggings, boots; mammoth hide coat and hood | Equipment | Replaced | Spec "Recipes that make sense", Clothing (#146): gloves and cap from two hide strips, boots, wrap and leggings from cured hides, each with sinew and a needle in the light; the coat and hood from a cured mammoth hide, never a raw one (the old coat took three raw ones). Each garment weighs no more than its lightest inputs, so the coat is 1.35 kg, not 4. Sim: the Clothing recipes in `Content/recipes.json`; `MakeTests.EachGarment_IsSewnFromWhatItLists_AndNeedsANeedle`, `AMammothHide_IsNotSewnRaw_AndScrapesToEightTenths`, `RackTests.AScrapedMammothHide_CuresToNineTenthsOfItsWeight` | | |
 | Lighting: simple, birch bark and resin torches; amadou and polypore ember carriers | Lighting | Partial | A torch (a stick and birch bark or tinder) and a resin torch that burns twice as long (#150): `MakeTests.TwoTorchRecipes_MakeTwoKindsOfTorch`. Missing: ember carriers | S | engine |
-| Carrying: small pouch, rope belt, proper belt, large bag, mammoth hide pack | Carrying | Done | A birch-bark pouch, rope belt, hide belt (the old proper belt), large bag and mammoth hide pack, each with its tool, weighing no more than their lightest inputs (#150): `MakeTests.EachRecipe_IsMadeFromWhatItLists_AndRefusedWithoutItsToolOrFire`, `ItemsTests.EachCarryingThing_AddsItsCapacity`, `TheCarryingThings_Stack` | S | engine |
+| Carrying: small pouch, rope belt, proper belt, large bag, mammoth hide pack | Carrying | Done | A birch-bark pouch, rope belt, hide belt (the old proper belt), large bag and mammoth hide pack, each with its tool, weighing no more than their lightest inputs (#150): `MakeTests.EachRecipe_IsMadeFromWhatItLists_AndRefusedWithoutItsTool`, `ItemsTests.EachCarryingThing_AddsItsCapacity`, `TheCarryingThings_Stack` | S | engine |
 | Camp projects not yet ported: reclaiming an abandoned project | CampInfrastructure, `CraftingProjectFeature` | Missing | The curing rack (#187), the pits, the tents and a branch hut built over a lean-to, its branches given back (#151), are done | S | engine |
 | Mending: boots, gloves, cap, chest wrap, leggings | Mending | Replaced | Spec "Recipes that make sense", Repairs (#148): a repair recipe works on one held piece and restores a share of its missing condition. Mend any hide or fur garment with a hide strip and a sinew, a needle and light, 15 minutes (20 for a wrap), 80% of the missing condition (the old mend gave half the maximum); sharpen any blade that wears with something for striking, 10 minutes, 50%. The piece keeps its parts record and the strip and sinew join it. Sim: `mend`, `mend_wrap`, `sharpen` in `Content/recipes.json`; `RepairTests` | | |
 
@@ -281,9 +281,9 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Forage by density, with focus, depletion and regrowth | `ForageStrategy`, `ForageFeature`, `ForageDensity` | Reduced | The page always forages General for 60 min; no focus, time choice, clues, quality word, live finds or luck line; focus rule changed (`FocusGain` 1.3). Sim: `Gather` on a `ForagePool`; CLI `forage`; `PoolsTests.Forage_YieldsAndThinsLikeTheOld`, `WorkTests.AFocusedSearch_FindsMoreOfWhatItLooksFor_ThanAGeneralOne` | | |
+| Forage by density, with focus, depletion and regrowth | `ForageStrategy`, `ForageFeature`, `ForageDensity` | Reduced | The page always forages General for 60 min; no focus, time choice, clues, quality word, live finds or luck line; focus rule changed (`FocusGain` 1.3). Sim: `Gather` on a `ForagePool`; CLI `forage`; `PoolsTests.Forage_YieldsAndThins_AtTheHaulRates`, `WorkTests.AFocusedSearch_KeepsItsFocus_AndDropsAboutHalfTheRest` | | |
 | Harvest a visible stock, tool-gated, with regrowth | `HarvestStrategy`, `HarvestableFeature` | Done | `StockPool` Harvest; CLI `harvest`; `WorkTests.Harvesting_TakesAUnitACycle_UntilPickedClean`, `AHarvestThatNeedsATool_IsRefusedWithoutIt` (old bug fixed) | | |
-| Chop: progress persists, trees fell and regrow, needs an axe | `ChoppingStrategy`, `WoodedAreaFeature` | Done | `TreePool`; CLI `chop`; `WorkTests.Chopping_NeedsAnAxe_PersistsAcrossSteps_AndStopsWhenTheTreeFalls`, `PoolsTests.ALimitedStand_ClearsAndRegrowsOneTreeAWeek` | | |
+| Chop: progress persists, trees fell and regrow, needs an axe | `ChoppingStrategy`, `WoodedAreaFeature` | Done | `TreePool`; CLI `chop`; `WorkTests.Chopping_NeedsAnAxe_FellsTheTree_ThenCutsFirewoodUntilTheTrunkIsGone`, `PoolsTests.ALimitedStand_ClearsAndRegrowsOneTreeAWeek` | | |
 | Salvage: a loot table rolled once | `SalvageStrategy`, `SalvageFeature`, `RewardGenerator` | Done | `StockPool` Salvage, `Content/loot.json`; CLI `salvage`; `WorkTests.Salvage_ComesAllAtOnce_GearIncluded`, `PoolsTests.ASalvage_IsRolledOnce_FromTheSeedAndTile` | | |
 | Darkness blocks work; impairment slows it | `WorkRunner.CheckDarknessBlocking`, `GetWorkImpairments` | Done | `Work.TooDarkToWork`; `WorkTests.AtNight_OnlyForagingWorksWithoutLight`, `ImpairedChopping_IsSlower_AndInterruptedChoppingKeepsItsProgress` | | |
 | Examine environmental details | `ExamineStrategy`, `EnvironmentalDetail` | Partial | Details that yield something are `StockKind.Detail` pools (`Content/discoveries.json` details). Missing: the examine-only ones (tracks, scat, burrows), which told a story only; they become signs (emergent §3.2) | S | substrate (§25) |
@@ -305,9 +305,9 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Shelters: insulation, overhead, wind; natural and built | `ShelterFeature` | Done | `Shelter.cs`; `ShelterTests.ShelterStep_MatchesOld`, `WindCoverage_CutsTheChillOnce_NotTheBodysWindToo` | | |
+| Shelters: insulation, overhead, wind; natural and built | `ShelterFeature` | Done | `Shelter.cs`; `ShelterTests.ShelterStep_MatchesOld`, `WindCoverage_SealedSnowShelter_LeavesTheBodyNoWind` | | |
 | Improve a shelter with materials | `ShelterImprovementStrategy` | Done | `ImproveShelter`; CLI `improve`; `ShelterTests.Improve_UsesAPieceInTenMinutes_WithDiminishingReturns` | | |
-| Snow shelters melt in warm air | `ShelterFeature` (stub in the old game) | Done | `Shelters.Melt`; `ShelterTests.SnowShelter_MeltsByTheHour_HoweverOftenItIsLookedAt` (rate invented, overnight review) | | |
+| Snow shelters melt in warm air | `ShelterFeature` (stub in the old game) | Done | `Shelters.Melt`; `ShelterTests.SnowShelter_MeltsAtTheTopOfEachHour_AndBeingTurnedAwayWritesNothing` (rate invented, overnight review) | | |
 | Shelter damage and repair | `ShelterFeature.Damage/Repair` | Changed | `Shelters.Repair` has no caller; Improve stands in for repair. Sim: `Shelters.Damage/Repair` (`Shelter.cs:211`); only melting calls Damage, since the old callers were events | | |
 | Bedding: sleep quality, ground protection, warmth | `BeddingFeature` | Done | `ShelterTests.CampBedding_SleepsAtFullQuality_AndKeepsTheGroundOff`, `BetterBedding_HealsSleepFaster` (old bug fixed: warmth now read) | | |
 | Multi-session building projects | `CraftingProjectFeature`, `CraftingProjectStrategy` | Done | `Project`; `ShelterTests.Project_PersistsAcrossSteps_AndBlocksAnotherBuild` | | |
@@ -321,8 +321,8 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Camp storage (unlimited, at camp) | `CacheFeature.CreateCampCache`, `CampAction.Storage` | Changed | Any tile's stash is unlimited camp storage; the old camp cache was 1000 kg and only at camp. Sim: Any tile's stash (`Items.StashAt`); CLI `stash`/`take`; `ItemsTests.StashAndUnstash_MoveThingsBetweenPackAndTile_AndSurviveASave` | | |
-| Drop and pick up on the ground | `GroundStashStrategy`, `GroundItemsFeature` | Reduced | No choice of amount: the whole stack moves (old: a chosen count, Drop 1, Drop All). Sim: Same stash; `WorkTests.AnEmptiedStash_IsGone` | | |
+| Camp storage (unlimited, at camp) | `CacheFeature.CreateCampCache`, `CampAction.Storage` | Changed | Any tile's stash is unlimited camp storage; the old camp cache was 1000 kg and only at camp. Sim: Any tile's stash (`Items.PileAt`); CLI `stash`/`take`; `ItemsTests.PutDownAndPickUp_MoveThingsBetweenPackAndTile_AndSurviveASave` | | |
+| Drop and pick up on the ground | `GroundStashStrategy`, `GroundItemsFeature` | Reduced | No choice of amount: the whole stack moves (old: a chosen count, Drop 1, Drop All). Sim: Same stash; `WorkTests.AnEmptiedPile_IsGone` | | |
 | Remote caches with capacity, predator, weather and food protection | `CacheFeature`, `CacheStrategy` | Partial | Named sites carry `SiteCache` as data (`Content.cs`), unused. The stash is unlimited and unprotected by decision (`Shelter.cs:81`). Raids are an emergent-table row ("Pack or bear digs out a stash with meat") | S | predators acting on stashes |
 
 ## 15. Map, locations and world generation
@@ -344,8 +344,8 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
 | Move N/S/E/W; crossing minutes from terrain and speed | `TravelRunner`, `TravelProcessor` | Done | `Traversal` (`Travel.cs`); CLI `n/s/e/w`; `TravelTests.CrossingMinutesAndRisk_MatchOld` | | |
-| Hazardous ground: quick at injury risk or careful and slower | `TravelProcessor`, hazard prompt | Done | `Pace`; CLI `careful`; `TravelTests.QuickHazardousCrossings_InjureAtTheOldRate_CarefulNever`, `InjuryRisk_RisesWithImpairedMovement` | | |
-| Travel injury | `TravelHandler.ApplyTravelInjury` | Reduced | Every fall reads "You hurt your leg."; the accident lines and the sprain effects are not ported. Sim: `Traversal` injures; `TravelTests.EachSegmentsInjury_ComesFromItsOwnTilesPools` | | |
+| Hazardous ground: quick at injury risk or careful and slower | `TravelProcessor`, hazard prompt | Done | `Pace`; CLI `careful`; `TravelTests.CarefulCarriesAQuarterOfTheQuickRisk_AndIsSlower`, `InjuryRisk_RisesWithImpairedMovement` | | |
+| Travel injury | `TravelHandler.ApplyTravelInjury` | Reduced | Every fall reads "You hurt your leg."; the accident lines and the sprain effects are not ported. Sim: `Traversal` injures; `TravelTests.ACrossingsInjury_ComesFromThePoolsOfTheTileWalkedOnto` | | |
 | Impassable terrain and blocking edges (cliff, ravine) | `GameMap.CanMoveTo`, `IsEdgeBlocked` | Done | `TravelTests.ImpassableMove_IsRefusedAtNoCost`, `MapTests.Blocked_ByEdgeOfWorldImpassableTerrainAndBarriersBothWays` | | |
 | Cannot walk with a broken body | `TravelRunner` | Done | `TravelTests.Travel_IsRefusedWhenTheBodyCannotWalk` | | |
 | A half crossing can be continued or abandoned | (old: event continue/stop prompt) | Done | `TravelTests.Travel_StaysOnTheOriginUntilTheCrossingCompletes_AndCanBeContinued` | | |
@@ -358,9 +358,9 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
 | Snow layers, melt, refreeze, soaking, ponding, the water ledger | `GroundSurface`, `SurfaceLayer`, `SubstrateProfile` | Done | `Ground.cs`; `GroundTests.Golden_LayerStateAndQueriesMatchTheOldGroundSurface`, `Golden_LedgerBalancesInEveryScriptedState` | | |
-| Surface slows travel and adds footing hazard | `TraversalFactor`, `HazardDelta` | Done | `GroundTests.DeepSnowSlowsTravelAndDeepWaterSlowsItFurther`, `IcedOverStandingWater_IsAFootingHazard_ButNotBesideARiver` | | |
+| Surface slows travel and adds footing hazard | `TraversalFactor`, `HazardDelta` | Done | `GroundTests.DeepSnowSlowsTravelAndDeepWaterSlowsItFurther`, `IcedOverStandingWater_IsAFootingHazard_ButNotBesideAFrozenRiver` | | |
 | Contact wetting from the ground | `GetContactWettingRate` | Done | `GroundTests.StandingWater_WetsWhoeverStandsInIt_UnderARoofToo` | | |
-| Lazy catch-up instead of quarter-hour batches | `GameMap.AdvanceWorld` | Done | `GroundTests.CatchUp_IsTheSameHoweverOftenTheTileIsLookedAt`, `LazySubSteps_StayCloseToPerMinuteStepping` (plan decision 3) | | |
+| Lazy catch-up instead of quarter-hour batches | `GameMap.AdvanceWorld` | Done | `GroundTests.TheGround_IsTheSameHoweverOftenTheTileIsRead`, `LazySubSteps_StayCloseToPerMinuteStepping` (plan decision 3) | | |
 | Burial access and digging up (`Dig up X`, shovel doubles, holes refill) | `GroundSurface.Excavation`, `DigUpStrategy`, `SurfaceAccess` | Missing | `Ground.cs:208`: not ported; needs per-placement elevation, footprint and hole depth. Emergent `Access.Refusal` is the planned gate | M | substrate (§25) |
 
 (Route-local snow packing was deferred in the old game too, so it is not a parity item.)
@@ -370,7 +370,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
 | Footprints by maker shape, traffic, heading, erosion clock | `TrackRegistry` | Done | `Tracks.cs`; `TracksTests.ScriptedPassages_ReadAsOld`, `Erosion_After30SeededDays_MatchesTheOldAccumulator`. Known bug carried over: traffic fades only when re-walked (`documentation/review/2026-11-20-rebuild-track-traffic-fade-bug.md`) | | |
-| Desire paths: wear tiers that speed travel and decay | `TrailWear` | Reduced | Not drawn on the map, so a Trace does nothing the player can see. Sim: `TracksTests.TrailTimelines_MatchOld`, `WalkingARouteOften_MakesItFaster`, `AbandonedPath_IsGoneInAboutAMonth_AsOld` | | |
+| Desire paths: wear tiers that speed travel and decay | `TrailWear` | Reduced | Not drawn on the map, so a Trace does nothing the player can see. Sim: `TracksTests.Tiers_ReadAsCrossings`, `TroddenEdgesTests.TheTrailLine_IsTheMinutesSavedAgainstTheBareTiles`, `ATrailLeftAlone_FadesOverAboutAMonth` | | |
 | Herds and NPCs mark the ground through one seam | `GameMap.RecordMove` | Done | `Tracks.RecordMove`; `TracksTests.AHerdAgent_StampsAllItsMembers` | | |
 | Reading prints on a tile (maker, heading, age) | `TilePopup.RenderTracks`, `TrailSignSelector` | Core, no FE | `Tracks.Read` exists and is tested (`TracksTests.Traffic_SummarizesDirectionAsANetVector`); the CLI `look` does not show prints | | |
 | Prints shown within a Perception-scaled radius | `TrackRenderer` | Missing | Front end plus a perception radius rule | S | front end |
@@ -380,7 +380,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Feature | Old source | Status | Evidence | Size | Depends on |
 |---|---|---|---|---|---|
 | Fronts, cold snaps, grace period, a year's statistics | `Weather`, `WeatherFront`, `FrontPatterns` | Reduced | The front is never shown (old top bar: "Calm Before The Storm"), nor precipitation as Light/Moderate/Heavy. Sim: `Weather.cs` (a pure function of seed and minute); `WeatherTests.Year_MatchesOldStatistics`, `GracePeriod_HasNoSevereWeather`, `ColdSnapThatSkipsItsLastState_EndsEarly` | | |
-| Wind chill, sun curve, visibility | `Weather`, `Location.GetTemperature` | Done | `WeatherTests.WindChill_MatchesOld`, `SunCurve_MatchesOld`, `VisibilityAndCalm_AsOld` | | |
+| Wind chill, sun curve, visibility | `Weather`, `Location.GetTemperature` | Done | `WeatherTests.Wind_CoolsTheBody`, `SunCurve_MatchesOld`, `VisibilityAndCalm_AsOld` | | |
 | Seasons, sunrise and sunset, night | `Weather.CurrentSeason`, `TimeOfDay` | Done | `Weather.SeasonAt`, `SunriseHour` (`Weather.cs:104-119`); `WeatherTests.Calendar_StartsJulyFirstAtNine` | | |
 | Weather reaches the ground separately from what a person feels | `Location.GetSurfaceWeather` | Done | `WeatherTests.SurfaceRates_AsOldGetSurfaceWeather`, `GroundTests.SurfaceWeather_CanopyInterceptsOnce_WhiteoutDepositsNothing_PassIsColder` | | |
 
@@ -388,12 +388,12 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Herds as multi-member agents with minds: prey, pack, solitary, scavenger | `Herd`, `Behaviors/` | Done | `Fauna.cs`, `HerdMind`; `HerdTests.Gate_HerdsMoveGrazeAndWearTrails`, `APatrollingPack_RangesAcrossItsLand` (plan "Merge Herd into Agent") | | |
+| Herds as multi-member agents with minds: prey, pack, solitary, scavenger | `Herd`, `Behaviors/` | Done | `Fauna.cs`, `HerdMind`; `HerdTests.Gate_HerdsMoveGrazeAndWearTrails` (plan "Merge Herd into Agent") | | |
 | Grazing depletes forage by diet | `Herd` grazing | Done | `HerdTests.GrazingThinsWhatThisDietEats_AndNotTheRest` | | |
 | Pack hunts on the combat grid; carcass held and fed on | `PackPredatorBehavior`, `HerdVigilance` | Done | `HerdTests.Gate_WolvesKillACaribouInScheduledTime_AndFeedOnTheCarcass`, `CombatTests.PackHunt_LeavesConsistentWorldWhateverHappened` | | |
-| Wounded animals split off as their own agent, leaving prints | `Herd` wounded split | Done | `HerdTests.Gate_AWoundedAnimalThatGetsAway_IsItsOwnHerd_AndLeavesPrints`, `ALameMember_IsLeftBehind_AndTheHerdMovesOn` | | |
+| Wounded animals split off as their own agent, leaving prints | `Herd` wounded split | Done | `HerdTests.Gate_AWoundedAnimalThatGetsAway_RunsOnItsOwn_AndLeavesPrints`, `ALameAnimal_StaysBehind_AndTheHerdMovesOn` | | |
 | Valley population; dens and caves anchor packs, bears, mammoths | `HerdPopulator` | Done | `Populate.cs`; `HerdTests.TheValley_IsPopulatedLikeTheOldGame`, `EveryWolfDen_HasAPackLivingOnIt`, `TheBearCave_HasItsBear` | | |
-| Learned fear, starving packs range wider | `Herd` fear and hunger | Done | `HerdTests.AFrightenedPack_LeavesPreyAlone`, `AForayEnds_WhenThePackScavenges` | | |
+| Learned fear, starving packs range wider | `Herd` fear and hunger | Done | `HerdTests.AFrightenedPack_LeavesPreyAlone`, `AStarvingPack_EatsTheCarcassItStandsOn_RatherThanRoaming` | | |
 | Predators engage the player and NPCs (stalking, boldness to engage, ambush) | `PredatorInteraction`, `Herd.BoldnessToward`, `ShouldEngagePlayer`, `GameContext` pending encounter | Missing | `Fauna.cs:47`: "Herds never come for the player or an NPC yet". `Combat.Boldness` is ready (`CombatGoldenTests.HerdBoldness_MatchesOld`). This is also the emergent replacement for Stalked/Hunted | M | |
 | Meat, blood and scent draw predators | `Situations.AttractiveToPredators` | Partial | `Bloody` and carcass `Scent` are modelled (`Carcass.Scent`, `Work.cs:344`); scavengers smell carcasses (`Fauna.cs:654`). Missing: anything that smells the player | S | the row above |
 | Ptarmigan, rat, fish as animal bodies | `AnimalType` | Cut | `Species.cs:3`: birds lost their body plan (plan Keep/Port/Cut); the others are small-game pools | | |
@@ -404,9 +404,9 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 |---|---|---|---|---|---|
 | Player hunts a herd member: stalk, then the grid | `HuntRunner`, `HuntStrategy`, `CombatOrchestrator.RunHunt` | Core, no FE | `Hunt` activity, `Fauna.BeginHunt`; `HerdTests.ThePlayer_CanHuntAHerdMember_ButcherItAndEat`. The CLI has no `hunt` command | | |
 | Tactical combat: zones, attack, throw, dodge, block, shove, intimidate, flee, call help | `CombatScenario`, `CombatActionRules`, `CombatFormulas` | Core, no FE | `Combat.cs`, `Fight`; `CombatTests.ActionsDependOnTheZone`, `CombatGoldenTests.*_MatchOld`. The CLI has no `fight` command | | |
-| Combat AI and morale | `CombatAI` | Core, no FE | `CombatAI.cs`; `CombatGoldenTests.Intimidation_MatchesOld`, `CombatTests.PursuitClosesAtFullSpeedAndRespectsMorale` | | |
-| Headless fights for NPCs and herds | `CombatOrchestrator.ResolveHeadless` | Core, no FE | `CombatTests.HeadlessFightsAreDeterministic`, `CombatGoldenTests.HeadlessOutcomes_MatchOldStatistically` | | |
-| Combat aftermath: carcasses, herd losses, fear, wounded escape | `CombatAftermath` | Core, no FE | `CombatAftermath.cs`; `CombatTests.AWoundedAnimalThatGetsAwaySplitsIntoItsOwnAgent`, `OpeningMoraleAndTheFearAFightLeaves` | | |
+| Combat AI and morale | `CombatAI` | Core, no FE | `CombatAI.cs`; `CombatGoldenTests.Intimidation_MatchesOld`, `CombatTests.APressingWolf_ClosesAtFullSpeed_AndAFrightenedOne_GivesGround` | | |
+| Headless fights for NPCs and herds | `CombatOrchestrator.ResolveHeadless` | Core, no FE | `CombatTests.HeadlessFightsAreDeterministic` | | |
+| Combat aftermath: carcasses, herd losses, fear, wounded escape | `CombatAftermath` | Core, no FE | `CombatAftermath.cs`; `CombatTests.AWoundedAnimalThatGetsAway_IsItsOwnAgent_AndItsHerdStays`, `OpeningMoraleAndTheFearAFightLeaves` | | |
 | Butchering: modes, decay, tools, frozen carcass, blood and scent | `ButcherStrategy`, `CarcassFeature`, `ButcheringProcessor` | Core, no FE | `Carcass.cs`, `Butcher`; CLI `butcher` exists, but no CLI route makes a carcass (no hunt or fight command), so it is unreachable in play. `CarcassTests.Yields_AndButcheringTimes_MatchOld`, `Butchering_ByDecayAndBlade_MatchesOld`, `DecayTimeline_MatchesOld` | | |
 | Combat balance after the self-ally fix | `CombatScenario` | Partial | Retune deferred: spear against a lone wolf wins about 8% (issue #59) | S | a design call |
 | Carcasses decay to bones and leave | (old: never) | Missing | Overnight review: 90-day-old kills still hold 35-75 kg. Emergent step 3's body and bone pipeline. Not old behaviour; needed by the settling pass | S | §25 |
@@ -434,16 +434,16 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Needs-based utility AI (warmth, water, rest, food), fire keeping, forage, chop, harvest | `NPC.cs`, `NPCActions` | Core, no FE | `Npc.cs`; `NpcTests.FourteenDaysAlone_OnTheWorldScheduler`, `TonightsFuelNotBanked_WantedFood_GoesForWood`. Open review items: `documentation/review/2026-11-20-rebuild-npc-food-and-forage-review.md` (including a fire-keeping bug, seed 8) | | |
-| Resource memory, stale beliefs | `ResourceMemory` | Core, no FE | `NpcMind.Places`; `NpcTests.Memory_IsOnePlacePerTile` | | |
-| Threat response: flee or fight | `NPC` (old had none) | Core, no FE | `NpcTests.WolvesNextDoor_Flees`, `BearNextToLitCamp_HoldsTheFireAndSleeps` | | |
-| Joins the player's fight | `NPC.DecideToHelpInCombat`, `CompanionCombat` | Core, no FE | `NpcTests.PlayerFightingWolves_BoldNpcJoinsIn` | | |
+| Needs-based utility AI (warmth, water, rest, food), fire keeping, forage, chop, harvest | `NPC.cs`, `NPCActions` | Core, no FE | `Npc.cs`; `NpcTests.Freezing_WithAFireOnHand_TendsItBeforeFetchingWater`, `NoTinder_ItGathersThenLights_WithoutPingPonging`; `NpcBenchReport` (reports only). Open review items: `documentation/review/2026-11-20-rebuild-npc-food-and-forage-review.md` (including a fire-keeping bug, seed 8) | | |
+| Resource memory, stale beliefs | `ResourceMemory` | Core, no FE | `Memory.Places`; `NpcTests.Memory_IsOnePlacePerTile` | | |
+| Threat response: flee or fight | `NPC` (old had none) | Core, no FE | `NpcTests.APredatorSeenNextToIt_ItStepsAway`, `BesideALitFire_WithAPredatorNextDoor_ItSleeps` | | |
+| Joins the player's fight | `NPC.DecideToHelpInCombat`, `CompanionCombat` | Core, no FE | `HerdTests.AnNpcJoiningThePlayersFight_LivesItsJoiningMinuteOnce` | | |
 | NPCs placed in a new game (starting ally near camp, groups) | `NPCFactory.SpawnNearCamp`, `PopulateGroups` | Missing | `World.New` spawns none; only tests call `Npc.Spawn` | S | |
 | NPC hunting by following prints | (old: none effective) | Partial | NPCs hunt only prey already within 3 tiles; in gate runs they never did (issue #379) | M | |
 | NPC crafts its own tools | `NPCActions` crafting | Missing | The spawn kit's axe and knife stand in (`Npc.cs:55-57`) | S | crafting |
 | NPC death leaves a body with belongings; decays; found on arrival | `NPCBodyFeature`, notices | Missing | A dead NPC is just a dead agent | S | |
 | Loot and bury a body | `LootBodyStrategy`, `BuryStrategy` | Missing | | S | the row above |
-| Relationship memory and opinion | `RelationshipMemory`, `RelationshipEvents` | Missing | `NpcMind.Opinions` exists; "Nothing writes this yet" (`Npc.cs`) | S | event stream consumers |
+| Relationship memory and opinion | `RelationshipMemory`, `RelationshipEvents` | Missing | No opinion is kept; #704 ports it | S | event stream consumers |
 | Companions: invite, follow, request and give resources, talk | `Actors/Behavior/Following.cs`, `FollowIntent`, `CompanionInteractions` | Missing | Emergent step 6 plans a narrow verb set for human encounters (hail, trade, give, ask about, recruit, part) | M | NPCs placed, moments |
 
 ## 25. Events, tensions and their replacement
@@ -518,7 +518,7 @@ rebuild front ends are the web page and the CLI (`rebuild/Cli`), its text twin o
 | Scripted CLI for bots and bug reports (seed plus commands) | `tools/GameCli` | Partial | `rebuild/Cli` offers every verb the page does (it acts through `GameHost`); `Phase2GateTests.Cli_SameSeedAndCommandsInTwoProcesses_SaveTheSameWorld`. Missing commands: hunt, fight, read tracks, NPCs | S | |
 | Balance and distribution reports | (none) | Done | `Report.cs`, CLI `report`; `ReportTests.*` (emergent step 1) | | |
 | Determinism and replay | (none) | Done | `Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps_IsByteIdenticalToAStraightRun` | | |
-| NPC headless sim harness | `tools/NpcSim` | Replaced | `NpcTests.FourteenDaysAlone_*` and `Sim.Advance` drive the same thing headless | | |
+| NPC headless sim harness | `tools/NpcSim` | Replaced | `NpcBenchReport` and `Sim.Advance` drive the same thing headless | | |
 | HUD and UI previews | `tools/HudPreview`, `tools/UiPreview` | Replaced | `documentation/rebuild/2026-11-20-ui-prototype.html` is the Phase 5 visual reference (documentation/rebuild/2026-11-20-ui-design.md) | | |
 | Terrain preview | `tools/TerrainPreview` (references the old csproj and `PixelArtCli`) | Missing | Port onto `rebuild/Sim`'s `Map.Generate`, or retire | S | |
 | Remove projects that reference `text_survival.csproj` from the solution | `text_survival.sln`, the five tools above | Missing | `GameCli`, `HudPreview`, `UiPreview`, `NpcSim`, `TerrainPreview` all reference it | S | the rows above |
