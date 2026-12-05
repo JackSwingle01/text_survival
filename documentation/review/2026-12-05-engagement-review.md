@@ -18,7 +18,7 @@ lowered vitality, to 62%, was dehydration, not hunger.
 
 **The companion plays better than the player.** In the same hour, my "Forage for food" in the camp forest
 found tinder, chaga, a stick, a pine branch and fibre, under "You've found a rich patch. (jackpot luck)". Hesk
-came back with berries. To the player he shows as about twenty "Hesk puts down …" lines a day.
+came back with berries. To the player they show as about twenty "Hesk puts down …" lines a day.
 
 **The core verbs are dice.**
 - Start a fire: one minute, "Hand drill 35% +15% Tinder = 50%", then "The fire fails to catch". You can only retry.
