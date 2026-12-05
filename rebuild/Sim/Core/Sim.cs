@@ -431,7 +431,7 @@ public static class Sim
     }
 
     /// What the person feels doing this here, now: the air their body lives by this minute (Surroundings'
-    /// air, fire and torch heat) as still air, as its shares in this order: the sky's air, the place's own
+    /// air, the fire heat it takes, torch heat) as still air, as its shares in this order: the sky's air, the place's own
     /// cold, the wind, the sun, rain or snow (named by what falls), the shelter (when the activity keeps them
     /// still in it), the fire, a torch, bedding asleep. The wind's share is this body's (Body.WindFeltF): its
     /// clothes and skin, not an index. Each is an exact difference: shares that change nothing are left out
@@ -455,7 +455,7 @@ public static class Sim
             ("Sun", e.SunF),
             (FallingName(e.Sky), e.FallingF),
             ("Shelter", e.AirBeforeFireF - openBeforeFireF),
-            ("Fire", e.Warmth.AirHeatF + FireBonusF(e.Warmth, hold)),
+            ("Fire", e.Warmth.AirHeatF + Body.FireBonusTakenF(agent.Body, FireBonusF(e.Warmth, hold))),
             ("Torch", e.Warmth.TorchHeatF),
             ("Bedding", BeddingF(Shelters.BeddingOn(world, agent.Tile), hold)),
         };

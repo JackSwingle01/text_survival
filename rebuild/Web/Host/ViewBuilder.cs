@@ -172,7 +172,7 @@ sealed class ViewBuilder(World world, int gen)
         return
         [
             new("warmth", warmth, $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
-            new("food", Math.Clamp(b.CaloriesPct, 0, 1), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg"),
+            new("food", Math.Clamp(b.CaloriesPct, 0, 1), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg · muscle {b.MuscleKg:0.0} kg"),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
             new("rest", Rested(b), $"{Rested(b):P0}"),
             new("vitality", Body.Vitality(b), VitalityWords(b)),
@@ -206,7 +206,8 @@ sealed class ViewBuilder(World world, int gen)
             if (function is not (BodyFunction.Moving or BodyFunction.Manipulation or BodyFunction.Sight)) continue;
             string name = function.ToString();
             if (v < 0.9 && b.Effects.All(x => x.Kind != EffectKind.Shivering)) // shivering's cost is its own chip
-                list.Add(new("impaired-" + name.ToLowerInvariant(), $"{name} impaired", "warn", 40, "ui/capacities", [$"{name} {v:P0}"]));
+                list.Add(new("impaired-" + name.ToLowerInvariant(), $"{name} impaired", "warn", 40, "ui/capacities",
+                    [$"{name} {v:P0}", .. BodyReadOut.ImpairedBy(b, function).Where(c => c.Pct < 0.995).Select(c => $"{Names.Title(c.Cause)} {c.Pct:P0}")]));
         }
         if (Items.EncumbrancePct(_player) > 1)
             list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried, clothes included", "Moving slower"]));

@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -245,7 +245,8 @@ function renderTop() {
   const c = v.clock, shownMinute = S.displayMinute ?? v.minute;
   const mod = c.minuteOfDay + (shownMinute - v.minute);
   const [hm, ap] = clock(mod).split(' ');
-  const left = Math.max(0, c.daylightLeftMinutes - (shownMinute - v.minute));
+  // The light chip is read at the view's minute, as its phase and dimness are: projected back to the clock's, the light left would count up through the night.
+  const left = c.daylightLeftMinutes;
   const dim = c.dimLevel; // Weather.DimLevel: the light eyes and hands work by
   const f = v.feels;
   const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky, c.front,
@@ -260,7 +261,7 @@ function renderTop() {
       <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
     <div class="t-feels">${feltButton(f)}</div>
     <div class="t-weather" ${tip(c.sky, [c.front, ...weather.slice(0, 2)])}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
-      <span class="weather-item">${sym('storm')}${esc(c.front)}</span>
+      <span class="weather-item">${sym(frontSymbol(c.front))}${esc(c.front)}</span>
       <span class="weather-item">${sym('air')}${c.windDirection === 'calm' || Math.round(c.windMph) === 0 ? 'Calm' : `${Math.round(c.windMph)} mph from the ${esc(c.windDirection)}`}</span>
       <span class="weather-item">${sym('device_thermostat')}Air ${deg(c.airF)}</span></div>
     <button class="t-sound" data-act="sound" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}" ${tip(isMuted() ? 'Sound off' : 'Sound on')}>${sym(isMuted() ? 'volume_off' : 'volume_up', '')}</button>`);
@@ -291,8 +292,10 @@ const VITAL_BAR = { vitality: ['health', 'monitor_heart'], food: ['food', 'resta
 const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
-const statBar = (kind, glyph, pct, tipText) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
-  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[LOW(pct)] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
+/** A bar's class by how full it is: a load warns only as it nears full, as LOW does as a store nears empty. */
+const FULL = pct => LOW(1 - pct);
+const statBar = (kind, glyph, pct, tipText, level = LOW(pct)) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
+  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[level] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
 
 function renderPanels() {
   const v = S.view, f = v.fire, b = v.body, p = v.pack, c = v.clock;
@@ -318,7 +321,7 @@ function renderPanels() {
       ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
     ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
     ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate"><span>${esc(i)}</span></div>`), 'None', 'injury-item')}</div>`)}
-    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.packKg / p.capacityKg, tip('Carry', [`${p.packKg.toFixed(1)} / ${p.capacityKg} kg`]))}
+    ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.packKg / p.capacityKg, tip('Carry', [`${p.packKg.toFixed(1)} / ${p.capacityKg} kg`]), FULL(p.packKg / p.capacityKg))}
       ${statRow('local_fire_department', 'Fuel', `${fuelKg.toFixed(1)} kg`)}
       <div class="quick-actions"><button class="btn btn--sm" data-open="pack" aria-pressed="${S.drawer?.kind === 'pack'}" ${tip('Inventory', ['m:Press I'])}>${sym('backpack', '')}Inventory</button>
         <button class="btn btn--sm" data-open="make" aria-pressed="${S.drawer?.kind === 'make'}" ${tip('Craft', ['m:Press M'])}>${sym('construction', '')}Craft</button></div>
@@ -751,11 +754,9 @@ function renderMake(d, v) {
 function renderBody(d, v) {
   const b = v.body;
   head('ui/person', 'Body', '');
-  const g = (name, ic, val, color, text, stat, cls = LOW(val)) => {
-    const on = Math.round(val * 10);
-    return `<div class="gauge ${cls}">${img(ic)}<span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>
-      <span class="ticks" style="--c:${color}">${Array.from({ length: 10 }, (_, i) => `<span class="${i < on ? 'on' : ''}"></span>`).join('')}</span></div>`;
-  };
+  const g = (name, ic, val, color, text, stat, cls = LOW(val)) =>
+    `<div class="gauge ${cls}"><span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>
+      ${img(ic)}<span class="vtrack" style="--c:${color}"><i style="width:${Math.round(Math.min(1, Math.max(0, val)) * 100)}%"></i></span></div>`;
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
   const f = v.feels;
   const acts = v.tile.filter(x => BODY_KINDS.has(x.kind));
@@ -1058,6 +1059,7 @@ function hoverTile(t, e) {
 }
 function clickTile(t) {
   if (S.busy || !S.view) return;
+  cue('tick');
   if (S.drawer && !onPhone()) return closeDrawer(); // a click beside a modal puts it away
   const here = S.view.place;
   S.trip = null;
@@ -1124,7 +1126,10 @@ document.addEventListener('keydown', e => {
     if (s?.durations && !s.refused) { if (S.drawer?.kind === 'time' && S.drawer.verbKind === 'sleep') run(s.id, { minutes: timeMins(s) }); else openDrawer({ kind: 'time', verbKind: 'sleep' }); }
     else if (s) run(s.id);
   }
-  else if (key === 'w') { const s = v.tile.find(x => x.kind === 'wait'); if (s) run(s.id); }
+  else if (key === 'w' || key === ' ') {
+    if (key === ' ') e.preventDefault(); // not a press of the focused button, nor a scroll
+    const s = v.tile.find(x => x.kind === 'wait'); if (s) run(s.id);
+  }
   else if (key === 'm') S.drawer?.kind === 'make' ? closeDrawer() : openDrawer({ kind: 'make' });
   else if (key === 'x') S.drawer?.kind === 'here' ? closeDrawer() : openDrawer({ kind: 'here' });
   else if (key === 'b') S.drawer?.kind === 'body' ? closeDrawer() : openDrawer({ kind: 'body' });

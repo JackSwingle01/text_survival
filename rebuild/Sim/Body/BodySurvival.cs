@@ -108,8 +108,11 @@ public static partial class Body
     public static double SkinTemperatureF(double coreF) =>
         coreF - (ConstrictedGradientF + VasomotorTone(coreF) * (DilatedGradientF - ConstrictedGradientF));
 
-    static double FireF(BodyState body, SurvivalContext ctx) =>
-        ctx.FireBonusF * Math.Clamp((SweatingThresholdF - body.CoreTempF) / (SweatingThresholdF - BaseCoreTempF), 0, 1) + ctx.TorchHeatF;
+    static double FireF(BodyState body, SurvivalContext ctx) => FireBonusTakenF(body, ctx.FireBonusF) + ctx.TorchHeatF;
+
+    /// The share of a fire's radiant heat the body takes (SurvivalContext.FireBonusF): all of it up to the setpoint, none at a sweat.
+    internal static double FireBonusTakenF(BodyState body, double fireBonusF) =>
+        fireBonusF * Math.Clamp((SweatingThresholdF - body.CoreTempF) / (SweatingThresholdF - BaseCoreTempF), 0, 1);
 
     /// Wind is counted once, here and in the clothing, never in the air (fit: WindTests). From ISO 9920's still air.
     internal static double ConvectiveCoefficient(SurvivalContext ctx) =>

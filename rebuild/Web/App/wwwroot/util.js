@@ -38,6 +38,10 @@ export const SYMBOL = {
 export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
   rainy: 'rainy', 'freezing rain': 'weather_mix', blizzard: 'ac_unit', whiteout: 'ac_unit', stormy: 'thunderstorm' };
 export const skySymbol = sky => SKY_SYMBOL[String(sky).toLowerCase()] ?? 'partly_cloudy_day';
+/** The front's word (Weather's FrontType, as Names words it) by what it brings. */
+export const FRONT_SYMBOL = { 'clear spell': 'clear_day', 'storm system': 'thunderstorm', 'cold snap': 'severe_cold', warming: 'heat',
+  'unsettled period': 'partly_cloudy_day', 'prolonged blizzard': 'weather_snowy', 'ice storm': 'weather_mix' };
+export const frontSymbol = front => FRONT_SYMBOL[String(front).toLowerCase()] ?? 'partly_cloudy_day';
 /** A glyph by its Material Symbols name. */
 export const sym = (glyph, cls = 'ico') => `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
 /** An icon by its name under icons/: the old game's glyph where it had one, else the pixel art. */

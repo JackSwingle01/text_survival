@@ -106,6 +106,29 @@ public class FeelsTests
         Assert.Contains(Sim.Feels(w, P, new Wait(P)).Terms, t => t.Factor == "Fire" && t.DeltaF > 1);
     }
 
+    /// The fire's share is the heat the body takes: its radiant heat fades from the setpoint and is gone at a sweat
+    /// (Body's fire heat), so a body that warm feels only the fire's warming of the air (#769).
+    [Fact]
+    public void TheFiresShare_IsOnlyTheHeatTheBodyTakes()
+    {
+        var w = ColdCamp(out var camp);
+        TestKit.Supply(w);
+        Sim.Step(w, new Wait(P), 1);
+        var light = Verbs.At(w, P).Tile.Single(v => v.Activity is StartFire);
+        for (int i = 0; i < 20 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++) Sim.Step(w, light.Activity, 1);
+        Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 1), 1);
+        Sim.Step(w, new Wait(P), 20);
+        double FireShare(double coreF)
+        {
+            w.Agent(P).Body.CoreTempF = coreF;
+            var feeling = Sim.Feels(w, P, new Wait(P));
+            return feeling.Terms.Where(t => t.Factor == "Fire").Sum(t => t.DeltaF) - feeling.Exposure.Warmth.AirHeatF;
+        }
+        Assert.True(FireShare(Body.BaseCoreTempF) > 1, $"radiant share at the setpoint {FireShare(Body.BaseCoreTempF):F1} F");
+        Assert.True(FireShare(Body.SweatingThresholdF - 0.2) < FireShare(Body.BaseCoreTempF));
+        Assert.Equal(0, FireShare(Body.SweatingThresholdF), 9);
+    }
+
     /// The wind's share is this body's: the same wind takes less from a body in warmer clothes (#444).
     [Fact]
     public void WarmerClothing_ShrinksTheWindsShare()

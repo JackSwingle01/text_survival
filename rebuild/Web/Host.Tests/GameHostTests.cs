@@ -214,6 +214,27 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
     }
 
+    /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each
+    /// cause with the share it leaves (#769).
+    [Fact]
+    public void The_food_tip_shows_muscle_and_an_impaired_chip_names_its_cause()
+    {
+        var h = new GameHost();
+        var v = Parse(h.NewGame(Seed));
+        var body = h.World.Agent(AgentId.Player).Body;
+        Assert.Contains($"muscle {body.MuscleKg:0.0} kg", v.Vitals.Single(x => x.Stat == "food").Detail);
+        Assert.DoesNotContain(v.Alerts, a => a.Id == "impaired-moving");
+
+        // Thirst alone: the share it leaves is all of the loss.
+        body.HydrationMl = 0;
+        var chip = Assert.Single(Parse(h.View()).Alerts, a => a.Id == "impaired-moving");
+        Assert.Equal(chip.Lines[0].Replace("Moving", "Thirst", StringComparison.Ordinal), Assert.Single(chip.Lines.Skip(1)));
+
+        body.BloodPct = 0.85;
+        chip = Assert.Single(Parse(h.View()).Alerts, a => a.Id == "impaired-moving");
+        Assert.Equal(["Blood loss", "Thirst"], chip.Lines.Skip(1).Select(l => l[..l.LastIndexOf(' ')]));
+    }
+
     /// A verb with a choice lists its variants; the chosen one is what runs, and an index it lacks is refused.
     [Fact]
     public void A_variant_is_chosen_by_index_and_runs_as_chosen()

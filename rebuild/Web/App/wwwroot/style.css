@@ -415,15 +415,16 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 .gauge .trend { font-size: 11px; }
 .gauge .val { font: 600 14px/1 var(--f-num); font-variant-numeric: tabular-nums; color: var(--bone-2); display: flex; gap: 5px; align-items: baseline; }
 .gauge { display: grid; grid-template-columns: 20px 1fr auto; gap: 4px 8px; align-items: center; }
-.gauge.crit .ticks span.on { background: var(--blood); animation: pulse 1s steps(2) infinite; }
-.gauge.low .ticks span.on { background: var(--minus); }
+.gauge .name { grid-area: 1 / 2; }
+.gauge .val { grid-area: 1 / 3; }
+.gauge > .ico { grid-area: 2 / 1; }
+.gauge .vtrack { grid-area: 2 / 2 / 3 / 4; }
+.gauge.low .vtrack i { background: var(--minus); }
+.gauge.crit .vtrack i { background: var(--blood); animation: pulse 1s steps(2) infinite; }
 .slot .minibar { --c: var(--lichen); }
 .slot .where { color: var(--bone-3); font-size: 11px; }
 .slot { display: grid; grid-template-columns: 42px 1fr 46px; gap: 8px; align-items: center; font-size: 13px; }
 .slot.bare .nm { color: var(--minus); }
-.ticks { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; height: 9px; }
-.ticks span { background: var(--ink-3); }
-.ticks span.on { background: var(--c, var(--bone)); }
 .trend.up { color: var(--lichen); } .trend.down { color: var(--minus); }
 @keyframes pulse { 50% { opacity: .45; } }
 @media (max-width: 600px) {
@@ -501,7 +502,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .runbar .fill { background: var(--tech-cyan); }
 .runbar.ok .fill { background: var(--health-green); } .runbar.fail .fill { background: var(--vital-red); }
 .runbar .ticks10 { display: none; }
-.vtrack, .minibar, .capacity .bar, .lbar, .fuelbar, .oddsbar, .ticks span { background: var(--bar-bg); }
+.vtrack, .minibar, .capacity .bar, .lbar, .fuelbar, .oddsbar { background: var(--bar-bg); }
 .mood { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 1px; border-radius: var(--radius-sm); }
 /* the strip along the top: the old badges' type, on the rebuild's solid strip */
 .top { background: var(--bg-panel); border-bottom: 1px solid var(--border-dim); }

@@ -2,7 +2,8 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL } from '../App/wwwroot/util.js';
+import { readFileSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -302,4 +303,11 @@ test('a fuel flares by its size: tinder least, oak most', async () => {
   assert.ok(fuelSize('Tinder') < fuelSize('Stick'));
   assert.ok(fuelSize('Stick') < fuelSize('BirchBranch'));
   assert.ok(fuelSize('BirchBranch') < fuelSize('OakFirewood'));
+});
+
+test('each front the Sim words has its own glyph, and a clear spell is no storm (#769)', () => {
+  const names = JSON.parse(readFileSync(new URL('../../Sim/Content/names.json', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  for (const word of Object.values(names.FrontType)) assert.ok(FRONT_SYMBOL[word], `no glyph for "${word}"`);
+  assert.equal(frontSymbol('Clear Spell'), 'clear_day');
+  assert.notEqual(frontSymbol('Clear Spell'), 'storm');
 });
