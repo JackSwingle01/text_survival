@@ -54,7 +54,7 @@ public sealed class GameHost
         Reset();
         var with = world.Agents.Values.Where(a => a.Mind is NpcMind npc && npc.Familiar.ContainsKey(AgentId.Player)).Select(a => Names.Person(world, a.Id)).ToList();
         _log.Add(new LogDto(world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
-            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter"));
+            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter")); _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
     }
 
     /// A new game with a settling pass before it (SettlingPass): off unless a front end asks, since the pass takes
@@ -244,16 +244,13 @@ public sealed class GameHost
     void Took(Job job, StepResult r)
     {
         job.Done += r.MinutesElapsed;
-        foreach (var e in r.Events)
+        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player))
+            _receipt = ReceiptOf(n.Receipt, job.Activity is Sleep || n.Minute <= _sleptUntil + 1);
+        foreach (var line in Narration.Heard(W, r.Events))
         {
-            if (e is Noticed n && n.Who == AgentId.Player)
-                _receipt = ReceiptOf(n.Receipt, job.Activity is Sleep || n.Minute <= _sleptUntil + 1);
-            else if (Narration.ForPlayer(W, e) is { } line)
-            {
-                _log.Add(Words.Log(line));
-                if (job.Activity is Fight) _encounterLog.Add(Words.Log(line));
-                if (e is EncounterEnded) job.EncounterEnding = line.Text;
-            }
+            _log.Add(Words.Log(line));
+            if (job.Activity is Fight) _encounterLog.Add(Words.Log(line));
+            if (line.Event is EncounterEnded) job.EncounterEnding = line.Text;
         }
         if (_log.Count > MaxLog) _log.RemoveRange(0, _log.Count - MaxLog);
         if (job.Activity is Sleep) _sleptUntil = W.Minute;
@@ -262,11 +259,9 @@ public sealed class GameHost
     ReceiptDto ReceiptOf(Receipt r, bool woke)
     {
         var lines = new List<LogDto>();
-        foreach (var e in r.Happened)
+        foreach (var e in Narration.Merged(r.Happened))
             if (Narration.Of(W, e) is { } l) lines.Add(Words.Log(l));
         foreach (var c in r.Changes) lines.Add(new LogDto(W.Minute, Narration.Change(c), c.Now == null ? "bad" : "plain", ChangeIcon(c)));
-        foreach (var s in r.Signs)
-            lines.Add(new LogDto(W.Minute - s.AgeMinutes, Narration.Sign(s), "bad", Words.TrackIcon(s.Maker)));
         lines = [.. lines.OrderBy(l => l.Minute)]; // stable: lines of one minute keep the order they happened in
         string title = woke ? "Morning" : r.Full ? "While you were away" : "Since you were last here";
         return new ReceiptDto(title, r.SinceMinute, W.Minute, r.Full, lines);

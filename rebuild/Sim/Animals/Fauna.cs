@@ -452,6 +452,7 @@ public static partial class Fauna
         LocationFeatureKind.Fire => world.Fires.GetValueOrDefault(new FireId(t.Index))?.Cause?.Who,
         LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)?.Cause?.Who,
         LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Cause?.Who,
+        LocationFeatureKind.Snare => world.Snares.GetValueOrDefault(new SnareId(t.Index))?.SetBy,
         LocationFeatureKind.Bedding => world.Beddings.GetValueOrDefault(t.Tile)?.Cause.Who,
         LocationFeatureKind.Carcass => null, // a kill, which a pack takes from its killer
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool or LocationFeatureKind.Track or LocationFeatureKind.Trodden
@@ -595,12 +596,18 @@ public static partial class Fauna
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
 
-    /// In its species' active hours (species.json activity), read from the open sky's light (in a den too: it wakes to the day outside).
-    public static bool ActiveNow(World world, Species s) => SpeciesTable.Of(s).Activity switch
+    /// While at least half its kind is about by the sky and the sun (shares D), in a den too: it wakes to the day outside.
+    public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= 0.5;
+
+    const double OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
+
+    public static double ActivityPct(World world, Species s, long minute) => SpeciesTable.Of(s).Activity switch
     {
-        ActivityPattern.Diurnal => !Weather.IsDarkOut(world, world.Minute),
-        ActivityPattern.Nocturnal => Weather.IsDarkOut(world, world.Minute),
-        _ => Weather.IsTwilight(world.Minute),
+        ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullLevel * Weather.SunHeightLevel(minute),
+        ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Weather.SunHeightLevel(minute),
+        ActivityPattern.Nocturnal => Weather.IsDarkOut(world, minute) ? 1 : OffHoursActivityPct,
+        ActivityPattern.Crepuscular => Weather.IsTwilight(minute) ? 1 : OffHoursActivityPct,
+        var pattern => throw new ArgumentOutOfRangeException(nameof(s), pattern, $"No share about for {s}'s activity"),
     };
 
     const int AmbushFromM = 5;
@@ -769,7 +776,7 @@ public static partial class Fauna
         var mind = MindOf(herd);
         // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
         bool wary = IsClosedGroup(herd.Species) && mind.Sightings != null;
-        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? t => ThreatNear(mind, t) : null, until: Reached);
+        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
         if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
         return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
 

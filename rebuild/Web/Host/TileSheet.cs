@@ -16,7 +16,7 @@ static class TileSheet
         bool passable = m.TerrainAt(t).IsPassable();
         return new TileSheetDto(t.X, t.Y, Map.PlaceName(m, t) ?? Names.Title(Map.LandformOf(m, t, minute)), seen?.SeenMinute, [
             new("The place", true, Place(m, person, t, minute, ground, passable)),
-            new("Here", true, Here(world, person, t, inSight, mem, ground)),
+            new("Here", true, Here(world, person, t, inSight, mem)),
             new("Animals", true, Animals(world, person, t)),
             new("Forage", true, Forage(mem, t == person.Tile)),
             new("Ground", false, passable ? GroundOf(m, t, minute, ground) : []),
@@ -40,9 +40,10 @@ static class TileSheet
         return entries;
     }
 
-    /// The things on the tile. In sight, what a look from afar takes in is as it is now; what only standing on the tile tells
-    /// (fuel, the fire's work, carcasses, a pile) is as of the last visit, and says when, unless the person stands there.
-    static List<SheetEntryDto> Here(World world, Agent person, TileId t, bool inSight, TileMemory? mem, SeenSurface ground)
+    /// The things on the tile. In sight, what a look from afar takes in is as it is now; the signs as last noticed (Memories.Look,
+    /// every look in sight and every minute underfoot); what only standing on the tile tells (fuel, the fire's work, the
+    /// remains' reading, a pile's goods) is as of the last visit, and says when, unless the person stands there.
+    static List<SheetEntryDto> Here(World world, Agent person, TileId t, bool inSight, TileMemory? mem)
     {
         bool underfoot = t == person.Tile;
         var glimpse = inSight ? Memories.Glimpse(world, t, knowsPit: underfoot || mem?.Fire != null)
@@ -61,30 +62,56 @@ static class TileSheet
             entries.Add(new(new(Fire.Burns(phase) ? "fire" : "embers", "Fire pit", Names.Title(phase)), lines));
         }
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
-        if ((underfoot ? Shelters.BeddingOn(world, t)?.Name : mem?.Bedding) is { } bedding) entries.Add(One("bed", "Bedding", bedding));
-        foreach (var c in mem?.Carcasses ?? [])
-            entries.Add(c.Bones ? BonesEntry(new("bones", "Bones", c.Animal, visited), c.DiedMinute) : FleshEntry(new("carcass", "Carcass", c.Animal, visited), c.Read));
-        foreach (var b in mem?.Bodies ?? [])
-            entries.Add(b.Read is { } read ? FleshEntry(new("body", "A body", null, visited), read) : BonesEntry(new("bones", "A body", "Skeleton", visited), b.DiedMinute));
+        foreach (var sign in mem?.Signs ?? [])
+            if (SignEntry(sign, mem!, visited) is { } entry) entries.Add(entry);
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
-        if (Memories.Of(person).Discovered.Any(id => id.Tile == t && Pools.Def(world, id) is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
-        if (mem?.Pile is { Count: > 0 } pile)
-            entries.Add(new(new("cache", "Pile", null, visited), [.. pile.Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value)))]));
+        // As last checked, even underfoot: what it holds now is learned by checking it.
+        if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare.Found), snare.Minute));
+        var discovered = Memories.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
+        if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
+        foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
         if (glimpse.Den) entries.Add(One("danger", "Den"));
         if (mem?.Danger.HasFlag(Danger.Hurt) == true) entries.Add(One("ui/blood", "You were hurt here"));
         if (glimpse.Trees) entries.Add(One("forest", "Standing trees"));
         if (glimpse.Water) entries.Add(One("ui/water", "Open water"));
-        if (ground.TroddenLevel >= Tracks.TroddenTileAt) entries.Add(One("ui/tracks", "Trodden ground"));
-        if (inSight && MapView.ReadsTracks(person, t))
-            foreach (var s in Tracks.Read(world, t))
-                entries.Add(new(new(Words.TrackIcon(s.Maker), "Prints", Names.Title(s.Maker)), [
-                    new("ui/tracks", "Count", s.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                    new("ui/follow", "Heading", s.Pattern == TrafficPattern.Heading ? Names.Title(s.Heading) : "Mixed"),
-                    new("ui/clock", "Made", null, world.Minute - s.AgeMinutes),
-                ]));
         return entries;
     }
+
+    /// A held sign as its trace reads (TileMemory.Signs), with what standing there told of the same thing (its mark, as of
+    /// the visit). A fire pit and a shelter are the look from afar's own entries.
+    static SheetEntryDto? SignEntry(SeenSign sign, TileMemory mem, long? visited) => sign.Kind switch
+    {
+        SignKind.FirePit or SignKind.Shelter => null,
+        SignKind.Bedding => One("bed", "Bedding", sign.Name),
+        SignKind.Carcass => mem.Carcasses?.Where(c => c.Id == sign.LocationFeature.Index).Select(c => (SeenCarcass?)c).FirstOrDefault() is { } seen
+            ? FleshEntry(new("carcass", "Carcass", sign.Name, visited), seen.Read)
+            : One("carcass", "Carcass", sign.Name),
+        SignKind.Bones => BonesEntry(new("bones", "Bones", sign.Name), sign.MadeMinute!.Value),
+        // A body is known by when it died: a dead person's mark keeps no id.
+        SignKind.Body => mem.Bodies?.Where(b => b.DiedMinute == sign.MadeMinute).Select(b => (SeenBody?)b).FirstOrDefault() switch
+        {
+            { Read: null } skeleton => BonesEntry(new("bones", "A body", "Skeleton", visited), skeleton.DiedMinute),
+            { } flesh => FleshEntry(new("body", "A body", null, visited), flesh.Read),
+            null => One("body", "A body"),
+        },
+        // Seen from afar, a pile's goods are not known.
+        SignKind.Pile => new(new("cache", "Pile"), [.. (mem.Pile ?? []).Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value), visited))]),
+        SignKind.Prints => sign.Prints is { } p ? new(new(Words.TrackIcon(p.Maker), "Prints", Names.Title(p.Maker)), [
+                new("ui/tracks", "Count", p.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                new("ui/follow", "Heading", p.Pattern == TrafficPattern.Heading ? Names.Title(p.Heading) : "Mixed"),
+                new("ui/clock", "Made", null, sign.MadeMinute),
+            ]) : throw new InvalidOperationException($"{sign.LocationFeature}: prints held without their reading"),
+        SignKind.Trail => new(new("ui/tracks", Names.Title(sign.Tier!.Value), null), [new("ui/follow", "Heading", Names.Title(sign.LocationFeature.TrailDirection!.Value))]),
+        SignKind.Trodden => Aged("ui/tracks", "Trodden ground", sign),
+        SignKind.WorkedGround => Aged("ui/foraging", "Worked ground", sign),
+        SignKind.Grazed => Aged("ui/foraging", "Grazed ground", sign),
+        SignKind.Picked => Aged("ui/foraging", "Picked over", sign),
+        SignKind.Felled => new(new("forest", "Felled trees"), [new("ui/inspect", "Stumps", sign.Stumps!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
+        _ => throw new ArgumentOutOfRangeException(nameof(sign), sign.Kind, null),
+    };
+
+    static SheetEntryDto Aged(string icon, string label, SeenSign sign) => new(new(icon, label), [new("ui/clock", "Last", null, sign.MadeMinute)]);
 
     /// Remains with flesh on them, from the reading alone (RemainsReading holds no cause, so none reaches the page): each wound
     /// by its maker, or none, the condition, then who has eaten from it.
@@ -117,12 +144,22 @@ static class TileSheet
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }
 
+    static string SnareWord(SnareFound found) => found switch
+    {
+        SnareFound.Set => "Set",
+        SnareFound.Empty => "Empty",
+        SnareFound.Catch => "Took a catch",
+        _ => throw new ArgumentOutOfRangeException(nameof(found), found, null),
+    };
+
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)
     {
         var entries = new List<SheetEntryDto>();
         if (mem is not { } r) return entries;
         if (r.Foraged && r.ForageDensity is double density)
             entries.Add(One("ui/foraging", "Forage", Names.Cap(Pools.QualityWord(density)), underfoot ? null : r.VisitedMinute));
+        // As last hunted, underfoot too: standing here does not renew it.
+        if (r.SmallGame is { } game) entries.Add(One("ui/spear", "Small game", Names.Cap(Pools.QualityWord(game.Density)), game.Minute));
         if (r.SearchedHours > 0) entries.Add(One("ui/inspect", "Searched", Names.Hours(r.SearchedHours)));
         return entries;
     }

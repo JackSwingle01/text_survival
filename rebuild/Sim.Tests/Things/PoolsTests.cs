@@ -148,7 +148,7 @@ public class PoolsTests
         }
         Assert.InRange(hour1 / trials, 6.3682 * 0.95, 6.3682 * 1.05);
         Assert.InRange(wood / trials, 3.3063 * 0.93, 3.3063 * 1.07);
-        Assert.InRange(food / trials, 0.3264 * 0.85, 0.3264 * 1.15);
+        Assert.InRange(food / trials, 0.5508 * 0.85, 0.5508 * 1.15); // 0.3264 before food rows rose to 2.16 times their pre-#152 weight
         Assert.InRange(later / trials, 8.6875 * 0.95, 8.6875 * 1.05);
     }
 

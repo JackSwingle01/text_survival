@@ -27,7 +27,7 @@ public class GoldenTests
     //   600: 887.3577484492382, 2.342137603911451, 0 → 887.3372468675285, 2.343926721274938, 0 (charcoal 0, phases unchanged)
     public static readonly TheoryData<int, double, double, double, double, string> FireTrajectory = new()
     {
-        { 5, 416.87113450156596, 0.9491438760539646, 0, 0, "Dying" },
+        { 5, 416.87113450156596, 0.9491438760539646, 0, 0, "Low" },
         { 30, 757.5815096435953, 3.282887785144797, 0.1889991716284747, 0, "Steady" },
         { 60, 888.0540851111089, 6.295997606837286, 0.6345753917175222, 0, "Roaring" },
         { 120, 943.5683102419817, 8.93614248807991, 0, 0, "Roaring" },
@@ -136,7 +136,7 @@ public class GoldenTests
         world.Fires[new FireId(world.NextFireId++)] = f;
 
         // An exposed tile: WeatheredAirF's defaults. (The camp tile's own air is the next test.)
-        var w = Fire.WarmthFor(world, AgentId.Player);
+        var w = TestKit.WarmthFor(world, AgentId.Player);
         var sky = Weather.At(world, world.Minute);
         double airF = Exposure.WeatheredAirF(sky);
         Assert.Equal(ExposedF, airF, Digits);
@@ -162,9 +162,9 @@ public class GoldenTests
         var m = Map.Of(world);
         Shelters.Remove(world, m.Camp); // this pins the open tile; the sheltered camp is ShelterTests'
         var sky = Weather.At(world, 0);
-        Assert.Equal(OldCampAirF, Exposure.OpenAirF(world, m.Camp, sky), Digits);
+        Assert.Equal(OldCampAirF, Exposure.Walking(world, m.Camp, sky).AirF, Digits);
         var pass = m.PassStageIndex.Single(kv => Map.PassStages[kv.Value].Name == "The Pass Proper").Key;
-        Assert.Equal(PassProperAirF, Exposure.OpenAirF(world, pass, sky), Digits);
+        Assert.Equal(PassProperAirF, Exposure.Walking(world, pass, sky).AirF, Digits);
 
         var f = new FireState { Tile = m.Camp, Pit = PitType.Open };
         Fire.AddFuel(f, Resource.BirchBark, 0.05);

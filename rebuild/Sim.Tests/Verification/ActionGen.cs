@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -57,7 +57,7 @@ static class ActionGen
         Act.Wait or Act.Rest => Gen.Int[1, Math.Max(1, (int)(180 * scale))],
         Act.Sleep => Gen.Int[1, Math.Max(1, (int)(480 * scale))],
         Act.Travel => Gen.Int[1, Math.Max(1, (int)(60 * scale))],
-        Act.Gather or Act.Butcher or Act.Build or Act.Improve or Act.Make => Gen.Int[1, Math.Max(1, (int)(150 * scale))],
+        Act.Gather or Act.Butcher or Act.Build or Act.Improve or Act.Make or Act.HuntSmallGame => Gen.Int[1, Math.Max(1, (int)(150 * scale))],
         Act.Fight => Gen.Const(1),
         _ => Gen.Int[1, 20], // fire acts and instant work: the act, then waiting it out
     };
@@ -70,7 +70,7 @@ static class ActionGen
             (1, Gen.Const(Act.PutDown)), (1, Gen.Const(Act.PickUp)), (1, Gen.Const(Act.Bury)), (1, Gen.Const(Act.RepairCache)), (1, Gen.Const(Act.DigOut)), (1, Gen.Const(Act.BreakFree)), (2, Gen.Const(Act.Butcher)), (1, Gen.Const(Act.Build)),
             (1, Gen.Const(Act.Improve)), (1, Gen.Const(Act.Fight)), (2, Gen.Const(Act.Make)), (1, Gen.Const(Act.Abandon)),
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)),
-            (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)))
+            (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)), (1, Gen.Const(Act.HuntSmallGame)), (1, Gen.Const(Act.SetSnare)), (1, Gen.Const(Act.CheckSnare)), (1, Gen.Const(Act.TakeUpSnare)), (1, Gen.Const(Act.PutDownGear)), (1, Gen.Const(Act.PickUpGear)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -168,6 +168,13 @@ static class ActionGen
                     List<Resource> there = pile == null ? [] : Items.KgByResource(pile).Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
                     return new PickUp(P, PickOf(there, pick, Resource.Stick), 0.1 + pick % 5 * 0.3);
                 }
+            case Act.PutDownGear:
+                return new PutDownGear(P, PickOf(Items.Pack(w, P).Gear.Select(g => g.Kind).Distinct().ToList(), pick, "flint_knife"));
+            case Act.PickUpGear:
+                {
+                    var pile = w.Tiles.GetValueOrDefault(tile)?.Pile;
+                    return new PickUpGear(P, PickOf(pile?.Gear.Select(g => g.Kind).Distinct().ToList() ?? [], pick, "flint_knife"));
+                }
             case Act.Bury:
                 return new Bury(P, PickOf(Held(r => Items.Resources[r].Category == ResourceCategory.Food), pick, Resource.RawMeat), 0.1 + pick % 5 * 0.2);
             case Act.RepairCache:
@@ -230,6 +237,14 @@ static class ActionGen
                     var herds = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is HerdMind).Select(a => a.Id).ToList();
                     return new Hunt(P, PickOf(herds, pick, P)); // no herd here: refused
                 }
+            case Act.HuntSmallGame: return new HuntSmallGame(P); // on water, underground or in the dark: refused
+            case Act.SetSnare:
+                {
+                    var snares = pack.Gear.Where(g => Items.Def(g).Snare != null).Select(g => g.Kind).Distinct().ToList();
+                    return new SetSnare(P, PickOf(snares, pick, "simple_snare")); // none carried, one already set here, or in the dark: refused
+                }
+            case Act.CheckSnare: return new CheckSnare(P, PickOf([.. Snares.At(w, tile)], pick, new SnareId(0))); // none here: refused
+            case Act.TakeUpSnare: return new TakeUpSnare(P, PickOf([.. Snares.At(w, tile)], pick, new SnareId(0)));
             default: throw new NotSupportedException(i.Act.ToString());
         }
     }
@@ -257,7 +272,7 @@ static class ActionGen
     /// step left off. The others act once when they start (light, eat, put down, a round), so two steps
     /// of them are two acts, not one act cut in half; they always run as one step.
     /// A fight is splittable too: every minute of a Fight step is one round of the same action.
-    public static bool Splittable(Activity a) => a is Wait or Rest or Sleep or Travel or Gather or WalkAbout or Butcher or ImproveShelter or Fight or Make;
+    public static bool Splittable(Activity a) => a is Wait or Rest or Sleep or Travel or Gather or WalkAbout or Butcher or ImproveShelter or Fight or Make or HuntSmallGame;
 
     /// An intent turned into a round keeps its minutes, up to a few rounds.
     static int MinutesOf(Activity a, Intent i) => a is Fight ? Math.Min(i.Minutes, 5) : i.Minutes;

@@ -28,14 +28,19 @@ public static partial class Fauna
     const double OffHoursRestWakingDayPct = 0.2;
 
     // Sightings are read by loops here and below: these run per tile or per minute, where a lambda costs an object each.
-    sealed class AnimalView(World world, HerdMind mind) : WorldView
+    /// since: only threats sensed from this minute count.
+    sealed class AnimalView(World world, HerdMind mind, long since = long.MinValue) : WorldView
     {
-        public override bool Threat(TileId tile)
+        IReadOnlyList<TileId>? threats;
+        protected override int ThreatReachTiles => 1;
+        protected override IReadOnlyList<TileId> Threats => threats ??= Sensed();
+        IReadOnlyList<TileId> Sensed()
         {
-            if (mind.Sightings is not { } seen) return false;
-            for (int i = 0; i < seen.Count; i++)
-                if (seen[i].Kind == SensedKind.Threat && seen[i].Tile == tile) return true;
-            return false;
+            List<TileId>? tiles = null;
+            if (mind.Sightings is { } seen)
+                for (int i = 0; i < seen.Count; i++)
+                    if (seen[i].Kind == SensedKind.Threat && seen[i].Minute >= since) (tiles ??= []).Add(seen[i].Tile);
+            return tiles ?? (IReadOnlyList<TileId>)[];
         }
         public override bool OpenWater(TileId tile) => Work.HasUnfrozenWater(world, tile);
         public override GroundSeen Ground(TileId tile)
@@ -130,7 +135,8 @@ public static partial class Fauna
     static (Activity, int)? GiveWay(World world, Agent animal, HerdMind mind)
     {
         bool closed = IsClosedGroup(animal.Species);
-        if (!CanMove(animal) || Threatened(animal, mind, closed ? world.Minute - SenseEveryMinutes : long.MinValue) is not TileId threat) return null;
+        if (!CanMove(animal) || new AnimalView(world, mind, closed ? world.Minute - SenseEveryMinutes : long.MinValue).ThreatTo(animal.Tile) is not TileId threat)
+            return null;
         // It steps a tile off a threat beside it; prey with one on their tile keep their way (Flee).
         if ((!closed && threat == animal.Tile) || FleeDirection(world, animal, threat) is not Direction away)
         {
@@ -269,13 +275,10 @@ public static partial class Fauna
         {
             if (seen[i] is not { Quarry: Species quarry } s || s.Tile != tile) continue;
             double chance = GatedKillChance(animal, hunting.Hunters, quarry, s.Count);
-            best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
+            best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, Carcasses.MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
         }
         return best;
     }
-
-    /// The meat a kill of the species leaves (Carcasses.Create's rule, on the species' build).
-    static double MeatKcalOf(Species s) => Carcasses.MeatKgOf(SpeciesTable.Of(s).WeightKg * SpeciesTable.Of(s).MusclePct) * MeatKcalPerKg;
 
     /// The quarry on its tile it has the best kill chance against of those that pass the gate (HuntPays), the first in id order on a tie.
     static Agent? QuarryHere(World world, Agent predator)
@@ -378,7 +381,7 @@ public static partial class Fauna
         {
             if (s.Kind != SensedKind.Quarry) continue;
             var quarry = s.Quarry!.Value;
-            double meat = MeatKcalOf(quarry);
+            double meat = Carcasses.MeatKcalOf(quarry);
             double with = GatedKillChance(animal, pack, quarry, s.Count) * Math.Min(1, meat / (pack * roomKcal));
             double alone = GatedKillChance(animal, 1, quarry, s.Count) * Math.Min(1, meat / roomKcal) / (1 + cohesion);
             if (alone <= with) continue;
@@ -406,9 +409,7 @@ public static partial class Fauna
         if (plan.At == null) return world.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
         if (Following(world, animal) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1))
             return KinLeaving;
-        // At its source it minds a threat on the tile itself, as the choice does; on the way, one on or beside its path.
-        if (priority < Priority.Critical && (plan.Route.Count == 0 ? new AnimalView(world, mind).Threat(plan.At.Value)
-            : plan.Route.Append(plan.At.Value).Any(t => ThreatNear(mind, t)))) return "a threat on the way";
+        if (priority < Priority.Critical && mind.Sightings != null && ThreatOnTheWay(new AnimalView(world, mind), plan.Route, plan.At.Value, animal.Tile)) return "a threat on the way";
         if (plan.Route.Count == 0)
         {
             if (animal.Tile != plan.At) return "off its way";
@@ -576,14 +577,9 @@ public static partial class Fauna
                 : other.Species == animal.Species && IsClosedGroup(animal.Species) && !IsKin(animal, other)
             : IsPrey(animal.Species) && other.Mind is PersonMind && Sim.InTheWorld(world, other));
 
-    static bool ThreatNear(HerdMind mind, TileId tile)
+    static bool ThreatOnTheWay(AnimalView view, List<TileId> route, TileId at, TileId here)
     {
-        if (mind.Sightings is not { } seen) return false;
-        for (int i = 0; i < seen.Count; i++)
-            if (seen[i].Kind == SensedKind.Threat && MapGen.Manhattan(seen[i].Tile, tile) <= 1) return true;
-        return false;
+        foreach (var t in route) if (view.Avoids(t, here)) return true;
+        return view.Threat(at);
     }
-
-    static TileId? Threatened(Agent animal, HerdMind mind, long since = long.MinValue) =>
-        mind.Sightings?.Where(s => s.Kind == SensedKind.Threat && s.Minute >= since && MapGen.Manhattan(s.Tile, animal.Tile) <= 1).Select(s => (TileId?)s.Tile).FirstOrDefault();
 }

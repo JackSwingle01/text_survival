@@ -310,4 +310,23 @@ public class WetTests
         Assert.True(Fire.WetLevel(w.Fires[pit], Resource.OakFirewood) > 0);
         Assert.Equal(Fire.WetLevel(w.Fires[pit], Resource.OakFirewood), Fire.WetLevel(loaded.Fires[pit], Resource.OakFirewood));
     }
+
+    /// Damp ground always leaves a trace, so wet is told past 10% and over below 5%, each once (#682).
+    [Fact]
+    public void Wet_IsToldOncePastTenPercent_AndOverOnceBelowFive()
+    {
+        var w = TestWorlds.Bare(17);
+        var player = w.Agents[AgentId.Player];
+        var events = new List<WorldEvent>();
+        var rain = new SurvivalContext { AirTempF = 50, Precipitation = Precipitation.Rain, PrecipitationPct = 1.0, WindLevel = 0.2 };
+        var dry = new SurvivalContext { AirTempF = 70, WindLevel = 0.5 };
+        Effects.Set(player.Body, EffectKind.Wet, 0.08);
+        for (int m = 0; m < 6 * 60; m++) { player.Body.CoreTempF = Body.BaseCoreTempF; Body.Tick(w, player, rain, events); }
+        Assert.True(Effects.Severity(player.Body, EffectKind.Wet) > 0.1);
+        Assert.Single(events.OfType<EffectStarted>(), e => e.Kind == EffectKind.Wet);
+        Assert.DoesNotContain(events, e => e is EffectEnded { Kind: EffectKind.Wet });
+        for (int m = 0; m < 48 * 60 && Effects.Has(player.Body, EffectKind.Wet); m++) { player.Body.CoreTempF = Body.BaseCoreTempF; Body.Tick(w, player, dry, events); }
+        Assert.Single(events.OfType<EffectStarted>(), e => e.Kind == EffectKind.Wet);
+        Assert.Single(events.OfType<EffectEnded>(), e => e.Kind == EffectKind.Wet);
+    }
 }

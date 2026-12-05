@@ -206,7 +206,9 @@ public static class Population
         Species.Bear => new(100, 140, 0.004, 0.0009, new(0.0012, 1, 1)),
         Species.CaveBear => new(100, 140, 0.004, 0.0012, null), // its den is a cave
         // A dead megafauna hunter stays dead and none arrive. People and small game are not herds.
-        Species.SaberTooth or Species.Human or Species.Hare => null,
+        Species.SaberTooth or Species.Human => null,
+        _ when SpeciesTable.Of(s).IsSmallGame => null,
+        _ => throw new InvalidOperationException($"{s} has no renewal row"),
     };
 
     const double ArrivalsPerDay = 0.05; // at the valley's full deficit

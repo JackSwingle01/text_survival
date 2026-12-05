@@ -134,6 +134,9 @@ const STATES = {
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
+  // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
+  'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
+  'sleep-picker-fire': { scenario: 'nightfire', steps: [page.open('time', ", verbKind: 'sleep'")] },
   fight: { scenario: 'fight', steps: [] },
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
   dead: { scenario: 'dead', steps: [] },
@@ -160,9 +163,13 @@ const STATES = {
   'cough-body': { scenario: 'cough', steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')] },
   // The tile sheet (#602): the old camp two tiles off, in sight; then with Ground and Shelter opened; then a tile out of sight.
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
+  // The old camp's snare on the map, as last checked (#698).
+  'sheet-map': { scenario: 'sheet', steps: [] },
   'sheet-open': { scenario: 'sheet', steps: [SHEET_CAMP, `(document.querySelectorAll('#drawer details').forEach(d => d.open = true), true)`] },
   'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },
+  // Four wolves' prints in sight (#606): their sheet gives the count as a number, the heading and when made, as noticed.
+  'sheet-prints': { scenario: 'sheet', steps: [`(() => { const t = window.ui.S.view.map.tracks.find(t => t.maker === 'wolf'); return window.ui.openSheet(t.x, t.y).then(() => true); })()`] },
   // A caribou herd in sight (#604): its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
   'sheet-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`] },
   'hover-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name), r = document.getElementById('mapArea').getBoundingClientRect();

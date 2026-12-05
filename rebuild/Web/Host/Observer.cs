@@ -116,7 +116,7 @@ public sealed class Observer
         foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {severity:P0}");
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {e.Severity:P0}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {bleeding:P0}");
-        lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg");
+        lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Items.EncumbrancePct(a):P0}");
         if (a.Mind is NpcMind n) lines.Add($"Camp: {n.Camp.X},{n.Camp.Y}");
         return lines;
     }

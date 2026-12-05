@@ -37,6 +37,26 @@ Or open `index.html` from disk and pick the two files with the inputs at the top
 
 To hand it to someone without a server, publish the page with the two recordings beside it as an artifact.
 
+## People: the settling replay
+
+`SettlingReplayRecorder` records a band of people along with the animals, and `settling.html` plays any number of its
+recordings stacked. Use it to watch the settling pass (`rebuild/Sim/Minds/Settling.cs`) or to tune the ordinary NPC mind.
+
+```bash
+SETTLING_REPLAY=1 SETTLING_SEED=11 SETTLING_OUT=/tmp/replay/a.json SETTLING_LABEL="seed 11" \
+  dotnet test rebuild/Sim.Tests -c Release --filter SettlingReplayRecorder
+cp rebuild/Tools/SimReplay/settling.html /tmp/replay/index.html
+node rebuild/Web/tools/serve.mjs /tmp/replay 8190    # http://127.0.0.1:8190/?runs=a.json,b.json
+```
+
+- `SETTLING_PASS_DAYS` (10): the pass's length; when it ends the player's game begins and the run goes on to
+  `SETTLING_DAYS` (30). With 0 there is no pass: the people live at the camp on the ordinary mind.
+- `SETTLING_PEOPLE` (20), `SETTLING_FRAME` (10 minutes).
+- Beside the recording it writes `a.txt`: its first line is the sim's time alone (`sim time 129.0 s over 10.0 days`),
+  then who crossed, died or lives on, the clusters they live in, each person's fate, and the signs they left
+  (fire pits, piles, shelters, bodies, tracks). `a.progress` is rewritten every half day of a run.
+- A 30-day run of 20 people takes several minutes; run seeds in parallel processes.
+
 ## What the colours mean
 
 From `SimReplayRecorder.Doing`, read off the animal's `HerdMind`: fleeing when it has a `FleeFrom`; otherwise

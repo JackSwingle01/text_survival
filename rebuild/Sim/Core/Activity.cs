@@ -32,6 +32,13 @@ public sealed record DigOut(AgentId Who) : Activity(Who);
 public sealed record BreakFree(AgentId Who, int Carcass) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
+public sealed record PutDownGear(AgentId Who, string Gear) : Activity(Who);
+public sealed record PickUpGear(AgentId Who, string Gear) : Activity(Who);
+
+public sealed record HuntSmallGame(AgentId Who) : Activity(Who);
+public sealed record SetSnare(AgentId Who, string Gear) : Activity(Who);
+public sealed record CheckSnare(AgentId Who, SnareId Snare) : Activity(Who);
+public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
 
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
 
@@ -52,17 +59,17 @@ public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(W
 public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Rack = null) : Activity(Who);
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
 
-/// How an activity holds the body; Resting: where shock fades faster by a fire.
+/// How an activity holds the body; ActivityFactor: burn over basal, the Compendium of Physical Activities' METs; Resting: where shock fades faster by a fire.
 public readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, bool Resting)
 {
-    public static readonly Hold Asleep = new(0.5, 2.0, true, true, true);
-    public static readonly Hold Idle = new(1.0, 2.0, false, true, true);
-    public static readonly Hold Busy = new(1.0, 2.0, false, true, false);
-    public static readonly Hold Walking = new(1.5, 0.0, false, false, false);
+    public static readonly Hold Asleep = new(0.95, 2.0, true, true, true);
+    public static readonly Hold Idle = new(1.3, 2.0, false, true, true);
+    public static readonly Hold Busy = new(1.8, 2.0, false, true, false);
+    public static readonly Hold Walking = new(3.5, 0.0, false, false, false);
     /// Fighting is basal only: a fight's strikes, dodges and sprints pay their own work as they happen (Body.Burst, Body.Sprint).
     public static readonly Hold Fighting = new(1.0, 0.0, false, true, false);
-    public static readonly Hold Labouring = new(1.5, 0.0, false, false, false);
-    public static readonly Hold Chopping = new(1.8, 0.0, false, false, false);
+    public static readonly Hold Labouring = new(3.5, 0.0, false, false, false);
+    public static readonly Hold Chopping = new(5.0, 0.0, false, false, false);
 }
 
 /// What beginning did: the work session opened, why its instant act stops it after a minute, or how long it lasts instead.
@@ -140,7 +147,7 @@ public static class Activities
     static readonly Lazy<(IReadOnlyList<ActivityDef> All, Dictionary<Type, ActivityDef> ByType)> Registry = new(() =>
     {
         ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
-            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities];
+            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities];
         var byType = new Dictionary<Type, ActivityDef>();
         foreach (var d in all) byType.TryAdd(d.Type, d);
         return (all, byType);

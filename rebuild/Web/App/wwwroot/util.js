@@ -130,6 +130,12 @@ export function oddsWhy(o, { base = true } = {}) {
   return base ? [`${o.base.toLowerCase()} ${Math.round(o.basePct * 100)}%`, ...terms] : terms;
 }
 
+/** A sleep's forecast for the length chosen (VerbDto.coreAfterDurationsF), as one line; null for a verb that has none. */
+export function sleepForecast(coreF, vb, mins) {
+  const i = vb.coreAfterDurationsF ? vb.durations.indexOf(mins) : -1;
+  return i < 0 ? null : `Core ${coreF.toFixed(1)} → ${vb.coreAfterDurationsF[i].toFixed(1)}°F (est.)`;
+}
+
 /** Where a trip card goes (CSS px in the map), kept 8 px inside it, as { left, top, side }: next to its
  *  tile on the `prefer`red side ('below' or 'above', away from the player) or else the other, centred on
  *  the tile; failing those, along the map's top or bottom edge; failing those, beside the tile. The first
@@ -224,11 +230,11 @@ export function sheetHtml(sheet, now) {
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
 export const fireIcon = phase => phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire';
 /** Each mark a remembered place carries (a view.map.places flag) and its icon, on the map and in the place's lines. */
-export const MARK_ICON = { shelter: 'shelter', rack: 'curing', station: 'ui/meat', den: 'danger', discovery: 'ui/inspect', pile: 'loot', cache: 'cache', bedding: 'bed',
+export const MARK_ICON = { shelter: 'shelter', rack: 'curing', station: 'ui/meat', den: 'danger', discovery: 'ui/inspect', pile: 'loot', cache: 'cache', bedding: 'bed', snare: 'trap',
   body: 'body', bones: 'bones', carcass: 'carcass' };
 
 /** The icons a remembered place (a view.map.places entry) is drawn with, in the map's corner scheme: shelter, rack and
- *  station top left; den and discovery top right; pile, cache and bedding bottom left; fire, body, bones and carcass bottom right.
+ *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones and carcass bottom right.
  *  Those sharing a corner step in toward the middle; a corner with more than its room shrinks, never reaching the
  *  other corner of its row. Out of sight (vis false) they are dimmed, as last seen. Each: { name, x, y, size, alpha },
  *  x and y within the cell. */
@@ -238,7 +244,7 @@ export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
   const rows = [
     [[mark('shelter', 0.8, dim(0.6)), mark('rack', 0.5, dim(0.6)), mark('station', 0.5, p.station === 'ready' ? 1 : 0.4)],
       [mark('den', 0.5, dim(0.7)), mark('discovery', 0.5, dim(0.6))]],
-    [[mark('pile', 0.5, dim(0.6)), mark('cache', 0.5, dim(0.6)), mark('bedding', 0.5, dim(0.6))],
+    [[mark('pile', 0.5, dim(0.6)), mark('cache', 0.5, dim(0.6)), mark('bedding', 0.5, dim(0.6)), mark('snare', 0.5, dim(0.6))],
       [p.fire && [fireIcon(p.fire), 0.75, dim(0.55)], mark('body', 0.5, dim(0.6)), mark('bones', 0.5, dim(0.6)), mark('carcass', 0.6, dim(0.6))]],
   ];
   const out = [];

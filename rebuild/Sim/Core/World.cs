@@ -59,6 +59,9 @@ public sealed class World
     /// Owned by Caches.
     public SortedDictionary<CacheId, CacheState> Caches { get; init; } = [];
     public int NextCacheId { get; set; }
+    /// Owned by Snares.
+    public SortedDictionary<SnareId, SnareState> Snares { get; init; } = [];
+    public int NextSnareId { get; set; }
     /// Shelter finds waiting for a taken tile: the index of the pool (Pools.At). Owned by Shelters.
     public SortedDictionary<TileId, int> WaitingShelters { get; init; } = [];
     /// Owned by Journal.
