@@ -65,11 +65,16 @@ const KIND_ICON = {
   wait: 'ui/clock', rest: 'ui/energy', sleep: 'ui/moon', fire: 'ui/fire', fuel: 'ui/fuel', torch: 'ui/torch', charcoal: 'ui/charcoal',
   gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', remedy: 'ui/medicine', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
   take: 'ui/storage', wear: 'ui/equip', takeoff: 'ui/equip', walk: 'ui/follow', build: 'construction', improve: 'ui/shelter', pack: 'ui/backpack',
-  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/spear', huntsmallgame: 'ui/spear', setsnare: 'trap', checksnare: 'ui/inspect', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction', other: 'ui/inspect',
+  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/target', huntsmallgame: 'ui/target', setsnare: 'trap', checksnare: 'ui/inspect', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction', other: 'ui/inspect',
 };
 const FIGHT_ICON = {
   Wait: 'ui/clock', Advance: 'ui/follow', Retreat: 'ui/back', Attack: 'ui/spear', Throw: 'ui/throw', 'Throw stone': 'ui/throw', Dodge: 'ui/dodge',
   Block: 'ui/block', Shove: 'ui/shove', Intimidate: 'ui/intimidate', Flee: 'ui/flee', 'Call help': 'ui/call-help', 'Call retreat': 'ui/call-retreat', Move: 'ui/target',
+};
+/** A location feature's icon, by its kind (LocationFeatureKind). */
+const FEATURE_ICON = {
+  agent: 'ui/person', body: 'body', carcass: 'carcass', pool: 'ui/water', pile: 'ui/materials', fire: 'fire', shelter: 'shelter',
+  track: 'ui/tracks', trodden: 'ui/tracks', rack: 'curing', cache: 'cache', bedding: 'bed', snare: 'ui/target',
 };
 const verbIcon = vb => vb.kind.startsWith('fight') ? FIGHT_ICON[vb.label] ?? 'ui/target' : vb.label.startsWith('Chop') ? 'forest' : KIND_ICON[vb.kind] ?? 'ui/inspect';
 /** What a verb costs in time, in words. */
@@ -403,7 +408,7 @@ function closeDrawer() { if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'fo
 function head(ic, title, extra = '') {
   setHtml($('sideHead'), `${img(ic, 'ico x2')}<h2>${px(title)}</h2>${extra}<button class="xbtn" data-act="close" aria-label="Close">ESC</button>`);
 }
-const section = (label, body, aside = '') => `<div class="sec"><div class="sec-h"><span class="label">${esc(label)}</span>${aside ? `<span class="aside">${aside}</span>` : ''}</div>${body}</div>`;
+const section = (label, body, aside = '', icon = '') => `<div class="sec"><div class="sec-h"><span class="label">${icon ? img(icon) : ''}${esc(label)}</span>${aside ? `<span class="aside">${aside}</span>` : ''}</div>${body}</div>`;
 const costChip = c => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 
 /** How a piece at a station is going: its forecast finish, and why it is slow. */
@@ -419,7 +424,7 @@ function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, op
 /** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
 const variantChips = vb => {
   const timed = new Set(vb.variants.map(w => w.minutes)).size > 1; // a time worth saying only where the ways differ in it
-  return `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}${timed && w.minutes != null ? ` · ${dur(w.minutes)}` : ''}</button>`).join('')}</div>`;
+  return `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}${timed && w.minutes != null ? ` <span class="muted">${dur(w.minutes)}</span>` : ''}</button>`).join('')}</div>`;
 };
 function menuButton(vb, { name, sub, pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
@@ -488,8 +493,12 @@ function renderHere(d, v) {
     const open = S.openFeature === i;
     if (isForage(v, t)) return menuItem(t.menu[0], { name: 'Forage', sub: v.forage.quality ?? '', open: 'forage' });
     if (action && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
-    return `<div class="feature"><div class="feature-h"><b>${px(cap(t.name))}</b>${conds}
-        ${action ? '' : t.interact ? `<button class="xbtn" data-act="menu" data-i="${i}">${open ? 'CLOSE' : 'INTERACT'}</button>` : t.menu.length === 0 ? '<span class="muted">nothing to do</span>' : ''}</div>
+    // A feature with a menu is a disclosure: the whole row opens it, a chevron says so.
+    const title = `${img(FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(cap(t.name))}</b>${conds}`;
+    const row = !action && t.interact
+      ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
+      : `<div class="feature-h">${title}${!action && t.menu.length === 0 ? '<span class="muted">nothing to do</span>' : ''}</div>`;
+    return `<div class="feature${!action && t.interact ? ' disclosure' : ''}${open ? ' open' : ''}">${row}
       ${action ? `<div class="menu">${menuItem(action)}</div>` : ''}
       ${open ? `<div class="menu">${t.menu.map(x => menuItem(x)).join('')}</div>` : ''}</div>`;
   }).join('');
@@ -512,7 +521,7 @@ function renderFire(d, v) {
       ${result}${light.odds ? oddsSheet(light.odds, { title: 'Chance it catches' }) : ''}</div>` : result}
     ${v.fire ? section('The fire', fireBlock(v)) : ''}
     ${tend.length ? section('Tend', `<div class="menu">${tend.map(x => menuItem(x)).join('')}</div>`) : ''}
-    ${camp.map(t => section(cap(t.name), campSection(t))).join('')}
+    ${camp.map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}
     ${striking ? `${light.odds ? '' : `<p class="note">${esc(cap(light.refused ?? 'No fire-starting tool in the pack.'))}</p>`}
       ${light.uses ? `<p class="note">${strikeUses(light.uses)}</p>` : ''}` : ''}`);
 }
@@ -546,12 +555,12 @@ function renderTripCard() {
   const bar = t ? `<div class="tbar">${t.terms.map((x, i) => `<i style="flex:${x.minutes};background:${(TRIP_PART[x.factor] ?? [, '#888'])[1]}"
       ${tip(x.factor, [i === 0 ? `${x.minutes} min` : signed(x.minutes, ' min')])}></i>`).join('')}</div>` : '';
   const note = !t ? `<p class="risk">${esc(cap(quick.refused ?? 'You cannot go that way.'))}</p>`
-    : risk(t) ? `<p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b>${careful ? ` · careful ${risk(careful.trip) ? pct(careful.trip.risk.totalPct) : 'safer'}` : ''}</p>`
-    : t.hazardous ? '<p class="risk">Hazardous ground · careful is safer</p>' : '';
-  const go = t && !quick.refused ? `<button class="act" data-verb="${quick.id}">Go <span class="num">(${t.totalMinutes} min)</span></button>` : '';
-  const slow = careful?.trip && !careful.refused ? `<button class="act" data-verb="${careful.id}">Careful <span class="num">(${careful.trip.totalMinutes} min)</span></button>` : '';
+    : risk(t) ? `<div class="risks"><p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b></p>${careful ? `<p class="risk">Careful: ${risk(careful.trip) ? pct(careful.trip.risk.totalPct) : 'safer'}</p>` : ''}</div>`
+    : t.hazardous ? '<div class="risks"><p class="risk">Hazardous ground</p><p class="risk">Careful is safer</p></div>' : '';
+  const go = t && !quick.refused ? `<button class="act" data-verb="${quick.id}">Go <span class="num">${t.totalMinutes} min</span></button>` : '';
+  const slow = careful?.trip && !careful.refused ? `<button class="act" data-verb="${careful.id}">Careful <span class="num">${careful.trip.totalMinutes} min</span></button>` : '';
   const info = `<button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`;
-  card.innerHTML = `<div class="h"><b>${px(t ? cap(t.to) : `Walk ${dir}`)}</b><span class="sub">${esc(dir)}${t && !t.toKnown ? ' · unexplored' : ''}</span>
+  card.innerHTML = `<div class="h"><b>${px(t ? cap(t.to) : `Walk ${dir}`)}</b><span class="sub">${esc(dir)}</span>${t && !t.toKnown ? '<span class="sub">unexplored</span>' : ''}
       ${t ? `<span class="num">${t.totalMinutes} min</span>` : ''}<button class="xbtn" data-act="closetrip" aria-label="Close">✕</button></div>
     ${bar}${note}<div class="tbtns">${slow}${go}${info}</div>`;
   card.hidden = false;
@@ -611,7 +620,7 @@ function renderMake(d, v) {
       terms: mk.outcomes.map(o => ({ factor: o.text, op: 'add', value: -o.odds.totalPct, deltaPct: -o.odds.totalPct, bonus: !o.failureLike,
         why: o.odds.terms.map(t => `${t.factor} ×${t.value.toFixed(2)}`).join(', ') })) };
     detail = `
-      ${section(mk.name, oddsSheet(sheet, { title: `Comes out as planned: ${mk.result.toLowerCase()}` }), mk.progressPct != null ? `${pct(mk.progressPct)} done` : '')}
+      ${section(mk.name, oddsSheet(sheet, { title: mk.result.toLowerCase() === mk.name.toLowerCase() ? 'Comes out as planned' : `Comes out as planned: ${mk.result.toLowerCase()}` }), mk.progressPct != null ? `${pct(mk.progressPct)} done` : '')}
       ${section('Takes', `<div class="factors">
         ${mk.materials.map(m => `<div class="kv">${img('ui/materials')}<span>${esc(m)}</span><span class="v"></span></div>`).join('')}
         ${mk.tools.map(t => `<div class="kv">${img('ui/gear')}<span>A tool for ${esc(t)}</span><span class="v"></span></div>`).join('')}
@@ -712,9 +721,9 @@ async function renderSave(d) {
   const slot = d.slot === undefined ? (d.slot = null, getSave().then(s => { d.slot = s ?? false; if (S.drawer === d) renderDrawer(); }).catch(() => { d.slot = false; }), null) : d.slot;
   setHtml($('sideBody'), `
     ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)} · ${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
-      <div class="row"><button class="act" data-act="save">Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>Load</button></div>`)}
-    ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">Download</button><button class="act quiet" data-act="upload">Upload</button></div>`)}
-    ${section('Start again', `<div class="row again"><button class="act quiet" data-act="new">New game</button></div>`)}
+      <div class="row"><button class="act" data-act="save">${sym('save')}Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>${sym('restore')}Load</button></div>`)}
+    ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">${sym('download')}Download</button><button class="act quiet" data-act="upload">${sym('upload')}Upload</button></div>`)}
+    ${section('Start again', `<div class="row again"><button class="act quiet" data-act="new">${sym('restart_alt')}New game</button></div>`)}
     ${d.note ? `<p class="note" id="saveNote">${esc(d.note)}</p>` : ''}`);
 }
 
@@ -728,7 +737,7 @@ function renderForage(d, v) {
   if (!f) { closeDrawer(); return; }
   const focus = forageFocus(f);
   S.forage.focus = focus.focus;
-  head('ui/foraging', `Forage · ${v.place.name}`, costChip(dur(S.forage.mins)));
+  head('ui/foraging', 'Forage', costChip(dur(S.forage.mins)));
   const pack = v.pack, full = pack.packKg >= pack.capacityKg - 0.05;
   const ended = !running && d.done && showFindsOf(job);
   const showFinds = showFindsOf(job);
