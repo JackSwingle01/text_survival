@@ -213,6 +213,8 @@ public class ContentStrictTests
     [InlineData("\"diet\": \"Herbivore\", \"grazes\": [ \"Tinder\" ],", "\"diet\": \"Herbivore\",", "species.json Bison: a herbivore needs a grazing list")]
     [InlineData("\"grazes\": [ \"Tinder\" ]", "\"grazes\": []", "species.json Bison: a herbivore needs a grazing list")]
     [InlineData("\"grazeKcalPerMinute\": 35", "\"grazeKcalPerMinute\": 0", "species.json Bison: a grazing list needs grazeKcalPerMinute above 0")]
+    // No meat-eater lives on an abstract rate: small game is hunted (#697).
+    [InlineData("\"grazeKcalPerMinute\": 0, \"strikeBackResolve\": -0.2, \"chaseLimitSeconds\": 240", "\"grazeKcalPerMinute\": 15, \"strikeBackResolve\": -0.2, \"chaseLimitSeconds\": 240", "species.json Wolf: a grazing list needs grazeKcalPerMinute above 0, and a rate needs a list")]
     [InlineData("\"diet\": \"Herbivore\"", "\"diet\": \"Browser\"", "no Diet 'Browser'")]
     [InlineData(",\n  \"Herbivore\": []", "", "species.json diets: no row for Herbivore")]
     [InlineData("\"Herbivore\": []", "\"Herbivore\": [ \"Berries\" ]", "species.json diets Herbivore: a herbivore eats from no pile, cache or carcass")]

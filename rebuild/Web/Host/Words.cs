@@ -66,6 +66,7 @@ static class Words
         Drank or Washed => "ui/water",
         Butchered => "ui/knife",
         Killed or SmallGameTaken => "carcass",
+        SnareChecked c => c.Caught != null ? "carcass" : "ui/inspect",
         EncounterEnded => "ui/target",
         Built => "construction",
         ShelterCollapsed => "shelter",

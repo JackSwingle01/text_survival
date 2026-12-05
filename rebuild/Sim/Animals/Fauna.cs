@@ -98,7 +98,7 @@ public static partial class Fauna
         null => null,
         Survival.Rest or Survival.Wait => HerdActivity.Resting,
         Graze or Feed or Watering => HerdActivity.Grazing,
-        Hunt => HerdActivity.Hunting,
+        Hunt or HuntSmallGame => HerdActivity.Hunting,
         Travel => HerdActivity.Traveling,
         var c => throw new InvalidOperationException($"No word for a herd's {c.GetType().Name}"),
     };
@@ -294,33 +294,24 @@ public static partial class Fauna
     public static Source? GrazeHere(World world, Agent animal) => GrazeAt(world, animal, animal.Tile);
 
     /// Its full rate by what is left of the forage it grazes, times min(1, capacity / load); null where nothing it eats grows.
-    /// A meat-eater's grazing is the small game it lives on between kills, on any ground at an average tile's capacity.
     static Source? GrazeAt(World world, Agent animal, TileId tile)
     {
         double rate = SpeciesTable.Of(animal.Species).GrazeKcalPerMinute;
-        if (rate <= 0) return null;
         var eats = Grazes(animal.Species);
-        double left = 1, density = 0;
-        ForagePool? pool = null;
-        if (eats.Count > 0)
+        if (rate <= 0 || eats.Count == 0 || ForageHere(world, tile) is not (PoolId id, ForagePool pool)) return null;
+        // Read on every tile a food plan weighs, so counted, not listed, and indexed (an interface's enumerator is boxed).
+        double sum = 0;
+        int count = 0;
+        for (int i = 0; i < eats.Count; i++)
         {
-            if (ForageHere(world, tile) is not (PoolId id, ForagePool p)) return null;
-            pool = p;
-            // Read on every tile a food plan weighs, so counted, not listed, and indexed (an interface's enumerator is boxed).
-            double sum = 0;
-            int count = 0;
-            for (int i = 0; i < eats.Count; i++)
-            {
-                if (!Grows(p, eats[i])) continue;
-                sum += 1 - Pools.GrazedLevel(world, id, eats[i]);
-                count++;
-            }
-            if (count == 0) return null;
-            left = sum / count;
-            density = p.Density;
+            if (!Grows(pool, eats[i])) continue;
+            sum += 1 - Pools.GrazedLevel(world, id, eats[i]);
+            count++;
         }
+        if (count == 0) return null;
+        double left = sum / count;
         if (left <= 0) return null;
-        double capacity = TileCapacity(pool == null ? 1 : density / MeanForageDensity(world), left);
+        double capacity = TileCapacity(pool.Density / MeanForageDensity(world), left);
         return new Source(rate * left * Math.Min(1, capacity / Load(world, animal, tile, eats, pool)));
     }
 
@@ -355,7 +346,7 @@ public static partial class Fauna
     }
 
     /// Its intake and that of the living on and stepping onto the tile that graze what it would there.
-    static double Load(World world, Agent animal, TileId tile, IReadOnlyList<Resource> eats, ForagePool? pool)
+    static double Load(World world, Agent animal, TileId tile, IReadOnlyList<Resource> eats, ForagePool pool)
     {
         Span<bool?> sharesBySpecies = stackalloc bool?[SpeciesCount];
         double load = Intake(animal) + LoadOn(world, animal, tile, tile, eats, pool, sharesBySpecies);
@@ -365,7 +356,7 @@ public static partial class Fauna
 
     static readonly int SpeciesCount = Enum.GetValues<Species>().Max(s => (int)s) + 1;
 
-    static double LoadOn(World world, Agent animal, TileId on, TileId tile, IReadOnlyList<Resource> eats, ForagePool? pool, Span<bool?> sharesBySpecies)
+    static double LoadOn(World world, Agent animal, TileId on, TileId tile, IReadOnlyList<Resource> eats, ForagePool pool, Span<bool?> sharesBySpecies)
     {
         var here = Nearby.At(world, on);
         double load = 0;
@@ -381,10 +372,8 @@ public static partial class Fauna
         return load;
     }
 
-    static bool Shares(IReadOnlyList<Resource> eats, IReadOnlyList<Resource> theirs, ForagePool? pool)
+    static bool Shares(IReadOnlyList<Resource> eats, IReadOnlyList<Resource> theirs, ForagePool pool)
     {
-        if (eats.Count == 0 || theirs.Count == 0) return eats.Count == theirs.Count;
-        if (pool == null) return false;
         for (int i = 0; i < eats.Count; i++)
             if (Grows(pool, eats[i]))
                 for (int j = 0; j < theirs.Count; j++) if (theirs[j] == eats[i]) return true;
@@ -452,6 +441,7 @@ public static partial class Fauna
         LocationFeatureKind.Fire => world.Fires.GetValueOrDefault(new FireId(t.Index))?.Cause?.Who,
         LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)?.Cause?.Who,
         LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Cause?.Who,
+        LocationFeatureKind.Snare => world.Snares.GetValueOrDefault(new SnareId(t.Index))?.SetBy,
         LocationFeatureKind.Bedding => world.Beddings.GetValueOrDefault(t.Tile)?.Cause.Who,
         LocationFeatureKind.Carcass => null, // a kill, which a pack takes from its killer
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool or LocationFeatureKind.Track or LocationFeatureKind.Trodden
@@ -775,7 +765,7 @@ public static partial class Fauna
         var mind = MindOf(herd);
         // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
         bool wary = IsClosedGroup(herd.Species) && mind.Sightings != null;
-        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? t => ThreatNear(mind, t) : null, until: Reached);
+        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
         if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
         return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
 

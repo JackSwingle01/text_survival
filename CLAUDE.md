@@ -32,6 +32,11 @@ For the clean-room rebuild (`rebuild/`):
   and Stryker at most daily (`.github/workflows/mutation.yml`).
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
   files a batch at a time for the issue agent. When you add one, add its section to `documentation/ratchets.md`.
+- SonarAnalyzer runs in `rebuild/Sim`'s build, at suggestion level: it fails nothing and costs a normal
+  build nothing. `dotnet build rebuild/Sim -c Release --no-incremental -p:ErrorLog=sonar.sarif` writes
+  what it found (cognitive complexity, nesting, method length, expression complexity) to
+  `rebuild/Sim/sonar.sarif`, for a second opinion on where code is hard to follow. Which rules are on
+  is in `rebuild/Sim/Sonar.globalconfig`.
 - `NpcBenchReport` and `FoodBenchReport` (who kills and eats what, over seeds) report and never gate; they
   run only with `NPC_BENCH=1` and `FOOD_BENCH=1`.
 - Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench (20 seeds, 60

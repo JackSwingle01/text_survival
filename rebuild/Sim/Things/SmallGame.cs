@@ -3,8 +3,10 @@ namespace Survival;
 /// How far a tile's small game has been taken down (0 untouched, 1 none left) as of Minute; it regrows from there (SmallGame).
 public readonly record struct SmallGameStock(double TakenLevel, long Minute);
 
-/// Small game (GLOSSARY): ambient prey on the land, read from the ground's density and mix, the share of each kind about,
-/// and how far every taker has drawn the tile's one stock down. It is a carcass only once taken.
+/// A tile's small game as a person last hunted it: its density times the stock left, read on forage's tiers (Pools.QualityWord).
+public readonly record struct SmallGameSeen(double Density, long Minute);
+
+/// Small game (GLOSSARY): ambient prey read from the ground's density and mix, drawn down by every taker; a carcass once taken.
 public static class SmallGame
 {
     public readonly record struct Forecast(double CatchPct, double Kcal, double ButcherMinutes);
@@ -12,8 +14,8 @@ public static class SmallGame
     public const string NoneHere = "no small game here";
 
     // D: the animals a tile of density 1 holds (each taken lowers the stock by its share); a throw from close at what
-    // breaks cover; the empty hand's snatch, the hit's floor; the spread of a tile's draw around its terrain's density.
-    const double AnimalsAtDensityOne = 30, ThrowDistanceM = 3, EmptyHandedHitPct = 0.02, DensitySpreadPct = 0.3;
+    // breaks cover; a hand's snatch; the spread of a tile's draw around its density; a pounce at quarry its match.
+    const double AnimalsAtDensityOne = 30, ThrowDistanceM = 3, EmptyHandedHitPct = 0.02, DensitySpreadPct = 0.3, PounceHitPct = 0.2;
     /// April 1 to August 31: the stock regrows only in the breeding season, at forage's rate.
     const int BreedingStartDay = 91, BreedingEndDay = 243;
     /// Tuned by eye: encounters a minute at density 1, the stock full and every animal about.
@@ -103,42 +105,56 @@ public static class SmallGame
     static StopReason? Minute(World world, Agent hunter, Doing d, List<WorldEvent> events)
     {
         if (GroundAt(world, hunter.Tile) is not { } ground) return NoneHereStop;
-        var rates = Rates(world, ground, StockPct(world, hunter.Tile), HunterPct(hunter, Fire.AbilityContextFor(world, hunter)), Hits(hunter, ground), world.Minute);
-        double sum = rates.Sum(r => r.PerMinute);
-        var rng = world.Rng("smallgame", hunter.Id);
-        if (rng.NextDouble() < 1 - Math.Exp(-sum))
+        double hunterPct = HunterPct(hunter, Fire.AbilityContextFor(world, hunter));
+        var rates = Rates(world, ground, StockPct(world, hunter.Tile), world.Minute, s => hunterPct * HitPct(hunter, s));
+        if (Roll(world, hunter.Tile, ground, rates, world.Rng("smallgame", hunter.Id), new Cause(hunter.Id, Cause.Describe(world, hunter.Id))) is { } carcass)
         {
-            double pick = rng.NextDouble() * sum;
-            int drawn = 0;
-            while (drawn < rates.Length - 1 && (pick -= rates[drawn].PerMinute) >= 0) drawn++;
-            var species = rates[drawn].Species;
-            Take(world, hunter.Tile, ground);
-            var carcass = Combat.LeaveCarcass(world, hunter.Tile, species, SpeciesTable.NewBody(species, rng),
-                new Cause(hunter.Id, Cause.Describe(world, hunter.Id)));
-            events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, species, carcass.Id));
+            events.Add(new SmallGameTaken(world.Minute, hunter.Id, hunter.Tile, Enum.Parse<Species>(carcass.Animal), carcass.Id));
+            Learn(world, hunter, ground);
             return Caught;
         }
+        Learn(world, hunter, ground);
         if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return StopReason.Interrupted(crippled.Reason);
         return Work.TooDarkToWork(world, hunter) ? Work.TooDarkStop : null;
     }
 
-    /// Each kind's hazard a minute of being taken: encounters with it, times the hunter's hit on it.
-    static (Species Species, double PerMinute)[] Rates(World world, SmallGameMix ground, double stockPct, double hunterPct, double[] hits, long minute)
+    static void Learn(World world, Agent hunter, SmallGameMix ground)
     {
-        double weights = ground.Animals.Sum(a => a.Weight);
-        return [.. ground.Animals.Select((a, i) => (a.Animal, EncountersPerMinute * ground.Density * stockPct * a.Weight / weights
-            * Fauna.ActivityPct(world, a.Animal, minute) * hunterPct * hits[i]))];
+        if (hunter.Mind is not PersonMind mind) return;
+        if (!mind.Memory.Places.TryGetValue(hunter.Tile, out var place)) mind.Memory.Places[hunter.Tile] = place = new TileMemory { SeenMinute = world.Minute };
+        place.SmallGame = new SmallGameSeen(ground.Density * StockPct(world, hunter.Tile), world.Minute);
     }
 
-    static double[] Hits(Agent hunter, SmallGameMix ground) => [.. ground.Animals.Select(a => HitPct(hunter, a.Animal))];
+    /// Each kind's hazard a minute of being taken: encounters with it, times the taker's chance at it (a hunter's hit, a snare's take).
+    internal static (Species Species, double PerMinute)[] Rates(World world, SmallGameMix ground, double stockPct, long minute, Func<Species, double> takePct)
+    {
+        double weights = ground.Animals.Sum(a => a.Weight);
+        return [.. ground.Animals.Select(a => (a.Animal, EncountersPerMinute * ground.Density * stockPct * a.Weight / weights
+            * Fauna.ActivityPct(world, a.Animal, minute) * takePct(a.Animal)))];
+    }
+
+    /// A minute's roll: a kind drawn by its rate (never one at 0) is taken, its whole carcass left and the stock lowered.
+    internal static Carcass? Roll(World world, TileId tile, SmallGameMix ground, (Species Species, double PerMinute)[] rates, Rng rng, Cause cause)
+    {
+        double sum = rates.Sum(r => r.PerMinute);
+        if (rng.NextDouble() >= 1 - Math.Exp(-sum)) return null;
+        double pick = rng.NextDouble() * sum;
+        var takeable = rates.Where(r => r.PerMinute > 0).ToArray();
+        int drawn = 0;
+        while (drawn < takeable.Length - 1 && (pick -= takeable[drawn].PerMinute) >= 0) drawn++;
+        var species = takeable[drawn].Species;
+        Take(world, tile, ground);
+        return Combat.LeaveCarcass(world, tile, species, SpeciesTable.NewBody(species, rng), cause);
+    }
 
     static double HunterPct(Agent hunter, AbilityContext seeing) =>
         Math.Min(1, Body.Perception(hunter.Body, seeing)) * Body.Share(hunter.Body, hunter.Species, Faculty.Speed);
 
-    /// The best throw carried at the quarry (the thrown-weapon rule, its size term unclamped), floored at the empty hand.
+    /// The best of its pounce, a hand's snatch, and a throw carried (the thrown-weapon rule, its size term unclamped).
     public static double HitPct(Agent hunter, Species quarry)
     {
-        double kg = SpeciesTable.Of(quarry).WeightKg, best = EmptyHandedHitPct;
+        double kg = SpeciesTable.Of(quarry).WeightKg;
+        double best = Math.Max(PouncePct(hunter, quarry), SpeciesTable.Of(hunter.Species).Abilities.HasFlag(Ability.Hands) ? EmptyHandedHitPct : 0);
         if (Items.PackOf(hunter) is not { } pack) return best;
         foreach (var g in pack.Gear)
             if (Items.Def(g).Weapon?.Thrown is { } t && Items.Works(g)) best = Math.Max(best, Throw(t, kg));
@@ -146,7 +162,29 @@ public static class SmallGame
         return best;
     }
 
+    /// Its speed against the quarry's, times their sizes (Combat.TargetSizeFactor); quarry heavier than it is held down too (mass ratio squared, D).
+    static double PouncePct(Agent hunter, Species quarry)
+    {
+        var q = SpeciesTable.Of(quarry);
+        double speed = Math.Min(1, SpeciesTable.Of(hunter.Species).Motion.TopSpeedMps / q.Motion.TopSpeedMps), kg = hunter.Body.WeightKg;
+        double size = q.WeightKg <= kg ? Combat.TargetSizeFactor(q.WeightKg) / Combat.TargetSizeFactor(kg) : Math.Pow(kg / q.WeightKg, 2);
+        return PounceHitPct * speed * size;
+    }
+
     static double Throw(ThrownWeapon t, double kg) => Combat.ThrownOdds(ThrowDistanceM, t.RangeM, t.Accuracy, kg).RawPct;
+
+    /// A forecast: the catches a minute a hunt here takes now, and a catch's meat on average.
+    public static (double CatchesPerMinute, double KcalPerCatch) HuntRate(World world, Agent hunter)
+    {
+        if (GroundAt(world, hunter.Tile) is not { } ground) return default;
+        double hunterPct = HunterPct(hunter, Fire.AbilityContextFor(world, hunter));
+        var rates = Rates(world, ground, StockPct(world, hunter.Tile), world.Minute, s => hunterPct * HitPct(hunter, s));
+        double sum = rates.Sum(r => r.PerMinute);
+        return sum <= 0 ? default : (sum, KcalPerCatch(rates, sum));
+    }
+
+    static double KcalPerCatch((Species Species, double PerMinute)[] rates, double sum) =>
+        rates.Sum(r => r.PerMinute / sum * Carcasses.MeatKcalOf(r.Species));
 
     /// A forecast: a hunt of so many minutes here, stopping at dark.
     public static Forecast HuntForecast(World world, Agent hunter, int minutes) =>
@@ -167,12 +205,12 @@ public static class SmallGame
         if (minutes <= 0 || GroundAt(world, tile) is not { } ground) return default;
         long start = world.Minute + startInMinutes;
         double hunterPct = HunterPct(hunter, seeing), going = 1, kcal = 0, butcher = 0;
-        var hits = Hits(hunter, ground);
+        var hit = ground.Animals.ToDictionary(a => a.Animal, a => hunterPct * HitPct(hunter, a.Animal));
         var meatKcal = ground.Animals.Select(a => Carcasses.MeatKcalOf(a.Animal)).ToArray();
         var butcherMinutes = ground.Animals.Select(a => (double)Carcasses.ButcherMinutesOf(a.Animal, ButcherMode.QuickStrip)).ToArray();
         for (int i = 0; i < minutes; i++)
         {
-            var rates = Rates(world, ground, stockPct, hunterPct, hits, start + i);
+            var rates = Rates(world, ground, stockPct, start + i, s => hit[s]);
             double sum = rates.Sum(r => r.PerMinute);
             if (sum <= 0) continue;
             double caught = going * (1 - Math.Exp(-sum));

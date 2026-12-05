@@ -81,6 +81,23 @@ public class TileSheetTests
         Assert.Equal("Caribou", Assert.Single(here, f => f.Label == "Carcass").Value);
     }
 
+    /// Used ground is listed under Here as its sign, with when it was last used: the camp's ground, foraged and grazed.
+    [Fact]
+    public void Worked_and_grazed_ground_are_listed_with_when_they_were_last_used()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var camp = w.Agent(AgentId.Player).Tile;
+        var forage = new PoolId(camp, 0);
+        for (int i = 0; i < 12 && Pools.StateOf(w, forage) is not ForageState { HoursForaged: > 0 }; i++) Sim.Step(w, new Gather(AgentId.Player, 0), 60);
+        Pools.SetGrazed(w, forage, ((ForagePool)Pools.At(w, camp)[0]).Items[0].Resource, 0.5);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        var here = Group(Look(h, camp), "Here").Entries;
+        foreach (var label in new[] { "Worked ground", "Grazed ground" })
+            Assert.Equal("Last", Assert.Single(here, e => e.Fact.Label == label).Lines.Single().Label);
+    }
+
     /// A body that cannot walk has no time to cross a tile, and its sheet still opens.
     [Fact]
     public void A_player_who_cannot_walk_gets_the_sheet_without_a_time_to_cross()
@@ -96,8 +113,9 @@ public class TileSheetTests
     {
         var (h, w, p) = Scenario("sheet");
         var wolves = Known(w, p).Select(t => Look(h, t)).SelectMany(s => Group(s, "Here").Entries)
-            .Where(e => e.Fact.Label == "Prints" && e.Fact.Value == "Wolf").Select(e => e.Lines.ToDictionary(l => l.Label, l => l.Value)).ToList();
-        Assert.Contains(wolves, l => l["Count"] == "4" && l["Heading"] == "North"); // four walked in from the tile south of it
+            .Where(e => e.Fact.Label == "Prints" && e.Fact.Value == "Wolf").Select(e => e.Lines.ToDictionary(l => l.Label)).ToList();
+        // Four walked in from the tile south of it, a minute before the player looked: count as a number, heading and age.
+        Assert.Contains(wolves, l => l["Count"].Value == "4" && l["Heading"].Value == "North" && l["Made"].Minute is long made && w.Minute - made <= 2);
         var herd = w.Agents.Values.First(a => a.Species == Species.Caribou && Sight.InSight(w, p, a.Tile));
         var animals = Group(Look(h, herd.Tile), "Animals").Entries.Single();
         Assert.Equal("Caribou", animals.Fact.Label);
@@ -213,6 +231,43 @@ public class TileSheetTests
         [.. Group(s, "Here").Entries.Single(e => e.Fact.Label == label).Lines.Select(l => (l.Label, l.Value))];
 
     [Fact]
+    public void The_sheet_scenario_sets_a_snare_at_the_old_camp()
+    {
+        var (h, w, _) = Scenario("sheet");
+        var camp = OldCamp(w);
+        Assert.Single(Snares.At(w, camp));
+        Assert.Contains(Group(Look(h, camp), "Here").Entries, e => e.Fact.Label == "Simple Snare" && e.Fact.Value == "Set");
+    }
+
+    /// A snare is shown as its setter last left it (#698): a catch made since shows only once they check it.
+    [Fact]
+    public void A_snare_shows_as_last_checked_on_the_sheet_and_the_map()
+    {
+        var (h, w, p) = Scenario("sheet");
+        var t = p.Tile;
+        long setAt = w.Minute;
+        var id = new SnareId(w.NextSnareId++);
+        w.Snares[id] = new SnareState { Tile = t, Gear = Items.Make("sinew_snare"), SetBy = p.Id };
+        Memories.KnowSnare(w, p, t, new SnareSeen("sinew_snare", SnareFound.Set, setAt));
+        Sim.Step(w, new Wait(AgentId.Player), 30);
+        // Since then it has taken a hare, unseen.
+        var hare = Carcasses.Create(w, t, "Hare", SpeciesTable.NewBody(Species.Hare, w.Rng("test")), w.Minute);
+        w.Snares[id].Held = hare.Id;
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+
+        var line = Assert.Single(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Sinew Snare").Fact;
+        Assert.Equal(("Set", (long?)setAt), (line.Value, line.Minute));
+        Assert.DoesNotContain(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Carcass");
+        Assert.True(Parse(h.View()).Map.Places.Single(m => (m.X, m.Y) == (t.X, t.Y)).Snare);
+
+        long checkedAt = w.Minute;
+        Sim.Step(w, new CheckSnare(p.Id, id), Snares.CheckMinutes);
+        line = Assert.Single(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Sinew Snare").Fact;
+        Assert.Equal(("Took a catch", (long?)checkedAt), (line.Value, line.Minute));
+        Assert.Contains(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Carcass" && e.Fact.Value == "Hare");
+    }
+
+    [Fact]
     public void A_wolf_kill_shows_a_wolfs_tooth_marks()
     {
         var sheet = Found((w, t) => Carcasses.Create(w, t, "Caribou",
@@ -321,5 +376,26 @@ public class TileSheetTests
             Assert.False(Sight.InSight(w, p, t));
             Assert.Equal(before, Json(Parse(host.View()).Sheet!));
         }
+    }
+    /// Small game (#694): unknown until hunted here, then the word on forage's tiers with when it was seen, on the sheet
+    /// and the map.
+    [Fact]
+    public void Small_game_is_unknown_until_hunted_then_the_sheet_and_the_map_show_its_word_and_when()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        PlaceMarkDto? Mark() => MapView.Remembered(w, p).Places.SingleOrDefault(m => (m.X, m.Y) == (p.Tile.X, p.Tile.Y));
+        Assert.DoesNotContain(Facts(Group(Look(h, p.Tile), "Forage")), f => f.Label == "Small game");
+        Assert.Null(Mark()?.SmallGame);
+
+        for (int i = 0; i < 48 && Sim.Refusal(w, new HuntSmallGame(AgentId.Player)) != null; i++) Sim.Step(w, new Wait(AgentId.Player), 30);
+        Sim.Step(w, new HuntSmallGame(AgentId.Player), 1);
+        var seen = Memories.Of(p).Places[p.Tile].SmallGame!.Value;
+        string word = Pools.QualityWord(seen.Density);
+        var fact = Facts(Group(Look(h, p.Tile), "Forage")).Single(f => f.Label == "Small game");
+        Assert.Equal((Names.Cap(word), (long?)seen.Minute), (fact.Value, fact.Minute));
+        Assert.Equal((word, (long?)seen.Minute), (Mark()!.SmallGame, Mark()!.SmallGameMinute));
     }
 }

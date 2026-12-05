@@ -750,6 +750,9 @@ public static partial class Content
                 yield return $"{at}: thrown rangeM {t.RangeM}, accuracy {t.Accuracy} and damage {t.Damage} (above 0)";
             if ((g.Tool == ToolType.Axe) != (g.ChopFactor != null)) yield return $"{at}: axes, and only axes, state their chopFactor";
             if (g.ChopFactor is <= 0) yield return $"{at}: chopFactor {g.ChopFactor} (above 0)";
+            if ((g.Tool == ToolType.Snare) != (g.Snare != null)) yield return $"{at}: snares, and only snares, state their hold (snare)";
+            if (g.Snare is { } snare && (snare.HoldKg <= 0 || g.MaxDurability < 1))
+                yield return $"{at}: a snare holds above 0 kg ({snare.HoldKg}) and lasts a catch or more (maxDurability {g.MaxDurability})";
             if (g.Capabilities.Contains(Capability.None)) yield return $"{at}: capabilities names None (an empty list is nothing)";
             if (g.Capabilities.Distinct().Count() != g.Capabilities.Count) yield return $"{at}: a capability listed twice";
         }
@@ -854,7 +857,7 @@ public static partial class Content
                 yield return $"{at}: sprintSeconds and runCostJPerKgM above 0, burstPct in 0-1, grazeKcalPerMinute not below 0";
             bool grazes = r.Grazes is { Count: > 0 };
             if (r.Diet == Diet.Herbivore && !grazes) yield return $"{at}: a herbivore needs a grazing list";
-            if (grazes && r.GrazeKcalPerMinute <= 0) yield return $"{at}: a grazing list needs grazeKcalPerMinute above 0";
+            if (grazes != r.GrazeKcalPerMinute > 0) yield return $"{at}: a grazing list needs grazeKcalPerMinute above 0, and a rate needs a list";
             bool person = s == Survival.Species.Human;
             if (person != (r.Abilities?.Contains(Ability.Hands) == true)) yield return $"{at}: hands are a person's ability, and a person has them";
             if (person != (r.AutumnFatPct != null) || person != (r.Female != null))
@@ -947,7 +950,7 @@ public static partial class Content
                 if (sped != EffectKind.Cough || factor < 1) yield return $"effects.json {k}: fades {sped} {factor} times as fast: only Cough's fade reads it, by 1 or more";
             foreach (var masked in coreTempMasks[k].Keys)
                 if (rows[masked].CoreTempFPerHour == 0) yield return $"effects.json {k}: masks the core heat of {masked}, which gives none";
-            if (e.MetabolicHeatDelta is < -1 or > 1) yield return $"effects.json {k}: metabolicHeatDelta {e.MetabolicHeatDelta} is not in -1..1";
+            if (e.MetabolicHeatDelta is < -1 or > 4) yield return $"effects.json {k}: metabolicHeatDelta {e.MetabolicHeatDelta} is not in -1..4";
             if (e.HealingDelta is < -1 or > 1) yield return $"effects.json {k}: healingDelta {e.HealingDelta} is not in -1..1";
             if (k == EffectKind.WellFed ? e.HungerFreeHours is not (> 0 and < double.PositiveInfinity) : e.HungerFreeHours != null)
                 yield return $"effects.json {k}: hungerFreeHours {e.HungerFreeHours?.ToString() ?? "missing"}: only WellFed has it, a positive number of hours";

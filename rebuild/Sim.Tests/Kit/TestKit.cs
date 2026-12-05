@@ -57,6 +57,18 @@ static class TestKit
 
     public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
 
+    /// The NPC's decision once it has packed its trip kit: each put-down, or take off the pile, is stepped and it decides again.
+    public static (Activity Activity, int Minutes) DecideAfterPacking(World w, Agent npc, List<WorldEvent>? events = null)
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            var (a, minutes) = Npc.Decide(w, npc, events ?? []);
+            if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
+            Sim.Step(w, a, 1);
+        }
+        throw new InvalidOperationException($"{npc.Id} was still packing after 30 steps");
+    }
+
     /// 70 F still air, at rest.
     public static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
     public static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
@@ -85,6 +97,13 @@ static class TestKit
     {
         for (int i = 0; i < 1440 / 5 && !Fauna.ActiveNow(w, species); i++) w.Minute += 5;
         Assert.True(Fauna.ActiveNow(w, species), $"{species} is never about");
+    }
+
+    /// Takes a tile's small game down to none, so an animal there has only what the test puts down (#697).
+    public static void NoSmallGame(World w, TileId tile)
+    {
+        if (!w.Tiles.TryGetValue(tile, out var state)) w.Tiles[tile] = state = new TileState();
+        state.SmallGame = new SmallGameStock(TakenLevel: 1, w.Minute);
     }
 
     /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.

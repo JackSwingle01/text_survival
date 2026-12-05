@@ -1,4 +1,4 @@
-Last modified: 2026-12-03
+Last modified: 2026-12-05
 
 # Ratchets
 
@@ -135,3 +135,36 @@ left, or remove it at 0. `PlayerText_JoinsNoFactsWithMiddleDots` passes, the web
 
 When empty: delete `MiddleDotLines`, so `PlayerText_JoinsNoFactsWithMiddleDots` fails on any `·` in
 player-facing text.
+
+## enum-catch-all
+
+- **batch:** 5
+
+```bash
+awk '/EnumCatchAll = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/EnumCatchAllTests.cs |
+  { grep -oP '\["\K[^"]+' || true; }
+```
+
+Each item is a `file:member` on `EnumCatchAll` in `rebuild/Sim.Tests/Architecture/EnumCatchAllTests.cs`:
+a switch expression on an enum, in that member, with a catch-all arm (`_ =>` or `var x =>`, with no
+`when`). The entry gives how many such switches the member has and the enums they switch on. Take the
+entry off `EnumCatchAll` first: `EnumSwitches_HaveNoCatchAllArm` then fails and lists each catch-all's
+line. Replace each catch-all with explicit arms that give the same result for every named value of the
+enum: list the named values the catch-all can still be reached by (those with no arm of their own, and
+those whose only arms have a `when` clause), grouped with `or` into one arm per result, and give that
+arm the catch-all's result unchanged (a `throw` stays the same `throw`). For example `CombatAI.cs:StateAllows`
+ends `_ => action == CombatAction.Wait`, and `FighterState` has `Gone` and `Down` with no arm, so the
+catch-all becomes `FighterState.Gone or FighterState.Down => action == CombatAction.Wait`. Where the
+result used the variable a `var x =>` arm declared, use the switch's governing expression in its place.
+Where every named value already has an arm without `when` (the catch-all only throws for values outside
+the enum's names, as in `Clues.cs:Holds`), delete the catch-all. Change no other arm. Behaviour is
+unchanged for every named value; the only difference is that a value outside the enum's names now
+throws `SwitchExpressionException`, which is accepted (`rebuild/Sim/Sim.csproj` keeps CS8524 quiet for
+this reason). The build proves every named value is covered (CS8509 is an error in Sim; CS8510 flags a
+value listed twice). `EnumSwitches_HaveNoCatchAllArm` passes
+(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~EnumCatchAllTests"`), and the
+fast suite (`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`)
+stays green with no test changed except the list entries.
+
+When empty: delete `EnumCatchAll`, and make `EnumSwitches_HaveNoCatchAllArm` fail on any catch-all arm
+in an enum switch expression in the Sim with no exception list.
