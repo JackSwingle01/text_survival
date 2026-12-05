@@ -92,7 +92,10 @@ public class NarrationTests
 
     static Direction Opposite(Direction d) => d switch
     {
-        Direction.North => Direction.South, Direction.South => Direction.North, Direction.East => Direction.West, _ => Direction.East,
+        Direction.North => Direction.South,
+        Direction.South => Direction.North,
+        Direction.East => Direction.West,
+        _ => Direction.East,
     };
 
     [Fact]
