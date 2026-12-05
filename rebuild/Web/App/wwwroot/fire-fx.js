@@ -1,7 +1,9 @@
 // The fire popup's picture and sound: the fire icon on a canvas, tinted by the fire's heat, with its smoke,
-// sparks and embers, and every sound made in the browser with Web Audio. It shows what the view says and
+// sparks and embers, and its sounds, made on sound.js's engine. It shows what the view says and
 // decides nothing: a strike's outcome comes from the sim, and only where on the bar a failure lands is
 // chosen here, for show.
+
+import { unlock, isMuted, loop } from './sound.js';
 
 /** A real flame's colour is its glowing soot: deep red, red, orange, yellow as it gets hotter. The game's °F tops
  *  out near oak's 950 (Content/fire.json), so the ramp runs along that scale rather than real flame temperatures. */
@@ -34,12 +36,12 @@ const OUTER = 'M12 1.5C12.8 5 16.8 7.2 18.6 10.6 20.6 14.4 19.4 19.6 15 21.6 13 
 const INNER = 'M12 12.5C12.6 14.6 15 15.4 15 18 15 19.9 13.6 21 12 21 10.4 21 9 19.9 9 18.2 9 16.6 10.2 15.8 10.8 14.6 11.2 15.6 11.8 16 12.3 16 11.7 14.9 11.6 13.7 12 12.5Z';
 
 /** The fire on canvas. onStrike(p, word) follows the strike's bar. */
-export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoundOff' } = {}) {
+export function createFireFx(canvas, { onStrike = () => {} } = {}) {
   const cx = canvas.getContext('2d'), outer = new Path2D(OUTER), inner = new Path2D(INNER);
   const parts = [], glints = Array.from({ length: 30 }, () => ({ x: 6 + Math.random() * 12, y: 12 + Math.random() * 9, ph: Math.random() * 7 }));
   const F = { heat: 0, burning: false, embers: false, punch: 0, glow: 0, smoke: 0, open: false, raf: 0, last: 0,
     strike: null, // { t, len, ok, failAt, done, fade }
-    stroke: { t: 1, len: 0 }, muted: localStorage.getItem(mutedKey) === '1' };
+    stroke: { t: 1, len: 0 } };
   let W = 0, H = 0, dpr = 1;
   const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; };
   new ResizeObserver(resize).observe(canvas);
@@ -47,35 +49,17 @@ export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoun
   // ---- sound
   let A = null;
   function audio() {
-    if (A) { if (A.ctx.state === 'suspended') A.ctx.resume(); return A; }
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const out = ctx.createDynamicsCompressor(); out.connect(ctx.destination);
-    const master = ctx.createGain(); master.gain.value = F.muted ? 0 : 0.9; master.connect(out);
-    const noise = (secs, fill) => { const b = ctx.createBuffer(1, ctx.sampleRate * secs, ctx.sampleRate); fill(b.getChannelData(0)); return b; };
-    const white = noise(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
-    const brown = noise(2, d => { for (let i = 0, l = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } });
-    const pink = noise(3, d => { // Paul Kellet's filter
-      for (let i = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0; i < d.length; i++) {
-        const w = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856;
-        b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
-      }
-    });
-    const loop = (buffer, type, freq, q) => {
-      const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true;
-      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
-      const g = ctx.createGain(); g.gain.value = 0;
-      s.connect(f).connect(g).connect(master); s.start(); return { f, g };
-    };
-    A = { ctx, master, white, brown, pink,
-      scrape: loop(white, 'bandpass', 900, 1.4), // the drill's wood on wood
-      hiss: loop(white, 'highpass', 4200),       // the smoking ember
-      bed: loop(brown, 'lowpass', 380) };        // a fire's low roar
+    const E = unlock();
+    if (!E || A) return A;
+    A = { ctx: E.ctx, master: E.bus.fire, white: E.buf.white, brown: E.buf.brown, pink: E.buf.pink,
+      scrape: loop('white', 'bandpass', 900, { q: 1.4, bus: 'fire' }), // the drill's wood on wood
+      hiss: loop('white', 'highpass', 4200, { bus: 'fire' }),          // the smoking ember
+      bed: loop('brown', 'lowpass', 380, { bus: 'fire' }) };           // a fire's low roar
     return A;
   }
   const set = (param, v, k = 0.05) => A && param.setTargetAtTime(v, A.ctx.currentTime, k);
   function burst({ type = 'bandpass', f0 = 2500, f1 = f0, q = 1, gain = 0.3, attack = 0.002, dur = 0.06 }) {
-    if (!A || F.muted) return;
+    if (!A || isMuted()) return;
     const { ctx } = A, t = ctx.currentTime;
     const s = ctx.createBufferSource(); s.buffer = A.white;
     const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
@@ -87,7 +71,7 @@ export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoun
   const crackle = (amp = 1) => burst({ f0: 1200 + Math.random() * 4000, q: 2 + Math.random() * 4, gain: (0.08 + Math.random() * 0.35) * amp, dur: 0.015 + Math.random() * 0.05 });
   /** A swell of pink noise through a moving filter: f and g are [seconds, value] points; gain ramps linearly so nothing hits at once. */
   function swell({ type = 'bandpass', q = 0.7, f, g }) {
-    if (!A || F.muted) return;
+    if (!A || isMuted()) return;
     const { ctx } = A, t = ctx.currentTime, end = g.at(-1)[0];
     const src = ctx.createBufferSource(); src.buffer = A.pink;
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.Q.value = q;
@@ -178,12 +162,12 @@ export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoun
       sk.t += dt;
       if (sk.t >= sk.len) Object.assign(sk, { t: 0, len: 0.2 + Math.random() * 0.22, f: 1500 + Math.random() * 1700, q: 0.8 + Math.random() * 2 });
       const u = sk.t / sk.len, env = Math.min(1, u * 7) * Math.min(1, (1 - u) * 10) * (0.7 + Math.random() * 0.6);
-      set(A.scrape.g.gain, F.muted ? 0 : 0.045 * drill * env, 0.008);
+      set(A.scrape.g.gain, isMuted() ? 0 : 0.045 * drill * env, 0.008);
       set(A.scrape.f.frequency, sk.f * (0.85 + 0.3 * u), 0.01); set(A.scrape.f.Q, sk.q, 0.02);
-      if (!F.muted && drill > 0 && Math.random() < dt * 70 * env * drill) burst({ f0: 2500 + Math.random() * 4500, q: 5, gain: 0.015 + Math.random() * 0.035, dur: 0.006 + Math.random() * 0.012 });
-      set(A.hiss.g.gain, F.muted ? 0 : 0.18 * Math.pow(p, 2.2));
-      set(A.bed.g.gain, F.muted ? 0 : 0.1 * F.glow);
-      if (!F.muted && Math.random() < dt * 9 * Math.pow(p, 3)) crackle(0.5);
+      if (!isMuted() && drill > 0 && Math.random() < dt * 70 * env * drill) burst({ f0: 2500 + Math.random() * 4500, q: 5, gain: 0.015 + Math.random() * 0.035, dur: 0.006 + Math.random() * 0.012 });
+      set(A.hiss.g.gain, isMuted() ? 0 : 0.18 * Math.pow(p, 2.2));
+      set(A.bed.g.gain, isMuted() ? 0 : 0.1 * F.glow);
+      if (!isMuted() && Math.random() < dt * 9 * Math.pow(p, 3)) crackle(0.5);
     }
     if (st.ok === false && p >= st.failAt) { fizzle(); st.fade = 1.3; }
     else if (st.ok && p >= 1) { catchSound(); F.punch = 1; spawn('spark', 40); F.strike = null; F.glow = 0; st.done(); }
@@ -196,7 +180,7 @@ export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoun
     }
     if (A) {
       set(A.scrape.g.gain, 0, 0.05);
-      const on = !F.muted && F.burning;
+      const on = !isMuted() && F.burning;
       set(A.hiss.g.gain, on ? 0.015 + 0.02 * k : 0, 0.3);
       set(A.bed.g.gain, on ? 0.12 + 0.55 * k : 0, 0.4); set(A.bed.f.frequency, 250 + 500 * k, 0.4);
       if (on && Math.random() < dt * (2 + 14 * k)) crackle(0.4 + k);
@@ -219,7 +203,7 @@ export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoun
     setOpen(open) {
       if (open === F.open) return;
       F.open = open;
-      if (open) { F.last = performance.now(); if (!F.raf) F.raf = requestAnimationFrame(frame); return; }
+      if (open) { audio(); F.last = performance.now(); if (!F.raf) F.raf = requestAnimationFrame(frame); return; }
       silence();
       const st = F.strike; // a strike put away ends at once, or as soon as the sim answers
       if (st) { if (st.ok != null) { F.strike = null; F.glow = 0; st.done(); } else st.closed = true; }
@@ -241,7 +225,5 @@ export function createFireFx(canvas, { onStrike = () => {}, mutedKey = 'fireSoun
     skip() { const st = F.strike; if (st && st.ok != null && st.fade == null) st.t = (st.ok ? 1 : st.failAt) * st.len; },
     feed(size) { audio(); F.punch = Math.min(1.2, F.punch + 0.5 + 0.5 * size); feedSound(size); spawn('spark', Math.round(12 + 30 * size)); spawn('smoke', 2, 0.4); },
     refuse() { audio(); burst({ type: 'highpass', f0: 3000, f1: 1200, gain: 0.12, attack: 0.01, dur: 0.35 }); },
-    get muted() { return F.muted; },
-    setMuted(m) { F.muted = m; localStorage.setItem(mutedKey, m ? '1' : '0'); if (A) A.master.gain.value = m ? 0 : 0.9; },
   };
 }

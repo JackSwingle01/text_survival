@@ -10,6 +10,9 @@ import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
 import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
+import { isMuted, setMuted, unlock } from './sound.js';
+import { cue, play, cueForVerb, drawerCue } from './cues.js';
+import { createAmbience, ambienceOf } from './ambience.js';
 import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -50,6 +53,11 @@ const S = {
 const PHONE = '(max-width: 860px) and (min-height: 501px), (max-height: 500px) and (max-width: 1000px)';
 const onPhone = () => matchMedia(PHONE).matches;
 window.ui = { S, ready: null, client, log }; // for the headless checks (tools/shots.mjs)
+
+// Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
+const ambience = createAmbience();
+for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, unlock, { capture: true });
+document.addEventListener('click', e => { if (e.target.closest('button,[data-verb],[data-open],[data-act]')) cue('tick'); }, { capture: true });
 
 // ---------------------------------------------------------------- verbs, read off the view
 
@@ -120,6 +128,7 @@ async function run(id, extra = {}) {
   if (S.busy || !S.view) return;
   const verb = byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
+  cue(cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }));
   if (verb.refused) { toast('ui/blocked', cap(verb.refused)); shake(id); if (S.drawer?.kind === 'fire') fireFx().refuse(); return; }
   S.trip = null;
   // A strike from the fire popup plays its bar (fire-fx.js) from the click: the sim's minute answers at once, and the
@@ -199,6 +208,7 @@ function finishJob(verb, v, startMinute, logFrom) {
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
   if (verb.kind === 'fuel' && S.drawer?.kind === 'fire' && job.outcome !== 'refused') fireFx().feed(fuelSize(verb.resource));
+  if (job.kind === 'gather' && job.outcome !== 'refused') play(job.finds?.length ? 'forageFound' : 'forageNothing');
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
   if (v.receipt) showReceipt(v.receipt);
@@ -251,7 +261,8 @@ function renderTop() {
     <div class="t-weather" ${tip(c.sky, [c.front, ...weather.slice(0, 2)])}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
       <span class="weather-item">${sym('storm')}${esc(c.front)}</span>
       <span class="weather-item">${sym('air')}${c.windDirection === 'calm' || Math.round(c.windMph) === 0 ? 'Calm' : `${Math.round(c.windMph)} mph from the ${esc(c.windDirection)}`}</span>
-      <span class="weather-item">${sym('device_thermostat')}Air ${deg(c.airF)}</span></div>`);
+      <span class="weather-item">${sym('device_thermostat')}Air ${deg(c.airF)}</span></div>
+    <button class="t-sound" data-act="sound" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}" ${tip(isMuted() ? 'Sound off' : 'Sound on')}>${sym(isMuted() ? 'volume_off' : 'volume_up', '')}</button>`);
 }
 
 /** Weather.LightPhaseAt, as the light chip says it. */
@@ -406,7 +417,7 @@ function renderDock() {
 document.addEventListener('click', e => {
   if (e.target.id === 'firepop') { if (S.drawer?.striking) fireFx().skip(); else if (!S.busy) closeDrawer(); return; } // a click beside the popup
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
-  if (b?.dataset.act === 'firesound') { fireFx().setMuted(!fireFx().muted); return renderDrawer(); }
+  if (b?.dataset.act === 'sound') { setMuted(!isMuted()); return render(); }
   if (b?.dataset.act === 'close' && S.drawer?.striking) return fireFx().skip();
   if (!b || S.busy && !['stop', 'mark', 'logfile'].includes(b.dataset.act)) return; // while time runs, only Stop (and the playtest log's buttons)
   if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : b.dataset.runMins ? { minutes: +b.dataset.runMins } : b.dataset.choice != null ? { choice: +b.dataset.choice } : {});
@@ -440,8 +451,8 @@ document.addEventListener('click', e => {
 
 // ---------------------------------------------------------------- the drawer
 
-function openDrawer(d) { S.drawer = d; log?.ui({ drawer: d.kind }); render(); }
-function closeDrawer() { if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'forage') && S.busy) return; S.drawer = null; S.selected = null; render(); }
+function openDrawer(d) { cue(drawerCue(S.drawer, d)); S.drawer = d; log?.ui({ drawer: d.kind }); render(); }
+function closeDrawer() { if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'forage') && S.busy) return; cue(drawerCue(S.drawer, null)); S.drawer = null; S.selected = null; render(); }
 function head(ic, title, extra = '') {
   setHtml($('sideHead'), `${img(ic, 'ico x2')}<h2>${px(title)}</h2>${extra}<button class="xbtn" data-act="close" aria-label="Close">ESC</button>`);
 }
@@ -620,8 +631,8 @@ function renderFirePop(d, v) {
   const canStrike = !lit && light && !light.refused;
   setHtml($('fpActs'), `${canStrike ? `<button class="btn btn--primary fp-strike" data-verb="${light.id}" ${S.busy ? 'disabled' : ''}>${d.striking ? 'Striking…' : `Strike <span class="num">(1 min)</span> <span class="key">F</span>`}</button>` : ''}
     <button class="btn" data-act="close">Done <span class="key">Esc</span></button>`);
-  setHtml($('fpSound'), sym(fx.muted ? 'volume_off' : 'volume_up', ''));
-  $('fpSound').setAttribute('aria-label', fx.muted ? 'Sound off' : 'Sound on');
+  setHtml($('fpSound'), sym(isMuted() ? 'volume_off' : 'volume_up', ''));
+  $('fpSound').setAttribute('aria-label', isMuted() ? 'Sound off' : 'Sound on');
 }
 
 // ---------------------------------------------------------------- the trip card
@@ -1173,6 +1184,7 @@ function renderLogChip() {
 
 function render() {
   if (!S.view) return;
+  ambience.update(S.view.outcome === 'surviving' ? ambienceOf(S.view, { walking: S.walking, firePopup: S.drawer?.kind === 'fire' }) : null);
   renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
 }
 

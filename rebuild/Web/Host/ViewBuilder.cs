@@ -158,7 +158,8 @@ sealed class ViewBuilder(World world, int gen)
         return new ClockDto(Weather.DayNumber(now), Weather.MinuteOfDay(now), Names.Title(Weather.SeasonAt(now)), Names.Title(sky.Condition),
             Math.Round(sky.TemperatureF, 1), Math.Round(sky.WindMph, 1), Names.Of(sky.WindDirection),
             Math.Round(Weather.DaylightLevel(world, now), 3), Weather.MinuteOfDay(lightAt), Weather.MinuteOfDay(darkAt), Weather.MinutesUntilDark(world, now),
-            Weather.MinuteOfDay(Weather.DuskAt(world, now)), Words.Code(Weather.LightPhaseAt(world, now)), Math.Round(Weather.DimLevel(world, now), 3), Names.Title(sky.Front));
+            Weather.MinuteOfDay(Weather.DuskAt(world, now)), Words.Code(Weather.LightPhaseAt(world, now)), Math.Round(Weather.DimLevel(world, now), 3), Names.Title(sky.Front),
+            Words.Code(sky.Precipitation), Math.Round(sky.PrecipitationPct, 2));
     }
 
     public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);

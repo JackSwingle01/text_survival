@@ -1,0 +1,85 @@
+// The page's one-shot sounds, by name. Callers ask for a name (cue, play); this file decides what it sounds like,
+// so a sound can change, or become a recorded file, without touching its callers. Every press makes a sound:
+// one with no cue of its own gets the tick (cueForVerb, drawerCue), and the more particular cue asked for in the
+// same press wins over it (chooseCue). The sounds are the first pass's variant A, until picks from the
+// variants board replace them.
+import { hit, tone, swell, rand, unlock } from './sound.js';
+
+const crunch = (at, { n = 5, lo = 1500, hi = 3800, gain = [0.05, 0.13], span = 0.08, pan = 0, bus = 'actions' } = {}) => {
+  for (let i = 0; i < n; i++) hit({ f0: rand(lo, hi), q: rand(2, 5), gain: rand(...gain), dur: rand(0.012, 0.03), at: at + rand(0, span), pan, bus });
+};
+const thud = (at, { f0 = 500, f1 = 150, gain = 0.25, dur = 0.12, pan = 0, bus = 'actions' } = {}) =>
+  hit({ buf: 'brown', type: 'lowpass', f0, f1, gain, attack: 0.004, dur, at, pan, bus });
+const rustle = (at, { len = 0.35, f = 1200, gain = 0.14 } = {}) => {
+  swell({ type: 'bandpass', q: 1.2, f: [[0, f * 0.6], [len * 0.4, f * 1.3], [len, f * 0.8]], g: [[len * 0.3, gain], [len, 0]], at });
+  for (let i = 0; i < 4; i++) hit({ f0: rand(f, f * 2.5), q: 3, gain: gain * 0.4, dur: 0.02, at: at + rand(0, len) });
+};
+
+/** Every one-shot, by name. 'none' is a press whose sound is made elsewhere (a walk's steps, the fire popup's strike). */
+export const CUES = {
+  none: () => {},
+  tick: () => hit({ f0: 1800 * rand(0.92, 1.08), q: 6, gain: 0.16, attack: 0.001, dur: 0.03 }),
+  refused: () => [0, 0.09].forEach(at => { tone({ wave: 'triangle', f0: 160, f1: 115, gain: 0.22, dur: 0.07, at }); thud(at, { f0: 400, f1: 150, gain: 0.1, dur: 0.05 }); }),
+  packOpen: () => rustle(0, { len: 0.38, f: 1300, gain: 0.16 }),
+  packClose: () => rustle(0, { len: 0.22, f: 850, gain: 0.13 }),
+  take: () => thud(0, { f0: 900 * rand(0.9, 1.1), f1: 300, gain: 0.2, dur: 0.09 }),
+  put: () => thud(0, { f0: 520 * rand(0.9, 1.1), f1: 140, gain: 0.28, dur: 0.12 }),
+  eat: () => [0, 0.24, 0.47].forEach(at => crunch(at + rand(-0.02, 0.02), { n: 6, lo: 1200, hi: 3800, gain: [0.05, 0.12] })),
+  drink: () => [0, 0.3].forEach(at => {
+    tone({ f0: 270 * rand(0.95, 1.05), f1: 150, gain: 0.16, attack: 0.015, dur: 0.15, at, lp: 900 });
+    swell({ buf: 'brown', type: 'lowpass', f: [[0, 300], [0.12, 160]], g: [[0.03, 0.12], [0.14, 0]], at });
+  }),
+  forageFound: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 523, gain: 0.07, dur: 0.22, at: 0.3, partials: [1, 4], lp: 3000 }); tone({ f0: 659, gain: 0.07, dur: 0.35, at: 0.42, partials: [1, 4], lp: 3000 }); },
+  forageNothing: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 330, gain: 0.05, dur: 0.25, at: 0.3, lp: 1200 }); },
+  step: pan => crunch(0, { n: 7, lo: 1400, hi: 3600, gain: [0.03, 0.08], span: 0.09, pan, bus: 'ambient' }),
+};
+
+/** A verb's own sound, by its kind (VerbDto.Kind, as KIND_ICON in main.js); a kind not listed gets the tick. */
+export const KIND_CUE = {
+  eat: 'eat', drink: 'drink', melt: 'drink', wash: 'drink',
+  take: 'take', takeback: 'take', wear: 'take',
+  putdown: 'put', takeoff: 'put', puton: 'put', pack: 'put', fuel: 'put',
+  walk: 'none', fire: 'none',
+};
+
+/** The sound of pressing a verb: refused, its kind's own, or the tick. In the fire popup, the popup sounds a refusal and a feed. */
+export function cueForVerb(verb, { firePopup = false } = {}) {
+  if (verb.refused) return firePopup ? 'none' : 'refused';
+  if (firePopup && verb.kind === 'fuel') return 'none';
+  return KIND_CUE[verb.kind] ?? 'tick';
+}
+
+/** The sound of the drawer changing from one to another (either may be null): the pack's own, or the tick. */
+export function drawerCue(from, to) {
+  const was = from?.kind === 'pack', is = to?.kind === 'pack';
+  return is && !was ? 'packOpen' : was && !is ? 'packClose' : 'tick';
+}
+
+/** Of the cues asked for in one press, the one that sounds: the first that is not the tick. */
+export const chooseCue = names => names.find(n => n !== 'tick') ?? names[0];
+
+/** Ticks closer together than this are one: a press and the drawer it opens a moment later. */
+const TICK_GAP_MS = 120;
+let asked = [], lastMs = -Infinity;
+
+/** Plays a cue at once. */
+export function play(name, ...args) {
+  const fn = CUES[name];
+  if (!fn) throw new Error(`No sound named "${name}"`);
+  if (!unlock()) return;
+  lastMs = performance.now();
+  fn(...args);
+}
+
+/** Asks for a cue for this press; the press's cues are weighed together once it has been handled. */
+export function cue(name) {
+  if (!CUES[name]) throw new Error(`No sound named "${name}"`);
+  if (!asked.length) setTimeout(flush, 0);
+  asked.push(name);
+}
+function flush() {
+  const name = chooseCue(asked);
+  asked = [];
+  if (name === 'tick' && performance.now() - lastMs < TICK_GAP_MS) return;
+  play(name);
+}

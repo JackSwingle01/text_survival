@@ -829,3 +829,5 @@ body:has(#firepop:not([hidden])) .dock { display: none; } /* the popup covers th
 /* A trip button's time is small and bare, so Careful and Go fit side by side on a phone. */
 .tcard .tbtns .act .num { font-size: 11px; }
 .vchips .chip .muted { white-space: nowrap; }
+.t-sound { margin-left: auto; flex: none; background: none; border: 0; padding: 8px 16px; color: var(--text-faint); cursor: pointer; display: flex; align-items: center; }
+.t-sound:hover { color: var(--text-bright); }
