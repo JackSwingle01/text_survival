@@ -271,3 +271,27 @@ test('the sleep picker forecasts the core after the length chosen, and a verb wi
   assert.equal(sleepForecast(98.6, sleep, 480), 'Core 98.6 → 94.1°F (est.)');
   assert.equal(sleepForecast(98.6, { durations: [15, 30] }, 30), null);
 });
+
+test('a failed strike dies past the first fifth of the bar, and mostly late', async () => {
+  const { failPoint } = await import('../App/wwwroot/fire-fx.js');
+  assert.equal(failPoint(0), 0.2);
+  assert.ok(failPoint(0.999999) <= 0.95);
+  const pts = Array.from({ length: 1000 }, (_, i) => failPoint(i / 1000));
+  assert.ok(pts.filter(p => p > 0.7).length > pts.length / 2, 'more than half land past 70%');
+});
+
+test('the fire is deep red cold and warm yellow at its hottest, and redder for less heat', async () => {
+  const { fireRGB, heatK, HOTTEST_F } = await import('../App/wwwroot/fire-fx.js');
+  assert.deepEqual(fireRGB(0), [110, 20, 10]);
+  assert.deepEqual(fireRGB(1), [255, 218, 120]);
+  assert.equal(heatK(HOTTEST_F * 2), 1);
+  assert.equal(heatK(-5), 0);
+  for (let t = 0.1; t <= 1; t += 0.1) assert.ok(fireRGB(t)[1] >= fireRGB(t - 0.1)[1], `green rises with heat at ${t}`);
+});
+
+test('a fuel flares by its size: tinder least, oak most', async () => {
+  const { fuelSize } = await import('../App/wwwroot/fire-fx.js');
+  assert.ok(fuelSize('Tinder') < fuelSize('Stick'));
+  assert.ok(fuelSize('Stick') < fuelSize('BirchBranch'));
+  assert.ok(fuelSize('BirchBranch') < fuelSize('OakFirewood'));
+});

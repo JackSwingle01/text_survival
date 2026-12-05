@@ -36,6 +36,23 @@
     <section class="narrative-area" id="narrative" aria-label="What happened" aria-live="polite"></section>
   </div>
   <div class="plate ftip" id="ftip" hidden></div>
+  <!-- The fire popup (main.js renderFirePop): what goes in on the left, the fire on the right. -->
+  <div class="firepop" id="firepop" hidden>
+    <div class="fp-modal" role="dialog" aria-labelledby="fpTitle">
+      <div class="fp-head"><span class="ms material-symbols-outlined" aria-hidden="true">local_fire_department</span><h2 id="fpTitle">Start fire</h2><button class="xbtn" data-act="close" aria-label="Close">ESC</button></div>
+      <div class="fp-panes">
+        <div class="fp-pane" id="fpLeft"></div>
+        <div class="fp-arrow"><span class="ms material-symbols-outlined" aria-hidden="true">arrow_forward</span></div>
+        <div class="fp-pane fp-right">
+          <div class="fp-fig"><canvas id="fpCanvas"></canvas><div class="fp-say" id="fpSay"></div><button class="fp-sound" id="fpSound" data-act="firesound" aria-label="Sound on"></button></div>
+          <div class="fp-phase" id="fpPhase">No fire</div>
+          <div id="fpRight"></div>
+        </div>
+      </div>
+      <div class="fp-prog" id="fpProg"><div class="fp-bar" id="fpBar"><i id="fpFill"></i></div><div class="fp-note"><span id="fpStage"></span><span id="fpHist"></span></div></div>
+      <div class="fp-acts" id="fpActs"></div>
+    </div>
+  </div>
   <script type="module" src="main.js"></script>
 </body>
 </html>
