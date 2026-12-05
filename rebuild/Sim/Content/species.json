@@ -16,7 +16,7 @@
 //   behavior: how its herd lives (old HerdBehaviorType; Opportunist: a small scavenger, neither predator nor prey).
 //   diet: which foods it eats from piles, caches and carcasses (a name in diets).
 //   grazes (optional, nothing): what it grazes off a tile's forage, in order (old AnimalDietExtensions.GetConsumedResources);
-//     every herbivore has one. A meat-eater that grazes with no list lives on small game, on any ground (Fauna.GrazeAt).
+//     every herbivore has one, and every species that grazes. Meat-eaters hunt small game, odds from their bodies (SmallGame).
 //     Stick is twigs, and Tinder grass, as dried plant matter. Starting lists, to be balanced (#116).
 //   Humans never form herds of their own; theirs are the old defaults, Prey and Carnivore.
 //   How it runs (documentation/rebuild/2026-11-21-species-stats-research.md §5.3), fresh and unladen: topSpeedMps, flat out;
@@ -98,11 +98,11 @@
    "topSpeedMps": 11, "enduranceSpeedMps": 3.5, "sprintSeconds": 20, "runCostJPerKgM": 1.5, "burstPct": 0.08, "grazeKcalPerMinute": 25, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 12, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 3, "baseScent": 1.2, "stealthFactor": 0.7 },
   // Homotherium latidens, the Eurasian scimitar-tooth (the old generic 300 kg sabre-tooth). Mass V (Illinois State
   // Museum), fat and muscle D.
-  // Running: Speeds R (Barnett 2020: cursorial), a felid's short sprint D; its grazing is the small game a lone cat lives on between kills (D).
+  // Running: Speeds R (Barnett 2020: cursorial), a felid's short sprint D.
   "SaberTooth": { "body": "Quadruped", "weightKg": 190, "fatPct": 0.08, "musclePct": 0.48, "role": "Predator",
    "attackDamage": 2.40, "attackType": "Pierce", "threat": 3.0, "boldness": 2.0, "cohesion": 0, "group": "Open", "moveAllowanceM": 7, "reachM": 0.5,
    "temperament": "saberTooth", "behavior": "Solitary", "diet": "Carnivore",
-   "topSpeedMps": 14, "enduranceSpeedMps": 4, "sprintSeconds": 15, "runCostJPerKgM": 2.0, "burstPct": 0.10, "grazeKcalPerMinute": 15, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 14, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 2, "baseScent": 0.6, "stealthFactor": 1.3 },
+   "topSpeedMps": 14, "enduranceSpeedMps": 4, "sprintSeconds": 15, "runCostJPerKgM": 2.0, "burstPct": 0.10, "grazeKcalPerMinute": 0, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 14, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Crepuscular", "smellFactor": 2, "baseScent": 0.6, "stealthFactor": 1.3 },
   // Cave hyena. Mass V/R (Wroe 2005, larger than the spotted), fat and muscle D.
   // Running: Speeds R (Kruuk 1972), the rest D.
   "Hyena": { "body": "Quadruped", "weightKg": 85, "fatPct": 0.10, "musclePct": 0.48, "role": "Scavenger",

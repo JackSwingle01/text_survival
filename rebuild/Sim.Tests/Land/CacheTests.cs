@@ -124,6 +124,7 @@ public class CacheTests
         var id = CacheOfMeat(w, T(15), CacheKind.BuriedInSnow);
         w.Caches[id].TornOpen = tornOpen;
         var bear = Hungry(w, Species.Bear, T(20), hunger: 0.85);
+        TestKit.NoSmallGame(w, T(20)); // staying to hunt it would draw on the planner's noise before the two stores do
         Fauna.MindOf(bear).Sightings = [new Sensed(SensedKind.Pile, T(25), 0), new Sensed(SensedKind.Cache, T(15), 0, Cache: id)]; // both found before
         var pile = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(25)));
         var cache = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(15)));
