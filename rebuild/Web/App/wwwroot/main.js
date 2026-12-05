@@ -568,7 +568,7 @@ function renderFirePop(d, v) {
     const [tinder, ...rest] = light?.uses ?? [], tool = rest.pop(), kindling = rest[0];
     const embers = f?.phase === 'Embers' && fuels.length;
     setHtml($('fpLeft'), `<div class="fp-ph">${sym('handyman')}<span>Materials</span></div>
-      ${light?.odds ? `<div class="fp-sec">${sym('construction')}Tool</div><div class="fp-item">${img('ui/fire')}<span>${esc(cap(tool ?? light.odds.base))}</span><b>${pct(light.odds.basePct)}</b></div>
+      ${light?.odds ? `<div class="fp-sec">${sym('construction')}Tool</div><div class="fp-item">${img('ui/fire')}<span>${esc(cap(tool ?? light.odds.base))}</span></div>
         ${tinder ? `<div class="fp-sec">${sym('grass')}Tinder</div><div class="fp-item">${img('ui/tinder')}<span>${esc(cap(tinder))}<small>each strike</small></span></div>` : ''}
         ${kindling ? `<div class="fp-sec">${sym('park')}Kindling</div><div class="fp-need">${sym('check_circle')}<span>${esc(cap(kindling))}<small>go on if it catches</small></span></div>` : ''}`
       : `<p class="note">${esc(cap(light?.refused ?? 'No fire-starting tool in the pack.'))}</p>`}
