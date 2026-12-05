@@ -28,7 +28,7 @@ public class PlayerTextTests
         ["Web/Host/ViewBuilder.cs"] = 3,
         ["Web/App/wwwroot/observe.js"] = 3,
         ["Web/App/wwwroot/observe.html"] = 1,
-        ["Web/App/wwwroot/main.js"] = 27,
+        ["Web/App/wwwroot/main.js"] = 24,
         ["Web/App/wwwroot/map.js"] = 2,
     };
 
