@@ -757,7 +757,7 @@ button { font: inherit; color: inherit; }
 .fp-foot { margin-top: auto; padding-top: 10px; }
 .fp-fig { position: relative; height: 190px; margin: 6px -14px 0; }
 .fp-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.fp-say { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 500 17px/1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.fp-say { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 500 17px/1 var(--font-display); letter-spacing: .5px; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .fp-say.on { opacity: 1; } .fp-say.good { color: #ffc35a; text-shadow: 0 0 18px #f5811f88; } .fp-say.bad { color: var(--warm-muted); }
 .fp-sound { position: absolute; right: 6px; bottom: 2px; background: none; border: 0; color: var(--text-faint); cursor: pointer; padding: 8px; }
 .fp-sound:hover { color: var(--text-bright); }
