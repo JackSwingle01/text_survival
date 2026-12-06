@@ -6,8 +6,8 @@
 //   node shots.mjs <wwwroot> --all [--phone]        every state
 //   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on (?log), then
 //                                                   its log replayed on a fresh page: the same world, or fail
-//   node shots.mjs <wwwroot> --steady             the everyday taps by real input, on the desktop and each phone: fails when
-//                                                   Chrome's layout shift score (CLS, its standard) is over 0.1
+//   node shots.mjs <wwwroot> --steady [--report <dir>]   the everyday moves by real input, on the desktop and each phone,
+//                                                   each step measured for layout shift, the main boxes and the camera
 // --phone also shoots each state on phones (portrait 390×664 and 402×714, landscape 844×390 and 932×430, touch on) and
 // fails when the layout does not fit the screen there (PHONE_LAYOUT).
 // Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
+import { RECORDER, measure, unpressed, reportHtml } from './steady.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
@@ -365,74 +366,161 @@ async function phoneTaps(cdp) {
 
 async function step(cdp, s) { return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s); }
 
-// ---- steadiness: Cumulative Layout Shift, the web's standard (web.dev/articles/cls) ----
-// Chrome reports each shift of a box on the page; one within 500 ms of a tap, click or key is the user's own
-// doing and does not count. The rest are grouped into windows (a gap of 1 s ends one, and none runs past 5 s),
-// and the page's score is its worst window: over 0.1 fails. The taps are real input (CDP Input), not calls
-// into the page, so the 500 ms grace applies as it would to a player. It sees boxes only: what the map's
-// canvas draws inside its box (the camera) is not a layout shift.
+// ---- steadiness (documentation/ui-rules.md: the world holds still, nothing moves on its own, a lazy camera) ----
+// --steady plays SCENES by real input (CDP Input, so Chrome's 500 ms grace for layout shift applies as it would to a
+// player) on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
+// and on an action the page offered that no step pressed: a new verb or drawer needs a step. --report <dir> also writes
+// each step's screenshot, settled, and index.html beside them. --viewport 390x664 and --scene start run one of each.
 
-/** Installed before the page loads: every layout shift, labelled with the step that was running. */
-const SHIFT_OBSERVER = `window.__shifts = []; window.__step = 'load';
-new PerformanceObserver(l => { for (const e of l.getEntries()) window.__shifts.push({ t: e.startTime, value: e.value, recent: e.hadRecentInput, step: window.__step,
-  sources: (e.sources ?? []).map(s => { const n = s.node; const name = !n ? 'a removed node' : n.id ? '#' + n.id : n.nodeName.toLowerCase() + (n.classList?.[0] ? '.' + n.classList[0] : '');
-    return name + ' moved ' + Math.round(s.currentRect.x - s.previousRect.x) + ',' + Math.round(s.currentRect.y - s.previousRect.y) + ' px'; }) }); }).observe({ type: 'layout-shift', buffered: true });`;
+const X = '#sideHead .xbtn';
+/** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
+ *  (west where east is shut; a tile north lies under its own trip card), n = 0 the player's own; ['press', sel, text?]
+ *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
+ *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['pause', ms]; ['set', js] a
+ *  page setting that is not play. `desktop: true` steps have no phone equivalent (keys). */
+const SCENES = [
+  { scene: 'start', steps: [
+    ['tap the tile beside', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
+    ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
+    ['open Body', ['press', '[data-open="body"]']], ['open how you feel', ['press', '[data-open="feels"]']], ['close Body', ['press', X]],
+    ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']], ['close Pack', ['press', X]],
+    ['open Journal', ['press', '[data-open="log"]']], ['close Journal', ['press', X]],
+    ['open Save', ['press', '[data-open="save"]']], ['close Save', ['press', X]],
+    ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
+    ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['close Forage', ['press', X]],
+    ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
+    ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
+    ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
+    ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
+    ['walk carefully', ['tile', 1], ['press', '#tcard .act', 'Careful']],
+    ['sit still', ['pause', 5000]],
+  ] },
+  { scene: 'keys', desktop: true, steps: [
+    ['B opens Body', ['key', 'b']], ['Escape closes it', ['key', 'Escape']],
+    ['an arrow shows the trip', ['key', 'ArrowRight']], ['Escape puts it away', ['key', 'Escape']],
+  ] },
+  { scene: 'supplied', steps: [
+    ['open Camp', ['press', '[data-open="camp"]']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']],
+    ['improve the shelter', ['press', '#sideBody [data-verb]', 'Improve']], ['close Camp', ['press?', X]],
+    ['open the fire', ['press', '[data-open="fire"]']], ['strike', ['set', 'window.ui.S.strikeMs = 0'], ['press', '#fpActs .fp-strike']],
+    ['close the fire', ['press', '#firepop [data-act="close"]']],
+    ['open Make', ['press', '[data-open="make"]']], ['pick the staff', ['press', '[data-open="recipe:staff"]']],
+    ['make it', ['press', '#sideBody .row .act[data-verb]']], ['close the work', ['press?', X]],
+    ['open Make again', ['press', '[data-open="make"]']], ['pick a bed', ['press', '#sideBody [data-open^="recipe:"]', 'bed']],
+    ['build it', ['press?', '#sideBody .row .act[data-verb]']], ['close Make', ['press?', X]],
+  ] },
+  { scene: 'fed', steps: [
+    ['open Pack', ['press', '[data-open="pack"]']], ['open the berries', ['press', '#sideBody [data-key="r:Berries"]']],
+    ['eat', ['press', '#sideBody .item-open [data-verb]']], ['close the meal', ['press?', X]],
+    ['open Pack again', ['press', '[data-open="pack"]']], ['open the tinder', ['press', '#sideBody [data-act="item"]', '[Tt]inder']], ['put it down', ['press', '#sideBody .item-open [data-verb]', 'Put down']],
+    ['open the boots', ['press', '#sideBody [data-act="item"]', 'boots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']],
+    ['close Pack', ['press?', X]], ['drink', ['press', '.dock .verb', 'Drink']],
+  ] },
+  { scene: 'nightfire', steps: [
+    ['open the fire', ['press', '[data-open="fire"]']], ['add fuel', ['press', '#fpLeft .fp-fuel:not(.cold)']], ['melt snow', ['press?', '#firepop [data-verb]', 'Melt']],
+    ['close the fire', ['press', '#firepop [data-act="close"]']], ['stop work', ['press?', '[data-verb]', 'Stop']],
+    ['open Body', ['press', '[data-open="body"]']], ['open Sleep', ['press', '[data-open="time:sleep"]']],
+    ['sleep', ['press', '#sideBody [data-run-mins]']], ['close the sleep', ['press?', X]],
+    ['open Body again', ['press', '[data-open="body"]']], ['wash', ['press?', '#sideBody [data-verb]', 'Wash']], ['close the wash', ['press?', X]],
+  ] },
+  { scene: 'fight', steps: [['advance', ['press', '.dock .verb', 'Advance']], ['advance again', ['press', '.dock .verb', 'Advance']], ['step on the grid', ['grid']]] },
+];
 
-/** The standard's score from a page's shifts: its worst session window, and that window's shifts. */
-function layoutShiftScore(shifts) {
-  let worst = { score: 0, shifts: [] }, cur = null;
-  for (const s of shifts.filter(s => !s.recent)) {
-    if (!cur || s.t - cur.last > 1000 || s.t - cur.first > 5000) cur = { first: s.t, last: s.t, score: 0, shifts: [] };
-    cur.last = s.t; cur.score += s.value; cur.shifts.push(s);
-    if (cur.score > worst.score) worst = { score: cur.score, shifts: [...cur.shifts] };
-  }
-  return worst;
-}
+/** The first shown element `sel` finds whose text matches `text`, scrolled into its scroller's view: its centre and what
+ *  covers it there (null when a tap there reaches it), or null. */
+const findAt = (sel, text) => `(() => { const re = ${JSON.stringify(text ?? '')} ? new RegExp(${JSON.stringify(text ?? '')}) : null;
+  const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find(e => e.getClientRects().length && !e.disabled && (!re || re.test(e.textContent.trim())));
+  if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const hit = document.elementFromPoint(x, y), name = n => n.id ? '#' + n.id : n.nodeName.toLowerCase() + (n.classList[0] ? '.' + n.classList[0] : '');
+  return [x, y, !hit || e.contains(hit) ? null : name(hit)]; })()`;
+const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && !w.careful && w.dir === d), w = open('east') ?? open('west');
+  const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
+  return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
+/** What the page offers now, as unpress() counts it: each verb kind not refused, each drawer a button opens. */
+const OFFERED = `[...window.ui.allVerbs().filter(v => !v.refused).map(v => 'verb:' + v.kind), ...(window.ui.S.view.combat?.actions ?? []).filter(v => !v.refused).map(v => 'verb:' + v.kind),
+  ...[...document.querySelectorAll('[data-open]')].filter(e => e.getClientRects().length).map(e => 'open:' + e.dataset.open.replace(/:.*/, ''))]`;
 
-/** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the standard needs. */
+/** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the layout shift standard needs. */
 async function press(cdp, x, y, touch) {
   if (touch) return tap(cdp, x, y);
   for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
   await new Promise(r => setTimeout(r, 400));
 }
 
-/** The everyday moves, each by real input: look at the tiles beside and beyond (east, or west: a tile north is under its own trip card), open and close each sheet, walk, sit. */
-async function steadyScript(cdp, touch) {
-  const labelled = async (label, act) => { await cdp.evaluate(`(window.__step = ${JSON.stringify(label)}, true)`); await act(); await cdp.evaluate(page.idle); await new Promise(r => setTimeout(r, 1200)); };
-  const tileAt = n => cdp.evaluate(`(() => { const v = window.ui.S.view, w = v.walk.find(w => !w.refused && !w.careful && w.dir === 'east') ?? v.walk.find(w => !w.refused && !w.careful && w.dir === 'west'), d = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[w.dir];
-    const a = window.ui.map.screenOf(v.place.x + d[0] * ${n}, v.place.y + d[1] * ${n}), m = document.getElementById('world').getBoundingClientRect();
-    return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`);
-  const at = sel => cdp.evaluate(`(() => { const e = [...document.querySelectorAll('${sel}')].find(e => e.getClientRects().length); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-  const pressAt = async sel => { const p = await at(sel); if (!p) throw new Error(`steady: nothing to press at ${sel}`); await press(cdp, ...p, touch); };
-  await labelled('tap the tile beside', async () => press(cdp, ...await tileAt(1), touch));
-  await labelled('tap the tile beyond it', async () => press(cdp, ...await tileAt(2), touch));
-  await labelled('close the tile sheet', () => pressAt('#sideHead .xbtn'));
-  for (const id of ['body', 'pack', 'log', 'save']) {
-    await labelled(`open ${id}`, () => pressAt(`[data-open="${id}"]`));
-    await labelled(`close ${id}`, () => pressAt('#sideHead .xbtn'));
+async function move(cdp, m, touch) {
+  const [kind, a, b] = m;
+  if (kind === 'tile') return press(cdp, ...await cdp.evaluate(TILE(a)), touch);
+  if (kind === 'press' || kind === 'press?') {
+    const at = await cdp.evaluate(findAt(a, b));
+    if (!at) { if (kind === 'press?') return; throw new Error(`nothing to press at ${a}${b ? ` matching /${b}/` : ''}`); }
+    if (at[2]) throw new Error(`${a}${b ? ` (${b})` : ''} is covered by ${at[2]} where it would be tapped`);
+    return press(cdp, at[0], at[1], touch);
   }
-  await labelled('walk to the tile beside', async () => { await press(cdp, ...await tileAt(1), touch); const go = await cdp.evaluate(`(() => { const b = [...document.querySelectorAll('#tcard .tbtns .act')].find(b => /^Go/i.test(b.textContent.trim())); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-    if (!go) throw new Error('steady: the trip card has no Go'); await press(cdp, ...go, touch); });
-  await labelled('sit still', () => new Promise(r => setTimeout(r, 5000)));
+  if (kind === 'tip') {
+    const at = await cdp.evaluate(findAt(a));
+    if (touch) return tap(cdp, at[0], at[1]);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at[0], y: at[1] }); return new Promise(r => setTimeout(r, 600));
+  }
+  if (kind === 'untip') {
+    if (!touch) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 }); return new Promise(r => setTimeout(r, 400)); }
+    const [x, y] = await cdp.evaluate(`(() => { const r = document.getElementById('world').getBoundingClientRect(); return [r.left + 30, r.bottom - 30]; })()`);
+    return tap(cdp, x, y);
+  }
+  if (kind === 'key') {
+    for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: a, code: a.length === 1 ? `Key${a.toUpperCase()}` : a, ...(a.length === 1 ? { text: a } : {}) });
+    return new Promise(r => setTimeout(r, 400));
+  }
+  if (kind === 'grid') { // a cell of the fight grid, a little above the middle of what the grid canvas shows
+    const [x, y] = await cdp.evaluate(`(() => { const r = document.getElementById('grid').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; })()`);
+    return press(cdp, x, y, touch);
+  }
+  if (kind === 'pause') return new Promise(r => setTimeout(r, a));
+  if (kind === 'set') return cdp.evaluate(`(${a}, true)`);
+  throw new Error(`no move ${kind}`);
 }
 
-/** Runs the script on the desktop and each phone; returns the problems (a score over 0.1, with what moved). */
+/** Plays every scene on the desktop and each phone and measures each step; prints the red, writes the report. */
 async function steady(cdp) {
-  const problems = [];
-  const { identifier } = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: SHIFT_OBSERVER })).result;
+  const report = opt('--report', null), only = opt('--viewport', null), scene = opt('--scene', null), problems = [], runs = [], offered = [], presses = [];
+  if (report) fs.mkdirSync(report, { recursive: true });
+  const { identifier } = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })).result;
   for (const [w, h, suffix] of [[1280, 860, ''], ...PHONES]) {
-    const name = `${w}×${h}`;
-    await size(cdp, w, h, suffix !== '');
-    await goto(cdp, `${url}?seed=${seed}`);
-    try { await steadyScript(cdp, suffix !== ''); } catch (e) { problems.push(`${name}: ${e.message}`); continue; }
-    const shifts = await cdp.evaluate('window.__shifts');
-    const worst = layoutShiftScore(shifts);
-    const exempt = shifts.filter(s => s.recent).reduce((n, s) => n + s.value, 0);
-    console.log(`  ${name}: layout shift ${worst.score.toFixed(3)} (worst window), ${exempt.toFixed(3)} more within 500 ms of input (exempt)`);
-    for (const s of shifts) console.log(`    ${s.recent ? 'exempt' : 'COUNTS'} ${s.value.toFixed(3)} during "${s.step}": ${s.sources.join('; ') || 'no source given'}`);
-    if (worst.score > 0.1) problems.push(`${name}: layout shift ${worst.score.toFixed(3)} > 0.1, during ${[...new Set(worst.shifts.map(s => `"${s.step}"`))].join(', ')}`);
+    const viewport = `${w}x${h}`, touch = suffix !== '';
+    if (only && only !== viewport) continue;
+    const run = { viewport: `${w}×${h}${touch ? ' (touch)' : ''}`, scenes: [] };
+    for (const sc of SCENES.filter(s => !(s.desktop && touch) && (!scene || s.scene === scene))) {
+      await size(cdp, w, h, touch);
+      await goto(cdp, `${url}?seed=${seed}${sc.scene === 'start' || sc.scene === 'keys' ? '' : `&scenario=${sc.scene}`}`);
+      const shots = {}, broke = {};
+      const settle = async name => {
+        await cdp.evaluate(page.idle); await new Promise(r => setTimeout(r, 1200));
+        offered.push(...(await cdp.evaluate(OFFERED)).map(what => ({ what, where: sc.scene })));
+        if (!report) return;
+        const file = `${viewport}-${sc.scene}-${Object.keys(shots).length}.png`;
+        fs.writeFileSync(path.join(report, file), Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+        shots[name] = file;
+      };
+      await settle('load');
+      for (const [label, ...moves] of sc.steps) {
+        await cdp.evaluate(`(window.__steady.step = ${JSON.stringify(label)}, true)`);
+        try { for (const m of moves) await move(cdp, m, touch); } catch (e) { broke[label] = e.message; break; }
+        await settle(label);
+      }
+      const rec = await cdp.evaluate('window.__steady');
+      presses.push(...rec.presses);
+      const m = measure(rec);
+      for (const [label, why] of Object.entries(broke)) m.steps.push({ step: label, counted: 0, exempt: 0, shifts: [], boxes: [], camera: '', problems: [`could not play: ${why}`] });
+      for (const s of m.steps) s.shot = shots[s.step];
+      run.scenes.push({ scene: sc.scene, score: m.score, steps: m.steps });
+      console.log(`  ${viewport} ${sc.scene}: layout shift ${m.score.toFixed(3)}`);
+      for (const s of m.steps) for (const p of s.problems) { console.error(`    ${s.step}: ${p}`); problems.push(`${viewport} ${sc.scene} ${s.step}: ${p}`); }
+    }
+    runs.push(run);
   }
   await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  const missing = scene ? [] : unpressed(offered, presses); // one scene does not offer the whole game
+  if (missing.length) { console.error(`  never pressed: ${missing.join(', ')}`); problems.push(`never pressed: ${missing.join(', ')}`); }
+  if (report) { fs.writeFileSync(path.join(report, 'index.html'), reportHtml(runs, { unpressed: missing })); console.log(`  report: ${path.join(report, 'index.html')}`); }
   return problems;
 }
 
@@ -590,7 +678,7 @@ try {
     await new Promise(r => setTimeout(r, 2500));
     await shot(cdp, 'observe-05-ravine');
   }
-  if (args.includes('--steady')) { console.log('steadiness (layout shift)'); for (const p of await steady(cdp)) { console.error(`  steady: ${p}`); failed = true; } }
+  if (args.includes('--steady')) { console.log('steadiness'); if ((await steady(cdp)).length) failed = true; }
   if (phone) for (const p of await phoneTaps(cdp)) { console.error(`  taps: ${p}`); failed = true; }
   const wanted = args.includes('--all') ? Object.keys(STATES) : args.flatMap((a, i) => a === '--shot' ? [args[i + 1]] : []);
   for (const name of wanted) {

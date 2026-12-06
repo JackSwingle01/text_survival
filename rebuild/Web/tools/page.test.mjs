@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL } from '../App/wwwroot/util.js';
 import { readFileSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -33,6 +33,21 @@ test('the end of the run is not dismissed by a key', () => {
 test('the question before a new game closes on Escape alone, and no key starts the new game', () => {
   assert.equal(veilKey('confirm', 'Escape'), 'close');
   for (const k of [' ', 'Enter', 'g', 'ArrowUp', 'Shift']) assert.equal(veilKey('confirm', k), 'keep', k);
+});
+
+test('a walker crosses a chunk of the walk a frame at a time, not a chunk at a time', () => {
+  const job = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
+  assert.deepEqual(walkerAt(job, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
+  assert.deepEqual(walkerAt(job, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
+  assert.deepEqual(walkerAt(job, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
+});
+
+test('the last chunk of a walk carries the walker onto the tile it reached, and a fall leaves it where it fell', () => {
+  const arrived = { kind: 'walk', dir: 'north', fromX: 4, fromY: 7, doneMinutes: 10, totalMinutes: 10, finished: true };
+  assert.deepEqual(walkerAt(arrived, 0.5, 8, { x: 4, y: 6 }), { x: 4, y: 6.1 });
+  assert.deepEqual(walkerAt(arrived, 1, 8, { x: 4, y: 6 }), { x: 4, y: 6 });
+  const fell = { ...arrived, doneMinutes: 5 };
+  assert.equal(walkerAt(fell, 0.5, 4, { x: 4, y: 7 }), null);
 });
 
 test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {

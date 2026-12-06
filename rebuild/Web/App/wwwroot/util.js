@@ -102,6 +102,22 @@ export function paceMs(minutes, kind) {
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
 }
 
+const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+/** Where the walker is drawn, in cells, `k` (0 to 1) of the way through playing one chunk of a walk on screen: from
+ *  `doneFrom` minutes (where the chunk before left it) to the job's `doneMinutes`, so it glides a frame at a time and
+ *  the camera follows a steady target. The last chunk carries it onto the tile it reached (`place`); null leaves it
+ *  where it is (not a walk, or a walk that ended without crossing). */
+export function walkerAt(job, k, doneFrom, place) {
+  if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
+  const [dx, dy] = STEP[job.dir], from = doneFrom / job.totalMinutes;
+  let f;
+  if (job.finished) {
+    if (place.x === job.fromX && place.y === job.fromY) return null;
+    f = from + (1 - from) * k;
+  } else f = Math.min(1, (doneFrom + (job.doneMinutes - doneFrom) * k) / job.totalMinutes);
+  return { x: job.fromX + dx * f, y: job.fromY + dy * f };
+}
+
 /** Where the map's camera looks, in cells. With no `view` it centres the player at `pos`; with the map's size
  *  in CSS px it moves off the player only as far as keeps the player's tile (and `marginCells` around it) clear of
  *  what covers the map, so opening a drawer leaves the map where it is unless the drawer would hide you.

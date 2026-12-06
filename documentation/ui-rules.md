@@ -46,17 +46,24 @@ closing or switching a panel covers the map; it never resizes the map, the dock 
 
 **Nothing moves on its own (layout stability).** No box on the page shifts without the player having
 just done something: not as the page loads, not as time passes, not when a job ends. The web measures
-this as Cumulative Layout Shift; `tools/shots.mjs --steady` scores the everyday taps by its standard on
-the desktop and each phone. That standard forgives a shift within half a second of a tap, so passing it
-is the floor, not the rule above.
+this as Cumulative Layout Shift, and forgives a shift within half a second of a tap, so passing it is
+the floor, not the rule above.
 
 **A lazy camera (a dead zone).** The camera moves only when what the player is looking at (where they
 stand, the tile they picked) would be covered or leave the screen, and then only as far as it must. It
-never re-centres for its own sake, and it never jumps: every move eases.
+never re-centres for its own sake, and it never jumps: every move eases. A walk is the one exception:
+the camera follows the walker, gliding with it a frame at a time.
 
 **One action, one motion.** Movement draws the eye before the player chooses to look, so every motion
 the player did not ask for spends their attention. A tap may start one movement, the one it asked for;
 two at once (the map jumps down, then glides up) read as the screen breaking.
+
+`rebuild/Web/tools/shots.mjs --steady` checks the first three on the desktop and each phone, every step
+of a scripted run of the game's actions by real taps (`--report <dir>` writes each step's screenshot
+and verdicts as a page): the main boxes never change, the layout shift score stays within the web's
+standard, and the camera moves only to keep the player in view. A press whose target is covered where
+it would be tapped fails too, and so does any action the page offered that no step pressed: a new
+verb or drawer needs a step in its `SCENES`.
 
 **It fits a phone.** Check every screen at phone width (390 px). Nothing is clipped at an edge, and
 no label is cut short until it says nothing ("choose how …"). When a line doesn't fit, cut words,

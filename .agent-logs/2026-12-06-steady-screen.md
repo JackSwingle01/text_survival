@@ -20,3 +20,19 @@ Follow-up: cameraTarget re-centres from the view's middle; a dead zone (clamp th
 Follow-up: a stricter Chrome check than the standard: the boxes of the map, dock and narrative line do not change
   on any step, and the player's tile never moves more than 2 px in one frame.
 Follow-up: --steady is not in nightly.yml yet: wired now it would file a nightly issue for the load shift.
+
+## Second pass: one scripted run, every check on every step
+
+Hypothesis: the three checks (layout shift, the main boxes, a lazy camera) can share one recorder and one scripted run of
+scenes by real input, measured per step by a pure `measure()` in tools/steady.mjs that node tests every PR; the box
+check catches the phone's sheet (the map resizing as the dock hides); the camera check mostly passes, since the move
+on opening a sheet is needed to keep the player out from under it.
+Revised: the camera check is red on every close on a phone: closing a sheet re-centres the camera 95 px though the
+player was in view. Opening is not (the sheet covers the player's tile at the map's middle).
+Revised: coverage first came from clicks on [data-verb]; a key or the fight grid sends a verb without one, so the
+recorder also wraps client.act.
+Revised: on a phone a tap on "Add tinder" in the fire popup lands on its arrow (.fp-arrow): the press now fails where
+its target is covered at the point it would be tapped.
+Revised: the walk pan pulsed because placeWalker ignored the frame's share of a chunk: the walker jumped a chunk at a
+time and the camera chased each jump; the last chunk never animated and the walker snapped onto the tile at the end.
+walkerAt (util.js) interpolates within the chunk and carries the last one onto the tile reached.

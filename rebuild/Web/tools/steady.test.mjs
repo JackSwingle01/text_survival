@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { layoutShiftScore, measure, unpressed, reportHtml } from './steady.mjs';
+
+const shift = (t, value, step = 's', recent = false) => ({ t, value, recent, step, sources: ['#x moved 0,10 px'] });
+const BOXES = { top: [0, 0, 390, 44], map: [0, 44, 390, 479], panels: null, dock: [0, 544, 390, 120], narrative: [0, 523, 390, 21] };
+/** A frame as RECORDER writes it: the player's tile at the map's middle, nothing covering the map. */
+const frame = (step, over = {}) => ({ t: 0, step, boxes: BOXES, centre: [195, 283], world: [-1000, -1000], player: [171, 259, 48], picked: null,
+  at: '10,10', walking: false, covers: [], ...over });
+
+test("a shift within 500 ms of input is the user's own and does not count", () => {
+  assert.equal(layoutShiftScore([shift(0, 0.3, 's', true)]).score, 0);
+});
+
+test("the score is the worst window: a second's quiet ends one, and none runs past five seconds", () => {
+  assert.equal(layoutShiftScore([shift(0, 0.05), shift(500, 0.05), shift(2000, 0.08)]).score, 0.1);
+  const steady = Array.from({ length: 12 }, (_, i) => shift(i * 900, 0.01));
+  assert.ok(layoutShiftScore(steady).score < 0.07); // twelve shifts, but no window holds more than six
+});
+
+test('a step in the worst window over 0.1 is red; the rest of the page is not', () => {
+  const r = measure({ frames: [frame('load'), frame('a'), frame('b')], shifts: [shift(0, 0.2, 'a')] });
+  assert.match(r.steps.find(s => s.step === 'a').problems[0], /^layout shift/);
+  assert.deepEqual(r.steps.find(s => s.step === 'b').problems, []);
+});
+
+test('a panel that hides the dock and grows the map is red, with what changed', () => {
+  const opened = { ...BOXES, map: [0, 44, 390, 591], dock: null, narrative: [0, 635, 390, 21] };
+  const r = measure({ frames: [frame('load'), frame('open', { boxes: opened })], shifts: [] });
+  assert.deepEqual(r.steps[1].problems, ['box: map resized 390×479 → 390×591', 'box: dock hidden (390×120 at 0,544 → hidden)', 'box: narrative moved 0,112 px']);
+});
+
+test('the page assembling as it loads is left to the layout shift score', () => {
+  const r = measure({ frames: [frame('load'), frame('load', { boxes: { ...BOXES, top: [0, 0, 390, 0] } })], shifts: [] });
+  assert.deepEqual(r.steps[0].problems, []);
+});
+
+test('a camera that moves while the player stays clear of every cover is red', () => {
+  const r = measure({ frames: [frame('load'), frame('look', { world: [-1000, -1080], player: [171, 179, 48] })], shifts: [] });
+  assert.match(r.steps[1].problems[0], /^camera: moved 80 px though the player stayed in view/);
+});
+
+test('a camera that moves to keep the player out from under a sheet is not', () => {
+  const sheet = [0, 283, 390, 240];
+  const r = measure({ frames: [frame('load'), frame('look', { world: [-1000, -1080], player: [171, 179, 48], covers: [sheet] })], shifts: [] });
+  assert.deepEqual(r.steps[1].problems, []);
+  assert.equal(r.steps[1].camera, 'moved 80 px (to keep the player in view)');
+});
+
+test("the world moving with a canvas that moved is the box check's, not the camera's", () => {
+  const r = measure({ frames: [frame('load'), frame('grow', { centre: [195, 339], world: [-1000, -944] })], shifts: [] });
+  assert.equal(r.steps[1].camera, 'still');
+});
+
+test('a walk may move the camera, and says how far it went in one frame', () => {
+  const r = measure({ frames: [frame('load'), frame('walk', { walking: true, world: [-1010, -1000] }), frame('walk', { walking: true, world: [-1030, -1000] }), frame('walk', { at: '11,10', world: [-1048, -1000] })], shifts: [] });
+  assert.deepEqual(r.steps[1].problems, []);
+  assert.equal(r.steps[1].camera, 'moved 48 px (a walk; biggest step in one frame 20 px)');
+});
+
+test('the actions offered that no step pressed are listed once, in order, with where they were offered', () => {
+  const offered = [{ what: 'verb:wait', where: 'start' }, { what: 'open:body', where: 'start' }, { what: 'verb:eat', where: 'fed' }, { what: 'verb:wait', where: 'fed' }];
+  assert.deepEqual(unpressed(offered, [{ what: 'open:body' }]), ['verb:eat (fed)', 'verb:wait (start, fed)']);
+});
+
+test('the report puts red first and escapes what the page wrote', () => {
+  const step = { step: 'tap <b>', counted: 0, exempt: 0, shifts: [], boxes: ['dock hidden'], camera: 'still', problems: ['box: dock hidden'] };
+  const html = reportHtml([{ viewport: '390×664', scenes: [{ scene: 'start', score: 0, steps: [step] }] }], { unpressed: ['verb:eat'] });
+  assert.match(html, /<h2>Red \(1\)<\/h2><ul><li>390×664 · start · tap &lt;b&gt;<\/li>/);
+  assert.match(html, /Never pressed \(1\)/);
+  assert.match(html, /<td class="bad">dock hidden<\/td>/);
+});

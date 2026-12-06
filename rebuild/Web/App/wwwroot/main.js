@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -104,24 +104,18 @@ const logKey = l => `${l.minute}|${l.text}`;
 const frameP = () => new Promise(r => requestAnimationFrame(r));
 
 /** Plays the clock from one minute to another over ms, a frame at a time (the map's light and the top strip follow it). */
-async function playClock(from, to, ms, job) {
+async function playClock(from, to, ms, job, doneFrom) {
   const t0 = performance.now();
   for (;;) {
     const k = ms <= 0 ? 1 : Math.min(1, (performance.now() - t0) / ms);
     S.displayMinute = from + (to - from) * k;
-    if (job) placeWalker(job, k);
+    const at = job && walkerAt(job, k, doneFrom, S.view.place);
+    if (at) S.drawPos = at;
     renderTop(); renderProgress();
     if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
   }
-}
-
-/** The player between tiles while a crossing is under way: from its start tile, as far as the minutes say. */
-function placeWalker(job) {
-  if (job?.kind !== 'walk' || !job.dir || job.finished) return;
-  const f = job.totalMinutes ? Math.min(1, job.doneMinutes / job.totalMinutes) : 0, [dx, dy] = DIRS[job.dir];
-  S.drawPos = { x: job.fromX + dx * f, y: job.fromY + dy * f };
 }
 
 /** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. */
@@ -165,11 +159,11 @@ async function run(id, extra = {}) {
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
-        const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70));
+        const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70)), doneFrom = v.job.doneMinutes;
         const t0 = performance.now();
         v = await client.act({ advance: chunk });
         if (!S.held) S.view = v; // the job's progress, before the clock catches up
-        await playClock(before, v.minute, (v.minute - before) / rate - (performance.now() - t0), v.job);
+        await playClock(before, v.minute, (v.minute - before) / rate - (performance.now() - t0), v.job, doneFrom);
         apply(v, { keepDrawer: true });
       }
     }
