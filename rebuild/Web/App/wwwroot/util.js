@@ -17,14 +17,14 @@ export function icon(name) {
 export const src = name => `icons/${name}.png`;
 
 /** The old web game's icons (its modules/icons.js): Material Symbols glyphs for the interface's own icons. The map
- *  and what lives on it (species, tracks, the player) keep their pixel art. */
+ *  and what lives on it (species, the player) keep their pixel art, and so do the portraits of people and animals. */
 export const SYMBOL = {
   'ui/back': 'arrow_back', 'ui/backpack': 'backpack', 'ui/block': 'shield', 'ui/blocked': 'block', 'ui/blood': 'bloodtype', 'ui/bone': 'skeleton',
   'ui/call-help': 'campaign', 'ui/call-retreat': 'logout', 'ui/cancel': 'close', 'ui/capacities': 'accessibility_new', 'ui/charcoal': 'fireplace',
   'ui/clock': 'schedule', 'ui/confirm': 'check_circle', 'ui/continue': 'arrow_forward', 'ui/dodge': 'directions_run', 'ui/drop': 'download',
   'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
   'ui/follow': 'arrow_forward', 'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/help': 'help',
-  'ui/hide': 'pets', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
+  'ui/hide': 'texture', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
   'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime',
   'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
   'ui/storage': 'inventory_2', 'ui/sun': 'wb_sunny', 'ui/target': 'my_location', 'ui/temperature': 'thermostat', 'ui/throw': 'sports_handball',
@@ -32,7 +32,8 @@ export const SYMBOL = {
   'ui/water': 'water_drop', 'ui/wind': 'air',
   construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
   danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
-  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy',
+  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy', 'ui/beasts': 'numbers', trap: 'phishing',
+  'tracks/boot': 'footprint', 'tracks/paw': 'pets', 'tracks/hoof': 'pets',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
 export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
@@ -44,8 +45,16 @@ export const FRONT_SYMBOL = { 'clear spell': 'clear_day', 'storm system': 'thund
 export const frontSymbol = front => FRONT_SYMBOL[String(front).toLowerCase()] ?? 'partly_cloudy_day';
 /** A glyph by its Material Symbols name. */
 export const sym = (glyph, cls = 'ico') => `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
-/** An icon by its name under icons/: the old game's glyph where it had one, else the pixel art. */
-export const img = (name, cls = 'ico') => SYMBOL[name] ? sym(SYMBOL[name], cls) : `<img class="${cls}" src="${src(name)}" alt="">`;
+/** A person's or animal's portrait, which the page draws as pixel art wherever it names one (the host's `animals/wolf`, `npc/male_0`). */
+const PORTRAIT = /^(animals|npc)\//;
+/** An icon by its name: a portrait is pixel art, everything else a Material Symbols glyph from SYMBOL. A name with
+ *  neither is a missing mapping: it says so in the console (the page checks fail on that) and shows a "?", never a file. */
+export function img(name, cls = 'ico') {
+  if (SYMBOL[name]) return sym(SYMBOL[name], cls);
+  if (PORTRAIT.test(name)) return `<img class="${cls}" src="${src(name)}" alt="">`;
+  console.error('No Material icon for', name);
+  return sym('question_mark', cls);
+}
 
 /** 12-hour clock: "1:05 PM". */
 export function clock(minuteOfDay) {
