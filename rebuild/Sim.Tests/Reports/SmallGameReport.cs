@@ -205,13 +205,15 @@ public class SmallGameReport(ITestOutputHelper output)
 
     void Kills(int[] seeds, int days)
     {
-        output.WriteLine($"== Small-game kills in the whole valley ({seeds.Length} seeds, {days} days; the player hunts a {HuntWindowMinutes}-min window at dawn, midday and dusk) ==");
+        output.WriteLine($"== Small-game kills in the whole valley ({seeds.Length} seeds, {days} days; the player hunts a {HuntWindowMinutes}-min window at dawn, midday and dusk; one NPC starts beside them) ==");
         var kills = new SortedDictionary<(Species Species, string Taker), int>();
         var agentMinutes = new SortedDictionary<string, long>();
         foreach (int seed in seeds)
         {
             var w = TestWorlds.New(seed);
-            w.Agent(P).Tile = Ground(w).Good;
+            var good = Ground(w).Good;
+            w.Agent(P).Tile = good;
+            NpcBench.Spawn(w, good, good); // one person on their own mind beside the player: the world has no NPCs otherwise
             Arm(w, spear: true);
             // Each stretch is credited to the takers alive as it began: arrivals at midnight count from the next stretch.
             void Run(Func<IEnumerable<WorldEvent>> step)
