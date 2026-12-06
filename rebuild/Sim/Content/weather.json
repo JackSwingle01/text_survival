@@ -1,13 +1,27 @@
 // What each weather condition (WeatherCondition, Weather.cs) does, read by condition.
 // Loaded once by Content; ContentTests checks every name in here resolves.
 //
-// conditions: a row only for a condition that has something here.
+// conditions: a row for every condition; a field left out takes its neutral value.
 //   footingDelta: how much the weather worsens the footing on a crossing (Traversal.InjuryOdds): the ground's hazard
-//     is scaled by 1 + footingDelta. A condition with no row falls back to heavy precipitation's own delta there.
+//     is scaled by 1 + footingDelta. A condition with none falls back to heavy precipitation's own delta there.
+//   visibilityFactor: 0-1, how far one sees against a clear sky (1 when left out).
+//   sunlightCutPct: 0-1, the share of the sun's warmth the condition takes off on open ground (0 when left out).
+//   snowfallWeMPerHour, rainfallMPerHour: what falls on open ground in an hour at full precipitation, snow in metres
+//     water-equivalent (0 when left out). A whiteout is snow already down, blown about.
+//   unsettledPrecipPct, unsettledCloudPct: [min, max] precipitation and cloud cover an unsettled period's state
+//     rolls with this condition; every condition the unsettled period draws (Weather.UnsettledConditions) has both.
 {
  "conditions": {
-  "LightSnow": { "footingDelta": 0.15 },
-  "Blizzard": { "footingDelta": 0.25 },
-  "Stormy": { "footingDelta": 0.25 }
+  "Clear": { "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0, 0.3] },
+  "Cloudy": { "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
+  "Misty": { "visibilityFactor": 0.5, "sunlightCutPct": 0.6, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
+  "LightSnow": { "footingDelta": 0.15, "visibilityFactor": 0.8, "sunlightCutPct": 0.3, "snowfallWeMPerHour": 0.005,
+   "unsettledPrecipPct": [0.1, 0.4], "unsettledCloudPct": [0.5, 0.9] },
+  "HeavySnow": { "visibilityFactor": 0.6, "snowfallWeMPerHour": 0.005, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
+  "Rainy": { "sunlightCutPct": 0.5, "rainfallMPerHour": 0.010 },
+  "FreezingRain": { "rainfallMPerHour": 0.010 },
+  "Blizzard": { "footingDelta": 0.25, "visibilityFactor": 0.3, "sunlightCutPct": 0.9, "snowfallWeMPerHour": 0.005 },
+  "Whiteout": { "visibilityFactor": 0.1, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
+  "Stormy": { "footingDelta": 0.25, "sunlightCutPct": 0.8, "rainfallMPerHour": 0.010 }
  }
 }

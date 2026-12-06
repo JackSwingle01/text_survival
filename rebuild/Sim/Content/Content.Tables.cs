@@ -189,7 +189,7 @@ public static partial class Content
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
         var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
         var skinDays = Keyed<InjuryKind, double>(injuries.SkinDays, "injuries.json skinDays", problems);
-        var conditions = Keyed<WeatherCondition, WeatherRow>(weather.Conditions, "weather.json conditions", problems);
+        var conditions = Keyed<WeatherCondition, WeatherRow>(weather.Conditions, "weather.json conditions", problems, complete: true);
         Fail(problems);
 
         // Then references, shapes and ranges.
@@ -264,9 +264,26 @@ public static partial class Content
     sealed record WeatherFile(Dictionary<string, WeatherRow> Conditions);
     sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays, InfectionRates Infection);
 
-    /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer.
-    static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions) =>
-        conditions.Where(c => c.Value.FootingDelta < 0).Select(c => $"weather.json conditions {c.Key}: footingDelta {c.Value.FootingDelta} is below 0");
+    /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer; levels and shares
+    /// within 0-1; nothing falls upward; and every condition the unsettled period draws has its ranges.
+    static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions)
+    {
+        foreach (var (c, row) in conditions)
+        {
+            string at = $"weather.json conditions {c}";
+            if (row.FootingDelta < 0) yield return $"{at}: footingDelta {row.FootingDelta} is below 0";
+            if (row.VisibilityFactor is < 0 or > 1) yield return $"{at}: visibilityFactor {row.VisibilityFactor} is outside 0-1";
+            if (row.SunlightCutPct is < 0 or > 1) yield return $"{at}: sunlightCutPct {row.SunlightCutPct} is outside 0-1";
+            if (row.SnowfallWeMPerHour < 0) yield return $"{at}: snowfallWeMPerHour {row.SnowfallWeMPerHour} is below 0";
+            if (row.RainfallMPerHour < 0) yield return $"{at}: rainfallMPerHour {row.RainfallMPerHour} is below 0";
+            foreach (var (name, range) in new[] { ("unsettledPrecipPct", row.UnsettledPrecipPct), ("unsettledCloudPct", row.UnsettledCloudPct) })
+                if (range is not null && !(range is [var lo, var hi] && 0 <= lo && lo <= hi && hi <= 1))
+                    yield return $"{at}: {name} is not [min, max] within 0-1";
+        }
+        foreach (var c in Weather.UnsettledConditions)
+            if (conditions.TryGetValue(c, out var row) && (row.UnsettledPrecipPct is null || row.UnsettledCloudPct is null))
+                yield return $"weather.json conditions {c}: no unsettledPrecipPct or unsettledCloudPct, which the unsettled period draws";
+    }
 
     /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
     static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, Dictionary<InjuryKind, double> skinDays)

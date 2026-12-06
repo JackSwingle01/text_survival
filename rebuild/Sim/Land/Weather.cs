@@ -9,11 +9,11 @@ public enum Season { Winter, Spring, Summer, Fall }
 public enum WindDirection { North, Northeast, East, Southeast, South, Southwest, West, Northwest, Calm }
 public enum FrontType { ClearSpell, StormSystem, ColdSnap, Warming, UnsettledPeriod, ProlongedBlizzard, IceStorm }
 
-/// A weather condition's row in weather.json.
-public sealed record WeatherRow(double FootingDelta);
+public sealed record WeatherRow(double? FootingDelta = null, double VisibilityFactor = 1, double SunlightCutPct = 0,
+    double SnowfallWeMPerHour = 0, double RainfallMPerHour = 0,
+    IReadOnlyList<double>? UnsettledPrecipPct = null, IReadOnlyList<double>? UnsettledCloudPct = null);
 
-/// Air temperature is flat through a front state (no diurnal curve); the day/night swing reaches a
-/// person through the sun term of Exposure.WeatheredAirF.
+/// Air temperature is flat through a front state; the day/night swing reaches a person through Exposure.WeatheredAirF's sun.
 public readonly record struct WeatherSample(
     long Minute, WeatherCondition Rolled, double TemperatureC, double WindLevel,
     double PrecipitationPct, double CloudCoverPct, WindDirection Heading, FrontType Front = FrontType.ClearSpell)
@@ -26,15 +26,7 @@ public readonly record struct WeatherSample(
     public double WindMph => WindLevel * Weather.MaxWindMph;
     public WindDirection WindDirection => WindMph < 3.0 ? WindDirection.Calm : Heading;
 
-    public double VisibilityFactor => Condition switch
-    {
-        WeatherCondition.Whiteout => 0.1,
-        WeatherCondition.Blizzard => 0.3,
-        WeatherCondition.Misty => 0.5,
-        WeatherCondition.HeavySnow => 0.6,
-        WeatherCondition.LightSnow => 0.8,
-        _ => 1.0,
-    };
+    public double VisibilityFactor => Content.Tables.Weather[Condition].VisibilityFactor;
 
     public double SunlightLevel => Weather.Sunlight(Minute, Condition, CloudCoverPct);
 
@@ -46,11 +38,8 @@ public readonly record struct WeatherSample(
         _ => Precipitation.None,
     };
 
-    /// Metres water-equivalent per minute on open ground; a whiteout is snow already down, blown about.
-    public double SnowfallWeMPerMinute => Condition is WeatherCondition.LightSnow or WeatherCondition.HeavySnow or WeatherCondition.Blizzard
-        ? PrecipitationPct * 0.005 / 60 : 0;
-    public double RainfallMPerMinute => Condition is WeatherCondition.Rainy or WeatherCondition.Stormy or WeatherCondition.FreezingRain
-        ? PrecipitationPct * 0.010 / 60 : 0;
+    public double SnowfallWeMPerMinute => PrecipitationPct * Content.Tables.Weather[Condition].SnowfallWeMPerHour / 60;
+    public double RainfallMPerMinute => PrecipitationPct * Content.Tables.Weather[Condition].RainfallMPerHour / 60;
 }
 
 public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
@@ -197,16 +186,7 @@ public static class Weather
     {
         double angle = (MinuteOfDay(minute) - 6 * 60) / (12.0 * 60) * Math.PI;
         double byTime = Math.Max(0, Math.Sin(angle)) * SunLevel(minute);
-        double conditionReduction = condition switch
-        {
-            WeatherCondition.Misty => 0.6,
-            WeatherCondition.Blizzard => 0.9,
-            WeatherCondition.LightSnow => 0.3,
-            WeatherCondition.Rainy => 0.5,
-            WeatherCondition.Stormy => 0.8,
-            _ => 0.0,
-        };
-        return byTime * (1 - cloudCoverPct * 0.9) * (1 - conditionReduction);
+        return byTime * (1 - cloudCoverPct * 0.9) * (1 - Content.Tables.Weather[condition].SunlightCutPct);
     }
 
     /// How dim the open sky is for eyes and hands: 0 in full sight, 1 in the dark. What the light chip and the map show.
@@ -395,6 +375,11 @@ public static class Weather
         return (FrontType.Warming, states);
     }
 
+    internal static readonly WeatherCondition[] UnsettledConditions =
+        [WeatherCondition.Cloudy, WeatherCondition.Misty, WeatherCondition.LightSnow, WeatherCondition.HeavySnow, WeatherCondition.Whiteout, WeatherCondition.Clear];
+
+    static (double Min, double Max) Range(IReadOnlyList<double> minMax) => (minMax[0], minMax[1]);
+
     static (FrontType, List<State>) Unsettled(Rng r, Season season)
     {
         var (lo, hi, _) = SeasonalRanges(season);
@@ -411,10 +396,8 @@ public static class Weather
                 < 0.95 => WeatherCondition.Whiteout,
                 _ => WeatherCondition.Clear,
             };
-            states.Add(new(c, (lo, hi), (0.1, 0.6),
-                c == WeatherCondition.LightSnow ? (0.1, 0.4) : (0, 0.2),
-                c == WeatherCondition.Clear ? (0, 0.3) : (0.5, 0.9),
-                TriangularMinutes(r, 3, 8)));
+            var row = Content.Tables.Weather[c];
+            states.Add(new(c, (lo, hi), (0.1, 0.6), Range(row.UnsettledPrecipPct!), Range(row.UnsettledCloudPct!), TriangularMinutes(r, 3, 8)));
         }
         return (FrontType.UnsettledPeriod, states);
     }

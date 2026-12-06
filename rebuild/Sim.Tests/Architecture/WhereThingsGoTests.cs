@@ -246,7 +246,6 @@ public class WhereThingsGoTests
     /// Per-condition numbers belong in content data, read by condition.
     static readonly Dictionary<string, (int Count, string Why)> WeatherConditionNumbers = new()
     {
-        ["Weather.cs"] = (14, "visibility, sunlight cut, snowfall and rainfall per condition, and a random front's ranges by condition"),
     };
 
     /// A condition (or several joined by `or`, with a `when` clause) that yields a number: a switch arm, a ternary or
