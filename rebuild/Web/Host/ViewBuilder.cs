@@ -173,8 +173,8 @@ sealed class ViewBuilder(World world, int gen)
         [
             new("warmth", warmth, $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg · muscle {b.MuscleKg:0.0} kg"),
-            new("water", Math.Clamp(b.HydrationPct, 0, 1), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
-            new("rest", Rested(b), $"{Rested(b):P0}"),
+            new("water", Math.Clamp(b.HydrationPct, 0, 1), $"{Names.Pct(b.HydrationPct)} · {b.HydrationMl / 1000:0.0} L"),
+            new("rest", Rested(b), $"{Names.Pct(Rested(b))}"),
             new("vitality", Body.Vitality(b), VitalityWords(b)),
         ];
     }
@@ -183,7 +183,7 @@ sealed class ViewBuilder(World world, int gen)
     static string VitalityWords(BodyState b)
     {
         var (function, pct) = Body.VitalityLimit(b);
-        return pct >= 1 ? "Breath, blood and consciousness whole" : $"Held down by {Names.Of(function)}, at {pct:P0}";
+        return pct >= 1 ? "Breath, blood and consciousness whole" : $"Held down by {Names.Of(function)}, at {Names.Pct(pct)}";
     }
 
     /// Only what is past a line, by danger (ui-design §Alerts). Mild stages are the bar's colour, not a chip.
@@ -195,9 +195,9 @@ sealed class ViewBuilder(World world, int gen)
         else if (b.Effects.FirstOrDefault(x => x.Kind == EffectKind.Shivering && x.Severity > 0.05) is { } shiver)
             list.Add(new("shivering", "Shivering", "cold", 60, "ui/temperature", [$"Body {b.CoreTempF:0.0}°F", "Stops by a fire"]));
         if (Bleeding.IsBleeding(b))
-            list.Add(new("bleeding", "Bleeding", "danger", 85, "ui/blood", [$"Blood {b.BloodPct:P0}"]));
+            list.Add(new("bleeding", "Bleeding", "danger", 85, "ui/blood", [$"Blood {Names.Pct(b.BloodPct)}"]));
         if (b.Effects.FirstOrDefault(x => x.Kind == EffectKind.Wet && x.Severity >= 0.2) is { } wet)
-            list.Add(new("wet", "Wet", "cold", 55, "ui/water", [$"Soaked {wet.Severity:P0}", "Dries by a fire; freezes in the cold"]));
+            list.Add(new("wet", "Wet", "cold", 55, "ui/water", [$"Soaked {Names.Pct(wet.Severity)}", "Dries by a fire; freezes in the cold"]));
         if (priorities.Water == Priority.Critical) list.Add(new("dehydrated", "Dehydrated", "danger", 80, "ui/water", ["Drink, or melt snow by a fire"]));
         if (priorities.Food == Priority.Critical) list.Add(new("starving", "Starving", "danger", 70, "ui/food", ["Your body is burning muscle"]));
         if (priorities.Rest == Priority.Critical) list.Add(new("exhausted", "Exhausted", "danger", 65, "ui/energy", ["You will collapse soon"]));
@@ -221,7 +221,7 @@ sealed class ViewBuilder(World world, int gen)
             }
         var gear = (Items.PackOf(_player)?.Gear ?? []).Concat(_player.Body.Worn).Where(g => g.MaxDurability > 0 && Items.ConditionPct(g) < 0.2).ToList();
         if (gear.Count > 0)
-            list.Add(new("gear", "Gear failing", "warn", 20, "ui/gear", [.. gear.Select(g => $"{Items.Def(g).Name} {Items.ConditionPct(g):P0}")]));
+            list.Add(new("gear", "Gear failing", "warn", 20, "ui/gear", [.. gear.Select(g => $"{Items.Def(g).Name} {Names.Pct(Items.ConditionPct(g))}")]));
         return [.. list.OrderByDescending(a => a.Rank)];
     }
 

@@ -94,7 +94,7 @@ public static class Report
                         case ForagePool f when Pools.StateOf(w, id) is ForageState:
                             double grazed = f.Items.Max(it => Pools.GrazedLevel(w, id, it.Resource));
                             Add(t, "worked forage", FindCategory.Resource, null,
-                                Invariant($"forage density {Pools.ForageDensity(w, id):0.00} of {f.Density:0.00}, grazed {grazed:P0}"));
+                                Invariant($"forage density {Pools.ForageDensity(w, id):0.00} of {f.Density:0.00}, grazed {Names.Pct(grazed)}"));
                             break;
                         case TreePool tr when Pools.StateOf(w, id) is TreeState ts:
                             Add(t, "worked trees", FindCategory.Resource, null,
@@ -112,7 +112,7 @@ public static class Report
                             break;
                         case ShelterFind: break; // found: standing, the shelter's own row says so
                         case CarcassFind cf when !FoundByAnyone(w, id):
-                            Add(t, "carcass find", FindCategory.Resource, null, Invariant($"{cf.Name} ({cf.Animal}, {cf.HarvestedPct:P0} eaten), hidden"));
+                            Add(t, "carcass find", FindCategory.Resource, null, Invariant($"{cf.Name} ({cf.Animal}, {Names.Pct(cf.HarvestedPct)} eaten), hidden"));
                             break;
                         case PileFind sf when !FoundByAnyone(w, id):
                             Add(t, "pile find", FindCategory.Resource, null, $"{sf.Name}, hidden");
@@ -161,7 +161,7 @@ public static class Report
                     break;
                 case SignKind.Shelter:
                     var s = Shelters.At(w, t)!;
-                    Add(t, "shelter", FindCategory.Structure, age, Invariant($"{s.Name} ({s.Kind}), quality {Shelters.Quality(s):P0}"), sign.Cause);
+                    Add(t, "shelter", FindCategory.Structure, age, Invariant($"{s.Name} ({s.Kind}), quality {Names.Pct(Shelters.Quality(s))}"), sign.Cause);
                     break;
                 case SignKind.Bedding:
                     Add(t, "bedding", FindCategory.Structure, age, Shelters.Bedding(w, sign.LocationFeature).Name, sign.Cause);
@@ -169,7 +169,7 @@ public static class Report
                 case SignKind.Prints:
                     var p = Tracks.Read(w, t).First(x => (int)x.Maker == sign.LocationFeature.Index);
                     Add(t, "tracks", FindCategory.Sign, age,
-                        Invariant($"{Names.Of(p.Maker)} prints, traffic {p.Traffic}, {p.Pattern} {p.Heading}, {p.FreshnessPct:P0} fresh"), sign.Cause);
+                        Invariant($"{Names.Of(p.Maker)} prints, traffic {p.Traffic}, {p.Pattern} {p.Heading}, {Names.Pct(p.FreshnessPct)} fresh"), sign.Cause);
                     break;
                 // An edge's one ref is named from its first tile (EdgeId.A), whose other end is east or south.
                 case SignKind.Trail:
@@ -177,7 +177,7 @@ public static class Report
                     Add(t, "trail", FindCategory.Sign, age, $"{Tracks.TierOf(w, t, to)} to {TileIdConverter.Format(to)}", sign.Cause);
                     break;
                 case SignKind.Trodden:
-                    Add(t, "trodden", FindCategory.Sign, age, Invariant($"trodden ground, {Ground.Within(w, t).TroddenLevel:P0}"), sign.Cause);
+                    Add(t, "trodden", FindCategory.Sign, age, Invariant($"trodden ground, {Names.Pct(Ground.Within(w, t).TroddenLevel)}"), sign.Cause);
                     break;
                 case SignKind.Body: break; // the player
                 case SignKind.WorkedGround or SignKind.Grazed or SignKind.Felled or SignKind.Picked: break; // the pool rows, above
@@ -239,7 +239,7 @@ public static class Report
             lines.Add(pools[i] switch
             {
                 ForagePool => Invariant($"[{i}] forage, density {Pools.ForageDensity(w, id):0.00}"),
-                TreePool t => Invariant($"[{i}] {t.Name} ({(Pools.HasTrees(w, id) ? Invariant($"{Pools.ChopProgressPct(w, id):P0} cut") : "cleared")})"),
+                TreePool t => Invariant($"[{i}] {t.Name} ({(Pools.HasTrees(w, id) ? Invariant($"{Names.Pct(Pools.ChopProgressPct(w, id))} cut") : "cleared")})"),
                 StockPool s => $"[{i}] {s.Name}: " + string.Join(", ", s.Items.Zip(Pools.UnitsNow(w, id)).Select(x => Invariant($"{x.First.Resource} {x.Second}/{x.First.Units}"))),
                 _ => $"[{i}] {pools[i].Name}",
             });
@@ -365,9 +365,9 @@ public static class Report
         var sb = new StringBuilder();
         var cats = Enum.GetValues<FindCategory>();
         sb.Append(Invariant($"# distribution, seed {w.Seed}, day {w.Minute / 1440}, {d.Total} finds in {d.Regions.Count} regions of {RegionTiles}x{RegionTiles}\n"));
-        foreach (var c in cats) sb.Append(Invariant($"{c,-11} {d.Totals[(int)c],6}  {d.Pct(c),6:P1}\n"));
-        sb.Append(Invariant($"dead matter <= {MaxDeadMatterPct:P0}: {(d.DeadMatterOk ? "PASS" : "FAIL")}\n"));
-        sb.Append(Invariant($"resources >= {MinResourcePct:P0}: {(d.ResourceOk ? "PASS" : "FAIL")}\n"));
+        foreach (var c in cats) sb.Append(Invariant($"{c,-11} {d.Totals[(int)c],6}  {d.Pct(c) * 100,5:0.0}%\n"));
+        sb.Append(Invariant($"dead matter <= {Names.Pct(MaxDeadMatterPct)}: {(d.DeadMatterOk ? "PASS" : "FAIL")}\n"));
+        sb.Append(Invariant($"resources >= {Names.Pct(MinResourcePct)}: {(d.ResourceOk ? "PASS" : "FAIL")}\n"));
         int few = d.Regions.Count(d.TooFew), many = d.Regions.Count(d.TooMany);
         sb.Append(Invariant($"median finds/region {d.MedianFinds:0.#}: {few} below {MinRegionFactor:0.##}x, {many} above {MaxRegionFactor:0.#}x\n"));
         sb.Append(Invariant($"floors failing: water {d.Regions.Count(r => !r.Water)}, fuel (under {MinFuelFireHours:0} h of fire by hand) {d.Regions.Count(r => !r.Fuel)}, shelter {d.Regions.Count(r => !r.Shelter)} of {d.Regions.Count}\n"));
@@ -538,7 +538,7 @@ public static class Report
         var sb = new StringBuilder();
         sb.Append(Invariant($"# haul, seed {seed}: fresh ground at its terrain's base density, General focus, a healthy unskilled searcher\n"));
         sb.Append(Invariant($"# hour: the forecast's first hour; sampled: the mean of {HaulSampleHours} first hours on the seed's draws; day: {HaulDayHours} h on one tile, thinning\n"));
-        sb.Append(Invariant($"# a target is met within {HaulTolerancePct:P0}\n"));
+        sb.Append(Invariant($"# a target is met within {Names.Pct(HaulTolerancePct)}\n"));
         sb.Append("ground       resource          hour_g  sampled_g    day_g  target_g\n");
         foreach (var r in Haul(seed))
             sb.Append(Invariant($"{r.Ground,-12} {r.Resource,-16} {r.HourKg * 1000,7:0} {r.SampledHourKg * 1000,10:0} {r.DayKg * 1000,8:0}")
