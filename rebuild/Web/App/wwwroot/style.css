@@ -344,9 +344,8 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 .mi:hover:not(:disabled) { border-color: var(--bone-3); }
 .mi:disabled { cursor: not-allowed; color: var(--bone-3); }
 .mi small { display: block; color: var(--bone-3); font-size: 11px; }
-.mi small.no { color: var(--minus); }
+.mi small.no, .refusal .no { color: var(--minus); }
 .refusal { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 4px 10px; }
-.refusal .no { color: var(--minus); }
 .mi .m { font: 600 13px/1 var(--f-num); color: var(--bone-2); font-variant-numeric: tabular-nums; }
 .mi[aria-pressed="true"] { border-color: var(--ember); background: #22150c; }
 .story { font-size: 14px; color: var(--bone-2); margin: 0; font-style: italic; }
@@ -489,6 +488,7 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 button.feature-h:hover { background: var(--hover-bg-light); }
 button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .feature.open { border-color: var(--hover-border); }
+.feature.info { background: none; border-color: transparent; } /* nothing to press: no box to press */
 .feature-h b, .tcard .h b, .result-line, .zone { font-family: var(--font-display); letter-spacing: 1px; text-transform: uppercase; font-weight: 400; }
 .cond { background: var(--effect-danger-bg); color: var(--warm-muted); }
 /* bars: the old thin rounded bars */
@@ -748,7 +748,6 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fact.whole { grid-template-columns: 1fr; } .fact.whole span:first-child { color: inherit; }
 .mi-wrap { display: grid; gap: 4px; }
 .vchips { padding-left: 28px; }
-/* ---------- the fire: how it burns, what is in it ---------- */
 
 /* ---------- the fire popup: the old web game's FireOverlay, two panes with an arrow between ---------- */
 .firepop { position: fixed; inset: 0; z-index: 8; background: var(--overlay-bg); display: grid; place-items: center; padding: 16px; overflow: auto; }

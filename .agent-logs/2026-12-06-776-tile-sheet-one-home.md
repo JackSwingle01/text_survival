@@ -18,3 +18,9 @@ Revised (review): the camp drawer's fire row read "Start fire" over embers that 
 Revised (review): ui-rules' icon example named the pile in the camp drawer → the shelter, which is now in both.
 Revised: under a blocking chip a buried bone hid "Dig it out: nothing to dig with", which the chip does not say → refusals are grouped by reason instead, one line a reason, named by its verb where only that verb has it.
 Follow-up: `shots.mjs --steady` fails its load step on main as on this branch at 390x664 (layout shift 0.177) and 402x714 (0.164); every step of the start and supplied scenes passes.
+Revised (review): the dock's fire button still read "Start fire" over embers while the drawers read "Fire" → one fireLit rule for the dock and fireLine.
+Revised (review): information rows kept the bordered box of a button row and looked pressable → a feature with nothing to press has no box.
+Revised (review): the dock counted a menu's refused verbs as "things to do" (an occupied carcass: "3 things to do") → it counts the doable ones, says the refusal when none is, and the pile's Items button is that same menu button.
+Revised (review): a camp feature whose action shared its name would have got a button in Here → the camp check comes first.
+Revised (review): sleep stays in the Body drawer, which the dock's B opens; the ticket's "sleep lives in the dock" is read as "not the sheet" → no change; Jack can say if sleep should be a dock button of its own.
+Follow-up: S.openFeature is an index, so a feature leaving the tile while its menu is open (a carcass taken) can open the next one's menu; keying it by the feature's kind and name would fix it.

@@ -70,6 +70,8 @@ const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']), BODY_KINDS = new Set([
 /** The camp's location features beside the fire, each a section of the camp drawer. */
 const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) && t.menu.length);
 /** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
+/** A fire that is burning or has embers to feed: it is tended, not started. */
+const fireLit = v => !!v.fire?.burning || v.fire?.phase === 'Embers';
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
 /** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
 const fuelVerbs = v => fireFeature(v)?.menu.filter(x => x.kind === 'fuel') ?? [];
@@ -399,20 +401,19 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
 function dockVerbs(v) {
   const out = [];
   const fire = fireFeature(v), light = lightVerb(v), camp = campFeatures(v);
-  // The fire is its own popup; the shelter, the rack and the cache beside it are the camp drawer; the pile is Here's Items.
-  if (fire || light) out.push(verbButton({ id: 'fire', kind: 'fire', label: 'Fire' }, { name: v.fire?.burning ? 'Fire' : 'Start fire',
-    sub: v.fire?.burning ? `${dur(v.fire.fuelHours * 60)} fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
+  if (fire || light) out.push(verbButton({ id: 'fire', kind: 'fire', label: 'Fire' }, { name: fireLit(v) ? 'Fire' : 'Start fire',
+    sub: fireLit(v) ? v.fire.fuelHours > 0 ? `${dur(v.fire.fuelHours * 60)} fuel` : v.fire.phase.toLowerCase() : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
   if (camp.length) out.push(verbButton({ id: 'camp', kind: 'improve', label: 'Camp' }, { name: v.place.camp ? 'Camp' : cap(camp[0].name), sub: `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, open: 'camp' }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
-    if (t.kind === 'pile') {
-      const can = t.menu.filter(x => !x.refused).length;
-      out.push(verbButton({ id: 'items', kind: 'take', label: 'Items', refused: can ? null : t.menu[0].refused }, { name: 'Items', sub: `${can} to take`, open: 'here' }));
-      continue;
-    }
     if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched', key: 'G', open: 'forage' })); continue; }
     if (t.action) { const a = t.menu.find(x => x.id === t.action); out.push(verbButton(a, { sub: a.refused ? '' : verbTime(a), key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '' })); }
-    else if (t.interact) out.push(verbButton({ ...t.menu[0], label: cap(t.name), refused: null }, { name: cap(t.name), sub: `${t.menu.length} things to do`, open: `feature:${v.locationFeatures.indexOf(t)}` }));
+    else if (t.interact) {
+      // A menu is the Here drawer's, opened at this feature; the pile's is its Items.
+      const can = t.menu.filter(x => !x.refused).length, pile = t.kind === 'pile', name = pile ? 'Items' : cap(t.name);
+      out.push(verbButton({ ...t.menu[0], kind: pile ? 'take' : t.menu[0].kind, label: name, refused: can ? null : t.menu[0].refused },
+        { name, sub: pile ? `${can} to take` : `${can} things to do`, open: pile ? 'here' : `feature:${v.locationFeatures.indexOf(t)}` }));
+    }
   }
   for (const vb of v.tile) {
     if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
@@ -579,7 +580,7 @@ function campSection(t) {
 
 /** The fire's state in one row that opens the fire popup, the one home of what is done at the fire. */
 function fireLine(v) {
-  const f = v.fire, light = lightVerb(v), lit = f?.burning || f?.phase === 'Embers';
+  const f = v.fire, light = lightVerb(v), lit = fireLit(v);
   if (!fireFeature(v) && !light) return '';
   const says = lit ? [f.phase, f.fuelHours > 0 ? `${dur(f.fuelHours * 60)} of fuel` : null] : [light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire'];
   return `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${lit ? 'Fire' : 'Start fire'}${says.filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}</span><span class="m">F</span></button></div>`;
@@ -594,34 +595,33 @@ function refusals(verbs) {
 }
 const condChips = t => t.conditions.map(c => `<span class="cond">${esc(c.name)}</span>`).join('');
 
-/** One thing on the tile in the Here drawer: what it is, then what can be done with it here. The camp's shelter, rack and
- *  cache are named only, their verbs being the camp drawer's. */
+/** A thing on the tile. The camp's shelter, rack and cache are named only: their verbs are the camp drawer's. */
 function hereFeature(v, t, i) {
   const forage = isForage(v, t); // its foci are the forage drawer's
+  const camp = CAMP_KINDS.has(t.kind);
   if (forage && !t.menu[0].refused) return menuItem(t.menu[0], { name: 'Forage', sub: v.forage.quality ?? '', open: 'forage' });
   const conds = condChips(t);
   const action = forage ? t.menu[0] : t.action ? t.menu.find(x => x.id === t.action) : null;
-  const verbs = CAMP_KINDS.has(t.kind) ? [] : action ? [action] : t.interact ? t.menu : [];
+  const verbs = camp ? [] : action ? [action] : t.interact ? t.menu : [];
   const can = verbs.filter(x => !x.refused);
-  if (action && !action.refused && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
+  if (!camp && action && !action.refused && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
   // A feature with a menu is a disclosure: the whole row opens it, a chevron says so.
   const menu = !action && can.length > 0, open = menu && S.openFeature === i;
   const title = `${img(forage ? 'ui/foraging' : FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(cap(t.name))}</b>${conds}`;
   const row = menu ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
     : `<div class="feature-h">${title}</div>`;
   const body = menu && !open ? '' : can.map(x => menuItem(x)).join('') + refusals(verbs);
-  return `<div class="feature${menu ? ' disclosure' : ''}${open ? ' open' : ''}">${row}${body ? `<div class="menu">${body}</div>` : ''}</div>`;
+  return `<div class="feature${menu ? ' disclosure' : can.length ? '' : ' info'}${open ? ' open' : ''}">${row}${body ? `<div class="menu">${body}</div>` : ''}</div>`;
 }
 
-/** The pile's goods, each a Take. */
 function itemsSection(pile) {
   if (!pile?.menu.length) return '';
   const body = pile.menu.filter(x => !x.refused).map(x => menuItem(x)).join('') + refusals(pile.menu);
   return section('Items', body ? `<div class="menu">${body}</div>` : '', condChips(pile));
 }
 
-/** What is here, as information, with a button only for what can be done on this tile. The fire is a row that opens its
- *  popup; shelter and sleep are the dock's. */
+/** What is here, as information, with a button only for what can be done on this tile from here: each action has one
+ *  home, so the fire is a row that opens its popup, and the shelter's work and sleep are the dock's. */
 function renderHere(d, v) {
   const p = v.place;
   head(p.camp ? 'shelter' : 'ui/location', p.name, `${p.name !== p.terrain ? `<span class="terrain-chip">${esc(p.terrain)}</span>` : ''}
