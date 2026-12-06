@@ -145,4 +145,22 @@ public class OpinionTests(ITestOutputHelper output)
 
         Assert.NotEqual(Direction.North, caribou.Crossing?.Dir);
     }
+
+    /// A wolf may come to count a raven and a caribou as company; neither joins its hunt, so no one fights on both sides.
+    [Fact]
+    public void AWolfsCompanyThatNeverHunts_StaysOutOfItsHunt()
+    {
+        var w = PlannerTests.Strip();
+        var wolf = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        var raven = w.Agent(Agents.Spawn(w, Species.Raven, T(10)));
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        foreach (var a in new[] { wolf, raven, caribou }) TestKit.SetHunger(a, 0.9);
+        Opinion.Set(wolf, raven, 0.3);
+        Opinion.Set(wolf, caribou, 0.3);
+        Opinion.Set(caribou, raven, 0.3);
+        Assert.Contains(raven, Combat.Side(w, wolf));
+
+        Assert.Equal([wolf], Fauna.Hunters(w, wolf));
+        Fauna.PackHunt(w, wolf, caribou, []);
+    }
 }
