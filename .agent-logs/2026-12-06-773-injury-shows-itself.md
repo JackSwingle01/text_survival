@@ -17,3 +17,4 @@ Revised: Kind and Site on `Injured` let the journal line say the injury whole �
 Revised: a new injury is known by `Injury.Dealt` (the minute its blow landed), not by matching text, which changes as a wound is dressed or festers → BodyDto.Injuries became InjuryDto(Text, Cause, Dealt).
 Revised: the acceptance test was written after the change it checks, not red first → it asserts on the event and on the body's injury, and the GameHost test drives the same fall through the page's boundary.
 Revised: SampleWorld had no injury with a cause, so the fixture did not move → its knife cut is dealt with a cause and landed at a minute; the fixture gains By and Dealt.
+Revised: CommentHygieneTests put Body.cs, Injuries.cs and Names.cs over the 10% comment limit → dropped the comments the names already say (Injury.By, Names.Injury, DamageResult.Landed).

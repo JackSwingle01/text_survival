@@ -68,7 +68,6 @@ public static class Names
     public static IEnumerable<string> Injuries(BodyState body, bool dressingHours = true) =>
         body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(body, r, i, dressingHours)));
 
-    /// One injury as the body screen lists it: Injury, then its infection and dressing.
     public static string Injury(BodyState body, Region region, Injury i, bool dressingHours = true) => Injury(region, i)
         + (i.InfectionLevel >= 0.005 ? $", {(i.Festers ? "festering" : "infected")} {Pct(i.InfectionLevel)}" : "")
         + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(Of(d.Remedy)) : Of(d.Remedy))}"

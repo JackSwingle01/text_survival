@@ -18,10 +18,9 @@ public sealed class Injury
     public InjurySite? Site { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WoundMaker? Maker { get; init; }
-    /// What dealt it, carried from the blow (an internal injury takes its latest blow's).
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cause? By { get; internal set; }
-    /// The minute its latest blow landed, where the blow was dealt in the world (Body.Injure, a fight); null for harm that creeps in.
+    /// The minute its latest blow landed in the world (DamageResult.Landed); null for harm that creeps in.
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? Dealt { get; internal set; }
     readonly Dictionary<string, double> damage = [];

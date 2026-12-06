@@ -260,7 +260,6 @@ public sealed class DamageResult
     /// The injury the blow left on the body; null when clothing took it all, or it was blood alone.
     public Injury? Injury { get; set; }
 
-    /// The blow as it landed in the world: its injury marked with the minute, and told as the event.
     internal Injured Landed(long minute, AgentId who, TileId tile, DamageInfo hit)
     {
         if (Injury != null) Injury.Dealt = minute;
