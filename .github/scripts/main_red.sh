@@ -39,7 +39,7 @@ Make the failed checks pass on main again. The failed jobs' log is at the end of
 - **A draft PR** when the fix is a person's call: it changes what the game does, picks between two merged PRs' intents, or changes a test's setup. Jack reviews it instead of driving the issue.
 - **Never** skip, delete or loosen an assertion to get green.
 - **The PR body** says which merge broke main and why, and names the fix it did not take.
-- **Acceptance:** the tests that failed pass, and so does the fast suite (\`CLAUDE.md\`, Build and Test).")
+- **Acceptance:** the tests that failed pass, and so does the fast suite (\`AGENTS.md\`, Build and Test).")
     echo "$url"
     gh workflow run issue-triage.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f issue="${url##*/}" ||
       echo "Triage was not dispatched; its hourly run picks the issue up."
