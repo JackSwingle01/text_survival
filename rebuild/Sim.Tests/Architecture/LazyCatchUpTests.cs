@@ -41,6 +41,8 @@ public class LazyCatchUpTests
         ["HerdMind.LastEncounterMinute"] = "when it last met someone",
         ["HerdMind.LastFedMinute"] = "when it last ate",
         ["NpcPlan.StartedMinute"] = "when a plan started",
+        ["PlanStep.DueMinute"] = "when a step's time limit runs out",
+        ["FailedSource.Minute"] = "when a step failed at the source",
         ["NpcDecision.Minute"] = "when a decision was made",
         ["ForageState.LastForagedMinute"] = "when it was last searched: regrowth is a fixed line from then",
         ["Grazing.Minute"] = "when it was last grazed: regrowth is a fixed line from then",

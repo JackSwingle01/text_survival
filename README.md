@@ -38,13 +38,23 @@ An exploration-driven survival experience in a harsh Ice Age world. Cold is the 
 
 ## Build and Run
 
+Needs the .NET SDK named in `global.json` (10.0) and Node.js 20 or later. One script does the rest:
+
 ```bash
-dotnet build
-dotnet run                  # Starts web server on port 5000
-dotnet run --port=8080      # Custom port
+./run                          # play in the browser: builds, serves and opens http://127.0.0.1:8183/
+./run web --seed 7             # a given world (also --aot, --port N, --scenario fight, --no-build, --no-open)
+./run cli --seed 3             # play in the terminal (the CLI over the same game)
+./run test                     # the fast suite, as PR CI runs it
+./run test SnareTests          # only the named test classes
+./run build                    # build the Sim and the CLI
+./run help                     # everything else
 ```
 
-Then open http://localhost:5000 in a browser. Requires .NET 9.0.
+The first `./run web` installs a private .NET SDK with the `wasm-tools` workload into `~/.dotnet-wasm`
+(once, about a minute); the web build itself takes about 15 s, or about 2 min with `--aot`. Details are
+in `rebuild/Web/README.md`. The game is also deployed at https://text-survival-rebuild.onrender.com.
+
+`./run old` runs the old game.
 
 ## Project Structure
 

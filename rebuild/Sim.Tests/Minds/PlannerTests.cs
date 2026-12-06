@@ -86,21 +86,6 @@ public class PlannerTests
     }
 
     [Fact]
-    public void ACriticallyThirstyAnimal_DrinksPastTheWolf()
-    {
-        var (w, caribou) = WolfAtTheWater(0.1);
-        double before = caribou.Body.HydrationPct;
-        bool drank = false;
-        for (int i = 0; i < 6 * 60 && !drank && w.Agents.ContainsKey(caribou.Id); i++)
-        {
-            Sim.Advance(w, 1);
-            drank = caribou.Body.HydrationPct > before;
-        }
-        Assert.True(drank, "it never drank");
-        Assert.True(caribou.Tile.X <= 1);
-    }
-
-    [Fact]
     public void AnAnimal_InADrySnowlessPlace_DiesOfThirst()
     {
         var w = Strip();

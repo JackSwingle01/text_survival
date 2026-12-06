@@ -141,7 +141,23 @@ public class NpcWashTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void ANeed_InterruptsAWashTrip()
+    public void ANeed_DoesNotCutIntoAWashTrip()
+    {
+        var (w, npc) = Calm();
+        var snow = EastOfCamp(w, 3);
+        TestKit.SnowOn(w, snow);
+        Memories.Glance(w, npc);
+        Dirty(npc, 0.7);
+        Assert.IsType<Travel>(DecideAfterPacking(w, npc).Activity);
+        TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
+        npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl; // water at Need
+        var (a, _) = Npc.Decide(w, npc, []);
+        Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.IsType<Travel>(a);
+    }
+
+    [Fact]
+    public void ACriticalNeed_CutsIntoAWashTrip()
     {
         var (w, npc) = Calm();
         var snow = EastOfCamp(w, 3);
@@ -151,7 +167,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Assert.IsType<Travel>(DecideAfterPacking(w, npc).Activity);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
-        npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl; // water at Need
+        npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl; // water at Critical
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);

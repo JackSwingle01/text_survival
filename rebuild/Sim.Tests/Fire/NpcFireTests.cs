@@ -209,7 +209,7 @@ public class NpcFireTests(ITestOutputHelper output)
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         var plan = MindOf(npc).Plan;
         Assert.Equal(Stat.Warmth, plan?.Stat);
-        Assert.NotEqual(camp, plan!.At);
+        Assert.NotEqual(camp, TargetOf(npc));
         if (a is Gather g) Assert.Equal(ForageFocus.Fuel, g.Focus);
         else Assert.Equal(Direction.West, Assert.IsType<Travel>(a).Dir); // toward the plan's tile, between here and camp
     }
@@ -357,7 +357,7 @@ public class NpcFireTests(ITestOutputHelper output)
         output.WriteLine($"{a}; {MindOf(npc).Plan}; {string.Join(", ", events)}");
         Assert.DoesNotContain(events, e => e is NeedDropped d && d.Reason.Contains("room in the pack"));
         Assert.Equal(Direction.West, Assert.IsType<Travel>(a).Dir);
-        Assert.Equal(forageAt, MindOf(npc).Plan?.At);
+        Assert.Equal(forageAt, TargetOf(npc));
     }
 
     /// By night a tile from the camp it shares with a friend, with 5 kg of logs and 0.7 kg of room: of a pile of 1 kg
