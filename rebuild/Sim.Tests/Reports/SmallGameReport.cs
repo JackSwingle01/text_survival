@@ -207,33 +207,59 @@ public class SmallGameReport(ITestOutputHelper output)
     {
         output.WriteLine($"== Small-game kills in the whole valley ({seeds.Length} seeds, {days} days; the player hunts a {HuntWindowMinutes}-min window at dawn, midday and dusk) ==");
         var kills = new SortedDictionary<(Species Species, string Taker), int>();
+        var agentMinutes = new SortedDictionary<string, long>();
         foreach (int seed in seeds)
         {
             var w = TestWorlds.New(seed);
             w.Agent(P).Tile = Ground(w).Good;
             Arm(w, spear: true);
+            // Each stretch is credited to the takers alive as it began: arrivals at midnight count from the next stretch.
+            void Run(Func<IEnumerable<WorldEvent>> step)
+            {
+                var alive = w.Agents.Values.Where(Sim.IsAlive).GroupBy(a => TakerOf(w, a.Id)).ToDictionary(g => g.Key, g => g.Count());
+                long from = w.Minute;
+                Tally(w, kills, step());
+                foreach (var (taker, n) in alive) agentMinutes[taker] = agentMinutes.GetValueOrDefault(taker) + n * (w.Minute - from);
+            }
             for (long end = w.Minute + days * 1440L; w.Minute < end;)
             {
                 foreach (int start in HuntWindowStarts)
                 {
-                    Tally(w, kills, WaitUntil(w, start, alone: false));
+                    Run(() => WaitUntil(w, start, alone: false));
                     for (long windowEnd = w.Minute + HuntWindowMinutes; w.Minute < windowEnd && Sim.IsAlive(w.Agent(P));)
                     {
                         TestKit.TopUp(w.Agent(P).Body);
                         long before = w.Minute;
-                        Tally(w, kills, Sim.Step(w, new HuntSmallGame(P), (int)(windowEnd - w.Minute)).Events);
-                        if (w.Minute == before) Tally(w, kills, Wait(w, 10, alone: false));
+                        Run(() => Sim.Step(w, new HuntSmallGame(P), (int)(windowEnd - w.Minute)).Events);
+                        if (w.Minute == before) Run(() => Wait(w, 10, alone: false));
                     }
                 }
-                Tally(w, kills, WaitUntil(w, 5 * 60, alone: false));
+                Run(() => WaitUntil(w, 5 * 60, alone: false));
             }
         }
         var takers = kills.Keys.Select(k => k.Taker).Distinct().Order().ToList();
+        var species = kills.Keys.Select(k => k.Species).Distinct().Order().ToList();
         output.WriteLine($"{"taken",-14}" + string.Concat(takers.Select(t => $"{t,12}")) + $"{"all",12}");
-        foreach (var species in kills.Keys.Select(k => k.Species).Distinct().Order())
-            output.WriteLine($"{species,-14}" + string.Concat(takers.Select(t => $"{kills.GetValueOrDefault((species, t)),12}")) + $"{takers.Sum(t => kills.GetValueOrDefault((species, t))),12}");
+        foreach (var sp in species)
+            output.WriteLine($"{sp,-14}" + string.Concat(takers.Select(t => $"{kills.GetValueOrDefault((sp, t)),12}")) + $"{takers.Sum(t => kills.GetValueOrDefault((sp, t))),12}");
         output.WriteLine($"{"all",-14}" + string.Concat(takers.Select(t => $"{kills.Where(k => k.Key.Taker == t).Sum(k => k.Value),12}")) + $"{kills.Values.Sum(),12}");
+
+        // Kills a taker-day: the counts over the days that kind was alive in the valley, so a flock of ravens and a lone cat compare.
+        double TakerDays(string t) => agentMinutes.GetValueOrDefault(t) / 1440.0;
+        output.WriteLine("");
+        output.WriteLine("== The same, a taker a day (taker-days: each living taker of the kind, summed over the days it lived) ==");
+        output.WriteLine($"{"taker-days",-14}" + string.Concat(takers.Select(t => $"{TakerDays(t),12:F1}")));
+        output.WriteLine($"{"taken",-14}" + string.Concat(takers.Select(t => $"{t,12}")) + $"{"all",12}");
+        foreach (var sp in species)
+            output.WriteLine($"{sp,-14}" + string.Concat(takers.Select(t => $"{PerDay(kills.GetValueOrDefault((sp, t)), TakerDays(t)),12}")) + $"{"",12}");
+        output.WriteLine($"{"all",-14}" + string.Concat(takers.Select(t => $"{PerDay(kills.Where(k => k.Key.Taker == t).Sum(k => k.Value), TakerDays(t)),12}")) + $"{"",12}");
     }
+
+    static string PerDay(int kills, double takerDays) => takerDays > 0 ? (kills / takerDays).ToString("F3") : "-";
+
+    /// Who a kill is counted under: the player, an NPC person, or an animal's kind.
+    static string TakerOf(World w, AgentId id) =>
+        id == P ? "player" : w.Agents.TryGetValue(id, out var a) ? (a.Mind is PersonMind ? "NPC" : a.Species.ToString()) : "gone";
 
     /// Counts each small-game kill under who took it: the player, an NPC person, a snare (the player's), or an animal's kind.
     static void Tally(World w, SortedDictionary<(Species, string), int> kills, IEnumerable<WorldEvent> events)
@@ -242,7 +268,7 @@ public class SmallGameReport(ITestOutputHelper output)
         {
             (Species Species, string Taker)? kill = e switch
             {
-                SmallGameTaken t => (t.Species, t.Who == P ? "player" : w.Agents.TryGetValue(t.Who, out var a) ? (a.Mind is PersonMind ? "NPC" : a.Species.ToString()) : "gone"),
+                SmallGameTaken t => (t.Species, TakerOf(w, t.Who)),
                 SnareCaught c => (c.Species, "snare"),
                 _ => null,
             };
