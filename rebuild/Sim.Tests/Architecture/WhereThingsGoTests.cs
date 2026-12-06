@@ -82,7 +82,6 @@ public class WhereThingsGoTests
 
     static readonly Dictionary<string, string> NotInActionGenYet = new()
     {
-        ["Wear"] = "no Act for putting on a garment",
     };
 
     [Fact]
