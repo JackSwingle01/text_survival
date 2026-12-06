@@ -18,3 +18,10 @@ Revised: a new injury is known by `Injury.Dealt` (the minute its blow landed), n
 Revised: the acceptance test was written after the change it checks, not red first → it asserts on the event and on the body's injury, and the GameHost test drives the same fall through the page's boundary.
 Revised: SampleWorld had no injury with a cause, so the fixture did not move → its knife cut is dealt with a cause and landed at a minute; the fixture gains By and Dealt.
 Revised: CommentHygieneTests put Body.cs, Injuries.cs and Names.cs over the 10% comment limit → dropped the comments the names already say (Injury.By, Names.Injury, DamageResult.Landed).
+Revised (review): `DamageResult.Landed` read as a query but stamped the injury → renamed `StampLanded`.
+Revised (review): the side panel's injury stayed marked on the render that opened the Body tab, and its fresh padding moved the text when the mark cleared → the opening's mark is taken in openDrawer before the render, and the panel's mark is a background only.
+Revised (review): `bodyFresh` restated the freshness test → it asks `isFreshHurt` of each injury.
+Revised (review): Narration's `Hurt` shared a word with the cue, `S.hurt` and `hurtFlash` → `InjuredLine`.
+Revised (review): the review suggested moving the causes into accidents.json and building the event outside DamageResult → kept (see the names.json line above; one builder serves Body.Injure and Combat.Hurt alike).
+Follow-up: frostbite neither flashes nor is marked new, since Frostbite.Apply has no clock; Jack may want the Frostbitten moment (skin breaks) to flash, which would put a minute on the frostbite injury when the event fires.
+Follow-up: a fight that lands an injury while the Body drawer is open (the combat grid hides the drawer) counts it as seen.

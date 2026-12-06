@@ -510,7 +510,9 @@ document.addEventListener('click', e => {
 
 // ---------------------------------------------------------------- the drawer
 
-function openDrawer(d) { cue(drawerCue(S.drawer, d)); S.drawer = d; log?.ui({ drawer: d.kind }); render(); }
+function openDrawer(d) {
+  if (d.kind === 'body' && S.hurt) { d.seen = S.hurt.seen; S.hurt.seen = lastHurt(S.view.body); } // this opening marks what was new to it
+  cue(drawerCue(S.drawer, d)); S.drawer = d; log?.ui({ drawer: d.kind }); render(); }
 function closeDrawer() { if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'forage') && S.busy) return; cue(drawerCue(S.drawer, null)); S.drawer = null; S.selected = null; render(); }
 function head(ic, title, extra = '') {
   setHtml($('sideHead'), `${img(ic, 'ico x2')}<h2>${px(title)}</h2>${extra}<button class="xbtn" data-act="close" aria-label="Close">ESC</button>`);
@@ -805,15 +807,14 @@ function renderMake(d, v) {
 }
 
 /** ' fresh' on the Body tab's buttons while an injury is new to it (isFreshHurt). */
-const bodyFresh = () => S.drawer?.kind !== 'body' && S.hurt && lastHurt(S.view.body) > S.hurt.seen ? ' fresh' : '';
+const bodyFresh = () => S.drawer?.kind !== 'body' && S.hurt && S.view.body.injuries.some(i => isFreshHurt(i, S.hurt.seen)) ? ' fresh' : '';
 /** An injury as the body lists it: what and where, then what dealt it on a line of its own. */
 const injuryText = i => `<span>${esc(i.text)}${i.cause ? `<span class="sub">${esc(cap(i.cause))}</span>` : ''}</span>`;
 const freshCls = (i, seen) => isFreshHurt(i, seen) ? ' fresh' : '';
 
 function renderBody(d, v) {
   const b = v.body;
-  d.seen ??= S.hurt?.seen ?? -1; // this opening marks what was new when it opened
-  if (S.hurt) S.hurt.seen = Math.max(S.hurt.seen, lastHurt(b));
+  if (S.hurt) S.hurt.seen = Math.max(S.hurt.seen, lastHurt(b)); // one that lands while it is open
   head('ui/person', 'Body', '');
   const g = (name, ic, val, color, text, stat, cls = LOW(val)) =>
     `<div class="gauge ${cls}"><span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>

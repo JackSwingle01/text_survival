@@ -139,7 +139,7 @@ public static class Narration
             }, Tone.Bad),
             // The map shows where you are: only a named place, reached for the first time, is told.
             Moved { FirstArrival: true } x when IsNamed(Map.Of(world), x.To) => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
-            Injured x => (Me(x.Who) ? Hurt(x)
+            Injured x => (Me(x.Who) ? InjuredLine(x)
                 : world.Agents.TryGetValue(x.Who, out var hurt) && hurt.Mind is HerdMind ? $"A {Names.Of(hurt.Species)} is hurt." // one of the herd, not the herd
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
             CrossedThePass x => ($"{Does(x.Who, "cross")} the pass.", Tone.Rare),
@@ -288,7 +288,7 @@ public static class Narration
             Items.GearKinds.Values.Any(g => g.Name == part) ? part.ToLowerInvariant() : part));
 
     /// The player's injury as it lands: "A bruise on your left hand, from a fall on rock."
-    static string Hurt(Injured x)
+    static string InjuredLine(Injured x)
     {
         string from = x.By is { } by ? $", from {by.What}" : "";
         return x.Kind is InjuryKind kind and not InjuryKind.Internal

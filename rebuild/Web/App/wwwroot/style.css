@@ -391,8 +391,8 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 .hurt-flash.on { animation: hurt 1.2s ease-out; }
 @keyframes hurt { 10% { opacity: 1; } 100% { opacity: 0; } }
 /* An injury new to the Body tab, and the buttons that open it, until it is opened. */
-.kv.fresh, .injury-item.fresh { background: rgba(200, 40, 30, .16); box-shadow: inset 3px 0 0 var(--minus); }
-.injury-item.fresh { padding-left: 7px; }
+.kv.fresh { box-shadow: inset 3px 0 0 var(--minus); }
+.kv.fresh, .injury-item.fresh { background: rgba(200, 40, 30, .16); }
 .sbtn.fresh, .btn.fresh { border-color: var(--minus); }
 .kv .sub, .injury-item .sub { display: block; color: var(--bone-3); font-size: 12px; }
 .dock { gap: 8px; }

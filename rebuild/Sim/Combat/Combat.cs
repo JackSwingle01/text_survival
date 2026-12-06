@@ -862,7 +862,7 @@ public static partial class Combat
         body.WoundedBy = by;
         var hit = new DamageInfo(amount, type, BodyTarget.Random, by, maker);
         var result = Body.Damage(body, hit, world.Rng("body", target.Agent));
-        events.Add(result.Landed(world.Minute, target.Agent, enc.Tile, hit));
+        events.Add(result.StampLanded(world.Minute, target.Agent, enc.Tile, hit));
         return result;
     }
 

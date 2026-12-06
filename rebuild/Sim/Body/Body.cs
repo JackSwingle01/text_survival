@@ -260,7 +260,7 @@ public sealed class DamageResult
     /// The injury the blow left on the body; null when clothing took it all, or it was blood alone.
     public Injury? Injury { get; set; }
 
-    internal Injured Landed(long minute, AgentId who, TileId tile, DamageInfo hit)
+    internal Injured StampLanded(long minute, AgentId who, TileId tile, DamageInfo hit)
     {
         if (Injury != null) Injury.Dealt = minute;
         return new Injured(minute, who, tile, HitRegion, hit.Type, hit.Amount, Injury?.Kind, Injury?.Site, hit.By);
@@ -418,7 +418,7 @@ public static partial class Body
         bool bledBefore = Bleeding.IsBleeding(body);
         var result = Damage(body, hit, world.Rng("body", agent.Id));
         if (effect is EffectKind kind) Effects.Add(body, kind, severity);
-        events.Add(result.Landed(world.Minute, agent.Id, tile, hit));
+        events.Add(result.StampLanded(world.Minute, agent.Id, tile, hit));
         if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
         foreach (var k in body.Effects.Select(e => e.Kind).Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
 
