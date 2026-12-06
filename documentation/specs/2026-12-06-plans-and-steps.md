@@ -81,7 +81,10 @@ flowchart TD
   cannot make it back warm) runs only when the plan is made. The Fire step's verb is the fire's whole
   work: light, tend, rest beside it, until the goal is met.
 - **Flee** is a detour to the nearest tile out of every remembered predator's reach, by routes that never
-  come nearer one. With no such tile it takes no step and sees to itself where it stands.
+  come nearer one. With no such tile it takes no step and sees to itself where it stands. A plan whose next
+  target is in reach ends with the flee.
+- **No plan chooses a tile in a predator's reach**, at any priority, NPC or animal (`Planner.Choose`): such
+  a tile is neither a target nor on a route, except the agent's own tile, which only the flee leaves.
 - **Explore** walks to a far edge of explored ground, scored by the unseen ground near it against the walk
   there and back before dark, a hop at a time, each done on arrival or once the tile is an edge no longer
   (seen past). A tile stood on is not an edge. The next hop keeps the last one's heading where any edge
@@ -195,9 +198,12 @@ Added by the build:
   carried then plus the step's kilos); a pick-up or butchering is one go; a gather or hunt worked out with
   nothing brought has failed. `Pack` and `TopUp` are done when there is nothing more to do; `Go` on arrival;
   `Fire` with the plan; `Flee` out of reach.
-- **A flee fails the step it fled** when that step's target is in the predator's reach too: marked failed
-  (a `Go` included), and a water plan passes over a bank it failed at that day. Without it, seed 202 walked
-  back, flee after flee, to water a wolf stood beside, and died of thirst.
+- **No plan chooses a tile in a predator's reach, Critical included.** The planner let threats through
+  at Critical (`careless`): seed 202's Critical thirst chose the bank a wolf stood beside, fled, and chose it
+  again until it died. Threats are now refused as targets and closed to routes at every priority (the
+  agent's own tile excepted), and a flee whose next target is in reach ends the plan. A Critical animal no
+  longer drinks past a wolf (`ACriticallyThirstyAnimal_DrinksPastTheWolf` is dropped). A first fix, failing
+  the fled bank for a day, only moved the NPC to the next bank along the same shore.
 - **Walking is not deciding:** `OnTheWay` walks on without touching `LastDecision`.
 - **Saved:** `NpcMind.Steps`, `FailedSources` and `LookedFrom` (a look about after a load no longer differs
   from one without a load).

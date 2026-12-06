@@ -41,4 +41,11 @@ the step it fled stayed under it, so every plan walked back to the water a wolf 
 step it fled when that step's target is in reach too, and a water plan passes over a failed bank for the day. The
 seed still dies there: wolves keep to every bank of the camp's water, and nothing moves camp away from them.
 
+Revised: failing the fled bank only sent it to the next bank of the same shore. The cause was the planner's
+`careless` at Critical, which let a tile in a predator's reach be a target. Jack's rule: no plan chooses such a
+tile, at any priority; the per-tile skip is gone, and a flee whose next target is in reach just ends the plan. The
+agent's own tile stays open (an unconscious caribou beside a wolf was refused rest, `CrippledVerbsTests`), and
+`ACriticallyThirstyAnimal_DrinksPastTheWolf`, which pinned the old desperation, is dropped. A cornered agent
+whose need is not where it stands now waits for the threat to move.
+
 Follow-ups: the animal port (#808), the cleanup of what the port retires (#809), architecture tests (#810).
