@@ -147,6 +147,7 @@ async function run(id, extra = {}) {
   const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this job's
   const startMinute = S.view.minute;
   let over = false; // the job has ended and been shown: the page may already be running the next by the time this one's save is written
+  let ahead = null; // a walk's next chunk, asked for while this one plays, so the walker glides on through the call
   try {
     let v = await client.act({ verb: id, ...extra });
     apply(v, { keepDrawer: true });
@@ -162,12 +163,11 @@ async function run(id, extra = {}) {
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
       S.walking = v.job.kind === 'walk'; hear();
-      let ahead = null; // a walk's next chunk, asked for while this one plays, so the walker glides on through the call
       while (!v.job.finished) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
         if (v.job.label !== pacing) {
-          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; hear();
+          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; S.pressed = null; hear();
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop && !ahead) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
@@ -180,6 +180,7 @@ async function run(id, extra = {}) {
         // The chunk shows as it comes (the fuel on the fire, the finds); its minutes then play out as its animation.
         S.displayMinute = before;
         apply(v, { keepDrawer: true });
+        if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire') fireFx().feed(fuelSize(verb.resource));
         // A walk's chunk glides for all its time, the next being worked out meanwhile; other work makes up the time it waited.
         const paced = (v.minute - before) / rate;
         await playClock(before, v.minute, S.walking ? paced : paced - waited, S.walking ? { from, to: walkerAt(v) } : null);
@@ -198,6 +199,8 @@ async function run(id, extra = {}) {
   } finally {
     // Only a job cut short by an error is still to end here: the rest rendered their end in finishJob.
     if (!over) {
+      const last = ahead && await ahead.catch(() => null); // the walk's chunk in flight: shown, so the page is not behind the world
+      if (last) apply(last);
       if (strikeShow && fireFx().striking) { fireFx().resolve(false); fireFx().skip(); }
       if (strikeShow && S.held) { const last = S.held; S.held = null; apply(last); }
       if (S.drawer?.kind === 'fire') S.drawer.striking = false;
@@ -240,7 +243,6 @@ function finishJob(verb, v, startMinute, logFrom) {
     // end is: its grid is gone, and the round's reason is how it ended.
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
-  if (verb.kind === 'fuel' && S.drawer?.kind === 'fire' && job.outcome !== 'refused') fireFx().feed(fuelSize(verb.resource));
   if (job.kind === 'gather' && job.outcome !== 'refused') play(job.finds?.length ? 'forageFound' : 'forageNothing');
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
@@ -471,7 +473,7 @@ function renderDock() {
   const changed = setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
-  if (changed) fitDockLabels(); // the labels are fitted already when nothing in the dock changed
+  if (changed) fitDockLabels();
 }
 
 document.addEventListener('click', e => {
