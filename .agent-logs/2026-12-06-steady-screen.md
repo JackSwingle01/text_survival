@@ -36,3 +36,14 @@ its target is covered at the point it would be tapped.
 Revised: the walk pan pulsed because placeWalker ignored the frame's share of a chunk: the walker jumped a chunk at a
 time and the camera chased each jump; the last chunk never animated and the walker snapped onto the tile at the end.
 walkerAt (util.js) interpolates within the chunk and carries the last one onto the tile reached.
+Revised: walkerAt alone did not smooth the walk: measured frame by frame (interpreter build), the walker still moved in
+three 16 px jumps a tile. playClock had no time left to animate a chunk because the game's answer took longer than the
+chunk's pace, and the first answer already counts a minute walked. The walker now starts from what it has shown, goes
+on at the walk's pace while the game answers (walkedSoFar) and eases onto the true place: biggest frame 3.7 px.
+Revised: double presses (--twice) on the desktop are red where expected and more: a double click on a sheet's close
+falls through to the map and opens a tile's sheet; on your own tile it presses the Here drawer's Forage row; on a
+feature's row it takes firewood from the menu the first click opened; the sheet buttons toggle shut.
+
+Follow-up: one stall remains mid-walk where the game answers a chunk slower than its pace: ask for the next chunk while
+the current one plays.
+Follow-up: on a phone the fire popup's arrow (.fp-arrow) covers the first fuel button where it would be tapped.
