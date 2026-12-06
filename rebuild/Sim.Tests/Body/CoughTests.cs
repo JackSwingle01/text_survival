@@ -51,7 +51,7 @@ public class CoughTests
         Body.SetCondition(b, b.Regions[3].Skin, 0.5);
         b.SleepDebtMinutes = 10 * 60;
         if (cough > 0) Effects.Set(b, EffectKind.Cough, cough);
-        return Body.Process(b, Asleep(), 1, TestRng());
+        return Body.Process(b, Asleep(), 1);
     }
 
     [Fact]

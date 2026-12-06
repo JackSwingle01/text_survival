@@ -79,18 +79,18 @@ public class ScentTests
         var me = w.Agent(AgentId.Player);
         foreach (var r in Items.KgByResource(Items.Pack(w, me.Id)).Keys.ToList()) Items.Move(Items.Pack(w, me.Id), new Inventory(), r, double.MaxValue);
         Effects.Set(me.Body, EffectKind.Dirty, 0);
-        double clean = Scent.Of(w, me);
+        double clean = Scent.Of(me);
         Assert.Equal(Scent.OfBody(me.Body.WeightKg, Species.Human), clean, 6);
         Assert.InRange(clean, 0.3, 0.45); // people smell strongly (decision "Scent from body mass")
 
         Items.AddPiece(Items.Pack(w, me.Id), Resource.CookedMeat, 1);
-        Assert.Equal(Math.Sqrt(clean * clean + Math.Pow(Scent.OfFood(Resource.CookedMeat), 2)), Scent.Of(w, me), 6);
+        Assert.Equal(Math.Sqrt(clean * clean + Math.Pow(Scent.OfFood(Resource.CookedMeat), 2)), Scent.Of(me), 6);
 
         Items.Move(Items.Pack(w, me.Id), new Inventory(), Resource.CookedMeat, 1);
         Effects.Set(me.Body, EffectKind.Dirty, 1);
-        Assert.Equal(Math.Sqrt(clean * clean + Scent.DirtyLevel * Scent.DirtyLevel), Scent.Of(w, me), 6);
+        Assert.Equal(Math.Sqrt(clean * clean + Scent.DirtyLevel * Scent.DirtyLevel), Scent.Of(me), 6);
         Survival.Bleeding.Add(me.Body, 0.5);
-        Assert.True(Scent.Of(w, me) >= 0.9, "bleeding is among the strongest");
+        Assert.True(Scent.Of(me) >= 0.9, "bleeding is among the strongest");
     }
 
     /// An animal's scent reads its body as a person's does (decision "One noticing model for every agent"):
@@ -101,19 +101,19 @@ public class ScentTests
         var w = Strip(Sky(WindDirection.Calm));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         double unhurt = Scent.OfBody(caribou.Body.WeightKg, Species.Caribou);
-        Assert.Equal(unhurt, Scent.Of(w, caribou), 6);
+        Assert.Equal(unhurt, Scent.Of(caribou), 6);
 
         double dirt = Scent.DirtyLevel * 0.5, blood = Scent.BloodyLevel * 0.25;
         Effects.Add(caribou.Body, EffectKind.Dirty, 0.5);
-        Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt), Scent.Of(w, caribou), 6);
+        Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt), Scent.Of(caribou), 6);
         Effects.Add(caribou.Body, EffectKind.Bloody, 0.25);
-        Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt + blood * blood), Scent.Of(w, caribou), 6);
+        Assert.Equal(Math.Sqrt(unhurt * unhurt + dirt * dirt + blood * blood), Scent.Of(caribou), 6);
         Survival.Bleeding.Add(caribou.Body, 1);
         Effects.Add(caribou.Body, EffectKind.Bloody, 1);
         double bleeding = Scent.OfBleeding(caribou.Body);
         Assert.True(bleeding > Scent.BleedingLevel, "a caribou outweighs a person, and bleeds faster");
         double soaked = Math.Sqrt(unhurt * unhurt + dirt * dirt + bleeding * bleeding + Scent.BloodyLevel * Scent.BloodyLevel);
-        Assert.Equal(soaked, Scent.Of(w, caribou), 6);
+        Assert.Equal(soaked, Scent.Of(caribou), 6);
         Assert.True(soaked > Scent.FullLevel, "nothing caps a scent");
     }
 
@@ -159,8 +159,8 @@ public class ScentTests
         var herd = Enumerable.Range(0, n).Select(_ => PlannerTests.Animal(w, Species.Caribou, T(20))).ToList();
         foreach (var c in herd)
             (c.Body.StructuralKg, c.Body.FatKg, c.Body.MuscleKg) = (herd[0].Body.StructuralKg, herd[0].Body.FatKg, herd[0].Body.MuscleKg);
-        Assert.All(herd, c => Assert.Equal(Scent.Of(w, herd[0]), Scent.Of(w, c), 9));
-        Assert.Equal(Math.Sqrt(n) * Scent.Of(w, herd[0]), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+        Assert.All(herd, c => Assert.Equal(Scent.Of(herd[0]), Scent.Of(c), 9));
+        Assert.Equal(Math.Sqrt(n) * Scent.Of(herd[0]), Scent.OfHerd(w, T(20), Species.Caribou), 9);
     }
 
     /// Species on one tile are herds of their own: nine megaloceros add nothing to the caribou with them.
@@ -170,8 +170,8 @@ public class ScentTests
         var w = Strip(Sky(WindDirection.Calm));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         var deer = Enumerable.Range(0, 9).Select(_ => PlannerTests.Animal(w, Species.Megaloceros, T(20))).ToList();
-        Assert.Equal(Scent.Of(w, caribou), Scent.OfHerd(w, T(20), Species.Caribou), 9);
-        Assert.Equal(Math.Sqrt(deer.Sum(d => Math.Pow(Scent.Of(w, d), 2))), Scent.OfHerd(w, T(20), Species.Megaloceros), 9);
+        Assert.Equal(Scent.Of(caribou), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+        Assert.Equal(Math.Sqrt(deer.Sum(d => Math.Pow(Scent.Of(d), 2))), Scent.OfHerd(w, T(20), Species.Megaloceros), 9);
     }
 
     /// The dead are not of the herd: a carcass smells by its own scent.
@@ -183,7 +183,7 @@ public class ScentTests
         var dead = PlannerTests.Animal(w, Species.Caribou, T(20));
         dead.Body.BloodPct = 0;
         Assert.False(Sim.IsAlive(dead));
-        Assert.Equal(Scent.Of(w, live), Scent.OfHerd(w, T(20), Species.Caribou), 9);
+        Assert.Equal(Scent.Of(live), Scent.OfHerd(w, T(20), Species.Caribou), 9);
     }
 
     /// Blood given off goes with the bleed rate, and level with its square root: a person of the baseline weight bleeding
@@ -219,11 +219,11 @@ public class ScentTests
         var w = Strip(Sky(WindDirection.Calm));
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         Survival.Bleeding.Add(caribou.Body, 0.1);
-        Assert.True(Scent.Of(w, caribou) > Scent.OfBody(caribou.Body.WeightKg, Species.Caribou));
+        Assert.True(Scent.Of(caribou) > Scent.OfBody(caribou.Body.WeightKg, Species.Caribou));
         Survival.Bleeding.Clot(caribou.Body, 60);
         Assert.Equal(0, Survival.Bleeding.MlPerHour(caribou.Body));
         Assert.Equal(0, Scent.OfBleeding(caribou.Body));
-        Assert.Equal(Scent.OfBody(caribou.Body.WeightKg, Species.Caribou), Scent.Of(w, caribou), 6);
+        Assert.Equal(Scent.OfBody(caribou.Body.WeightKg, Species.Caribou), Scent.Of(caribou), 6);
     }
 
     /// The spec's order: meat and fish strong, dried meat less, berries low, nuts and roots near nothing.

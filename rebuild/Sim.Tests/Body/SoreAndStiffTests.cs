@@ -102,7 +102,7 @@ public class SoreAndStiffTests
             Effects.Set(b, EffectKind.Stiff, stiff);
             foreach (var (ctx, minutes) in stretches)
             {
-                var d = Body.Process(b, ctx, minutes, TestRng());
+                var d = Body.Process(b, ctx, minutes);
                 foreach (var (kind, severity, _) in d.Effects.Where(e => e.Kind is EffectKind.Sore or EffectKind.Stiff))
                 {
                     Assert.InRange(severity, 0, 1);
@@ -144,7 +144,7 @@ public class SoreAndStiffTests
         Effects.Set(me.Body, EffectKind.Asleep, 1);
         var ctx = Sim.Surroundings(w, me, new Wait(AgentId.Player));
         Assert.True(ctx.IsSleeping);
-        Assert.True(Body.Process(me.Body, ctx, 60, TestRng()).Effects.Single(e => e.Kind == EffectKind.Stiff).Severity > 0);
+        Assert.True(Body.Process(me.Body, ctx, 60).Effects.Single(e => e.Kind == EffectKind.Stiff).Severity > 0);
     }
 
     /// The rows the spec gives, read off the body's effects table.

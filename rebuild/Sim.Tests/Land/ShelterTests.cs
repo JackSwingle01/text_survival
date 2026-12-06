@@ -120,7 +120,7 @@ public class ShelterTests
         {
             var b = BodyState.BaselineHuman();
             Effects.Set(b, EffectKind.Wet, 1.0);
-            double wet = Body.Process(b, ctx, 10, Rng.ForSystem(1, "test")).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
+            double wet = Body.Process(b, ctx, 10).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
             Assert.InRange(wet, 0.01, 0.999);
             return wet;
         }
@@ -156,7 +156,7 @@ public class ShelterTests
             var b = BodyState.BaselineHuman();
             b.CoreTempF = coreF;
             Effects.Set(b, EffectKind.Wet, 1.0);
-            return Body.Process(b, ctx, 10, Rng.ForSystem(1, "test")).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
+            return Body.Process(b, ctx, 10).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
         }
         var sheltered = new SurvivalContext { AirTempF = 46, WindLevel = 0.05, FireDryingWindLevel = 0.6 };
 
