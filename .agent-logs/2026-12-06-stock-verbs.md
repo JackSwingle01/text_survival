@@ -22,3 +22,9 @@ Revised: Pools.cs went over its comment ratchet; trimmed the new comments to fit
 
 Follow-up: two finds of one kind on a tile still show identical dock buttons; only showing the find's
 name on the button fixes that (a page layout question).
+
+Revised (Jack): check the labels on a phone. The phone dock holds a label to one line and clips it mid-letter, no
+ellipsis: 21 of the 54 verbs at 390 px, 41 at 360 px, old ones too ("Walk north carefully"). A character cap can't fix
+that (proportional font, 71-92 px of room by phone, verbs that are not content). Jack chose: a smaller font, on two lines
+if need be, in the button's own height. main.js fitDockLabels shrinks a label until it fits one line, else two, never
+taller than the button; at every phone size the dock keeps its height and no label is clipped.

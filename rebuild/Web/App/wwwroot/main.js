@@ -403,6 +403,29 @@ $('dock').addEventListener('scroll', e => {
   const stop = Math.round(e.target.scrollLeft / (col + 6));
   if (stop !== S.dockStop) { S.dockStop = stop; renderDock(); }
 }, true);
+/** A phone's dock label too long for its one line gets a smaller font, and two lines when one still won't hold it, in
+ * the button's own height: the dock never changes size for what its verbs say. */
+function fitDockLabels() {
+  for (const vn of $('dock').querySelectorAll('.verb .vn')) {
+    vn.classList.remove('two', 'one');
+    vn.style.fontSize = '';
+    if (getComputedStyle(vn).whiteSpace !== 'nowrap') continue; // off a phone the label wraps as it likes
+    const text = document.createRange();
+    text.selectNodeContents(vn);
+    if (text.getBoundingClientRect().width <= vn.clientWidth + 0.5) continue;
+    const button = vn.closest('.verb'), height = button.offsetHeight;
+    vn.classList.add('two');
+    for (let size = parseFloat(getComputedStyle(vn).fontSize); size > 8 && (button.offsetHeight > height || lines(text) > 2); size -= 0.5)
+      vn.style.fontSize = `${size - 0.5}px`;
+    if (lines(text) === 1) vn.classList.replace('two', 'one'); // shrunk onto one line: the button's own spacing
+  }
+}
+
+/** How many lines a text runs to, those its clamp hides included. */
+const lines = text => new Set([...text.getClientRects()].map(r => Math.round(r.top))).size;
+addEventListener('resize', () => S.view && fitDockLabels());
+document.fonts?.ready.then(() => S.view && fitDockLabels());
+
 function renderDock() {
   const v = S.view;
   if (v.combat) {
@@ -410,12 +433,13 @@ function renderDock() {
     const acts = v.combat.actions.filter(a => a.kind === 'fight');
     setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
       <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`);
-    return;
+    return fitDockLabels();
   }
   const verbs = dockVerbs(v);
   setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
+  fitDockLabels();
 }
 
 document.addEventListener('click', e => {
