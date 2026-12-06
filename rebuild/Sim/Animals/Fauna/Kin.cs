@@ -17,6 +17,9 @@ public static partial class Fauna
 
     public static bool IsKin(Agent animal, Agent other) => animal.Mind is HerdMind && other.Mind is HerdMind && IsCompany(animal, other);
 
+    /// Whom the cohesion rules (Cohere, Following, KinComing, KinAt) keep it with: an animal its kin, a person those it travels with.
+    public static bool KeepsWith(Agent me, Agent other) => me.Mind is HerdMind ? IsKin(me, other) : Travelling.Holds(me, other);
+
     /// Its herd: it, then its kin on its tile in id order, whether or not a fight holds them (Combat.Side leaves those out).
     public static List<Agent> HerdOf(World world, Agent animal)
     {
@@ -53,11 +56,29 @@ public static partial class Fauna
         if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)) return null;
         if (Following(world, animal) is ({ } going, _)) return (new Travel(animal.Id, going), UntilArrived);
         if (SideCount(world, animal) > 1 || world.Minute % KinLookEveryMinutes != 0) return null;
-        var near = Nearby.Within(world, animal.Tile, KinSenseTiles).Where(k => IsKin(animal, k)).ToList();
+        var near = CompanyNear(world, animal);
         if (near.Count == 0) return null;
-        if (near.Any(k => k.Crossing is { } c && Map.Step(c.From, c.Dir) == animal.Tile && k.Tile == c.From)) return Wait(animal);
+        if (near.Exists(k => ComingOnto(k, animal.Tile))) return Wait(animal);
         return TowardNearest(world, animal, near.Select(k => k.Tile).ToHashSet());
     }
+
+    /// Those it keeps with that it can make out (KinSenseTiles), in id order.
+    internal static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, KinSenseTiles).Where(k => KeepsWith(me, k)).ToList();
+
+    /// Under way onto the tile now.
+    internal static bool ComingOnto(Agent other, TileId tile) => other.Crossing is { } c && Map.Step(c.From, c.Dir) == tile && other.Tile == c.From;
+
+    /// Where it is making for: an animal its plan's tile, a person the first of its steps off its tile; null: nowhere it holds to.
+    internal static TileId? Destination(Agent agent) => agent.Mind switch
+    {
+        HerdMind herd => herd.Plan?.At,
+        NpcMind person => person.Steps.Find(s => s.At != agent.Tile)?.At,
+        _ => null,
+    };
+
+    /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.CompanySettingOut).
+    internal static Agent? SettingOut(World world, Agent me) =>
+        Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
 
     static bool WithKin(World world, Agent animal) => IsPrey(animal.Species) ? KinAt(world, animal, animal.Tile) : SideCount(world, animal) > 1;
 
@@ -71,7 +92,7 @@ public static partial class Fauna
     }
 
     /// Run every minute by every animal, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
-    static (Direction Way, Agent Lead)? Following(World world, Agent animal)
+    internal static (Direction Way, Agent Lead)? Following(World world, Agent animal)
     {
         Span<int> going = stackalloc int[4];
         (Direction Way, Agent Lead)? best = null;
@@ -83,7 +104,7 @@ public static partial class Fauna
         for (int i = 0; i < here.Count; i++)
         {
             var other = here[i];
-            if (Leaving(other, animal.Tile) && Combat.OnSide(world, animal, other) && CanFollow(world, animal, other.Crossing!.Dir))
+            if (Leaving(other, animal.Tile) && KeepsWith(animal, other) && !Sim.Held(world, other.Id) && CanFollow(world, animal, other.Crossing!.Dir))
                 Count(going, ref best, other.Crossing!.Dir, other);
         }
         // Kin that just left (a flight ends within its own turn); those before it in id order see it a minute late.
@@ -91,7 +112,7 @@ public static partial class Fauna
             foreach (var other in Nearby.At(world, n))
             {
                 if (other.LastLeft is { } left && left.From == animal.Tile && left.Minute >= world.Minute - 1 && other.Tile == n
-                    && IsKin(animal, other) && !Sim.Held(world, other.Id) && CanFollow(world, animal, left.Dir)) Count(going, ref best, left.Dir, other);
+                    && KeepsWith(animal, other) && !Sim.Held(world, other.Id) && CanFollow(world, animal, left.Dir)) Count(going, ref best, left.Dir, other);
             }
         return best;
     }

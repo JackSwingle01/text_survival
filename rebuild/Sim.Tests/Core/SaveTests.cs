@@ -177,6 +177,7 @@ public class SaveFixtureTests
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
         Opinion.Set(w.Agent(npc), w.Agent(P), 0.8); // thinks well of the player, as a companion does
+        Travelling.Agree(w, npc, P); // and travels with the player
         // A plan under way: its steps (a source, the fire's site), a failed source, and where it last looked about from.
         var mind = (NpcMind)w.Agent(npc).Mind;
         mind.Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 120);
