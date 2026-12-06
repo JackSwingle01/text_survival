@@ -47,3 +47,14 @@ feature's row it takes firewood from the menu the first click opened; the sheet 
 Follow-up: one stall remains mid-walk where the game answers a chunk slower than its pace: ask for the next chunk while
 the current one plays.
 Follow-up: on a phone the fire popup's arrow (.fp-arrow) covers the first fuel button where it would be tapped.
+Revised: the double-press snapshot missed the expanded pack item or feature row, so a double press that toggled one
+shut showed up a step later as "could not play"; it now compares the row too.
+Revised: one full run with --twice took 30 min for the desktop alone (each red double press replays the scene up to
+it): the viewports run as parallel processes (--viewport, --report each) and tools/steady-report.mjs merges them;
+all five took 29 min on 4 cores.
+
+Follow-up: on desktop the fire popup hides the dock (its box changes); in landscape a sheet takes the dock's column and
+the map narrows 844 → 632 px, and the camera moves 50 px each way though the player stays in view.
+Follow-up: a double press on a sheet's close falls through to whatever is under it (the map on desktop and portrait,
+the dock's Fire button in landscape); on Search or Make the second press lands on Stop, ending the job early.
+Follow-up: wear, stopwork and the desktop's Here button (open:here) have no step yet.

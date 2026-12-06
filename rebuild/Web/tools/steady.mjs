@@ -122,13 +122,14 @@ export function unpressed(offered, presses) {
 /** What a step left the page in, as twiceDiff compares it: read in the page after the step settles. */
 export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElementById('veil');
   return { drawer: S.drawer?.kind ?? null, trip: S.trip ?? null, veil: veil.hidden ? null : veil.dataset.kind || 'open',
+    row: S.openItem ?? (S.openFeature != null ? 'feature ' + S.openFeature : null),
     minute: S.view.minute, at: S.view.place.x + ',' + S.view.place.y, sent: window.__steady.presses.filter(p => p.sent).map(p => p.what) }; })()`;
 
 /** How a step played with each press doubled left the page otherwise than played once: [] when pressing twice did what
  *  pressing once did. */
 export function twiceDiff(once, twice) {
   const out = [], name = (k, v) => v ?? `no ${k}`;
-  for (const k of ['drawer', 'trip', 'veil']) if (once[k] !== twice[k]) out.push(`left ${name(k, twice[k])} where once left ${name(k, once[k])}`);
+  for (const k of ['drawer', 'trip', 'veil', 'row']) if (once[k] !== twice[k]) out.push(`left ${name(k, twice[k])} where once left ${name(k, once[k])}`);
   const extra = twice.sent.slice(once.sent.length), lost = once.sent.length > twice.sent.length;
   if (extra.length || lost || twice.sent.some((v, i) => i < once.sent.length && v !== once.sent[i]))
     out.push(extra.length && !lost ? `sent ${extra.join(', ')} again` : `sent ${twice.sent.slice(-3).join(', ') || 'nothing'} where once sent ${once.sent.slice(-3).join(', ') || 'nothing'}`);
