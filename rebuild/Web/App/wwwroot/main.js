@@ -486,6 +486,7 @@ document.addEventListener('click', e => {
   const act = b.dataset.act;
   if (act === 'close') closeDrawer();
   else if (act === 'stop') S.stop = true;
+  else if (act === 'foragedone') forageDone();
   else if (act === 'improvewith') { S.improveWith = +b.dataset.i; renderDrawer(); }
   else if (act === 'item') { S.openItem = S.openItem === b.dataset.key ? null : b.dataset.key; renderDrawer(); }
   else if (act === 'menu') { S.openFeature = S.openFeature === +b.dataset.i ? null : +b.dataset.i; renderDrawer(); }
@@ -886,14 +887,25 @@ async function renderSave(d) {
 /** The forage ground's feature: the one whose menu holds the forage screen's Keep Walking. */
 const isForage = (v, t) => v.forage && t.menu.some(x => x.id === v.forage.walkVerb);
 
-// The forage screen (old ForageOverlay, in the prototype's style): the ground's word and how hard it has been
-// searched, what you notice, what to look for and how long, then the finds as they turn up.
+// The forage screen (old ForageOverlay, in the prototype's style), in two: choose what to look for and how long;
+// then the search, its bar and finds as they turn up, what you notice and the ground, until Done brings back the choice.
 function renderForage(d, v) {
-  const f = v.forage, running = S.busy, job = running ? v.job : d.done?.job;
+  const f = v.forage;
   if (!f) { closeDrawer(); return; }
   const focus = forageFocus(f);
   S.forage.focus = focus.focus;
   head('ui/foraging', 'Forage', costChip(dur(S.forage.mins)));
+  setHtml($('sideBody'), S.busy || d.done ? forageSearch(d, v, f) : forageChoose(f, focus));
+}
+function forageChoose(f, focus) {
+  return `
+    <div class="row"><button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking to find new clues'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button></div>
+    <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${tip(cap(x.focus), [x.hint])}>${img(FOCUS_ICON[x.focus] ?? 'ui/foraging')}${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
+      <p class="note">${esc(focus.hint)}</p></div>
+    <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map(m => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}">${dur(m)}</button>`).join('')}</div></div>`;
+}
+function forageSearch(d, v, f) {
+  const running = S.busy, job = running ? v.job : d.done?.job;
   const pack = v.pack, full = pack.packKg >= pack.capacityKg - 0.05;
   const ended = !running && d.done && showFindsOf(job);
   const showFinds = showFindsOf(job);
@@ -905,9 +917,9 @@ function renderForage(d, v) {
   const clues = f.clues.map(c => c.focus
     ? `<button class="clue" data-focusname="${esc(c.focus)}" ${running ? 'disabled' : ''} ${tip(c.text, [`Look for ${c.focus}`])}>${img('ui/inspect')}<span>${esc(c.text)}</span></button>`
     : `<div class="clue still">${img(c.kind === 'scavenge' ? 'carcass' : c.kind === 'game' ? 'ui/tracks' : 'ui/inspect')}<span>${esc(c.text)}</span></div>`).join('');
-  setHtml($('sideBody'), `
+  return `
     <div class="row">${running ? `<button class="act quiet" data-act="stop">Stop <span class="key">Esc</span></button>`
-      : `<button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking to find new clues'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button>`}</div>
+      : `<button class="act" data-act="foragedone">Done <span class="key">Esc</span></button>`}</div>
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
@@ -918,13 +930,15 @@ function renderForage(d, v) {
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
       ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
-    <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
-      <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
-    <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${running ? 'disabled' : ''} ${tip(cap(x.focus), [x.hint])}>${img(FOCUS_ICON[x.focus] ?? 'ui/foraging')}${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
-      <p class="note">${esc(focus.hint)}</p></div>
-    <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map(m => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}" ${running ? 'disabled' : ''}>${dur(m)}</button>`).join('')}</div></div>
-`);
+    <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
+      <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>`;
+}
+/** Done: the search's results give way to the choice, empty of them. */
+function forageDone() {
+  if (S.drawer?.kind !== 'forage' || S.busy) return;
+  Object.assign(S.drawer, { done: null, logFrom: null });
+  renderDrawer();
 }
 const showFindsOf = job => !!job && job.kind === 'gather';
 /** The chosen focus, or General where the ground does not offer it. */
@@ -937,7 +951,7 @@ document.addEventListener('click', e => {
   if (S.drawer?.kind !== 'forage') return;
   if (b.dataset.focus) S.forage.focus = b.dataset.focus;
   else if (b.dataset.mins) S.forage.mins = +b.dataset.mins;
-  else S.forage.focus = b.dataset.focusname;
+  else { S.forage.focus = b.dataset.focusname; return forageDone(); } // a clue on the results picks its focus, back on the choice
   renderDrawer();
 });
 
@@ -1155,7 +1169,7 @@ document.addEventListener('keydown', e => {
   }
   if (log && k.toLowerCase() === 'n' && !e.repeat) { markLog(); return; }
   if (k === 'Escape' && S.drawer?.striking) { fireFx().skip(); return; }
-  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else closeDrawer(); return; }
+  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else if (S.drawer?.kind === 'forage' && S.drawer.done) forageDone(); else closeDrawer(); return; }
   if (S.busy || v.combat) return;
   const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
   if (arrows[k]) {
