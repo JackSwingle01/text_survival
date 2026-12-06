@@ -185,16 +185,16 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.IsType<Drink>(act);
     }
 
-    /// Seed 202's loop: thirsty, walking to water a wolf has come beside. It flees, and the water it fled from is a failed
-    /// source: the plan made again takes the other water, not the one it fled.
+    /// Seed 202's loop: Critical with thirst, walking to water a wolf has come beside. It flees, and no plan made while the
+    /// wolf is there goes back to that water: no plan chooses a tile in a predator's reach, at any priority.
     [Fact]
-    public void WaterItFledFrom_IsAFailedSource()
+    public void WaterItFled_IsNotChosenWhileThePredatorIsThere()
     {
         var (near, far) = (new TileId(9, 2), new TileId(16, 2));
         var w = Strip(water: [near, far]);
         var (camp, start) = (new TileId(4, 2), new TileId(5, 2));
         var npc = Person(w, start, camp);
-        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         foreach (var t in new[] { near, far }) Memories.Of(npc).Places[t] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var mind = MindOf(npc);
         Npc.Decide(w, npc, []);
@@ -205,8 +205,12 @@ public class NpcPlanTests(ITestOutputHelper output)
         Npc.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Equal(StepVerb.Flee, mind.Steps[0].Verb);
-        Assert.Contains(mind.FailedSources, f => f.At == bank);
         Assert.DoesNotContain(mind.Steps, s => s.At == bank);
+        for (int i = 0; i < 30; i++)
+        {
+            Sim.Advance(w, 1);
+            Assert.NotEqual(bank, TargetOf(npc));
+        }
     }
 
     /// A wolf beside it: it flees to the nearest tile out of the wolf's reach, several tiles off, walking away and on until

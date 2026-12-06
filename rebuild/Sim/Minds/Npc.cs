@@ -407,7 +407,7 @@ public static class Npc
 
         Next? Fail(PlanStep step)
         {
-            if (IsSource(step) || step.Verb == StepVerb.Go) mind.FailedSources.Add(new FailedSource(step.Verb, step.At, step.Index, world.Minute));
+            if (IsSource(step)) mind.FailedSources.Add(new FailedSource(step.Verb, step.At, step.Index, world.Minute));
             ClearPlan();
             return null;
         }
@@ -926,7 +926,7 @@ public static class Npc
         TileId? WaterSource(Priority priority)
         {
             var here = FromHere();
-            Source? At(TileId t) => here.Reaches(t) && !mind.FailedSources.Exists(f => f.Verb == StepVerb.Go && f.At == t) && Work.WaterAt(View, t, Body) is { KcalPerUnit: 0 } s ? s : null;
+            Source? At(TileId t) => here.Reaches(t) && Work.WaterAt(View, t, Body) is { KcalPerUnit: 0 } s ? s : null;
             bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
             ToSite(Camp);
             var ask = Ask(Stat.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
@@ -1731,7 +1731,7 @@ public static class Npc
 
         /// In reach of a predator: on to the nearest tile out of every remembered predator's reach, put on the head of the plan,
         /// by ways that never come nearer one (Routes). Out of reach, the flee is done. With no such tile, no step: a step that
-        /// gains nothing is not taken, and it sees to itself where it stands. The step it fled, its target in reach too, fails.
+        /// gains nothing is not taken, and it sees to itself where it stands. A plan whose next target is in reach ends: no plan chooses one.
         Next? Flee()
         {
             bool threatened = View.ThreatTo(Here) != null;
@@ -1745,7 +1745,7 @@ public static class Npc
             var safe = routes.Minutes.Keys.Where(t => t != Here && !View.Threat(t))
                 .OrderBy(t => routes.Minutes[t]).ThenBy(t => MapGen.Manhattan(t, Camp)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault();
             if (safe is not TileId to || WalkTo(to) is not { } go) return null;
-            if (mind.Steps is [{ Verb: not StepVerb.Flee } fled, ..] && View.Threat(fled.At)) Fail(fled);
+            if (mind.Steps is [{ Verb: not StepVerb.Flee } fled, ..] && View.Threat(fled.At)) ClearPlan();
             mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, to));
             return go with { At = to };
         }
