@@ -134,7 +134,7 @@ public class ItemsTests
         var light = New();
         var heavy = New();
         TestKit.Give(Items.Pack(heavy, P), Resource.Stone, 1.5 * Items.LoadLimitKg(Items.Pack(heavy, P)));
-        int Minutes(World w) => Sim.Step(w, new Travel(P, Direction.East, Pace.Careful), 600).MinutesElapsed;
+        int Minutes(World w) => Sim.Step(w, new Travel(P, Direction.East), 600).MinutesElapsed;
         Assert.True(Minutes(heavy) > Minutes(light), "carrying past your load limit should slow you");
     }
 

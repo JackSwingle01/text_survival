@@ -75,7 +75,7 @@ const fireLit = v => !!v.fire?.burning || v.fire?.phase === 'Embers';
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
 /** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
 const fuelVerbs = v => fireFeature(v)?.menu.filter(x => x.kind === 'fuel') ?? [];
-const walkVerb = (v, dir, careful = false) => v.walk.find(w => w.dir === dir && w.careful === careful);
+const walkVerb = (v, dir) => v.walk.find(w => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find(d => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
 
@@ -710,7 +710,7 @@ function renderFirePop(d, v) {
 
 // ---------------------------------------------------------------- the trip card
 // A neighbouring tile's trip is a card on the map under (or over) that tile, not a sheet: where it goes, how
-// long and why (one bar, a segment a part), the fall risk, and Careful, Go and what you know of the tile.
+// long and why (one bar, a segment a part), the fall risk, and Go and what you know of the tile. Arrow keys walk without it.
 
 function openTrip(dir) {
   const v = S.view, w = walkVerb(v, dir);
@@ -721,24 +721,22 @@ function openTrip(dir) {
 }
 function closeTrip() { S.trip = null; S.selected = null; render(); }
 
-const TRIP_PART = { Walking: ['walking', '#b3a68e'], Terrain: ['terrain', '#8a6a3a'], Pace: ['pace', '#5f7f8f'], 'Snow and ground': ['snow', '#c9d6dc'], Careful: ['careful', '#f5811f'] };
+const TRIP_PART = { Walking: ['walking', '#b3a68e'], Terrain: ['terrain', '#8a6a3a'], Pace: ['pace', '#5f7f8f'], 'Snow and ground': ['snow', '#c9d6dc'] };
 function renderTripCard() {
   const card = $('tcard'), v = S.view, dir = S.trip;
   if (!dir || S.busy || v.combat) { card.hidden = true; return; }
-  const quick = walkVerb(v, dir), careful = walkVerb(v, dir, true), t = quick?.trip;
-  if (!quick) { S.trip = null; card.hidden = true; return; }
+  const w = walkVerb(v, dir), t = w?.trip;
+  if (!w) { S.trip = null; card.hidden = true; return; }
   const risk = trip => trip?.risk && Math.round(trip.risk.totalPct * 100) > 0 ? trip.risk : null;
   const bar = t ? `<div class="tbar">${t.terms.map((x, i) => `<i style="flex:${x.minutes};background:${(TRIP_PART[x.factor] ?? [, '#888'])[1]}"
       ${tip(x.factor, [i === 0 ? `${x.minutes} min` : signed(x.minutes, ' min')])}></i>`).join('')}</div>` : '';
-  const note = !t ? `<p class="risk">${esc(cap(quick.refused ?? 'You cannot go that way.'))}</p>`
-    : risk(t) ? `<div class="risks"><p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b></p>${careful ? `<p class="risk">Careful: ${risk(careful.trip) ? pct(careful.trip.risk.totalPct) : 'safer'}</p>` : ''}</div>`
-    : t.hazardous ? '<div class="risks"><p class="risk">Hazardous ground</p><p class="risk">Careful is safer</p></div>' : '';
-  const go = t && !quick.refused ? `<button class="act" data-verb="${quick.id}">Go <span class="num">${t.totalMinutes} min</span></button>` : '';
-  const slow = careful?.trip && !careful.refused ? `<button class="act" data-verb="${careful.id}">Careful <span class="num">${careful.trip.totalMinutes} min</span></button>` : '';
+  const note = !t ? `<p class="risk">${esc(cap(w.refused ?? 'You cannot go that way.'))}</p>`
+    : risk(t) ? `<p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b></p>` : '';
+  const go = t && !w.refused ? `<button class="act" data-verb="${w.id}">Go <span class="num">${t.totalMinutes} min</span></button>` : '';
   const info = `<button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`;
   card.innerHTML = `<div class="h"><b>${px(t ? cap(t.to) : `Walk ${dir}`)}</b><span class="sub">${esc(dir)}</span>${t && !t.toKnown ? '<span class="sub">unexplored</span>' : ''}
       ${t ? `<span class="num">${t.totalMinutes} min</span>` : ''}<button class="xbtn" data-act="closetrip" aria-label="Close">✕</button></div>
-    ${bar}${note}<div class="tbtns">${slow}${go}${info}</div>`;
+    ${bar}${note}<div class="tbtns">${go}${info}</div>`;
   card.hidden = false;
   placeTripCard();
 }
@@ -1133,6 +1131,7 @@ function hoverTile(t, e) {
     }
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);
+    if (w?.trip?.risk && Math.round(w.trip.risk.totalPct * 100) > 0) rows.push(`${img('ui/warning')}Fall risk ${pct(w.trip.risk.totalPct)}`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');
   }
   tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code))))}</div>${rows.map(r => `<div class="r">${r}</div>`).join('')}`;
@@ -1194,7 +1193,7 @@ document.addEventListener('keydown', e => {
   if (arrows[k]) {
     e.preventDefault();
     const w = walkVerb(v, arrows[k]);
-    if (w && !w.refused && w.trip && !w.trip.hazardous) run(w.id); else openTrip(arrows[k]);
+    if (w) run(w.id); // a refused walk toasts its reason
     return;
   }
   const key = k.toLowerCase();

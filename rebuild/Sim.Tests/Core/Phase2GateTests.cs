@@ -45,8 +45,8 @@ public class Phase2GateTests(ITestOutputHelper output)
         {
             if (!stormDay)
             {
-                t.RiskTakenPct += Trip.Risk(w, P, Direction.West, Pace.Quick).TotalPct; // about 2-6% a day: too little to count on a fall
-                t.Injuries += Walk(w, Direction.West, 1, Pace.Quick);
+                t.RiskTakenPct += Trip.Risk(w, P, Direction.West).TotalPct; // too little a day to count on a fall
+                t.Injuries += Walk(w, Direction.West, 1);
                 t.Injuries += Walk(w, Direction.East, 1);
             }
             // Firewood: fell a tree in the wood east of camp, carry it home in loads (what the pack
@@ -326,12 +326,12 @@ public class Phase2GateTests(ITestOutputHelper output)
                 S(w, new Gather(P, i), 60);
     }
 
-    static int Walk(World w, Direction dir, int legs, Pace pace = Pace.Careful)
+    static int Walk(World w, Direction dir, int legs)
     {
         int injuries = 0;
         for (int i = 0; i < legs && Alive(w); i++)
         {
-            var leg = new Travel(P, dir, pace);
+            var leg = new Travel(P, dir);
             for (int tries = 0; tries < 10; tries++)
             {
                 var r = S(w, leg, 180);
@@ -509,7 +509,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         {
             var psi = new ProcessStartInfo(dotnet) { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = work };
             foreach (string arg in new[] { cli, "--seed", "17", "wait 30", "do Start a fire", "try do Add birch branches", "do Walk west",
-                         "try do Walk east carefully", "do Walk east", "wait 120", "try do Walk west carefully", "sleep 480", $"save {save}" })
+                         "do Walk east", "wait 120", "sleep 480", $"save {save}" })
                 psi.ArgumentList.Add(arg);
             Process p;
             try { p = Process.Start(psi)!; }

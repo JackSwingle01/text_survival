@@ -33,7 +33,7 @@ public class RouteSearchTests(ITestOutputHelper output)
                 if (!m.InBounds(n) || settled.ContainsKey(n) || !Open(n) || refused?.Invoke(n) == true) continue;
                 var (from, to) = into == null ? (t, n) : (n, t);
                 if (Traversal.Blocked(world, agent, from, to) != null) continue;
-                long reach = (long)key.Minutes + Trip.StepMinutes(world, who, from, to, Pace.Quick);
+                long reach = (long)key.Minutes + Trip.StepMinutes(world, who, from, to);
                 if (reach > maxMinutes) continue;
                 int nd = (int)reach;
                 if (minutes.TryGetValue(n, out var old) && nd >= old) continue;

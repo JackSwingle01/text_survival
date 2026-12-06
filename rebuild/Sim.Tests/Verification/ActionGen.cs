@@ -133,7 +133,7 @@ static class ActionGen
             case Act.Wait: return new Wait(P);
             case Act.Rest: return new Rest(P);
             case Act.Sleep: return new Sleep(P);
-            case Act.Travel: return new Travel(P, (Direction)(pick % 4), pick / 4 % 3 == 0 ? Pace.Careful : Pace.Quick);
+            case Act.Travel: return new Travel(P, (Direction)(pick % 4));
             case Act.Gather:
                 {
                     var pools = Pools.At(w, tile);

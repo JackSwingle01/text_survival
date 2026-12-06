@@ -572,7 +572,7 @@ public class TracksTests
     public void Walking_LeavesPrintsOnBothTiles_AndPacksTheEdge()
     {
         var w = Walker();
-        var r = Sim.Step(w, new Travel(AgentId.Player, Direction.South, Pace.Quick), 60);
+        var r = Sim.Step(w, new Travel(AgentId.Player, Direction.South), 60);
         Assert.Equal(Traversal.Arrived, r.Stop);
         TileId forest = new(2, 33), rock = new(2, 34);
         var sign = Assert.Single(Tracks.Read(w, rock));
@@ -607,7 +607,7 @@ public class TracksTests
         var w = Walker();
         var herd = w.Agent(AgentId.Player);
         herd.Members.AddRange([BodyState.BaselineHuman(), BodyState.BaselineHuman()]);
-        herd.Crossing = new Crossing { From = herd.Tile, Dir = Direction.South, Pace = Pace.Quick, Covered = Crossing.Whole - 1 };
+        herd.Crossing = new Crossing { From = herd.Tile, Dir = Direction.South, Covered = Crossing.Whole - 1 };
         Traversal.Advance(w, herd, []);
         Assert.Equal(3, Sign(w, new(2, 34))!.Value.Traffic);
         Assert.Equal(1 - Math.Pow(1 - Tracks.StampPct, 3), Tracks.TroddenAt(w, new(2, 33), new(2, 34)), 12);

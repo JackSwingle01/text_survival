@@ -111,7 +111,7 @@ const ZOOM_IN = `(() => { const c = document.getElementById('world'); for (let i
  *  0.15 of a tile (a chunk of a short walk is 0.2, so a walker that hops chunk to chunk fails), or a walk that never
  *  shows it between the tiles. */
 const WALK_FRAMES = mid => `(async () => {
-  const S = window.ui.S, go = S.view.walk.find(w => !w.refused && !w.careful);
+  const S = window.ui.S, go = S.view.walk.find(w => !w.refused);
   if (!go) throw new Error('nowhere to walk');
   const from = { ...S.drawPos }, way = p => Math.hypot(p.x - from.x, p.y - from.y), seen = [0];
   const walking = window.ui.run(go.id);
@@ -167,13 +167,13 @@ const STATES = {
   // The Here drawer (#776): on the camp tile (Items, the shelter named); with the fire lit, a row that opens it; one tile into the wild.
   here: { steps: [page.open('here')] },
   'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
-  'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle, page.open('here')] },
-  trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused && !w.careful).dir), true)`] },
+  'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
+  trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
   'trip-south': { steps: [`(window.ui.openTrip('south'), true)`] },
   'trip-west': { steps: [`(window.ui.openTrip('west'), true)`] },
   'trip-east': { steps: [`(window.ui.openTrip('east'), true)`] },
-  walk: { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle] },
+  walk: { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle] },
   // A walk caught halfway (#770): the walker between the tiles; then a whole walk, frame by frame, with no jump.
   'walk-mid': { steps: [WALK_FRAMES(true)] },
   'walk-smooth': { steps: [WALK_FRAMES(false)] },
@@ -200,7 +200,7 @@ const STATES = {
   'fed-pack-use': { scenario: 'fed', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'fed-berries': { scenario: 'fed', steps: [`(window.ui.S.openItem = 'r:Berries', window.ui.openDrawer({ kind: 'pack' }), true)`] },
   make: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`] },
-  'camp-made': { steps: [page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle, page.run(`v.make?.recipe === 'make_camp'`), page.idle] },
+  'camp-made': { steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, page.run(`v.make?.recipe === 'make_camp'`), page.idle] },
   made: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`, page.run(`v.make?.recipe === 'staff'`), page.idle] },
   body: { steps: [page.open('body')] },
   feels: { steps: [`(document.querySelector('[data-open="feels"]').click(), true)`] },
@@ -211,9 +211,9 @@ const STATES = {
   // New game tapped over a run still going: the question, its New game asleep for a moment against a double tap.
   'confirm-new': { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`, `(document.querySelector('#drawer [data-act="new"]').click(), true)`,
     `new Promise(r => setTimeout(() => r(true), 800))`] },
-  receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle,
+  receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle,
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
-    page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
+    page.run(`v.kind === 'walk' && v.dir === 'west'`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
   // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
   'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
@@ -295,7 +295,7 @@ const AWAY = `(async () => {
   const back = { north: 'south', south: 'north', east: 'west', west: 'east' };
   let dir = null;
   for (let i = 0; i < 8; i++) {
-    const open = window.ui.S.view.walk.filter(w => !w.careful && !w.refused);
+    const open = window.ui.S.view.walk.filter(w => !w.refused);
     const go = open.find(w => w.dir === dir) ?? open.find(w => w.dir !== back[dir]);
     if (!go && i >= 3) break; // deep snow wears a person out: three tiles is far enough
     if (!go) throw new Error('nowhere to walk after ' + i + ' tiles');
@@ -465,13 +465,13 @@ const SCENES = [
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
+    ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close its sheet', ['press', X]],
     ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
-    ['walk carefully', ['tile', 1], ['press', '#tcard .act', 'Careful']],
     ['sit still', ['pause', 5000]],
   ] },
   { scene: 'keys', desktop: true, steps: [
     ['B opens Body', ['key', 'b']], ['Escape closes it', ['key', 'Escape']],
-    ['an arrow shows the trip', ['key', 'ArrowRight']], ['Escape puts it away', ['key', 'Escape']],
+    ['an arrow walks', ['key', 'ArrowRight']],
   ] },
   { scene: 'supplied', steps: [
     ['open Items', ['press', '.dock .verb', 'Items']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']], ['close Items', ['press?', X]],
@@ -505,7 +505,7 @@ const findAt = (sel, text) => `(() => { const re = ${JSON.stringify(text ?? '')}
   if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const hit = document.elementFromPoint(x, y), name = n => n.id ? '#' + n.id : n.nodeName.toLowerCase() + (n.classList[0] ? '.' + n.classList[0] : '');
   return [x, y, !hit || e.contains(hit) ? null : name(hit)]; })()`;
-const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && !w.careful && w.dir === d), w = open('east') ?? open('west');
+const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && w.dir === d), w = open('east') ?? open('west');
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpress() counts it: each verb kind not refused, each drawer a button opens. */
@@ -641,9 +641,9 @@ try {
     console.log(`scripted run${replaying ? ', logged' : ''}`);
     await goto(cdp, `${url}?seed=${seed}${replaying ? '&log=1' : ''}`);
     await shot(cdp, 'run-01-start');
-    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful && !v.refused`)); await step(cdp, page.idle);
+    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'east' && !v.refused`)); await step(cdp, page.idle);
     await shot(cdp, 'run-02-walked-east');
-    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful && !v.refused`)); await step(cdp, page.idle);
+    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'west' && !v.refused`)); await step(cdp, page.idle);
     if (!(await cdp.evaluate(`window.ui.S.view.place.camp`))) throw new Error('walking back did not reach camp');
     // Forage for tinder and wood first: the starting pack holds three or four strikes' worth of tinder.
     await step(cdp, page.run(FORAGE)); await step(cdp, page.idle);

@@ -27,13 +27,13 @@ public class OddsTests
     }
 
     /// The old terms (weather, bad legs: speed short of a fresh body's) make the footing worse in proportion; the footing curve turns it into a chance.
-    static double ExpectedInjury(World world, TileId tile, BodyState body, WeatherSample sky, Pace pace)
+    static double ExpectedInjury(World world, TileId tile, BodyState body, WeatherSample sky)
     {
         double weather = sky.Condition is WeatherCondition.Blizzard or WeatherCondition.Stormy ? 0.25
             : sky.PrecipitationPct > 0.3 || sky.Condition == WeatherCondition.LightSnow ? 0.15 : 0;
         double impaired = (1 - SpeciesTable.SpeedPct(Species.Human, body)) * 0.3;
         double footing = Math.Min(1, Traversal.EffectiveHazardLevel(world, tile) * (1 + weather + impaired));
-        return Math.Pow(footing, Math.E) / 2 * (pace == Pace.Careful ? 0.25 : 1);
+        return Math.Pow(footing, Math.E) / 8;
     }
 
     static readonly ToolType[] Starters = [ToolType.FireStriker, ToolType.BowDrill, ToolType.HandDrill];
@@ -156,32 +156,31 @@ public class OddsTests
                 if (!m.TerrainAt(t).IsPassable()) continue;
                 foreach (var body in new[] { BodyState.BaselineHuman(), hurt })
                     foreach (var sky in skies)
-                        foreach (var pace in new[] { Pace.Quick, Pace.Careful })
-                        {
-                            var odds = Traversal.InjuryOdds(w, t, body, sky, pace);
-                            Assert.Equal(ExpectedInjury(w, t, body, sky, pace), odds.TotalPct, 12);
-                            AssertAddsUp(odds);
-                            if (odds.TotalPct > 0) hazardous++;
-                        }
+                    {
+                        var odds = Traversal.InjuryOdds(w, t, body, sky);
+                        Assert.Equal(ExpectedInjury(w, t, body, sky), odds.TotalPct, 12);
+                        AssertAddsUp(odds);
+                        if (odds.TotalPct > 0) hazardous++;
+                    }
             }
         Assert.True(hazardous > 0, "no hazardous ground sampled");
     }
 
-    /// A quick crossing's chance of injury is hazard^e / 2, a smooth curve: easy ground nearly safe,
-    /// the worst a coin flip, and no step anywhere along it (the old game's 0.3 threshold went from 0 to 30%).
+    /// A crossing's chance of injury is hazard^e / 8, a smooth curve: easy ground nearly safe,
+    /// the worst one in eight, and no step anywhere along it (the old game's 0.3 threshold went from 0 to 30%).
     [Fact]
-    public void InjuryOdds_AreHazardToTheEOverTwo_WithNoCliff()
+    public void InjuryOdds_AreHazardToTheEOverEight_WithNoCliff()
     {
         var calm = new WeatherSample(0, WeatherCondition.Clear, -5, 0, 0, 0, WindDirection.North);
-        double Quick(double hazard) => Traversal.InjuryOdds(hazard, BodyState.BaselineHuman(), calm, Pace.Quick).TotalPct;
-        Assert.Equal(0, Quick(0));
-        Assert.Equal(0.0190, Quick(0.3), 4);
-        Assert.Equal(0.0760, Quick(0.5), 4);
-        Assert.Equal(0.2287, Quick(0.75), 4);
-        Assert.Equal(0.5, Quick(1.0), 12);
-        Assert.InRange(Quick(0.29), 0.0170, Quick(0.3));
+        double Risk(double hazard) => Traversal.InjuryOdds(hazard, BodyState.BaselineHuman(), calm).TotalPct;
+        Assert.Equal(0, Risk(0));
+        Assert.Equal(0.0047, Risk(0.3), 4);
+        Assert.Equal(0.0190, Risk(0.5), 4);
+        Assert.Equal(0.0572, Risk(0.75), 4);
+        Assert.Equal(0.125, Risk(1.0), 12);
+        Assert.InRange(Risk(0.29), 0.0043, Risk(0.3));
         for (double h = 0.01; h <= 1; h += 0.01)
-            Assert.InRange(Quick(h) - Quick(h - 0.01), 0, 0.014); // steepest at the top: 1.0 vs 0.99
+            Assert.InRange(Risk(h) - Risk(h - 0.01), 0, 0.0035); // steepest at the top: 1.0 vs 0.99
     }
 
     /// The weather term is named for what earned it (review: a cloudy sky got the +15% that heavy
@@ -192,7 +191,7 @@ public class OddsTests
         var w = TestWorlds.Bare(17);
         var m = Map.Of(w);
         var tile = Enumerable.Range(0, m.Width * m.Height).Select(i => new TileId(i % m.Width, i / m.Width))
-            .First(t => m.TerrainAt(t).IsPassable() && TestKit.IsHazardous(w, t));
+            .First(t => m.TerrainAt(t).IsPassable() && TestKit.IsTreacherous(w, t));
         var calm = new WeatherSample(0, WeatherCondition.Clear, -5, 0.1, 0, 0.1, WindDirection.North);
         string Why(WeatherSample sky) => Traversal.InjuryOdds(w, tile, BodyState.BaselineHuman(), sky).Terms.Single().Factor;
         Assert.Empty(Traversal.InjuryOdds(w, tile, BodyState.BaselineHuman(), calm).Terms);
