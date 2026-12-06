@@ -262,7 +262,7 @@ public static class Population
     static void Born(World world, Agent mother)
     {
         var young = world.Agent(Agents.Spawn(world, mother.Species, mother.Tile, Fauna.MindOf(mother).Den));
-        Fauna.Inherit(world, mother, young);
+        Opinion.Inherit(world, mother, young);
     }
 
     /// Beyond the farthest anyone can see, so nobody sees a herd appear from nothing.

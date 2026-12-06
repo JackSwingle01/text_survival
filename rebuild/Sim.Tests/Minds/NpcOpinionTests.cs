@@ -1,9 +1,9 @@
 using Survival;
 using Survival.Tests.Verification;
 
-/// A person familiar with another keeps that one's camp as its own while it is safe to (#674): the companion lives from
+/// A person who thinks well of another keeps that one's camp as its own while it is safe to (#674): the companion lives from
 /// the player's camp, its fire and its pile, instead of carrying the pile off to a fire of its own.
-public class NpcFamiliarityTests
+public class NpcOpinionTests
 {
     static readonly Resource[] StartingFirewood = [.. Content.Tables.StartingCamp.Keys];
 
@@ -39,20 +39,20 @@ public class NpcFamiliarityTests
         }
     }
 
-    /// The same start with its familiarity set low: it weighs the sites as any person does, and moves its camp within three days.
+    /// The same start with its opinion of the player set low: it weighs the sites as any person does, and moves its camp within three days.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
-    public void ACompanion_OfLowFamiliarity_MovesCampAsAnyoneWould()
+    public void ACompanion_OfLowOpinion_MovesCampAsAnyoneWould()
     {
         var w = World.Start(21);
         var camp = Map.Of(w).Camp;
         var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
-        MindOf(companion).Familiar[AgentId.Player] = 0.1;
+        Opinion.Set(companion, w.Agent(AgentId.Player), 0.1);
         for (int m = 0; m < 3 * 1440 && MindOf(companion).Camp == camp; m++) Sim.Advance(w, 1);
         Assert.NotEqual(camp, MindOf(companion).Camp);
     }
 
-    /// Familiar with the player, but chilled and standing on a stand of trees well off from camp, deep in the cold, with the
+    /// Thinking well of the player, but chilled and standing on a stand of trees well off from camp, deep in the cold, with the
     /// player's camp bare and nothing else to burn near it: it could not carry fuel there and live, so it makes its
     /// camp where it stands.
     [Fact]
@@ -62,7 +62,7 @@ public class NpcFamiliarityTests
         var camp = Map.Of(w).Camp;
         var stand = NearestTreedTile(w, camp, minTiles: 8);
         var companion = w.Agent(Npc.Spawn(w, stand, camp));
-        MindOf(companion).Familiar[AgentId.Player] = 0.8;
+        Opinion.Set(companion, w.Agent(AgentId.Player), 0.8);
         TestKit.ClearResources(Items.PileAt(w, camp));
         var pools = w.PoolCache = [];
         for (int dx = -13; dx <= 13; dx++)

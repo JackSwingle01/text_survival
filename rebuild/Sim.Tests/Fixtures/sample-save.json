@@ -1288,6 +1288,9 @@
             "Level": 0,
             "Xp": 0.9333333333333332
           }
+        },
+        "LearnedOpinions": {
+          "1": 0.0007999999999999952
         }
       },
       "Crossing": null,
@@ -1711,9 +1714,6 @@
           "At": null
         },
         "TargetFatKg": 8.554727280554182,
-        "Familiar": {
-          "0": 0.8
-        },
         "Pack": {
           "Amounts": {
             "Tinder": 0.96220687412369,
@@ -2053,6 +2053,9 @@
             "Level": 0,
             "Xp": 2.533333333333329
           }
+        },
+        "LearnedOpinions": {
+          "0": 0.6982101487952023
         }
       },
       "Crossing": null
@@ -2355,9 +2358,6 @@
         "LastEncounterMinute": -1000000,
         "FleeFrom": null,
         "LastFedMinute": 0,
-        "Familiar": {
-          "3": 1
-        },
         "Sightings": [
           {
             "Kind": "Quarry",
@@ -2379,7 +2379,10 @@
             "Count": 0,
             "Cache": 0
           }
-        ]
+        ],
+        "LearnedOpinions": {
+          "3": 0.4
+        }
       },
       "Crossing": null
     },
@@ -2681,8 +2684,8 @@
         "LastEncounterMinute": -1000000,
         "FleeFrom": null,
         "LastFedMinute": 0,
-        "Familiar": {
-          "2": 1
+        "LearnedOpinions": {
+          "2": 0.4
         }
       },
       "Crossing": null

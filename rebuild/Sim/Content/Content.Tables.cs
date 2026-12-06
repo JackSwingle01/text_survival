@@ -69,7 +69,7 @@ public static partial class Content
         Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyList<double>>>> KillChances,
         Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyList<double>>>> InjuryChances);
     sealed record SpeciesRow(BodyKind Body, double WeightKg, double FatPct, double MusclePct, Role Role,
-        double AttackDamage, DamageType AttackType, double Threat, double Boldness, double Cohesion, Group Group,
+        double AttackDamage, DamageType AttackType, double Threat, double Boldness, double Cohesion, double CompanyLine,
         int MoveAllowanceM, double ReachM, string Temperament, HerdBehavior Behavior, Diet Diet,
         double TopSpeedMps, double EnduranceSpeedMps, double SprintSeconds, double RunCostJPerKgM, double BurstPct, double GrazeKcalPerMinute,
         double StrikeBackResolve, double ChaseLimitSeconds, double SleepHoursPerDay, double TiredOnsetHours, double TiredFullHours, ActivityPattern Activity,
@@ -445,7 +445,7 @@ public static partial class Content
 
     static SpeciesStats ToStats(SpeciesRow r, Temperament t) =>
         new(r.Body, r.WeightKg, r.FatPct, r.MusclePct, r.Role, r.AttackDamage, r.AttackType,
-            r.Threat, r.Boldness, r.Cohesion, r.Group, r.MoveAllowanceM, r.ReachM, t, r.Behavior, r.Diet, r.Grazes ?? NoGrazing,
+            r.Threat, r.Boldness, r.Cohesion, r.CompanyLine, r.MoveAllowanceM, r.ReachM, t, r.Behavior, r.Diet, r.Grazes ?? NoGrazing,
             new Motion(r.TopSpeedMps, r.EnduranceSpeedMps, r.SprintSeconds, r.RunCostJPerKgM, r.BurstPct), r.GrazeKcalPerMinute, r.StrikeBackResolve, r.ChaseLimitSeconds, r.SleepHoursPerDay, r.TiredOnsetHours, r.TiredFullHours, r.Activity, r.AutumnFatPct, r.Female, r.SmellFactor, r.BaseScent, InjuryHealing.Flat(r.HealDays), r.FlightMinutesPerTile, r.PerceptionFactor, r.StealthFactor,
             r.Abilities?.Aggregate(Ability.None, (all, a) => all | a) ?? Ability.None, r.SpecialYieldsKg is { } special ? new ReadOnlyDictionary<Resource, double>(special.ToDictionary()) : null);
 
@@ -845,6 +845,7 @@ public static partial class Content
             if (r.ReachM <= 0) yield return $"{at}: reachM {r.ReachM}";
             if (r.AttackDamage <= 0 || r.Threat <= 0 || r.Boldness < 0 || r.Cohesion < 0)
                 yield return $"{at}: attackDamage and threat above 0, boldness and cohesion not below 0";
+            if (r.CompanyLine is < -1 or > 1) yield return $"{at}: companyLine in -1 to 1 (an opinion)";
             if (HerdBehaviorProblem(r) is string bad) yield return $"{at}: {bad}";
             if (RunningProblem(r.TopSpeedMps, r.EnduranceSpeedMps) is string slow) yield return $"{at}: {slow}";
             if (r.StrikeBackResolve is < -1 or > 0) yield return $"{at}: strikeBackResolve in -1 to 0 (a giving-ground resolve)";

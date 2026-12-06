@@ -2,9 +2,6 @@ namespace Survival;
 
 public enum Species { Human, Wolf, Bear, CaveBear, SaberTooth, Hyena, Caribou, Megaloceros, Bison, Mammoth, Hare, Fox, Raven, Ptarmigan, GroundSquirrel }
 
-/// Who an animal takes for kin: any of its species (Open), or only those it is familiar with (Closed).
-public enum Group { Open, Closed }
-
 /// The hours a species is about, as a share at each minute (Fauna.ActivityPct).
 public enum ActivityPattern { Diurnal, Crepuscular, Nocturnal, Midday }
 
@@ -20,7 +17,8 @@ public sealed record SpeciesStats(
     Role Role,
     double AttackDamage, DamageType AttackType,
     double Threat, double Boldness, double Cohesion,
-    Group Group,
+    /// How well it must think of another (Opinion.Of) to count it as company: its herd, its side, its cohesion.
+    double CompanyLine,
     int MoveAllowanceM,
     double ReachM,
     Temperament Temperament,

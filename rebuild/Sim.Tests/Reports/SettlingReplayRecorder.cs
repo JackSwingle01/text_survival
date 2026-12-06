@@ -27,8 +27,8 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
         if (pass == null)
             for (int i = 0; i < count; i++) Npc.Spawn(w, map.Camp, map.Camp);
         var people = w.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList();
-        // A household is those familiar with each other when they set out.
-        var households = people.Select(p => (First: p, All: people.Where(o => o == p || ((NpcMind)w.Agent(p).Mind).Familiar.ContainsKey(o)).ToList()))
+        // A household is those who think well of each other when they set out.
+        var households = people.Select(p => (First: p, All: people.Where(o => o == p || w.Agent(p).Mind.LearnedOpinions?.ContainsKey(o) == true).ToList()))
             .Where(h => h.All.Count > 1 && h.First == h.All[0]).Select(h => h.All).ToList();
         int width = map.Width, height = map.Height;
         var terrain = new byte[width * height];

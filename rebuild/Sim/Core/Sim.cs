@@ -550,6 +550,7 @@ public static class Scheduler
         Population.Renew(world, events);
         Snares.Minute(world, events);
         Tracks.RecordActivity(world);
+        if (world.Minute % Opinion.LookEveryMinutes == 0) Opinion.Look(world);
         foreach (var id in world.Agents.Keys.ToList())
         {
             if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind is PlayerMind) continue;

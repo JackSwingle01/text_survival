@@ -34,7 +34,7 @@ public class IndividualsTests(ITestOutputHelper output)
     /// A pack's hunt draws its side from the wolves that know each other: a rival pack on the same tile is
     /// strangers and never fights beside them.
     [Fact]
-    public void APackHunt_DrawsItsSide_FromTheFamiliarWolvesOnTheTile()
+    public void APackHunt_DrawsItsSide_FromItsCompanyOnTheTile()
     {
         int hunts = 0;
         for (int seed = 1; seed <= 12; seed++)
@@ -203,7 +203,7 @@ public class IndividualsTests(ITestOutputHelper output)
                 && (i == 0 || Map.Blocked(m, new TileId(t.X + i - 1, t.Y), new TileId(t.X + i, t.Y)) == null)));
         var kin = Agents.SpawnGroup(w, Species.Mammoth, new TileId(tile.X + apartTiles, tile.Y), 4);
         var lone = Agents.Spawn(w, Species.Mammoth, tile);
-        // An open group's kin are any of its species, so the four are the lone one's kin without having met it.
+        // A stranger of its own kind is company to a caribou (its line under the start), so the four are the lone one's kin without having met it.
         foreach (var k in kin.Select(w.Agent)) TestKit.SetHunger(k, 0);
         TestKit.SetHunger(w.Agent(lone), 0.8);
         var body = w.Agent(lone).Body;
@@ -280,10 +280,10 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.NotNull(pup);
         Assert.All(pack.Where(w.Agents.ContainsKey).Select(w.Agent), wolf =>
         {
-            Assert.True(Fauna.Familiarity(pup, wolf.Id) > 0, $"the pup does not know {wolf.Id}");
-            Assert.True(Fauna.Familiarity(wolf, pup.Id) > 0, $"{wolf.Id} does not know the pup");
+            Assert.True(Fauna.IsKin(pup, wolf), $"the pup does not take {wolf.Id} for company");
+            Assert.True(Fauna.IsKin(wolf, pup), $"{wolf.Id} does not take the pup for company");
         });
-        Assert.DoesNotContain(strangers, id => Fauna.Familiarity(pup, id) > 0);
+        Assert.DoesNotContain(strangers.Where(w.Agents.ContainsKey), id => Fauna.IsKin(pup, w.Agent(id)));
     }
 
     /// Same seed, same world; a save and load mid-run changes nothing.
@@ -305,11 +305,11 @@ public class IndividualsTests(ITestOutputHelper output)
 /// The cohesion gate (spec "Testing Decisions"): 60 days, several seeds, in Release, every metric per species. A herd
 /// here is the animals of a species on a connected group of occupied tiles (8 neighbours), so a herd spread over
 /// several tiles while it grazes counts as one (#83, Jack 2026-11-24). Bands were set from a first run (work log,
-/// 2026-11-23-83). Packs are the wolves (or hyenas) familiar with each other (#84): those at the first look after the
+/// 2026-11-23-83). Packs are the wolves (or hyenas) that count each other as company (#84): those at the first look after the
 /// warm-up must neither merge nor dissolve unless killed off, and rival packs should keep apart. One class per seed, so they run side by side. A look every
 /// seven minutes, which no cycle fitting the hour can keep landing on the same phase of, as a look every hour could (#96).
 /// It measures after a warm-up, so the populated start isn't counted. It fails only on what means something is broken
-/// (allocation past twice the ceiling, an open-group species mostly alone); every other limit is reported, and one
+/// (allocation past twice the ceiling, a herding species mostly alone); every other limit is reported, and one
 /// outside its band is a follow-up to tune, not a failure (#83, Jack 2026-11-24).
 public static class CohesionGate
 {
@@ -317,11 +317,11 @@ public static class CohesionGate
     const double MaxAlonePct = 0.10, MaxHerdPct = 0.60;
     /// A herd over MaxHerdPct in more than this share of the looks is a blob that never splits.
     const double MaxBlobLooksPct = 0.5;
-    /// What fails the gate: allocation past twice its ceiling, or an open-group species alone this much.
+    /// What fails the gate: allocation past twice its ceiling, or a herding species alone this much.
     const double BrokenAllocationFactor = 2, BrokenAlonePct = 0.25;
     /// No species' hunger is a stand-in now (the hunt is #84, the ravens' food #85), so the deaths band skips none.
     static readonly Species[] StandIns = [];
-    static readonly Species[] ClosedGroup = [Species.Wolf, Species.Hyena];
+    static readonly Species[] PackSpecies = [Species.Wolf, Species.Hyena];
     /// Kills a week by a pack species, a band set from the runs with the hunt on the planner (work log 2026-11-24-84,
     /// final run: wolves 0.1-2.9, hyenas 1.2-3.3 on the four seeds).
     const double MinKillsPerWeek = 0.5, MaxKillsPerWeek = 10;
@@ -344,10 +344,10 @@ public static class CohesionGate
     /// Rebased 2026-12-03 on Jack's #415 cap for that month (HerdTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
     /// went past the old ceiling on purpose: main allocated 926 to 1,160 MB a day here (#441), over twice the old 406.
     const double MaxAllocatedMbPerDay = 26_300.0 / 30;
-    static readonly Species[] OpenGroup = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
-    /// The open-group species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
+    static readonly Species[] HerdSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
+    /// The herding species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
     /// megaloceros are left out; their alone share is still printed, as for bears and foxes.
-    static readonly Species[] AloneLimited = [.. OpenGroup.Except([Species.Megaloceros])];
+    static readonly Species[] AloneLimited = [.. HerdSpecies.Except([Species.Megaloceros])];
 
     sealed class Tally
     {
@@ -362,7 +362,7 @@ public static class CohesionGate
         public double LongestWithoutPreyDays;
     }
 
-    /// The packs of a closed-group species: its living animals linked by mutual kinship (Fauna.IsKin), two or more.
+    /// The packs of a species that shuns strangers: its living animals linked by mutual company (Fauna.IsKin), two or more.
     internal static List<HashSet<AgentId>> Packs(List<Agent> ofOneSpecies)
     {
         var packs = new List<HashSet<AgentId>>();
@@ -472,7 +472,7 @@ public static class CohesionGate
                 }
                 t.Herds = herds.Select(h => h.Count).OrderDescending().ToList();
                 if (Fauna.IsPredator(group.Key) && Combat.Hunts(group.Key)) Hungry(w, group.ToList(), t, withoutPrey, looksPerDay: 1440.0 / LookEveryMinutes);
-                if (ClosedGroup.Contains(group.Key))
+                if (PackSpecies.Contains(group.Key))
                 {
                     var packs = Packs(group.ToList());
                     if (!firstPacks.ContainsKey(group.Key)) (firstPacks[group.Key], t.FirstPacks) = (packs, packs.Count);
@@ -524,7 +524,7 @@ public static class CohesionGate
             Band(t.WaterTilePctSum / t.Looks < MaxWaterTilePct, $"{s} {t.WaterTilePctSum / t.Looks:P1} on its busiest water tile");
             double moves = t.Moves / animalDays;
             Band(moves >= MinMovesPerAnimalDay && moves <= MaxMovesPerAnimalDay, $"{s} moved {moves:F1} tiles an animal-day");
-            if (!OpenGroup.Contains(s)) continue;
+            if (!HerdSpecies.Contains(s)) continue;
             if (AloneLimited.Contains(s)) Band(t.Alone / (double)t.AnimalLooks < MaxAlonePct, $"{s} alone {t.Alone / (double)t.AnimalLooks:P1} of the time");
             double blobLooks = t.BlobLooks / (double)Math.Max(1, t.CountedLooks);
             Band(blobLooks <= MaxBlobLooksPct, $"one {s} herd held over {MaxHerdPct:P0} of its species at {blobLooks:P1} of looks");
@@ -547,7 +547,7 @@ public static class CohesionGate
         {
             double weeks = (Days - WarmUpDays) / 7.0;
             // The saber-tooth lives on its small game (the stand-in grazing) and hunts only when that pays less: no band.
-            if (ClosedGroup.Contains(s))
+            if (PackSpecies.Contains(s))
             {
                 output.WriteLine($"seed {seed} {s}: {t.Kills / weeks:F1} kills a week; longest without prey in reach while hungry {t.LongestWithoutPreyDays:F1} days");
                 Band(t.Kills / weeks >= MinKillsPerWeek && t.Kills / weeks <= MaxKillsPerWeek, $"{s} made {t.Kills / weeks:F1} kills a week");

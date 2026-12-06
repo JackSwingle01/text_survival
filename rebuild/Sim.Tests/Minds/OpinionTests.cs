@@ -1,0 +1,131 @@
+using Survival;
+using Xunit;
+using Xunit.Abstractions;
+
+/// Opinion, -1 to 1, held by every agent of any other (decision 2026-12-06-opinion-replaces-familiarity): who counts as
+/// company, what time together and an attack do to it, and what a newborn inherits. Looks are run directly on the strip.
+public class OpinionTests(ITestOutputHelper output)
+{
+    static TileId T(int x, int y = 2) => new(x, y);
+    const int LooksADay = 1440 / Opinion.LookEveryMinutes;
+
+    static void Looks(World w, int looks)
+    {
+        for (int i = 0; i < looks; i++)
+        {
+            w.Minute += Opinion.LookEveryMinutes;
+            Opinion.Look(w);
+        }
+    }
+
+    [Fact]
+    public void ACaribou_TakesAStrangeCaribouForCompany_AWolfDoesNotTakeAStrangeWolf()
+    {
+        var w = PlannerTests.Strip();
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        var strangeCaribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        var wolf = w.Agent(Agents.Spawn(w, Species.Wolf, T(20)));
+        var strangeWolf = w.Agent(Agents.Spawn(w, Species.Wolf, T(20)));
+
+        Assert.True(Fauna.IsKin(caribou, strangeCaribou));
+        Assert.True(Fauna.IsKin(strangeCaribou, caribou));
+        Assert.False(Fauna.IsKin(wolf, strangeWolf));
+        Assert.False(Fauna.IsKin(strangeWolf, wolf));
+    }
+
+    /// A bison and a caribou are strangers (0) to each other; a few days on one tile make them company. A grudge stays put.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TimeTogether_MakesCompany_AcrossSpecies_ButChangesNoNegativeOpinion(bool grudge)
+    {
+        var w = PlannerTests.Strip();
+        var bison = w.Agent(Agents.Spawn(w, Species.Bison, T(10)));
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        Assert.False(Fauna.IsKin(bison, caribou));
+        if (grudge) Opinion.Set(bison, caribou, -0.2);
+
+        Looks(w, 3 * LooksADay);
+
+        output.WriteLine($"bison of caribou {Opinion.Of(bison, caribou):F3}, caribou of bison {Opinion.Of(caribou, bison):F3}");
+        Assert.True(Fauna.IsKin(caribou, bison));
+        if (grudge)
+        {
+            Assert.Equal(-0.2, Opinion.Of(bison, caribou), 9);
+            Assert.False(Fauna.IsKin(bison, caribou));
+        }
+        else Assert.True(Fauna.IsKin(bison, caribou));
+    }
+
+    [Fact]
+    public void AnAttack_LeavesBothSidesNegative_AndThirtyDaysApartHalvesIt()
+    {
+        var w = PlannerTests.Strip();
+        var wolf = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        Opinion.Set(caribou, wolf, 0.3);
+
+        Opinion.Attacked(w, [wolf.Id], [caribou.Id]);
+        double wolfOf = Opinion.Of(wolf, caribou), caribouOf = Opinion.Of(caribou, wolf);
+        Assert.Equal(-Opinion.AttackedDelta, wolfOf, 9);
+        Assert.Equal(-Opinion.AttackedDelta, caribouOf, 9);
+
+        caribou.Tile = T(40);
+        Looks(w, 30 * LooksADay);
+
+        output.WriteLine($"after 30 days apart: wolf of caribou {Opinion.Of(wolf, caribou):F3}, caribou of wolf {Opinion.Of(caribou, wolf):F3}");
+        Assert.InRange(Opinion.Of(wolf, caribou) / wolfOf, 0.45, 0.55);
+        Assert.InRange(Opinion.Of(caribou, wolf) / caribouOf, 0.45, 0.55);
+    }
+
+    [Fact]
+    public void ASecondAttack_DeepensTheGrudge_ToNoLowerThanMinusOne()
+    {
+        var w = PlannerTests.Strip();
+        var a = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        var b = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        for (int i = 0; i < 3; i++) Opinion.Attacked(w, [a.Id], [b.Id]);
+        Assert.Equal(-1, Opinion.Of(a, b), 9);
+        Assert.Equal(-1, Opinion.Of(b, a), 9);
+    }
+
+    [Fact]
+    public void ANewborn_InheritsItsMothersOpinions()
+    {
+        var w = PlannerTests.Strip();
+        var mother = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        var friend = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        var foe = w.Agent(Agents.Spawn(w, Species.Bear, T(10)));
+        Opinion.Set(mother, friend, 0.4);
+        Opinion.Set(friend, mother, 0.35);
+        Opinion.Set(mother, foe, -0.6);
+        var young = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+
+        Opinion.Inherit(w, mother, young);
+
+        Assert.Equal(0.4, Opinion.Of(young, friend), 9);
+        Assert.Equal(-0.6, Opinion.Of(young, foe), 9);
+        Assert.Equal(Opinion.SeededOpinion, Opinion.Of(young, mother), 9);
+        Assert.Equal(Opinion.SeededOpinion, Opinion.Of(mother, young), 9);
+        Assert.Equal(0.35, Opinion.Of(friend, young), 9);
+    }
+
+    [Fact]
+    public void AGroupArrivingTogether_StartsAtTheSeededOpinion_OfAnySpecies()
+    {
+        var w = PlannerTests.Strip();
+        var herd = Agents.SpawnGroup(w, Species.Caribou, T(10), 3).Select(w.Agent).ToList();
+        Assert.All(herd, a => Assert.All(herd.Where(b => b != a), b => Assert.Equal(Opinion.SeededOpinion, Opinion.Of(a, b), 9)));
+    }
+
+    [Fact]
+    public void ALearnedValueFadedUnderTheLine_IsDropped()
+    {
+        var w = PlannerTests.Strip();
+        var a = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
+        var b = w.Agent(Agents.Spawn(w, Species.Caribou, T(40)));
+        Opinion.Set(a, b, 0.015);
+        Looks(w, 30 * LooksADay);
+        Assert.Null(a.Mind.LearnedOpinions);
+    }
+}

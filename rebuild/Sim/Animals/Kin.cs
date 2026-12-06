@@ -3,26 +3,19 @@ namespace Survival;
 /// What holds animals that each decide alone together as herds: decision record "Animals are individuals".
 public static partial class Fauna
 {
-    const double SeededFamiliarity = 1.0;
-    /// Familiar enough to be kin (a closed group's company, its side, its pack); under it, a stranger and a rival.
-    public const double KinFamiliarity = 0.25;
-    /// A look together takes this share of what is left to know: near full within a day on one tile.
-    const double FamiliarGrowthPerLook = 0.02;
-    /// A look apart keeps this much: halved in about 30 days apart, a stranger in about 60.
-    const double FamiliarFadePerLook = 0.99984;
-    const double ForgottenFamiliarity = 0.01;
     const int KinSenseTiles = 8;
     const int KinLookEveryMinutes = 10;
 
-    public static bool IsClosedGroup(Species s) => SpeciesTable.Of(s).Group == Group.Closed;
+    /// A stranger of its own kind is no company to it. The pack-only rules read this until they go (#293).
+    public static bool ShunsStrangers(Species s) => SpeciesTable.Of(s).CompanyLine > Opinion.SameKindOpinion;
 
-    public static double Familiarity(Agent animal, AgentId other) =>
-        animal.Mind is HerdMind { Familiar: { } known } && known.TryGetValue(other, out var level) ? level : 0;
+    public static bool Flees(Agent me, Agent other) =>
+        me.Mind is HerdMind && IsPrey(me.Species) && (other.Mind is PersonMind || other.Mind is HerdMind && IsPredator(other.Species) && other.Species != me.Species);
 
-    /// A living animal of its species, known to it if its group is closed. Combat.Side is its kin on its tile.
-    public static bool IsKin(Agent animal, Agent other) =>
-        other.Id != animal.Id && other.Species == animal.Species && animal.Mind is HerdMind && other.Mind is HerdMind
-        && (!IsClosedGroup(animal.Species) || Familiarity(animal, other.Id) >= KinFamiliarity) && Sim.IsAlive(other);
+    public static bool IsCompany(Agent me, Agent other) =>
+        other.Id != me.Id && !Flees(me, other) && Opinion.Of(me, other) >= SpeciesTable.Of(me.Species).CompanyLine && Sim.IsAlive(other);
+
+    public static bool IsKin(Agent animal, Agent other) => animal.Mind is HerdMind && other.Mind is HerdMind && IsCompany(animal, other);
 
     /// Its herd: it, then its kin on its tile in id order, whether or not a fight holds them (Combat.Side leaves those out).
     public static List<Agent> HerdOf(World world, Agent animal)
@@ -33,7 +26,7 @@ public static partial class Fauna
         return herd;
     }
 
-    /// The one rule for "one per herd": a group per herd and per person, each in id order.
+    /// The one rule for "one per herd": a group per herd and per person, each in id order; a herd of two kinds is a group of each.
     public static List<List<Agent>> GroupsAt(World world, TileId tile)
     {
         var groups = new List<List<Agent>>();
@@ -41,68 +34,11 @@ public static partial class Fauna
         foreach (var a in Nearby.At(world, tile))
         {
             if (placed.Contains(a.Id)) continue;
-            var group = a.Mind is HerdMind && Sim.IsAlive(a) ? HerdOf(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
+            var group = a.Mind is HerdMind && Sim.IsAlive(a) ? HerdOf(world, a).Where(k => k.Species == a.Species && !placed.Contains(k.Id)).ToList() : [a];
             placed.UnionWith(group.Select(k => k.Id));
             groups.Add(group);
         }
         return groups;
-    }
-
-    internal static void Acquaint(World world, IReadOnlyList<AgentId> ids)
-    {
-        if (ids.Count == 0 || !IsClosedGroup(world.Agent(ids[0]).Species)) return;
-        foreach (var id in ids)
-        {
-            var known = MindOf(world.Agent(id)).Familiar ??= [];
-            foreach (var other in ids)
-                if (other != id) known[other] = SeededFamiliarity;
-        }
-    }
-
-    /// A newborn knows whom its mother knows, as well as she does, and her; each of them knows it as they know her.
-    internal static void Inherit(World world, Agent mother, Agent young)
-    {
-        if (!IsClosedGroup(mother.Species)) return;
-        var its = MindOf(young).Familiar = new SortedDictionary<AgentId, double>(MindOf(mother).Familiar ?? []) { [mother.Id] = SeededFamiliarity };
-        MindOf(mother).Familiar ??= [];
-        foreach (var (id, _) in its)
-            if (world.Agents.TryGetValue(id, out var other) && other.Mind is HerdMind { Familiar: { } theirs })
-                theirs[young.Id] = id == mother.Id ? SeededFamiliarity : Familiarity(other, mother.Id);
-    }
-
-    /// Each look it knows those it knows on its tile better, the rest less; strangers stay strangers, so rival packs never merge.
-    static void Acquainting(World world, Agent animal)
-    {
-        if (world.Minute % KinLookEveryMinutes != 0 || animal.Mind is not HerdMind { Familiar: { Count: > 0 } known }) return;
-        List<AgentId>? forgotten = null;
-        List<(AgentId, double)>? changed = null;
-        foreach (var (id, level) in known)
-        {
-            double next = world.Agents.TryGetValue(id, out var other) && other.Tile == animal.Tile
-                ? level + (1 - level) * FamiliarGrowthPerLook : level * FamiliarFadePerLook;
-            if (next < ForgottenFamiliarity) (forgotten ??= []).Add(id);
-            else if (next != level) (changed ??= []).Add((id, next));
-        }
-        foreach (var (id, level) in changed ?? []) known[id] = level;
-        foreach (var id in forgotten ?? []) known.Remove(id);
-    }
-
-    /// One attacking another: whatever they knew of each other is gone, both ways.
-    internal static void Fought(World world, IEnumerable<AgentId> one, IEnumerable<AgentId> other)
-    {
-        var them = other.ToList();
-        foreach (var a in one)
-            foreach (var b in them)
-            {
-                if (world.Agents.TryGetValue(a, out var x) && x.Mind is HerdMind { Familiar: { } ofX }) ofX.Remove(b);
-                if (world.Agents.TryGetValue(b, out var y) && y.Mind is HerdMind { Familiar: { } ofY }) ofY.Remove(a);
-            }
-    }
-
-    internal static void Forget(World world, AgentId gone)
-    {
-        foreach (var a in world.Agents.Values)
-            if (a.Mind is HerdMind { Familiar: { } known }) known.Remove(gone);
     }
 
     static bool SideFoughtThisMinute(World world, Agent animal) =>

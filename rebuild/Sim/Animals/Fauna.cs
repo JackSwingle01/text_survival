@@ -28,9 +28,6 @@ public sealed record HerdMind : Mind
     public TileId? FleeFrom { get; set; }
     /// When it last ate (the observer shows it); hunger itself is its body's.
     public long LastFedMinute { get; set; }
-    /// Familiarity 0-1 with each animal it knows, kept only by a closed-group species (Fauna.IsKin); null otherwise.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public SortedDictionary<AgentId, double>? Familiar { get; set; }
     /// What it is seeing to (Fauna.Needs), kept until an interrupt.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Plan? Plan { get; set; }
@@ -157,7 +154,6 @@ public static partial class Fauna
         var mind = MindOf(herd);
         mind.Fear = Math.Max(0, mind.Fear - FearDecayPerMinute);
         FearOfFlame(world, herd, mind);
-        Acquainting(world, herd);
         bool anyDied = false, anyHurt = false;
         foreach (var body in herd.Members)
         {
@@ -260,8 +256,9 @@ public static partial class Fauna
         return Math.Max(1, enc.Rounds);
     }
 
-    /// The animal of this one's herd a hunter singles out: the least fit (Body.Fitness), the lower id on a tie.
-    internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey)
+    /// The animal of this one's herd and kind a hunter singles out: the least fit (Body.Fitness), the lower id on a tie.
+    /// Its kind, since the hunt was weighed on it (the kill table, by quarry species).
+    internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey).Where(a => a.Species == prey.Species)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
     internal static void Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
@@ -764,7 +761,7 @@ public static partial class Fauna
         TileId? reached = null;
         var mind = MindOf(herd);
         // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
-        bool wary = IsClosedGroup(herd.Species) && mind.Sightings != null;
+        bool wary = ShunsStrangers(herd.Species) && mind.Sightings != null;
         var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
         if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
         return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
