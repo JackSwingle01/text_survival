@@ -56,7 +56,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                 var b = agent.Body;
                 int clock = Weather.MinuteOfDay(w.Minute);
                 trace.WriteLine($"{w.Minute / 1440.0,6:0.00} {clock / 60:00}:{clock % 60:00} at {agent.Tile.X - mind.Camp!.Value.X:+0;-0;0},{agent.Tile.Y - mind.Camp.Value.Y:+0;-0;0} " +
-                    $"camp {mind.Camp} plan {mind.Plan?.Stat}/{mind.Plan?.Priority} core {b.CoreTempF:0.0} water {b.HydrationPct:0.00} awake {b.SleepDebtMinutes / 60:0.0}h kcal {b.CaloriesKcal:0} | {now}");
+                    $"camp {mind.Camp} plan {mind.Plan?.Stat}/{mind.Plan?.Priority} core {b.CoreTempF:0.0} water {b.HydrationPct:0.00} awake {b.SleepDebtMinutes / 60:0.0}h kcal {b.CaloriesKcal:0} steps {string.Join(" ; ", mind.Steps.Select(s => $"{s.Verb} {s.At.X},{s.At.Y}"))} | {now}");
             }
             if (Sim.ActivityOf(agent) is Gather { Focus: ForageFocus.Food }) forageMinutes++;
             if (Sim.ActivityOf(agent) is HuntSmallGame) huntMinutes++;

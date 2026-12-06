@@ -10,9 +10,9 @@ public class NpcPlanTests(ITestOutputHelper output)
     static readonly WeatherSample Cold = new(0, WeatherCondition.Clear, -25, 0.1, 0, 0.2, WindDirection.North);
 
     /// A strip at nine in the morning with no small game: nothing to hunt.
-    static World Strip(WeatherSample? sky = null, int rows = 3)
+    static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water)
     {
-        var w = PlannerTests.Strip(sky, rows);
+        var w = PlannerTests.Strip(sky, rows, water);
         w.Minute = 9 * 60;
         for (int x = 0; x < PlannerTests.Width; x++)
             for (int y = 1; y <= rows; y++) NoSmallGame(w, new TileId(x, y));
@@ -183,6 +183,30 @@ public class NpcPlanTests(ITestOutputHelper output)
         var (act, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{act}; {string.Join(", ", MindOf(npc).Steps)}");
         Assert.IsType<Drink>(act);
+    }
+
+    /// Seed 202's loop: thirsty, walking to water a wolf has come beside. It flees, and the water it fled from is a failed
+    /// source: the plan made again takes the other water, not the one it fled.
+    [Fact]
+    public void WaterItFledFrom_IsAFailedSource()
+    {
+        var (near, far) = (new TileId(9, 2), new TileId(16, 2));
+        var w = Strip(water: [near, far]);
+        var (camp, start) = (new TileId(4, 2), new TileId(5, 2));
+        var npc = Person(w, start, camp);
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        foreach (var t in new[] { near, far }) Memories.Of(npc).Places[t] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        var mind = MindOf(npc);
+        Npc.Decide(w, npc, []);
+        var bank = Assert.IsType<TileId>(TargetOf(npc));
+        Assert.True(MapGen.Manhattan(bank, near) <= 1, $"goes to {bank}");
+        npc.Tile = new TileId(bank.X - 1, bank.Y);
+        PlannerTests.Animal(w, Species.Wolf, new TileId(bank.X, bank.Y - 1));
+        Npc.Decide(w, npc, []);
+        output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
+        Assert.Equal(StepVerb.Flee, mind.Steps[0].Verb);
+        Assert.Contains(mind.FailedSources, f => f.At == bank);
+        Assert.DoesNotContain(mind.Steps, s => s.At == bank);
     }
 
     /// A wolf beside it: it flees to the nearest tile out of the wolf's reach, several tiles off, walking away and on until
