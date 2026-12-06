@@ -465,7 +465,9 @@ public static partial class Fauna
             {
                 double kg = Carcasses.EatMeat(c, herd.Species, want - eaten);
                 eaten += kg;
-                if (kg > 0) world.Intake?.Took(herd, IntakeKind.Carcass, kg * MeatKcalPerKg, c.Cause);
+                if (kg <= 0) continue;
+                world.Intake?.Took(herd, IntakeKind.Carcass, kg * MeatKcalPerKg, c.Cause);
+                Snares.Taken(world, herd, c.Id, events);
             }
         if (!held && want > eaten && BehaviorOf(herd.Species) == HerdBehavior.Opportunist)
             foreach (var body in PickableBodies(world, herd))

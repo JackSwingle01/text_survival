@@ -959,7 +959,12 @@
             },
             "6,41": {
               "SeenMinute": 169,
-              "Trees": true
+              "Trees": true,
+              "Snare": {
+                "Gear": "simple_snare",
+                "Found": "Broken",
+                "Minute": -729
+              }
             },
             "6,43": {
               "SeenMinute": 169,
@@ -3263,9 +3268,19 @@
       },
       "SetBy": 0,
       "Held": 1
+    },
+    "1": {
+      "Tile": "8,41",
+      "Gear": {
+        "Kind": "simple_snare",
+        "Durability": 3,
+        "MaxDurability": 3
+      },
+      "SetBy": 0,
+      "Broken": true
     }
   },
-  "NextSnareId": 1,
+  "NextSnareId": 2,
   "WaitingShelters": {},
   "Journal": {
     "7,41": [
