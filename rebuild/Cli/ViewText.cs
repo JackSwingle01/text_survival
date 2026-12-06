@@ -222,7 +222,7 @@ static class ViewText
             yield return radius != null ? $"  {y,3} {row}" : $"  {row}";
         }
         yield return $"legend: {string.Join(", ", Legend.Where(l => shown.Contains(l.Code)).Select(l => $"{l.Code} {l.Name}"))}";
-        if (inside(m.CampX, m.CampY)) yield return $"camp: {m.CampX},{m.CampY}";
+        if (m.CampX is int cx && m.CampY is int cy && inside(cx, cy)) yield return $"camp: {cx},{cy}";
         foreach (var n in m.Named.Where(n => inside(n.X, n.Y))) yield return $"named: {n.Name} at {n.X},{n.Y}";
         foreach (var e in m.Edges.Where(e => inside(e.Ax, e.Ay) || inside(e.Bx, e.By))) yield return $"{e.Kind}: between {e.Ax},{e.Ay} and {e.Bx},{e.By}";
         foreach (var p in m.Places.Where(p => inside(p.X, p.Y)))

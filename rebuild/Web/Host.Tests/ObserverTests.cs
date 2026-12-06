@@ -87,7 +87,7 @@ public class ObserverTests
         var map = Map(o.TruthMap());
         int i = map.Known.IndexOf('X'); // mountain
         Assert.Throws<ArgumentException>(() => o.Spawn("npc", i % map.Width, i / map.Width));
-        Assert.Throws<ArgumentException>(() => o.Spawn("dragon", map.CampX, map.CampY));
+        Assert.Throws<ArgumentException>(() => o.Spawn("dragon", map.CampX!.Value, map.CampY!.Value));
         Assert.Throws<ArgumentException>(() => o.Spawn("npc", -1, 0));
     }
 

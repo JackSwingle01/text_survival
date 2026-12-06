@@ -104,7 +104,7 @@ public static partial class Content
     sealed record InputRow(string? Item = null, string? Of = null, int Count = 0, double G = 0, double Kg = 0);
     sealed record ResultRow(string? Gear = null, Resource? Resource = null, int Count = 0, double SharePct = 0, double G = 0, double Kg = 0,
         ShelterKind? Shelter = null, string? ShelterName = null, BeddingKind? Bedding = null, double CapG = 0, IReadOnlyList<string>? Repairs = null, double RestoresPct = 0,
-        StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null);
+        StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null, bool Camp = false);
 
     /// Names the game's code asks for by name: they must be in the files.
     static readonly string[] CodeSubstrates = ["loam", "forestFloor", "slope", "rock", "peat", "iceSheet", "impassable"],
@@ -545,7 +545,7 @@ public static partial class Content
             if (problems.Count > before) continue;
             recipes.Add(new Recipe(id, row.Name, row.Category, materials.AsReadOnly(), items.AsReadOnly(), row.Tools, faster, row.Requires, row.Minutes,
                 new RecipeResult(r.Gear, r.Resource, r.G / 1000, r.Shelter, r.ShelterName, r.Bedding, r.Count, r.SharePct, r.CapG / 1000,
-                    r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache), outcomes.AsReadOnly(),
+                    r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache, r.Camp), outcomes.AsReadOnly(),
                 row.FasterFactor ?? Making.FasterToolFactor, row.Station, row.Driver, row.FrozenGroundFactor ?? 1));
         }
         return recipes.AsReadOnly();
@@ -670,6 +670,7 @@ public static partial class Content
         if (r.Kg != 0 || r.G != 0 || r.Count != 0 || r.SharePct != 0) yield return $"{at}: a placed result has no amount";
         bool tent = row.Requires.Contains(Requirement.Tent);
         if (r.Bedding != null && (r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter))) yield return $"{at}: a bedding is not named, needs no tent and goes beside a shelter";
+        if (r.Camp && r.Bedding == null) yield return $"{at}: Make camp lays a bedding";
         if (r.Shelter != null && !row.Requires.Contains(Requirement.NoShelter)) yield return $"{at}: a shelter needs NoShelter";
         if (r.Station != null && (r.Station != StationKind.Rack || r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter)))
             yield return $"{at}: a placed station is a Rack, not named, needing no tent and standing beside a shelter";

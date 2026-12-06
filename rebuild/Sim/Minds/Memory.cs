@@ -169,12 +169,8 @@ public static class Memories
         (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and remembers nothing", nameof(agent))).Memory;
 
     /// The camp a person reports back to: where allies tell everything they did.
-    public static TileId CampOf(World world, Agent agent) => agent.Mind switch
-    {
-        NpcMind npc => npc.Camp,
-        PlayerMind => Map.Of(world).Camp,
-        _ => throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent)),
-    };
+    public static TileId? CampOf(World world, Agent agent) =>
+        (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent))).Camp;
 
     /// The player's minute of looking, while awake: a look around when due, the minute's events filed, and the tile underfoot taken in. Coming back to a tile it
     /// remembers (or waking on one) with something to tell, it adds a Noticed event with the receipt (the minutes before this
@@ -585,7 +581,7 @@ public static class Journal
         foreach (var a in world.Agents.Values)
         {
             if (a.Mind is not PersonMind p) continue;
-            if (a.Mind is NpcMind npc && npc.Camp == tile) return true;
+            if (p.Camp == tile) return true;
             if (p.Memory.Places.TryGetValue(tile, out var mem) && mem.Carcasses is { Count: > 0 }) return true;
         }
         return false;

@@ -61,7 +61,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void EveryNeedMet_CampShortOfFood_ItBringsFoodHome_AndStopsAtTheTarget()
     {
         var (w, npc) = Met();
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
         var berries = Remember(w, npc, East(w, camp, 2), (Resource.Berries, 40));
         var log = LiveUntil(w, npc, 480, () => Kcal(Items.PileAt(w, camp)) >= Npc.FoodStockKcal);
@@ -82,7 +82,7 @@ public class NpcStockTests(ITestOutputHelper output)
         var probe = ConservationWorlds.Bare(15);
         var water = SiteWater(probe);
         var (w, npc) = Met(new TileId(water.X + 2, water.Y));
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         w.PoolCache!.Remove(water);
         var pools = Pools.At(w, water);
         for (int i = 0; i < pools.Count; i++) Memories.Of(npc).Discovered.Add(new PoolId(water, i));
@@ -102,7 +102,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void WalkingHome_ItFillsThePackFromThePileUnderfoot_InLadderOrder()
     {
         var (w, npc) = Met();
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         var here = East(w, camp, 2);
         npc.Tile = here;
         var pack = MindOf(npc).Pack;
@@ -126,7 +126,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void WalkingHome_APackFullForThePile_KeepsItsDressings()
     {
         var (w, npc) = Met();
-        var here = East(w, MindOf(npc).Camp, 2);
+        var here = East(w, MindOf(npc).Camp!.Value, 2);
         npc.Tile = here;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.MossBandage, 0.5);
@@ -146,7 +146,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void WalkingHome_CampShortOfFuel_FuelOutranksFood()
     {
         var (w, npc) = Met();
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         TestKit.Remove(Items.PileAt(w, camp), Resource.OakBranch);
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
         // Oak on the camp pile until it lasts the night but not the spare hours: warmth's fuel a Want, not a Need.
@@ -177,7 +177,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void ANeedArisingOnAStockTrip_InterruptsIt()
     {
         var (w, npc) = Met();
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
         Remember(w, npc, East(w, camp, 4), (Resource.Berries, 40));
         LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Stat: Stat.Food, Priority: Priority.Want });
@@ -196,7 +196,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void ANeedWithNowhereToLook_LeavesTheStockTripHeld_AndTheFoodComesHome()
     {
         var (w, npc) = Met(DryCamp(ConservationWorlds.Bare(15)));
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         var berries = Remember(w, npc, East(w, camp, 3), (Resource.Berries, 40));
         LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Stat: Stat.Food, Priority: Priority.Want });
         var held = MindOf(npc).Plan;
@@ -223,7 +223,7 @@ public class NpcStockTests(ITestOutputHelper output)
     public void ACampMovedOneTile_FetchesItsStockFromTheOldPile_WithoutTurningBack()
     {
         var (w, npc) = Met();
-        var old = MindOf(npc).Camp;
+        var old = MindOf(npc).Camp!.Value;
         var oldPile = Items.PileAt(w, old);
         TestKit.Give(oldPile, Resource.Water, Npc.WaterStockL);
         TestKit.Give(oldPile, Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);

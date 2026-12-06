@@ -228,7 +228,7 @@ sealed class ViewBuilder(World world, int gen)
     PlaceDto Place()
     {
         var t = _player.Tile;
-        return new PlaceDto(Map.Describe(M, t), Names.Title(M.TerrainAt(t)), t.X, t.Y, t == M.Camp, Map.IsDark(M, t), Map.DiscoveryText(world, t));
+        return new PlaceDto(Map.Describe(M, t), Names.Title(M.TerrainAt(t)), t.X, t.Y, t == Memories.CampOf(world, _player), Map.IsDark(M, t), Map.DiscoveryText(world, t));
     }
 
     FireDto? FireHere()

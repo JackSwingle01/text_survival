@@ -41,12 +41,15 @@ public static class Priorities
     public const double WantedShortfallKg = 0.3, SatisfiedShortfallKg = 0.1;
     public const double SpareFireHours = 12;
 
-    /// Tonight's fire is warmth, not a stockpile. usableFireHours is fire the person can have (Fire.Forecast's hours), not raw wood.
-    public static Priority WarmthPriority(double coreAtHomeF, bool seeingTo, double usableFireHours, double tonightHours)
+    /// The body first: a fire short of tonight is a camp stock, a Want, until the light left (lightLeftMinutes) is no more than
+    /// gathering the shortfall takes (gatheringMinutes); then Need, held while a plan at Need sees to it (needHeld). usableFireHours is fire the person
+    /// can have (Fire.Forecast's hours), not raw wood.
+    public static Priority WarmthPriority(double coreAtFireF, bool seeingTo, double usableFireHours, double tonightHours, double lightLeftMinutes, double gatheringMinutes,
+        bool needHeld = false)
     {
-        var core = CorePriority(coreAtHomeF, seeingTo);
+        var core = CorePriority(coreAtFireF, seeingTo);
         if (core > Priority.None) return core;
-        if (usableFireHours < tonightHours) return Priority.Need;
+        if (usableFireHours < tonightHours && (needHeld || lightLeftMinutes <= gatheringMinutes)) return Priority.Need;
         return usableFireHours < tonightHours + SpareFireHours ? Priority.Want : Priority.None;
     }
 
