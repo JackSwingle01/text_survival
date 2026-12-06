@@ -207,7 +207,7 @@ sealed class ViewBuilder(World world, int gen)
             string name = function.ToString();
             if (v < 0.9 && b.Effects.All(x => x.Kind != EffectKind.Shivering)) // shivering's cost is its own chip
                 list.Add(new("impaired-" + name.ToLowerInvariant(), $"{name} impaired", "warn", 40, "ui/capacities",
-                    [$"{name} {v:P0}", .. BodyReadOut.ImpairedBy(b, function).Where(c => c.Pct < 0.995).Select(c => $"{Names.Title(c.Cause)} {c.Pct:P0}")]));
+                    [$"{name} {Names.Pct(v)}", .. BodyReadOut.ImpairedBy(b, function).Where(c => c.Pct < 0.995).Select(c => $"{Names.Title(c.Cause)} {Names.Pct(c.Pct)}")]));
         }
         if (Items.EncumbrancePct(_player) > 1)
             list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried, clothes included", "Moving slower"]));
