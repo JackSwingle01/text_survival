@@ -169,13 +169,14 @@ export function cardPlace(tile, card, area, prefer, me = null) {
 
 /** Sets an element's contents to `html`, keeping every node that is already as wanted. A paced job re-renders
  *  the panels many times a second; rebuilding them with innerHTML made new <img>s each time, which some browsers
- *  show blank until decoded again (the icons flickered). An unchanged string costs nothing. */
+ *  show blank until decoded again (the icons flickered). An unchanged string costs nothing. Returns whether it changed. */
 export function setHtml(el, html) {
-  if (el.__html === html) return;
+  if (el.__html === html) return false;
   el.__html = html;
   const t = document.createElement('template');
   t.innerHTML = html;
   morphChildren(el, t.content);
+  return true;
 }
 
 function morphChildren(to, from) {
