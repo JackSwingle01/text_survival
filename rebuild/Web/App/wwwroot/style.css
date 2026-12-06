@@ -70,7 +70,9 @@ button { font: inherit; color: inherit; }
 [data-tip] { cursor: help; }
 
 /* ---------- top strip ---------- */
-.top { grid-area: top; display: flex; align-items: stretch; gap: 0; background: var(--ink-2); border-bottom: 2px solid var(--seam); padding-top: env(safe-area-inset-top, 0px); overflow-x: auto; }
+/* The top strip, the dock and (on a phone) the narrative line hold their height before the game is ready to fill them,
+   so its arrival moves nothing (layout stability). */
+.top { grid-area: top; min-height: calc(44px + env(safe-area-inset-top, 0px)); display: flex; align-items: stretch; gap: 0; background: var(--ink-2); border-bottom: 2px solid var(--seam); padding-top: env(safe-area-inset-top, 0px); overflow-x: auto; }
 .top > div { padding: 8px 16px; display: flex; align-items: center; gap: 12px; border-right: 1px solid var(--seam); flex: none; white-space: nowrap; }
 .clock { display: grid !important; gap: 6px; min-width: 240px; }
 .clock-row { display: flex; align-items: baseline; gap: 10px; }
@@ -100,7 +102,7 @@ button { font: inherit; color: inherit; }
 .tip { position: absolute; pointer-events: none; padding: 8px 10px; min-width: 170px; max-width: 260px; font-size: 13px; display: grid; gap: 4px; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
 .tip .t { font: 500 14px/1 var(--f-pixel); }
 .tip .r { display: flex; gap: 6px; align-items: center; color: var(--bone-2); }
-.ftip { position: fixed; pointer-events: none; z-index: 20; padding: 8px 10px; max-width: 260px; font-size: 13px; display: grid; gap: 3px; }
+.ftip { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; padding: 8px 10px; max-width: 260px; font-size: 13px; display: grid; gap: 3px; }
 .ftip .t { font: 500 13px/1.1 var(--f-pixel); margin-bottom: 2px; }
 .ftip .g { color: var(--lichen); } .ftip .b { color: var(--minus); } .ftip .m { color: var(--bone-3); }
 
@@ -672,7 +674,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .verb .vn, .dock .verb.small .vn { font-size: 13px; }
   .drawer { box-shadow: none; }
   .drawer .side-head { padding: 12px 16px 10px; } .drawer .side-body { padding: 14px 16px 18px; }
-  .narrative-area { border-width: 1px 0 0; padding: 3px 12px; }
+  .narrative-area { border-width: 1px 0 0; padding: 3px 12px; min-height: 29px; }
   .narrative-area .panel__header { display: none; }
   .narrative-line { grid-template-columns: 56px 18px minmax(0, 1fr); white-space: nowrap; }
   .narrative-line > span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -697,12 +699,14 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock-dots { display: flex; justify-content: center; gap: 6px; }
   .dock-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-dim); }
   .dock-dots i.on { background: var(--text-bright); }
+  .dock { min-height: calc(113px + env(safe-area-inset-bottom, 0px)); }
   .drawer { inset: auto 0 0 0; width: auto; height: 52%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
   .drawer .side-body { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .combatside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; }
 }
 @media (max-height: 500px) and (max-width: 1000px) {
   .app { grid-template-columns: minmax(0, 1fr) 212px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "map dock" "narr dock"; }
+  .top { min-height: calc(36px + env(safe-area-inset-top, 0px)); }
   .top > div { padding-top: 4px; padding-bottom: 4px; }
   .t-clock .clock-time { font-size: 19px; }
   .dock { flex-direction: column; border-top: 0; border-left: 1px solid var(--border-dim); padding-left: 8px; }
@@ -769,7 +773,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fp-head > .ms { color: var(--fire-orange); font-size: 26px; }
 .fp-head .xbtn { position: absolute; right: 0; top: 18px; }
 .fp-panes { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); margin-top: 14px; }
-.fp-arrow { display: grid; place-items: center; color: var(--text-faint); }
+.fp-arrow { display: grid; place-items: center; color: var(--text-faint); pointer-events: none; }
 .fp-pane { background: var(--bg-darker); border: 1px solid var(--border-dim); padding: 0 14px 14px; min-height: 400px; display: flex; flex-direction: column; min-width: 0; }
 .fp-ph { display: flex; justify-content: space-between; align-items: center; margin: 0 -14px 6px; padding: 11px 14px; background: #000; border-bottom: 1px solid var(--border-dim);
   font: 500 15px/1 var(--font-display); letter-spacing: 1px; }
@@ -824,7 +828,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 }
 @media (max-width: 860px) and (min-height: 501px) { /* upright: the fire first, fed from below */
   .fp-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 28px auto; }
-  .fp-right { order: 1; } .fp-arrow { order: 2; transform: rotate(-90deg); } .fp-pane:not(.fp-right) { order: 3; }
+  .fp-right { order: 1; } .fp-arrow { order: 2; } .fp-arrow .ms { transform: rotate(-90deg); } /* the icon turns, not its row: a turned row lies across the panes */ .fp-pane:not(.fp-right) { order: 3; }
 }
 @media (max-height: 500px) and (max-width: 1000px) { /* on its side: the two panes side by side, the fire smaller */
   .fp-panes { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); margin-top: 8px; }
