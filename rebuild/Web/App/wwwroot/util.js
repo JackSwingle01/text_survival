@@ -24,7 +24,7 @@ export const SYMBOL = {
   'ui/clock': 'schedule', 'ui/confirm': 'check_circle', 'ui/continue': 'arrow_forward', 'ui/dodge': 'directions_run', 'ui/drop': 'download',
   'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
   'ui/follow': 'arrow_forward', 'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/help': 'help',
-  'ui/hide': 'pets', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
+  'ui/hide': 'texture', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
   'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime',
   'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
   'ui/storage': 'inventory_2', 'ui/sun': 'wb_sunny', 'ui/target': 'my_location', 'ui/temperature': 'thermostat', 'ui/throw': 'sports_handball',
