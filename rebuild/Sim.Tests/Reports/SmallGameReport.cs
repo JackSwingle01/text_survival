@@ -244,18 +244,18 @@ public class SmallGameReport(ITestOutputHelper output)
             output.WriteLine($"{sp,-14}" + string.Concat(takers.Select(t => $"{kills.GetValueOrDefault((sp, t)),12}")) + $"{takers.Sum(t => kills.GetValueOrDefault((sp, t))),12}");
         output.WriteLine($"{"all",-14}" + string.Concat(takers.Select(t => $"{kills.Where(k => k.Key.Taker == t).Sum(k => k.Value),12}")) + $"{kills.Values.Sum(),12}");
 
-        // Kills a taker-day: the counts over the days that kind was alive in the valley, so a flock of ravens and a lone cat compare.
+        // Kills a taker-week: the counts over the days that kind was alive in the valley, so a flock of ravens and a lone cat compare.
         double TakerDays(string t) => agentMinutes.GetValueOrDefault(t) / 1440.0;
         output.WriteLine("");
-        output.WriteLine("== The same, a taker a day (taker-days: each living taker of the kind, summed over the days it lived) ==");
+        output.WriteLine("== The same, a taker a week (taker-days: each living taker of the kind, summed over the days it lived) ==");
         output.WriteLine($"{"taker-days",-14}" + string.Concat(takers.Select(t => $"{TakerDays(t),12:F1}")));
         output.WriteLine($"{"taken",-14}" + string.Concat(takers.Select(t => $"{t,12}")) + $"{"all",12}");
         foreach (var sp in species)
-            output.WriteLine($"{sp,-14}" + string.Concat(takers.Select(t => $"{PerDay(kills.GetValueOrDefault((sp, t)), TakerDays(t)),12}")) + $"{"",12}");
-        output.WriteLine($"{"all",-14}" + string.Concat(takers.Select(t => $"{PerDay(kills.Where(k => k.Key.Taker == t).Sum(k => k.Value), TakerDays(t)),12}")) + $"{"",12}");
+            output.WriteLine($"{sp,-14}" + string.Concat(takers.Select(t => $"{PerWeek(kills.GetValueOrDefault((sp, t)), TakerDays(t)),12}")) + $"{"",12}");
+        output.WriteLine($"{"all",-14}" + string.Concat(takers.Select(t => $"{PerWeek(kills.Where(k => k.Key.Taker == t).Sum(k => k.Value), TakerDays(t)),12}")) + $"{"",12}");
     }
 
-    static string PerDay(int kills, double takerDays) => takerDays > 0 ? (kills / takerDays).ToString("F3") : "-";
+    static string PerWeek(int kills, double takerDays) => takerDays > 0 ? (7 * kills / takerDays).ToString("F2") : "-";
 
     /// Who a kill is counted under: the player, an NPC person, or an animal's kind.
     static string TakerOf(World w, AgentId id) =>
