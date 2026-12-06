@@ -36,4 +36,9 @@ stat with no step ends the plan every decision.
 
 Revised: the bench gained a decisions count (full decisions, distinct `LastDecision`s), to report decisions made.
 
+Revised: the first bench after the step model lost seed 202 to thirst: the flee went on the head of the plan and
+the step it fled stayed under it, so every plan walked back to the water a wolf stood beside. A flee now fails the
+step it fled when that step's target is in reach too, and a water plan passes over a failed bank for the day. The
+seed still dies there: wolves keep to every bank of the camp's water, and nothing moves camp away from them.
+
 Follow-ups: the animal port (#808), the cleanup of what the port retires (#809), architecture tests (#810).

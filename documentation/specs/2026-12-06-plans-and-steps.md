@@ -195,6 +195,9 @@ Added by the build:
   carried then plus the step's kilos); a pick-up or butchering is one go; a gather or hunt worked out with
   nothing brought has failed. `Pack` and `TopUp` are done when there is nothing more to do; `Go` on arrival;
   `Fire` with the plan; `Flee` out of reach.
+- **A flee fails the step it fled** when that step's target is in the predator's reach too: marked failed
+  (a `Go` included), and a water plan passes over a bank it failed at that day. Without it, seed 202 walked
+  back, flee after flee, to water a wolf stood beside, and died of thirst.
 - **Walking is not deciding:** `OnTheWay` walks on without touching `LastDecision`.
 - **Saved:** `NpcMind.Steps`, `FailedSources` and `LookedFrom` (a look about after a load no longer differs
   from one without a load).
