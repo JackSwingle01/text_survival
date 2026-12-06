@@ -50,6 +50,8 @@ export function mixOf(a) {
   };
 }
 
+/** The whistle's pitch between gusts. */
+const WHISTLE_HZ = 700;
 const SILENT = mixOf({ windMph: 0, sheltered: false, falling: 'none', fallingPct: 0, fireLevel: 0, asleep: false, walking: false });
 const FADE_S = 1.5;
 /** How often the rain's drops roll for a sound. */
@@ -57,14 +59,14 @@ const ROLL_MS = 50;
 
 export function createAmbience() {
   let mix = SILENT, L = null;
-  // The gust under way, as shares of the wind's level: a change of conditions glides to it at once, a new gust changes it.
-  let G = { gain: 1, hz: 1, whistle: 1, whistleHz: 700 };
+  // The gust under way: a change of conditions glides the wind to it at once, and a new gust changes it.
+  let gusting = { gainFactor: 0.8, hzFactor: 0.85, whistleFactor: 0.6, whistleHz: WHISTLE_HZ };
   const fire = createFireSound('ambient');
   const blow = () => {
-    glide(L.wind.g.gain, mix.windGain * G.gain, 1.2); glide(L.wind.f.frequency, mix.windHz * G.hz, 1.5);
-    glide(L.whistle.g.gain, mix.whistleGain * G.whistle, 1.6); glide(L.whistle.f.frequency, G.whistleHz, 2);
+    glide(L.wind.g.gain, mix.windGain * gusting.gainFactor, 1.2); glide(L.wind.f.frequency, mix.windHz * gusting.hzFactor, 1.5);
+    glide(L.whistle.g.gain, mix.whistleGain * gusting.whistleFactor, 1.6); glide(L.whistle.f.frequency, gusting.whistleHz, 2);
   };
-  const gust = () => { G = { gain: rand(0.45, 1.15), hz: rand(0.6, 1.1), whistle: rand(0.2, 1), whistleHz: rand(500, 950) }; blow(); };
+  const gust = () => { gusting = { gainFactor: rand(0.45, 1.15), hzFactor: rand(0.6, 1.1), whistleFactor: rand(0.2, 1), whistleHz: rand(500, 950) }; blow(); };
   function apply() {
     if (!L) return;
     glide(L.bus.gain, mix.busGain, 2);
@@ -75,7 +77,7 @@ export function createAmbience() {
   }
 
   onReady(E => {
-    L = { bus: E.bus.ambient, wind: loop('brown', 'lowpass', 300), whistle: loop('white', 'bandpass', 700, { q: 28 }),
+    L = { bus: E.bus.ambient, wind: loop('brown', 'lowpass', 300), whistle: loop('white', 'bandpass', WHISTLE_HZ, { q: 28 }),
       hiss: loop('pink', 'highpass', 5000), wash: loop('pink', 'bandpass', 2200, { q: 0.6 }) };
     every(1200, 3800, gust);
     every(ROLL_MS, ROLL_MS, () => {

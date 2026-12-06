@@ -18,3 +18,6 @@ Revised: headless Firefox here keeps its AudioContext suspended (no audio device
 Revised: ten-second buffers cost the first press 37 ms in desktop Chrome to make, against 10 ms for the old sizes → kept: once a session, and a shorter buffer repeats under the gusts; a phone pays more.
 Follow-up: the fire recording loops its 1:49 MP3 with no crossfade at the join, and decodes to roughly 60 MB of stereo floats; a re-encode from the original WAV with a crossfaded loop would fix both (#782's own note).
 Follow-up: the realtime level probe ran in Chrome only: headless Firefox here keeps its AudioContext suspended. Jack's listen in Firefox is the check; a Firefox run on a machine with an audio device (or a null-audio build) would let an agent measure it.
+Revised (review): the gust's shares were named `G.gain`, `G.hz`, `G.whistle`, against the rule that multipliers end in Factor → `gusting.gainFactor`, `hzFactor`, `whistleFactor`; the whistle's 700 Hz is one constant for the bed and the calm between gusts.
+Revised (review): dropping the gust at unlock left the whistle at the top of its range until the first gust → the calm before the first gust sits mid-range (0.8, 0.85, 0.6).
+Revised (review): sound.js's new seam constant shared `FADE_S` with ambience.js's level fade → renamed `SEAM_S`.

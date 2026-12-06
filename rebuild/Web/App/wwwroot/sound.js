@@ -1,15 +1,15 @@
 // The page's one sound engine: a single AudioContext, three buses (ambient, actions, fire) under one master,
-// the noise buffers every sound is filtered from, the building blocks they are made of, and the one mute.
+// the noise buffers every sound is filtered from (made by noise.js), the building blocks they are made of, and the one mute.
 // Nothing here knows the game: cues.js names the one-shots, ambience.js the loops, fire-fx.js the fire popup.
 // Browsers start audio only from a gesture, so the context is made on the first press (unlock).
 import * as noise from './noise.js';
 
 const MUTE_KEY = 'soundOff';
 const MASTER = 0.9;
-/** How long each noise buffer is: the beds loop them, and a shorter loop was heard starting over every 2 s. */
+/** How long each noise buffer is: the beds loop them, so long enough that the repeat is not heard. */
 const NOISE_S = 10;
 /** How long a noise buffer's end fades into its start. */
-const FADE_S = 0.08;
+const SEAM_S = 0.08;
 
 let E = null;
 let muted = null;
@@ -43,7 +43,7 @@ export function unlock() {
   const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
   const master = ctx.createGain(); master.gain.value = isMuted() ? 0 : MASTER; master.connect(comp);
   const bus = () => { const g = ctx.createGain(); g.connect(master); return g; };
-  const buffer = next => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_S), ctx.sampleRate); noise.loopable(next, b.length, Math.floor(ctx.sampleRate * FADE_S), b.getChannelData(0)); return b; };
+  const buffer = next => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_S), ctx.sampleRate); noise.loopable(next, b.length, Math.floor(ctx.sampleRate * SEAM_S), b.getChannelData(0)); return b; };
   const white = buffer(noise.white(Math.random)), brown = buffer(noise.brown(Math.random)), pink = buffer(noise.pink(Math.random));
   E = { ctx, master, bus: { ambient: bus(), actions: bus(), fire: bus() }, buf: { white, brown, pink } };
   // A hidden tab is silent, and costs nothing.

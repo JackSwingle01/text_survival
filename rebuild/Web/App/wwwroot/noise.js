@@ -1,8 +1,10 @@
-// The noise every sound is filtered from, as samples. The ambient beds loop these buffers for as long as the page
-// is open, so each is long enough that its repeat is not heard, and its end runs into its start with no step.
+// The noise every sound is filtered from, as samples. The ambient beds loop it for as long as the page is open,
+// so a buffer's end must run into its start with no step (loopable).
 
 /** White noise: each sample on its own. */
-export const white = rand => () => rand() * 2 - 1;
+export function white(rand) {
+  return () => rand() * 2 - 1;
+}
 
 /** Brown noise: a leaky walk, so its power falls steeply with frequency (the wind's rumble). */
 export function brown(rand) {
