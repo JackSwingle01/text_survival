@@ -18,7 +18,7 @@ odds it wrapped. Proof class: refactor.
 
 ## Revisions
 
-- (none)
+- Dropping `ComfortTemperatureF` took six code lines out of `BodySurvival.cs` and left it at 10.05% comments, over `CommentHygieneTests`' limit. Deleted the comment on `Bleed`, which only restated `body.WoundedBy ?? BloodLoss`.
 
 ## Left alone
 

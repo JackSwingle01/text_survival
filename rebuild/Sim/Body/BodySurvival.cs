@@ -592,7 +592,6 @@ public static partial class Body
 
     internal static void Wake(BodyState body) => Effects.Set(body, EffectKind.Asleep, 0);
 
-    /// Blood lost to wounds someone gave is theirs to answer for.
     static DamageInfo Bleed(BodyState body, double ml) => new(ml, DamageType.Bleed, BodyTarget.Blood, By: body.WoundedBy ?? BloodLoss);
 
     /// For a body outside the human survival model (an animal member): effects fade, wounds clot and bleed, sprint reserve refills, nothing else.
