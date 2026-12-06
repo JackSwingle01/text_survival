@@ -166,8 +166,16 @@ public static class Sim
         return nearer;
     }
 
-    public static bool Looks(Agent agent, Activity? activity) =>
-        agent.Mind is PersonMind && (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && IsAlive(agent) && !Body.IsAsleep(agent.Body);
+    public static bool Looks(Agent agent, Activity? activity) => agent.Mind is PersonMind && Awake(agent, activity);
+
+    /// Not sleeping, by its activity or its body: a herd is awake while any of its living is.
+    static bool Awake(Agent agent, Activity? activity) =>
+        (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
+
+    /// The one test of who saw what happened, for the player's Witnessed event and every agent's opinion
+    /// (OpinionWriters): on its tile and awake, as the minute closes.
+    public static bool Witnesses(World world, Agent agent, WorldEvent e) =>
+        e.Tile == agent.Tile && InTheWorld(world, agent) && Awake(agent, ActivityOf(agent));
 
     public static Activity? ActivityOf(Agent agent) => agent.Doing?.Activity ?? agent.Stepping;
 

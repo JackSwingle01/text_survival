@@ -67,7 +67,8 @@ public static partial class Combat
         {
             var side = units.First(u => u.Agent == id).Team;
             var own = side == 0 ? result : Mirror(result);
-            events.Add(new EncounterEnded(world.Minute, id, enc.Tile, own, enc.Rounds));
+            var allies = fought.Where(o => o != id && units.First(u => u.Agent == o).Team == side).ToList();
+            events.Add(new EncounterEnded(world.Minute, id, enc.Tile, own, enc.Rounds, allies));
             Fauna.AfterEncounter(world, id, own, killedOne: fell.Contains(1 - side), enc.Tile);
             // Whatever a person was at when the fight found them is over.
             if (world.Agents.TryGetValue(id, out var person) && person.Mind is PersonMind) Sim.EndDoing(world, person, events);

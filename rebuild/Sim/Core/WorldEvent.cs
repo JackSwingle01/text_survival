@@ -125,7 +125,8 @@ public sealed record SnareChecked(long Minute, AgentId Who, TileId Tile, Species
 /// An animal member died on Tile: a carcass of this species and mass. By struck the blow; null if it bled out.
 public sealed record Killed(long Minute, AgentId Agent, Species Species, double MassKg, TileId Tile, AgentId? By) : WorldEvent(Minute, Tile);
 /// Result is from this agent's side; Rounds is minutes lasted.
-public sealed record EncounterEnded(long Minute, AgentId Agent, TileId Tile, CombatResult Result, int Rounds) : WorldEvent(Minute, Tile);
+/// Allies: the others who fought on its side.
+public sealed record EncounterEnded(long Minute, AgentId Agent, TileId Tile, CombatResult Result, int Rounds, IReadOnlyList<AgentId> Allies) : WorldEvent(Minute, Tile);
 /// A wounded animal left its herd as Agent: a trail to follow. Heading is the way it ran; null if nowhere in particular.
 public sealed record WoundedEscaped(long Minute, AgentId Agent, Species Species, double Severity, TileId Tile,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] Direction? Heading = null)
