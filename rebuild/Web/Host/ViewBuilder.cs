@@ -96,7 +96,13 @@ sealed class ViewBuilder(World world, int gen)
             },
             Durations: v.Durations,
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
-            Does: v.Remedy is { } does ? [Names.Remedy(does)] : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink && WaterSource() is { } source ? [source] : null,
+            Does: (v.Remedy, v.Activity) switch
+            {
+                ({ } remedy, _) => [Names.Remedy(remedy)],
+                (_, Eat eat) => MealOf(eat),
+                (_, Drink) when WaterSource() is { } source => [source],
+                _ => null,
+            },
             Resource: v.Resource?.ToString(), Gear: v.Gear,
             Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null,
             CoreAfterDurationsF: v.Activity is Sleep && v.Durations is { } lengths ? [.. lengths.Select(SleptCoreF)] : null);

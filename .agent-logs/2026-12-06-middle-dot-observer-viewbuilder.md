@@ -20,3 +20,9 @@ Follow-up: `shots.mjs --observe` on an interpreter (`-p:Aot=false`) build fails 
 (2 game min/s against 60 asked) before it reaches the inspector shots; the clock bar's shot
 (observe-01) was taken. Not this change's (it touches no stepping); an AOT build or the nightly
 run shows the inspector.
+
+Revised (review): more pre-existing asserts changed than the hypothesis said: the four remedy tests in
+`GameHostTests` read `Does` as one line (`.Does!.Single()` or a one-item list), and the food tip's
+"muscle" is now "Muscle", each fact its own line starting with a capital. The `Does` ternary chain
+became a switch like `Uses` beside it. Kept: the water and rest tips' bare percent lines (the tip's
+title, "Water" or "Rest", labels them, as it labelled rest's bare percent before).
