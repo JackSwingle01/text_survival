@@ -1,6 +1,6 @@
 /* The old web game's look, carried over as it was (wwwroot/style.css at af4b7cb, "allow NPCs to cook"):
    its tokens and the components the rebuild's page uses: modals, panels, section headers, stat rows,
-   buttons, option buttons, bars, the sidebar's stats, the fire status, effects, the progress bar and the
+   buttons, option buttons, bars, the sidebar's stats, the fire status, effects and the
    narrative area. style.css maps the rebuild's own classes onto these; only the blocks below were copied. */
 :root {
     /* Color System - Dynamic background */
@@ -642,10 +642,6 @@
     background: #ff9800;  /* Orange for clothing warmth */
 }
 
-.bar--progress .bar__fill {
-    background: var(--tech-cyan);
-}
-
 .bar--carry .bar__fill {
     background: var(--text-dim);
 }
@@ -915,48 +911,6 @@
 .available-actions .btn {
     justify-content: flex-start;
 }
-
-/* Progress Bar */
-.progress-bar-container {
-    position: absolute;
-    bottom: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: var(--z-base);
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 10px var(--space-4);
-    background: var(--bg-surface);
-    border: 1px solid var(--border-bright);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    min-width: 300px;
-}
-
-.progress-bar-container .material-symbols-outlined {
-    font-size: 22px;
-    color: var(--tech-cyan);
-}
-
-.progress-bar-container .bar {
-    flex: 1;
-    height: 14px;
-}
-
-.progress-text {
-    font-size: 13px;
-    color: var(--text-dim);
-    min-width: 100px;
-    text-align: right;
-    font-weight: 500;
-}
-
-.progress-text.active {
-    color: var(--tech-cyan);
-    font-weight: 600;
-}
-
 
 .narrative-area {
     background: var(--bg-surface);

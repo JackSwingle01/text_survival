@@ -74,3 +74,12 @@ Revised: Jack prefers the desktop menu's backdrop over the whole page, dimming a
 it is a pseudo-element over .app that takes clicks and puts the menu away (main.js); a phone's sheet has none. The
 scripted run had switched from Body to how-you-feel through the side panel, now behind the backdrop: it closes Body
 first. The phone layout check counts the fire popup, which now covers the dock rather than hiding it, as cover.
+Revised: Jack asked for one model across panels and devices, not a fix per layout. Behaviour branched on screen size in
+four places (onPhone: the job's form, the progress bar, click-outside, the camera's cover), and a desktop zoomed past
+about 150% took the phone layout and its other behaviour. Now: every panel holds the page (dims it, takes all input, a
+press outside puts it away) on every layout; a job is a drawer everywhere (the progress bar is gone); the drawer sits
+along an edge of the map on every layout, never over its middle (the desktop's centred modal moved to the map's right);
+the camera reads the largest clear part of the map from wherever the drawer is (clearOf) and stays put when that part
+is too small to show a tile. Jack chose modal over live tile sheets on a phone, and the job as a panel over the bar.
+Revised: checking more screens (an iPad Air both ways, the desktop at 200% zoom) found the top strip 1239 px wide at
+1180: the weather now shows the items that fit, in order, and drops the rest whole (its tip has them all).

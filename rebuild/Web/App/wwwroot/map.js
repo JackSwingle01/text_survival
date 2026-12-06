@@ -9,7 +9,7 @@ import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom} (cameraTarget), selected: {x,y}|null }. */
+/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left} (cameraTarget), selected: {x,y}|null }. */
 export function createMap(canvas, state, { onHover, onClick }) {
   const ctx = canvas.getContext('2d');
   const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
@@ -64,7 +64,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
     const z = ZOOMS[zoomIndex], vw = w / z, vh = h / z;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
-    const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z };
+    const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z, left: S.coverPx.left / z };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
     const moved = panFor !== standing;
     if (moved) { pan = { x: 0, y: 0 }; panFor = standing; }

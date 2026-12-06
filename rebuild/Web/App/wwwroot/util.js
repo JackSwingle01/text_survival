@@ -138,13 +138,13 @@ export const walkedSoFar = (doneFrom, upTo, rate, ms) => Math.min(upTo, doneFrom
  *  `coverPx` is how far in from the map's top, right and bottom edges the drawer and the status strip reach;
  *  `cellPx` is a cell's width. Where the uncovered part is too small for the margin, the player is centred in it. */
 export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2) {
-  const cx = pos.x + 0.5, cy = pos.y + 0.5;
-  if (!view) return { x: cx + coverPx.right / 2 / cellPx, y: cy + (coverPx.bottom - coverPx.top) / 2 / cellPx };
+  const cx = pos.x + 0.5, cy = pos.y + 0.5, { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
+  if (!view) return { x: cx + (right - left) / 2 / cellPx, y: cy + (bottom - top) / 2 / cellPx };
   const m = marginCells * cellPx;
   // How far the camera moves (px) so the player, drawn at the middle less that, lies in [lo, hi].
   const shift = (mid, lo, hi) => lo > hi ? mid - (lo + hi) / 2 : mid - Math.min(hi, Math.max(lo, mid));
-  const dx = shift(view.w / 2, m, view.w - coverPx.right - m);
-  const dy = shift(view.h / 2, coverPx.top + m, view.h - coverPx.bottom - m);
+  const dx = shift(view.w / 2, left + m, view.w - right - m);
+  const dy = shift(view.h / 2, top + m, view.h - bottom - m);
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
@@ -152,7 +152,8 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
  *  then the player's) is partly covered by `coverPx` (as for cameraTarget) or off a `view` of CSS px, and then only as far
  *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
- *  there is too little room for the margin, the tile is centred in what is clear. */
+ *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
+ *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
 export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
   const span = (p, lo, hi, size, margin) => {
@@ -161,6 +162,7 @@ export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   };
   const both = spans => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
   const axis = (c, key, lo, hi, size) => {
+    if (hi - lo < 3 * cellPx) return c;
     const [a0, b0] = both(cells.map(t => span(t[key] + 0.5, lo, hi, size, cellPx / 2))); // every tile whole in view
     if (a0 <= c && c <= b0) return c;
     const spans = cells.map(t => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
@@ -168,15 +170,33 @@ export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
     if (a > b) [a, b] = spans[0];
     return Math.min(b, Math.max(a, c));
   };
-  return { x: axis(at.x, 'x', 0, view.w - coverPx.right, view.w), y: axis(at.y, 'y', coverPx.top, view.h - coverPx.bottom, view.h) };
+  const { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
+  return { x: axis(at.x, 'x', left, view.w - right, view.w), y: axis(at.y, 'y', top, view.h - bottom, view.h) };
+}
+
+/** What covers a map at `map` (a rect in CSS px, as getBoundingClientRect gives) when a panel is at `panel`, with a strip
+ *  `top` px deep along the map's top, as insets from each edge (cameraTarget, lazyCamera): the largest part of the map
+ *  the panel leaves clear, above, left of, right of or below it, wherever the layout put it. */
+export function clearOf(map, panel, top = 0) {
+  const t = map.top + top, h = map.bottom - t, w = map.right - map.left;
+  const none = { top, right: 0, bottom: 0, left: 0 };
+  if (panel.right <= map.left || panel.left >= map.right || panel.bottom <= t || panel.top >= map.bottom) return none;
+  const parts = [
+    [w * (panel.top - t), { ...none, bottom: map.bottom - panel.top }],
+    [h * (panel.left - map.left), { ...none, right: map.right - panel.left }],
+    [h * (map.right - panel.right), { ...none, left: panel.right - map.left }],
+    [w * (map.bottom - panel.bottom), { ...none, top: panel.bottom - map.top }],
+  ];
+  return parts.reduce((best, p) => p[0] > best[0] ? p : best, [0, none])[1];
 }
 
 /** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
- *  cell that fits clear of `coverPx` (top, right, bottom, as for cameraTarget) with 16 px around, centred in what is left. */
+ *  cell that fits clear of `coverPx` (top, right, bottom, left, as for cameraTarget) with 16 px around, centred in what is left. */
 export function gridFit(w, h, size, coverPx) {
-  const aw = w - coverPx.right, ah = h - coverPx.top - coverPx.bottom;
+  const { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
+  const aw = w - right - left, ah = h - top - bottom;
   const cell = Math.max(6, Math.floor(Math.min((aw - 32) / size, (ah - 32) / size)));
-  return { cell, ox: Math.round((aw - cell * size) / 2), oy: Math.round(coverPx.top + (ah - cell * size) / 2) };
+  return { cell, ox: Math.round(left + (aw - cell * size) / 2), oy: Math.round(top + (ah - cell * size) / 2) };
 }
 
 /** The words of an odds line (an Odds as one line under its buttons): the base, unless `base` is false,
