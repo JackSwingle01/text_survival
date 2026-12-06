@@ -241,12 +241,7 @@ public class WhereThingsGoTests
 
     // ---- NoWeatherConditionNumbersInCode ----
 
-    /// Per-condition numbers belong in content data, read by condition.
-    static readonly Dictionary<string, (int Count, string Why)> WeatherConditionNumbers = new()
-    {
-    };
-
-    /// A condition (or several joined by `or`, with a `when` clause) that yields a number: a switch arm, a ternary or
+    /// Per-condition numbers belong in content data, read by condition. A condition (or several joined by `or`, with a `when` clause) that yields a number: a switch arm, a ternary or
     /// a table entry.
     static readonly Regex ConditionNumber = new(
         @"WeatherCondition\.\w+(?:\s+or\s+WeatherCondition\.\w+)*(?:\s+when\b[^=;]*)?\s*=>\s*\(?\s*[-+]?(?<![\w.])\d" +
@@ -257,8 +252,8 @@ public class WhereThingsGoTests
     public void NoWeatherConditionNumbersInCode()
     {
         var hits = SimCode().SelectMany(f => Hits(f.File, f.Code, ConditionNumber));
-        AssertNone(CountRatchet(hits, WeatherConditionNumbers, nameof(WeatherConditionNumbers), "numbers chosen by weather condition",
-            $"Put the per-condition number in content data and read it by condition ({Guide}, Weather type)"));
+        AssertNone([.. hits.Select(h => $"{h.File}:{h.Line}: {h.Text}. A number chosen by weather condition: " +
+            $"put it in content data and read it by condition ({Guide}, Weather type)")]);
     }
 
     // ---- OneNightRule ----
