@@ -101,7 +101,7 @@ public sealed class Observer
             if (h.Choice is { } chose) lines.Add($"Chose: {chose.GetType().Name}");
             if (Fauna.Fleeing(h)) lines.Add("Running");
             lines.Add($"Herd: {Fauna.HerdOf(w, a).Count} here");
-            lines.Add($"Fear: {h.Fear:P0}");
+            lines.Add($"Fear: {Names.Pct(h.Fear)}");
             if (h.LastFedMinute > HerdMind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Den is { } den) lines.Add($"Den: {den.X},{den.Y}");
             // A roam: a food plan to a tile that pays nothing there (Needs.Roam).
@@ -115,13 +115,13 @@ public sealed class Observer
         lines.Add($"Calories: {b.CaloriesKcal:0} kcal");
         lines.Add($"Fat: {b.FatKg:0.0} kg");
         lines.Add($"Water: {PriorityOf(a, Stat.Water)}");
-        lines.Add($"Hydration: {b.HydrationPct:P0}");
+        lines.Add($"Hydration: {Names.Pct(b.HydrationPct)}");
         lines.Add($"Rest: {PriorityOf(a, Stat.Rest)}");
-        lines.Add($"Rested: {ViewBuilder.Rested(b):P0}");
-        foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {severity:P0}");
-        foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {e.Severity:P0}");
-        if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {bleeding:P0}");
-        lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Items.EncumbrancePct(a):P0}");
+        lines.Add($"Rested: {Names.Pct(ViewBuilder.Rested(b))}");
+        foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {Names.Pct(severity)}");
+        foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
+        if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");
+        lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Names.Pct(Items.EncumbrancePct(a))}");
         if (a.Mind is NpcMind n) lines.Add($"Camp: {n.Camp.X},{n.Camp.Y}");
         return lines;
     }
