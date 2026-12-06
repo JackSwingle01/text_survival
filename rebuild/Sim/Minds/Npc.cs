@@ -372,19 +372,18 @@ public static class Npc
                     case StepVerb.TopUp when TopUp() is { } topUp: return topUp;
                     case StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt:
                         if (head.CarryKg == null) mind.Steps[0] = head = head with { CarryKg = Carried(head) + head.Kg };
-                        if (Carried(head) < head.CarryKg - DustKg && DoStep(head) is var work)
-                            return work ?? Fail(head);
-                        break;
+                        if (Carried(head) >= head.CarryKg - DustKg) break;
+                        if (head.WorkMinutes > 0) return DoStep(head) ?? Fail(head);
+                        if (Carried(head) > head.CarryKg - head.Kg + DustKg) break;
+                        return Fail(head);
                 }
                 mind.Steps.RemoveAt(0);
             }
             return null;
         }
 
-        /// A pick-up or butchering is one go; a gather or hunt is worked down by its minutes, and failed if it brought nothing.
         Next? DoStep(PlanStep step)
         {
-            if (step.WorkMinutes <= 0) return Carried(step) > step.CarryKg - step.Kg + DustKg ? Done() : null;
             if (Do(LeafOf(step), step.Keep ?? []) is not { } next) return null;
             switch (next.Activity)
             {
@@ -397,12 +396,6 @@ public static class Npc
                     break;
             }
             return next;
-        }
-
-        Next? Done()
-        {
-            mind.Steps.RemoveAt(0);
-            return FollowSteps();
         }
 
         Next? Fail(PlanStep step)

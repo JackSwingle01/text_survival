@@ -120,6 +120,24 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.Equal(far, TargetOf(npc));
     }
 
+    /// A gather worked out having brought some, short of its forecast, is done, not failed: its source is not marked, even
+    /// as the plan's last step.
+    [Fact]
+    public void AGatherShortOfItsForecast_IsDone_NotFailed()
+    {
+        var w = Strip();
+        var (camp, here) = (new TileId(2, 2), new TileId(6, 2));
+        var npc = Person(w, here, camp);
+        npc.Body.CaloriesKcal = 0;
+        var mind = MindOf(npc);
+        Give(mind.Pack, Resource.Stick, 0.5);
+        mind.Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Steps.Add(new PlanStep(StepVerb.Gather, here, DueMinute: w.Minute + 600, Kg: 2, WorkMinutes: 0, CarryKg: 2, Fetches: [Resource.Stick]));
+        Npc.Decide(w, npc, []);
+        output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
+        Assert.Empty(mind.FailedSources);
+    }
+
     /// A step past its time limit fails: its source is marked and the plan is made again, with fresh time limits.
     [Fact]
     public void AStepPastItsTimeLimit_EndsThePlan()
