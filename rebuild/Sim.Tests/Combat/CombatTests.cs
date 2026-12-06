@@ -583,7 +583,8 @@ public class CombatTests
         var open = PlayerVs(w, t, Species.Caribou, 30, Awareness.Unaware);
         w.Agent(AgentId.Player).Tile = forest;
         var hidden = PlayerVsAt(w, forest);
-        double inOpen = Combat.DetectionRisk(w, open, Me(open), B(open)), inForest = Combat.DetectionRisk(w, hidden, Me(hidden), B(hidden));
+        double inOpen = Combat.ExposedDetectionChance(w, open, Me(open), B(open), 0, Combat.StalkStepMeters),
+            inForest = Combat.ExposedDetectionChance(w, hidden, Me(hidden), B(hidden), 0, Combat.StalkStepMeters);
         Assert.Equal(Combat.StepDetectionChance(Combat.DetectionChance(30, Awareness.Unaware) * 0.85, 3), inOpen, 9);
         Assert.Equal(Combat.StepDetectionChance(Combat.DetectionChance(30, Awareness.Unaware) * (1 - 0.75 * 0.3), 3), inForest, 9);
     }
