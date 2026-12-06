@@ -191,7 +191,7 @@ public class OddsTests
         var w = TestWorlds.Bare(17);
         var m = Map.Of(w);
         var tile = Enumerable.Range(0, m.Width * m.Height).Select(i => new TileId(i % m.Width, i / m.Width))
-            .First(t => m.TerrainAt(t).IsPassable() && TestKit.IsHazardous(w, t));
+            .First(t => m.TerrainAt(t).IsPassable() && TestKit.IsTreacherous(w, t));
         var calm = new WeatherSample(0, WeatherCondition.Clear, -5, 0.1, 0, 0.1, WindDirection.North);
         string Why(WeatherSample sky) => Traversal.InjuryOdds(w, tile, BodyState.BaselineHuman(), sky).Terms.Single().Factor;
         Assert.Empty(Traversal.InjuryOdds(w, tile, BodyState.BaselineHuman(), calm).Terms);

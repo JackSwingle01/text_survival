@@ -20,3 +20,8 @@ Revised: tests that walked carefully now walk at the one pace and their minutes 
 Revised: HerdTests.AFarFight_LeavesThePlayersRollsAlone saw no fall in thirty steps onto rock at a quarter of the odds → steps onto The Pass Proper (an eighth a step) instead; same claim.
 Revised: Phase2GateTests' CLI script dropped its two "try do Walk … carefully" commands, and its Walk walks at the one pace (was careful by default).
 Revised: the save fixture lost Crossing.Pace (regenerated; the only change).
+Revised (review): ui-design.md's trip preview, Place sheet, Enter key and dock gate still described the card; Web README listed the dropped `trip` shot; the roadmap gave the old odds; FootingTests' summary named the trip card → each brought up to date.
+Revised (review): TestKit.IsHazardous named a retired word → IsTreacherous, the footing grade it reads.
+Follow-up: on a phone a tap on a neighbour walks with no hover, so the fall risk of that step is shown only in the dock's walk verbs; whether a phone should see it before a step onto treacherous ground is a UI call for Jack.
+Follow-up: NPCs no longer weigh fall risk when choosing a step (there is one walk each way, and the route search prices minutes only); at a quarter of the odds that seemed fine, but no report isolates NPC travel falls.
+Follow-up: the NPC bench ran 7 of its 20 seeds on each build in the 30 minutes a command may take here; the full 20-seed, 60-day comparison is left to the nightly run on main after the merge.

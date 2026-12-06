@@ -512,10 +512,10 @@ public class VerbsTests
         var w = Camp(out var camp);
         var m = Map.Of(w);
         var start = Enumerable.Range(1, m.Height - 2).SelectMany(y => Enumerable.Range(1, m.Width - 2).Select(x => new TileId(x, y)))
-            .First(t => m.TerrainAt(t).IsPassable() && Directions.Any(d => m.TerrainAt(Map.Step(t, d)).IsPassable() && TestKit.IsHazardous(w, Map.Step(t, d))));
+            .First(t => m.TerrainAt(t).IsPassable() && Directions.Any(d => m.TerrainAt(Map.Step(t, d)).IsPassable() && TestKit.IsTreacherous(w, Map.Step(t, d))));
         w.Agent(P).Tile = start;
         Sim.Step(w, new Wait(P), 1);
-        var dir = Directions.First(d => m.TerrainAt(Map.Step(start, d)).IsPassable() && TestKit.IsHazardous(w, Map.Step(start, d)));
+        var dir = Directions.First(d => m.TerrainAt(Map.Step(start, d)).IsPassable() && TestKit.IsTreacherous(w, Map.Step(start, d)));
         var walk = Assert.Single(Verbs.At(w, P).Walk, v => ((Travel)v.Activity).Dir == dir);
         Assert.True(walk.Risk!.TotalPct > 0);
 

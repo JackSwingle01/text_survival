@@ -40,7 +40,7 @@ static class TestKit
         Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
 
     /// Whether a crossing onto the tile risks a fall enough for a survivor to call the footing treacherous.
-    public static bool IsHazardous(World world, TileId tile) =>
+    public static bool IsTreacherous(World world, TileId tile) =>
         Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)) > Content.Tables.Footing.TreacherousAbovePct;
 
     public static Rng TestRng() => Rng.ForSystem(1, "test");

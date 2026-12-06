@@ -3,9 +3,8 @@ namespace Survival;
 /// A crossing's minutes as terms that add up to the total exactly (ui-design: every time in the dock equals the preview).
 /// Each slowing is the extra minutes over the stage before it, per segment, rounded as the crossing rounds them.
 /// Terrain is the ground's shape, Weather strong wind and heavy precipitation, Pace the body's own speed (negative
-/// for a quick one). Edge is an authored edge (a ravine, a game
-/// trail). Ground is today's snow, water and mud, with the sum's rounding up; Shortest is what the five-minute floor
-/// adds. Those are the crossing over the bare tiles; Trail is what the edge's trodden snow changes of it (negative).
+/// for a quick one). Edge is an authored edge (a ravine, a game trail). Ground is today's snow, water and mud, with
+/// the sum's rounding up; Shortest is what the five-minute floor adds. Those are the crossing over the bare tiles; Trail is what the edge's trodden snow changes of it (negative).
 public sealed record TripTime(int WalkingMinutes, int TerrainMinutes, int WeatherMinutes, int PaceMinutes, int LoadMinutes,
     int EdgeMinutes, int TrailMinutes, int GroundMinutes, int ShortestMinutes)
 {

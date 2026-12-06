@@ -232,8 +232,8 @@ public class TravelTests
             .First(p => Seed17.TerrainAt(p) == t && Seed17.SiteAt(p) == null && Seed17.CaveAt(p) == Cave.None && !Seed17.BesideRiver(p) && p != Seed17.Camp);
         var (hills, rock) = (Bare(Terrain.Hills), Bare(Terrain.Rock));
         var world = At(hills.X, hills.Y);
-        Assert.False(TestKit.IsHazardous(world, hills));
-        Assert.True(TestKit.IsHazardous(world, rock));
+        Assert.False(TestKit.IsTreacherous(world, hills));
+        Assert.True(TestKit.IsTreacherous(world, rock));
     }
 
     [Fact]
