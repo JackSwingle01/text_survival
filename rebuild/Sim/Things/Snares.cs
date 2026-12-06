@@ -135,10 +135,10 @@ public static class Snares
         var agent = world.Agent(c.Who);
         var s = world.Snares[c.Snare];
         var caught = Caught(world, s);
-        bool broken = s.Broken, usedUp = Release(world, c.Snare);
+        bool broken = s.Broken, usedUp = Release(world, c.Snare) && !broken;
         var found = broken ? SnareFound.Broken : caught != null ? SnareFound.Catch : SnareFound.Empty;
-        Memories.KnowSnare(world, agent, s.Tile, usedUp && !broken ? null : new SnareSeen(s.Gear.Kind, found, world.Minute));
-        events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, usedUp && !broken, broken));
+        Memories.KnowSnare(world, agent, s.Tile, usedUp ? null : new SnareSeen(s.Gear.Kind, found, world.Minute));
+        events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, usedUp, broken));
         return CheckMinutes;
     }
 

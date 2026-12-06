@@ -18,3 +18,5 @@ Revised: SaveFixtureTests stayed green (Broken is written only when true) → ex
 Revised: CommentHygieneTests failed on Snares.cs (13%, limit 10%) and WorldEvent.cs (21%, ceiling 20%) → cut the new comments to one line each.
 Follow-up: in a probe (4 seeds × 6 days, ~470 unchecked snares each), no animal agent was caught: foxes are few, and theft (bears, hyenas, cave bears) broke most catches left lying. MeetPct and how long catches lie are tuning for Jack to judge with a playtest.
 Follow-up: the page's tile sheet shows "Broken" for a remembered broken snare; no scenario reaches that state, so no screenshot. A sheet scenario with a broken snare would let an agent check it.
+Revised (review): the meeting also skips an animal lying up, dead, or in a fight, which the log did not say → kept: a resting animal is not on the move about the tile, and a fight holds its fighters; logged here.
+Revised (review): SnareChecked's comment sat on SnareBroken, and Check negated Release's "gone" twice → moved the comment, computed UsedUp once.
