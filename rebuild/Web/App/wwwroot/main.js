@@ -3,7 +3,7 @@
 //
 // Information hierarchy (documentation/rebuild/2026-11-20-ui-design.md): always on are the clock, daylight, feels-like,
 // the four vitals and the place; alerts only past a line; everything else is in the drawer, at the
-// decision it affects (odds sheets, the trip preview) or one key away (body, pack, journal).
+// decision it affects (odds sheets, a neighbour's crossing on hover) or one key away (body, pack, journal).
 import { createClient } from './client.js';
 import { createMap } from './map.js';
 import { createGrid } from './combat.js';
@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -25,7 +25,6 @@ const { client, log } = logging ? withLog(createClient(), { ...logging, build: b
 const S = {
   view: null,
   drawer: null,          // { kind: 'here'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup
-  trip: null,            // the direction of the trip card open on the map, or null
   forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus (anything is General), how long
   mins: {},              // by verb kind, how long the 'time' drawer has chosen (sleep)
   sample: null,          // the vitals as last read, and when: what the trends are measured from
@@ -73,7 +72,7 @@ const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) 
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
 /** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
 const fuelVerbs = v => fireFeature(v)?.menu.filter(x => x.kind === 'fuel') ?? [];
-const walkVerb = (v, dir, careful = false) => v.walk.find(w => w.dir === dir && w.careful === careful);
+const walkVerb = (v, dir) => v.walk.find(w => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find(d => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
 
@@ -126,7 +125,6 @@ async function run(id, extra = {}) {
   if (!verb) throw new Error(`No verb ${id} in this view`);
   cue(cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }));
   if (verb.refused) { toast('ui/blocked', cap(verb.refused)); shake(id); if (S.drawer?.kind === 'fire') fireFx().refuse(); return; }
-  S.trip = null;
   // A strike from the fire popup plays its bar (fire-fx.js) from the click: the sim's minute answers at once, and the
   // bar runs on to where that answer lands it.
   const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
@@ -689,58 +687,8 @@ function renderFirePop(d, v) {
   $('fpSound').setAttribute('aria-label', isMuted() ? 'Sound off' : 'Sound on');
 }
 
-// ---------------------------------------------------------------- the trip card
-// A neighbouring tile's trip is a card on the map under (or over) that tile, not a sheet: where it goes, how
-// long and why (one bar, a segment a part), the fall risk, and Careful, Go and what you know of the tile.
-
-function openTrip(dir) {
-  const v = S.view, w = walkVerb(v, dir);
-  if (!w) return;
-  S.selected = { x: v.place.x + DIRS[dir][0], y: v.place.y + DIRS[dir][1] };
-  S.trip = dir; S.drawer = null;
-  render();
-}
-function closeTrip() { S.trip = null; S.selected = null; render(); }
-
-const TRIP_PART = { Walking: ['walking', '#b3a68e'], Terrain: ['terrain', '#8a6a3a'], Pace: ['pace', '#5f7f8f'], 'Snow and ground': ['snow', '#c9d6dc'], Careful: ['careful', '#f5811f'] };
-function renderTripCard() {
-  const card = $('tcard'), v = S.view, dir = S.trip;
-  if (!dir || S.busy || v.combat) { card.hidden = true; return; }
-  const quick = walkVerb(v, dir), careful = walkVerb(v, dir, true), t = quick?.trip;
-  if (!quick) { S.trip = null; card.hidden = true; return; }
-  const risk = trip => trip?.risk && Math.round(trip.risk.totalPct * 100) > 0 ? trip.risk : null;
-  const bar = t ? `<div class="tbar">${t.terms.map((x, i) => `<i style="flex:${x.minutes};background:${(TRIP_PART[x.factor] ?? [, '#888'])[1]}"
-      ${tip(x.factor, [i === 0 ? `${x.minutes} min` : signed(x.minutes, ' min')])}></i>`).join('')}</div>` : '';
-  const note = !t ? `<p class="risk">${esc(cap(quick.refused ?? 'You cannot go that way.'))}</p>`
-    : risk(t) ? `<div class="risks"><p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b></p>${careful ? `<p class="risk">Careful: ${risk(careful.trip) ? pct(careful.trip.risk.totalPct) : 'safer'}</p>` : ''}</div>`
-    : t.hazardous ? '<div class="risks"><p class="risk">Hazardous ground</p><p class="risk">Careful is safer</p></div>' : '';
-  const go = t && !quick.refused ? `<button class="act" data-verb="${quick.id}">Go <span class="num">${t.totalMinutes} min</span></button>` : '';
-  const slow = careful?.trip && !careful.refused ? `<button class="act" data-verb="${careful.id}">Careful <span class="num">${careful.trip.totalMinutes} min</span></button>` : '';
-  const info = `<button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`;
-  card.innerHTML = `<div class="h"><b>${px(t ? cap(t.to) : `Walk ${dir}`)}</b><span class="sub">${esc(dir)}</span>${t && !t.toKnown ? '<span class="sub">unexplored</span>' : ''}
-      ${t ? `<span class="num">${t.totalMinutes} min</span>` : ''}<button class="xbtn" data-act="closetrip" aria-label="Close">✕</button></div>
-    ${bar}${note}<div class="tbtns">${slow}${go}${info}</div>`;
-  card.hidden = false;
-  placeTripCard();
-}
-/** Keeps the card on its tile as the camera moves: every frame while it is open. */
-function placeTripCard() {
-  const card = $('tcard');
-  if (card.hidden || !S.trip || !S.selected) return;
-  const at = map.screenOf(S.selected.x, S.selected.y), m = $('mapArea').getBoundingClientRect();
-  if (!at) return;
-  const st = $('status').getBoundingClientRect();
-  const strip = st.top - m.top < 24 ? st.bottom - m.top : 0; // the vitals along the map's top, however wide
-  const p = cardPlace(at, { w: card.offsetWidth, h: card.offsetHeight }, { w: m.width, h: m.height, top: strip }, S.trip === 'north' ? 'above' : 'below', map.screenOf(S.view.place.x, S.view.place.y));
-  card.style.left = `${p.left}px`; card.style.top = `${p.top}px`; // the tile's brackets mark which tile it is for
-}
-(function follow() { requestAnimationFrame(follow); if (S.trip) placeTripCard(); })();
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act="closetrip"],[data-act="tileinfo"]');
-  if (b?.dataset.act === 'closetrip') return closeTrip();
-  if (b?.dataset.act === 'tileinfo') { const at = S.drawer?.kind === 'here' ? S.view.place : S.selected; return openSheet(at.x, at.y); }
-  // A tap anywhere but the card and the map puts the card away (the map's own tap picks another tile).
-  if (S.trip && !e.target.closest('#tcard, #world')) { S.trip = null; S.selected = null; renderTripCard(); }
+  if (e.target.closest('[data-act="tileinfo"]')) openSheet(S.view.place.x, S.view.place.y);
 });
 
 /** A known tile's sheet, as the host built it for the tile looked at (openSheet); a tile never seen has none. */
@@ -756,7 +704,7 @@ function renderPlace(d, v) {
 /** Opens a tile's sheet: the host builds it for the tile looked at, in this view and each after. */
 async function openSheet(x, y) {
   if (S.busy || !S.view) return;
-  S.trip = null; S.selected = { x, y };
+  S.selected = { x, y };
   openDrawer({ kind: 'place', x, y });
   try { apply(await client.act({ look: { x, y } }), { keepDrawer: true }); }
   catch (e) { console.error(e); toast('ui/warning', String(e.message ?? e)); }
@@ -1100,6 +1048,7 @@ function hoverTile(t, e) {
     }
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);
+    if (w?.trip?.risk && Math.round(w.trip.risk.totalPct * 100) > 0) rows.push(`${img('ui/warning')}Fall risk ${pct(w.trip.risk.totalPct)}`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');
   }
   tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code))))}</div>${rows.map(r => `<div class="r">${r}</div>`).join('')}`;
@@ -1112,10 +1061,9 @@ function clickTile(t) {
   cue('tick');
   if (S.drawer && !onPhone()) return closeDrawer(); // a click beside a modal puts it away
   const here = S.view.place;
-  S.trip = null;
   if (t.x === here.x && t.y === here.y) return openDrawer({ kind: 'here' });
-  const dir = dirTo(here, t);
-  if (dir) return openTrip(dir);
+  const dir = dirTo(here, t), w = dir && walkVerb(S.view, dir);
+  if (w) return run(w.id);
   openSheet(t.x, t.y);
 }
 /** How far in from the map's edges the drawer (with the margin it keeps from the edge, so it is centred in
@@ -1155,19 +1103,18 @@ document.addEventListener('keydown', e => {
   }
   if (log && k.toLowerCase() === 'n' && !e.repeat) { markLog(); return; }
   if (k === 'Escape' && S.drawer?.striking) { fireFx().skip(); return; }
-  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else closeDrawer(); return; }
+  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else closeDrawer(); return; }
   if (S.busy || v.combat) return;
   const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
   if (arrows[k]) {
     e.preventDefault();
     const w = walkVerb(v, arrows[k]);
-    if (w && !w.refused && w.trip && !w.trip.hazardous) run(w.id); else openTrip(arrows[k]);
+    if (w) run(w.id);
     return;
   }
   const key = k.toLowerCase();
   if (S.drawer?.kind === 'fire' && /^[1-9]$/.test(k) && v.fire?.burning) { const vb = fuelVerbs(v)[+k - 1]; if (vb) run(vb.id); return; }
-  if (key === 'enter' && S.trip) { const w = walkVerb(v, S.trip); if (w) run(w.id); }
-  else if (key === 'f') {
+  if (key === 'f') {
     const light = lightVerb(v);
     if (S.drawer?.kind === 'fire' && light && !v.fire?.burning) run(light.id); else openDrawer({ kind: 'fire' });
   }
@@ -1244,7 +1191,7 @@ function renderLogChip() {
 function render() {
   if (!S.view) return;
   hear();
-  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
+  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
   markPressed();
 }
 
@@ -1337,7 +1284,6 @@ window.ui.render = render;
 window.ui.loadBytes = loadBytes;
 window.ui.doSave = doSave;
 window.ui.doLoad = doLoad;
-window.ui.openTrip = openTrip;
 window.ui.openSheet = openSheet;
 window.ui.map = map;
 window.ui.allVerbs = () => allVerbs(S.view);

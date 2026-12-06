@@ -75,16 +75,6 @@ const PHONE_LAYOUT = `(() => {
     const p = reached(b); if (p) out.push('verb ' + name(b) + ': ' + p);
   }
   if (doc.scrollTop || doc.scrollLeft) out.push('reaching the verbs scrolled the page');
-  const card = document.getElementById('tcard');
-  if (card && shown(card)) {
-    const r = card.getBoundingClientRect(), m = document.querySelector('.map').getBoundingClientRect();
-    if (r.left < m.left - 1 || r.right > m.right + 1 || r.top < m.top - 1 || r.bottom > m.bottom + 1) out.push('the trip card runs off the map');
-    const v = document.querySelector('.vitals')?.getBoundingClientRect();
-    if (v && r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top) out.push('the trip card covers the vitals');
-    const me = window.ui.map.screenOf(window.ui.S.view.place.x, window.ui.S.view.place.y);
-    if (me) { const px = m.left + me.x, py = m.top + me.y;
-      if (px < r.right && px + me.size > r.left && py < r.bottom && py + me.size > r.top) out.push('the trip card covers the player'); }
-  }
   const d = document.getElementById('drawer');
   if (d && shown(d)) {
     const m = document.querySelector('.map').getBoundingClientRect(), r = d.getBoundingClientRect();
@@ -111,7 +101,7 @@ const ZOOM_IN = `(() => { const c = document.getElementById('world'); for (let i
  *  0.15 of a tile (a chunk of a short walk is 0.2, so a walker that hops chunk to chunk fails), or a walk that never
  *  shows it between the tiles. */
 const WALK_FRAMES = mid => `(async () => {
-  const S = window.ui.S, go = S.view.walk.find(w => !w.refused && !w.careful);
+  const S = window.ui.S, go = S.view.walk.find(w => !w.refused);
   if (!go) throw new Error('nowhere to walk');
   const from = { ...S.drawPos }, way = p => Math.hypot(p.x - from.x, p.y - from.y), seen = [0];
   const walking = window.ui.run(go.id);
@@ -165,12 +155,7 @@ const FUEL_STEADY = `(async () => {
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
-  trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused && !w.careful).dir), true)`] },
-  'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
-  'trip-south': { steps: [`(window.ui.openTrip('south'), true)`] },
-  'trip-west': { steps: [`(window.ui.openTrip('west'), true)`] },
-  'trip-east': { steps: [`(window.ui.openTrip('east'), true)`] },
-  walk: { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle] },
+  walk: { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle] },
   // A walk caught halfway (#770): the walker between the tiles; then a whole walk, frame by frame, with no jump.
   'walk-mid': { steps: [WALK_FRAMES(true)] },
   'walk-smooth': { steps: [WALK_FRAMES(false)] },
@@ -194,7 +179,7 @@ const STATES = {
   'fed-pack-use': { scenario: 'fed', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'fed-berries': { scenario: 'fed', steps: [`(window.ui.S.openItem = 'r:Berries', window.ui.openDrawer({ kind: 'pack' }), true)`] },
   make: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`] },
-  'camp-made': { steps: [page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle, page.run(`v.make?.recipe === 'make_camp'`), page.idle] },
+  'camp-made': { steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, page.run(`v.make?.recipe === 'make_camp'`), page.idle] },
   made: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`, page.run(`v.make?.recipe === 'staff'`), page.idle] },
   body: { steps: [page.open('body')] },
   feels: { steps: [`(document.querySelector('[data-open="feels"]').click(), true)`] },
@@ -205,9 +190,9 @@ const STATES = {
   // New game tapped over a run still going: the question, its New game asleep for a moment against a double tap.
   'confirm-new': { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`, `(document.querySelector('#drawer [data-act="new"]').click(), true)`,
     `new Promise(r => setTimeout(() => r(true), 800))`] },
-  receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle,
+  receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle,
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
-    page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
+    page.run(`v.kind === 'walk' && v.dir === 'west'`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
   // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
   'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
@@ -289,7 +274,7 @@ const AWAY = `(async () => {
   const back = { north: 'south', south: 'north', east: 'west', west: 'east' };
   let dir = null;
   for (let i = 0; i < 8; i++) {
-    const open = window.ui.S.view.walk.filter(w => !w.careful && !w.refused);
+    const open = window.ui.S.view.walk.filter(w => !w.refused);
     const go = open.find(w => w.dir === dir) ?? open.find(w => w.dir !== back[dir]);
     if (!go && i >= 3) break; // deep snow wears a person out: three tiles is far enough
     if (!go) throw new Error('nowhere to walk after ' + i + ' tiles');
@@ -439,13 +424,13 @@ async function step(cdp, s) { return cdp.evaluate(s === 'strike' ? STRIKE : s ==
 
 const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
- *  (west where east is shut; a tile north lies under its own trip card), n = 0 the player's own; ['press', sel, text?]
+ *  (west where east is shut), n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
  *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['pause', ms]; ['set', js] a
  *  page setting that is not play. `desktop: true` steps have no phone equivalent (keys). */
 const SCENES = [
   { scene: 'start', steps: [
-    ['tap the tile beside', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
+    ['tap a tile two away', ['tile', 2]], ['close the tile sheet', ['press', X]],
     ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
     ['open Body', ['press', '[data-open="body"]']], ['open how you feel', ['press', '[data-open="feels"]']], ['close Body', ['press', X]],
     ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']],
@@ -458,13 +443,12 @@ const SCENES = [
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
-    ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
-    ['walk carefully', ['tile', 1], ['press', '#tcard .act', 'Careful']],
+    ['walk to the tile beside', ['tile', 1]],
     ['sit still', ['pause', 5000]],
   ] },
   { scene: 'keys', desktop: true, steps: [
     ['B opens Body', ['key', 'b']], ['Escape closes it', ['key', 'Escape']],
-    ['an arrow shows the trip', ['key', 'ArrowRight']], ['Escape puts it away', ['key', 'Escape']],
+    ['an arrow walks', ['key', 'ArrowRight']],
   ] },
   { scene: 'supplied', steps: [
     ['open Camp', ['press', '[data-open="camp"]']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']],
@@ -498,7 +482,7 @@ const findAt = (sel, text) => `(() => { const re = ${JSON.stringify(text ?? '')}
   if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const hit = document.elementFromPoint(x, y), name = n => n.id ? '#' + n.id : n.nodeName.toLowerCase() + (n.classList[0] ? '.' + n.classList[0] : '');
   return [x, y, !hit || e.contains(hit) ? null : name(hit)]; })()`;
-const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && !w.careful && w.dir === d), w = open('east') ?? open('west');
+const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && w.dir === d), w = open('east') ?? open('west');
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpress() counts it: each verb kind not refused, each drawer a button opens. */
@@ -634,9 +618,9 @@ try {
     console.log(`scripted run${replaying ? ', logged' : ''}`);
     await goto(cdp, `${url}?seed=${seed}${replaying ? '&log=1' : ''}`);
     await shot(cdp, 'run-01-start');
-    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful && !v.refused`)); await step(cdp, page.idle);
+    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'east' && !v.refused`)); await step(cdp, page.idle);
     await shot(cdp, 'run-02-walked-east');
-    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful && !v.refused`)); await step(cdp, page.idle);
+    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'west' && !v.refused`)); await step(cdp, page.idle);
     if (!(await cdp.evaluate(`window.ui.S.view.place.camp`))) throw new Error('walking back did not reach camp');
     // Forage for tinder and wood first: the starting pack holds three or four strikes' worth of tinder.
     await step(cdp, page.run(FORAGE)); await step(cdp, page.idle);

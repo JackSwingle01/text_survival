@@ -208,7 +208,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(10, Assert.Single(v.Tile, x => x.Kind == "wait").Minutes);
         Assert.Contains(v.Tile, x => x.Kind == "sleep");
         Assert.DoesNotContain(AllVerbs(v), x => x.Label == "Rest");
-        Assert.Equal(["north", "east", "south", "west"], v.Walk.Where(w => !w.Careful).Select(w => w.Dir!));
+        Assert.Equal(["north", "east", "south", "west"], v.Walk.Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
         Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
@@ -281,7 +281,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(h.NewGame(Seed));
         foreach (var w in v.Walk.Where(w => w.Trip != null))
             Assert.Equal(w.Trip!.TotalMinutes, w.Trip.Terms.Sum(t => t.Minutes));
-        var go = v.Walk.First(w => w.Refused == null && !w.Careful);
+        var go = v.Walk.First(w => w.Refused == null);
         var after = Run(h, go, chunk: 3);
         Assert.Equal(go.Trip!.TotalMinutes, after.Job!.DoneMinutes);
         Assert.Equal(("finished", Traversal.Arrived.Words), (after.Job.Outcome, after.Job.Reason)); // an arrival is not an interruption
@@ -475,7 +475,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var chunked = new GameHost();
         var v = Parse(chunked.NewGame(Seed));
-        var go = v.Walk.First(w => w.Refused == null && !w.Careful);
+        var go = v.Walk.First(w => w.Refused == null);
         Run(chunked, go, chunk: 2);
 
         var whole = new GameHost();
@@ -534,7 +534,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             if (v.Fire is not { Burning: true }) v = Run(h, Find(v, x => x.Kind == "wait", "wait")); // let the hands warm
         }
         var camp = (v.Place.X, v.Place.Y);
-        v = Run(h, v.Walk.First(w => w.Refused == null && !w.Careful));
+        v = Run(h, v.Walk.First(w => w.Refused == null));
         Assert.Contains(v.Map.Places, p => (p.X, p.Y) == camp && p.Fire is not (null or "Cold" or "Embers"));
 
         v = Run(h, Find(v, x => x.Kind == "sleep", "sleep"), chunk: 60);
@@ -693,7 +693,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
-        Run(h, v.Walk.First(w => w.Refused == null && !w.Careful));
+        Run(h, v.Walk.First(w => w.Refused == null));
         var bytes = h.Save();
         var before = Parse(h.View());
 
@@ -729,7 +729,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
-        v = Run(h, v.Walk.First(w => w.Refused == null && !w.Careful));
+        v = Run(h, v.Walk.First(w => w.Refused == null));
         Assert.DoesNotContain(v.Log, l => l.Text.StartsWith("You reach", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
         v = Parse(Scenarios.Apply(h, "fight"));
         Assert.Empty(v.Combat!.Lines);
@@ -938,7 +938,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(h.NewGame(Seed));
         Assert.Contains(v.PackVerbs, x => x.Kind == "takeoff");
         Assert.Contains(v.PackVerbs, x => x.Kind == "putdown");
-        var go = v.Walk.First(w => w.Refused == null && !w.Careful);
+        var go = v.Walk.First(w => w.Refused == null);
         var after = Run(h, go, chunk: 3);
         Assert.DoesNotContain(after.Log, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
         Assert.All(after.Log, l => Assert.DoesNotMatch("[a-z][A-Z]", l.Text));

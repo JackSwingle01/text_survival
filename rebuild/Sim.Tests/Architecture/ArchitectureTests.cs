@@ -115,7 +115,6 @@ public class ArchitectureTests
              ("Trip.cs", "Risk", "the same crossing's injury risk previewed, against the sky Begin fixes it by"),
              ("Trip.cs", "StepMinutes", "the same crossing's minutes for a planner, kept for the minute"),
              ("Trip.cs", "MinutesNow", "each minute of a crossing priced against that minute's sky (Traversal.Advance)"),
-             ("Trip.cs", "PaceMatters", "whether care slows the crossing, against the sky its minutes are priced by"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
              ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth"),

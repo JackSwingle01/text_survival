@@ -39,7 +39,7 @@ export const RECORDER = `(() => {
       boxes: Object.fromEntries(Object.entries(REGIONS).map(([k, sel]) => [k, box(sel)])),
       centre: w && [w[0] + w[2] / 2, w[1] + w[3] / 2], world: o && w && [Math.round(w[0] + o.x), Math.round(w[1] + o.y)],
       player: tile(p), picked: tile(S.selected), at: p.x + ',' + p.y, walking: !!S.walking,
-      covers: ['drawer', 'tcard', 'status', 'combatside'].map(shown).filter(Boolean) };
+      covers: ['drawer', 'status', 'combatside'].map(shown).filter(Boolean) };
     const key = JSON.stringify(f);
     if (key !== last) { last = key; rec.frames.push({ t, ...f }); }
   })(performance.now());
@@ -121,7 +121,7 @@ export function unpressed(offered, presses) {
 
 /** What a step left the page in, as twiceDiff compares it: read in the page after the step settles. */
 export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElementById('veil');
-  return { drawer: S.drawer?.kind ?? null, trip: S.trip ?? null, veil: veil.hidden ? null : veil.dataset.kind || 'open',
+  return { drawer: S.drawer?.kind ?? null, veil: veil.hidden ? null : veil.dataset.kind || 'open',
     row: S.openItem ?? (S.openFeature != null ? 'feature ' + S.openFeature : null),
     minute: S.view.minute, at: S.view.place.x + ',' + S.view.place.y, sent: window.__steady.presses.filter(p => p.sent).map(p => p.what) }; })()`;
 
@@ -129,7 +129,7 @@ export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElem
  *  pressing once did. */
 export function twiceDiff(once, twice) {
   const out = [], name = (k, v) => v ?? `no ${k}`;
-  for (const k of ['drawer', 'trip', 'veil', 'row']) if (once[k] !== twice[k]) out.push(`left ${name(k, twice[k])} where once left ${name(k, once[k])}`);
+  for (const k of ['drawer', 'veil', 'row']) if (once[k] !== twice[k]) out.push(`left ${name(k, twice[k])} where once left ${name(k, once[k])}`);
   const extra = twice.sent.slice(once.sent.length), lost = once.sent.length > twice.sent.length;
   if (extra.length || lost || twice.sent.some((v, i) => i < once.sent.length && v !== once.sent[i]))
     out.push(extra.length && !lost ? `sent ${extra.join(', ')} again` : `sent ${twice.sent.slice(-3).join(', ') || 'nothing'} where once sent ${once.sent.slice(-3).join(', ') || 'nothing'}`);

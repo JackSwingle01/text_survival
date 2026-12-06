@@ -50,7 +50,7 @@ public class VerbsTests
         Assert.Equal(new Activity[] { new Wait(P), new Sleep(P) },
             here.Tile.Where(v => v.Activity is Wait or Rest or Sleep).Select(v => v.Activity));
         Assert.Equal(new[] { Direction.North, Direction.East, Direction.South, Direction.West },
-            here.Walk.Where(v => ((Travel)v.Activity).Pace == Pace.Quick).Select(v => ((Travel)v.Activity).Dir));
+            here.Walk.Select(v => ((Travel)v.Activity).Dir));
     }
 
     /// A wait is for a fire to build or meat to cook: ten minutes. Rest is for animals and NPCs, never offered:
@@ -138,24 +138,6 @@ public class VerbsTests
         var north = Verbs.At(w, P).Walk.Single(v => v.Activity == new Travel(P, Direction.North));
         Assert.Equal(Map.Blocked(m, wall, Map.Step(wall, Direction.North)), north.Refused?.Reason);
         Assert.NotNull(north.Refused);
-        AssertEveryVerbIsTrue(w, P);
-    }
-
-    /// Pace is a choice only where a quick crossing is risky enough to weigh, so only such a crossing
-    /// is offered carefully too.
-    [Fact]
-    public void ACarefulWalk_IsOffered_OnlyWhereAQuickOneCarriesMeaningfulRisk()
-    {
-        var w = Camp(out _);
-        var m = Map.Of(w);
-        bool Matters(TileId t, Direction d) { w.Agent(P).Tile = t; return Trip.PaceMatters(w, P, d); }
-        var start = Enumerable.Range(1, m.Height - 2).SelectMany(y => Enumerable.Range(1, m.Width - 2).Select(x => new TileId(x, y)))
-            .First(t => m.TerrainAt(t).IsPassable() && Directions.All(d => m.TerrainAt(Map.Step(t, d)).IsPassable())
-                && Directions.Any(d => Matters(t, d)) && Directions.Any(d => !Matters(t, d)));
-        w.Agent(P).Tile = start;
-        var careful = Verbs.At(w, P).Walk.Where(v => ((Travel)v.Activity).Pace == Pace.Careful).Select(v => ((Travel)v.Activity).Dir);
-        var sky = Weather.At(w, w.Minute);
-        Assert.Equal(Directions.Where(d => Traversal.InjuryRiskPct(w, Map.Step(start, d), w.Agent(P).Body, sky) > Content.Tables.Footing.PaceMattersAbovePct), careful);
         AssertEveryVerbIsTrue(w, P);
     }
 
@@ -522,10 +504,10 @@ public class VerbsTests
 
     // ---- crossing risk ----
 
-    /// A walk onto hazardous ground shows the injury odds the crossing will roll, once, on the tile
-    /// walked onto: a careful one a quarter of a quick one's.
+    /// A walk onto hazardous ground is the one walk that way, with no careful pace beside it, and shows the injury
+    /// odds the crossing will roll, once, on the tile walked onto.
     [Fact]
-    public void AQuickWalkOverHazardousGround_ShowsTheRiskItRolls()
+    public void AWalkOverHazardousGround_IsTheOnlyWalkThatWay_AndShowsTheRiskItRolls()
     {
         var w = Camp(out var camp);
         var m = Map.Of(w);
@@ -534,14 +516,11 @@ public class VerbsTests
         w.Agent(P).Tile = start;
         Sim.Step(w, new Wait(P), 1);
         var dir = Directions.First(d => m.TerrainAt(Map.Step(start, d)).IsPassable() && TestKit.IsHazardous(w, Map.Step(start, d)));
-        var walks = Verbs.At(w, P).Walk;
-        var quick = walks.Single(v => v.Activity == new Travel(P, dir));
-        var careful = walks.Single(v => v.Activity == new Travel(P, dir, Pace.Careful));
-        Assert.True(quick.Risk!.TotalPct > 0);
-        Assert.Equal(quick.Risk.TotalPct * 0.25, careful.Risk!.TotalPct, 12);
+        var walk = Assert.Single(Verbs.At(w, P).Walk, v => ((Travel)v.Activity).Dir == dir);
+        Assert.True(walk.Risk!.TotalPct > 0);
 
-        Sim.Step(w, quick.Activity, 1);
-        Assert.Equal(quick.Risk.TotalPct, w.Agent(P).Crossing!.RiskPct);
+        Sim.Step(w, walk.Activity, 1);
+        Assert.Equal(walk.Risk.TotalPct, w.Agent(P).Crossing!.RiskPct);
     }
 
     /// A thing on a tile is called the same whoever looks: NameOf, which needs no one standing there,

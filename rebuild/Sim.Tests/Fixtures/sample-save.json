@@ -3105,7 +3105,6 @@
       "Crossing": {
         "From": "22,42",
         "Dir": "East",
-        "Pace": "Quick",
         "Covered": 366503875925,
         "ElapsedMinutes": 2,
         "RiskPct": 0

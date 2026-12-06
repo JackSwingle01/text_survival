@@ -22,7 +22,7 @@ public class TroddenEdgesTests
         var animal = w.Agent(Agents.Spawn(w, species, Forest));
         for (int i = 0; i < crossings; i++)
         {
-            animal.Crossing = new Crossing { From = animal.Tile, Dir = animal.Tile == Forest ? Direction.South : Direction.North, Pace = Pace.Quick, Covered = Crossing.Whole - 1 };
+            animal.Crossing = new Crossing { From = animal.Tile, Dir = animal.Tile == Forest ? Direction.South : Direction.North, Covered = Crossing.Whole - 1 };
             Traversal.Advance(w, animal, []);
         }
         Agents.Remove(w, animal.Id);
@@ -32,7 +32,7 @@ public class TroddenEdgesTests
     static int PersonCrosses(World w)
     {
         long start = w.Minute;
-        Assert.Equal(Traversal.Arrived, Sim.Step(w, new Travel(AgentId.Player, Direction.South, Pace.Quick), 120).Stop);
+        Assert.Equal(Traversal.Arrived, Sim.Step(w, new Travel(AgentId.Player, Direction.South), 120).Stop);
         return (int)(w.Minute - start);
     }
 
@@ -40,7 +40,7 @@ public class TroddenEdgesTests
     static int AnimalCrosses(World w, Species species)
     {
         var id = Agents.Spawn(w, species, Forest);
-        int minutes = Trip.StepMinutes(w, id, Forest, Rock, Pace.Quick);
+        int minutes = Trip.StepMinutes(w, id, Forest, Rock);
         Agents.Remove(w, id);
         return minutes;
     }
@@ -146,8 +146,8 @@ public class TroddenEdgesTests
         var (trodden, bare) = Twins(HeavySnow, 1440);
         var body = trodden.Agent(AgentId.Player).Body;
         var sky = Weather.At(trodden, trodden.Minute);
-        var withTrail = Trip.Terms(trodden, body, Forest, Rock, Pace.Quick, sky);
-        var without = Trip.Terms(bare, body, Forest, Rock, Pace.Quick, sky);
+        var withTrail = Trip.Terms(trodden, body, Forest, Rock, sky);
+        var without = Trip.Terms(bare, body, Forest, Rock, sky);
         Assert.Equal(0, without.TrailMinutes);
         Assert.True(withTrail.TrailMinutes < 0);
         Assert.Equal(withTrail.TotalMinutes - without.TotalMinutes, withTrail.TrailMinutes);
