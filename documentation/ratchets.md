@@ -1,4 +1,4 @@
-Last modified: 2026-12-05
+Last modified: 2026-12-06
 
 # Ratchets
 
@@ -93,27 +93,6 @@ count to what is left. `NoWeatherConditionNumbersInCode` passes, and the fast su
 
 When empty: delete `WeatherConditionNumbers`, so `NoWeatherConditionNumbersInCode` holds every Sim
 file to no per-condition numbers in code.
-
-## burn-time-outside-fire
-
-- **batch:** 3
-
-```bash
-awk '/BurnTimeOutsideFire = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
-  { grep -oP '\["\K[^"]+' || true; }
-```
-
-Each item is a `file:member` on `BurnTimeOutsideFire` in
-`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, a member outside `Fire.cs` that works out
-hours of fire itself. Make it ask Fire for the hours (`Fire.FuelHours`, `Fire.HoursItWillBurn`)
-instead of reading a fuel's burn rate, as "Where things go" says (Forecast,
-`documentation/clean-room-architecture.md`). Change no behaviour: the report's numbers stay the
-same. Then take its entry off `BurnTimeOutsideFire`. `OnlyFire_EstimatesBurnTime` passes, and the
-fast suite (`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`)
-stays green.
-
-When empty: delete `BurnTimeOutsideFire`, so `OnlyFire_EstimatesBurnTime` holds every file outside
-`Fire.cs`, `Content.cs` and `Content.Tables.cs` to no hours of fire worked out.
 
 ## middle-dot-facts
 
