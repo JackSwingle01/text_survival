@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, walkerAt, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL } from '../App/wwwroot/util.js';
 import { readFileSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -40,6 +40,11 @@ test('a walker crosses a chunk of the walk a frame at a time, not a chunk at a t
   assert.deepEqual(walkerAt(job, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
   assert.deepEqual(walkerAt(job, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
   assert.deepEqual(walkerAt(job, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
+});
+
+test("while the game works out a chunk of a walk, the walker goes on at the walk's pace, but not past the chunk", () => {
+  assert.equal(walkedSoFar(2, 6, 0.01, 100), 3); // 2 minutes done, 0.01 game minutes a ms, 100 ms waited
+  assert.equal(walkedSoFar(2, 6, 0.01, 1000), 6);
 });
 
 test('the last chunk of a walk carries the walker onto the tile it reached, and a fall leaves it where it fell', () => {

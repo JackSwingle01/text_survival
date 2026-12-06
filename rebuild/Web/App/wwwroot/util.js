@@ -118,6 +118,11 @@ export function walkerAt(job, k, doneFrom, place) {
   return { x: job.fromX + dx * f, y: job.fromY + dy * f };
 }
 
+/** How many minutes of a walk to show done `ms` after asking the game for the next chunk, before it answers: on from
+ *  `doneFrom` at `rate` game minutes a ms, never past `upTo` (where the chunk asked for ends), so the walker keeps moving
+ *  while the game works instead of standing still and then jumping. */
+export const walkedSoFar = (doneFrom, upTo, rate, ms) => Math.min(upTo, doneFrom + rate * ms);
+
 /** Where the map's camera looks, in cells. With no `view` it centres the player at `pos`; with the map's size
  *  in CSS px it moves off the player only as far as keeps the player's tile (and `marginCells` around it) clear of
  *  what covers the map, so opening a drawer leaves the map where it is unless the drawer would hide you.

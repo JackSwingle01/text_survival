@@ -32,7 +32,7 @@ export const RECORDER = `(() => {
     const c = window.ui.client;
     if (c && !c.__steady) { c.__steady = true; const act = c.act.bind(c); c.act = a => {
       const v = a?.verb && (window.ui.allVerbs().find(x => x.id === a.verb) ?? window.ui.S.view.combat?.actions.find(x => x.id === a.verb));
-      if (v) rec.presses.push({ step: rec.step, what: 'verb:' + v.kind }); return act(a); }; }
+      if (v) rec.presses.push({ step: rec.step, what: 'verb:' + v.kind, sent: true }); return act(a); }; }
     const w = box('#world'), o = map.screenOf(0, 0), p = S.view.place;
     const tile = at => { if (!at || !w) return null; const s = map.screenOf(at.x, at.y); return s && [Math.round(w[0] + s.x), Math.round(w[1] + s.y), Math.round(s.size)]; };
     const f = { step: rec.step,
@@ -119,6 +119,24 @@ export function unpressed(offered, presses) {
   return [...where].sort(([a], [b]) => a < b ? -1 : 1).map(([what, w]) => `${what} (${[...w].join(', ')})`);
 }
 
+/** What a step left the page in, as twiceDiff compares it: read in the page after the step settles. */
+export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElementById('veil');
+  return { drawer: S.drawer?.kind ?? null, trip: S.trip ?? null, veil: veil.hidden ? null : veil.dataset.kind || 'open',
+    minute: S.view.minute, at: S.view.place.x + ',' + S.view.place.y, sent: window.__steady.presses.filter(p => p.sent).map(p => p.what) }; })()`;
+
+/** How a step played with each press doubled left the page otherwise than played once: [] when pressing twice did what
+ *  pressing once did. */
+export function twiceDiff(once, twice) {
+  const out = [], name = (k, v) => v ?? `no ${k}`;
+  for (const k of ['drawer', 'trip', 'veil']) if (once[k] !== twice[k]) out.push(`left ${name(k, twice[k])} where once left ${name(k, once[k])}`);
+  const extra = twice.sent.slice(once.sent.length), lost = once.sent.length > twice.sent.length;
+  if (extra.length || lost || twice.sent.some((v, i) => i < once.sent.length && v !== once.sent[i]))
+    out.push(extra.length && !lost ? `sent ${extra.join(', ')} again` : `sent ${twice.sent.slice(-3).join(', ') || 'nothing'} where once sent ${once.sent.slice(-3).join(', ') || 'nothing'}`);
+  if (once.at !== twice.at) out.push(`stood at ${twice.at} where once stood at ${once.at}`);
+  else if (once.minute !== twice.minute) out.push(`reached minute ${twice.minute} where once reached ${once.minute}`);
+  return out;
+}
+
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** The report page: a table per viewport, a row per step, its screenshot beside each check's verdict, red where a
@@ -130,7 +148,8 @@ export function reportHtml(runs, { unpressed: missing = [], title = 'Steadiness'
     <th>${esc(x.step)}</th><td>${x.shot ? `<a href="${esc(x.shot)}"><img src="${esc(x.shot)}" loading="lazy" alt=""></a>` : ''}</td>
     ${cell(x.problems.some(p => p.startsWith('layout')), `${x.counted.toFixed(3)} counted<br><small>${x.exempt.toFixed(3)} exempt</small>${x.shifts.map(s => `<br><small>${s.recent ? 'exempt' : 'counts'}: ${esc(s.sources.join('; '))}</small>`).join('')}`)}
     ${cell(x.problems.some(p => p.startsWith('box')), x.boxes.map(esc).join('<br>') || 'still')}
-    ${cell(x.problems.some(p => p.startsWith('camera')), esc(x.camera))}</tr>`).join('');
+    ${cell(x.problems.some(p => p.startsWith('camera')), esc(x.camera))}
+    ${cell(x.problems.some(p => p.startsWith('pressed twice')), x.problems.filter(p => p.startsWith('pressed twice')).map(p => esc(p.slice(15))).join('<br>') || (x.twice ? 'as once' : ''))}</tr>`).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <style>
   :root { color-scheme: dark; --bg: #121417; --ink: #e8e2d6; --dim: #9a958b; --line: #2a2e33; --bad: #5a1f1f; --badline: #c0504d; }
@@ -143,10 +162,10 @@ export function reportHtml(runs, { unpressed: missing = [], title = 'Steadiness'
   small { color: var(--dim); } .sum { font-variant-numeric: tabular-nums; }
 </style></head><body>
 <h1>${esc(title)}</h1>
-<p>Each step of the scripted run, on each viewport: its screenshot once settled, Chrome's layout shift (counted, and exempt within 500 ms of input), the boxes of the top strip, map, side panels, dock and narrative line that changed, and the camera. Red is a check that failed.</p>
+<p>Each step of the scripted run, on each viewport: its screenshot once settled, Chrome's layout shift (counted, and exempt within 500 ms of input), the boxes of the top strip, map, side panels, dock and narrative line that changed, the camera, and (with --twice) what each press did when pressed twice. Red is a check that failed.</p>
 ${red.length ? `<h2>Red (${red.length})</h2><ul>${red.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '<h2>All green</h2>'}
 ${missing.length ? `<h2>Never pressed (${missing.length})</h2><p>Offered by the page during the run, but no step pressed it.</p><ul>${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
 ${runs.map(r => `<h2>${esc(r.viewport)}</h2>${r.scenes.map(s => `<h3>${esc(s.scene)} <span class="sum">· layout shift ${s.score.toFixed(3)}</span></h3>
-<table><thead><tr><th>Step</th><th>Screen</th><th>Layout shift</th><th>Boxes</th><th>Camera</th></tr></thead><tbody>${rows(s)}</tbody></table>`).join('')}`).join('')}
+<table><thead><tr><th>Step</th><th>Screen</th><th>Layout shift</th><th>Boxes</th><th>Camera</th><th>Pressed twice</th></tr></thead><tbody>${rows(s)}</tbody></table>`).join('')}`).join('')}
 </body></html>`;
 }

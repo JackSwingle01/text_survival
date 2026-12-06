@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutShiftScore, measure, unpressed, reportHtml } from './steady.mjs';
+import { layoutShiftScore, measure, unpressed, reportHtml, twiceDiff } from './steady.mjs';
 
 const shift = (t, value, step = 's', recent = false) => ({ t, value, recent, step, sources: ['#x moved 0,10 px'] });
 const BOXES = { top: [0, 0, 390, 44], map: [0, 44, 390, 479], panels: null, dock: [0, 544, 390, 120], narrative: [0, 523, 390, 21] };
@@ -69,4 +69,17 @@ test('the report puts red first and escapes what the page wrote', () => {
   assert.match(html, /<h2>Red \(1\)<\/h2><ul><li>390×664 · start · tap &lt;b&gt;<\/li>/);
   assert.match(html, /Never pressed \(1\)/);
   assert.match(html, /<td class="bad">dock hidden<\/td>/);
+});
+
+const snap = (over = {}) => ({ drawer: null, trip: null, veil: null, minute: 540, at: '10,10', sent: ['verb:walk'], ...over });
+
+test('pressing twice that did what pressing once did is no difference', () => {
+  assert.deepEqual(twiceDiff(snap({ drawer: 'body' }), snap({ drawer: 'body' })), []);
+});
+
+test('a second press that undid the first, or pressed what the first brought up, is named', () => {
+  assert.deepEqual(twiceDiff(snap({ drawer: 'body' }), snap()), ['left no drawer where once left body']);
+  assert.deepEqual(twiceDiff(snap({ trip: 'east' }), snap({ trip: 'east', sent: ['verb:walk', 'verb:walk'], at: '11,10' })),
+    ['sent verb:walk again', 'stood at 11,10 where once stood at 10,10']);
+  assert.deepEqual(twiceDiff(snap(), snap({ sent: ['verb:walk', 'verb:wait'], minute: 550 })), ['sent verb:wait again', 'reached minute 550 where once reached 540']);
 });
