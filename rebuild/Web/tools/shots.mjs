@@ -75,6 +75,16 @@ const PHONE_LAYOUT = `(() => {
     const p = reached(b); if (p) out.push('verb ' + name(b) + ': ' + p);
   }
   if (doc.scrollTop || doc.scrollLeft) out.push('reaching the verbs scrolled the page');
+  const card = document.getElementById('tcard');
+  if (card && shown(card)) {
+    const r = card.getBoundingClientRect(), m = document.querySelector('.map').getBoundingClientRect();
+    if (r.left < m.left - 1 || r.right > m.right + 1 || r.top < m.top - 1 || r.bottom > m.bottom + 1) out.push('the trip card runs off the map');
+    const v = document.querySelector('.vitals')?.getBoundingClientRect();
+    if (v && r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top) out.push('the trip card covers the vitals');
+    const me = window.ui.map.screenOf(window.ui.S.view.place.x, window.ui.S.view.place.y);
+    if (me) { const px = m.left + me.x, py = m.top + me.y;
+      if (px < r.right && px + me.size > r.left && py < r.bottom && py + me.size > r.top) out.push('the trip card covers the player'); }
+  }
   const d = document.getElementById('drawer');
   if (d && shown(d)) {
     const m = document.querySelector('.map').getBoundingClientRect(), r = d.getBoundingClientRect();
@@ -155,6 +165,11 @@ const FUEL_STEADY = `(async () => {
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
+  trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
+  'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
+  'trip-south': { steps: [`(window.ui.openTrip('south'), true)`] },
+  'trip-west': { steps: [`(window.ui.openTrip('west'), true)`] },
+  'trip-east': { steps: [`(window.ui.openTrip('east'), true)`] },
   walk: { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle] },
   // A walk caught halfway (#770): the walker between the tiles; then a whole walk, frame by frame, with no jump.
   'walk-mid': { steps: [WALK_FRAMES(true)] },
@@ -424,13 +439,13 @@ async function step(cdp, s) { return cdp.evaluate(s === 'strike' ? STRIKE : s ==
 
 const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
- *  (west where east is shut), n = 0 the player's own; ['press', sel, text?]
+ *  (west where east is shut; a tile north lies under its own trip card), n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
  *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['pause', ms]; ['set', js] a
  *  page setting that is not play. `desktop: true` steps have no phone equivalent (keys). */
 const SCENES = [
   { scene: 'start', steps: [
-    ['tap a tile two away', ['tile', 2]], ['close the tile sheet', ['press', X]],
+    ['tap the tile beside', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
     ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
     ['open Body', ['press', '[data-open="body"]']], ['open how you feel', ['press', '[data-open="feels"]']], ['close Body', ['press', X]],
     ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']],
@@ -443,7 +458,8 @@ const SCENES = [
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
-    ['walk to the tile beside', ['tile', 1]],
+    ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close its sheet', ['press', X]],
+    ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
     ['sit still', ['pause', 5000]],
   ] },
   { scene: 'keys', desktop: true, steps: [

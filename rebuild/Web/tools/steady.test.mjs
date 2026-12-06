@@ -71,7 +71,7 @@ test('the report puts red first and escapes what the page wrote', () => {
   assert.match(html, /<td class="bad">dock hidden<\/td>/);
 });
 
-const snap = (over = {}) => ({ drawer: null, veil: null, row: null, minute: 540, at: '10,10', sent: ['verb:walk'], ...over });
+const snap = (over = {}) => ({ drawer: null, trip: null, veil: null, row: null, minute: 540, at: '10,10', sent: ['verb:walk'], ...over });
 
 test('pressing twice that did what pressing once did is no difference', () => {
   assert.deepEqual(twiceDiff(snap({ drawer: 'body' }), snap({ drawer: 'body' })), []);
@@ -80,7 +80,7 @@ test('pressing twice that did what pressing once did is no difference', () => {
 test('a second press that undid the first, or pressed what the first brought up, is named', () => {
   assert.deepEqual(twiceDiff(snap({ drawer: 'body' }), snap()), ['left no drawer where once left body']);
   assert.deepEqual(twiceDiff(snap({ drawer: 'pack', row: 'g:5:boots' }), snap({ drawer: 'pack' })), ['left no row where once left g:5:boots']);
-  assert.deepEqual(twiceDiff(snap(), snap({ sent: ['verb:walk', 'verb:walk'], at: '11,10' })),
+  assert.deepEqual(twiceDiff(snap({ trip: 'east' }), snap({ trip: 'east', sent: ['verb:walk', 'verb:walk'], at: '11,10' })),
     ['sent verb:walk again', 'stood at 11,10 where once stood at 10,10']);
   assert.deepEqual(twiceDiff(snap(), snap({ sent: ['verb:walk', 'verb:wait'], minute: 550 })), ['sent verb:wait again', 'reached minute 550 where once reached 540']);
 });

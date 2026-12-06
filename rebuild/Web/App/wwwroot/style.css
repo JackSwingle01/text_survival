@@ -496,10 +496,10 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 button.feature-h:hover { background: var(--hover-bg-light); }
 button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .feature.open { border-color: var(--hover-border); }
-.feature-h b, .phase, .result-line, .zone { font-family: var(--font-display); letter-spacing: 1px; text-transform: uppercase; font-weight: 400; }
+.feature-h b, .tcard .h b, .phase, .result-line, .zone { font-family: var(--font-display); letter-spacing: 1px; text-transform: uppercase; font-weight: 400; }
 .cond { background: var(--effect-danger-bg); color: var(--warm-muted); }
 /* bars: the old thin rounded bars */
-.vtrack, .minibar, .capacity .bar, .fuelbar, .lbar, .oddsbar, .runbar { border-radius: var(--radius-sm); overflow: hidden; }
+.vtrack, .minibar, .capacity .bar, .fuelbar, .lbar, .oddsbar, .runbar, .tcard .tbar { border-radius: var(--radius-sm); overflow: hidden; }
 .runbar { height: 14px; background: var(--bar-bg); border: 0; }
 .runbar .fill { background: var(--tech-cyan); }
 .runbar.ok .fill { background: var(--health-green); } .runbar.fail .fill { background: var(--vital-red); }
@@ -549,6 +549,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .log .e { border-bottom: 1px solid var(--border-subtle); }
 .firestate .pit { background: radial-gradient(circle at 50% 60%, rgba(224,136,48,.25), transparent 70%), var(--bg-surface); border-radius: var(--radius-md); }
 .firestate .pit .ms { font-size: 36px; width: 40px; height: 40px; line-height: 40px; text-align: center; color: var(--fire-orange); }
+.tcard .tbtns .info .ms { font-size: 20px; }
 .loading .ms { color: var(--fire-orange); }
 
 /* ---------- the old web game's layout (all but phones): panels left, the map, actions and the narrative right ---------- */
@@ -713,6 +714,27 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .combatside { top: 8px; right: 8px; width: min(300px, 55%); max-height: calc(100% - 16px); }
 }
 
+/* ---------- the trip card: a neighbouring tile's trip, on the map by the tile ---------- */
+.tcard { position: absolute; z-index: 4; width: min(320px, calc(100% - 16px)); padding: 10px 12px; display: grid; gap: 8px; }
+.tcard .h { display: flex; align-items: baseline; gap: 8px; }
+.tcard .h b { font: 500 15px/1 var(--f-pixel); }
+.tcard .h .sub { font-size: 11px; color: var(--bone-3); }
+.tcard .h .num { margin-left: auto; font-size: 14px; }
+.tcard .h .xbtn { padding: 2px 7px; align-self: center; }
+.tcard .tbar { display: flex; height: 10px; gap: 2px; clip-path: var(--notch-s); }
+.tcard .tbar i { display: block; }
+.tcard .risk { margin: 0; font-size: 11px; color: var(--bone-2); }
+.tcard .risk b { color: var(--minus); font-family: var(--f-num); }
+.tcard .tbtns { display: flex; gap: 6px; }
+.tcard .tbtns .act { flex: 1 1 0; min-width: 0; padding: 9px 6px; font-size: 13px; }
+.tcard .tbtns .info { flex: 0 0 44px; padding: 6px; }
+.tcard .tbtns .info img { width: 22px; height: 22px; image-rendering: pixelated; }
+/* On a phone on its side the map is short: the card is wide and low, the buttons beside what it says. */
+@media (max-height: 500px) and (max-width: 1000px) {
+  .tcard { width: min(560px, calc(100% - 16px)); grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+  .tcard > .h, .tcard > .tbar, .tcard > .risk { grid-column: 1; }
+  .tcard > .tbtns { grid-column: 2; grid-row: 1 / span 3; }
+}
 
 
 /* ---------- pack: one list, a row opens to what it is and what to do with it ---------- */
@@ -812,6 +834,8 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 /* An icon before a section's label (the camp's parts) and before a button's words (the save drawer). */
 .sec-h .label .ms { font-size: 16px; vertical-align: -3px; margin-right: 6px; }
 .act > .ms { font-size: 18px; vertical-align: -4px; margin-right: 6px; }
+/* A trip button's time is small and bare, so Go keeps to one line on a phone. */
+.tcard .tbtns .act .num { font-size: 11px; }
 .vchips .chip .muted { white-space: nowrap; }
 .t-sound { margin-left: auto; flex: none; background: none; border: 0; padding: 8px 16px; color: var(--text-faint); cursor: pointer; display: flex; align-items: center; }
 .t-sound:hover { color: var(--text-bright); }
