@@ -206,6 +206,11 @@ Added by the build:
   agent's own tile excepted), and a flee whose next target is in reach ends the plan. A Critical animal no
   longer drinks past a wolf (`ACriticallyThirstyAnimal_DrinksPastTheWolf` is dropped). A first fix, failing
   the fled bank for a day, only moved the NPC to the next bank along the same shore.
+- **The way is found once:** a step's route is stored when it sets out (`NpcMind.Route`, saved) and walked
+  while each next tile is next to it, open and out of every predator's reach; otherwise it is found again from
+  where it stands. Range is not read again on the way, so a target at the edge of the search range stays
+  reachable (seed 404's flip). On the NPC bench it saves about 3% of CPU: the bench's time is the 85 to 140
+  animals' (#808 brings them onto steps and this route).
 - **Walking is not deciding:** `OnTheWay` walks on without touching `LastDecision`.
 - **Saved:** `NpcMind.Steps`, `FailedSources` and `LookedFrom` (a look about after a load no longer differs
   from one without a load).
@@ -223,9 +228,6 @@ about even: 70 to 76 min user over two runs, against 72 min.
 
 ## Open
 
-- **The search range moves with the walker.** A target exactly `SearchTiles` away is in range from one tile
-  and out of it from the next, where "no way there" ends the plan (seed 404: 431 reversals between two tiles
-  in its last day, already at no water). Range should be read from where the plan was made.
 - Exploring's score in detail: unseen tiles within three of the edge tile, against the walk there and back,
   not what is visible from it.
 - A source found while exploring is seen past for the rest of the hop (the hop ends once its target is seen

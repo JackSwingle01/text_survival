@@ -13,6 +13,8 @@ public sealed partial record NpcMind
     public List<FailedSource> FailedSources { get; set; } = [];
     /// The tile it last looked about from (Memories.Watch): a new tile underfoot is an arrival.
     public TileId? LookedFrom { get; set; }
+    /// The way to the head step as found when it set out: walked on while each next tile is still open.
+    public List<TileId> Route { get; set; } = [];
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
     /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
@@ -360,7 +362,15 @@ public static class Npc
             if (march != null || View.ThreatTo(Here) != null) return null;
             if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
             if (plan.Priority < Priority.Critical && (Ladder.Any(s => BodyWants[s] == Priority.Critical) || CorePriority(Body.CoreTempF, plan.Stat == Stat.Warmth) == Priority.Critical)) return null;
-            return WalkTo(head.At) is { } go ? go with { At = head.At } : null;
+            return Along(head.At) ?? (WalkTo(head.At) is { } go ? go with { At = head.At } : null);
+        }
+
+        Next? Along(TileId target)
+        {
+            if (mind.Route is not [.., var last] || last != target) return null;
+            var next = mind.Route[mind.Route.IndexOf(Here) + 1];
+            if (MapGen.Manhattan(Here, next) != 1 || Map.Blocked(map, Here, next) != null || View.Avoids(next, Here)) return null;
+            return StepTo(Enum.GetValues<Direction>().First(d => Map.Step(Here, d) == next)) is { } go ? go with { At = target } : null;
         }
 
         /// The head step walked to and done as chosen until its done test passes; a failed one ends the plan.
@@ -1645,7 +1655,9 @@ public static class Npc
         Next? WalkTo(TileId target)
         {
             var routes = FromHere();
-            return target != Here && routes.Reaches(target) ? StepTo(routes.FirstStep(target)!.Value) : null;
+            if (target == Here || !routes.Reaches(target)) return null;
+            mind.Route = [.. routes.RouteTo(target)];
+            return StepTo(routes.FirstStep(target)!.Value);
         }
 
         /// The offered walk this way, its pace priced by risk: the least minutes plus priced injury odds.

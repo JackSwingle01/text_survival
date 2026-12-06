@@ -56,4 +56,9 @@ Revised (review): a gather or hunt worked out short of its forecast was marked f
 returned `FollowSteps()`, whose null with no step left read as "no act". The done and failed tests for a
 worked-out step now sit in `FollowSteps`. The bench after it: alive 15, reversals 573; seed 404 lives.
 
+Revised: the quick checks on the way were cut to danger, the time limit and a Critical stat over a plan below
+Critical (Jack: one thing at a time; a Need waits for the step's end). A step's route is now stored when it sets
+out and walked while open. Each saved little CPU on the NPC bench (76 to 67 to 65 min): its time is the herds',
+85 to 140 animals stepped each minute, not the one NPC. The route is in the NPC's plan now so #808 inherits it.
+
 Follow-ups: the animal port (#808), the cleanup of what the port retires (#809), architecture tests (#810).

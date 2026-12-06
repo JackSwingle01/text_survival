@@ -74,6 +74,30 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.Empty(onTheWay);
     }
 
+    /// The way to a step is found once, when it sets out, and walked while each next tile is open. A wolf come beside the
+    /// way ahead closes it: the walk goes round, never into the wolf's reach.
+    [Fact]
+    public void AWayAheadAPredatorComesBeside_IsWalkedRound()
+    {
+        var w = Strip(rows: 5);
+        var (camp, berries) = (new TileId(3, 2), new TileId(15, 2));
+        var npc = Person(w, camp, camp);
+        npc.Body.CaloriesKcal = 0;
+        Pile(w, npc, berries, Resource.Berries, 2);
+        Live(w, npc, 60, until: () => npc.Tile.X >= 5);
+        var route = MindOf(npc).Route;
+        var target = route[^1];
+        var ahead = route[route.IndexOf(npc.Tile) + 3];
+        var wolf = PlannerTests.Animal(w, Species.Wolf, new TileId(ahead.X, ahead.Y + 2));
+        output.WriteLine($"at {npc.Tile} to {target}; the wolf at {wolf.Tile}, beside {ahead}");
+        for (int i = 0; i < 6 * 60 && npc.Tile != target; i++)
+        {
+            Sim.Advance(w, 1);
+            Assert.True(MapGen.Manhattan(npc.Tile, wolf.Tile) > 2, $"minute {w.Minute}: at {npc.Tile}, the wolf at {wolf.Tile}");
+        }
+        Assert.Equal(target, npc.Tile);
+    }
+
     /// Hungry, with berries on a pile three tiles east: on arrival it picks them up, the verb the step was chosen for.
     [Fact]
     public void OnArrival_TheStepsVerbIsDone()
