@@ -66,11 +66,12 @@ export function createMap(canvas, state, { onHover, onClick }) {
     ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
     const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
-    if (panFor !== standing) { pan = { x: 0, y: 0 }; panFor = standing; }
+    const moved = panFor !== standing;
+    if (moved) { pan = { x: 0, y: 0 }; panFor = standing; }
     // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
-    // A walk is the exception, which it follows.
+    // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
     const view = { w: vw, h: vh };
-    rest = !rest || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
+    rest = !rest || moved || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
     const tx = rest.x + pan.x, ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
     cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
