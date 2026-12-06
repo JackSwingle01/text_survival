@@ -1122,7 +1122,10 @@ function clickTile(t) {
 function mapCoverPx() {
   const m = $('mapArea').getBoundingClientRect(), st = $('status').getBoundingClientRect(), d = $('drawer');
   const top = st.width > m.width / 2 && st.top - m.top < 24 ? Math.max(0, st.bottom - m.top) : 0;
-  return d.hidden ? { top, right: 0, bottom: 0, left: 0 } : clearOf(m, d.getBoundingClientRect(), top);
+  const strip = top ? [[0, 0, m.width, top]] : [];
+  if (d.hidden) return { top, right: 0, bottom: 0, left: 0, rects: strip };
+  const r = d.getBoundingClientRect();
+  return { ...clearOf(m, r, top), rects: [...strip, [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]] };
 }
 const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile });
 createGrid($('grid'), () => S, {
