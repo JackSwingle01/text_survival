@@ -89,3 +89,12 @@ load shift (0.16 to 0.18 upright) was the top strip, the dock and the narrative 
 was ready (each now holds its height from the start: no box moves on load on any screen); a mouse on the phone layout
 (the zoomed desktop) moved the floating tip while shown, a layout shift, so it is placed by a transform; and the run
 closed the wash under the "what changed" receipt, which now sits above the job's panel: it answers it first.
+Revised: Jack asked for every UI action in the measured run. The run now records each press by kind (a verb's kind, a
+drawer, an act, a choice, a map tap, a key, a drag or zoom, a tip) and lists anything the page offered that no step
+pressed, by scene; the scenes gained the trip card, the tile sheet, Save (save, load, download, upload, mute, new
+game), forage and hunt choices, stopping a job, building, drag and zoom, the full keyboard and the fire popup's keys.
+A drag or zoom moves the camera because the player asked, so its step reports the move and never fails. Pressing the
+desktop's short menu showed the lazy camera moving 177 px with the player in plain view below it: it had asked whether
+each tile was inside the largest clear part (left of the menu), not whether it was under the menu. It now stays while
+every tile is in view and under no panel or the status strip (mapCoverPx gives the panel's rect), and only then moves
+into the largest clear part.

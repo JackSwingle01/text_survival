@@ -114,6 +114,18 @@ test('with too little room for the margin, a lazy camera centres the tile in wha
   assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 640 }, 48, MAP), { x: 10.5, y: 20.5 + 320 / 48 });
 });
 
+test('a lazy camera stays put while the player is clear of the panel itself, though not in the largest part it leaves', () => {
+  // A short menu on the map's right half, 300 px tall: the largest clear part is left of it, but the player, drawn at
+  // the map's middle (200, 400), is below the menu, in view.
+  const menu = { top: 0, right: 200, bottom: 0, left: 0, rects: [[200, 0, 400, 300]] };
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], menu, 48, MAP), { x: 10.5, y: 20.5 });
+  // Under the menu, it moves into the part left of it.
+  const below = { top: 300, right: 0, bottom: 0, left: 0, rects: menu.rects }; // the clear part below the menu is the largest
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], below, 48, MAP), { x: 10.5, y: 20.5 });
+  const tall = { ...menu, rects: [[200, 0, 400, 800]] };
+  assert.notDeepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], tall, 48, MAP), { x: 10.5, y: 20.5 });
+});
+
 test('a lazy camera stays put where what is clear could not show a tile with the map around it', () => {
   // A drawer leaving 100 px of a 400 px map clear: under three cells, so the camera does not chase the player into it.
   assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 300, bottom: 0 }, 48, MAP), { x: 10.5, y: 20.5 });

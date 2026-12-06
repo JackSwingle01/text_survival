@@ -149,8 +149,9 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
 }
 
 /** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells` (the picked tile,
- *  then the player's) is partly covered by `coverPx` (as for cameraTarget) or off a `view` of CSS px, and then only as far
- *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
+ *  then the player's) is partly off a `view` of CSS px or under one of `coverPx.rects` (what covers the map, the status
+ *  strip included, [left, top, right, bottom] px), and then into the clear part `coverPx`'s insets mark (as for
+ *  cameraTarget, clearOf) as far as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
  *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
  *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
@@ -161,16 +162,20 @@ export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
     return [p - (hi - m - mid) / cellPx, p - (lo + m - mid) / cellPx];
   };
   const both = spans => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
+  const { top = 0, right = 0, bottom = 0, left = 0, rects } = coverPx;
+  // Each tile whole in view and under nothing (with no rects given, inside the insets): the camera stays.
+  const drawn = t => { const x = view.w / 2 + (t.x - at.x) * cellPx, y = view.h / 2 + (t.y - at.y) * cellPx; return [x, y, x + cellPx, y + cellPx]; };
+  const seen = ([l, t, r, b]) => rects
+    ? l >= 0 && t >= 0 && r <= view.w && b <= view.h && !rects.some(([L, T, R, B]) => l < R && r > L && t < B && b > T)
+    : l >= left && t >= top && r <= view.w - right && b <= view.h - bottom;
+  if (cells.every(c => seen(drawn(c)))) return at;
   const axis = (c, key, lo, hi, size) => {
     if (hi - lo < 3 * cellPx) return c;
-    const [a0, b0] = both(cells.map(t => span(t[key] + 0.5, lo, hi, size, cellPx / 2))); // every tile whole in view
-    if (a0 <= c && c <= b0) return c;
     const spans = cells.map(t => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
     let [a, b] = both(spans);
     if (a > b) [a, b] = spans[0];
     return Math.min(b, Math.max(a, c));
   };
-  const { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
   return { x: axis(at.x, 'x', left, view.w - right, view.w), y: axis(at.y, 'y', top, view.h - bottom, view.h) };
 }
 
