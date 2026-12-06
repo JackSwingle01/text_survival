@@ -218,7 +218,7 @@ public static class Traversal
 
     static Odds InjuryOdds(double hazardLevel, double speedPct, WeatherSample sky, Pace pace)
     {
-        var (weatherWhy, weather) = Content.Tables.Weather.TryGetValue(sky.Condition, out var row) ? (Names.Title(sky.Condition), row.FootingDelta)
+        var (weatherWhy, weather) = Content.Tables.Weather[sky.Condition].FootingDelta is { } delta ? (Names.Title(sky.Condition), delta)
             : sky.PrecipitationPct > 0.3 ? (sky.Precipitation == Precipitation.None ? "Precipitation" : $"Heavy {Names.Of(sky.Precipitation)}", 0.15)
             : (Names.Title(sky.Condition), 0.0);
         double impaired = (1 - speedPct) * 0.3;
