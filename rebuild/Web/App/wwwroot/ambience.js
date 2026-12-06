@@ -1,6 +1,6 @@
 // The sounds that hold as long as their conditions do: wind (deadened by falling snow), rain, the fire on the tile, footsteps.
 // ambienceOf reads them from the view (what the player perceives, nothing more); mixOf turns them into levels;
-// createAmbience plays those levels, fading slowly so a day passing under Wait changes the air smoothly.
+// createAmbience plays those levels on beds started once, fading slowly so a day passing under Wait changes the air smoothly.
 import { onReady, loop, glide, every, rand, hit } from './sound.js';
 import { CUES } from './cues.js';
 import { createFireSound } from './fire-sound.js';
@@ -57,18 +57,22 @@ const ROLL_MS = 50;
 
 export function createAmbience() {
   let mix = SILENT, L = null;
+  // The gust under way, as shares of the wind's level: a change of conditions glides to it at once, a new gust changes it.
+  let G = { gain: 1, hz: 1, whistle: 1, whistleHz: 700 };
   const fire = createFireSound('ambient');
+  const blow = () => {
+    glide(L.wind.g.gain, mix.windGain * G.gain, 1.2); glide(L.wind.f.frequency, mix.windHz * G.hz, 1.5);
+    glide(L.whistle.g.gain, mix.whistleGain * G.whistle, 1.6); glide(L.whistle.f.frequency, G.whistleHz, 2);
+  };
+  const gust = () => { G = { gain: rand(0.45, 1.15), hz: rand(0.6, 1.1), whistle: rand(0.2, 1), whistleHz: rand(500, 950) }; blow(); };
   function apply() {
     if (!L) return;
     glide(L.bus.gain, mix.busGain, 2);
     fire.set(mix.fireLevel, mix.fireLoudnessPct);
     glide(L.hiss.g.gain, mix.rainGain * 0.5, FADE_S);
     glide(L.wash.g.gain, mix.rainGain, FADE_S);
+    blow();
   }
-  const gust = () => {
-    glide(L.wind.g.gain, mix.windGain * rand(0.45, 1.15), 1.2); glide(L.wind.f.frequency, mix.windHz * rand(0.6, 1.1), 1.5);
-    glide(L.whistle.g.gain, mix.whistleGain * rand(0.2, 1), 1.6); glide(L.whistle.f.frequency, rand(500, 950), 2);
-  };
 
   onReady(E => {
     L = { bus: E.bus.ambient, wind: loop('brown', 'lowpass', 300), whistle: loop('white', 'bandpass', 700, { q: 28 }),
@@ -79,7 +83,7 @@ export function createAmbience() {
     });
     let side = 1;
     every(480, 580, () => { if (mix.steps) { side = -side; CUES.step(0.15 * side); } });
-    apply(); gust();
+    apply();
   });
   return {
     /** Follows these conditions (ambienceOf), or silence for null. */
