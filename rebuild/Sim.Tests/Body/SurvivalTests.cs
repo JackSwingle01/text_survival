@@ -21,7 +21,7 @@ public class SurvivalTests
     public void AnHourAwake_AddsSleepDebt_AndSpendsWaterAndFood()
     {
         var b = Baseline();
-        var d = Body.Process(b, Room(), 60, TestRng());
+        var d = Body.Process(b, Room(), 60);
         Assert.True(d.SleepDebtDeltaMinutes > 0 && d.HydrationDeltaMl < 0 && d.CaloriesDeltaKcal < 0);
 
         Body.Apply(b, d, TestRng());
@@ -32,10 +32,10 @@ public class SurvivalTests
     public void Sleep_RepaysSleepDebt_BurnsLess_AndLosesSeventyPercentWater()
     {
         var b = Baseline();
-        Assert.True(Body.Process(b, Asleep(), 60, TestRng()).SleepDebtDeltaMinutes < 0);
+        Assert.True(Body.Process(b, Asleep(), 60).SleepDebtDeltaMinutes < 0);
 
-        var asleep = Body.Process(b, Asleep(), 480, TestRng());
-        var awake = Body.Process(b, Room(), 480, TestRng());
+        var asleep = Body.Process(b, Asleep(), 480);
+        var awake = Body.Process(b, Room(), 480);
         Assert.True(Math.Abs(asleep.CaloriesDeltaKcal) < Math.Abs(awake.CaloriesDeltaKcal));
 
         double expectedMl = Body.BaseWaterLossMlPerDay / (24.0 * 60.0) * 0.7 * 480;
@@ -189,10 +189,10 @@ public class SurvivalTests
         LiveAtMaintenance(b, 1);
         Assert.True(Effects.Has(b, EffectKind.WellFed));
         double heat = Body.CalculateHeatBalance(b, Room()).MetabolismKcalPerHour;
-        var fed = Body.Process(b, Room(), 1, TestRng());
+        var fed = Body.Process(b, Room(), 1);
         var faculties = TestKit.FacultiesOf(b);
         Effects.Set(b, EffectKind.WellFed, 0); // the same body, only Well fed taken off
-        var unfed = Body.Process(b, Room(), 1, TestRng());
+        var unfed = Body.Process(b, Room(), 1);
         Assert.Equal(1.05, heat / Body.CalculateHeatBalance(b, Room()).MetabolismKcalPerHour, 9);
         Assert.Equal(1.05, fed.HealDays / unfed.HealDays, 4);
         // The heat is paid for: the thermic effect of food burns the calories it makes it from.
@@ -257,7 +257,7 @@ public class SurvivalTests
         var b = Baseline();
         b.CaloriesKcal = 0;
         double fatBefore = b.FatKg;
-        var d = Body.Process(b, Room(), 60, TestRng());
+        var d = Body.Process(b, Room(), 60);
         double burnedKcal = Body.MetabolismKcalPerDay(b, 1.0) / 24;
         Assert.Equal(burnedKcal, d.FatBurnedKg * Body.KcalPerKgFat + d.MuscleBurnedKg * Body.KcalPerKgMuscle, 9);
         Assert.Equal(Body.ForbesConstantKg / (Body.ForbesConstantKg + fatBefore), d.MuscleBurnedKg / (d.FatBurnedKg + d.MuscleBurnedKg), 9);
@@ -299,12 +299,12 @@ public class SurvivalTests
         var b = Baseline();
         b.CaloriesKcal = 0;
         b.FatKg = 0; // nothing left to burn
-        var muscle = Body.Process(b, Room(), 60, TestRng());
+        var muscle = Body.Process(b, Room(), 60);
         Assert.True(muscle.MuscleBurnedKg > 0);
         Assert.Empty(muscle.Damage);
 
         b.MuscleKg = 0;
-        var organs = Body.Process(b, Room(), 60, TestRng());
+        var organs = Body.Process(b, Room(), 60);
         var hit = Assert.Single(organs.Damage);
         Assert.Equal(DamageType.Internal, hit.Type);
     }
@@ -419,8 +419,8 @@ public class SurvivalTests
         crossing.CoreTempF = 95.001;
         var bitter = Room() with { AirTempF = -40, WindLevel = 2.5 };
         crossing.ClothingHeatBufferPct = 0;
-        Assert.True(crossing.CoreTempF + Body.Process(crossing, bitter, 1, TestRng()).CoreTempDeltaF < 95);
-        Assert.Empty(Body.Process(crossing, bitter, 1, TestRng()).Damage);
+        Assert.True(crossing.CoreTempF + Body.Process(crossing, bitter, 1).CoreTempDeltaF < 95);
+        Assert.Empty(Body.Process(crossing, bitter, 1).Damage);
 
         foreach (var (core, ml, kcal, fatKg) in new[] { (93.0, 3000.0, 1500.0, 11.25), (98.6, 0.0, 1500.0, 11.25), (85.0, 0.0, 0.0, 0.0) })
         {
@@ -428,7 +428,7 @@ public class SurvivalTests
             (b.CoreTempF, b.HydrationMl, b.CaloriesKcal, b.FatKg) = (core, ml, kcal, fatKg);
             if (fatKg == 0) b.MuscleKg = 0;
             var (cold, thirst, hunger) = Body.LethalRates(b, Species.Human);
-            var d = Body.Process(b, Room(), 1, TestRng());
+            var d = Body.Process(b, Room(), 1);
             double Charged(string what) => d.Damage.Where(x => x.By?.What == what).Sum(x => x.Amount) * 60;
             Assert.Equal(cold, Charged("the cold"), 12);
             Assert.Equal(thirst, Charged("thirst"), 12);
@@ -443,7 +443,7 @@ public class SurvivalTests
         b.CaloriesKcal = 2000;
         Body.SetCondition(b, TestKit.RegionOf(b, "Left Arm").Muscle, 0.5);
         b.BloodPct = 0.9;
-        var d = Body.Process(b, Room(), 60, TestRng());
+        var d = Body.Process(b, Room(), 60);
         Assert.True(d.HealDays > 0);
         Assert.True(d.BloodHealedPct > 0);
     }
@@ -455,7 +455,7 @@ public class SurvivalTests
         Body.SetCondition(b, b.Regions[3].Skin, 0.5);
         b.BloodPct = 0.9;
         set(b);
-        return Body.Process(b, ctx ?? Room(), 1, TestRng());
+        return Body.Process(b, ctx ?? Room(), 1);
     }
 
     [Fact]
@@ -699,7 +699,7 @@ public class SurvivalTests
     {
         var b = Baseline();
         var ctx = new SurvivalContext { ClothingClo = 12, AirTempF = 40, ActivityFactor = 1.0 };
-        for (int i = 0; i < 600; i++) b.CoreTempF += Body.Process(b, ctx, 1, TestRng()).CoreTempDeltaF;
+        for (int i = 0; i < 600; i++) b.CoreTempF += Body.Process(b, ctx, 1).CoreTempDeltaF;
         Assert.True(b.CoreTempF < 104, $"Core {b.CoreTempF:F1}F");
     }
 
@@ -830,7 +830,7 @@ public class SurvivalTests
             GroundWettingPctPerMinute = 0.004,
             WindLevel = 0.2,
         };
-        var wet = Body.Process(b, ctx, 1, TestRng()).Effects.Single(e => e.Kind == EffectKind.Wet);
+        var wet = Body.Process(b, ctx, 1).Effects.Single(e => e.Kind == EffectKind.Wet);
         double drying = (45 - 32) * 10.0 / (2000 * 0.58) / 60; // windless in rain
         Assert.Equal(0.2 + 0.01 + 0.004 - drying, wet.Severity, 9);
     }

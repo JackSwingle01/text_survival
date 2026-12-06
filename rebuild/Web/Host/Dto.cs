@@ -70,9 +70,9 @@ public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sk
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
 public sealed record FeelsTermDto(string Name, double DeltaF);
 
-/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Detail is the hover line. No priority: want, need and
+/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want, need and
 /// critical are how an NPC ranks what to see to (Priorities), not what the player is shown.
-public sealed record VitalDto(string Stat, double Pct, string Detail);
+public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details);
 
 /// Kind: danger, cold or warn. Rank orders them (higher first). Lines: the hover detail.
 public sealed record AlertDto(string Id, string Text, string Kind, int Rank, string Icon, IReadOnlyList<string> Lines);
@@ -95,9 +95,10 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Durations: the minutes it can be run for (ActDto.Minutes), where how long is the player's choice.
 /// CoreAfterDurationsF: on a sleep, the core forecast after each of Durations (Sim.CoreAfterF), as things stand now.
 /// Progress: on a Take back, how the piece on the station is going.
+/// Does: what it would do, a line a fact (a meal's weight, kcal and water; a remedy's effect; where a drink comes from).
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
-    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null,
+    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, IReadOnlyList<string>? Does = null,
     string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null,
     IReadOnlyList<double>? CoreAfterDurationsF = null);
 /// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.
@@ -181,6 +182,8 @@ public sealed record TrailDto(int Ax, int Ay, int Bx, int By, string Tier);
 /// One known tile's ground. I: its index (y*Width+x). SnowCm: lying snow; Crust: its top refrozen;
 /// MudLevel: 0-1 on bare ground; WaterCm: standing water (ice included); Ice: that water mostly frozen;
 /// TroddenLevel: 0-1 packed by time spent on it (a bedding ground), from Tracks.TroddenTileAt, else left out.
+/// WorkedLevel, GrazedLevel, FelledLevel, PickedLevel: 0-1, how much of the ground is used that way (Sign.Level), from the used-ground
+/// signs the person holds (MapView.UsedOf), as they last read them, in sight or not.
 /// Zeros and falses are left out: every view lists every known tile's ground, mostly snow alone.
 public sealed record SurfaceDto(int I,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SnowCm,
@@ -188,7 +191,11 @@ public sealed record SurfaceDto(int I,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double MudLevel,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double WaterCm,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Ice,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double TroddenLevel = 0);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double TroddenLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double WorkedLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double GrazedLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double FelledLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double PickedLevel = 0);
 
 /// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now (null when not known to be burning). SeenMinute: when.

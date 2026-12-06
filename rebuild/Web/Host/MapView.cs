@@ -71,8 +71,9 @@ static class MapView
         RememberedGround seen(TileId t) => memory.Explored?.At(t) ?? throw new InvalidOperationException($"Tile {t} is out of sight and was never seen");
         long minuteOf(TileId t) => inSight.Contains(t) ? world.Minute : seen(t).SeenMinute;
         SeenSurface groundOf(TileId t) => inSight.Contains(t) ? SeenSurface.Of(Ground.Within(world, t)) : seen(t).Surface;
+        UsedGround usedOf(TileId t) => UsedOf(memory.Places.GetValueOrDefault(t)?.Signs?.Select(s => (s.Kind, s.Level)) ?? []);
         var trails = Memories.Trails(world, person, inSight).Select(t => Trail(t.Edge, t.Tier)).ToList();
-        return Build(world, Memories.CampOf(world, person), explored, minuteOf, groundOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
+        return Build(world, Memories.CampOf(world, person), explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
     }
 
     /// The map as it truly is: every tile explored and in sight, every print readable, every worn route.
@@ -87,14 +88,17 @@ static class MapView
         var trails = new List<TrailDto>();
         foreach (var edge in world.Trails.Keys) // edge order: Trails is sorted
             if (Tracks.TierOf(world, edge.A, edge.B) is var tier and not TrailTier.None) trails.Add(Trail(edge, tier));
-        return Build(world, m.Camp, _ => true, _ => world.Minute, t => SeenSurface.Of(Ground.Within(world, t)), [.. Enumerable.Range(0, m.Width * m.Height)],
+        var signed = Signs.TilesWith(world);
+        UsedGround usedOf(TileId t) => signed.Contains(t) ? UsedOf(Signs.At(world, t).Select(s => (s.Kind, s.Level))) : default;
+        return Build(world, m.Camp, _ => true, _ => world.Minute, t => SeenSurface.Of(Ground.Within(world, t)), usedOf, [.. Enumerable.Range(0, m.Width * m.Height)],
             [], [], tracks, trails);
     }
 
     /// The per-tile rules both sides share. explored: whether the tile is on the map at all; minuteOf: the
-    /// minute it is drawn as of (now, or when last seen); groundOf: its ground as of then, asked only of
-    /// passable tiles.
-    static MapDto Build(World world, TileId? camp, Func<TileId, bool> explored, Func<TileId, long> minuteOf, Func<TileId, SeenSurface> groundOf, IReadOnlyList<int> visible,
+    /// minute it is drawn as of (now, or when last seen); groundOf: its ground as of then, and usedOf its used ground,
+    /// asked only of passable tiles.
+    static MapDto Build(World world, TileId? camp, Func<TileId, bool> explored, Func<TileId, long> minuteOf, Func<TileId, SeenSurface> groundOf,
+        Func<TileId, UsedGround> usedOf, IReadOnlyList<int> visible,
         List<PlaceMarkDto> places, List<SightingDto> sightings, List<TrackDto> tracks, List<TrailDto> trails)
     {
         var m = Map.Of(world);
@@ -109,7 +113,7 @@ static class MapView
                 known.Append(TerrainCode(m, t));
                 if (m.TerrainAt(t) is Terrain.Water or Terrain.DeepWater && m.CaveAt(t) == Cave.None && Map.IsFrozen(m, t, minuteOf(t)))
                     frozen.Add(y * m.Width + x);
-                if (m.TerrainAt(t).IsPassable() && SurfaceOf(groundOf(t), y * m.Width + x) is { } s) surface.Add(s);
+                if (m.TerrainAt(t).IsPassable() && SurfaceOf(groundOf(t), usedOf(t), y * m.Width + x) is { } s) surface.Add(s);
             }
 
         var named = new List<NamedDto>();
@@ -139,11 +143,37 @@ static class MapView
     static char TerrainCode(GeneratedMap m, TileId t) =>
         m.CaveAt(t) == Cave.Floor ? CaveFloorCode : m.CaveAt(t) == Cave.Entrance ? CaveMouthCode : TerrainCodes[(int)m.TerrainAt(t)];
 
-    /// A tile's ground as the page draws it, or null for bare, dry, untrodden ground (left out of MapDto.Surface).
-    static SurfaceDto? SurfaceOf(SeenSurface g, int index)
+    /// A tile's worked, grazed, felled and picked ground, 0-1 each: the most of each kind among its signs (one a pool).
+    readonly record struct UsedGround(double Worked, double Grazed, double Felled, double Picked)
+    {
+        public bool Any => Worked > 0 || Grazed > 0 || Felled > 0 || Picked > 0;
+    }
+
+    static UsedGround UsedOf(IEnumerable<(SignKind Kind, double? Level)> signs)
+    {
+        var u = default(UsedGround);
+        foreach (var (kind, level) in signs)
+        {
+            if (level is not double l) continue;
+            l = Math.Round(l, 2);
+            u = kind switch
+            {
+                SignKind.WorkedGround => u with { Worked = Math.Max(u.Worked, l) },
+                SignKind.Grazed => u with { Grazed = Math.Max(u.Grazed, l) },
+                SignKind.Felled => u with { Felled = Math.Max(u.Felled, l) },
+                SignKind.Picked => u with { Picked = Math.Max(u.Picked, l) },
+                _ => u,
+            };
+        }
+        return u;
+    }
+
+    /// A tile's ground as the page draws it, or null for bare, dry, untrodden, unused ground (left out of MapDto.Surface).
+    static SurfaceDto? SurfaceOf(SeenSurface g, UsedGround used, int index)
     {
         double snowCm = Math.Round(g.SnowDepthM * 100, 1), waterCm = Math.Round(g.WaterDepthM * 100, 1), mud = Math.Round(g.MudLevel, 2);
         double trodden = g.TroddenLevel >= Tracks.TroddenTileAt ? Math.Round(g.TroddenLevel, 2) : 0;
-        return snowCm > 0 || waterCm > 0 || mud > 0 || trodden > 0 ? new SurfaceDto(index, snowCm, g.Crusted, mud, waterCm, g.Iced, trodden) : null;
+        return snowCm > 0 || waterCm > 0 || mud > 0 || trodden > 0 || used.Any
+            ? new SurfaceDto(index, snowCm, g.Crusted, mud, waterCm, g.Iced, trodden, used.Worked, used.Grazed, used.Felled, used.Picked) : null;
     }
 }

@@ -555,7 +555,7 @@ public static partial class Combat
                 break;
             case CombatAction.Shove: result = Shove(world, enc, unit, target!); break;
             case CombatAction.Intimidate: Intimidate(world, enc, unit); break;
-            case CombatAction.Flee: Flight(world, enc, unit, events); break;
+            case CombatAction.Flee: Flight(world, enc, unit); break;
             case CombatAction.Chase: PlayerChase(world, enc, unit); break;
             case CombatAction.CallHelp or CombatAction.CallRetreat: Signal(world, enc, unit, action == CombatAction.CallRetreat); break;
             default: throw new NotSupportedException($"No rule for {action}");

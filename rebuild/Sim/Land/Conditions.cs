@@ -93,7 +93,7 @@ public static class Conditions
         return new Condition(ConditionKind.FrozenIn, "frozen in", Blocking: true, FrozenInReason, canFree ? null : new MissingCapability(FreesIt));
     }
 
-    /// Held in a snare: out of people's hands until its setter checks it. An animal takes it as it lies (#699 has it break the snare).
+    /// Held in a snare: out of people's hands until its setter checks it. An animal takes it as it lies, and breaks the snare (Snares.Taken).
     static Condition? Snared(World world, AgentId who, LocationFeature t)
     {
         if (t.Kind != LocationFeatureKind.Carcass || Snares.Holding(world, t.Tile, t.Index) == null) return null;

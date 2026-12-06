@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: stuck-scan
           path: ${{ runner.temp }}
@@ -137,7 +137,7 @@ jobs:
       - name: Read plan usage
         id: probe
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: github-actions
@@ -156,7 +156,7 @@ jobs:
         id: judge
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
@@ -267,7 +267,7 @@ jobs:
         id: probe
         if: env.moved != 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: github-actions
@@ -296,7 +296,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
@@ -312,9 +312,9 @@ jobs:
                branch changed (`git diff HEAD^2 HEAD`). Often it is a ratchet main tightened (a file this
                branch grew is now over the comment limit; documentation/ratchets.md says how each is met) or a test
                main changed that this branch's code doesn't satisfy yet.
-            3. Fix only that, the way CLAUDE.md and the docs it points to say. Never skip, loosen or delete
+            3. Fix only that, the way AGENTS.md and the docs it points to say. Never skip, loosen or delete
                a test, and never add to a ratchet's exception list.
-            4. Run the failing test classes, then the fast suite, as CLAUDE.md's "Build and Test" says.
+            4. Run the failing test classes, then the fast suite, as AGENTS.md's "Build and Test" says.
             5. Commit with a subject starting "Fix after merging main:" and push with exactly
                `git push origin HEAD:refs/heads/${{ matrix.pr.branch }}`.
 
@@ -374,7 +374,7 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: stuck-*
           path: ${{ runner.temp }}/a

@@ -212,8 +212,8 @@ public static partial class Body
     public static double TemperatureChangeFPerHour(BodyState body, SurvivalContext ctx) =>
         CalculateHeatBalance(body, ctx).DegreesFPerHour;
 
-    /// A person's minute. Pure: Apply makes it so. The rng is not drawn here, kept for callers that pass one.
-    public static SurvivalDelta Process(BodyState body, SurvivalContext ctx, int minutes, Rng rng)
+    /// A person's minute. Pure: Apply makes it so.
+    public static SurvivalDelta Process(BodyState body, SurvivalContext ctx, int minutes)
     {
         var d = new SurvivalDelta();
 
@@ -549,7 +549,7 @@ public static partial class Body
     /// woundsLived: a headless fight already lived this minute's bleeding and fading (BodyState.WoundsLivedThroughMinute).
     public static void Update(BodyState body, SurvivalContext ctx, Rng rng, bool woundsLived = false)
     {
-        var d = Process(body, ctx, 1, rng);
+        var d = Process(body, ctx, 1);
 
         // Fade first, then this minute's levels: a level set this minute reads as the step computed it.
         if (!woundsLived)

@@ -217,4 +217,4 @@ map; it also taps the clock, the map and a verb (`PHONE_LAYOUT`, `phoneTaps`). O
 `--chrome <path>` (as root, Chrome gets `--no-sandbox`).
 
 States: `start here trip walk fire lit forage forage-open forage-done fed fed-pack fed-pack-use fed-berries make made body pack log save receipt sleep fight
-fight-round dead won winter trails remembered`. Look at the screenshots, not only the exit code.
+fight-round dead won winter trails used used-winter used-close used-winter-close remembered`. Look at the screenshots, not only the exit code.

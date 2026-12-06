@@ -41,7 +41,7 @@ FORBIDDEN_PREFIXES = (
     ".github/",
     "rebuild/Tools/Fingerprint/",
 )
-FORBIDDEN_FILES = {"principles.md", "principles-code.md", "GLOSSARY.md", "CLAUDE.md", "global.json"}
+FORBIDDEN_FILES = {"principles.md", "principles-code.md", "GLOSSARY.md", "AGENTS.md", "CLAUDE.md", "global.json"}
 
 WEB_SYNTAX = {".js", ".mjs", ".css", ".html"}
 # The projects whose assemblies the comments proof compares: the fast suite's solution and the CLI. The

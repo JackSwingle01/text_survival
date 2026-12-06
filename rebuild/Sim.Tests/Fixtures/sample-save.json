@@ -95,6 +95,19 @@
           "SnowFallenM": 1.1359537995265419
         }
       },
+      "Pools": {
+        "0": {
+          "kind": "forage",
+          "HoursForaged": 0,
+          "LastForagedMinute": 0,
+          "Grazed": {
+            "PineBranch": {
+              "Level": 0.5,
+              "Minute": 168
+            }
+          }
+        }
+      },
       "Pile": {
         "Amounts": {
           "Water": 1
@@ -977,7 +990,12 @@
             },
             "6,41": {
               "SeenMinute": 168,
-              "Trees": true
+              "Trees": true,
+              "Snare": {
+                "Gear": "simple_snare",
+                "Found": "Broken",
+                "Minute": -730
+              }
             },
             "6,43": {
               "SeenMinute": 168,
@@ -1027,6 +1045,17 @@
               "Bedding": "Sleeping area",
               "SearchedHours": 0.05416666666666666,
               "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Pool",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Grazed",
+                  "MadeMinute": 168,
+                  "Level": 0.5
+                },
                 {
                   "LocationFeature": {
                     "Kind": "Pile",
@@ -1969,7 +1998,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 118
+                  "MadeMinute": 118,
+                  "Level": 0.49
                 },
                 {
                   "LocationFeature": {
@@ -3337,9 +3367,19 @@
       },
       "SetBy": 0,
       "Held": 1
+    },
+    "1": {
+      "Tile": "8,41",
+      "Gear": {
+        "Kind": "simple_snare",
+        "Durability": 3,
+        "MaxDurability": 3
+      },
+      "SetBy": 0,
+      "Broken": true
     }
   },
-  "NextSnareId": 1,
+  "NextSnareId": 2,
   "WaitingShelters": {},
   "Journal": {
     "7,42": [

@@ -43,7 +43,7 @@ public static partial class Combat
         Pursuers(world, enc, fleer).Select(p => CatchOdds(world, p, fleer).Pct).DefaultIfEmpty(0).Max();
 
     /// Predators facing it update first, so a wolf standing off can be set running by the turn to run.
-    static void Flight(World world, Encounter enc, CombatUnit fleer, List<WorldEvent> events)
+    static void Flight(World world, Encounter enc, CombatUnit fleer)
     {
         if (RunningOf(world, fleer) == null) return;
         Enter(world, enc, fleer, FighterState.Fleeing);

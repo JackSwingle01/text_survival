@@ -142,7 +142,7 @@ public class WetTests
         Assert.Equal(camp, me.Tile);
         Assert.NotNull(Shelters.BeddingOn(w, camp));
         double WetAfterAMinute(Activity a) =>
-            Body.Process(me.Body, Sim.Surroundings(w, me, a), 1, Rng.ForSystem(1, "test")).Effects.Where(e => e.Kind == EffectKind.Wet).Sum(e => e.Severity);
+            Body.Process(me.Body, Sim.Surroundings(w, me, a), 1).Effects.Where(e => e.Kind == EffectKind.Wet).Sum(e => e.Severity);
 
         double standing = WetAfterAMinute(new Wait(P));
         Assert.True(standing > 0);

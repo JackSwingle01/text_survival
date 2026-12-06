@@ -801,11 +801,9 @@ public static class Pools
         s.Trunk = trunk;
         s.TrunkWood = wood;
         s.TrunkPieces = count;
-        if (def.Trees is int stand)
-        {
-            if (s.Felled >= stand) s.ClearedMinute = world.Minute; // the regrown one, felled: the clock starts again
-            else if (++s.Felled >= stand) s.ClearedMinute = world.Minute;
-        }
+        if (def.Trees is not int stand) s.Felled++;
+        else if (s.Felled >= stand) s.ClearedMinute = world.Minute; // the regrown one, felled: the clock starts again
+        else if (++s.Felled >= stand) s.ClearedMinute = world.Minute;
     }
 
     /// Units of each item now, regrowth included (derived).

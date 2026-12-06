@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -270,6 +270,12 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // Used ground on forest, plain, marsh and hills (#607); used-winter: the same in mid-January's snow.
+            case "used":
+            case "used-winter":
+                if (name == "used-winter") ToWinter(w);
+                UsedGround(w, p);
+                break;
             // Winter, with routes trodden near camp and prints fresh around the player. The trodden amount is
             // written as it stands, a little over each tier so it holds through the looks, not walked in: the
             // scenario does not hang on how fast feet pack a route.
@@ -364,5 +370,78 @@ public static class Scenarios
                 throw new ArgumentException($"No scenario '{name}'; there are {string.Join(", ", Names)}");
         }
         return host.View();
+    }
+
+    /// The player at the nearest place to camp with forest, plain, marsh and hills close by: on each terrain's nearest
+    /// tiles in sight, worked ground, then grazed, felled, picked, felled with worked, and all four, each where the tile
+    /// has the ground for it (felling needs trees, picking a stock, found in the picking). Written as the pools' own
+    /// state, then stood on and read, the player back at that place.
+    static void UsedGround(World w, Agent p)
+    {
+        var m = Map.Of(w);
+        var memory = ((PersonMind)p.Mind).Memory;
+        var rng = w.Rng("scenario");
+        Terrain[] terrains = [Terrain.Forest, Terrain.Plain, Terrain.Marsh, Terrain.Hills];
+        SignKind[][] columns = [[SignKind.WorkedGround], [SignKind.Grazed], [SignKind.Felled], [SignKind.Picked], [SignKind.Felled, SignKind.WorkedGround],
+            [SignKind.WorkedGround, SignKind.Grazed, SignKind.Felled, SignKind.Picked]];
+        PoolId? PoolFor(TileId t, SignKind kind) => Pools.At(w, t).Select((def, i) => new PoolId(t, i)).Cast<PoolId?>()
+            .FirstOrDefault(id => (kind, Pools.Def(w, id!.Value)) switch
+            {
+                (SignKind.WorkedGround or SignKind.Grazed, ForagePool) => true,
+                (SignKind.Felled, TreePool) => Pools.HasTrees(w, id.Value),
+                (SignKind.Picked, StockPool) => Pools.HasStock(w, id.Value),
+                _ => false,
+            });
+        void Use(TileId t, SignKind kind)
+        {
+            var id = PoolFor(t, kind)!.Value;
+            switch (Pools.Def(w, id))
+            {
+                case ForagePool when kind == SignKind.WorkedGround:
+                    (Pools.ForageStateFor(w, id).HoursForaged, Pools.ForageStateFor(w, id).LastForagedMinute) = (2, w.Minute);
+                    break;
+                case ForagePool f:
+                    foreach (var item in f.Items) Pools.SetGrazed(w, id, item.Resource, 0.9);
+                    break;
+                case TreePool:
+                    for (int down = 0; down < Signs.StumpsToClearAnUncountedStand && Pools.HasTrees(w, id);)
+                        if (Pools.Chop(w, id, 1e4, rng).CameDown) down++;
+                    break;
+                case StockPool stock:
+                    memory.Discovered.Add(id);
+                    Pools.WorkStock(w, id, stock.MinutesPerUnit * Math.Ceiling(stock.Items.Max(i => i.Units) * 0.8), null);
+                    break;
+            }
+        }
+        // Each terrain within two tiles, with a stock to pick from on it; the forest with trees to fell.
+        bool AllNear(TileId t) => terrains.All(terrain => Enumerable.Range(-2, 5).SelectMany(dy => Enumerable.Range(-2, 5).Select(dx => new TileId(t.X + dx, t.Y + dy)))
+            .Any(n => m.InBounds(n) && m.TerrainAt(n) == terrain && PoolFor(n, SignKind.Picked) != null && (terrain != Terrain.Forest || PoolFor(n, SignKind.Felled) != null)));
+        var c = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .Where(t => m.TerrainAt(t).IsPassable() && m.TerrainAt(t) is not (Terrain.Water or Terrain.DeepWater) && m.CaveAt(t) == Cave.None)
+            .OrderBy(t => Math.Abs(t.X - p.Tile.X) + Math.Abs(t.Y - p.Tile.Y)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault(t => AllNear(t!.Value))
+            ?? throw new InvalidOperationException($"The used scenario needs forest, plain, marsh and hills together; seed {w.Seed} has none");
+        (p.Tile, p.Crossing) = (c, null);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        var view = Sight.InView(w, p);
+        var used = new List<TileId>();
+        foreach (var terrain in terrains)
+        {
+            var tiles = view.Where(t => t != c && m.TerrainAt(t) == terrain && m.CaveAt(t) == Cave.None)
+                .OrderBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)).ThenBy(t => t).ToList();
+            // Each column on the nearest tile left that has the ground for all of it.
+            foreach (var column in columns)
+                if (tiles.Cast<TileId?>().FirstOrDefault(t => !used.Contains(t!.Value) && column.All(k => PoolFor(t!.Value, k) != null)) is TileId t)
+                {
+                    foreach (var kind in column) Use(t, kind);
+                    used.Add(t);
+                }
+        }
+        foreach (var look in used)
+        {
+            (p.Tile, p.Crossing) = (look, null);
+            Sim.Step(w, new Wait(AgentId.Player), 1);
+        }
+        (p.Tile, p.Crossing) = (c, null);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
     }
 }

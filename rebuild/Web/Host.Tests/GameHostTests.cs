@@ -222,7 +222,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
         var body = h.World.Agent(AgentId.Player).Body;
-        Assert.Contains($"muscle {body.MuscleKg:0.0} kg", v.Vitals.Single(x => x.Stat == "food").Detail);
+        Assert.Contains($"Muscle {body.MuscleKg:0.0} kg", v.Vitals.Single(x => x.Stat == "food").Details);
         Assert.DoesNotContain(v.Alerts, a => a.Id == "impaired-moving");
 
         // Thirst alone: the share it leaves is all of the loss.
@@ -315,8 +315,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddKg(pack, Resource.Berries, 0.5);
         Items.AddKg(pack, Resource.Water, 1.5);
         var v = Parse(h.View());
-        Assert.Equal("0.5 kg · 250 kcal · +100 ml water", v.PackVerbs.Single(x => x.Kind == "eat").Does);
-        Assert.Equal("from your pack, 1.5 L left", v.Tile.Single(x => x.Kind == "drink").Does);
+        Assert.Equal(["0.5 kg", "250 kcal", "+100 ml water"], v.PackVerbs.Single(x => x.Kind == "eat").Does);
+        Assert.Equal(["from your pack, 1.5 L left"], v.Tile.Single(x => x.Kind == "drink").Does);
         var sleep = v.Tile.Single(x => x.Kind == "sleep");
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
         Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
@@ -364,9 +364,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(Scenarios.Apply(h, "bleeding"));
         var dressings = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
         Assert.Equal(4, dressings.Count); // two remedies, two cuts each
-        Assert.All(dressings, x => Assert.Equal((5, true), (x.Minutes, x.Does?.StartsWith("bleeding ", StringComparison.Ordinal))));
+        Assert.All(dressings, x => Assert.Equal((5, true), (x.Minutes, x.Does?.Single().StartsWith("bleeding ", StringComparison.Ordinal))));
         var bandage = dressings.First(x => x.Label.StartsWith("Put a moss bandage", StringComparison.Ordinal));
-        Assert.EndsWith(", dressed for 24 h", bandage.Does);
+        Assert.EndsWith(", dressed for 24 h", bandage.Does!.Single());
         var after = Run(h, bandage);
         Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
     }
@@ -396,12 +396,12 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddPiece(pack, Resource.UsneaPoultice, 0.3);
         Items.Add(pack, Resource.Usnea, 0.02);
         var v = Parse(h.View());
-        output.WriteLine(string.Join("\n", v.Body.Injuries.Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does}, {x.Minutes} min]"))));
+        output.WriteLine(string.Join("\n", v.Body.Injuries.Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does!.Single()}, {x.Minutes} min]"))));
         Assert.Contains(v.Body.Injuries, i => i.Contains(", festering 62%", StringComparison.Ordinal));
         var cleansers = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
         Assert.Equal(2, cleansers.Count); // the poultice and the raw usnea, one cut
         var poultice = Assert.Single(cleansers, x => x.Label.StartsWith("Put an usnea poultice", StringComparison.Ordinal));
-        Assert.Equal("infection 62% to 22%, dressed for 12 h", poultice.Does);
+        Assert.Equal(["infection 62% to 22%, dressed for 12 h"], poultice.Does);
         var after = Run(h, poultice);
         Assert.Contains(after.Body.Injuries, i => i.Contains(", infected 2", StringComparison.Ordinal));
     }
@@ -417,7 +417,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.Body.Effects, e => e.Name == "Nauseous");
         Assert.Contains(v.PackVerbs, x => x.Kind == "eat" && x.Refused == "too sick to eat");
         var juniper = Assert.Single(v.PackVerbs, x => x.Kind == "remedy");
-        Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does));
+        Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does!.Single()));
     }
 
     /// In pain and feverish: each tea and the willow bark are offered with what they would do, and drinking one eases (#351).
@@ -431,9 +431,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(3, remedies.Count);
         Assert.All(remedies, r => Assert.Equal(1, r.Minutes));
         var willow = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of willow bark tea"));
-        Assert.Equal("eased for 6 h, 0.3 L of water", willow.Does);
-        Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.StartsWith("feverish 50% to 20%, nourished for 6 h"));
-        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does == "eased for 3 h at 50%");
+        Assert.Equal(["eased for 6 h, 0.3 L of water"], willow.Does);
+        Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.Single().StartsWith("feverish 50% to 20%, nourished for 6 h"));
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does!.Single() == "eased for 3 h at 50%");
         var after = Run(h, willow);
         Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }
@@ -448,8 +448,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var remedies = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
         Assert.Equal(2, remedies.Count);
         var tea = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of pine needle tea"));
-        Assert.StartsWith("soothed for 12 h, nourished for 6 h", tea.Does);
-        Assert.Contains(remedies, r => r.Label == "Chew 30 g pine needles" && r.Does == "soothed for 6 h");
+        Assert.StartsWith("soothed for 12 h, nourished for 6 h", tea.Does!.Single());
+        Assert.Contains(remedies, r => r.Label == "Chew 30 g pine needles" && r.Does!.Single() == "soothed for 6 h");
         var after = Run(h, tea);
         Assert.Contains(after.Body.Effects, e => e.Name == "Soothed");
     }
@@ -1028,6 +1028,41 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(v.Map.Surface.Single(s => s.I == Index(w, t)).TroddenLevel >= Tracks.TroddenTileAt);
     }
 
+    /// Used ground is painted from the signs the player holds: a tile seen grazed is sent grazed, keeps it out of sight
+    /// after the grazing has grown back and through a save and load, and loses it once seen again.
+    [Fact]
+    public void A_tile_seen_grazed_keeps_its_grazing_on_the_map_until_seen_again()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var home = p.Tile;
+        var t = Map.Of(w).Camp;
+        var forage = Pools.At(w, t).Select((def, i) => (def, i)).First(x => x.def is ForagePool);
+        var id = new PoolId(t, forage.i);
+        foreach (var item in ((ForagePool)forage.def).Items) Pools.SetGrazed(w, id, item.Resource, 0.8);
+        Sim.Step(w, new Wait(AgentId.Player), 1); // underfoot: noticed
+        SurfaceDto? At(ViewDto v) => v.Map.Surface.SingleOrDefault(s => s.I == Index(w, t));
+        Assert.Equal(0.8, At(Parse(h.View()))!.GrazedLevel, 2);
+
+        var m = Map.Of(w);
+        p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+        p.Crossing = null;
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        ((ForageState)Pools.StateOf(w, id)!).Grazed.Clear(); // grown back while nobody looked
+
+        var loaded = new GameHost();
+        var v = Parse(loaded.Load(h.Save()));
+        Assert.DoesNotContain(Index(w, t), v.Map.Visible);
+        Assert.Equal(0.8, At(v)!.GrazedLevel, 2);
+
+        (p.Tile, p.Crossing) = (home, null);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        Assert.Equal(0, At(Parse(h.View()))?.GrazedLevel ?? 0);
+    }
+
     /// Regression: a tile seen under snow, then out of sight while the snow went, still shows that
     /// snow after a save and load (the page keeps nothing across a load), not the bare ground there now.
     [Fact]
@@ -1164,6 +1199,25 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(Enum.GetValues<Direction>(), d => Assert.Contains(Words.Code(d), headings));
         Assert.All(Enum.GetValues<TrafficPattern>(), p => Assert.Contains(Words.Code(p), patterns));
         Assert.All(Enum.GetValues<Species>(), s => Assert.Contains(Words.PrintOf(s), prints));
+    }
+
+    /// The used scenario shows worked, grazed and picked ground on forest, plain, marsh and hills, and felled forest,
+    /// as the page's screenshots of it need (felling needs trees).
+    [Fact]
+    public void The_used_scenario_shows_each_kind_of_used_ground_on_each_terrain_that_can_have_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "used"));
+        var m = Map.Of(h.World);
+        var shown = v.Map.Surface.Where(s => v.Map.Visible.Contains(s.I))
+            .SelectMany(s => new[] { ("worked", s.WorkedLevel), ("grazed", s.GrazedLevel), ("felled", s.FelledLevel), ("picked", s.PickedLevel) }
+                .Where(k => k.Item2 > 0).Select(k => (Terrain: m.TerrainAt(new TileId(s.I % v.Map.Width, s.I / v.Map.Width)), Kind: k.Item1)))
+            .ToHashSet();
+        foreach (var terrain in new[] { Terrain.Forest, Terrain.Plain, Terrain.Marsh, Terrain.Hills })
+            foreach (var kind in new[] { "worked", "grazed", "picked" })
+                Assert.True(shown.Contains((terrain, kind)), $"no {kind} on {terrain}: {string.Join(", ", shown)}");
+        Assert.Contains((Terrain.Forest, "felled"), shown);
     }
 
     /// The trails scenario (for screenshots) opens in winter beside a worn route and grazing ground,
