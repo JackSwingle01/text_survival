@@ -215,9 +215,9 @@ nights without a flame, camp moves, kcal a day; and CPU time for the run and dec
 branch is the baseline (reversals 3116; 23 min wall, 72 min CPU on 4 cores). The animal port is measured by
 the world fingerprint (no difference) and then the food chain bench and grazing moves report.
 
-Measured at #807's end (20 seeds, 60 days; per seed in its PR): alive 14 (PR 797's branch 13, main 13);
-reversals 1092 (3116; main 2046); stuck 18 (155); dropped 5452 (11237); decisions 86,746 (123,857); CPU 70 min
-20 s user, 20 min wall (71 min 10 s, 27 min wall with other work on the machine; 72 min clean).
+Measured at #807's end (20 seeds, 60 days; per seed in #822): alive 15 (PR 797's branch 13, main 13);
+reversals 573 (3116; main 2046); stuck 16 (155); dropped 4801 (11237); decisions 86,416 (123,857). CPU is
+about even: 70 to 76 min user over two runs, against 72 min.
 
 ## Open
 

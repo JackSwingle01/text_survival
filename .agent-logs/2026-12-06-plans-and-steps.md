@@ -52,4 +52,8 @@ Revised: the final bench (alive 14, reversals 1092) has one new loop: seed 404 f
 rest plan across two tiles in its last day, because water exactly `SearchTiles` away drops out of range one tile
 on. Left open in the spec, not fixed here.
 
+Revised (review): a gather or hunt worked out short of its forecast was marked failed and ended its plan: `Done()`
+returned `FollowSteps()`, whose null with no step left read as "no act". The done and failed tests for a
+worked-out step now sit in `FollowSteps`. The bench after it: alive 15, reversals 573; seed 404 lives.
+
 Follow-ups: the animal port (#808), the cleanup of what the port retires (#809), architecture tests (#810).
