@@ -82,7 +82,8 @@ _Avoid_: sub-plan
 
 **Interrupt**:
 An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
-Critical core, a failed step, the time limit. The agent plans again.
+Critical core, a failed step, the time limit, one it travels with setting out (Travelling together).
+The agent plans again.
 _Avoid_: abort, cancel
 
 **Failed source**:
@@ -470,8 +471,19 @@ _Avoid_: group, flock
 **Cohesion**:
 How strongly an animal sticks with its group, from a bear's none to a caribou's strong pull: going
 somewhere its kin aren't costs it more, and under attack it holds with them. Its kin are its company
-(Opinion), of any species.
+(Opinion), of any species. People travelling together keep with each other by the same rules, at one
+cohesion for every person.
 _Avoid_: herding instinct, sociality
+
+**Travelling together**:
+An agreement between two people to keep together, held by both and saved: no leader. While it holds,
+one setting out from the other's tile interrupts the other, asleep or not, and is followed to where it
+is going; one alone with nothing at Need waits for the other coming, or goes to the nearest within sight;
+a trip to where none of them are costs more (Cohesion). A stat at Critical, or a plan at Need, is seen to
+first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
+nothing of the other (Opinion), when one dies or leaves the world, or when either ends it. Sharing a camp
+is not travelling together.
+_Avoid_: following, party, group
 
 **Camp**:
 The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on

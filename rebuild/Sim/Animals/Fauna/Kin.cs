@@ -49,8 +49,7 @@ public static partial class Fauna
     static bool SideFoughtThisMinute(World world, Agent animal) =>
         Combat.Side(world, animal).Any(a => MindOf(a).LastEncounterMinute == world.Minute);
 
-    /// Before its role's rules: kin leaving its tile take it with them (the interrupt); alone, it waits for kin
-    /// coming to it or goes to the nearest it can make out. Feeding and hunting hold it.
+    /// Kin leaving its tile take it along; alone, it waits for kin coming or goes to the nearest. Feeding and hunting hold it.
     static (Activity, int)? Cohere(World world, Agent animal, HerdMind mind)
     {
         if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)) return null;
@@ -62,14 +61,12 @@ public static partial class Fauna
         return TowardNearest(world, animal, near.Select(k => k.Tile).ToHashSet());
     }
 
-    /// Those it keeps with that it can make out (KinSenseTiles), in id order.
-    internal static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, KinSenseTiles).Where(k => KeepsWith(me, k)).ToList();
+    public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, KinSenseTiles).Where(k => KeepsWith(me, k)).ToList();
 
-    /// Under way onto the tile now.
-    internal static bool ComingOnto(Agent other, TileId tile) => other.Crossing is { } c && Map.Step(c.From, c.Dir) == tile && other.Tile == c.From;
+    public static bool ComingOnto(Agent other, TileId tile) => other.Crossing is { } c && Map.Step(c.From, c.Dir) == tile && other.Tile == c.From;
 
     /// Where it is making for: an animal its plan's tile, a person the first of its steps off its tile; null: nowhere it holds to.
-    internal static TileId? Destination(Agent agent) => agent.Mind switch
+    public static TileId? Destination(Agent agent) => agent.Mind switch
     {
         HerdMind herd => herd.Plan?.At,
         NpcMind person => person.Steps.Find(s => s.At != agent.Tile)?.At,
@@ -77,7 +74,7 @@ public static partial class Fauna
     };
 
     /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.CompanySettingOut).
-    internal static Agent? SettingOut(World world, Agent me) =>
+    public static Agent? SettingOut(World world, Agent me) =>
         Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
 
     static bool WithKin(World world, Agent animal) => IsPrey(animal.Species) ? KinAt(world, animal, animal.Tile) : SideCount(world, animal) > 1;
@@ -92,7 +89,7 @@ public static partial class Fauna
     }
 
     /// Run every minute by every animal, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
-    internal static (Direction Way, Agent Lead)? Following(World world, Agent animal)
+    public static (Direction Way, Agent Lead)? Following(World world, Agent animal)
     {
         Span<int> going = stackalloc int[4];
         (Direction Way, Agent Lead)? best = null;

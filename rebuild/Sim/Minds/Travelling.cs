@@ -1,8 +1,7 @@
 namespace Survival;
 
-/// Who a person travels with: an agreement between two, not a rank, held on both sides (PersonMind.TravellingWith).
-/// While it holds, the animals' cohesion rules apply to the person (Fauna.KeepsWith). It ends when either thinks less
-/// than nothing of the other, when one dies or leaves the world, or when either ends it.
+/// An agreement between two people, not a rank, held on both sides: while it holds the animals' cohesion rules apply to
+/// them (Fauna.KeepsWith). Either thinking less than nothing of the other, a death, leaving the world or either side ends it.
 public static class Travelling
 {
     /// A person's cohesion: a trip to a tile with none of those it travels with near costs (1 + this) times as much.
@@ -15,7 +14,6 @@ public static class Travelling
         Add(world.Agent(other), one);
     }
 
-    /// Either side ends it for both.
     public static void End(World world, AgentId one, AgentId other)
     {
         if (world.Agents.TryGetValue(one, out var a)) Remove(a, other);
@@ -28,7 +26,6 @@ public static class Travelling
     public static bool Holds(Agent me, Agent other) =>
         With(me, other.Id) && Sim.IsAlive(other) && Opinion.Of(me, other) >= 0 && Opinion.Of(other, me) >= 0;
 
-    /// Those it travels with, alive and in the world, in id order.
     public static List<Agent> Companions(World world, Agent me)
     {
         var them = new List<Agent>();
@@ -52,7 +49,6 @@ public static class Travelling
         foreach (var (a, b) in ended ?? []) End(world, a, b);
     }
 
-    /// One gone from the world is travelled with by no one.
     internal static void Forget(World world, AgentId gone)
     {
         foreach (var a in world.Agents.Values) Remove(a, gone);

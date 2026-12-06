@@ -495,7 +495,7 @@ public static partial class Fauna
 
     /// Kin standing on the tile or one of the 8 around it, or crossing onto one of them: a herd
     /// spread over a few tiles while it grazes stays one herd. One crossing stands on the tile it left, so two rings are read.
-    internal static bool KinAt(World world, Agent animal, TileId tile)
+    public static bool KinAt(World world, Agent animal, TileId tile)
     {
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
