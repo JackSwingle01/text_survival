@@ -312,9 +312,9 @@ jobs:
                branch changed (`git diff HEAD^2 HEAD`). Often it is a ratchet main tightened (a file this
                branch grew is now over the comment limit; documentation/ratchets.md says how each is met) or a test
                main changed that this branch's code doesn't satisfy yet.
-            3. Fix only that, the way CLAUDE.md and the docs it points to say. Never skip, loosen or delete
+            3. Fix only that, the way AGENTS.md and the docs it points to say. Never skip, loosen or delete
                a test, and never add to a ratchet's exception list.
-            4. Run the failing test classes, then the fast suite, as CLAUDE.md's "Build and Test" says.
+            4. Run the failing test classes, then the fast suite, as AGENTS.md's "Build and Test" says.
             5. Commit with a subject starting "Fix after merging main:" and push with exactly
                `git push origin HEAD:refs/heads/${{ matrix.pr.branch }}`.
 
