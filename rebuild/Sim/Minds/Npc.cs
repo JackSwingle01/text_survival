@@ -353,15 +353,13 @@ public static class Npc
 
         double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
-        /// Walking is not deciding: on the way to the head step, only the quick checks.
+        /// Walking is not deciding: on the way to the head step, only danger, the time limit, and a Critical stat over a plan below Critical.
         Next? OnTheWay()
         {
             if (mind.Plan is not { } plan || mind.Steps is not [var head, ..] || head.Verb == StepVerb.Flee || Here == head.At) return null;
             if (march != null || View.ThreatTo(Here) != null) return null;
             if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
-            if (CorePriority(Body.CoreTempF, plan.Stat == Stat.Warmth) > plan.Priority) return null;
-            if (Ladder.Any(s => s != plan.Stat && BodyWants[s] > plan.Priority)) return null;
-            if (head.Verb == StepVerb.Explore && !IsEdge(head.At)) return null;
+            if (plan.Priority < Priority.Critical && (Ladder.Any(s => BodyWants[s] == Priority.Critical) || CorePriority(Body.CoreTempF, plan.Stat == Stat.Warmth) == Priority.Critical)) return null;
             return WalkTo(head.At) is { } go ? go with { At = head.At } : null;
         }
 

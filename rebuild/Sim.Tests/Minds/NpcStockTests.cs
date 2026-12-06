@@ -174,20 +174,23 @@ public class NpcStockTests(ITestOutputHelper output)
 
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
-    public void ANeedArisingOnAStockTrip_InterruptsIt()
+    public void ANeedArisingOnAStockTrip_WaitsForTheStep_ThenEndsIt()
     {
         var (w, npc) = Met();
         var camp = MindOf(npc).Camp!.Value;
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
-        Remember(w, npc, East(w, camp, 4), (Resource.Berries, 40));
+        var berries = Remember(w, npc, East(w, camp, 4), (Resource.Berries, 40));
         LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Stat: Stat.Food, Priority: Priority.Want });
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
         Assert.NotEqual(camp, npc.Tile);
 
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
         long thirsty = w.Minute;
-        LiveUntil(w, npc, 2, () => false);
-        Assert.True(MindOf(npc).LastDecision is { Serves: Stat.Water } d && d.Minute > thirsty, $"{MindOf(npc).LastDecision}");
+        LiveUntil(w, npc, 120, () => npc.Tile == berries);
+        Assert.Equal(berries, npc.Tile);
+        Assert.False(MindOf(npc).LastDecision is { Serves: Stat.Water } early && early.Minute > thirsty, "a Need cut into the walk");
+        LiveUntil(w, npc, 30, () => MindOf(npc).LastDecision is { Serves: Stat.Water });
+        Assert.True(MindOf(npc).LastDecision is { Serves: Stat.Water }, $"{MindOf(npc).LastDecision}");
         Assert.NotEqual(Stat.Food, MindOf(npc).Plan?.Stat);
     }
 
@@ -209,7 +212,8 @@ public class NpcStockTests(ITestOutputHelper output)
             for (int y = 0; y < m.Height; y++)
                 explored.Remember(new TileId(x, y), SeenSurface.Of(Ground.Within(w, new TileId(x, y))), w.Minute);
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
-        var log = LiveUntil(w, npc, 5, () => false);
+        var log = LiveUntil(w, npc, 60, () => npc.Tile == berries);
+        log.AddRange(LiveUntil(w, npc, 5, () => false));
         Assert.Contains(log, e => e is NeedDropped { Stat: Stat.Water } d && d.Who == npc.Id);
         Assert.Equal(held!.StartedMinute, MindOf(npc).Plan?.StartedMinute);
 

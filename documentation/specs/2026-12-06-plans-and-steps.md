@@ -54,7 +54,7 @@ flowchart TD
     Do -->|not yet| Do
     Do -->|no room| Room["Detour: make room"] --> Do
     Do -->|refused, nothing there, out of time| Fail["Mark the failed source"]
-    Walk -->|no way there, a worse stat, Critical core, time limit| Make
+    Walk -->|no way there, a stat turned Critical over a lower plan, time limit| Make
     Fail --> Make
     Tick -->|out of steps, goal not met| Make
 ```
@@ -63,8 +63,10 @@ flowchart TD
 
 - **Plan again only on news**: a failure, a refusal, a time limit, an interrupt, the goal met. Never because
   a step changed where the agent stands. This is what ends the loops.
-- **Walking is not deciding.** On each tile only the quick checks run: a predator in reach, a body stat
-  worse than the goal, a Critical core, the time limit. The full ladder runs when a plan is made.
+- **Walking is not deciding.** On each tile only the quick checks run: a predator in reach, the time limit,
+  and a stat (core warmth included) turned Critical over a plan below Critical. Nothing cuts into a Critical
+  plan, and a Need waits for the step's end, where a worse priority ends a lower plan: one thing at a time.
+  The full ladder runs when a plan is made.
 - **On arrival the step's verb is done as chosen.** The exact activity (how much to pick up, how long to
   gather) is worked out from the world on arrival; the source is not chosen again.
 - **A failed step ends the plan.** A fire cannot be lit with wood that was not there, so the rest of the
