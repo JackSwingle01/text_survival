@@ -82,9 +82,11 @@ flowchart TD
   work: light, tend, rest beside it, until the goal is met.
 - **Flee** is a detour to the nearest tile out of every remembered predator's reach, by routes that never
   come nearer one. With no such tile it takes no step and sees to itself where it stands.
-- **Explore** walks to a far edge of explored ground, scored by the unseen ground visible from it against
-  the walk there and back before dark, at most three hops, each done on arrival or on new ground seen. A
-  tile stood on is not an edge.
+- **Explore** walks to a far edge of explored ground, scored by the unseen ground near it against the walk
+  there and back before dark, a hop at a time, each done on arrival or once the tile is an edge no longer
+  (seen past). A tile stood on is not an edge. The next hop keeps the last one's heading where any edge
+  lies ahead, and does not turn back onto the tile just left while any other way leads to an edge: an edge
+  at a dead end is seen past, not stood on and walked back from.
 - **Looking about is not deciding.** An agent glances on arriving at a tile and every 15 minutes, in the
   minute loop (`Memories.Watch`); a mind reads memory only.
 - **Plans and steps are saved** with the mind (`documentation/save-format.md`).
@@ -128,7 +130,6 @@ from `git log -L` over every guard in `Npc.cs` and `Needs.cs`.
 | `Kept(stat)` | `WaterSource`, `GatherSite`, `ForWash` | Same |
 | `NpcPlan.At`, overwritten each step | `Decide` | Targets live on steps |
 | "Both trips end at camp ... no turning back and forth" | `ForWater` | The choice stays; its anti-flip reasoning goes |
-| `ActsOn` in `Interrupt` (8bc4acb) | `Npc.Interrupt` | A worse stat with no step makes no plan, so it interrupts nothing |
 | "A fire burns here in the dark" | `FireSite` (PR 797) | The site is the Fire step; the choosing rule is reviewed without it |
 | Flee to the best neighbouring tile | `Npc.Flee` | The flee detour |
 | Explore the nearest edge other than here | `Npc.Explore` | Far-edge explore |
@@ -149,6 +150,10 @@ from `git log -L` over every guard in `Npc.cs` and `Needs.cs`.
 - `seeingTo` in `Priorities` (water back to 90%, core back to 97.8 °F), the food and water rules in
   `BodyWants`, warmth's `needHeld` (PR 797): when a goal is met.
 - "The way to camp", the march's rules, a sharpen begun: interrupts and safety.
+- `ActsOn` in `Interrupt` (8bc4acb): a worse stat with no step makes no plan, so it must end none. Without
+  it, the plan would end on every decision and be made again the next, which is the flipping this ends.
+- The top-up's ladder rung (c9f5660, "so nothing swaps back"): which piece goes down for which, at one
+  pile. It is the top-up step's own rule, not a guard against choosing again.
 - `Planner.StayFactor`: the real cost of moving.
 
 ### Animals, for their own cleanup
@@ -157,6 +162,42 @@ from `git log -L` over every guard in `Npc.cs` and `Needs.cs`.
 - `GrazeOn` ("a step where it pays, no plan kept"): grazing walks with no plan, the NPC's old problem in
   animal form.
 - `World.ReplanEveryDecision`: kept only if `PlanBenchReport` is still wanted.
+
+## As built (#807)
+
+What became of each special case, and what the build added. The removals are one commit with the step model:
+each is correct only once steps carry the choice, so no intermediate state builds and plays the same.
+
+| Special case | Outcome |
+|---|---|
+| `KeepSourceFactor`, the `held` tile in `Quickest` | Removed: a source is a step, chosen once |
+| `Kept(stat)` in `WaterSource`, `GatherSite`, `ForWash` | Removed |
+| `NpcPlan.At` | Removed: targets live on steps (tests read the head step's target) |
+| `ForWater`'s "no turning back and forth" | Removed (the comment; the choice stands) |
+| "A fire burns here in the dark" (`FireSite`) | Removed: the Fire step holds the site; the rule (camp, or here when the body cannot make it back warm) runs when the plan is made |
+| Flee to the best neighbouring tile | Replaced by the flee detour |
+| Explore the nearest edge other than here | Replaced by far-edge explore |
+| `Memories.Observe` | Moved to the test kit (`TestKit.Observe`); the minute loop's `Memories.Watch` looks about |
+| `BudgetFactor`, `MinBudgetMinutes`, `BudgetMinutes` | Replaced by `TimeLimitFactor` (2), `MinTimeLimitMinutes` (60), `TimeLimitMinutes`; steps carry `DueMinute` |
+| `PackKit`, `WaterForTrip` rewriting a chosen walk in `Chose` | Folded in: the `Pack` step, first in any plan leaving camp |
+| `TopUp` rewriting the walk home in `Chose` | Folded in: a `TopUp` step at each pile on the route home (underfoot or remembered); an idle walk home (`Keep`) tops up as it goes |
+| `NeedDropped` on every decision | Fewer: walking runs no decision, so none is told on the way; told when a plan is chosen or the steps are done |
+| `ActsOn` | Kept (above) |
+| The pacing scene "Warmth, one tile" (off until #686) | On again, and passes |
+
+Added by the build:
+
+- **A plan's goal eases but stays at Need** (Critical to Need): the plan goes on at the lower priority with its
+  steps. Ending it there made a new warmth plan at the woodpile, a tile from the fire it had lit: seed 5's loop.
+- **Failed sources** (`NpcMind.FailedSources`): marked with the minute when a source step is refused, finds
+  nothing, or runs out of time; passed over in `Offers` and `Hunt` for a day (`FailedSourceMinutes`).
+- **Done tests:** a source step is done carrying `CarryKg` of what it fetches (set on arrival: what it
+  carried then plus the step's kilos); a pick-up or butchering is one go; a gather or hunt worked out with
+  nothing brought has failed. `Pack` and `TopUp` are done when there is nothing more to do; `Go` on arrival;
+  `Fire` with the plan; `Flee` out of reach.
+- **Walking is not deciding:** `OnTheWay` walks on without touching `LastDecision`.
+- **Saved:** `NpcMind.Steps`, `FailedSources` and `LookedFrom` (a look about after a load no longer differs
+  from one without a load).
 
 ## Measures
 
@@ -167,5 +208,8 @@ the world fingerprint (no difference) and then the food chain bench and grazing 
 
 ## Open
 
-- Exploring's score in detail: unseen tiles visible from the edge tile against the walk there and back.
+- Exploring's score in detail: unseen tiles within three of the edge tile, against the walk there and back,
+  not what is visible from it.
+- A source found while exploring is seen past for the rest of the hop (the hop ends once its target is seen
+  past, so at most a few tiles).
 - A multi-tile walk as one activity, if the quick checks per tile still cost too much once measured.
