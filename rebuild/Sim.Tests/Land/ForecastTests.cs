@@ -392,16 +392,16 @@ public class ForecastTests
             var to = Map.Step(from, dir);
             if (Map.Blocked(m, from, to) != null) continue;
             var copy = TestWorlds.Load(Save.ToJson(w));
-            int forecast = Trip.StepMinutes(copy, P, from, to, Pace.Quick);
+            int forecast = Trip.StepMinutes(copy, P, from, to);
             var r = Sim.Step(copy, new Travel(P, dir), Verbs.UntilDoneMinutes);
             Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
         }
         var east = Map.Step(Camp(w), Direction.East);
-        int light = Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick);
+        int light = Trip.StepMinutes(w, P, Camp(w), east);
         TestKit.Give(Items.Pack(w, P), Resource.Stone, 20); // slowed, not more than the body can carry
-        Assert.True(Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick) > light); // a load picked up this minute counts
+        Assert.True(Trip.StepMinutes(w, P, Camp(w), east) > light); // a load picked up this minute counts
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick), Trip.StepMinutes(loaded, P, Camp(loaded), east, Pace.Quick));
+        Assert.Equal(Trip.StepMinutes(w, P, Camp(w), east), Trip.StepMinutes(loaded, P, Camp(loaded), east));
     }
 
     // ---- Trip.Routes: the one route search ----
@@ -419,7 +419,7 @@ public class ForecastTests
         var at = w.Agent(who).Tile;
         foreach (var next in routes.RouteTo(target))
         {
-            int forecast = Trip.StepMinutes(w, who, at, next, Pace.Quick);
+            int forecast = Trip.StepMinutes(w, who, at, next);
             var dir = Enum.GetValues<Direction>().Single(d => Map.Step(at, d) == next);
             var r = Sim.Step(w, new Travel(who, dir), Verbs.UntilDoneMinutes);
             Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));

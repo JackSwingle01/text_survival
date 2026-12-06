@@ -1,10 +1,8 @@
 namespace Survival;
 
-/// Which agents stand on which tile (emergent-world-design §3.6): an index, never saved, built lazily
-/// so whole-map passes need not walk every agent for every tile.
-/// Kept exactly: indexed agents report each move (Agent.Tile); any agent made or removed changes
-/// the count or next id (Fits) and forces a rebuild. Replacing an agent in World.Agents by hand
-/// under the same id (tests setting a scene) is the one change it cannot see.
+/// Which agents stand on which tile (emergent-world-design §3.6): an index, never saved, built lazily.
+/// Agents report each move (Agent.Tile); agents made or removed force a rebuild (Fits). Replacing one
+/// in World.Agents by hand under the same id (tests setting a scene) is the one change it cannot see.
 internal sealed class NearbyIndex
 {
     readonly Dictionary<TileId, List<Agent>> byTile = [];

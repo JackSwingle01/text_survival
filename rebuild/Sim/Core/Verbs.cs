@@ -58,8 +58,7 @@ public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, strin
 }
 
 /// What a person can do where they stand (Verbs.At). Location features leave the person out, in LocationFeatures.At's order.
-/// Walk adds a careful crossing only where quick risk is worth weighing (Trip.PaceMatters). Tile is what needs
-/// nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
+/// Walk is a crossing each way. Tile is what needs nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
 /// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
 /// Fight is the person's moves in the encounter they are in (Combat.Moves), empty outside one: Move is refused until its cell
 /// is chosen, one variant per cell in reach.
@@ -88,7 +87,6 @@ public static class Verbs
     public static Here At(World world, AgentId who)
     {
         var agent = world.Agent(who);
-        var m = Map.Of(world);
         var pack = Items.PackOf(agent);
         var features = new List<LocationFeatureVerbs>();
         foreach (var t in LocationFeatures.At(world, agent.Tile))
@@ -107,9 +105,6 @@ public static class Verbs
 
         var walk = new List<Verb>();
         foreach (var dir in Directions) walk.Add(Ready(($"Walk {Names.Of(dir)}", new Travel(who, dir), UntilDoneMinutes)));
-        foreach (var dir in Directions)
-            if (m.InBounds(Map.Step(agent.Tile, dir)) && Trip.PaceMatters(world, who, dir))
-                walk.Add(Ready(($"Walk {Names.Of(dir)} carefully", new Travel(who, dir, Pace.Careful), UntilDoneMinutes)));
 
         var tile = new List<(string, Activity, int)>
         {

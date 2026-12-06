@@ -108,7 +108,7 @@ public class Phase3GateTests
                         if (r is not (Resource.Tinder or Resource.Stick) && Items.Resources[r].Category != ResourceCategory.Food) S(new PutDown(P, r, kg), 1);
                     var dir = tile == camp ? Direction.East : Direction.West;
                     for (int tries = 0; tries < 5 && w.Agent(P).Tile == tile && Combat.EncounterOf(w, P) == null; tries++)
-                        S(new Travel(P, dir, Pace.Careful), 30);
+                        S(new Travel(P, dir), 30);
                     break;
                 }
             case 8:

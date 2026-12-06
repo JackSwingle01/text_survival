@@ -3,19 +3,17 @@ namespace Survival;
 /// A crossing's minutes as terms that add up to the total exactly (ui-design: every time in the dock equals the preview).
 /// Each slowing is the extra minutes over the stage before it, per segment, rounded as the crossing rounds them.
 /// Terrain is the ground's shape, Weather strong wind and heavy precipitation, Pace the body's own speed (negative
-/// for a quick one), Careful half again where Traversal.CareMatters. Edge is an authored edge (a ravine, a game
-/// trail). Ground is today's snow, water and mud, with the sum's rounding up; Shortest is what the five-minute floor
-/// adds. Those are the crossing over the bare tiles; Trail is what the edge's trodden snow changes of it (negative).
+/// for a quick one). Edge is an authored edge (a ravine, a game trail). Ground is today's snow, water and mud, with
+/// the sum's rounding up; Shortest is what the five-minute floor adds. Those are the crossing over the bare tiles; Trail is what the edge's trodden snow changes of it (negative).
 public sealed record TripTime(int WalkingMinutes, int TerrainMinutes, int WeatherMinutes, int PaceMinutes, int LoadMinutes,
-    int CarefulMinutes, int EdgeMinutes, int TrailMinutes, int GroundMinutes, int ShortestMinutes)
+    int EdgeMinutes, int TrailMinutes, int GroundMinutes, int ShortestMinutes)
 {
-    public int TotalMinutes => WalkingMinutes + TerrainMinutes + WeatherMinutes + PaceMinutes + LoadMinutes + CarefulMinutes
-        + EdgeMinutes + TrailMinutes + GroundMinutes + ShortestMinutes;
+    public int TotalMinutes => WalkingMinutes + TerrainMinutes + WeatherMinutes + PaceMinutes + LoadMinutes + EdgeMinutes + TrailMinutes + GroundMinutes + ShortestMinutes;
 
     public IReadOnlyList<(string Factor, int Minutes)> Terms =>
     [
         ("Walking", WalkingMinutes), ("Terrain", TerrainMinutes), ("Weather", WeatherMinutes), ("Pace", PaceMinutes),
-        ("Load", LoadMinutes), ("Careful", CarefulMinutes), ("Edge", EdgeMinutes), ("Trail", TrailMinutes),
+        ("Load", LoadMinutes), ("Edge", EdgeMinutes), ("Trail", TrailMinutes),
         ("Snow and ground", GroundMinutes), ("Shortest crossing", ShortestMinutes),
     ];
 }
@@ -25,15 +23,15 @@ public sealed record TripTime(int WalkingMinutes, int TerrainMinutes, int Weathe
 // The one copy of the crossing formula: Traversal.CrossingMinutes is Terms(...).TotalMinutes.
 public static class Trip
 {
-    public static TripTime Time(World world, AgentId who, Direction dir, Pace pace)
+    public static TripTime Time(World world, AgentId who, Direction dir)
     {
         var agent = world.Agent(who);
-        return Terms(world, Traversal.PaceBody(agent), agent.Tile, Map.Step(agent.Tile, dir), pace, Weather.At(world, world.Minute),
+        return Terms(world, Traversal.PaceBody(agent), agent.Tile, Map.Step(agent.Tile, dir), Weather.At(world, world.Minute),
             Items.EncumbrancePct(agent), agent.Species);
     }
 
     /// species: the walker's, whose fresh body sets the floor under its speed (SpeciesTable.WalkingSpeed).
-    public static TripTime Terms(World world, BodyState body, TileId from, TileId to, Pace pace, WeatherSample sky,
+    public static TripTime Terms(World world, BodyState body, TileId from, TileId to, WeatherSample sky,
         double encumbrancePct = 0, Species species = Species.Human)
     {
         var m = Map.Of(world);
@@ -42,12 +40,12 @@ public static class Trip
         var still = sky with { WindLevel = 0, PrecipitationPct = 0 }; // no wind or precipitation to slow a walk
         var (exit, entry) = (Segment(from), Segment(to));
         int edge = m.EdgeBetween(from, to)?.TraversalMinutes() ?? 0;
-        var (rounded, careful) = Join(HalfOf(world, from, null, speed, sky, pace), HalfOf(world, to, null, speed, sky, pace), edge);
-        int bare = Total((rounded, careful));
-        int trail = Tracks.IsTrodden(world, from, to) ? TroddenTotal(world, from, to, speed, sky, pace, edge) - bare : 0;
+        int rounded = Join(HalfOf(world, from, null, speed, sky), HalfOf(world, to, null, speed, sky), edge);
+        int bare = Total(rounded);
+        int trail = Tracks.IsTrodden(world, from, to) ? TroddenTotal(world, from, to, speed, sky, edge) - bare : 0;
         int whole = exit.Minutes + entry.Minutes + edge;
         return new TripTime(exit.Walking + entry.Walking, exit.Terrain + entry.Terrain, exit.Weather + entry.Weather,
-            exit.Pace + entry.Pace, exit.Load + entry.Load, careful, edge, trail,
+            exit.Pace + entry.Pace, exit.Load + entry.Load, edge, trail,
             GroundMinutes: rounded - whole, ShortestMinutes: Math.Max(0, Traversal.MinimumCrossingMinutes - rounded));
 
         // Minutes is Traversal.SegmentMinutes itself.
@@ -67,40 +65,33 @@ public static class Trip
     public static int AcrossMinutes(GeneratedMap m, TileId tile, long minute, double speed, double groundFactor)
     {
         var still = new WeatherSample(minute, default, 0, 0, 0, 0, default);
-        var half = new Half(Traversal.SegmentMinutes(m, tile, speed, still), groundFactor, false);
+        var half = new Half(Traversal.SegmentMinutes(m, tile, speed, still), groundFactor);
         return Total(Join(half, half, 0));
     }
 
-    /// One tile's half of a crossing: its segment minutes at this speed under this sky, how much its ground slows
-    /// that, and whether care slows it.
-    internal readonly record struct Half(int Minutes, double GroundFactor, bool Slow);
+    /// One tile's half of a crossing: its segment minutes at this speed under this sky, and how much its ground slows that.
+    internal readonly record struct Half(int Minutes, double GroundFactor);
 
     /// other: the tile across the edge, for the edge's half of tile; null for the bare tile.
-    static Half HalfOf(World world, TileId tile, TileId? other, double speed, WeatherSample sky, Pace pace)
-    {
-        double factor = Ground.Underfoot(world, tile, other).TraversalFactor;
-        bool slow = pace == Pace.Careful && Traversal.CareMatters(world, tile, other, sky);
-        return new Half(Traversal.SegmentMinutes(Map.Of(world), tile, speed, sky), factor, slow);
-    }
+    static Half HalfOf(World world, TileId tile, TileId? other, double speed, WeatherSample sky) =>
+        new(Traversal.SegmentMinutes(Map.Of(world), tile, speed, sky), Ground.Underfoot(world, tile, other).TraversalFactor);
 
-    /// The crossing from its two halves: the walk with the ground, rounded up; care slows both halves of risky
-    /// ground on top of the five-minute floor (only the tile walked onto is rolled for).
-    static (int Rounded, int Careful) Join(Half exit, Half entry, int edgeMinutes)
+    /// The crossing from its two halves: the walk with the ground, rounded up.
+    static int Join(Half exit, Half entry, int edgeMinutes)
     {
         double surface = exit.Minutes * (exit.GroundFactor - 1) + entry.Minutes * (entry.GroundFactor - 1);
-        int rounded = (int)Math.Ceiling(exit.Minutes + entry.Minutes + edgeMinutes + surface);
-        return (rounded, (exit.Slow ? Careful(exit.Minutes) : 0) + (entry.Slow ? Careful(entry.Minutes) : 0));
+        return (int)Math.Ceiling(exit.Minutes + entry.Minutes + edgeMinutes + surface);
     }
 
-    static int Total((int Rounded, int Careful) joined) => Math.Max(joined.Rounded, Traversal.MinimumCrossingMinutes) + joined.Careful;
+    static int Total(int rounded) => Math.Max(rounded, Traversal.MinimumCrossingMinutes);
 
-    static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, Pace pace, int edge) =>
-        Total(Join(HalfOf(world, from, to, speed, sky, pace), HalfOf(world, to, from, speed, sky, pace), edge));
+    static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge) =>
+        Total(Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
 
     /// Prices one agent's crossings under one sky: the same total Terms gives (Join), without its breakdown. Given a
     /// search's scratch, each bare tile's half is priced once however many crossings share it; a trodden edge's
     /// halves are priced each time.
-    sealed class Pricer(World world, Agent agent, Pace pace, WeatherSample sky, RouteScratch? scratch = null)
+    sealed class Pricer(World world, Agent agent, WeatherSample sky, RouteScratch? scratch = null)
     {
         double? speed;
         double Speed => speed ??= SpeciesTable.WalkingSpeed(agent.Species, Traversal.PaceBody(agent), Items.EncumbrancePct(agent));
@@ -110,16 +101,16 @@ public static class Trip
         {
             if (flight is int flat) return flat;
             int edge = Traversal.EdgeMinutes(world, from, to);
-            if (Tracks.IsTrodden(world, from, to)) return TroddenTotal(world, from, to, Speed, sky, pace, edge);
+            if (Tracks.IsTrodden(world, from, to)) return TroddenTotal(world, from, to, Speed, sky, edge);
             return Total(Join(HalfAt(from), HalfAt(to), edge));
         }
 
         Half HalfAt(TileId tile)
         {
-            if (scratch == null) return HalfOf(world, tile, null, Speed, sky, pace);
+            if (scratch == null) return HalfOf(world, tile, null, Speed, sky);
             int i = scratch.Index(tile);
             if (scratch.HalfStamp[i] != scratch.Generation)
-                (scratch.Halves[i], scratch.HalfStamp[i]) = (HalfOf(world, tile, null, Speed, sky, pace), scratch.Generation);
+                (scratch.Halves[i], scratch.HalfStamp[i]) = (HalfOf(world, tile, null, Speed, sky), scratch.Generation);
             return scratch.Halves[i];
         }
     }
@@ -156,25 +147,25 @@ public static class Trip
     /// A forecast for planners: the minutes who's crossing from a tile to its neighbour takes now, by the rule
     /// Traversal.Begin crosses by (Terms, or a flyer's flat minutes). Kept for the minute, so a route search pays
     /// for each crossing once however often it asks, and the answer is the same after a load.
-    public static int StepMinutes(World world, AgentId who, TileId from, TileId to, Pace pace)
+    public static int StepMinutes(World world, AgentId who, TileId from, TileId to)
     {
         var agent = world.Agent(who);
         double encumbrancePct = Items.EncumbrancePct(agent), speed = SpeciesTable.WalkingSpeed(agent.Species, Traversal.PaceBody(agent), encumbrancePct);
         if (!(speed > 0)) throw new ArgumentException($"No crossing from {from} to {to}: {Traversal.CannotWalk(agent)?.Reason}");
         if (world.StepMinutesCache is not { } cache || cache.Minute != world.Minute) world.StepMinutesCache = cache = (world.Minute, []);
-        if (cache.Minutes.TryGetValue((who, from, to, pace), out var kept) && kept.EncumbrancePct == encumbrancePct && kept.Speed == speed)
+        if (cache.Minutes.TryGetValue((who, from, to), out var kept) && kept.EncumbrancePct == encumbrancePct && kept.Speed == speed)
             return kept.Minutes;
         if (Traversal.Blocked(world, agent, from, to) is string blocked) throw new ArgumentException($"No crossing from {from} to {to}: {blocked}");
-        int minutes = MinutesNow(world, agent, from, to, pace);
-        cache.Minutes[(who, from, to, pace)] = (minutes, encumbrancePct, speed);
+        int minutes = MinutesNow(world, agent, from, to);
+        cache.Minutes[(who, from, to)] = (minutes, encumbrancePct, speed);
         return minutes;
     }
 
     /// The minutes the whole crossing would take at this minute's body, load and sky: what each minute of a crossing
     /// covers one over (Traversal.Advance), and what StepMinutes forecasts. Asks nothing of the way being open: a
     /// crossing under way finishes.
-    internal static int MinutesNow(World world, Agent agent, TileId from, TileId to, Pace pace) =>
-        new Pricer(world, agent, pace, Weather.At(world, world.Minute)).Minutes(from, to);
+    internal static int MinutesNow(World world, Agent agent, TileId from, TileId to) =>
+        new Pricer(world, agent, Weather.At(world, world.Minute)).Minutes(from, to);
 
     /// A crossing of this edge priced this minute was priced before it was trodden (Tracks.RecordMove): only its prices go.
     internal static void Forget(World world, TileId a, TileId b)
@@ -184,9 +175,9 @@ public static class Trip
             cache.Minutes.Remove(key);
     }
 
-    /// The one route search, for people and animals alike: a Dijkstra from who's tile on StepMinutes' prices at a
-    /// quick pace, so it agrees with the walk Travel then makes. A person routes over the ground it has explored, an
-    /// animal over any. Tiles settle in order of minutes, then tile id, and of two equal ways in the one through
+    /// The one route search, for people and animals alike: a Dijkstra from who's tile on StepMinutes' prices, so it
+    /// agrees with the walk Travel then makes. A person routes over the ground it has explored, an animal over any.
+    /// Tiles settle in order of minutes, then tile id, and of two equal ways in the one through
     /// the tile settled first is kept, so the answer never depends on the order anything was looked at.
     /// maxMinutes: nothing farther is reached. until: told each tile as it settles, with its minutes; true ends the
     /// search there (the nearest of some goals, or travel past the best total a planner has found so far).
@@ -202,7 +193,7 @@ public static class Trip
         world.RouteScratch = null;
         scratch.Begin();
         int search = scratch.Generation;
-        var pricer = new Pricer(world, agent, Pace.Quick, Weather.At(world, world.Minute), scratch);
+        var pricer = new Pricer(world, agent, Weather.At(world, world.Minute), scratch);
         var origin = into ?? agent.Tile;
         // A person with no explored ground yet reaches only where it stands.
         bool walksSeenGround = agent.Mind is PersonMind && !anyGround;
@@ -249,23 +240,14 @@ public static class Trip
     }
 
     /// The odds of the one roll, on the tile walked onto, that Traversal.Begin would fix now, from the ground looked at.
-    public static Odds Risk(World world, AgentId who, Direction dir, Pace pace)
+    public static Odds Risk(World world, AgentId who, Direction dir)
     {
         var agent = world.Agent(who);
         // A crossing under way this way keeps the risk fixed when it began (Traversal.Begin resumes it).
-        if (agent.Crossing is { } c && c.Dir == dir && c.Pace == pace && c.From == agent.Tile)
+        if (agent.Crossing is { } c && c.Dir == dir && c.From == agent.Tile)
             return new Odds("As you set out", c.RiskPct, []);
-        return Traversal.InjuryOdds(Traversal.EffectiveHazardLevel(world, Map.Step(agent.Tile, dir), agent.Tile), Traversal.PaceBody(agent), Weather.At(world, world.Minute), pace);
+        return Traversal.InjuryOdds(Traversal.EffectiveHazardLevel(world, Map.Step(agent.Tile, dir), agent.Tile), Traversal.PaceBody(agent), Weather.At(world, world.Minute));
     }
-
-    public static bool PaceMatters(World world, AgentId who, Direction dir)
-    {
-        var agent = world.Agent(who);
-        return Traversal.CareMatters(world, Map.Step(agent.Tile, dir), agent.Tile, Weather.At(world, world.Minute));
-    }
-
-    static int Careful(int segmentMinutes) => (int)Math.Ceiling(segmentMinutes * Traversal.CarefulFactor) - segmentMinutes;
-
 }
 
 /// What Trip.Routes found: the minutes to every tile it settled, the calories the walk burns, and the way.

@@ -574,8 +574,8 @@ public class GroundTests
         var bare = World17(calm, from);
         snowy.Minute = bare.Minute = 2 * 1440;
         var body = snowy.Agent(P).Body;
-        int snowMinutes = Traversal.CrossingMinutes(snowy, body, from, to, Pace.Quick, calm);
-        int bareMinutes = Traversal.CrossingMinutes(bare, body, from, to, Pace.Quick, calm);
+        int snowMinutes = Traversal.CrossingMinutes(snowy, body, from, to, calm);
+        int bareMinutes = Traversal.CrossingMinutes(bare, body, from, to, calm);
         Assert.True(snowMinutes > bareMinutes + 5, $"{bareMinutes} -> {snowMinutes}");
         double expected = Traversal.SegmentMinutes(Seed17, from, Body.Speed(body), calm) * (Ground.Underfoot(snowy, from).TraversalFactor - 1)
             + Traversal.SegmentMinutes(Seed17, to, Body.Speed(body), calm) * (Ground.Underfoot(snowy, to).TraversalFactor - 1);
@@ -594,10 +594,10 @@ public class GroundTests
         world.Minute = 2 * 1440;
         var body = world.Agent(P).Body;
         var sky = Weather.At(world, world.Minute);
-        int expected = Traversal.CrossingMinutes(world, body, from, to, Pace.Careful, sky);
+        int expected = Traversal.CrossingMinutes(world, body, from, to, sky);
         double excess = Traversal.SegmentMinutes(Seed17, from, Body.Speed(body), sky) * (Ground.Underfoot(world, from).TraversalFactor - 1);
         Assert.True(excess > 2, $"snow adds only {excess:F1} min");
-        var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
+        var r = Sim.Step(world, new Travel(P, Direction.South), 600);
         Assert.Equal((Traversal.Arrived, expected), (r.Stop, r.MinutesElapsed));
     }
 

@@ -74,27 +74,6 @@ When empty: delete `NotInActionGenYet` and the `SetRatchet` call that reads it i
 `EveryActivity_HasEveryFacet`, and assert there that no Activity is missing from `ActionGen` with no
 exception list.
 
-## weather-condition-numbers
-
-- **batch:** 1
-
-```bash
-awk '/WeatherConditionNumbers = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
-  { grep -oP '\["\K[^"]+' || true; }
-```
-
-Each item is a file on `WeatherConditionNumbers` in
-`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, with numbers chosen by weather condition in
-code (a switch arm, a ternary or a table entry on `WeatherCondition`). Move each such number into
-content data (`Content.cs` or `Content.Tables.cs`, the Weather type's content) and read it by
-condition, as "Where things go" says (`documentation/clean-room-architecture.md`). Change no
-behaviour: the values are the same. Then take the file off `WeatherConditionNumbers`, or lower its
-count to what is left. `NoWeatherConditionNumbersInCode` passes, and the fast suite
-(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`) stays green.
-
-When empty: delete `WeatherConditionNumbers`, so `NoWeatherConditionNumbersInCode` holds every Sim
-file to no per-condition numbers in code.
-
 ## middle-dot-facts
 
 - **batch:** 3
@@ -178,7 +157,7 @@ the counted types past the file's first. Give every counted type its own file, n
 
 Move only: keep the namespace, and change no code, name or comment beyond the `using` lines a move needs.
 Point every reference to an old file at the new one: entries in other tests' lists that name the file
-(`EnumCatchAll`'s `File.cs:Member` keys, `OverCommentLimit`, `WeatherConditionNumbers`,
+(`EnumCatchAll`'s `File.cs:Member` keys, `OverCommentLimit`,
 `SpeciesNamedInCode`, `MiddleDotLines`, and any list a failing test names), `SimFile("…")` lookups, the
 `mutate` globs in `rebuild/Sim.Tests/stryker-config*.json` (widen a glob so every moved type is still
 mutated, e.g. `**/Effects.cs` becomes `**/Effects/*.cs`), `rebuild/Sim.Tests/mutation-paths.txt`, and

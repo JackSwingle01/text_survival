@@ -72,15 +72,14 @@
    "retentionPct": 0.0, "runoffPerMinute": 0.0, "initialSaturationPct": 0.0, "softnessLevel": 0.0, "holdsStandingWater": false }
  },
 
- // footing: how bad footing turns into a fall. A quick crossing onto a tile whose footing is h (its
+ // footing: how bad footing turns into a fall. A crossing onto a tile whose footing is h (its
  //   hazard, made worse in proportion by the weather and bad legs, at most 1) injures with chance
  //   h^injuryExponent / injuryDivisor, rolled once for the tile walked onto: a smooth curve, so easy
- //   ground is nearly safe and the worst is a coin flip. A careful crossing takes carefulRiskFraction
- //   of that chance for its extra minutes. The pace is offered as a choice above paceMattersAbovePct.
-//   A survivor calls the footing treacherous there, heavy where the ground slows a walk past heavyAboveFactor,
-//   poor where the chance of a fall is above poorAbovePct, and good otherwise (Traversal.FootingOf).
- "footing": { "injuryExponent": 2.718281828459045, "injuryDivisor": 2, "carefulRiskFraction": 0.25, "paceMattersAbovePct": 0.015,
-   "heavyAboveFactor": 1.5, "poorAbovePct": 0.004 },
+ //   ground is nearly safe and the worst is one in eight.
+//   A survivor calls the footing treacherous where the chance of a fall is above treacherousAbovePct, heavy where
+//   the ground slows a walk past heavyAboveFactor, poor above poorAbovePct, and good otherwise (Traversal.FootingOf).
+ "footing": { "injuryExponent": 2.718281828459045, "injuryDivisor": 8, "treacherousAbovePct": 0.00375,
+   "heavyAboveFactor": 1.5, "poorAbovePct": 0.001 },
 
  // What every felled tree gives, wherever it stood (old WoodedAreaFeature.FellTree): firewood of its wood,
  // each piece firewoodKg within firewoodKgSpreadPct either way; sticks and pinches of tinder, each kg in [min, max].
