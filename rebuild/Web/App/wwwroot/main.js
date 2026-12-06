@@ -284,7 +284,7 @@ function renderTop() {
       ...(dim > 0 && left ? ['b:Dim light: you see less and your hands fumble without a flame'] : []),
       ...(left ? [`Dusk from ${clock(c.duskFromMinute)}`, `Dark at ${clock(c.darkAtMinute)}`] : [`Light at ${clock(c.lightAtMinute)}`])])}>
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, c.daylightLevel) * 100}%"></i></span>
-      ${!left ? '<span class="num">Night</span>' : `${dim > 0 ? `<span class="num">${LIGHT_WORD[c.light]}</span>` : ''}<span class="num">${dur(left)} light</span>`}</div>
+      ${!left ? '<span class="num">Night</span>' : dim > 0 ? `<span class="num">${LIGHT_WORD[c.light]}</span><span class="num">${dur(left)}</span>` : `<span class="num">${dur(left)} light</span>`}</div>
     <div class="t-feels">${feltButton(f)}</div>
     <div class="t-weather" ${tip(c.sky, [c.front, ...weather.slice(0, 2)])}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
       <span class="weather-item">${sym(frontSymbol(c.front))}${esc(c.front)}</span>
@@ -519,6 +519,8 @@ const progressLines = p => [p.finishMinute != null ? `done about ${finishClock(p
 const finishClock = m => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
 const stationWords = s => s === 'ready' ? 'Ready at the fire' : 'Working at the fire';
 
+/** Lines under a label, a <small> each. */
+const smalls = lines => lines.map(l => `<small>${esc(l)}</small>`).join('');
 /** A row for a verb in a list: its label, its time or its refusal, and any lines under the label. */
 function menuItem(vb, { name = vb.label, sub = verbTime(vb), lines = [], pressed = false, open = null } = {}) {
   const button = menuButton(vb, { name, sub, lines, pressed, open });
@@ -531,7 +533,7 @@ const variantChips = vb => {
 };
 function menuButton(vb, { name, sub, lines = [], pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
-    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? progressLines(vb.progress).map(l => `<small>${esc(l)}</small>`).join('') : ''}${vb.does && !vb.refused ? vb.does.map(d => `<small>${esc(cap(d))}</small>`).join('') : ''}${lines.map(l => `<small>${esc(l)}</small>`).join('')}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
+    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? smalls(progressLines(vb.progress)) : ''}${vb.does && !vb.refused ? smalls(vb.does.map(cap)) : ''}${smalls(lines)}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
 /** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
@@ -822,7 +824,7 @@ function renderBody(d, v) {
       ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), 'rest')}
       ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), null, b.bloodPct < 0.7 ? 'low' : '') : ''}
     </div>
-    ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${a.lines.map(l => `<small>${esc(l)}</small>`).join('')}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
+    ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${smalls(a.lines)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
     ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus">${img('ui/blood')}<span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
