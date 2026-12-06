@@ -210,6 +210,88 @@ public class SnareTests
         Assert.Equal(SnareFound.Empty, place.Snare!.Value.Found);
     }
 
+    // ---- animals at the snare (#699) ----
+
+    /// A hungry fox on the tile finds a held catch as any carcass, and in taking it breaks the snare.
+    [Fact]
+    public void AnAnimalTakingTheCatch_BreaksTheSnare()
+    {
+        var w = Holding(out var tile, out var id, out var hare);
+        var fox = w.Agent(Agents.Spawn(w, Species.Fox, tile));
+        TestKit.SetHunger(fox, 0.8);
+        for (int i = 0; i < 180 && hare.EatenBy?.Contains(Species.Fox) != true; i++) Sim.Step(w, new Wait(P), 1);
+        Assert.Contains(Species.Fox, hare.EatenBy!);
+        Assert.True(w.Snares[id].Broken, "the fox broke the snare taking its catch");
+        Assert.Null(Snares.Holding(w, tile, hare.Id)); // what is left lies open
+    }
+
+    /// The setter taking the catch leaves the snare set, to catch again.
+    [Fact]
+    public void APersonTakingTheCatch_LeavesTheSnareSet()
+    {
+        var w = Holding(out var tile, out var id, out _);
+        w.Agent(P).Tile = tile;
+        Sim.Step(w, new CheckSnare(P, id), 30);
+        Assert.False(w.Snares[id].Broken);
+        Assert.Null(w.Snares[id].Held);
+    }
+
+    /// A fox (within a sinew snare's hold) about a snared tile can be caught: it dies, and its carcass is held there.
+    [Fact]
+    public void AFoxWithinTheHold_CanBeCaught_AndIsHeldDead()
+    {
+        var (w, tile, id, fox) = AnimalAtASnare(Species.Fox, "sinew_snare");
+        var events = Meet(w, id, fox, e => e is SnareCaught c && c.Species == Species.Fox);
+        var caught = events.OfType<SnareCaught>().Single(c => c.Species == Species.Fox);
+        Assert.False(w.Agents.ContainsKey(fox.Id), "the fox died in the snare");
+        Assert.Contains(events.OfType<Killed>(), k => k.Agent == fox.Id);
+        Assert.Equal(caught.Carcass, w.Snares[id].Held);
+        Assert.Same(w.Snares[id], Snares.Holding(w, tile, caught.Carcass));
+    }
+
+    /// An animal over the hold (a fox and a simple snare, a wolf and a sinew one) may spring and break it, and goes
+    /// free: never held, whatever it is.
+    [Theory]
+    [InlineData(Species.Fox, "simple_snare")]
+    [InlineData(Species.Wolf, "sinew_snare")]
+    public void AnAnimalOverTheHold_MayBreakTheSnare_AndGoesFree(Species species, string kind)
+    {
+        var (w, _, id, animal) = AnimalAtASnare(species, kind);
+        var events = Meet(w, id, animal, e => e is SnareBroken);
+        Assert.Equal(animal.Id, events.OfType<SnareBroken>().Single().By);
+        Assert.DoesNotContain(events.OfType<SnareCaught>(), c => c.Species == species);
+        Assert.True(w.Agents.ContainsKey(animal.Id), "it went free");
+        Assert.True(w.Snares[id].Broken);
+    }
+
+    /// Checking a broken snare finds it broken, with whatever was left of its catch; it is gone, remembered broken.
+    [Fact]
+    public void CheckingABrokenSnare_FindsItBroken_AndItIsGone()
+    {
+        var w = Holding(out var tile, out var id, out var hare);
+        w.Snares[id].Broken = true;
+        w.Agent(P).Tile = tile;
+        var check = Assert.Single(Sim.Step(w, new CheckSnare(P, id), 30).Events.OfType<SnareChecked>());
+        Assert.True(check.Broken);
+        Assert.Equal(Species.Hare, check.Caught);
+        Assert.False(w.Snares.ContainsKey(id));
+        Assert.Equal(SnareFound.Broken, Memories.Of(w.Agent(P)).Places[tile].Snare!.Value.Found);
+        Assert.NotNull(Carcasses.Find(w, tile, hare.Id)); // the remains are still there to butcher
+    }
+
+    /// Taking up a broken snare puts nothing back in the pack.
+    [Fact]
+    public void TakingUpABrokenSnare_ReturnsNothing()
+    {
+        var w = Holding(out var tile, out var id, out _);
+        w.Snares[id].Broken = true;
+        w.Agent(P).Tile = tile;
+        var check = Assert.Single(Sim.Step(w, new TakeUpSnare(P, id), 30).Events.OfType<SnareChecked>());
+        Assert.True(check.Broken);
+        Assert.False(w.Snares.ContainsKey(id));
+        Assert.DoesNotContain(Items.Pack(w, P).Gear, g => g.Kind == "sinew_snare");
+    }
+
     // ---- the world ----
 
     /// The bare world with the player on its richest small-game land at the given time of day, carrying these snares.
@@ -229,6 +311,45 @@ public class SnareTests
         foreach (var kind in snares) pack.Gear.Add(Items.Make(kind));
         w.Minute = Clock(minuteOfDay);
         return w;
+    }
+
+    /// A sinew snare set on good ground holding a fresh hare, the player away out of the way.
+    static World Holding(out TileId tile, out SnareId id, out Carcass hare)
+    {
+        var w = Ground(12 * 60, out tile);
+        hare = Carcasses.Create(w, tile, nameof(Species.Hare), SpeciesTable.NewBody(Species.Hare, Rng.ForSystem(1, "test")), w.Minute);
+        id = new SnareId(w.NextSnareId++);
+        w.Snares[id] = new SnareState { Tile = tile, Gear = Items.Make("sinew_snare"), SetBy = P, Held = hare.Id };
+        w.Agent(P).Tile = new TileId(tile.X + 12, tile.Y);
+        return w;
+    }
+
+    /// A fresh snare of this kind on good ground, and an animal of this kind standing about its tile.
+    static (World, TileId, SnareId, Agent) AnimalAtASnare(Species species, string kind)
+    {
+        var w = Ground(12 * 60, out var tile);
+        var id = new SnareId(w.NextSnareId++);
+        w.Snares[id] = new SnareState { Tile = tile, Gear = Items.Make(kind), SetBy = P, Held = null };
+        w.Agent(P).Tile = new TileId(tile.X + 12, tile.Y);
+        return (w, tile, id, w.Agent(Agents.Spawn(w, species, tile)));
+    }
+
+    /// The snares' minutes, the animal kept on the tile, until one shows what is looked for. A catch of the tile's own
+    /// small game is let go, and the snare set fresh, so it stays open to the animal.
+    static List<WorldEvent> Meet(World w, SnareId id, Agent animal, Func<WorldEvent, bool> until)
+    {
+        var all = new List<WorldEvent>();
+        for (int minute = 0; minute < 100_000; minute++)
+        {
+            w.Minute++;
+            var events = new List<WorldEvent>();
+            Snares.Minute(w, events);
+            all.AddRange(events);
+            if (events.Any(until)) return all;
+            if (events.OfType<SnareCaught>().Any())
+                w.Snares[id] = new SnareState { Tile = animal.Tile, Gear = Items.Make(w.Snares[id].Gear.Kind), SetBy = P };
+        }
+        throw new Xunit.Sdk.XunitException($"{animal.Species} never met the snare");
     }
 
     static long Clock(int minuteOfDay) => ((minuteOfDay - Weather.MinuteOfDay(0)) % 1440 + 1440) % 1440;
