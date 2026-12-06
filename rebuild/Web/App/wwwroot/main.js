@@ -46,6 +46,7 @@ const S = {
   held: null,            // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
   run: null,             // the job under way, for the progress bar: { label, startMinute, total }
+  pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
 };
 // The phone layouts (style.css's media query): a drawer is a sheet and a job its own drawer. Elsewhere the old web
@@ -72,7 +73,7 @@ const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) 
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
 /** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
 const fuelVerbs = v => fireFeature(v)?.menu.filter(x => x.kind === 'fuel') ?? [];
-const walkVerb = (v, dir, careful = false) => v.walk.find(w => w.dir === dir && w.careful === careful);
+const walkVerb = (v, dir) => v.walk.find(w => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find(d => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
 
@@ -112,7 +113,7 @@ async function playClock(from, to, ms, job, doneFrom) {
     const at = job && walkerAt(job, k, doneFrom, S.view.place);
     if (at) S.drawPos = at;
     renderTop(); renderProgress();
-    if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
+    if (S.drawer?.kind === 'job') { renderDrawer(); markPressed(); } // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
   }
@@ -131,16 +132,17 @@ async function run(id, extra = {}) {
   const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
   const shown = strikeShow ? fireFx().strike(S.strikeMs) : null;
   if (strikeShow) { S.drawer.striking = true; S.drawer.result = null; S.held = S.view; }
-  S.busy = true; S.stop = false;
+  S.busy = true; S.stop = false; S.pressed = { kind: verb.kind, label: verb.label };
   if (S.drawer?.kind === 'job') S.drawer = null; // the last job's result gives way to this one
   if (S.drawer?.kind === 'forage') Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
   const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this job's
   const startMinute = S.view.minute;
+  let over = false; // the job has ended and been shown: the page may already be running the next by the time this one's save is written
   try {
     let v = await client.act({ verb: id, ...extra });
     apply(v, { keepDrawer: true });
     if (!v.job.finished) {
-      const total = v.job.totalMinutes ?? verb.minutes ?? 60;
+      const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
       if (!quiet) S.run = { label: v.job.label ?? verb.label, startMinute, total };
       // On a phone the job is a drawer; elsewhere the bar along the map's foot, with the menu it came from put away.
@@ -156,7 +158,7 @@ async function run(id, extra = {}) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
         if (v.job.label !== pacing) {
-          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; hear();
+          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; S.pressed = null; hear();
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
@@ -169,28 +171,50 @@ async function run(id, extra = {}) {
           while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
         }
         v = await asked;
-        if (!S.held) S.view = v; // the job's progress, before the clock catches up
+        // The chunk shows as it comes (the fuel on the fire, the finds); its minutes then play out as its animation.
+        S.displayMinute = before;
+        apply(v, { keepDrawer: true });
+        if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire') fireFx().feed(fuelSize(verb.resource));
         const left = (v.minute - before) / rate - (performance.now() - t0);
         await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
         walked = v.job.doneMinutes;
-        apply(v, { keepDrawer: true });
       }
     }
     S.walking = false;
     S.displayMinute = null;
     if (strikeShow) { fireFx().resolve(!!v.fire?.burning); await shown; S.held = null; apply(v, { keepDrawer: true }); }
     if (S.drawer?.kind === 'fire') S.drawer.striking = false;
+    jobOver(); over = true;
     finishJob(verb, v, startMinute, logFrom);
     await autosave(v);
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
   } finally {
-    if (strikeShow && fireFx().striking) { fireFx().resolve(false); fireFx().skip(); }
-    if (strikeShow && S.held) { const last = S.held; S.held = null; apply(last); }
-    if (S.drawer?.kind === 'fire') S.drawer.striking = false;
-    S.busy = false; S.walking = false; S.displayMinute = null; S.run = null;
-    if (S.view) { S.drawPos = { x: S.view.place.x, y: S.view.place.y }; render(); }
+    // Only a job cut short by an error is still to end here: the rest rendered their end in finishJob.
+    if (!over) {
+      if (strikeShow && fireFx().striking) { fireFx().resolve(false); fireFx().skip(); }
+      if (strikeShow && S.held) { const last = S.held; S.held = null; apply(last); }
+      if (S.drawer?.kind === 'fire') S.drawer.striking = false;
+      jobOver();
+      if (S.view) render();
+    }
+  }
+}
+
+/** Nothing under way: the page takes presses again, and the walker stands on the player's tile. */
+function jobOver() {
+  S.busy = false; S.walking = false; S.displayMinute = null; S.run = null; S.pressed = null;
+  if (S.view) S.drawPos = { x: S.view.place.x, y: S.view.place.y };
+}
+
+/** The buttons of the verb under way show its press until it ends. They are found by kind and label, since each view
+ *  gives its verbs new ids; setHtml drops the mark from a button it rewrites, and the next render puts it back. */
+function markPressed() {
+  const p = S.pressed, ids = new Set(p && S.view ? allVerbs(S.view).filter(x => x.kind === p.kind && x.label === p.label).map(x => x.id) : []);
+  for (const b of document.querySelectorAll('[data-verb]')) {
+    const on = ids.has(b.dataset.verb);
+    if (on !== b.hasAttribute('aria-busy')) on ? b.setAttribute('aria-busy', 'true') : b.removeAttribute('aria-busy');
   }
 }
 
@@ -211,7 +235,6 @@ function finishJob(verb, v, startMinute, logFrom) {
     // end is: its grid is gone, and the round's reason is how it ended.
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
-  if (verb.kind === 'fuel' && S.drawer?.kind === 'fire' && job.outcome !== 'refused') fireFx().feed(fuelSize(verb.resource));
   if (job.kind === 'gather' && job.outcome !== 'refused') play(job.finds?.length ? 'forageFound' : 'forageNothing');
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
@@ -426,7 +449,7 @@ function fitDockLabels() {
 
 /** How many lines a text runs to, those its clamp hides included. */
 const lines = text => new Set([...text.getClientRects()].map(r => Math.round(r.top))).size;
-addEventListener('resize', () => S.view && fitDockLabels());
+new ResizeObserver(() => S.view && fitDockLabels()).observe($('dock')); // fitting never changes the dock's size, so this settles
 document.fonts?.ready.then(() => S.view && fitDockLabels());
 
 function renderDock() {
@@ -434,15 +457,15 @@ function renderDock() {
   if (v.combat) {
     // What can be done this round, in full; what cannot, small, with its reason on hover.
     const acts = v.combat.actions.filter(a => a.kind === 'fight');
-    setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
-      <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`);
-    return fitDockLabels();
+    if (setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
+      <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`)) fitDockLabels();
+    return;
   }
   const verbs = dockVerbs(v);
-  setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
+  const changed = setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
-  fitDockLabels();
+  if (changed) fitDockLabels();
 }
 
 document.addEventListener('click', e => {
@@ -463,6 +486,7 @@ document.addEventListener('click', e => {
   const act = b.dataset.act;
   if (act === 'close') closeDrawer();
   else if (act === 'stop') S.stop = true;
+  else if (act === 'foragedone') forageDone();
   else if (act === 'improvewith') { S.improveWith = +b.dataset.i; renderDrawer(); }
   else if (act === 'item') { S.openItem = S.openItem === b.dataset.key ? null : b.dataset.key; renderDrawer(); }
   else if (act === 'menu') { S.openFeature = S.openFeature === +b.dataset.i ? null : +b.dataset.i; renderDrawer(); }
@@ -668,7 +692,7 @@ function renderFirePop(d, v) {
 
 // ---------------------------------------------------------------- the trip card
 // A neighbouring tile's trip is a card on the map under (or over) that tile, not a sheet: where it goes, how
-// long and why (one bar, a segment a part), the fall risk, and Careful, Go and what you know of the tile.
+// long and why (one bar, a segment a part), the fall risk, and Go and what you know of the tile. Arrow keys walk without it.
 
 function openTrip(dir) {
   const v = S.view, w = walkVerb(v, dir);
@@ -679,24 +703,22 @@ function openTrip(dir) {
 }
 function closeTrip() { S.trip = null; S.selected = null; render(); }
 
-const TRIP_PART = { Walking: ['walking', '#b3a68e'], Terrain: ['terrain', '#8a6a3a'], Pace: ['pace', '#5f7f8f'], 'Snow and ground': ['snow', '#c9d6dc'], Careful: ['careful', '#f5811f'] };
+const TRIP_PART = { Walking: ['walking', '#b3a68e'], Terrain: ['terrain', '#8a6a3a'], Pace: ['pace', '#5f7f8f'], 'Snow and ground': ['snow', '#c9d6dc'] };
 function renderTripCard() {
   const card = $('tcard'), v = S.view, dir = S.trip;
   if (!dir || S.busy || v.combat) { card.hidden = true; return; }
-  const quick = walkVerb(v, dir), careful = walkVerb(v, dir, true), t = quick?.trip;
-  if (!quick) { S.trip = null; card.hidden = true; return; }
+  const w = walkVerb(v, dir), t = w?.trip;
+  if (!w) { S.trip = null; card.hidden = true; return; }
   const risk = trip => trip?.risk && Math.round(trip.risk.totalPct * 100) > 0 ? trip.risk : null;
   const bar = t ? `<div class="tbar">${t.terms.map((x, i) => `<i style="flex:${x.minutes};background:${(TRIP_PART[x.factor] ?? [, '#888'])[1]}"
       ${tip(x.factor, [i === 0 ? `${x.minutes} min` : signed(x.minutes, ' min')])}></i>`).join('')}</div>` : '';
-  const note = !t ? `<p class="risk">${esc(cap(quick.refused ?? 'You cannot go that way.'))}</p>`
-    : risk(t) ? `<div class="risks"><p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b></p>${careful ? `<p class="risk">Careful: ${risk(careful.trip) ? pct(careful.trip.risk.totalPct) : 'safer'}</p>` : ''}</div>`
-    : t.hazardous ? '<div class="risks"><p class="risk">Hazardous ground</p><p class="risk">Careful is safer</p></div>' : '';
-  const go = t && !quick.refused ? `<button class="act" data-verb="${quick.id}">Go <span class="num">${t.totalMinutes} min</span></button>` : '';
-  const slow = careful?.trip && !careful.refused ? `<button class="act" data-verb="${careful.id}">Careful <span class="num">${careful.trip.totalMinutes} min</span></button>` : '';
+  const note = !t ? `<p class="risk">${esc(cap(w.refused ?? 'You cannot go that way.'))}</p>`
+    : risk(t) ? `<p class="risk">Fall risk <b>${pct(t.risk.totalPct)}</b></p>` : '';
+  const go = t && !w.refused ? `<button class="act" data-verb="${w.id}">Go <span class="num">${t.totalMinutes} min</span></button>` : '';
   const info = `<button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`;
   card.innerHTML = `<div class="h"><b>${px(t ? cap(t.to) : `Walk ${dir}`)}</b><span class="sub">${esc(dir)}</span>${t && !t.toKnown ? '<span class="sub">unexplored</span>' : ''}
       ${t ? `<span class="num">${t.totalMinutes} min</span>` : ''}<button class="xbtn" data-act="closetrip" aria-label="Close">✕</button></div>
-    ${bar}${note}<div class="tbtns">${slow}${go}${info}</div>`;
+    ${bar}${note}<div class="tbtns">${go}${info}</div>`;
   card.hidden = false;
   placeTripCard();
 }
@@ -863,18 +885,30 @@ async function renderSave(d) {
 /** The forage ground's feature: the one whose menu holds the forage screen's Keep Walking. */
 const isForage = (v, t) => v.forage && t.menu.some(x => x.id === v.forage.walkVerb);
 
-// The forage screen (old ForageOverlay, in the prototype's style): the ground's word and how hard it has been
-// searched, what you notice, what to look for and how long, then the finds as they turn up.
+// The forage screen (old ForageOverlay, in the prototype's style), in two: choose what to look for and how long;
+// then the search, its bar and finds as they turn up, what you notice and the ground, until Done brings back the choice.
 function renderForage(d, v) {
-  const f = v.forage, running = S.busy, job = running ? v.job : d.done?.job;
+  const f = v.forage;
   if (!f) { closeDrawer(); return; }
   const focus = forageFocus(f);
   S.forage.focus = focus.focus;
   head('ui/foraging', 'Forage', costChip(dur(S.forage.mins)));
+  setHtml($('sideBody'), S.busy || d.done ? forageSearch(d, v, f) : forageChoose(f, focus));
+}
+function forageChoose(f, focus) {
+  return `
+    <div class="row"><button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking to find new clues'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button></div>
+    <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${tip(cap(x.focus), [x.hint])}>${img(FOCUS_ICON[x.focus] ?? 'ui/foraging')}${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
+      <p class="note">${esc(focus.hint)}</p></div>
+    <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map(m => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}">${dur(m)}</button>`).join('')}</div></div>`;
+}
+function forageSearch(d, v, f) {
+  const running = S.busy, job = running ? v.job : d.done?.job;
   const pack = v.pack, full = pack.packKg >= pack.capacityKg - 0.05;
   const ended = !running && d.done && showFindsOf(job);
   const showFinds = showFindsOf(job);
-  const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : 0;
+  const walked = !running && d.done?.walked;
+  const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : walked ? 1 : 0;
   const finds = showFinds ? job.finds ?? [] : [];
   const lines = d.logFrom ? v.log.filter(l => !d.logFrom.has(logKey(l))) : [];
   const rare = lines.filter(l => l.kind === 'rare'), told = !running && d.done && !d.done.walked ? lines.filter(l => l.kind !== 'rare' && l.icon !== 'ui/foraging' || (l.icon === 'ui/foraging' && finds.length === 0)) : [];
@@ -882,26 +916,28 @@ function renderForage(d, v) {
   const clues = f.clues.map(c => c.focus
     ? `<button class="clue" data-focusname="${esc(c.focus)}" ${running ? 'disabled' : ''} ${tip(c.text, [`Look for ${c.focus}`])}>${img('ui/inspect')}<span>${esc(c.text)}</span></button>`
     : `<div class="clue still">${img(c.kind === 'scavenge' ? 'carcass' : c.kind === 'game' ? 'ui/tracks' : 'ui/inspect')}<span>${esc(c.text)}</span></div>`).join('');
-  setHtml($('sideBody'), `
+  return `
     <div class="row">${running ? `<button class="act quiet" data-act="stop">Stop <span class="key">Esc</span></button>`
-      : `<button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking to find new clues'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button>`}</div>
+      : `<button class="act" data-act="foragedone">Done <span class="key">Esc</span></button>`}</div>
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${mood ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>` : running ? '<span class="mood wait">Searching</span>' : job?.outcome === 'stopped' ? '<span class="mood wait">Stopped</span>'
         : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
-    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
+    ${walked ? '' : `<div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>
+      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>`}
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
-    <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
-      <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
-    <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map(x => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${running ? 'disabled' : ''} ${tip(cap(x.focus), [x.hint])}>${img(FOCUS_ICON[x.focus] ?? 'ui/foraging')}${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
-      <p class="note">${esc(focus.hint)}</p></div>
-    <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map(m => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}" ${running ? 'disabled' : ''}>${dur(m)}</button>`).join('')}</div></div>
-`);
+    <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
+      <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>`;
+}
+/** Done: the search's results give way to the choice, empty of them. */
+function forageDone() {
+  if (S.drawer?.kind !== 'forage' || S.busy) return;
+  Object.assign(S.drawer, { done: null, logFrom: null });
+  renderDrawer();
 }
 const showFindsOf = job => !!job && job.kind === 'gather';
 /** The chosen focus, or General where the ground does not offer it. */
@@ -914,7 +950,7 @@ document.addEventListener('click', e => {
   if (S.drawer?.kind !== 'forage') return;
   if (b.dataset.focus) S.forage.focus = b.dataset.focus;
   else if (b.dataset.mins) S.forage.mins = +b.dataset.mins;
-  else S.forage.focus = b.dataset.focusname;
+  else { S.forage.focus = b.dataset.focusname; return forageDone(); } // a clue on the results picks its focus, back on the choice
   renderDrawer();
 });
 
@@ -1077,6 +1113,7 @@ function hoverTile(t, e) {
     }
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
     if (w?.trip) rows.push(`${img('ui/clock')}${w.trip.totalMinutes} min to cross`);
+    if (w?.trip?.risk && Math.round(w.trip.risk.totalPct * 100) > 0) rows.push(`${img('ui/warning')}Fall risk ${pct(w.trip.risk.totalPct)}`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');
   }
   tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code))))}</div>${rows.map(r => `<div class="r">${r}</div>`).join('')}`;
@@ -1132,13 +1169,13 @@ document.addEventListener('keydown', e => {
   }
   if (log && k.toLowerCase() === 'n' && !e.repeat) { markLog(); return; }
   if (k === 'Escape' && S.drawer?.striking) { fireFx().skip(); return; }
-  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else closeDrawer(); return; }
+  if (k === 'Escape') { if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true; else if (S.trip) closeTrip(); else if (S.drawer?.kind === 'forage' && S.drawer.done) forageDone(); else closeDrawer(); return; }
   if (S.busy || v.combat) return;
   const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
   if (arrows[k]) {
     e.preventDefault();
     const w = walkVerb(v, arrows[k]);
-    if (w && !w.refused && w.trip && !w.trip.hazardous) run(w.id); else openTrip(arrows[k]);
+    if (w) run(w.id); // a refused walk toasts its reason
     return;
   }
   const key = k.toLowerCase();
@@ -1148,6 +1185,7 @@ document.addEventListener('keydown', e => {
     const light = lightVerb(v);
     if (S.drawer?.kind === 'fire' && light && !v.fire?.burning) run(light.id); else openDrawer({ kind: 'fire' });
   }
+  else if (S.drawer?.kind === 'forage' && S.drawer.done && (key === 'g' || key === 'k')) { /* the results show no Search: Done first */ }
   else if (key === 'g') { if (S.drawer?.kind === 'forage') run(forageFocus(v.forage).verb, { minutes: S.forage.mins }); else if (v.forage) openDrawer({ kind: 'forage' }); }
   else if (key === 'k') { if (S.drawer?.kind === 'forage' && v.forage) run(v.forage.walkVerb); }
   else if (key === 'z') {
@@ -1222,6 +1260,7 @@ function render() {
   if (!S.view) return;
   hear();
   renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
+  markPressed();
 }
 
 async function newGame(seed) {
@@ -1257,7 +1296,8 @@ let buildId = 'unknown';
 /** After a job, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the job's result. */
 async function autosave(v) {
   if (!v.job?.finished || v.job.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
-  try { await putAutosave(await client.save(), saveMeta()); } catch (e) { console.warn('autosave', e); }
+  const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
+  try { await putAutosave(await client.save(), meta); } catch (e) { console.warn('autosave', e); }
 }
 
 /** Continue: the newest save, then the other if that one will not load (a save from an older build). */

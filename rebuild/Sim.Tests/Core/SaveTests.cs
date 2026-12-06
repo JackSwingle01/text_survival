@@ -264,7 +264,7 @@ public class SaveFixtureTests
         var caribouAgent = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(camp.X + 15, camp.Y)));
         var caribou = (HerdMind)caribouAgent.Mind;
         // A third of the way across to the first tile of its plan: a crossing's progress.
-        caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Pace = Pace.Quick, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
+        caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
         caribou.Plan = new Plan(Stat.Water, Priority.Need, new TileId(camp.X + 17, camp.Y), [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)]);
         caribou.Sightings = [new Sensed(SensedKind.Threat, den, w.Minute, Who: Fauna.AnimalsAt(w, den).First().Id)];
         // The pack's wolf has the caribou in sight as quarry (Fauna.Sense): a sighting of a herd, by species and count.

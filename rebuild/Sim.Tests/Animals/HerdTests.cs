@@ -594,13 +594,13 @@ public class HerdTests(ITestOutputHelper output)
                 Animals.Spawn(w, Species.Caribou, far, 3);
                 foreach (var wolf in Animals.Spawn(w, Species.Wolf, far, 5).In(w)) TestKit.SetHunger(wolf, 0.9);
             }
-            // Seed 17: forest at (2,33), rock below it, so every quick step south rolls for an injury.
-            w.Agent(P).Tile = new TileId(2, 33);
+            // Seed 17: rock at (211,43), The Pass Proper east of it, so every step rolls for an injury, an eighth going east.
+            w.Agent(P).Tile = new TileId(211, 43);
             var events = new List<WorldEvent>();
             for (int i = 0; i < 30 && Body.IsAlive(w.Agent(P).Body); i++)
             {
-                events.AddRange(Sim.Step(w, new Travel(P, Direction.South), 60).Events);
-                events.AddRange(Sim.Step(w, new Travel(P, Direction.North), 60).Events);
+                events.AddRange(Sim.Step(w, new Travel(P, Direction.East), 60).Events);
+                events.AddRange(Sim.Step(w, new Travel(P, Direction.West), 60).Events);
                 events.AddRange(Sim.Step(w, new Wait(P), 30).Events);
             }
             var mine = events.OfType<Injured>().Where(e => e.Who == P).Select(e => $"{e.Minute} {e.Region} {e.Type} {e.Amount}");
@@ -612,7 +612,7 @@ public class HerdTests(ITestOutputHelper output)
         var alone = Run(false);
         var beside = Run(true);
         Assert.True(beside.HerdInjuries > 0, "the far pack never drew blood: nothing tested");
-        Assert.True(alone.Mine > 0, "thirty quick steps onto rock and never hurt: nothing tested");
+        Assert.True(alone.Mine > 0, "thirty steps onto the pass and never hurt: nothing tested");
         Assert.Equal(alone.Rolls, beside.Rolls);
     }
 

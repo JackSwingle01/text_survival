@@ -15,10 +15,11 @@ public sealed record ForageItem(Resource Resource, double Abundance, double MinK
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
 /// Harvestables, salvage and details. Each MinutesPerUnit cycle yields one unit of every item
-/// still there; salvage and details are one cycle holding everything.
+/// still there; salvage and details are one cycle holding everything. Frozen: how it reads while its water is ice (Pools.Look).
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
-    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null) : PoolDef(Name);
+    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null) : PoolDef(Name);
+public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest (a unit is a piece).
 /// RequiresTool: only someone carrying it works this item (a wood find's firewood needs an axe); the rest come by hand.
 public sealed record StockItem(Resource Resource, int Units, double KgPerUnit, double RespawnHoursPerUnit = 0, IReadOnlyList<double>? PieceKgs = null,
@@ -55,7 +56,7 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
-    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null);
+    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null);
 
 /// One way a find can turn out: its loot tables rolled together (none: nothing there), each scaled by Scale (kilos and
 /// how many it picks), told by Line after the find's found line.
@@ -430,7 +431,8 @@ public static class Pools
         foreach (var i in d.Items ?? []) Take(i);
         int wood = choices.Count > 0 ? rng.NextInt(choices[0].AnyOf.Count) : 0;
         foreach (var (index, anyOf) in choices) items[index] = items[index] with { Resource = anyOf[wood] };
-        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found);
+        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found,
+            Frozen: d.Frozen);
     }
 
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.
@@ -562,12 +564,31 @@ public static class Pools
 
     public const string BalancedSearch = "balanced search";
 
+    /// How a stock reads now: its frozen look while the tile's water is ice, as the map draws it.
+    public static StockLook Look(World world, PoolId id)
+    {
+        var s = (StockPool)Def(world, id);
+        return s.Frozen is { } ice && WaterIsIce(world, id.Tile) ? ice : new(s.Name, s.Verb, s.Found);
+    }
+
+    /// The map's test (cellState): the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
+    static bool WaterIsIce(World world, TileId tile)
+    {
+        var m = Map.Of(world);
+        var ground = Ground.Within(world, tile);
+        bool standing = ground.WaterDepthM > 0;
+        if (Map.HoldsWater(m, tile)) return Map.IsFrozen(m, tile, world.Minute) || standing && ground.Iced;
+        return standing ? ground.Iced : Map.IsIceSeason(world.Minute);
+    }
+
+    public static string NameOf(World world, PoolId id) => Def(world, id) switch { StockPool => Look(world, id).Name, var def => def.Name };
+
     /// The line a finder reads for a discovery, one of its found lines picked by where it lies, so it never rerolls. Null where it has none.
     public static string? FoundLine(World world, PoolId id)
     {
         var found = Def(world, id) switch
         {
-            StockPool s => s.Found,
+            StockPool => Look(world, id).Found,
             ShelterFind f => f.Found,
             CarcassFind f => f.Found,
             PileFind f => f.Found,
@@ -929,7 +950,7 @@ public static class Pools
             {
                 mind.Memory.SearchHours.Remove(id);
                 mind.Memory.Discovered.Add(id);
-                events.Add(new PoolDiscovered(world.Minute, agent.Id, id, pools[i].Name));
+                events.Add(new PoolDiscovered(world.Minute, agent.Id, id, NameOf(world, id)));
                 switch (pools[i])
                 {
                     case ShelterFind find: Shelters.Found(world, id, find); break;

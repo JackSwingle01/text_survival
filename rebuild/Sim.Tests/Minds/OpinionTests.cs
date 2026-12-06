@@ -139,7 +139,7 @@ public class OpinionTests(ITestOutputHelper output)
         Opinion.Set(caribou, raven, 0.3);
         Assert.True(Fauna.IsKin(caribou, raven));
         Assert.Null(Traversal.Blocked(w, raven, raven.Tile, T(10, 1)));
-        raven.Crossing = new Crossing { From = raven.Tile, Dir = Direction.North, Pace = Pace.Quick };
+        raven.Crossing = new Crossing { From = raven.Tile, Dir = Direction.North };
 
         Sim.Advance(w, 1);
 

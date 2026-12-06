@@ -106,16 +106,77 @@ const SHEET_CAMP = placeSheet("q.shelter === 'Lean-to'");
 /** The map at its closest zoom: two wheel steps in, then a moment for the redraw. */
 const ZOOM_IN = `(() => { const c = document.getElementById('world'); for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
   return new Promise(r => setTimeout(() => r(true), 1500)); })()`;
+/** Walks to a neighbour, reading where the walker is drawn (S.drawPos) every frame. Mid: returns once it is between
+ *  a third and two thirds of the way. Otherwise: walks the whole tile and fails on a frame that moves it more than
+ *  0.15 of a tile (a chunk of a short walk is 0.2, so a walker that hops chunk to chunk fails), or a walk that never
+ *  shows it between the tiles. */
+const WALK_FRAMES = mid => `(async () => {
+  const S = window.ui.S, go = S.view.walk.find(w => !w.refused);
+  if (!go) throw new Error('nowhere to walk');
+  const from = { ...S.drawPos }, way = p => Math.hypot(p.x - from.x, p.y - from.y), seen = [0];
+  const walking = window.ui.run(go.id);
+  for (;;) {
+    await new Promise(r => requestAnimationFrame(r));
+    const f = way(S.drawPos);
+    seen.push(f);
+    if (${mid} && f > 0.33 && f < 0.67) return true;
+    if (!S.busy) break;
+  }
+  await walking;
+  if (${mid}) throw new Error('the walker never showed between the tiles: ' + seen.map(f => f.toFixed(2)).join(' '));
+  const jump = Math.max(...seen.slice(1).map((f, i) => Math.abs(f - seen[i])));
+  if (!seen.some(f => f > 0.1 && f < 0.9)) throw new Error('the walker was never drawn between the tiles: ' + seen.map(f => f.toFixed(2)).join(' '));
+  if (jump > 0.15) throw new Error('the walker jumped ' + jump.toFixed(2) + ' of a tile in a frame: ' + seen.map(f => f.toFixed(2)).join(' '));
+  return true;
+})()`;
+
+/** Puts the first fuel on the lit fire from its popup, a frame at a time: fails unless the fire shows it while the clock
+ *  is still playing its minute (the 1 s pace is its animation, not a wait before it; the worker's calls come first,
+ *  however slow), the button shows the press, and the popup's box is the same in every frame and after. */
+const FUEL_STEADY = `(async () => {
+  const S = window.ui.S, frame = () => new Promise(r => requestAnimationFrame(r));
+  window.ui.openDrawer({ kind: 'fire' });
+  await new Promise(r => setTimeout(r, 300));
+  const box = () => { const r = document.querySelector('#firepop .fp-modal').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(','); };
+  const shown = () => document.getElementById('fpRight').textContent;
+  const fuel = S.view.locationFeatures.find(t => t.kind === 'fire').menu.find(x => x.kind === 'fuel' && !x.refused);
+  if (!fuel) throw new Error('no fuel to put on');
+  const before = box(), text = shown(), boxes = new Set([before]), t0 = performance.now();
+  let answered = null, playing = false, pressed = false;
+  const fed = window.ui.run(fuel.id);
+  while (S.busy) {
+    if (answered == null && shown() !== text) { answered = performance.now() - t0; playing = S.displayMinute != null && S.displayMinute < S.view.minute; }
+    // by its label: each view gives the verb a new id
+    pressed ||= [...document.querySelectorAll('#fpLeft [aria-busy="true"]')].some(b => b.textContent.includes(fuel.label));
+    boxes.add(box());
+    await frame();
+  }
+  await fed;
+  await new Promise(r => setTimeout(r, 300));
+  boxes.add(box());
+  const problems = [];
+  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the job' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
+  if (!pressed) problems.push('the fuel button never showed the press');
+  if (boxes.size > 1) problems.push('the popup moved: ' + [...boxes].join(' | '));
+  if (problems.length) throw new Error(problems.join('; '));
+  return true;
+})()`;
+
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
-  trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused && !w.careful).dir), true)`] },
+  trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
   'trip-south': { steps: [`(window.ui.openTrip('south'), true)`] },
   'trip-west': { steps: [`(window.ui.openTrip('west'), true)`] },
   'trip-east': { steps: [`(window.ui.openTrip('east'), true)`] },
-  walk: { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle] },
+  walk: { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle] },
+  // A walk caught halfway (#770): the walker between the tiles; then a whole walk, frame by frame, with no jump.
+  'walk-mid': { steps: [WALK_FRAMES(true)] },
+  'walk-smooth': { steps: [WALK_FRAMES(false)] },
   fire: { scenario: 'supplied', steps: [page.open('fire')] },
+  // Fuel put on a lit fire (#770): it shows at once, the press shows on its button, and the popup keeps its box.
+  'fuel-steady': { scenario: 'supplied', steps: ['strike', FUEL_STEADY] },
   lit: { scenario: 'supplied', steps: ['strike'] },
   // The fire popup mid-strike: the bar part way, the icon smouldering.
   striking: { scenario: 'supplied', steps: [page.open('fire'), `(() => { const v = window.ui.S.view; const l = v.tile.find(x => x.kind === 'fire') ?? v.locationFeatures.find(t => t.kind === 'fire')?.menu.find(x => x.kind === 'fire');
@@ -124,16 +185,19 @@ const STATES = {
   'fire-fed': { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'fuel' && !v.refused`), page.idle] },
   camp: { scenario: 'supplied', steps: [page.open('camp')] },
   forage: { steps: [page.run(FORAGE), page.idle] },
-  // The forage drawer open before a search, then after one: the bar and its line above the finds.
+  // The forage drawer's two screens (#774): the choice; a search under way; its results; the choice again after Done.
   'forage-open': { steps: [page.open('forage')] },
+  'forage-running': { steps: [page.open('forage'), `(window.ui.S.forage.mins = 60, true)`, page.key('g'), `new Promise(r => setTimeout(() => r(window.ui.S.busy && !!document.querySelector('#sideBody [data-act="stop"]')), 1500))`] },
   'forage-done': { steps: [page.open('forage'), page.key('g'), page.idle] },
+  'forage-after': { steps: [page.open('forage'), page.key('g'), page.idle, `(document.querySelector('#sideBody [data-act="foragedone"]').click(), true)`] },
+  'forage-walked': { steps: [page.open('forage'), page.key('k'), page.idle] },
   // Berries and water carried: Drink says where the water comes from, and the pack's Eat what a portion gives.
   fed: { scenario: 'fed', steps: [] },
   'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },
   'fed-pack-use': { scenario: 'fed', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },
   'fed-berries': { scenario: 'fed', steps: [`(window.ui.S.openItem = 'r:Berries', window.ui.openDrawer({ kind: 'pack' }), true)`] },
   make: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`] },
-  'camp-made': { steps: [page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle, page.run(`v.make?.recipe === 'make_camp'`), page.idle] },
+  'camp-made': { steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, page.run(`v.make?.recipe === 'make_camp'`), page.idle] },
   made: { scenario: 'supplied', steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`, page.run(`v.make?.recipe === 'staff'`), page.idle] },
   body: { steps: [page.open('body')] },
   feels: { steps: [`(document.querySelector('[data-open="feels"]').click(), true)`] },
@@ -144,9 +208,9 @@ const STATES = {
   // New game tapped over a run still going: the question, its New game asleep for a moment against a double tap.
   'confirm-new': { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`, `(document.querySelector('#drawer [data-act="new"]').click(), true)`,
     `new Promise(r => setTimeout(() => r(true), 800))`] },
-  receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful`), page.idle,
+  receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle,
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
-    page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful`), page.idle] },
+    page.run(`v.kind === 'walk' && v.dir === 'west'`), page.idle] },
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
   // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
   'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
@@ -228,7 +292,7 @@ const AWAY = `(async () => {
   const back = { north: 'south', south: 'north', east: 'west', west: 'east' };
   let dir = null;
   for (let i = 0; i < 8; i++) {
-    const open = window.ui.S.view.walk.filter(w => !w.careful && !w.refused);
+    const open = window.ui.S.view.walk.filter(w => !w.refused);
     const go = open.find(w => w.dir === dir) ?? open.find(w => w.dir !== back[dir]);
     if (!go && i >= 3) break; // deep snow wears a person out: three tiles is far enough
     if (!go) throw new Error('nowhere to walk after ' + i + ' tiles');
@@ -392,18 +456,19 @@ const SCENES = [
     ['open Journal', ['press', '[data-open="log"]']], ['close Journal', ['press', X]],
     ['open Save', ['press', '[data-open="save"]']], ['close Save', ['press', X]],
     ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
-    ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['close Forage', ['press', X]],
+    ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['back to the choice', ['press', '#sideBody [data-act="foragedone"]']],
+    ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['done walking', ['press', '#sideBody [data-act="foragedone"]']], ['close Forage', ['press', X]],
     ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press?', '#sideBody [data-verb]', 'Build']], ['close the build', ['press?', X]],
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
+    ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close its sheet', ['press', X]],
     ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
-    ['walk carefully', ['tile', 1], ['press', '#tcard .act', 'Careful']],
     ['sit still', ['pause', 5000]],
   ] },
   { scene: 'keys', desktop: true, steps: [
     ['B opens Body', ['key', 'b']], ['Escape closes it', ['key', 'Escape']],
-    ['an arrow shows the trip', ['key', 'ArrowRight']], ['Escape puts it away', ['key', 'Escape']],
+    ['an arrow walks', ['key', 'ArrowRight']],
   ] },
   { scene: 'supplied', steps: [
     ['open Camp', ['press', '[data-open="camp"]']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']],
@@ -437,7 +502,7 @@ const findAt = (sel, text) => `(() => { const re = ${JSON.stringify(text ?? '')}
   if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const hit = document.elementFromPoint(x, y), name = n => n.id ? '#' + n.id : n.nodeName.toLowerCase() + (n.classList[0] ? '.' + n.classList[0] : '');
   return [x, y, !hit || e.contains(hit) ? null : name(hit)]; })()`;
-const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && !w.careful && w.dir === d), w = open('east') ?? open('west');
+const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && w.dir === d), w = open('east') ?? open('west');
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpress() counts it: each verb kind not refused, each drawer a button opens. */
@@ -573,9 +638,9 @@ try {
     console.log(`scripted run${replaying ? ', logged' : ''}`);
     await goto(cdp, `${url}?seed=${seed}${replaying ? '&log=1' : ''}`);
     await shot(cdp, 'run-01-start');
-    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'east' && !v.careful && !v.refused`)); await step(cdp, page.idle);
+    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'east' && !v.refused`)); await step(cdp, page.idle);
     await shot(cdp, 'run-02-walked-east');
-    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'west' && !v.careful && !v.refused`)); await step(cdp, page.idle);
+    await step(cdp, page.run(`v.kind === 'walk' && v.dir === 'west' && !v.refused`)); await step(cdp, page.idle);
     if (!(await cdp.evaluate(`window.ui.S.view.place.camp`))) throw new Error('walking back did not reach camp');
     // Forage for tinder and wood first: the starting pack holds three or four strikes' worth of tinder.
     await step(cdp, page.run(FORAGE)); await step(cdp, page.idle);

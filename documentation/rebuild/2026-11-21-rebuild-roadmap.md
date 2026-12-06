@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-06
 
 # Rebuild roadmap (re-ordered 2026-11-21: playable MVP first)
 
@@ -533,7 +533,7 @@ Audit: `documentation/rebuild/2026-11-21-architecture-audit.md`. Npc.cs is a pri
 6. Blind browser playtest end to end, then fix blockers.
 
 After the MVP, in this order: NPC step 1 (Sim forecasts and structured refusals from the prototype), NPC step 2 (rewrite on the tier ladder, then tune its numbers), the audit refactors (conditions replacing Tags and Access, split Fauna and move species data, effects kernel, Carcass from a clock, unified catch-up), water bodies freezing, then roadmap items 6-14.
-- Crossing injury odds: (hazard^e)/2 for a quick crossing, rolled once per tile (hazard 1.0 → 50%). Careful carries a quarter of that, (hazard^e)/8. No cliff at 0.3. The pond-ice term scales with ice thickness. Check injury severity in the browser playtest before tuning further.
+- Crossing injury odds: (hazard^e)/8, rolled once per tile (hazard 1.0 → 12.5%), one pace for every walker (#772; was (hazard^e)/2 quick and a quarter of that careful). No cliff at 0.3. The pond-ice term scales with ice thickness. Check injury severity in the browser playtest before tuning further.
 - Lakes and rivers: open water and impassable from about May to October, ice and crossable otherwise, decided by the date through one Sim function, until real freezing lands after the MVP.
 - Combat moves are verbs: during a fight, the fight system offers its verbs (refusal, odds, cost in seconds) through the same interface as every other verb. The code merge of `CombatAction` into `Verb` comes after the MVP, with the audit refactors.
 - Wiring between systems: the system that makes the decision owns the formula that combines inputs; the system that provides an input publishes one plain read or forecast, never its internals (example: fire deterrence lives in Combat and reads `Fire.IntensityPct`). A combination two systems both need is its own rule: a system or a forecast. This goes in the "where things go" guide.
