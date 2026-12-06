@@ -99,6 +99,9 @@ const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const placeSheet = which => `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
 const SHEET_CAMP = placeSheet("q.shelter === 'Lean-to'");
+/** The map at its closest zoom: two wheel steps in, then a moment for the redraw. */
+const ZOOM_IN = `(() => { const c = document.getElementById('world'); for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+  return new Promise(r => setTimeout(() => r(true), 1500)); })()`;
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
@@ -204,6 +207,12 @@ const STATES = {
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  // Used ground (#607): worked, grazed, felled and picked ground, alone and together, on forest, plain, marsh and hills,
+  // in July and under January's snow.
+  used: { scenario: 'used', steps: [] },
+  'used-winter': { scenario: 'used-winter', steps: [] },
+  'used-close': { scenario: 'used', steps: [ZOOM_IN] },
+  'used-winter-close': { scenario: 'used-winter', steps: [ZOOM_IN] },
   // Mid-January, walked away from camp and the game saved and loaded: the ground behind, out of
   // sight, is the Sim's memory of it.
   remembered: { scenario: 'winter', steps: ['away', `window.ui.doSave().then(() => true)`, `window.ui.doLoad().then(() => true)`, page.idle, 'remembered', page.key('Escape')] },

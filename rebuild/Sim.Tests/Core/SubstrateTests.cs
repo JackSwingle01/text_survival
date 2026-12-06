@@ -216,6 +216,36 @@ public class SubstrateTests
         Assert.Contains(SignKind.Grazed, Signs.At(w, camp).Select(s => s.Kind));
     }
 
+    [Fact]
+    public void UsedGround_SignsSayHowMuchOfTheGroundIsUsed()
+    {
+        var w = TestWorlds.New(1);
+        var camp = Map.Of(w).Camp;
+        w.PoolCache = new()
+        {
+            [camp] = [new ForagePool("Ground", 1, [new ForageItem(Resource.Berries, 1, 0.1, 0.2)]), new TreePool("Forest", null, 10),
+                new TreePool("Stand", Resource.BirchFirewood, 10, Trees: 4), new StockPool("Deadfall", StockKind.Harvest, 5, [new StockItem(Resource.Stick, 4, 0.4, 168)], RevealAtHours: 0)],
+        };
+        Pools.ForageStateFor(w, new PoolId(camp, 0)).HoursForaged = 1.5; // the ground thinned to 1/(1 + 3)
+        Pools.ForageStateFor(w, new PoolId(camp, 0)).LastForagedMinute = w.Minute;
+        Pools.SetGrazed(w, new PoolId(camp, 0), Resource.Berries, 0.6);
+        void Fell(int pool, int trees)
+        {
+            var rng = Rng.ForSystem(7, "felling");
+            for (int down = 0; down < trees;) if (Pools.Chop(w, new PoolId(camp, pool), 10, rng).CameDown) down++;
+        }
+        Fell(1, 3);
+        Fell(2, 2);
+        Pools.WorkStock(w, new PoolId(camp, 3), 5, null); // one stick of four
+
+        double LevelOf(SignKind kind, int pool) => Signs.At(w, camp).Single(s => s.Kind == kind && s.LocationFeature.Index == pool).Level!.Value;
+        Assert.Equal(0.75, LevelOf(SignKind.WorkedGround, 0), 6);
+        Assert.Equal(0.6, LevelOf(SignKind.Grazed, 0), 6);
+        Assert.Equal(3.0 / Signs.StumpsToClearAnUncountedStand, LevelOf(SignKind.Felled, 1), 6); // an unlimited forest counts its stumps too
+        Assert.Equal(0.5, LevelOf(SignKind.Felled, 2), 6);
+        Assert.Equal(0.25, LevelOf(SignKind.Picked, 3), 6);
+    }
+
     // ---- reading never writes ----
 
     [Fact]

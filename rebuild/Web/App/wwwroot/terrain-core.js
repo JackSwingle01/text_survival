@@ -21,6 +21,9 @@
 //     light, and a one-sided rock face dropping toward the higher-numbered cell, with its shadow;
 //   - worn routes (map.trails): a line between cell centres, by tier, a trench in snow and trodden earth
 //     out of it; where most sides around are worn (grazing ground), trampled ground instead of lines;
+//   - used ground (the player's held signs of worked, grazed, felled and picked ground): pits and a
+//     forager's path, a grazed lawn, stumps and drag marks, a gatherer's round of scuffs, as Jack
+//     picked them on the prototype (#612);
 //   - footprints (printPixels): prints pressed into the ground along the Sim's heading, drawn over
 //     the baked ground by the caller.
 // A pixel needs only its cell's 5x5 neighbourhood, so the map can be baked a cell at a time.
@@ -32,12 +35,15 @@
 //   cell:  { dust: 0 | 1 (where patches are not), patches: 0..1 of the ground under patches, snow: 0..1 under full cover,
 //            laden: bool (plants carry snow), mud: 0..1 (wet ground),
 //            water: 0..1 (standing water's extent; frozen where ice is not 'none'), ice: 'none' | 'thin' | 'thick',
-//            trodden: 0..1 (packed by time spent on it, drawn trampled all over) }
+//            trodden: 0..1 (packed by time spent on it, drawn trampled all over),
+//            worked, grazed, felled, picked: 0..1 of the ground used that way, absent for none }
 //   world: { palette: 'winter' | 'summer' | 'autumn', snowline: 0..1 mountain height that holds snow }
 // The palette sets colour only; every snow, mud and ice layer follows the cell, except the mountains'
 // snow, which follows the season's snowline because the Sim keeps no snow on them.
 
 export const CELL = 48, SRC = 96, VARIANTS = 4, STEP = 6;
+/** The kinds of used ground a cell's state may carry, each 0..1. */
+export const USED = Object.freeze(['worked', 'grazed', 'felled', 'picked']);
 export const WINTER = Object.freeze({ dust: 0, patches: 1, snow: 1, laden: true, mud: 0, water: 0, ice: 'thick', trodden: 0 });
 export const WINTER_WORLD = Object.freeze({ palette: 'winter', snowline: 0.34 });
 
@@ -99,6 +105,10 @@ const EARTH = {
 };
 /** Trodden snow: packed and dirtied, greyer and warmer than snow lying in shadow. */
 const PACKED = ['#e2e1db', '#cfcdc5', '#b8b5ab', '#9c988d', '#7f7a6f'].map(hex);
+/** Grass cropped short and dry: a grazed lawn's tone on bare ground. */
+const STRAW = { summer: hex('#a49a62'), autumn: hex('#9b8a62'), winter: hex('#9b8a62') };
+/** A fresh cut's pale wood. */
+const CHIP = hex('#e6d29c');
 const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
 
 // ---------------------------------------------------------------- world noise
@@ -177,6 +187,22 @@ const SPRITE_NAMES = ['spruce_l', 'spruce_m', 'spruce_s', 'shrub', 'boulder', 'r
  */
 const BARE_SPRITES = { winter: 'autumn', summer: 'summer', autumn: 'autumn' };
 const spriteArt = (name, palette, laden) => `terrain/sprites/${name}_${laden ? 'winter' : BARE_SPRITES[palette]}`;
+
+/** Sprite art from rows of palette keys, '.' clear. */
+function pixelArt(rows, keys) {
+  const h = rows.length, w = rows[0].length, data = new Uint8ClampedArray(w * h * 4);
+  rows.forEach((r, y) => [...r].forEach((k, x) => {
+    if (k === '.') return;
+    const [cr, cg, cb] = hex(keys[k]), i = (y * w + x) * 4;
+    data[i] = cr; data[i + 1] = cg; data[i + 2] = cb; data[i + 3] = 255;
+  }));
+  return { w, h, data };
+}
+/**
+ * A felled tree's stump, in the spruces' own palette: the trunk's one pixel alone, or with a pale cut
+ * face above it that still shows in snow. Felled ground mixes the two about half each.
+ */
+const STUMPS = [['t'], ['c', 't']].map(rows => pixelArt(rows, { t: '#3b2b20', c: '#c9a877' }));
 
 // ---------------------------------------------------------------- footprints
 /**
@@ -425,7 +451,13 @@ export function createBaker(map, stateAt, world, tex) {
       churn[(oy + 1) * 3 + ox + 1] = inside ? churnAt(x, y) : 0;
       if (list) trails = true;
     }
-    c = { own, nb, st, wet, mtn, cave, edges: [...(edgeIndex.get(key) ?? [])], tl, churn, trails };
+    // Used ground anywhere in the 3x3 around: every used-ground mark a pixel here can show lies within it.
+    let used = false;
+    for (let oy = -1; oy <= 1 && !used; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const v = st[(oy + 2) * 5 + ox + 2];
+      if (v && USED.some(k => v[k] > 0)) { used = true; break; }
+    }
+    c = { own, nb, st, wet, mtn, cave, edges: [...(edgeIndex.get(key) ?? [])], tl, churn, trails, used };
     cells.set(key, c);
     return c;
   }
@@ -723,6 +755,7 @@ export function createBaker(map, stateAt, world, tex) {
     if (snowed(px, py, dust) && !patched) col = sample(`terrain/snow/dust_${flav}_${n}`, px, py) ?? col;
     if (patched && !lies) col = sample(`terrain/snow/patchy_${flav}_${n}`, px, py) ?? col;
     if (lies) col = sample(`terrain/snow/full_${flav}_${n}`, px, py) ?? col;
+    if (!p.feature || p.feature === 'cliffshadow') col = used(col, p, px, py, lies || patched);
     if (p.tr || p.churn > 0) col = worn(col, p, px, py, lies || patched, s, n);
     // Banks: a dark wet edge, or a shadowed snow lip where the ground is covered.
     if (p.bank && hash01(px, py, 5) < (cover >= 1 ? 0.8 : 0.75)) col = cover >= 1 ? C.s4 : C.e3;
@@ -780,6 +813,104 @@ export function createBaker(map, stateAt, world, tex) {
     if (p.tr === 3 && hash01(px, py, 177) < 0.03) return hash01(px, py, 178) < 0.5 ? C.r1 : C.r3; // stones
     const floor = ramp(E, (p.tr === 2 ? 1.6 : 1.1) + a * 1.4 + (vnoise(px, py, 5, 179) - 0.5) * 1.2, px, py, 15);
     return p.tr === 2 && hash01(px, py, 180) < 0.25 ? mix(floor, col, 0.5) : floor;
+  }
+
+  // ---------------------------------------------------------------- used ground
+  /** Whether any used ground is near a pixel's cell (cell().used). */
+  const usedNear = (px, py) => cell(Math.floor(px / CELL), Math.floor(py / CELL)).used;
+  /** One kind's used-ground level at a pixel, interpolated between cell centres like the snow. */
+  function usedAt(px, py, key) {
+    const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), st = cell(cx, cy).st;
+    const fx = (px + 0.5) / CELL - cx - 0.5, fy = (py + 0.5) / CELL - cy - 0.5;
+    const ox = Math.floor(fx), oy = Math.floor(fy), tx = fx - ox, ty = fy - oy;
+    const v = (dx, dy) => st[(oy + dy + 2) * 5 + ox + dx + 2]?.[key] ?? 0;
+    return (v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - ty) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * ty;
+  }
+  /** Patchy where little is used, solid where much is: the same rule as grazing ground's trampling. */
+  const inRegion = (px, py, level, seed) => level > 0 && vnoise(px, py, 14, seed) * 0.5 + vnoise(px, py, 45, seed + 1) * 0.5 > 1.02 - level * 0.97;
+  /** Each grid point's mark, worked out once: { x, y }, or null where none lies. */
+  const markAt = new Map();
+  /**
+   * Marks scattered on a jittered world grid of `step` px: each grid point within `reach` whose roll
+   * passes `density(level at the mark)` inside its region, on open ground, as { dx, dy } from the mark.
+   */
+  function marks(px, py, step, seed, reach, key, density) {
+    const out = [];
+    const gx0 = Math.floor((px - reach) / step), gx1 = Math.floor((px + reach) / step);
+    const gy0 = Math.floor((py - reach) / step), gy1 = Math.floor((py + reach) / step);
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+      const k = (seed * 4096 + gy) * 4096 + gx;
+      let m = markAt.get(k);
+      if (m === undefined) {
+        const x = gx * step + lattice(gx, gy, seed + 1) * step, y = gy * step + lattice(gx, gy, seed + 2) * step;
+        m = null;
+        if (x >= 0 && y >= 0 && x < W * CELL && y < H * CELL) {
+          const level = usedAt(Math.floor(x), Math.floor(y), key);
+          const p = inRegion(x, y, level, seed + 50) && lattice(gx, gy, seed) < density(level) ? classify(Math.floor(x), Math.floor(y)) : null;
+          if (p && !p.water && !p.mountain && !p.tr) m = { x, y };
+        }
+        markAt.set(k, m);
+      }
+      if (m) out.push({ dx: px - m.x, dy: py - m.y });
+    }
+    return out;
+  }
+  /** A pit lit from the top left: its upper-left wall in shadow, the rim below-right catching light. */
+  const pitAt = (px, py, scale, seed, cut) => {
+    const pit = (x, y) => vnoise(x, y, scale, seed) > cut;
+    return pit(px, py) ? (pit(px - 1, py - 1) ? 'floor' : 'wall') : pit(px - 1, py - 1) ? 'rim' : null;
+  };
+  const snowPit = k => k === 'floor' ? PACKED[2] : k === 'wall' ? PACKED[3] : C.s0;
+
+  /**
+   * Used ground over the ground's own colour, under worn routes, lit from the top left like the rest,
+   * in the order felled, worked, grazed, picked: a mark of one hides those after it.
+   *   felled: the ground scored where trunks were dragged out, on forest and clearing (stumps: spriteAt);
+   *   worked: small digging-stick pits, linked by the forager's wandering footpath;
+   *   grazed: an even lawn cropped short with a crisp edge; in snow, trampled flat and grey all over;
+   *   picked: round scuffs where pieces were lifted, joined by a wandering boot track.
+   */
+  function used(col, p, px, py, snowy) {
+    if (p.water || p.mountain || !usedNear(px, py)) return col;
+    const E = EARTH[world.palette === 'summer' ? 'summer' : 'autumn'];
+
+    const felled = usedAt(px, py, 'felled');
+    if (felled > 0 && (p.kind === 'forest' || p.kind === 'clearing') && inRegion(px, py, felled, 370)) {
+      const drag = Math.abs(vnoise(px * 0.9 + py * 0.3, py * 0.15, 9, 371) - 0.5);
+      if (drag < 0.025) return snowy ? PACKED[3] : E[3];
+      if (drag < 0.045) return snowy ? PACKED[1] : col.map(v => Math.round(v * 0.85));
+      if (hash01(px, py, 372) < 0.004) return CHIP;
+    }
+
+    for (const m of marks(px, py, 6, 430, 2, 'worked', l => 0.1 + l * 0.35)) {
+      const d = Math.hypot(m.dx, m.dy);
+      if (d < 1.1) return snowy ? E[3] : E[4];
+      if (d < 1.9 && m.dx + m.dy > 0) return snowy ? C.s0 : E[0];
+      if (d < 1.9) return snowy ? PACKED[3] : E[3];
+    }
+    const worked = usedAt(px, py, 'worked');
+    if (worked > 0 && inRegion(px, py, worked, 431) && Math.abs(vnoise(px, py, 16, 432) - 0.5) < 0.03)
+      return snowy ? PACKED[2] : col.map(v => Math.round(v * 0.8));
+
+    const grazed = usedAt(px, py, 'grazed');
+    if (grazed > 0 && inRegion(px, py, grazed, 473)) {
+      if (snowy) {
+        const k = pitAt(px, py, 2, 474, 0.78);
+        return k ? snowPit(k) : mix(col, ramp(PACKED, 1.1 + (vnoise(px, py, 5, 475) - 0.5) * 1.4, px, py, 42), 0.6);
+      }
+      const straw = STRAW[world.palette];
+      col = mix(mix(col, straw, 0.55), straw.map(v => v * 0.9), hash01(px, py, 476) * 0.25);
+    }
+
+    for (const m of marks(px, py, 12, 520, 4, 'picked', l => 0.2 + l * 0.6)) {
+      const d = Math.hypot(m.dx, m.dy);
+      if (d < 2.4) return snowy ? (m.dx + m.dy < 0 ? PACKED[3] : PACKED[2]) : mix(col, E[1], 0.5);
+      if (d < 3.2) return snowy ? (m.dx + m.dy > 0 ? C.s0 : PACKED[1]) : col.map(v => Math.round(v * 0.82));
+    }
+    const picked = usedAt(px, py, 'picked');
+    if (picked > 0 && inRegion(px, py, picked, 521) && Math.abs(vnoise(px, py, 13, 522) - 0.5) < 0.022
+      && hash01(Math.floor(px / 2), Math.floor(py / 2), 523) < 0.7) return snowy ? PACKED[3] : col.map(v => Math.round(v * 0.72));
+    return col;
   }
 
   /**
@@ -842,6 +973,12 @@ export function createBaker(map, stateAt, world, tex) {
     else if (t === 'hills' && roll >= 0.16 && roll < 0.24) what = 'B';
     else if (t === 'marsh' && roll < (laden ? 0.45 : 1) && dens > 0.25) what = 'R'; // snow buries reeds
     if (!what) return null;
+    // Used ground: browsed shrubs and cropped reeds are gone, and a felled spruce leaves its stump.
+    if (usedNear(ax, ay)) {
+      if ((what === 'H' || what === 'R') && lattice(gx, gy, 311) < usedAt(ax, ay, 'grazed') * 0.75) return null;
+      if ('LMS'.includes(what) && lattice(gx, gy, 312) < usedAt(ax, ay, 'felled') * 0.85)
+        return { x: ax, y: ay, art: STUMPS[lattice(gx, gy, 316) < 0.5 ? 0 : 1], shadow: true, laden };
+    }
     let name, shadow;
     if ('LMS'.includes(what)) { name = `spruce_${what.toLowerCase()}`; shadow = true; }
     else if (what === 'B') { name = 'boulder'; shadow = false; }
