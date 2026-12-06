@@ -25,7 +25,7 @@ something in the world; on a row that only expands, it promises an action that i
 
 **Siblings share a form.** Rows side by side in one list, and headings side by side in one drawer,
 each carry an icon of what they are, or none do: an icon on one and not its neighbour reads as a
-difference that isn't there. A thing has the same icon wherever it shows (the pile in the Here list
+difference that isn't there. A thing has the same icon wherever it shows (the shelter in the Here list
 and in the camp drawer).
 
 **An icon means one thing.** Never borrow a glyph from another meaning because it is close: hunting
