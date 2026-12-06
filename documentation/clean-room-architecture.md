@@ -71,6 +71,9 @@ weather type, animal, recipe, effect, condition, item, verb, terrain, discovery 
 - **Comments say why only.** History goes in commits and decision records. The comment ratchet
   (`Architecture/CommentHygieneTests.cs`) enforces it; how to write them is in `principles-code.md`
   ("Self-documenting").
+- **One type to a file, named for it.** Related types share a folder, not a file. Enums and records
+  with no body may stay beside the type they serve; a partial type's parts may live in topic files
+  (`BodySurvival.cs`). `Architecture/OneTypePerFileTests.cs` enforces it across the rebuild but its tests.
 - **Where a kind has two homes today, build in the target home if it exists.** If it doesn't exist
   yet, use today's home and don't add a third. The table's "Today also" notes name the second homes
   still open.
