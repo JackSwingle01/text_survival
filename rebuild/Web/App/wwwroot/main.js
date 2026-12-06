@@ -46,6 +46,7 @@ const S = {
   held: null,            // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
   run: null,             // the job under way, for the progress bar: { label, startMinute, total }
+  pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
 };
 // The phone layouts (style.css's media query): a drawer is a sheet and a job its own drawer. Elsewhere the old web
@@ -112,7 +113,7 @@ async function playClock(from, to, ms, job, doneFrom) {
     const at = job && walkerAt(job, k, doneFrom, S.view.place);
     if (at) S.drawPos = at;
     renderTop(); renderProgress();
-    if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
+    if (S.drawer?.kind === 'job') { renderDrawer(); markPressed(); } // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
   }
@@ -131,16 +132,17 @@ async function run(id, extra = {}) {
   const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
   const shown = strikeShow ? fireFx().strike(S.strikeMs) : null;
   if (strikeShow) { S.drawer.striking = true; S.drawer.result = null; S.held = S.view; }
-  S.busy = true; S.stop = false;
+  S.busy = true; S.stop = false; S.pressed = { kind: verb.kind, label: verb.label };
   if (S.drawer?.kind === 'job') S.drawer = null; // the last job's result gives way to this one
   if (S.drawer?.kind === 'forage') Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
   const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this job's
   const startMinute = S.view.minute;
+  let over = false; // the job has ended and been shown: the page may already be running the next by the time this one's save is written
   try {
     let v = await client.act({ verb: id, ...extra });
     apply(v, { keepDrawer: true });
     if (!v.job.finished) {
-      const total = v.job.totalMinutes ?? verb.minutes ?? 60;
+      const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
       if (!quiet) S.run = { label: v.job.label ?? verb.label, startMinute, total };
       // On a phone the job is a drawer; elsewhere the bar along the map's foot, with the menu it came from put away.
@@ -156,7 +158,7 @@ async function run(id, extra = {}) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
         if (v.job.label !== pacing) {
-          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; hear();
+          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind); pacing = v.job.label; S.walking = v.job.kind === 'walk'; S.pressed = null; hear();
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
@@ -169,28 +171,50 @@ async function run(id, extra = {}) {
           while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
         }
         v = await asked;
-        if (!S.held) S.view = v; // the job's progress, before the clock catches up
+        // The chunk shows as it comes (the fuel on the fire, the finds); its minutes then play out as its animation.
+        S.displayMinute = before;
+        apply(v, { keepDrawer: true });
+        if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire') fireFx().feed(fuelSize(verb.resource));
         const left = (v.minute - before) / rate - (performance.now() - t0);
         await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
         walked = v.job.doneMinutes;
-        apply(v, { keepDrawer: true });
       }
     }
     S.walking = false;
     S.displayMinute = null;
     if (strikeShow) { fireFx().resolve(!!v.fire?.burning); await shown; S.held = null; apply(v, { keepDrawer: true }); }
     if (S.drawer?.kind === 'fire') S.drawer.striking = false;
+    jobOver(); over = true;
     finishJob(verb, v, startMinute, logFrom);
     await autosave(v);
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
   } finally {
-    if (strikeShow && fireFx().striking) { fireFx().resolve(false); fireFx().skip(); }
-    if (strikeShow && S.held) { const last = S.held; S.held = null; apply(last); }
-    if (S.drawer?.kind === 'fire') S.drawer.striking = false;
-    S.busy = false; S.walking = false; S.displayMinute = null; S.run = null;
-    if (S.view) { S.drawPos = { x: S.view.place.x, y: S.view.place.y }; render(); }
+    // Only a job cut short by an error is still to end here: the rest rendered their end in finishJob.
+    if (!over) {
+      if (strikeShow && fireFx().striking) { fireFx().resolve(false); fireFx().skip(); }
+      if (strikeShow && S.held) { const last = S.held; S.held = null; apply(last); }
+      if (S.drawer?.kind === 'fire') S.drawer.striking = false;
+      jobOver();
+      if (S.view) render();
+    }
+  }
+}
+
+/** Nothing under way: the page takes presses again, and the walker stands on the player's tile. */
+function jobOver() {
+  S.busy = false; S.walking = false; S.displayMinute = null; S.run = null; S.pressed = null;
+  if (S.view) S.drawPos = { x: S.view.place.x, y: S.view.place.y };
+}
+
+/** The buttons of the verb under way show its press until it ends. They are found by kind and label, since each view
+ *  gives its verbs new ids; setHtml drops the mark from a button it rewrites, and the next render puts it back. */
+function markPressed() {
+  const p = S.pressed, ids = new Set(p && S.view ? allVerbs(S.view).filter(x => x.kind === p.kind && x.label === p.label).map(x => x.id) : []);
+  for (const b of document.querySelectorAll('[data-verb]')) {
+    const on = ids.has(b.dataset.verb);
+    if (on !== b.hasAttribute('aria-busy')) on ? b.setAttribute('aria-busy', 'true') : b.removeAttribute('aria-busy');
   }
 }
 
@@ -211,7 +235,6 @@ function finishJob(verb, v, startMinute, logFrom) {
     // end is: its grid is gone, and the round's reason is how it ended.
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
-  if (verb.kind === 'fuel' && S.drawer?.kind === 'fire' && job.outcome !== 'refused') fireFx().feed(fuelSize(verb.resource));
   if (job.kind === 'gather' && job.outcome !== 'refused') play(job.finds?.length ? 'forageFound' : 'forageNothing');
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
@@ -426,7 +449,7 @@ function fitDockLabels() {
 
 /** How many lines a text runs to, those its clamp hides included. */
 const lines = text => new Set([...text.getClientRects()].map(r => Math.round(r.top))).size;
-addEventListener('resize', () => S.view && fitDockLabels());
+new ResizeObserver(() => S.view && fitDockLabels()).observe($('dock')); // fitting never changes the dock's size, so this settles
 document.fonts?.ready.then(() => S.view && fitDockLabels());
 
 function renderDock() {
@@ -434,15 +457,15 @@ function renderDock() {
   if (v.combat) {
     // What can be done this round, in full; what cannot, small, with its reason on hover.
     const acts = v.combat.actions.filter(a => a.kind === 'fight');
-    setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
-      <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`);
-    return fitDockLabels();
+    if (setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
+      <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`)) fitDockLabels();
+    return;
   }
   const verbs = dockVerbs(v);
-  setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
+  const changed = setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
-  fitDockLabels();
+  if (changed) fitDockLabels();
 }
 
 document.addEventListener('click', e => {
@@ -1222,6 +1245,7 @@ function render() {
   if (!S.view) return;
   hear();
   renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
+  markPressed();
 }
 
 async function newGame(seed) {
@@ -1257,7 +1281,8 @@ let buildId = 'unknown';
 /** After a job, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the job's result. */
 async function autosave(v) {
   if (!v.job?.finished || v.job.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
-  try { await putAutosave(await client.save(), saveMeta()); } catch (e) { console.warn('autosave', e); }
+  const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
+  try { await putAutosave(await client.save(), meta); } catch (e) { console.warn('autosave', e); }
 }
 
 /** Continue: the newest save, then the other if that one will not load (a save from an older build). */

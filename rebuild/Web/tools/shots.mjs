@@ -106,6 +106,62 @@ const SHEET_CAMP = placeSheet("q.shelter === 'Lean-to'");
 /** The map at its closest zoom: two wheel steps in, then a moment for the redraw. */
 const ZOOM_IN = `(() => { const c = document.getElementById('world'); for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
   return new Promise(r => setTimeout(() => r(true), 1500)); })()`;
+/** Walks to a neighbour, reading where the walker is drawn (S.drawPos) every frame. Mid: returns once it is between
+ *  a third and two thirds of the way. Otherwise: walks the whole tile and fails on a frame that moves it more than
+ *  0.15 of a tile (a chunk of a short walk is 0.2, so a walker that hops chunk to chunk fails), or a walk that never
+ *  shows it between the tiles. */
+const WALK_FRAMES = mid => `(async () => {
+  const S = window.ui.S, go = S.view.walk.find(w => !w.refused && !w.careful);
+  if (!go) throw new Error('nowhere to walk');
+  const from = { ...S.drawPos }, way = p => Math.hypot(p.x - from.x, p.y - from.y), seen = [0];
+  const walking = window.ui.run(go.id);
+  for (;;) {
+    await new Promise(r => requestAnimationFrame(r));
+    const f = way(S.drawPos);
+    seen.push(f);
+    if (${mid} && f > 0.33 && f < 0.67) return true;
+    if (!S.busy) break;
+  }
+  await walking;
+  if (${mid}) throw new Error('the walker never showed between the tiles: ' + seen.map(f => f.toFixed(2)).join(' '));
+  const jump = Math.max(...seen.slice(1).map((f, i) => Math.abs(f - seen[i])));
+  if (!seen.some(f => f > 0.1 && f < 0.9)) throw new Error('the walker was never drawn between the tiles: ' + seen.map(f => f.toFixed(2)).join(' '));
+  if (jump > 0.15) throw new Error('the walker jumped ' + jump.toFixed(2) + ' of a tile in a frame: ' + seen.map(f => f.toFixed(2)).join(' '));
+  return true;
+})()`;
+
+/** Puts the first fuel on the lit fire from its popup, a frame at a time: fails unless the fire shows it while the clock
+ *  is still playing its minute (the 1 s pace is its animation, not a wait before it; the worker's calls come first,
+ *  however slow), the button shows the press, and the popup's box is the same in every frame and after. */
+const FUEL_STEADY = `(async () => {
+  const S = window.ui.S, frame = () => new Promise(r => requestAnimationFrame(r));
+  window.ui.openDrawer({ kind: 'fire' });
+  await new Promise(r => setTimeout(r, 300));
+  const box = () => { const r = document.querySelector('#firepop .fp-modal').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(','); };
+  const shown = () => document.getElementById('fpRight').textContent;
+  const fuel = S.view.locationFeatures.find(t => t.kind === 'fire').menu.find(x => x.kind === 'fuel' && !x.refused);
+  if (!fuel) throw new Error('no fuel to put on');
+  const before = box(), text = shown(), boxes = new Set([before]), t0 = performance.now();
+  let answered = null, playing = false, pressed = false;
+  const fed = window.ui.run(fuel.id);
+  while (S.busy) {
+    if (answered == null && shown() !== text) { answered = performance.now() - t0; playing = S.displayMinute != null && S.displayMinute < S.view.minute; }
+    // by its label: each view gives the verb a new id
+    pressed ||= [...document.querySelectorAll('#fpLeft [aria-busy="true"]')].some(b => b.textContent.includes(fuel.label));
+    boxes.add(box());
+    await frame();
+  }
+  await fed;
+  await new Promise(r => setTimeout(r, 300));
+  boxes.add(box());
+  const problems = [];
+  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the job' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
+  if (!pressed) problems.push('the fuel button never showed the press');
+  if (boxes.size > 1) problems.push('the popup moved: ' + [...boxes].join(' | '));
+  if (problems.length) throw new Error(problems.join('; '));
+  return true;
+})()`;
+
 const STATES = {
   start: { steps: [] },
   here: { steps: [page.open('here')] },
@@ -115,7 +171,12 @@ const STATES = {
   'trip-west': { steps: [`(window.ui.openTrip('west'), true)`] },
   'trip-east': { steps: [`(window.ui.openTrip('east'), true)`] },
   walk: { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle] },
+  // A walk caught halfway (#770): the walker between the tiles; then a whole walk, frame by frame, with no jump.
+  'walk-mid': { steps: [WALK_FRAMES(true)] },
+  'walk-smooth': { steps: [WALK_FRAMES(false)] },
   fire: { scenario: 'supplied', steps: [page.open('fire')] },
+  // Fuel put on a lit fire (#770): it shows at once, the press shows on its button, and the popup keeps its box.
+  'fuel-steady': { scenario: 'supplied', steps: ['strike', FUEL_STEADY] },
   lit: { scenario: 'supplied', steps: ['strike'] },
   // The fire popup mid-strike: the bar part way, the icon smouldering.
   striking: { scenario: 'supplied', steps: [page.open('fire'), `(() => { const v = window.ui.S.view; const l = v.tile.find(x => x.kind === 'fire') ?? v.locationFeatures.find(t => t.kind === 'fire')?.menu.find(x => x.kind === 'fire');
