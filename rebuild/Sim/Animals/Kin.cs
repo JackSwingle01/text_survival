@@ -68,7 +68,7 @@ public static partial class Fauna
         return count;
     }
 
-    /// Run every minute by every animal, so counted, not listed; the first way in id order wins a tie.
+    /// Run every minute by every animal, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
     static (Direction Way, Agent Lead)? Following(World world, Agent animal)
     {
         Span<int> going = stackalloc int[4];
@@ -81,17 +81,20 @@ public static partial class Fauna
         for (int i = 0; i < here.Count; i++)
         {
             var other = here[i];
-            if (Leaving(other, animal.Tile) && Combat.OnSide(world, animal, other)) Count(going, ref best, other.Crossing!.Dir, other);
+            if (Leaving(other, animal.Tile) && Combat.OnSide(world, animal, other) && CanFollow(world, animal, other.Crossing!.Dir))
+                Count(going, ref best, other.Crossing!.Dir, other);
         }
         // Kin that just left (a flight ends within its own turn); those before it in id order see it a minute late.
         foreach (var n in MapGen.Neighbors(animal.Tile))
             foreach (var other in Nearby.At(world, n))
             {
                 if (other.LastLeft is { } left && left.From == animal.Tile && left.Minute >= world.Minute - 1 && other.Tile == n
-                    && IsKin(animal, other) && !Sim.Held(world, other.Id)) Count(going, ref best, left.Dir, other);
+                    && IsKin(animal, other) && !Sim.Held(world, other.Id) && CanFollow(world, animal, left.Dir)) Count(going, ref best, left.Dir, other);
             }
         return best;
     }
+
+    static bool CanFollow(World world, Agent animal, Direction dir) => Traversal.Blocked(world, animal, animal.Tile, Map.Step(animal.Tile, dir)) == null;
 
     static bool Leaving(Agent animal, TileId tile) => animal.Crossing is { } c && c.From == tile && animal.Tile == tile;
 }

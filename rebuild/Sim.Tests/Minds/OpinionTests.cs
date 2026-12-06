@@ -128,4 +128,21 @@ public class OpinionTests(ITestOutputHelper output)
         Looks(w, 30 * LooksADay);
         Assert.Null(a.Mind.LearnedOpinions);
     }
+
+    /// Company of another kind may go where it cannot: a caribou with a raven for company stays when the raven flies off over deep water.
+    [Fact]
+    public void ACaribou_DoesNotFollowItsCompany_WhereItCannotGo()
+    {
+        var w = PlannerTests.StripWithDeepWater(T(10, 1));
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10, 2)));
+        var raven = w.Agent(Agents.Spawn(w, Species.Raven, T(10, 2)));
+        Opinion.Set(caribou, raven, 0.3);
+        Assert.True(Fauna.IsKin(caribou, raven));
+        Assert.Null(Traversal.Blocked(w, raven, raven.Tile, T(10, 1)));
+        raven.Crossing = new Crossing { From = raven.Tile, Dir = Direction.North, Pace = Pace.Quick };
+
+        Sim.Advance(w, 1);
+
+        Assert.NotEqual(Direction.North, caribou.Crossing?.Dir);
+    }
 }
