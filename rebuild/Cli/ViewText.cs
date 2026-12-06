@@ -28,7 +28,7 @@ static class ViewText
         string light = c.DaylightLeftMinutes > 0 ? $"dark at {OfDay(c.DarkAtMinute)}" : $"light at {OfDay(c.LightAtMinute)}";
         yield return $"time: {Clock(v, v.Minute)}, {c.Season}, {c.Light}, {light}";
         yield return $"weather: {c.Sky}, {c.AirF:0}°F, wind {c.WindMph:0} mph {c.WindDirection}, feels {v.Feels.TotalF:0}°F";
-        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}, {x.Detail}";
+        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}, {string.Join(", ", x.Details)}";
         var p = v.Place;
         yield return $"place: {p.Name} ({p.Terrain}) at {p.X},{p.Y}{(p.Camp ? ", camp" : "")}{(p.Dark ? ", dark" : "")}";
         if (p.Story != null) yield return $"story: {p.Story}";
@@ -127,7 +127,7 @@ static class ViewText
         else parts.Add(v.Minutes is int m ? $"[{m} min]" : "[until done]");
         if (v.Durations is { } d) parts.Add($"[runs {string.Join("/", d)} min]");
         if (v.Uses is { } uses) parts.Add($"[uses {string.Join(", ", uses)}]");
-        if (v.Does != null) parts.Add($"[{v.Does}]");
+        if (v.Does != null) parts.Add($"[{string.Join(", ", v.Does)}]");
         if (v.Make is { } mk && v.Refused == null) parts.Add($"[{Pct(mk.PlainPct)} as planned]");
         if (v.Progress is { } p) parts.Add($"[{(p.FinishMinute is long at ? $"ready {Clock(view, at)}" : "not getting on")}{(p.Why is { } why ? $", {why}" : "")}]");
         return string.Join(" ", parts);

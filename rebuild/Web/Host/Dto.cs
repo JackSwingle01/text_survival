@@ -70,9 +70,9 @@ public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sk
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
 public sealed record FeelsTermDto(string Name, double DeltaF);
 
-/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Detail is the hover line. No priority: want, need and
+/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want, need and
 /// critical are how an NPC ranks what to see to (Priorities), not what the player is shown.
-public sealed record VitalDto(string Stat, double Pct, string Detail);
+public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details);
 
 /// Kind: danger, cold or warn. Rank orders them (higher first). Lines: the hover detail.
 public sealed record AlertDto(string Id, string Text, string Kind, int Rank, string Icon, IReadOnlyList<string> Lines);
@@ -95,9 +95,10 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Durations: the minutes it can be run for (ActDto.Minutes), where how long is the player's choice.
 /// CoreAfterDurationsF: on a sleep, the core forecast after each of Durations (Sim.CoreAfterF), as things stand now.
 /// Progress: on a Take back, how the piece on the station is going.
+/// Does: what it would do, a line a fact (a meal's weight, kcal and water; a remedy's effect; where a drink comes from).
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
-    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, string? Does = null,
+    IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, IReadOnlyList<string>? Does = null,
     string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null,
     IReadOnlyList<double>? CoreAfterDurationsF = null);
 /// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.

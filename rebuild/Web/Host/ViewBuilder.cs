@@ -96,7 +96,7 @@ sealed class ViewBuilder(World world, int gen)
             },
             Durations: v.Durations,
             Progress: v.Progress is { } p ? new ProgressDto(p.FinishMinute, p.Why is Slowed why ? Narration.Why(why) : p.Faster is Sped sped ? Narration.Why(sped) : null) : null,
-            Does: v.Remedy is { } does ? Names.Remedy(does) : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink ? WaterSource() : null,
+            Does: v.Remedy is { } does ? [Names.Remedy(does)] : v.Activity is Eat eat ? MealOf(eat) : v.Activity is Drink && WaterSource() is { } source ? [source] : null,
             Resource: v.Resource?.ToString(), Gear: v.Gear,
             Variants: v.Variants is { } ways ? [.. ways.Select(w => new VariantDto(w.Label, w.Refused?.Reason, w.Minutes == Survival.Verbs.UntilDoneMinutes ? null : w.Minutes))] : null,
             CoreAfterDurationsF: v.Activity is Sleep && v.Durations is { } lengths ? [.. lengths.Select(SleptCoreF)] : null);
@@ -171,11 +171,11 @@ sealed class ViewBuilder(World world, int gen)
         bool warming = e.Warmth.PitHeatF + e.Warmth.AirHeatF > 1;
         return
         [
-            new("warmth", warmth, $"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"),
-            new("food", Math.Clamp(b.CaloriesPct, 0, 1), $"{b.CaloriesKcal:0} kcal in the stomach · fat {b.FatKg:0.0} kg · muscle {b.MuscleKg:0.0} kg"),
-            new("water", Math.Clamp(b.HydrationPct, 0, 1), $"{b.HydrationPct:P0} · {b.HydrationMl / 1000:0.0} L"),
-            new("rest", Rested(b), $"{Rested(b):P0}"),
-            new("vitality", Body.Vitality(b), VitalityWords(b)),
+            new("warmth", warmth, [$"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"]),
+            new("food", Math.Clamp(b.CaloriesPct, 0, 1), [$"{b.CaloriesKcal:0} kcal in the stomach", $"Fat {b.FatKg:0.0} kg", $"Muscle {b.MuscleKg:0.0} kg"]),
+            new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{b.HydrationPct:P0}", $"{b.HydrationMl / 1000:0.0} L"]),
+            new("rest", Rested(b), [$"{Rested(b):P0}"]),
+            new("vitality", Body.Vitality(b), [VitalityWords(b)]),
         ];
     }
 
@@ -358,12 +358,14 @@ sealed class ViewBuilder(World world, int gen)
         return v > 0.9 ? "unhurt" : v > 0.65 ? "wounded" : v > 0.35 ? "badly hurt" : "near death";
     }
 
-    /// What an Eat verb's portion weighs and gives, before digestion takes its share: "0.5 kg · 250 kcal · +100 ml water".
-    static string MealOf(Eat eat)
+    /// What an Eat verb's portion weighs and gives, before digestion takes its share: "0.5 kg", "250 kcal", "+100 ml water".
+    static List<string> MealOf(Eat eat)
     {
         var def = Items.Resources[eat.Food];
         double ml = eat.Kg * def.HydrationMlPerKg;
-        return $"{Names.Measure(eat.Food, eat.Kg)} · {eat.Kg * def.KcalPerKg:0} kcal{(Math.Abs(ml) >= 1 ? $" · {ml:+0;-0} ml water" : "")}";
+        List<string> lines = [Names.Measure(eat.Food, eat.Kg), $"{eat.Kg * def.KcalPerKg:0} kcal"];
+        if (Math.Abs(ml) >= 1) lines.Add($"{ml:+0;-0} ml water");
+        return lines;
     }
 
     /// Where a drink here comes from, in the order Work drinks it: the pack's water, then the tile's. Null with neither.
