@@ -392,6 +392,7 @@ const SCENES = [
     ['open Save', ['press', '[data-open="save"]']], ['close Save', ['press', X]],
     ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
     ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['close Forage', ['press', X]],
+    ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press?', '#sideBody [data-verb]', 'Build']], ['close the build', ['press?', X]],
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
@@ -410,7 +411,7 @@ const SCENES = [
     ['close the fire', ['press', '#firepop [data-act="close"]']],
     ['open Make', ['press', '[data-open="make"]']], ['pick the staff', ['press', '[data-open="recipe:staff"]']],
     ['make it', ['press', '#sideBody .row .act[data-verb]']], ['close the work', ['press?', X]],
-    ['open Make again', ['press', '[data-open="make"]']], ['build', ['press', '#sideBody [data-verb]', 'Build']], ['close Make', ['press?', X]],
+    ['close Make', ['press?', X]],
   ] },
   { scene: 'fed', steps: [
     ['open Pack', ['press', '[data-open="pack"]']], ['open the berries', ['press', '#sideBody [data-key="r:Berries"]']],
@@ -552,7 +553,11 @@ async function steady(cdp) {
   await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   const missing = scene ? [] : unpressed(offered, presses); // one scene does not offer the whole game
   if (missing.length) { console.error(`  never pressed: ${missing.join(', ')}`); problems.push(`never pressed: ${missing.join(', ')}`); }
-  if (report) { fs.writeFileSync(path.join(report, 'index.html'), reportHtml(runs, { unpressed: missing })); console.log(`  report: ${path.join(report, 'index.html')}`); }
+  if (report) {
+    fs.writeFileSync(path.join(report, 'index.html'), reportHtml(runs, { unpressed: missing }));
+    fs.writeFileSync(path.join(report, 'results.json'), JSON.stringify({ runs, offered, presses })); // for --merge, when viewports run apart
+    console.log(`  report: ${path.join(report, 'index.html')}`);
+  }
   return problems;
 }
 
