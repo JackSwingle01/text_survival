@@ -215,12 +215,14 @@ public class SmallGameReport(ITestOutputHelper output)
             w.Agent(P).Tile = good;
             NpcBench.Spawn(w, good, good); // one person on their own mind beside the player: the world has no NPCs otherwise
             Arm(w, spear: true);
+            var kinds = new Dictionary<AgentId, string>(); // who each agent was, for a taker removed before its kill is tallied
             // Each stretch is credited to the takers alive as it began: arrivals at midnight count from the next stretch.
             void Run(Func<IEnumerable<WorldEvent>> step)
             {
-                var alive = w.Agents.Values.Where(Sim.IsAlive).GroupBy(a => TakerOf(w, a.Id)).ToDictionary(g => g.Key, g => g.Count());
+                var alive = w.Agents.Values.Where(Sim.IsAlive).GroupBy(a => TakerOf(w, a.Id, kinds)).ToDictionary(g => g.Key, g => g.Count());
+                foreach (var a in w.Agents.Values) kinds[a.Id] = TakerOf(w, a.Id, kinds);
                 long from = w.Minute;
-                Tally(w, kills, step());
+                Tally(w, kills, step(), kinds);
                 foreach (var (taker, n) in alive) agentMinutes[taker] = agentMinutes.GetValueOrDefault(taker) + n * (w.Minute - from);
             }
             for (long end = w.Minute + days * 1440L; w.Minute < end;)
@@ -259,18 +261,19 @@ public class SmallGameReport(ITestOutputHelper output)
 
     static string PerWeek(int kills, double takerDays) => takerDays > 0 ? (7 * kills / takerDays).ToString("F2") : "-";
 
-    /// Who a kill is counted under: the player, an NPC person, or an animal's kind.
-    static string TakerOf(World w, AgentId id) =>
-        id == P ? "player" : w.Agents.TryGetValue(id, out var a) ? (a.Mind is PersonMind ? "NPC" : a.Species.ToString()) : "gone";
+    /// Who a kill is counted under: the player, an NPC person, or an animal's kind. A taker removed from the world since the
+    /// last snapshot (it died, or left) keeps the kind it had in it.
+    static string TakerOf(World w, AgentId id, Dictionary<AgentId, string> kinds) =>
+        id == P ? "player" : w.Agents.TryGetValue(id, out var a) ? (a.Mind is PersonMind ? "NPC" : a.Species.ToString()) : kinds.TryGetValue(id, out var was) ? was : "gone";
 
     /// Counts each small-game kill under who took it: the player, an NPC person, a snare (the player's), or an animal's kind.
-    static void Tally(World w, SortedDictionary<(Species, string), int> kills, IEnumerable<WorldEvent> events)
+    static void Tally(World w, SortedDictionary<(Species, string), int> kills, IEnumerable<WorldEvent> events, Dictionary<AgentId, string> kinds)
     {
         foreach (var e in events)
         {
             (Species Species, string Taker)? kill = e switch
             {
-                SmallGameTaken t => (t.Species, TakerOf(w, t.Who)),
+                SmallGameTaken t => (t.Species, TakerOf(w, t.Who, kinds)),
                 SnareCaught c => (c.Species, "snare"),
                 _ => null,
             };
