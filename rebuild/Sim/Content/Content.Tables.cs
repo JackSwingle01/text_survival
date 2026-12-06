@@ -1258,6 +1258,9 @@ public static partial class Content
             foreach (var id in ids)
                 if (!f.Details.ContainsKey(id) && !f.ExamineOnly.Contains(id)) yield return $"discoveries.json detailDraws {t}: no detail '{id}'";
         foreach (var id in f.ExamineOnly) if (f.Details.ContainsKey(id)) yield return $"discoveries.json: {id} is examine-only and has things to take";
+        foreach (var l in locations)
+            foreach (var st in l.All.OfType<SiteStock>().Where(st => string.IsNullOrWhiteSpace(st.Verb)))
+                yield return $"locations.json {l.Id} {st.Name}: a stock names its verb (the rule is in discoveries.json's header)";
     }
 
     static IEnumerable<string> FindProblems(FindDef d, IReadOnlyDictionary<string, GearDef> gear,
@@ -1266,6 +1269,8 @@ public static partial class Content
         if (d.Found is not { Count: > 0 } || d.Found.Any(string.IsNullOrWhiteSpace)) yield return "no found lines";
         int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGameFactor != null ? 1 : 0);
         if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
+        if (d.Work != null && string.IsNullOrWhiteSpace(d.Verb)) yield return "a stock names its verb (the rule is in the file's header)";
+        if (d.Verb != null && d.Work == null) yield return "only a stock has a verb";
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
         {

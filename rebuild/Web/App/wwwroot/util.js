@@ -17,14 +17,14 @@ export function icon(name) {
 export const src = name => `icons/${name}.png`;
 
 /** The old web game's icons (its modules/icons.js): Material Symbols glyphs for the interface's own icons. The map
- *  and what lives on it (species, tracks, the player) keep their pixel art. */
+ *  and what lives on it (species, the player) keep their pixel art, and so do the portraits of people and animals. */
 export const SYMBOL = {
   'ui/back': 'arrow_back', 'ui/backpack': 'backpack', 'ui/block': 'shield', 'ui/blocked': 'block', 'ui/blood': 'bloodtype', 'ui/bone': 'skeleton',
   'ui/call-help': 'campaign', 'ui/call-retreat': 'logout', 'ui/cancel': 'close', 'ui/capacities': 'accessibility_new', 'ui/charcoal': 'fireplace',
   'ui/clock': 'schedule', 'ui/confirm': 'check_circle', 'ui/continue': 'arrow_forward', 'ui/dodge': 'directions_run', 'ui/drop': 'download',
   'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
   'ui/follow': 'arrow_forward', 'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/help': 'help',
-  'ui/hide': 'pets', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
+  'ui/hide': 'texture', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
   'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime',
   'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
   'ui/storage': 'inventory_2', 'ui/sun': 'wb_sunny', 'ui/target': 'my_location', 'ui/temperature': 'thermostat', 'ui/throw': 'sports_handball',
@@ -32,7 +32,8 @@ export const SYMBOL = {
   'ui/water': 'water_drop', 'ui/wind': 'air',
   construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
   danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
-  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy',
+  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy', 'ui/beasts': 'numbers', trap: 'phishing',
+  'tracks/boot': 'footprint', 'tracks/paw': 'pets', 'tracks/hoof': 'pets',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
 export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
@@ -44,8 +45,16 @@ export const FRONT_SYMBOL = { 'clear spell': 'clear_day', 'storm system': 'thund
 export const frontSymbol = front => FRONT_SYMBOL[String(front).toLowerCase()] ?? 'partly_cloudy_day';
 /** A glyph by its Material Symbols name. */
 export const sym = (glyph, cls = 'ico') => `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
-/** An icon by its name under icons/: the old game's glyph where it had one, else the pixel art. */
-export const img = (name, cls = 'ico') => SYMBOL[name] ? sym(SYMBOL[name], cls) : `<img class="${cls}" src="${src(name)}" alt="">`;
+/** A person's or animal's portrait, which the page draws as pixel art wherever it names one (the host's `animals/wolf`, `npc/male_0`). */
+const PORTRAIT = /^(animals|npc)\//;
+/** An icon by its name: a portrait is pixel art, everything else a Material Symbols glyph from SYMBOL. A name with
+ *  neither is a missing mapping: it says so in the console (the page checks fail on that) and shows a "?", never a file. */
+export function img(name, cls = 'ico') {
+  if (SYMBOL[name]) return sym(SYMBOL[name], cls);
+  if (PORTRAIT.test(name)) return `<img class="${cls}" src="${src(name)}" alt="">`;
+  console.error('No Material icon for', name);
+  return sym('question_mark', cls);
+}
 
 /** 12-hour clock: "1:05 PM". */
 export function clock(minuteOfDay) {
@@ -102,6 +111,27 @@ export function paceMs(minutes, kind) {
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
 }
 
+const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+/** Where the walker is drawn, in cells, `k` (0 to 1) of the way through playing one chunk of a walk on screen: from
+ *  `doneFrom` minutes (where the chunk before left it) to the job's `doneMinutes`, so it glides a frame at a time and
+ *  the camera follows a steady target. The last chunk carries it onto the tile it reached (`place`); null leaves it
+ *  where it is (not a walk, or a walk that ended without crossing). */
+export function walkerAt(job, k, doneFrom, place) {
+  if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
+  const [dx, dy] = STEP[job.dir], from = doneFrom / job.totalMinutes;
+  let f;
+  if (job.finished) {
+    if (place.x === job.fromX && place.y === job.fromY) return null;
+    f = from + (1 - from) * k;
+  } else f = Math.min(1, (doneFrom + (job.doneMinutes - doneFrom) * k) / job.totalMinutes);
+  return { x: job.fromX + dx * f, y: job.fromY + dy * f };
+}
+
+/** How many minutes of a walk to show done `ms` after asking the game for the next chunk, before it answers: on from
+ *  `doneFrom` at `rate` game minutes a ms, never past `upTo` (where the chunk asked for ends), so the walker keeps moving
+ *  while the game works instead of standing still and then jumping. */
+export const walkedSoFar = (doneFrom, upTo, rate, ms) => Math.min(upTo, doneFrom + rate * ms);
+
 /** Where the map's camera looks, in cells. With no `view` it centres the player at `pos`; with the map's size
  *  in CSS px it moves off the player only as far as keeps the player's tile (and `marginCells` around it) clear of
  *  what covers the map, so opening a drawer leaves the map where it is unless the drawer would hide you.
@@ -116,6 +146,29 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   const dx = shift(view.w / 2, m, view.w - coverPx.right - m);
   const dy = shift(view.h / 2, coverPx.top + m, view.h - coverPx.bottom - m);
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
+}
+
+/** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells` (the picked tile,
+ *  then the player's) is partly covered by `coverPx` (as for cameraTarget) or off a `view` of CSS px, and then only as far
+ *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
+ *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
+ *  there is too little room for the margin, the tile is centred in what is clear. */
+export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
+  // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
+  const span = (p, lo, hi, size, margin) => {
+    const m = Math.min(margin, (hi - lo) / 2), mid = size / 2;
+    return [p - (hi - m - mid) / cellPx, p - (lo + m - mid) / cellPx];
+  };
+  const both = spans => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
+  const axis = (c, key, lo, hi, size) => {
+    const [a0, b0] = both(cells.map(t => span(t[key] + 0.5, lo, hi, size, cellPx / 2))); // every tile whole in view
+    if (a0 <= c && c <= b0) return c;
+    const spans = cells.map(t => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
+    let [a, b] = both(spans);
+    if (a > b) [a, b] = spans[0];
+    return Math.min(b, Math.max(a, c));
+  };
+  return { x: axis(at.x, 'x', 0, view.w - coverPx.right, view.w), y: axis(at.y, 'y', coverPx.top, view.h - coverPx.bottom, view.h) };
 }
 
 /** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
