@@ -170,9 +170,12 @@ const STATES = {
   'fire-fed': { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'fuel' && !v.refused`), page.idle] },
   camp: { scenario: 'supplied', steps: [page.open('camp')] },
   forage: { steps: [page.run(FORAGE), page.idle] },
-  // The forage drawer open before a search, then after one: the bar and its line above the finds.
+  // The forage drawer's two screens (#774): the choice; a search under way; its results; the choice again after Done.
   'forage-open': { steps: [page.open('forage')] },
+  'forage-running': { steps: [page.open('forage'), `(window.ui.S.forage.mins = 60, true)`, page.key('g'), `new Promise(r => setTimeout(() => r(window.ui.S.busy && !!document.querySelector('#sideBody [data-act="stop"]')), 1500))`] },
   'forage-done': { steps: [page.open('forage'), page.key('g'), page.idle] },
+  'forage-after': { steps: [page.open('forage'), page.key('g'), page.idle, `(document.querySelector('#sideBody [data-act="foragedone"]').click(), true)`] },
+  'forage-walked': { steps: [page.open('forage'), page.key('k'), page.idle] },
   // Berries and water carried: Drink says where the water comes from, and the pack's Eat what a portion gives.
   fed: { scenario: 'fed', steps: [] },
   'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },
@@ -438,7 +441,8 @@ const SCENES = [
     ['open Journal', ['press', '[data-open="log"]']], ['close Journal', ['press', X]],
     ['open Save', ['press', '[data-open="save"]']], ['close Save', ['press', X]],
     ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
-    ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['close Forage', ['press', X]],
+    ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['back to the choice', ['press', '#sideBody [data-act="foragedone"]']],
+    ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['done walking', ['press', '#sideBody [data-act="foragedone"]']], ['close Forage', ['press', X]],
     ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press?', '#sideBody [data-verb]', 'Build']], ['close the build', ['press?', X]],
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
