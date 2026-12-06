@@ -223,6 +223,8 @@ public static class Map
         return m.SiteAt(t)?.Water is not { Frozen: false } && IsIceSeason(minute);
     }
 
+    public static bool IsIce(GeneratedMap m, TileId t, long minute) => HoldsWater(m, t) ? IsFrozen(m, t, minute) : IsIceSeason(minute);
+
     public static bool IsIceSeason(long minute)
     {
         var ice = Content.Tables.WaterIce;

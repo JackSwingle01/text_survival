@@ -21,6 +21,8 @@
 //   - Three words, about 15 letters: a phone's dock shrinks a longer label, and past about 20 letters it is too small to read.
 // found: what the finder reads on finding it, one line of these picked for each place it lies
 //   (the old ForageStrategy discovery messages).
+// frozen: a water detail's name, found lines and verb while its water is ice (Map.IsIce, the map's own test);
+//   the find's own are its open water's.
 // An item, rolled in order: chance (default 1), then units [units, unitsMax], then each unit's kg in
 //   [kgPerUnit, kgPerUnitMax] when that is given. A harvest gives units of kgPerUnit, one a cycle,
 //   regrowing one per respawnHoursPerUnit (stated on every harvest item; 0 never). Salvage and details give everything at once, all
@@ -227,9 +229,13 @@
    { "resource": "PlantFiber", "units": 1, "unitsMax": 2, "kgPerUnit": 0.03, "kgPerUnitMax": 0.07 } ] },
   "dead_reeds": { "name": "Dead Reeds", "found": ["You notice something: dead reeds."], "verb": "Pull reeds", "work": "Detail", "minutes": 3, "items": [
    { "resource": "PlantFiber", "units": 2, "unitsMax": 3, "kgPerUnit": 0.02, "kgPerUnitMax": 0.05 } ] },
-  "frozen_puddle": { "name": "Frozen Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice", "work": "Detail", "minutes": 5, "items": [
+  "puddle": { "name": "Puddle", "found": ["A small puddle of standing water.", "You find a puddle of rainwater.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
+   "frozen": { "name": "Frozen Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice" },
+   "work": "Detail", "minutes": 5, "items": [
    { "resource": "Water", "kgPerUnit": 0.2, "kgPerUnitMax": 0.5 } ] },
-  "forest_puddle": { "name": "Forest Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice", "work": "Detail", "minutes": 3, "items": [
+  "forest_puddle": { "name": "Forest Puddle", "found": ["A small puddle among the roots.", "You find a puddle of rainwater under the trees.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
+   "frozen": { "name": "Frozen Forest Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice" },
+   "work": "Detail", "minutes": 3, "items": [
    { "resource": "Water", "kgPerUnit": 0.3, "kgPerUnitMax": 0.7 } ] },
   "old_nest": { "name": "Old Nest", "found": ["An abandoned nest, woven from grass and twigs.", "You find an old bird's nest. Useful materials.", "A nest from last season. Dry nesting material."], "verb": "Take the nest", "work": "Detail", "minutes": 2, "items": [
    { "chance": 0.6, "resource": "Tinder", "kgPerUnit": 0.01, "kgPerUnitMax": 0.03 },
@@ -353,11 +359,11 @@
  "detailDraws": {
   "Forest": [ "fallen_log", "hollow_tree", "bent_branches", "old_nest", "scattered_bones", "forest_puddle" ],
   "Clearing": [ "fallen_log", "old_nest", "dry_grass", "bent_branches", "forest_puddle" ],
-  "Plain": [ "frozen_puddle", "dry_grass", "windswept_snow", "animal_burrow" ],
+  "Plain": [ "puddle", "dry_grass", "windswept_snow", "animal_burrow" ],
   "Hills": [ "stone_pile", "bent_branches", "lichen_rocks", "animal_burrow" ],
   "Rock": [ "stone_pile", "stone_pile", "lichen_rocks" ],
-  "Marsh": [ "frozen_puddle", "dead_reeds", "bent_branches" ],
-  "Water": [ "frozen_puddle", "dead_reeds", "ice_formation" ]
+  "Marsh": [ "puddle", "dead_reeds", "bent_branches" ],
+  "Water": [ "puddle", "dead_reeds", "ice_formation" ]
  },
  "examineOnly": [ "bent_branches", "windswept_snow", "animal_burrow", "lichen_rocks", "ice_formation" ]
 }

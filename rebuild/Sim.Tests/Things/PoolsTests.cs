@@ -27,6 +27,33 @@ public class PoolsTests
 
     // ---- generation ----
 
+    /// The same puddle, found in July and in January: its name, verb and found line follow its water as the map's
+    /// art does (Map.IsFrozen's season).
+    [Theory]
+    [InlineData("puddle")]
+    [InlineData("forest_puddle")]
+    public void APuddle_ReadsAsOpenWaterInSummer_AndAsIceInWinter(string detail)
+    {
+        var puddle = Pools.Make(Content.Tables.Discoveries.Details[detail], Rng.ForSystem(1, "test"), 1);
+        (string Name, string Verb, string Line) Found(long minute)
+        {
+            var w = WithPools(puddle);
+            w.Minute = minute;
+            w.Agent(P).Tile = Map.Of(w).Camp;
+            var events = new List<WorldEvent>();
+            Pools.Search(w, w.Agent(P), 1000, events);
+            var found = Assert.Single(events.OfType<PoolDiscovered>());
+            return (found.Name, Pools.Look(w, found.Pool).Verb, Pools.FoundLine(w, found.Pool)!);
+        }
+        var summer = Found(30 * 1440);
+        var winter = Found(198 * 1440);
+        Assert.Equal("Draw water", summer.Verb);
+        Assert.All(new[] { summer.Name, summer.Line }, s => Assert.DoesNotMatch("(?i)ice|frozen", s));
+        Assert.Equal("Break the ice", winter.Verb);
+        Assert.Contains("Frozen", winter.Name);
+        Assert.Matches("(?i)ice|frozen", winter.Line);
+    }
+
     /// The old discovery tables' natural shelters (rock overhang, ice cave, a cave's sleeping recess):
     /// hidden until searched for, doing nothing until then, and on the tile for good once found.
     [Theory]

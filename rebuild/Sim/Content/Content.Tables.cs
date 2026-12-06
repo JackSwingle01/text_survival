@@ -1271,6 +1271,11 @@ public static partial class Content
         if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
         if (d.Work != null && string.IsNullOrWhiteSpace(d.Verb)) yield return "a stock names its verb (the rule is in the file's header)";
         if (d.Verb != null && d.Work == null) yield return "only a stock has a verb";
+        if (d.Frozen != null && (d.Items?.Any(i => i.Resource == Resource.Water) != true || d.Outcomes != null || d.Loot != null))
+            yield return "only a stock of water items has a frozen look";
+        if (d.Frozen is { } look && (string.IsNullOrWhiteSpace(look.Name) || string.IsNullOrWhiteSpace(look.Verb)
+            || look.Found is not { Count: > 0 } || look.Found.Any(string.IsNullOrWhiteSpace)))
+            yield return "a frozen look has a name, a verb and found lines";
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
         {
