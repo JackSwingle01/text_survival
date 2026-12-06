@@ -138,6 +138,19 @@
           "SnowFallenM": 1.1359537995265419
         }
       },
+      "Pools": {
+        "0": {
+          "kind": "forage",
+          "HoursForaged": 0,
+          "LastForagedMinute": 0,
+          "Grazed": {
+            "PineBranch": {
+              "Level": 0.5,
+              "Minute": 169
+            }
+          }
+        }
+      },
       "Pile": {
         "Amounts": {},
         "Pieces": {
@@ -999,7 +1012,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 160
+                  "MadeMinute": 160,
+                  "Level": 0.52
                 },
                 {
                   "LocationFeature": {
@@ -1055,6 +1069,17 @@
               "Bedding": "Sleeping area",
               "SearchedHours": 0.05416666666666666,
               "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Pool",
+                    "Tile": "7,42",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Grazed",
+                  "MadeMinute": 169,
+                  "Level": 0.5
+                },
                 {
                   "LocationFeature": {
                     "Kind": "Pile",
@@ -1841,7 +1866,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 160
+                  "MadeMinute": 160,
+                  "Level": 0.52
                 },
                 {
                   "LocationFeature": {

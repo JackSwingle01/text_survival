@@ -1028,6 +1028,41 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(v.Map.Surface.Single(s => s.I == Index(w, t)).TroddenLevel >= Tracks.TroddenTileAt);
     }
 
+    /// Used ground is painted from the signs the player holds: a tile seen grazed is sent grazed, keeps it out of sight
+    /// after the grazing has grown back and through a save and load, and loses it once seen again.
+    [Fact]
+    public void A_tile_seen_grazed_keeps_its_grazing_on_the_map_until_seen_again()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var home = p.Tile;
+        var t = Map.Of(w).Camp;
+        var forage = Pools.At(w, t).Select((def, i) => (def, i)).First(x => x.def is ForagePool);
+        var id = new PoolId(t, forage.i);
+        foreach (var item in ((ForagePool)forage.def).Items) Pools.SetGrazed(w, id, item.Resource, 0.8);
+        Sim.Step(w, new Wait(AgentId.Player), 1); // underfoot: noticed
+        SurfaceDto? At(ViewDto v) => v.Map.Surface.SingleOrDefault(s => s.I == Index(w, t));
+        Assert.Equal(0.8, At(Parse(h.View()))!.GrazedLevel, 2);
+
+        var m = Map.Of(w);
+        p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+        p.Crossing = null;
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        ((ForageState)Pools.StateOf(w, id)!).Grazed.Clear(); // grown back while nobody looked
+
+        var loaded = new GameHost();
+        var v = Parse(loaded.Load(h.Save()));
+        Assert.DoesNotContain(Index(w, t), v.Map.Visible);
+        Assert.Equal(0.8, At(v)!.GrazedLevel, 2);
+
+        (p.Tile, p.Crossing) = (home, null);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        Assert.Equal(0, At(Parse(h.View()))?.GrazedLevel ?? 0);
+    }
+
     /// Regression: a tile seen under snow, then out of sight while the snow went, still shows that
     /// snow after a save and load (the page keeps nothing across a load), not the bare ground there now.
     [Fact]
@@ -1164,6 +1199,25 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(Enum.GetValues<Direction>(), d => Assert.Contains(Words.Code(d), headings));
         Assert.All(Enum.GetValues<TrafficPattern>(), p => Assert.Contains(Words.Code(p), patterns));
         Assert.All(Enum.GetValues<Species>(), s => Assert.Contains(Words.PrintOf(s), prints));
+    }
+
+    /// The used scenario shows worked, grazed and picked ground on forest, plain, marsh and hills, and felled forest,
+    /// as the page's screenshots of it need (felling needs trees).
+    [Fact]
+    public void The_used_scenario_shows_each_kind_of_used_ground_on_each_terrain_that_can_have_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "used"));
+        var m = Map.Of(h.World);
+        var shown = v.Map.Surface.Where(s => v.Map.Visible.Contains(s.I))
+            .SelectMany(s => new[] { ("worked", s.WorkedLevel), ("grazed", s.GrazedLevel), ("felled", s.FelledLevel), ("picked", s.PickedLevel) }
+                .Where(k => k.Item2 > 0).Select(k => (Terrain: m.TerrainAt(new TileId(s.I % v.Map.Width, s.I / v.Map.Width)), Kind: k.Item1)))
+            .ToHashSet();
+        foreach (var terrain in new[] { Terrain.Forest, Terrain.Plain, Terrain.Marsh, Terrain.Hills })
+            foreach (var kind in new[] { "worked", "grazed", "picked" })
+                Assert.True(shown.Contains((terrain, kind)), $"no {kind} on {terrain}: {string.Join(", ", shown)}");
+        Assert.Contains((Terrain.Forest, "felled"), shown);
     }
 
     /// The trails scenario (for screenshots) opens in winter beside a worn route and grazing ground,

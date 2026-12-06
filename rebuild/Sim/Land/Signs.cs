@@ -6,18 +6,21 @@ public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, Wor
 /// One piece of evidence on a tile (emergent-world-design §3.2). MadeMinute is null where the location feature keeps
 /// no clock of its making (pile, fire pit, shelter, bedding, body, stumps): adding one would be a new saved field.
 /// For prints and desire paths it is the last passage, which is what their fading counts from.
-/// Name: the carcass's animal, the shelter's or bedding's name.
+/// Name: the carcass's animal, the shelter's or bedding's name. Level: 0-1 of used ground (worked, grazed, felled, picked).
 public sealed record Sign(LocationFeature LocationFeature, SignKind Kind, long? MadeMinute, Cause? Cause)
 {
     public TrackSign? Prints { get; init; }
     public TrailTier? Tier { get; init; }
     public int? Stumps { get; init; }
     public string? Name { get; init; }
+    public double? Level { get; init; }
 }
 
 /// Signs are a projection over state that already exists; none is stored. Age and fading come from the location features' own clocks.
 public static class Signs
 {
+    public const int StumpsToClearAnUncountedStand = 10;
+
     public static bool IsMade(SignKind kind) => kind is SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding;
 
     public static IEnumerable<Sign> At(World world, TileId tile)
@@ -91,18 +94,21 @@ public static class Signs
         switch (def, state)
         {
             case (ForagePool f, ForageState s):
-                if (s.HoursForaged > 0 && Pools.ForageDensity(world, id) < f.Density)
-                    yield return new Sign(t, SignKind.WorkedGround, s.LastForagedMinute, null);
-                var grazed = s.Grazed.Where(g => Pools.GrazedLevel(world, id, g.Key) > 0).ToList();
-                if (grazed.Count > 0) yield return new Sign(t, SignKind.Grazed, grazed.Max(g => g.Value.Minute), null);
+                double density = Pools.ForageDensity(world, id);
+                if (s.HoursForaged > 0 && density < f.Density)
+                    yield return new Sign(t, SignKind.WorkedGround, s.LastForagedMinute, null) { Level = 1 - density / f.Density };
+                var grazed = s.Grazed.Select(g => (g.Value.Minute, Level: Pools.GrazedLevel(world, id, g.Key))).Where(g => g.Level > 0).ToList();
+                if (grazed.Count > 0)
+                    yield return new Sign(t, SignKind.Grazed, grazed.Max(g => g.Minute), null) { Level = grazed.Max(g => g.Level) };
                 break;
-            case (TreePool, TreeState { Felled: > 0 } trees):
-                yield return new Sign(t, SignKind.Felled, null, null) { Stumps = trees.Felled };
+            case (TreePool tp, TreeState { Felled: > 0 } trees):
+                yield return new Sign(t, SignKind.Felled, null, null)
+                { Stumps = trees.Felled, Level = Math.Min(1, (double)trees.Felled / (tp.Trees ?? StumpsToClearAnUncountedStand)) };
                 break;
             case (StockPool p, StockState s):
                 var units = Pools.UnitsNow(world, id);
                 if (units.Where((u, i) => u < p.Items[i].Units).Any())
-                    yield return new Sign(t, SignKind.Picked, s.LastTakenMinute.Max(), null);
+                    yield return new Sign(t, SignKind.Picked, s.LastTakenMinute.Max(), null) { Level = 1 - (double)units.Sum() / p.Items.Sum(i => i.Units) };
                 break;
         }
     }

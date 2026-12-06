@@ -182,6 +182,8 @@ public sealed record TrailDto(int Ax, int Ay, int Bx, int By, string Tier);
 /// One known tile's ground. I: its index (y*Width+x). SnowCm: lying snow; Crust: its top refrozen;
 /// MudLevel: 0-1 on bare ground; WaterCm: standing water (ice included); Ice: that water mostly frozen;
 /// TroddenLevel: 0-1 packed by time spent on it (a bedding ground), from Tracks.TroddenTileAt, else left out.
+/// WorkedLevel, GrazedLevel, FelledLevel, PickedLevel: 0-1, how much of the ground is used that way (Sign.Level), from the used-ground
+/// signs the person holds (MapView.UsedOf), as they last read them, in sight or not.
 /// Zeros and falses are left out: every view lists every known tile's ground, mostly snow alone.
 public sealed record SurfaceDto(int I,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SnowCm,
@@ -189,7 +191,11 @@ public sealed record SurfaceDto(int I,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double MudLevel,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double WaterCm,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Ice,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double TroddenLevel = 0);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double TroddenLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double WorkedLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double GrazedLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double FelledLevel = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double PickedLevel = 0);
 
 /// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now (null when not known to be burning). SeenMinute: when.
