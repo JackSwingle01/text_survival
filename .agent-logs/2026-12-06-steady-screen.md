@@ -66,3 +66,7 @@ player's or the picked tile is partly covered, then far enough to leave the marg
 reds on phones without changing what a sheet shows.
 Revised: the first lazy camera kept a two-tile margin as its trigger, so it still nudged 37 px when the picked tile sat
 within the margin of the sheet but in full view; the margin now applies only once the camera has to move.
+Revised: with the drawer out of the map, the desktop menu's backdrop (a 100vmax box-shadow the map used to clip) dimmed
+the panels and verbs too; the map alone dims now, under a pseudo-element that lets clicks through. And the lazy camera
+kept a game's first framing from wherever it first drew, so a game loaded with the player off-centre; any move of the
+player that is not a walk now centres the camera.

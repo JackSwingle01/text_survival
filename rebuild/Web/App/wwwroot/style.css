@@ -604,7 +604,10 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .narrative-line.fresh { background: var(--selection-bg); border-left-color: var(--fire-orange); }
 /* a menu is a modal over the map's middle; a click beside it puts it away */
 .drawer { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px);
-  background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: 0 0 0 100vmax var(--overlay-bg), var(--shadow-lg); z-index: 6; }
+  background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: var(--shadow-lg); z-index: 6; }
+/* The map dims behind it, and only the map: the panels and verbs beside it stay as they are. A click goes through to the
+   map, which puts the menu away. */
+.app:has(#drawer:not([hidden])) .map::after { content: ''; position: absolute; inset: 0; z-index: 5; background: var(--overlay-bg); pointer-events: none; }
 .drawer .side-head { background: transparent; border-bottom: 1px solid var(--border-dim); padding: 18px 22px 12px; }
 .drawer .side-body { padding: 16px 22px 22px; }
 .combatside { background: var(--bg-panel); }
@@ -671,6 +674,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .verb .ms.vi { font-size: 20px; width: 24px; height: 24px; line-height: 24px; }
   .dock .verb .vn, .dock .verb.small .vn { font-size: 13px; }
   .drawer { transform: none; left: auto; max-height: none; box-shadow: none; }
+  .app:has(#drawer:not([hidden])) .map::after { content: none; } /* a sheet beside the map, not a modal over it */
   .drawer .side-head { padding: 12px 16px 10px; } .drawer .side-body { padding: 14px 16px 18px; }
   .narrative-area { border-width: 1px 0 0; padding: 3px 12px; }
   .narrative-area .panel__header { display: none; }
