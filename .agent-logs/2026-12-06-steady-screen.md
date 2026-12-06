@@ -70,3 +70,7 @@ Revised: with the drawer out of the map, the desktop menu's backdrop (a 100vmax 
 the panels and verbs too; the map alone dims now, under a pseudo-element that lets clicks through. And the lazy camera
 kept a game's first framing from wherever it first drew, so a game loaded with the player off-centre; any move of the
 player that is not a walk now centres the camera.
+Revised: Jack prefers the desktop menu's backdrop over the whole page, dimming and blocking everything but the menu, so
+it is a pseudo-element over .app that takes clicks and puts the menu away (main.js); a phone's sheet has none. The
+scripted run had switched from Body to how-you-feel through the side panel, now behind the backdrop: it closes Body
+first. The phone layout check counts the fire popup, which now covers the dock rather than hiding it, as cover.
