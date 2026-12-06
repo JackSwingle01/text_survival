@@ -323,19 +323,28 @@ public static class Npc
 
         static Leaf LeafOf(PlanStep step)
         {
-            var via = step.Verb switch { StepVerb.PickUp => Via.PickUp, StepVerb.Gather => Via.Gather, StepVerb.Butcher => Via.Butcher, StepVerb.Hunt => Via.Hunt,
+            var via = step.Verb switch
+            {
+                StepVerb.PickUp => Via.PickUp,
+                StepVerb.Gather => Via.Gather,
+                StepVerb.Butcher => Via.Butcher,
+                StepVerb.Hunt => Via.Hunt,
                 StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee
-                    => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf") };
+                    => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
+            };
             return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
         }
 
         static StepVerb VerbOf(Via via) => via switch
         {
-            Via.PickUp => StepVerb.PickUp, Via.Gather => StepVerb.Gather, Via.Butcher => StepVerb.Butcher, Via.Hunt => StepVerb.Hunt,
+            Via.PickUp => StepVerb.PickUp,
+            Via.Gather => StepVerb.Gather,
+            Via.Butcher => StepVerb.Butcher,
+            Via.Hunt => StepVerb.Hunt,
         };
 
         static PlanStep StepOf(Leaf leaf, IEnumerable<Resource> keep) =>
-            new(VerbOf(leaf.Via), leaf.Tile, Index: leaf.Index, Focus: leaf.For.Focus, Kg: leaf.Kg, WorkMinutes: leaf.WorkMinutes, 
+            new(VerbOf(leaf.Via), leaf.Tile, Index: leaf.Index, Focus: leaf.For.Focus, Kg: leaf.Kg, WorkMinutes: leaf.WorkMinutes,
                 Fetches: [.. leaf.For.AnyOf.Distinct().Order()], Keep: [.. keep.Distinct().Order()]);
 
         static bool IsSource(PlanStep step) => step.Verb is StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt;
