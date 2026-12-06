@@ -3,6 +3,7 @@ body.obs { display: grid; grid-template-rows: auto 1fr; height: 100%; }
 .obs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--ink-2); border-bottom: 2px solid var(--seam); font-size: 16px; }
 .obs-bar input, .obs-bar select { font: inherit; color: var(--bone); background: var(--ink-3); border: 1px solid var(--seam); padding: 2px 6px; }
 .obs-bar input[type=number] { width: 80px; }
+#clock { display: inline-flex; gap: 12px; }
 .obs-sep { width: 1px; align-self: stretch; background: var(--seam); }
 .obs-btn { background: var(--ink-3); border: 1px solid var(--seam); border-bottom-width: 2px; padding: 3px 10px; cursor: pointer; }
 .obs-btn:hover { border-color: var(--bone-3); }

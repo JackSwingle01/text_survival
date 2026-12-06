@@ -132,7 +132,7 @@ function setPlaying(on) {
 
 function renderBar() {
   const c = S.view.clock;
-  $('clock').textContent = `Day ${c.day} · ${clock(c.minuteOfDay)} · ${c.season} · ${c.sky} · ${Math.round(c.airF)}°F`;
+  $('clock').innerHTML = [`Day ${c.day}`, clock(c.minuteOfDay), c.season, c.sky, `${Math.round(c.airF)}°F`].map(f => `<span>${esc(f)}</span>`).join('');
 }
 
 function renderSpawns() {
@@ -155,11 +155,11 @@ function renderLog() {
 function renderInspector() {
   const d = S.inspected;
   if (!d) { $('inspector').innerHTML = '<div class="muted">Click a tile to see what is there.</div>'; return; }
-  const fire = d.fire ? `<div>Fire: ${esc(d.fire.phase)}${d.fire.burning ? ` · ${d.fire.fuelHours} h of fuel` : ''}</div>` : '';
+  const fire = d.fire ? `<div>Fire: ${esc(d.fire.phase)}</div>${d.fire.burning ? `<div>Fuel: ${d.fire.fuelHours} h</div>` : ''}` : '';
   const features = d.features.length ? `<ul>${d.features.map(f => `<li>${esc(f.name)}${f.undiscovered ? ' <span class="muted">(undiscovered)</span>' : ''}</li>`).join('')}</ul>` : '<div class="muted">Nothing here.</div>';
   const actors = d.actors.map(a => `<div class="actor"><b>#${a.id} ${esc(a.name)}</b> <span class="muted">${esc(a.doing)}</span>
     <ul>${a.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`).join('');
-  $('inspector').innerHTML = `<h3>${esc(d.place)}</h3><div class="muted">${esc(d.terrain)} · ${d.x},${d.y}</div>
+  $('inspector').innerHTML = `<h3>${esc(d.place)}</h3><div class="muted">${esc(d.terrain)}</div><div class="muted num">${d.x},${d.y}</div>
     ${d.story ? `<p>${esc(d.story)}</p>` : ''}${fire}${features}${actors}`;
 }
 

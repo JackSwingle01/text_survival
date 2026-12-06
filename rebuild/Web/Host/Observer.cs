@@ -109,10 +109,15 @@ public sealed class Observer
             return lines;
         }
         var b = a.Body;
-        lines.Add($"Warmth: {PriorityOf(a, Stat.Warmth)} · body {b.CoreTempF:0.0}°F");
-        lines.Add($"Food: {PriorityOf(a, Stat.Food)} · {b.CaloriesKcal:0} kcal · fat {b.FatKg:0.0} kg");
-        lines.Add($"Water: {PriorityOf(a, Stat.Water)} · {Names.Pct(b.HydrationPct)}");
-        lines.Add($"Rest: {PriorityOf(a, Stat.Rest)} · {Names.Pct(ViewBuilder.Rested(b))}");
+        lines.Add($"Warmth: {PriorityOf(a, Stat.Warmth)}");
+        lines.Add($"Body: {b.CoreTempF:0.0}°F");
+        lines.Add($"Food: {PriorityOf(a, Stat.Food)}");
+        lines.Add($"Calories: {b.CaloriesKcal:0} kcal");
+        lines.Add($"Fat: {b.FatKg:0.0} kg");
+        lines.Add($"Water: {PriorityOf(a, Stat.Water)}");
+        lines.Add($"Hydration: {Names.Pct(b.HydrationPct)}");
+        lines.Add($"Rest: {PriorityOf(a, Stat.Rest)}");
+        lines.Add($"Rested: {Names.Pct(ViewBuilder.Rested(b))}");
         foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {Names.Pct(severity)}");
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");

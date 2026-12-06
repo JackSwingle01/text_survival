@@ -277,7 +277,7 @@ function renderStatus() {
   const warming = v.feels.terms.some(t => t.name === 'Fire');
   // The old survival bars' colours (old-web.css): warmth orange by a fire, else the old body-temperature red.
   const color = { warmth: warming ? 'var(--fire-orange)' : 'var(--vital-red)', food: 'var(--fire-orange)', water: 'var(--water-blue)', rest: 'var(--energy-yellow)', vitality: 'var(--health-green)' };
-  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
   setHtml($('status'), `<div class="plate vitals" aria-label="Vitals">${bars}</div>
@@ -300,7 +300,7 @@ const statBar = (kind, glyph, pct, tipText, level = LOW(pct)) => `<div class="su
 function renderPanels() {
   const v = S.view, f = v.fire, b = v.body, p = v.pack, c = v.clock;
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
-  const vitalTip = x => tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
+  const vitalTip = x => tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
   const heat = v.feels.terms.find(t => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
@@ -313,7 +313,7 @@ function renderPanels() {
   const list = (items, none, cls) => items.length ? items.join('') : `<div class="${cls}">${none}</div>`;
   setHtml($('panels'), `
     ${panel('local_fire_department', 'Fire', fire)}
-    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, warm.detail, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]))}
+    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]))}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`)}
@@ -480,7 +480,7 @@ const variantChips = vb => {
 };
 function menuButton(vb, { name, sub, pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
-    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? `<small>${esc(cap(vb.does))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
+    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? vb.does.map(d => `<small>${esc(cap(d))}</small>`).join('') : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
 /** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
@@ -764,7 +764,7 @@ function renderBody(d, v) {
     ${acts.length ? `<div class="menu">${acts.map(x => x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
       ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
-      <p class="note">${esc(vit.vitality.detail)}</p>
+      ${vit.vitality.details.map(d => `<p class="note">${esc(d)}</p>`).join('')}
       ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, 'warmth')}
       ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, 'food')}
       ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, 'water')}

@@ -24,9 +24,6 @@ public class PlayerTextTests
     /// Lines that still join facts with a middle dot, by file: the count only shrinks (documentation/ratchets.md, "middle-dot-facts").
     static readonly Dictionary<string, int> MiddleDotLines = new()
     {
-        ["Web/Host/Observer.cs"] = 4,
-        ["Web/Host/ViewBuilder.cs"] = 3,
-        ["Web/App/wwwroot/observe.js"] = 3,
         ["Web/App/wwwroot/observe.html"] = 1,
         ["Web/App/wwwroot/main.js"] = 19,
         ["Web/App/wwwroot/map.js"] = 2,
