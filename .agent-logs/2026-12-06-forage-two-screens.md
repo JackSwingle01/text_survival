@@ -26,6 +26,8 @@ says the ground's word before the drawer opens.
 Revised (review): on the results G and K do nothing (Esc is Done), since no button there shows them; on the choice they search and walk as before.
 Revised: the results' Done takes the place Stop had, with Esc on it, as the job drawer's Done does; Esc
 on the results goes back to the choice, and Esc on the choice closes the drawer.
+Revised (review): a Keep walking's results show a full bar and its clues, not the finds box's "Finds
+appear here as you search".
 
 Checked: node suites pass; shots.mjs `forage-open`, `forage-running`, `forage-done`, `forage-after`
 on the desktop and phones; `--steady --scene start --viewport 1280x860` passes with the new Done steps.
@@ -33,5 +35,3 @@ Follow-up: `--steady --twice` on the start scene reports double presses on every
 (Body, Pack, Journal, Save, Make, Forage), none on Search, Done or Keep walking; the opens and closes are
 not this change's. The whole `--steady` over every phone did not finish within 30 minutes here, so only
 the desktop viewport ran; the nightly run covers the phones.
-Revised (review): a Keep walking's results show a full bar and its clues, not the finds box's "Finds
-appear here as you search".
