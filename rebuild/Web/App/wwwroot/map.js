@@ -126,14 +126,17 @@ export function createMap(canvas, state, { onHover, onClick }) {
       // the camp's shelter is drawn above
       const mark = p.x === m.campX && p.y === m.campY ? { ...p, shelter: null } : p;
       for (const i of placeIcons(mark, { cell: TS, sp, vis })) sprite(i.name, px + i.x, py + i.y, i.size, i.alpha);
-      if (lit && !vis) label(`${p.fire} · ${ago(age)}`, px + TS / 2, py - 8, '#b3a68e');
+      if (lit && !vis) { label(p.fire, px + TS / 2, py - 28, '#b3a68e'); label(ago(age), px + TS / 2, py - 8, '#b3a68e'); }
     }
     // what was seen, where it was seen
     for (const s of m.sightings) {
       if (!onScreen(s.x, s.y)) continue;
       const [px, py] = at(s.x, s.y), now_ = s.minute === v.minute && inSight(s.x, s.y);
       sprite(s.species, px + TS / 2 - sp / 2, py + TS / 2 - sp / 2, sp, now_ ? 1 : 0.55);
-      if (!now_) label(`${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''} · ${ago(v.minute - s.minute)}`, px + TS / 2, py - 6, '#cf6f4c');
+      if (!now_) {
+        label(`${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''}`, px + TS / 2, py - 26, '#cf6f4c');
+        label(ago(v.minute - s.minute), px + TS / 2, py - 6, '#cf6f4c');
+      }
       else if (s.name) label(s.name, px + TS / 2, py - 6);
       else if (s.count > 1) label(`×${s.count}`, px + TS - 10, py + 10);
     }
