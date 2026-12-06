@@ -41,7 +41,8 @@ awk '/OverCommentLimit = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Test
   while read -r f; do find rebuild/Sim -name "$f" -not -path '*/obj/*' -not -path '*/bin/*'; done
 ```
 
-Bring each file's comment share (comment lines over non-blank lines) to 10% or under, then take it
+Bring each file's comment share (comment lines over non-blank lines) to 10% or under (any file may
+have 3 comment lines whatever its share), then take it
 off `OverCommentLimit` in `rebuild/Sim.Tests/Architecture/CommentHygieneTests.cs`. Comments say
 why only (`principles-code.md`, "Self-documenting"; `documentation/clean-room-architecture.md`,
 "Comments say why only"). Delete history, restated code and narration. Where a comment explains
