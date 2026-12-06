@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -35,6 +35,26 @@ test('the question before a new game closes on Escape alone, and no key starts t
   for (const k of [' ', 'Enter', 'g', 'ArrowUp', 'Shift']) assert.equal(veilKey('confirm', k), 'keep', k);
 });
 
+test('a walker crosses a chunk of the walk a frame at a time, not a chunk at a time', () => {
+  const job = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
+  assert.deepEqual(walkerAt(job, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
+  assert.deepEqual(walkerAt(job, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
+  assert.deepEqual(walkerAt(job, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
+});
+
+test("while the game works out a chunk of a walk, the walker goes on at the walk's pace, but not past the chunk", () => {
+  assert.equal(walkedSoFar(2, 6, 0.01, 100), 3); // 2 minutes done, 0.01 game minutes a ms, 100 ms waited
+  assert.equal(walkedSoFar(2, 6, 0.01, 1000), 6);
+});
+
+test('the last chunk of a walk carries the walker onto the tile it reached, and a fall leaves it where it fell', () => {
+  const arrived = { kind: 'walk', dir: 'north', fromX: 4, fromY: 7, doneMinutes: 10, totalMinutes: 10, finished: true };
+  assert.deepEqual(walkerAt(arrived, 0.5, 8, { x: 4, y: 6 }), { x: 4, y: 6.1 });
+  assert.deepEqual(walkerAt(arrived, 1, 8, { x: 4, y: 6 }), { x: 4, y: 6 });
+  const fell = { ...arrived, doneMinutes: 5 };
+  assert.equal(walkerAt(fell, 0.5, 4, { x: 4, y: 7 }), null);
+});
+
 test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {
   assert.ok(paceMs(60, 'gather') > paceMs(15, 'gather'));
   assert.equal(paceMs(1000, 'wait'), 30000); // capped
@@ -61,6 +81,37 @@ test('given the map size, the camera moves off the player only as far as keeps i
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 800, h: 800 }), { x: 10.5 + 176 / 48, y: 20.5 });
   // Too little room for the margin: the player is centred in what is uncovered, as without the size.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 560, h: 800 }), { x: 15.5, y: 20.5 });
+});
+
+// A 400 × 800 px map of 48 px cells, the player at cell (10, 20): its centre (10.5, 20.5).
+const MAP = { w: 400, h: 800 }, NONE = { top: 0, right: 0, bottom: 0 }, ME = { x: 10, y: 20 };
+
+test('a lazy camera stays where it is while the player is clear of every cover', () => {
+  assert.deepEqual(lazyCamera({ x: 11.5, y: 22 }, [ME], NONE, 48, MAP), { x: 11.5, y: 22 });
+  // Clear of a 400 px sheet, though nearer it than the margin: drawn at 352 px, its foot 24 px above the sheet.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 21.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP), { x: 10.5, y: 21.5 });
+});
+
+test('a lazy camera moves only as far as keeps the player clear of a sheet, and stays when it closes', () => {
+  // A 400 px sheet: the clear part ends 96 px (the margin) above it, at 304 px. The player, drawn at 400 px under a camera
+  // on it, is 96 px too low: the camera moves 2 cells down, and no further.
+  const opened = lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP);
+  assert.deepEqual(opened, { x: 10.5, y: 22.5 });
+  assert.deepEqual(lazyCamera(opened, [ME], NONE, 48, MAP), opened);
+});
+
+test('a lazy camera keeps the picked tile clear too, and the picked tile first when both cannot be', () => {
+  const sheet = { top: 0, right: 0, bottom: 400 };
+  // The tile picked 3 below the player, at 544 px, under the sheet: the camera moves until it is at 304 px, 5 cells.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [{ x: 10, y: 23 }, ME], sheet, 48, MAP), { x: 10.5, y: 25.5 });
+  // Picked 6 cells above the player: the 208 px clear can't hold both, and the picked tile is clear already, so the
+  // camera stays rather than chase the player under the sheet.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [{ x: 10, y: 14 }, ME], sheet, 48, MAP), { x: 10.5, y: 20.5 });
+});
+
+test('with too little room for the margin, a lazy camera centres the tile in what is clear', () => {
+  // 800 tall, a 640 px sheet: 160 px clear, its middle 80 px down; the player there is 320 px above the map's middle.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 640 }, 48, MAP), { x: 10.5, y: 20.5 + 320 / 48 });
 });
 
 test('an odds line names only what moves it, each as the whole percent shown', () => {

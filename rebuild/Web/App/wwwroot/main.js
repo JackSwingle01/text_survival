@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -104,24 +104,18 @@ const logKey = l => `${l.minute}|${l.text}`;
 const frameP = () => new Promise(r => requestAnimationFrame(r));
 
 /** Plays the clock from one minute to another over ms, a frame at a time (the map's light and the top strip follow it). */
-async function playClock(from, to, ms, job) {
+async function playClock(from, to, ms, job, doneFrom) {
   const t0 = performance.now();
   for (;;) {
     const k = ms <= 0 ? 1 : Math.min(1, (performance.now() - t0) / ms);
     S.displayMinute = from + (to - from) * k;
-    if (job) placeWalker(job, k);
+    const at = job && walkerAt(job, k, doneFrom, S.view.place);
+    if (at) S.drawPos = at;
     renderTop(); renderProgress();
     if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
   }
-}
-
-/** The player between tiles while a crossing is under way: from its start tile, as far as the minutes say. */
-function placeWalker(job) {
-  if (job?.kind !== 'walk' || !job.dir || job.finished) return;
-  const f = job.totalMinutes ? Math.min(1, job.doneMinutes / job.totalMinutes) : 0, [dx, dy] = DIRS[job.dir];
-  S.drawPos = { x: job.fromX + dx * f, y: job.fromY + dy * f };
 }
 
 /** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. */
@@ -157,6 +151,7 @@ async function run(id, extra = {}) {
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
       S.walking = v.job.kind === 'walk'; hear();
+      let walked = 0; // the walk's minutes the walker has been drawn through: it sets off from its tile, wherever the game has got to
       while (!v.job.finished) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
@@ -165,11 +160,19 @@ async function run(id, extra = {}) {
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
-        const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70));
-        const t0 = performance.now();
-        v = await client.act({ advance: chunk });
+        const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70)), doneFrom = v.job.doneMinutes;
+        const t0 = performance.now(), asked = client.act({ advance: chunk });
+        if (v.job.kind !== 'walk') walked = doneFrom;
+        else { // the walker goes on while the game works out the chunk, then eases onto where it got to
+          let answered = false; asked.then(() => { answered = true; }, () => { answered = true; });
+          const job = v.job, from = walked, upTo = Math.min(doneFrom + chunk, job.totalMinutes ?? doneFrom);
+          while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
+        }
+        v = await asked;
         if (!S.held) S.view = v; // the job's progress, before the clock catches up
-        await playClock(before, v.minute, (v.minute - before) / rate - (performance.now() - t0), v.job);
+        const left = (v.minute - before) / rate - (performance.now() - t0);
+        await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
+        walked = v.job.doneMinutes;
         apply(v, { keepDrawer: true });
       }
     }
@@ -1099,7 +1102,9 @@ function mapCoverPx() {
   const d = $('drawer');
   if (!d.hidden && onPhone()) { // elsewhere the drawer is a modal over the map's middle, and the map stays put
     const r = d.getBoundingClientRect();
-    if (r.width > m.width * 0.9) c.bottom = 2 * m.bottom - r.top - r.bottom; else c.right = 2 * m.right - r.left - r.right;
+    // What it covers, and the margin it keeps from the edge where it stops short of it; on a phone it runs on over the dock.
+    if (r.width > m.width * 0.9) c.bottom = m.bottom - r.top + Math.max(0, m.bottom - r.bottom);
+    else c.right = m.right - r.left + Math.max(0, m.right - r.right);
   }
   const st = $('status').getBoundingClientRect();
   if (st.width > m.width / 2 && st.top - m.top < 24) c.top = st.bottom - m.top;
