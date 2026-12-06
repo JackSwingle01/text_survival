@@ -475,7 +475,8 @@ const SCENES = [
     ['mute from the top strip', ['press?', '.top [data-act="sound"]']], ['unmute from the top strip', ['press?', '.top [data-act="sound"]']],
     ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
     ['open Forage', ['press', '[data-open="forage"]']], ['choose what to look for', ['press?', '#sideBody [data-focus]']],
-    ['choose how long', ['press?', '#sideBody [data-mins]']], ['search', ['press', '#sideBody [data-forage]']], ['back to the choice', ['press', '#sideBody [data-act="foragedone"]']],
+    ['choose how long', ['press?', '#sideBody [data-mins]']], ['search', ['press', '#sideBody [data-forage]']],
+    ['follow a clue', ['press?', '#sideBody [data-focusname]:not([disabled])']], ['back to the choice', ['press?', '#sideBody [data-act="foragedone"]']],
     ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['done walking', ['press', '#sideBody [data-act="foragedone"]']], ['close Forage', ['press', X]],
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['choose a length', ['press?', '#sideBody [data-mins]']],
@@ -553,7 +554,7 @@ const OFFERED = `(() => { const S = window.ui.S, v = S.view, shown = e => e && e
   const all = sel => [...document.querySelectorAll(sel)].filter(shown), some = (sel, what) => all(sel).length ? [what] : [];
   const out = [...window.ui.allVerbs().filter(x => !x.refused).map(x => 'verb:' + x.kind), ...(v.combat?.actions ?? []).filter(x => !x.refused).map(x => 'verb:' + x.kind),
     ...all('[data-open]').map(e => 'open:' + e.dataset.open.replace(/:.*/, '')), ...all('[data-act]').map(e => 'act:' + e.dataset.act),
-    ...some('[data-mins]', 'pick:minutes'), ...some('[data-focus]', 'pick:focus'), ...some('[data-sheet]', 'act:vitals'), ...some('[data-tip]', 'tip')];
+    ...some('[data-mins]', 'pick:minutes'), ...some('[data-focus]', 'pick:focus'), ...some('[data-focusname]:not([disabled])', 'pick:clue'), ...some('[data-sheet]', 'act:vitals'), ...some('[data-tip]', 'tip')];
   const veil = document.getElementById('veil').hidden ? null : 'veil', pop = !document.getElementById('firepop').hidden;
   if (!S.busy && !veil && !pop && !S.drawer && !v.combat && shown(document.getElementById('world'))) out.push('map:tap', 'gesture:drag', 'gesture:zoom');
   if (navigator.maxTouchPoints <= 1 && !veil) {

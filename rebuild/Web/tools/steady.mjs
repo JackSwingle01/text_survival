@@ -29,10 +29,10 @@ export const RECORDER = `(() => {
   addEventListener('click', e => {
     if (!window.ui?.S?.view) return;
     if (e.target.id === 'world') return pressed('map:tap');
-    const b = e.target.closest?.('[data-verb],[data-open],[data-act],[data-mins],[data-focus],[data-sheet]'); if (!b) return;
+    const b = e.target.closest?.('[data-verb],[data-open],[data-act],[data-mins],[data-focus],[data-focusname],[data-sheet]'); if (!b) return;
     const v = b.dataset.verb && (window.ui.allVerbs().find(x => x.id === b.dataset.verb) ?? window.ui.S.view.combat?.actions.find(x => x.id === b.dataset.verb));
     pressed(v ? 'verb:' + v.kind : b.dataset.open ? 'open:' + b.dataset.open.replace(/:.*/, '') : b.dataset.act ? 'act:' + b.dataset.act
-      : b.dataset.mins ? 'pick:minutes' : b.dataset.focus ? 'pick:focus' : 'act:vitals');
+      : b.dataset.mins ? 'pick:minutes' : b.dataset.focus ? 'pick:focus' : b.dataset.focusname ? 'pick:clue' : 'act:vitals');
   }, true);
   addEventListener('keydown', e => { if (window.ui?.S?.view) pressed('key:' + keyName(e.key)); }, true);
   // A drag or a zoom on the map moves the camera because the player asked: the step's frames say so (measure).
