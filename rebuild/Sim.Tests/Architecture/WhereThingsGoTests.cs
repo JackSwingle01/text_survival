@@ -311,11 +311,6 @@ public class WhereThingsGoTests
 
     // ---- OnlyFire_EstimatesBurnTime ----
 
-    /// Members outside Fire.cs that work out hours of fire themselves, by file and member.
-    static readonly Dictionary<string, string> BurnTimeOutsideFire = new()
-    {
-    };
-
     static readonly string[] FireFiles = ["Fire.cs", "Content.cs", "Content.Tables.cs"];
 
     static readonly Regex BurnRate = new(@"\bBurnRateKgPerHour\b");
@@ -339,8 +334,8 @@ public class WhereThingsGoTests
                 if (BurnRate.IsMatch(lines[i])) found.Add(($"{file}:{member}", $"{file}:{i + 1} ({member}) reads a fuel's burn rate: {lines[i].Trim()}"));
             }
         }
-        AssertNone(SetRatchet(found.DistinctBy(f => f.Key), BurnTimeOutsideFire, nameof(BurnTimeOutsideFire),
-            $"Ask Fire for the hours (Fire.FuelHours, Fire.HoursItWillBurn) instead of working them out ({Guide}, Forecast)"));
+        AssertNone([.. found.DistinctBy(f => f.Key).Select(f =>
+            $"{f.Detail}. Ask Fire for the hours (Fire.FuelHours, Fire.HoursItWillBurn) instead of working them out ({Guide}, Forecast)")]);
     }
 
     // ---- OwnedWorldState_IsWrittenOnlyByItsOwner ----
