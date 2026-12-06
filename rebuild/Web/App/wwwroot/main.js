@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, pressGate } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -56,6 +56,12 @@ window.ui = { S, ready: null, client, log }; // for the headless checks (tools/s
 // Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
 const ambience = createAmbience();
 const hear = () => ambience.update(S.view?.outcome === 'surviving' ? ambienceOf(S.view, { walking: S.walking, firePopup: S.drawer?.kind === 'fire' }) : null);
+// A press that doubles the last (pressGate) goes no further, ahead of every other listener: a click's second half, a
+// tap's, a bounced key. A held key's repeats pass as they come.
+const counts = pressGate();
+const drop = e => { e.stopImmediatePropagation(); e.preventDefault(); };
+window.addEventListener('click', e => { if (!counts({ at: e.timeStamp, x: e.clientX, y: e.clientY })) drop(e); }, { capture: true });
+window.addEventListener('keydown', e => { if (!e.repeat && !counts({ at: e.timeStamp, key: e.key })) drop(e); }, { capture: true });
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, unlock, { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button,[data-verb],[data-open],[data-act]')) cue('tick'); }, { capture: true });
 
