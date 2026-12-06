@@ -524,6 +524,8 @@ public class WhereThingsGoTests
     static readonly Dictionary<string, (string Why, string Say)> BannedWords = new()
     {
         ["Beliefs"] = ("memory, by its old code name", "memory"),
+        ["Familiar"] = ("opinion, by its old name", "opinion"),
+        ["Familiarity"] = ("opinion, by its old name", "opinion"),
         ["Guarded"] = ("the condition the glossary calls occupied", "occupied"),
         ["Margin"] = ("the word the glossary replaces with resolve", "resolve"),
         ["Thing"] = ("location features", "location feature"),

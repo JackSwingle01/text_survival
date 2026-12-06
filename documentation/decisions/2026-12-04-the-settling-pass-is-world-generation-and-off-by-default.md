@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-06
 
 # The settling pass is world generation, and off by default
 
@@ -15,7 +15,7 @@ that worked in the prototype (#684) was built: by day when nothing is at Need, h
 halt before dusk, into the pass only warm and watered, on a pass tile stopping for nothing, with kin
 ahead on the way pulling a marcher on past the halt and past all but Critical. Settled kin walking to
 each other's camps did not keep households together and was left out; what keeps survivors together is
-familiarity alone. It is off by default, asked for with `--settle` on the CLI and `?settle=1` on the
+their opinion of each other alone (familiarity when this was decided). It is off by default, asked for with `--settle` on the CLI and `?settle=1` on the
 page, because ten days of the valley take about two minutes natively and an estimated fifteen or more in
 the browser; it comes on by default when the simulation is fast enough. Asked for by Jack (2026-12-04);
 the ownership of the march and the player's absence were chosen in the PR that built it.

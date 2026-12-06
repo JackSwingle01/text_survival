@@ -1,4 +1,4 @@
-Last modified: 2026-12-05
+Last modified: 2026-12-06
 
 # Clean-Room Architecture
 
@@ -188,7 +188,7 @@ record World(int Seed, long Minute, WeatherState Weather,
 class Agent {
     AgentId Id; TileId Tile; Species Species;
     List<BodyState> Members;   // player and NPCs: one; a herd: many
-    Mind Mind;                 // PlayerMind | NpcMind | HerdMind(Den, Plan, Sightings, Familiar, Fear)
+    Mind Mind;                 // PlayerMind | NpcMind | HerdMind(Den, Plan, Sightings, Fear); every Mind holds LearnedOpinions
     BodyState Body => Members.Single();   // derived, for one-body agents
 }
 abstract record Activity(AgentId Who);  // Forage, Chop, Travel, TendFire, Sleep, Graze...
