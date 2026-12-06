@@ -470,7 +470,7 @@ export function createBaker(map, stateAt, world, tex) {
     const lx = Math.min(1, Math.max(-1, Math.floor(fxc + dx) - cx)), ly = Math.min(1, Math.max(-1, Math.floor(fyc + dy) - cy));
     const pick = at(c, lx, ly);
 
-    let water = false, bank = false, kind = pick, sx = lx, sy = ly;
+    let water = false, pool = false, bank = false, kind = pick, sx = lx, sy = ly;
     // The meandered position relative to the cell centre, shared by water and the land fallback.
     const mx = (vnoise(px, py, 40, 11) - 0.5) * 0.24 + (vnoise(px, py, 13, 12) - 0.5) * 0.06;
     const my = (vnoise(px, py, 40, 13) - 0.5) * 0.24 + (vnoise(px, py, 13, 14) - 0.5) * 0.06;
@@ -478,7 +478,7 @@ export function createBaker(map, stateAt, world, tex) {
     if (c.wet) {
       const w5 = (ox, oy) => WET(at(c, ox, oy));
       const wobble = (vnoise(px, py, 30, 15) - 0.5) * 0.08;
-      let sdist = 9, wtype = 'water', wx = 0, wy = 0, kb = 0, kn = 1e-6, kbest = 0, btype = 'deepwater', bx = 0, by = 0;
+      let sdist = 9, lone = false, wtype = 'water', wx = 0, wy = 0, kb = 0, kn = 1e-6, kbest = 0, btype = 'deepwater', bx = 0, by = 0;
       for (let coy = -1; coy <= 1; coy++) for (let cox = -1; cox <= 1; cox++) {
         const here = w5(cox, coy);
         let body = false;
@@ -498,7 +498,6 @@ export function createBaker(map, stateAt, world, tex) {
           const t = Math.max(0, Math.min(1, (rx * ddx + ry * ddy) / 0.5));
           chan = Math.min(chan, Math.hypot(rx - ddx * 0.5 * t, ry - ddy * 0.5 * t));
         }
-        if (count === 0) chan = Math.hypot(rx, ry) - 0.12; // a lone pool
         if (count === 2) for (const sx of [1, -1]) for (const sy of [1, -1]) {
           if (!((sx > 0 ? conn.e : conn.w) && (sy > 0 ? conn.s : conn.n))) continue;
           const kx = sx * 0.5, ky = sy * 0.5;
@@ -506,13 +505,18 @@ export function createBaker(map, stateAt, world, tex) {
           chan = inq ? Math.abs(Math.hypot(rx - kx, ry - ky) - 0.5) : Math.min(Math.hypot(rx - kx, ry), Math.hypot(rx, ry - ky));
         }
         const kindC = at(c, cox, coy);
-        const s = chan - ((kindC === 'deepwater' ? 0.19 : 0.14) + wobble);
-        if (s < sdist) { sdist = s; wtype = kindC; wx = cox; wy = coy; }
+        // A lone pool is a plain oval about the cell's centre, unmeandered, its shape and lean the cell's own.
+        const ox = fxc - cx - 0.5 - cox, oy = fyc - cy - 0.5 - coy, lean = lattice(cx + cox, cy + coy, 178) * Math.PI;
+        const along = ox * Math.cos(lean) + oy * Math.sin(lean), across = oy * Math.cos(lean) - ox * Math.sin(lean), stretch = 1 + lattice(cx + cox, cy + coy, 177) * 0.5;
+        const s = count === 0 ? Math.hypot(along / stretch, across) - (kindC === 'deepwater' ? 0.26 : 0.22)
+          : chan - ((kindC === 'deepwater' ? 0.19 : 0.14) + wobble);
+        if (s < sdist) { sdist = s; wtype = kindC; wx = cox; wy = coy; lone = count === 0; }
       }
       const lake = kb / kn + (vnoise(px, py, 20, 16) - 0.5) * 0.25 + (vnoise(px, py, 6, 17) - 0.5) * 0.08;
       const sLake = (0.5 - lake) * 0.7;
-      if (sLake < sdist) { wtype = btype; wx = bx; wy = by; sdist = sLake; }
+      if (sLake < sdist) { wtype = btype; wx = bx; wy = by; sdist = sLake; lone = false; }
       water = sdist < 0;
+      pool = water && lone;
       bank = sdist >= 0 && sdist < 2.5 / CELL;
       if (water) { kind = wtype; sx = wx; sy = wy; }
     }
@@ -642,7 +646,7 @@ export function createBaker(map, stateAt, world, tex) {
       // A route through a pass cuts the rock it crosses.
       if (tr && mountain) { mountain = false; if (ROCKY(kind)) kind = 'rock'; }
     }
-    return { kind, water, bank, mountain: mountain && !water, h, h1, h2, feature, across, lit, mouth, tr, trAcross, trLit, churn, state: c.st[(sy + 2) * 5 + sx + 2] };
+    return { kind, water, pool, bank, mountain: mountain && !water, h, h1, h2, feature, across, lit, mouth, tr, trAcross, trLit, churn, state: c.st[(sy + 2) * 5 + sx + 2] };
   }
 
   const art = new Map();
@@ -698,6 +702,7 @@ export function createBaker(map, stateAt, world, tex) {
       if (p.h < 0.2 && hash01(px, py, 6) < 0.25) return between(px, py, ['snow'])[0] >= 1 ? C.s3 : C.sc; // scree, buried only under full cover
       return rock;
     }
+    if (p.pool) return s.ice === 'none' ? C.i3 : C.s0; // a puddle: plain water, or white ice
     if (WET(p.kind)) {
       let col = sample(`terrain/ground/${p.kind}_${n}_${pal}`, px, py);
       return (s.ice === 'none' ? null : ice(px, py, s.ice)) ?? col;

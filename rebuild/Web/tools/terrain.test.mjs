@@ -331,6 +331,37 @@ test('the map draws the lakes and rivers the view calls frozen as ice, and the r
   assert.ok(summer.open > 1000 && summer.ice === 0, `open: ${summer.open} open-water pixels, ${summer.ice} ice`);
 });
 
+test('a lone pool is a plain oval of one colour: water open, white frozen, never cracked ice (#769)', () => {
+  const [x, y] = openLand('plain').concat(openLand('forest'))[0];
+  const colours = frozen => {
+    const m = mapDto(() => null), i = y * m.width + x;
+    m.known = m.known.slice(0, i) + CODES.water + m.known.slice(i + 1);
+    if (frozen) m.frozenWater = [i];
+    const ground = createGround(c => TERRAIN[c]);
+    ground.see(m);
+    const baker = createBaker({ width: m.width, height: m.height, terrainAt: (tx, ty) => TERRAIN[m.known[ty * m.width + tx]] },
+      ground.stateAt, frozen ? WINTER_WORLD : SUMMER_WORLD, n => tex(n));
+    const out = new Uint8ClampedArray(CELL * CELL * 4), seen = new Set();
+    baker.bakeCell(out, x, y, x + 1, x, y);
+    let pixels = 0;
+    for (let py = 0; py < CELL; py++) for (let px = 0; px < CELL; px++) {
+      const p = baker.classify(x * CELL + px, y * CELL + py);
+      if (!p.water) continue;
+      assert.ok(p.pool, `a water pixel of a lone pool at (${px}, ${py}) is not the pool`);
+      pixels++;
+      seen.add(String(out.subarray((py * CELL + px) * 4, (py * CELL + px) * 4 + 3)));
+    }
+    assert.ok(pixels > CELL * CELL * 0.1, `${pixels} pool pixels`);
+    return [...seen];
+  };
+  const open = colours(false), ice = colours(true);
+  assert.equal(open.length, 1, `open pool colours ${open}`);
+  assert.equal(ice.length, 1, `frozen pool colours ${ice}`);
+  assert.notEqual(open[0], ice[0]);
+  const [r, g, b] = ice[0].split(',').map(Number);
+  assert.ok(Math.min(r, g, b) > 220, `frozen pool ${ice[0]} is white`);
+});
+
 test('lake ice does not repeat with the textures\' period', () => {
   const map = { width: fixture.W, height: fixture.H, terrainAt: (x, y) => fixture.terrain[y][x] };
   for (const level of ['thin', 'thick']) {

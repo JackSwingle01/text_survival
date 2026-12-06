@@ -119,10 +119,11 @@ public static class Traversal
         if (c.From != agent.Tile) throw new InvalidOperationException($"{agent.Id} is crossing from {c.From} but stands on {agent.Tile}");
         var from = c.From;
         var to = Map.Step(from, c.Dir);
+        bool first = agent.Mind is PersonMind person && person.Memory.Places.GetValueOrDefault(to)?.Visited != true;
         agent.Tile = to;
         agent.Crossing = null;
         if (agent.Mind is HerdMind) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
-        events.Add(new Moved(world.Minute, agent.Id, from, to));
+        events.Add(new Moved(world.Minute, agent.Id, from, to, first));
         Tracks.RecordMove(world, agent, from, to);
 
         if (c.RiskPct > 0 && world.Rng("travel", agent.Id).NextDouble() < c.RiskPct && Injure(world, agent, to, events) is { } stop) return stop;

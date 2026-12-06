@@ -59,11 +59,44 @@ public class NarrationTests
         var walk = Verbs.At(w, P).Walk.First(v => v.Allowed);
         events.AddRange(Sim.Step(w, walk.Activity, walk.Minutes).Events);
         var lines = events.Select(e => Narration.ForPlayer(w, e)).OfType<Narrated>().ToList();
-        Assert.Contains(lines, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
         Assert.Contains(lines, l => l.Text.StartsWith("You gather ", StringComparison.Ordinal));
         Assert.All(lines, l => Assert.Matches(@"^[A-Z].*[.!]$", l.Text));
         Assert.All(lines, l => Assert.DoesNotMatch("[a-z][A-Z]", l.Text));
     }
+
+    /// The map shows where the player is: a step is not told, and a named place only the first time they reach it (#769).
+    [Fact]
+    public void Walking_IsToldOnlyOnTheFirstArrivalAtANamedPlace()
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        var (site, beside, dir) = (from x in Enumerable.Range(1, m.Width - 2)
+                                   from y in Enumerable.Range(1, m.Height - 2)
+                                   let t = new TileId(x, y)
+                                   where m.SiteAt(t) != null && t != m.Camp && m.CaveAt(t) == Cave.None
+                                   from d in new[] { Direction.North, Direction.South, Direction.East, Direction.West }
+                                   let n = Map.Step(t, Opposite(d))
+                                   where m.SiteAt(n) == null && n != m.Camp && m.CaveAt(n) == Cave.None && m.TerrainAt(n) == Terrain.Plain
+                                   select (t, n, d)).First();
+        w.Agent(P).Tile = beside;
+        List<Narrated> Walk(Direction d) =>
+            [.. Sim.Step(w, new Travel(P, d), 600).Events.OfType<Moved>().Select(e => Narration.ForPlayer(w, e)).OfType<Narrated>()];
+
+        Assert.Equal($"You reach {Narration.Place(w, site)}.", Assert.Single(Walk(dir)).Text);
+        Assert.Equal(site, w.Agent(P).Tile);
+        Assert.Empty(Walk(Opposite(dir)));
+        Assert.Equal(beside, w.Agent(P).Tile);
+        Assert.Empty(Walk(dir));
+    }
+
+    static Direction Opposite(Direction d) => d switch
+    {
+        Direction.North => Direction.South,
+        Direction.South => Direction.North,
+        Direction.East => Direction.West,
+        _ => Direction.East,
+    };
 
     [Fact]
     public void AReceiptsChanges_ReadInWords()

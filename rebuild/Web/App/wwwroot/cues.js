@@ -17,7 +17,8 @@ const rustle = (at, { len = 0.35, f = 1200, gain = 0.14 } = {}) => {
 /** Every one-shot, by name. 'none' is a press whose sound is made elsewhere (a walk's steps, the fire popup's strike). */
 export const CUES = {
   none: () => {},
-  tick: () => hit({ f0: 1800 * rand(0.92, 1.08), q: 6, gain: 0.16, attack: 0.001, dur: 0.03 }),
+  // A pitched knock with a noise edge: a tone stands out of the wind and the fire, which are noise, where a noise click is lost in them.
+  tick: () => { const f = 1050 * rand(0.95, 1.05); tone({ wave: 'triangle', f0: f, f1: f * 0.75, gain: 0.3, attack: 0.001, dur: 0.05 }); hit({ f0: 2400, q: 3, gain: 0.22, attack: 0.001, dur: 0.02 }); },
   refused: () => [0, 0.09].forEach(at => { tone({ wave: 'triangle', f0: 160, f1: 115, gain: 0.22, dur: 0.07, at }); thud(at, { f0: 400, f1: 150, gain: 0.1, dur: 0.05 }); }),
   packOpen: () => rustle(0, { len: 0.38, f: 1300, gain: 0.16 }),
   packClose: () => rustle(0, { len: 0.22, f: 850, gain: 0.13 }),

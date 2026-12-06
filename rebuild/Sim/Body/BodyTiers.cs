@@ -165,7 +165,7 @@ internal readonly record struct BloodAndBreath(double Blood, double Breath, doub
 
     internal double Conscious(double unscaledConsciousness) => unscaledConsciousness * LostBloodPct * ShortBreathPct;
 
-    static double CirculationPct(double bloodPct) =>
+    internal static double CirculationPct(double bloodPct) =>
         bloodPct < 1.0 ? Math.Max(0, (bloodPct - CirculationFailsBloodPct) / (1 - CirculationFailsBloodPct)) : 1;
 }
 
@@ -174,6 +174,9 @@ public enum Faculty { Strength, Speed, Dexterity, Perception, Vision }
 /// Why a faculty is at zero (GLOSSARY: Crippled). NoWorkingLimb: its limbs give nothing, wounded or cold.
 /// BlindAndDeaf: no hearing, and sight gives nothing, for want of eyes or of light. NoWorkingEye: the eyes give nothing.
 public enum CrippledBy { NoWorkingLimb, LostBlood, Unconscious, Load, Build, BlindAndDeaf, NoWorkingEye }
+
+/// What holds a capacity below whole (BodyReadOut.ImpairedBy): wounded tissue, effects, lost blood, thirst's read of the blood.
+public enum Impairment { Injuries, Effects, LostBlood, Thirst }
 
 /// Each reads the capacities and the body's build: none reads fitness, the tier above. The capacities are private to it.
 internal static class Faculties
@@ -192,7 +195,7 @@ internal static class Faculties
         }
 
         /// Fills deltas (zeroed, one per BodyFunction) with each effect's losses times its severity: every body, every minute, on the stack.
-        static void EffectDeltas(BodyState body, Span<double> deltas)
+        internal static void EffectDeltas(BodyState body, Span<double> deltas)
         {
             foreach (var e in body.Effects)
             {
@@ -421,6 +424,30 @@ internal static class Faculties
         return new(Strength(body, c), Speed(body, c, default), Dexterity(c, default, wetSeverity: 0), Perception(c, default), Vision(c));
     }
 
+    /// What holds a capacity of a conscious body below whole, each as the share it leaves, in the order Capacities.Scaled
+    /// applies them, so they multiply to the read: the tissue, its effects, then lost blood and thirst, which take only the limbs' work.
+    internal static IReadOnlyList<(Impairment Cause, double Pct)> ImpairedBy(BodyState body, BodyFunction function)
+    {
+        if (function is not (BodyFunction.Moving or BodyFunction.Manipulation or BodyFunction.Sight or BodyFunction.Hearing))
+            throw new ArgumentOutOfRangeException(nameof(function), function, "Not a capacity read from the tissue");
+        Span<double> deltas = stackalloc double[TissueReads.FunctionCount];
+        Span<double> affected = stackalloc double[TissueReads.FunctionCount];
+        Span<double> tissue = stackalloc double[TissueReads.FunctionCount];
+        Capacities.EffectDeltas(body, deltas);
+        TissueReads.Fill(body, deltas, affected);
+        TissueReads.Fill(body, TissueReads.NoEffects, tissue);
+        int f = (int)function;
+        bool limbs = function is BodyFunction.Moving or BodyFunction.Manipulation;
+        (Impairment Cause, double Pct)[] shares =
+        [
+            (Impairment.Injuries, tissue[f]),
+            (Impairment.Effects, tissue[f] > 0 ? affected[f] / tissue[f] : 1),
+            (Impairment.LostBlood, limbs ? BloodAndBreath.CirculationPct(body.BloodPct) : 1),
+            (Impairment.Thirst, limbs ? BloodAndBreath.CirculationPct(Deprivations.BloodReadPct(body)) : 1),
+        ];
+        return [.. shares.Where(s => s.Pct < 1)];
+    }
+
     internal static IReadOnlyList<(BodyFunction Function, double Pct)> ReadOut(BodyState body)
     {
         var c = Capacities.Of(body, out var feed);
@@ -496,4 +523,6 @@ internal static class Alive
 public static class BodyReadOut
 {
     public static IReadOnlyList<(BodyFunction Function, double Pct)> Of(BodyState body) => Faculties.ReadOut(body);
+
+    public static IReadOnlyList<(Impairment Cause, double Pct)> ImpairedBy(BodyState body, BodyFunction function) => Faculties.ImpairedBy(body, function);
 }

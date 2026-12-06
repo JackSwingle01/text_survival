@@ -350,9 +350,15 @@
   "Trees": "trees here",
   "DryMaterials": "dry materials"
  },
+ "Impairment": {
+  "Injuries": "injuries",
+  "Effects": "effects",
+  "LostBlood": "blood loss",
+  "Thirst": "thirst"
+ },
  "TrailTier": {
   "None": "no trail",
-  "Trace": "trace",
+  "Trace": "faint trail",
   "Path": "path",
   "Trail": "trail"
  },

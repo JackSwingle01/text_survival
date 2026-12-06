@@ -81,8 +81,8 @@ public sealed record FireBurnedToEmbers(long Minute, FireId Fire, TileId Tile) :
 /// Embers gone cold, or a torch burned out.
 public sealed record FireDied(long Minute, FireId Fire, TileId Tile) : WorldEvent(Minute, Tile);
 
-/// A crossing completed: the agent now stands on To, which is the event's Tile.
-public sealed record Moved(long Minute, AgentId Who, TileId From, TileId To) : WorldEvent(Minute, To);
+/// A crossing completed: the agent now stands on To, which is the event's Tile. FirstArrival: a person who had never stood on To.
+public sealed record Moved(long Minute, AgentId Who, TileId From, TileId To, bool FirstArrival = false) : WorldEvent(Minute, To);
 public sealed record Injured(long Minute, AgentId Who, TileId Tile, string Region, DamageType Type, double Amount) : WorldEvent(Minute, Tile);
 /// A hand's or a foot's frostbite has broken the skin (Injury.IsOpen): told once, not each minute it deepens.
 public sealed record Frostbitten(long Minute, AgentId Who, TileId Tile, string Region, InjurySite Site) : WorldEvent(Minute, Tile);
