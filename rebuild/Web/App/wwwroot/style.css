@@ -70,7 +70,9 @@ button { font: inherit; color: inherit; }
 [data-tip] { cursor: help; }
 
 /* ---------- top strip ---------- */
-.top { grid-area: top; display: flex; align-items: stretch; gap: 0; background: var(--ink-2); border-bottom: 2px solid var(--seam); padding-top: env(safe-area-inset-top, 0px); overflow-x: auto; }
+/* The top strip, the dock and (on a phone) the narrative line hold their height before the game is ready to fill them,
+   so its arrival moves nothing (layout stability). */
+.top { grid-area: top; min-height: calc(44px + env(safe-area-inset-top, 0px)); display: flex; align-items: stretch; gap: 0; background: var(--ink-2); border-bottom: 2px solid var(--seam); padding-top: env(safe-area-inset-top, 0px); overflow-x: auto; }
 .top > div { padding: 8px 16px; display: flex; align-items: center; gap: 12px; border-right: 1px solid var(--seam); flex: none; white-space: nowrap; }
 .clock { display: grid !important; gap: 6px; min-width: 240px; }
 .clock-row { display: flex; align-items: baseline; gap: 10px; }
@@ -100,7 +102,7 @@ button { font: inherit; color: inherit; }
 .tip { position: absolute; pointer-events: none; padding: 8px 10px; min-width: 170px; max-width: 260px; font-size: 13px; display: grid; gap: 4px; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
 .tip .t { font: 500 14px/1 var(--f-pixel); }
 .tip .r { display: flex; gap: 6px; align-items: center; color: var(--bone-2); }
-.ftip { position: fixed; pointer-events: none; z-index: 20; padding: 8px 10px; max-width: 260px; font-size: 13px; display: grid; gap: 3px; }
+.ftip { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; padding: 8px 10px; max-width: 260px; font-size: 13px; display: grid; gap: 3px; }
 .ftip .t { font: 500 13px/1.1 var(--f-pixel); margin-bottom: 2px; }
 .ftip .g { color: var(--lichen); } .ftip .b { color: var(--minus); } .ftip .m { color: var(--bone-3); }
 
@@ -288,7 +290,10 @@ button { font: inherit; color: inherit; }
 .alert:hover { filter: brightness(1.15); }
 
 /* ---------- on demand and tasks: one drawer ---------- */
-.drawer, .veil { grid-area: map; }
+/* The drawer sits over the map (on a phone, over the dock too: see there); a dialog (the veil) over the whole page, above
+   any drawer. */
+.drawer { grid-area: map; }
+.veil { grid-area: 1 / 1 / -1 / -1; }
 .drawer { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); display: flex; flex-direction: column; z-index: 3; }
 .drawer .side-head { background: var(--ink-2); border-bottom: 2px solid var(--seam); }
 .xbtn { background: var(--ink-3); border: 1px solid var(--seam); border-bottom-width: 2px; color: var(--bone-2); font: 500 10px/1 var(--f-pixel); padding: 4px 6px; cursor: pointer; }
@@ -511,6 +516,11 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .t-feels .num { font-size: 19px; }
 .t-feels .muted { font: 400 12px/1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; }
 .t-weather { gap: 16px !important; }
+/* The weather takes the room the clock, the light and the feels-like leave, and shows as many of its items as fit, in
+   order, never a part of one: the rest wrap onto lines that are cut off (each item is the strip's full height). Its tip
+   says them all. */
+.t-weather { flex: 1 1 0 !important; min-width: 0; contain: size; flex-wrap: wrap; align-content: flex-start; overflow: hidden; padding-block: 0 !important; row-gap: 0 !important; }
+.t-weather .weather-item { height: 100%; }
 .t-weather .weather-item { font-size: 13px; gap: 6px; display: flex; align-items: center; }
 .t-weather .weather-item .ms { font-size: 17px; width: 18px; height: 18px; color: var(--text-faint); }
 .t-weather .weather-condition-primary { font-size: 14px; }
@@ -536,7 +546,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .alert.warn { border-color: var(--warning-amber); color: var(--warning-amber); }
 /* receipts and the start: the old overlay and modal */
 .veil { background: var(--overlay-bg); }
-.veil[data-kind="confirm"] { z-index: 7; } /* above the save sheet it was asked from */
+.veil { z-index: 7; } /* above the drawer it may be asked from (the new-game confirm, over the save drawer) */
 .receipt header, .end header { background: transparent; border-bottom: 1px solid var(--border-dim); }
 .line { border-bottom: 1px solid var(--border-subtle); }
 .log .e { border-bottom: 1px solid var(--border-subtle); }
@@ -593,16 +603,14 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .narrative-line:first-child { color: var(--text-bright); }
 .narrative-line.bad { color: var(--warm-muted); } .narrative-line.rare { color: var(--warm-accent); }
 .narrative-line.fresh { background: var(--selection-bg); border-left-color: var(--fire-orange); }
-/* a menu is a modal over the map's middle; a click beside it puts it away */
-.drawer { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px);
-  background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: 0 0 0 100vmax var(--overlay-bg), var(--shadow-lg); z-index: 6; }
+/* A menu sits along the map's right edge (the base .drawer rule), never over its middle, so the tile it is about can stay in
+   view beside it, as on every layout; it is as tall as what it holds. */
+.drawer { bottom: auto; max-height: calc(100% - 24px); background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: var(--shadow-lg); z-index: 6; }
+/* On every layout the page dims behind the drawer and takes no other input: a press beside it puts it away (main.js). */
+.app:has(#drawer:not([hidden]))::after { content: ''; position: absolute; inset: 0; z-index: 5; background: var(--overlay-bg); }
 .drawer .side-head { background: transparent; border-bottom: 1px solid var(--border-dim); padding: 18px 22px 12px; }
 .drawer .side-body { padding: 16px 22px 22px; }
 .combatside { background: var(--bg-panel); }
-#progress { bottom: 16px; min-width: min(460px, calc(100% - 32px)); max-width: calc(100% - 32px); z-index: 4; padding: 8px 10px 8px 14px; gap: 10px; }
-#progress .progress-label { font: 400 13px/1.1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
-#progress .progress-text { min-width: 0; white-space: nowrap; font-size: 12px; }
-#progress .btn { padding: 6px 10px; }
 @media (max-width: 1180px) { .app { grid-template-columns: 214px minmax(0, 1fr) 240px; } }
 
 /* ---------- phones: the page fits the screen and never scrolls ----------
@@ -647,13 +655,12 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .alert { padding: 5px 9px 5px 7px; font-size: 12px; }
   .end { max-height: 100%; overflow: auto; }
   /* An open sheet covers the map's foot and the dock; it never takes their room, so the map keeps its size and the
-     camera has no reason to move. The veil covers what the sheet can. */
-  .drawer, .veil { grid-area: auto; grid-column: 1 / -1; grid-row: map-start / dock-end; }
+     camera has no reason to move. */
+  .drawer { grid-area: auto; grid-column: 1 / -1; grid-row: map-start / dock-end; }
   .act .key { display: none; } /* no keyboard */
-  /* The old layout's panels, Actions head and progress bar are not on a phone: the vitals strip, the dock's sheet
-     buttons and the job drawer are. The narrative pane is one line, the newest, between the map and the dock. */
+  /* The old layout's panels and Actions head are not on a phone: the vitals strip and the dock's sheet buttons are. The narrative pane is one line, the newest, between the map and the dock. */
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "map" "narr" "dock"; }
-  .panels, .dock-h, #progress, .t-weather, .clock-day, .t-clock .ms { display: none !important; }
+  .panels, .dock-h, .t-weather, .clock-day, .t-clock .ms { display: none !important; }
   .status { display: flex; }
   .dock { flex-direction: row; border-left: 0; border-top: 1px solid var(--border-dim); background: var(--bg-panel); }
   .dock > .sheets { display: grid; }
@@ -661,9 +668,9 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .group, .dock .group.refused { overflow: visible; } /* display: contents (above): the dock is the scroller */
   .dock .verb .ms.vi { font-size: 20px; width: 24px; height: 24px; line-height: 24px; }
   .dock .verb .vn, .dock .verb.small .vn { font-size: 13px; }
-  .drawer { transform: none; left: auto; max-height: none; box-shadow: none; }
+  .drawer { box-shadow: none; }
   .drawer .side-head { padding: 12px 16px 10px; } .drawer .side-body { padding: 14px 16px 18px; }
-  .narrative-area { border-width: 1px 0 0; padding: 3px 12px; }
+  .narrative-area { border-width: 1px 0 0; padding: 3px 12px; min-height: 29px; }
   .narrative-area .panel__header { display: none; }
   .narrative-line { grid-template-columns: 56px 18px minmax(0, 1fr); white-space: nowrap; }
   .narrative-line > span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -688,12 +695,14 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock-dots { display: flex; justify-content: center; gap: 6px; }
   .dock-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-dim); }
   .dock-dots i.on { background: var(--text-bright); }
+  .dock { min-height: calc(113px + env(safe-area-inset-bottom, 0px)); }
   .drawer { inset: auto 0 0 0; width: auto; height: 52%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
   .drawer .side-body { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .combatside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; }
 }
 @media (max-height: 500px) and (max-width: 1000px) {
   .app { grid-template-columns: minmax(0, 1fr) 212px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "map dock" "narr dock"; }
+  .top { min-height: calc(36px + env(safe-area-inset-top, 0px)); }
   .top > div { padding-top: 4px; padding-bottom: 4px; }
   .t-clock .clock-time { font-size: 19px; }
   .dock { flex-direction: column; border-top: 0; border-left: 1px solid var(--border-dim); padding-left: 8px; }
@@ -758,7 +767,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fp-head > .ms { color: var(--fire-orange); font-size: 26px; }
 .fp-head .xbtn { position: absolute; right: 0; top: 18px; }
 .fp-panes { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); margin-top: 14px; }
-.fp-arrow { display: grid; place-items: center; color: var(--text-faint); }
+.fp-arrow { display: grid; place-items: center; color: var(--text-faint); pointer-events: none; }
 .fp-pane { background: var(--bg-darker); border: 1px solid var(--border-dim); padding: 0 14px 14px; min-height: 400px; display: flex; flex-direction: column; min-width: 0; }
 .fp-ph { display: flex; justify-content: space-between; align-items: center; margin: 0 -14px 6px; padding: 11px 14px; background: #000; border-bottom: 1px solid var(--border-dim);
   font: 500 15px/1 var(--font-display); letter-spacing: 1px; }
@@ -813,7 +822,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 }
 @media (max-width: 860px) and (min-height: 501px) { /* upright: the fire first, fed from below */
   .fp-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 28px auto; }
-  .fp-right { order: 1; } .fp-arrow { order: 2; transform: rotate(-90deg); } .fp-pane:not(.fp-right) { order: 3; }
+  .fp-right { order: 1; } .fp-arrow { order: 2; } .fp-arrow .ms { transform: rotate(-90deg); } /* the icon turns, not its row: a turned row lies across the panes */ .fp-pane:not(.fp-right) { order: 3; }
 }
 @media (max-height: 500px) and (max-width: 1000px) { /* on its side: the two panes side by side, the fire smaller */
   .fp-panes { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); margin-top: 8px; }

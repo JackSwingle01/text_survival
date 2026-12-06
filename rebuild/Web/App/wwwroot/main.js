@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -45,14 +45,12 @@ const S = {
   strikeMs: 20000,       // how long a strike's bar takes to fill on the page; the sim's strike is one minute either way
   held: null,            // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
-  run: null,             // the job under way, for the progress bar: { label, startMinute, total }
+  run: null,             // the job under way, which Esc stops: { label, startMinute, total }
   pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
 };
-// The phone layouts (style.css's media query): a drawer is a sheet and a job its own drawer. Elsewhere the old web
-// game's layout: panels down the left, menus as modals over the map, a job as the bar along the map's foot.
-const PHONE = '(max-width: 860px) and (min-height: 501px), (max-height: 500px) and (max-width: 1000px)';
-const onPhone = () => matchMedia(PHONE).matches;
+// Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
+// page and takes all input until it is put away; only where it sits depends on the room (style.css).
 window.ui = { S, ready: null, client, log }; // for the headless checks (tools/shots.mjs)
 
 // Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
@@ -114,7 +112,7 @@ async function playClock(from, to, ms, job, doneFrom) {
     S.displayMinute = from + (to - from) * k;
     const at = job && walkerAt(job, k, doneFrom, S.view.place);
     if (at) S.drawPos = at;
-    renderTop(); renderProgress();
+    renderTop();
     if (S.drawer?.kind === 'job') { renderDrawer(); markPressed(); } // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
@@ -147,11 +145,9 @@ async function run(id, extra = {}) {
       const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
       if (!quiet) S.run = { label: v.job.label ?? verb.label, startMinute, total };
-      // On a phone the job is a drawer; elsewhere the bar along the map's foot, with the menu it came from put away.
-      if (!quiet && S.drawer?.kind !== 'forage') {
-        if (onPhone()) openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
-        else if (S.drawer?.kind !== 'fire') { S.drawer = null; render(); }
-      }
+      // The job is a drawer of its own, with Stop and then what came of it, in place of the menu it came from. The forage
+      // drawer and the fire popup show their own work.
+      if (!quiet && S.drawer?.kind !== 'forage' && S.drawer?.kind !== 'fire') openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
       S.walking = v.job.kind === 'walk'; hear();
@@ -360,19 +356,7 @@ function renderPanels() {
     ${panel('accessibility_new', 'Capacities', `<div class="injuries-list">${list(b.impaired.map(x => `<div class="injury-item ${x.pct < 0.7 ? 'moderate' : ''}"><span>${esc(x.name)}</span><span>${pct(x.pct)}</span></div>`), 'All systems normal', 'injury-item')}</div>`)}`);
 }
 
-// ---------------------------------------------------------------- the progress bar and the narrative pane
-
-/** The bar along the map's foot while a job runs, gone when nothing is under way (the old ProgressMode's bar). */
-function renderProgress() {
-  const el = $('progress'), r = S.run;
-  el.hidden = !r || !S.busy || onPhone();
-  if (el.hidden) return;
-  const done = Math.max(0, Math.round((S.displayMinute ?? S.view.minute) - r.startMinute));
-  setHtml(el, `${sym('hourglass_top', '')}<span class="progress-label">${px(cap(r.label))}</span>
-    <div class="bar bar--progress"><div class="bar__fill" style="width:${Math.min(1, done / (r.total || 1)) * 100}%"></div></div>
-    <span class="progress-text active">${dur(Math.min(done, r.total))} of ${dur(r.total)}</span>
-    <button class="btn btn--sm" data-act="stop" ${tip('Stop', ['m:Press Esc'])}>Stop</button>`);
-}
+// ---------------------------------------------------------------- the narrative pane
 
 /** What happened lately, newest first, in a fixed pane below the actions: the log's lines and the page's own notes
  *  (a refusal, an interruption), so nothing is said over the map. A phone shows the newest line. */
@@ -476,6 +460,7 @@ function renderDock() {
 }
 
 document.addEventListener('click', e => {
+  if (e.target.id === 'app' && S.drawer) { if (!S.busy) closeDrawer(); return; } // the backdrop beside the drawer
   if (e.target.id === 'firepop') { if (S.drawer?.striking) fireFx().skip(); else if (!S.busy) closeDrawer(); return; } // a click beside the popup
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
   if (b?.dataset.act === 'sound') { setMuted(!isMuted()); return render(); }
@@ -1087,8 +1072,9 @@ function showTip(el) {
   ftip.innerHTML = `<div class="t">${px(title)}</div>${lines.map(l => { const m = /^([gbm]):(.*)$/.exec(l); return `<div class="${m ? m[1] : ''}">${esc(m ? m[2] : l)}</div>`; }).join('')}`;
   ftip.hidden = false;
   const r = el.getBoundingClientRect(), w = ftip.offsetWidth, h = ftip.offsetHeight;
-  ftip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-  ftip.style.top = `${Math.min(innerHeight - h - 8, r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8)}px`;
+  // Placed by a transform, so a tip moving from one thing to the next is not a layout shift.
+  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = Math.min(innerHeight - h - 8, r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8);
+  ftip.style.transform = `translate(${x}px, ${y}px)`;
 }
 function hideTip() { ftip.hidden = true; pinned = false; }
 document.addEventListener('pointerover', e => {
@@ -1142,7 +1128,6 @@ function hoverTile(t, e) {
 function clickTile(t) {
   if (S.busy || !S.view) return;
   cue('tick');
-  if (S.drawer && !onPhone()) return closeDrawer(); // a click beside a modal puts it away
   const here = S.view.place;
   S.trip = null;
   if (t.x === here.x && t.y === here.y) return openDrawer({ kind: 'here' });
@@ -1150,20 +1135,15 @@ function clickTile(t) {
   if (dir) return openTrip(dir);
   openSheet(t.x, t.y);
 }
-/** How far in from the map's edges the drawer (with the margin it keeps from the edge, so it is centred in
- *  what is left) and a status strip along its top reach, in CSS px (cameraTarget). */
+/** How far in from each of the map's edges what covers it reaches, in CSS px (cameraTarget, lazyCamera): a status strip
+ *  along its top, and an open drawer, wherever the layout put it, as the largest part of the map it leaves clear. */
 function mapCoverPx() {
-  const m = $('mapArea').getBoundingClientRect(), c = { top: 0, right: 0, bottom: 0 };
-  const d = $('drawer');
-  if (!d.hidden && onPhone()) { // elsewhere the drawer is a modal over the map's middle, and the map stays put
-    const r = d.getBoundingClientRect();
-    // What it covers, and the margin it keeps from the edge where it stops short of it; on a phone it runs on over the dock.
-    if (r.width > m.width * 0.9) c.bottom = m.bottom - r.top + Math.max(0, m.bottom - r.bottom);
-    else c.right = m.right - r.left + Math.max(0, m.right - r.right);
-  }
-  const st = $('status').getBoundingClientRect();
-  if (st.width > m.width / 2 && st.top - m.top < 24) c.top = st.bottom - m.top;
-  return c;
+  const m = $('mapArea').getBoundingClientRect(), st = $('status').getBoundingClientRect(), d = $('drawer');
+  const top = st.width > m.width / 2 && st.top - m.top < 24 ? Math.max(0, st.bottom - m.top) : 0;
+  const strip = top ? [[0, 0, m.width, top]] : [];
+  if (d.hidden) return { top, right: 0, bottom: 0, left: 0, rects: strip };
+  const r = d.getBoundingClientRect();
+  return { ...clearOf(m, r, top), rects: [...strip, [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]] };
 }
 const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile });
 createGrid($('grid'), () => S, {
@@ -1277,7 +1257,7 @@ function renderLogChip() {
 function render() {
   if (!S.view) return;
   hear();
-  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
+  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderNarrative(); renderEnd(); renderLogChip();
   markPressed();
 }
 
