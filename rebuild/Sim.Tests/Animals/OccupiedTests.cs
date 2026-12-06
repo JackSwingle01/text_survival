@@ -53,7 +53,7 @@ public class OccupiedTests
         var npc = w.Agent(Npc.Spawn(w, kill.Tile));
         TestKit.ClearResources(((NpcMind)npc.Mind).Pack);
         npc.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(npc.Body);
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
         Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == kill).Conditions, c => c.Kind == ConditionKind.Occupied);
         var events = new List<WorldEvent>();
         var (chosen, _) = Npc.Decide(w, npc, events);

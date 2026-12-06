@@ -185,8 +185,7 @@ public static class Memories
         }
     }
 
-    /// An NPC's look as the world runs: on arriving at a tile, a glance and the tile underfoot taken in; else a glance every
-    /// GlanceMinutes. Its mind reads only memory, so what it passes on a walk is known without a decision on each tile.
+    /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes.
     /// True when a predator came into sight, or nearer.
     public static bool Watch(World world, Agent agent)
     {
@@ -199,7 +198,7 @@ public static class Memories
         return nearer;
     }
 
-    /// Before an NPC decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision, or after a load).
+    /// Before an NPC decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
     public static void BeforeDeciding(World world, Agent agent)
     {
         var mind = (NpcMind)agent.Mind;
@@ -231,12 +230,6 @@ public static class Memories
         };
 
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
-
-    public static void Observe(World world, Agent agent)
-    {
-        Glance(world, agent);
-        Receipt(world, agent, agent.Tile);
-    }
 
     /// Looks at every tile in sight but the one underfoot. True when a predator came into sight, or nearer than last seen.
     public static bool Glance(World world, Agent agent)

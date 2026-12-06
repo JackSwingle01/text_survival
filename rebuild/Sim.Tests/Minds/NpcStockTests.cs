@@ -25,7 +25,7 @@ public class NpcStockTests(ITestOutputHelper output)
         TestKit.Give(pile, Resource.OakBranch, 60);
         TestKit.Give(pile, Resource.Stick, 30);
         TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.5);
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
         Assert.False(Weather.IsDarkOut(w, w.Minute));
         return (w, npc);
     }
@@ -108,7 +108,7 @@ public class NpcStockTests(ITestOutputHelper output)
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(pack));
         Remember(w, npc, here, (Resource.Berries, 10), (Resource.Water, 3), (Resource.Stone, 5));
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
 
         var log = LiveUntil(w, npc, 30, () => npc.Tile != here);
         output.WriteLine(string.Join("\n", log.Where(e => e is PickedUp or PutOnPile or Moved)));
@@ -133,7 +133,7 @@ public class NpcStockTests(ITestOutputHelper output)
         int bandages = Items.Count(pack, Resource.MossBandage);
         TestKit.Give(pack, Resource.Tinder, Items.PackRoomKg(pack)); // strike makings: never put down for room
         Remember(w, npc, here, (Resource.Berries, 10), (Resource.Water, 3));
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
 
         var log = LiveUntil(w, npc, 30, () => npc.Tile != here);
         output.WriteLine(string.Join("\n", log.Where(e => e is PickedUp or PutOnPile or Moved)));
@@ -152,7 +152,7 @@ public class NpcStockTests(ITestOutputHelper output)
         // Oak on the camp pile until it lasts the night but not the spare hours: warmth's fuel a Want, not a Need.
         Priority Warmth()
         {
-            Memories.Observe(w, npc);
+            TestKit.Observe(w, npc);
             Npc.Decide(w, npc, []);
             MindOf(npc).Plan = null;
             return MindOf(npc).LastDecision!.Ranked.Where(x => x.Stat == Stat.Warmth).Select(x => x.Priority).FirstOrDefault();
@@ -164,7 +164,7 @@ public class NpcStockTests(ITestOutputHelper output)
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Berries, Items.PackRoomKg(pack));
         Remember(w, npc, here, (Resource.Stick, 20));
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
 
         var log = LiveUntil(w, npc, 30, () => npc.Tile != here);
         output.WriteLine(string.Join("\n", log.Where(e => e is PickedUp or PutOnPile or Moved)));
@@ -233,10 +233,10 @@ public class NpcStockTests(ITestOutputHelper output)
             TestKit.Give(Items.PileAt(w, camp), r, Items.Have(oldPile, r));
             TestKit.Remove(oldPile, r);
         }
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
         MindOf(npc).Camp = camp;
         npc.Tile = camp;
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
 
         var log = LiveUntil(w, npc, 480, () => Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL - 0.5
             && Kcal(Items.PileAt(w, camp)) >= Npc.FoodStockKcal - 500);
