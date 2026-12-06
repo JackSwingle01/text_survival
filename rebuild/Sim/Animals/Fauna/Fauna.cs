@@ -8,37 +8,6 @@ public enum Diet { Carnivore, Omnivore, Herbivore }
 /// What a herd is seen doing, in one word (Fauna.ActivityOf): what a player times a hunt or an escape by.
 public enum HerdActivity { Resting, Grazing, Hunting, Traveling }
 
-/// Its hunger is its body's calorie store (Fauna.Hunger), never stored apart from it.
-public sealed record HerdMind : Mind
-{
-    public const long Never = -1_000_000;
-    /// Where a denning animal (a predator) sleeps best: its rest source, and what people remember as its den. Null for the rest.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public TileId? Den { get; set; }
-    /// What its mind chose last (Decide), as watchers read it: lying up, grazing, feeding; a copy of its Doing's record.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Activity? Choice { get; set; }
-    /// Grazing, and the steps taken while it grazes (Idle, Cohere): a bout ends on anything else (Decide).
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public bool Grazing { get; set; }
-    public long FledMinute { get; set; } = Never;
-    /// Learned fear 0-1: scales boldness down, and a frightened pack will not hunt.
-    public double Fear { get; set; }
-    public long LastEncounterMinute { get; set; } = Never;
-    public TileId? FleeFrom { get; set; }
-    /// When it last ate (the observer shows it); hunger itself is its body's.
-    public long LastFedMinute { get; set; }
-    /// Familiarity 0-1 with each animal it knows, kept only by a closed-group species (Fauna.IsKin); null otherwise.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public SortedDictionary<AgentId, double>? Familiar { get; set; }
-    /// What it is seeing to (Fauna.Needs), kept until an interrupt.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Plan? Plan { get; set; }
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<Sensed>? Sightings { get; set; }
-}
-
-
 public sealed record Graze(AgentId Who) : Activity(Who);
 public sealed record Feed(AgentId Who) : Activity(Who);
 /// A pack's hunt is fought headless at once; the player's stalk is fought round by round as Fight activities.
