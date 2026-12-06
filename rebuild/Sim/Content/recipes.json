@@ -324,7 +324,7 @@
   "outcomes": ["succeed:injury:LeftArm|RightArm:0.02=.03", "fail:waste_material:HideStrip:1=.05", "fail:break_tool:Sewing=.02"] },
 
  // ---- camp: placed on the tile, the project left there for anyone to go on with ----
- "make_camp": { "name": "Make camp", "category": "Camp",
+ "make_camp": { "name": "Camp", "category": "Camp",
   "inputs": [], "tools": [], "faster": ["Digging"], "fasterFactor": 2, "requires": [], "minutes": 45,
   "result": { "bedding": "Makeshift", "camp": true }, "outcomes": [] },
  "padded_bedding": { "name": "Padded bed", "category": "Camp",
