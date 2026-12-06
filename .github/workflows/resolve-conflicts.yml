@@ -161,7 +161,7 @@ jobs:
         id: probe
         if: steps.conflicts.outputs.any == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Runs are dispatched by the push job, as github-actions, and the action refuses bot actors
@@ -197,7 +197,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         env:
           # Background sub-agents outlive the turn and the run exits before they report (see
           # claude-review.yml). Foreground agents make it wait for them.
