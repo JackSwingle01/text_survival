@@ -32,7 +32,7 @@ export const SYMBOL = {
   'ui/water': 'water_drop', 'ui/wind': 'air',
   construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
   danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
-  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy', 'ui/beasts': 'tag', trap: 'phishing',
+  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy', 'ui/beasts': 'numbers', trap: 'phishing',
   'tracks/boot': 'footprint', 'tracks/paw': 'pets', 'tracks/hoof': 'pets',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
