@@ -285,6 +285,23 @@ public class WorkTests
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "worn_knife");
     }
 
+    /// Emptied for good, a stock offers nothing rather than a verb refused forever; one that grows back stays, refused till it has.
+    [Fact]
+    public void AStock_IsOfferedByItsVerb_UntilSpentForGood()
+    {
+        var camp = new StockPool("Camp", StockKind.Salvage, 45, [new StockItem(Resource.Stick, 1, 0.6)], 0, Verb: "Search the camp");
+        var bush = new StockPool("Bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 1, 0.4, 168)], 0, Verb: "Pick berries");
+        var w = WithPools(Forage, camp, bush);
+        Know(w, 1);
+        Know(w, 2);
+        Verb Of(int pool) => Verbs.At(w, P).All.Single(v => v.Activity is Gather g && g.Pool == pool);
+        Assert.Equal(("Search the camp", "Pick berries"), (Of(1).Label, Of(2).Label));
+        Sim.Step(w, new Gather(P, 1), 120);
+        Sim.Step(w, new Gather(P, 2), 120);
+        Assert.DoesNotContain(Verbs.At(w, P).All, v => v.Activity is Gather { Pool: 1 });
+        Assert.Equal("the Bush is picked clean", Of(2).Refused?.Reason);
+    }
+
     // ---- darkness (old WorkRunner.CheckDarknessBlocking) ----
 
     [Fact]
