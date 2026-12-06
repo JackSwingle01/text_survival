@@ -82,8 +82,6 @@ public class WhereThingsGoTests
 
     static readonly Dictionary<string, string> NotInActionGenYet = new()
     {
-        ["PackTent"] = "no Act for striking a pitched tent",
-        ["TakeOff"] = "no Act for taking off a garment",
         ["Wear"] = "no Act for putting on a garment",
     };
 
