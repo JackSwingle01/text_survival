@@ -297,7 +297,10 @@ button { font: inherit; color: inherit; }
 .alert:hover { filter: brightness(1.15); }
 
 /* ---------- on demand and tasks: one drawer ---------- */
-.drawer, .veil { grid-area: map; }
+/* The drawer sits over the map (on a phone, over the dock too: see there); a dialog (the veil) over the whole page, above
+   any drawer. */
+.drawer { grid-area: map; }
+.veil { grid-area: 1 / 1 / -1 / -1; }
 .drawer { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); display: flex; flex-direction: column; z-index: 3; }
 .drawer .side-head { background: var(--ink-2); border-bottom: 2px solid var(--seam); }
 .xbtn { background: var(--ink-3); border: 1px solid var(--seam); border-bottom-width: 2px; color: var(--bone-2); font: 500 10px/1 var(--f-pixel); padding: 4px 6px; cursor: pointer; }
@@ -518,6 +521,11 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .t-feels .num { font-size: 19px; }
 .t-feels .muted { font: 400 12px/1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; }
 .t-weather { gap: 16px !important; }
+/* The weather takes the room the clock, the light and the feels-like leave, and shows as many of its items as fit, in
+   order, never a part of one: the rest wrap onto lines that are cut off (each item is the strip's full height). Its tip
+   says them all. */
+.t-weather { flex: 1 1 0 !important; min-width: 0; contain: size; flex-wrap: wrap; align-content: flex-start; overflow: hidden; padding-block: 0 !important; row-gap: 0 !important; }
+.t-weather .weather-item { height: 100%; }
 .t-weather .weather-item { font-size: 13px; gap: 6px; display: flex; align-items: center; }
 .t-weather .weather-item .ms { font-size: 17px; width: 18px; height: 18px; color: var(--text-faint); }
 .t-weather .weather-condition-primary { font-size: 14px; }
@@ -543,7 +551,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .alert.warn { border-color: var(--warning-amber); color: var(--warning-amber); }
 /* receipts and the start: the old overlay and modal */
 .veil { background: var(--overlay-bg); }
-.veil[data-kind="confirm"] { z-index: 7; } /* above the save sheet it was asked from */
+.veil { z-index: 7; } /* above the drawer it may be asked from (the new-game confirm, over the save drawer) */
 .receipt header, .end header { background: transparent; border-bottom: 1px solid var(--border-dim); }
 .line { border-bottom: 1px solid var(--border-subtle); }
 .log .e { border-bottom: 1px solid var(--border-subtle); }
@@ -602,18 +610,14 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .narrative-line:first-child { color: var(--text-bright); }
 .narrative-line.bad { color: var(--warm-muted); } .narrative-line.rare { color: var(--warm-accent); }
 .narrative-line.fresh { background: var(--selection-bg); border-left-color: var(--fire-orange); }
-/* a menu is a modal over the map's middle; a click beside it puts it away */
-.drawer { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px);
-  background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: var(--shadow-lg); z-index: 6; }
-/* The page dims behind it and takes no other input: a click anywhere beside it puts it away (main.js). */
+/* A menu sits along the map's right edge (the base .drawer rule), never over its middle, so the tile it is about can stay in
+   view beside it, as on every layout; it is as tall as what it holds. */
+.drawer { bottom: auto; max-height: calc(100% - 24px); background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: var(--shadow-lg); z-index: 6; }
+/* On every layout the page dims behind the drawer and takes no other input: a press beside it puts it away (main.js). */
 .app:has(#drawer:not([hidden]))::after { content: ''; position: absolute; inset: 0; z-index: 5; background: var(--overlay-bg); }
 .drawer .side-head { background: transparent; border-bottom: 1px solid var(--border-dim); padding: 18px 22px 12px; }
 .drawer .side-body { padding: 16px 22px 22px; }
 .combatside { background: var(--bg-panel); }
-#progress { bottom: 16px; min-width: min(460px, calc(100% - 32px)); max-width: calc(100% - 32px); z-index: 4; padding: 8px 10px 8px 14px; gap: 10px; }
-#progress .progress-label { font: 400 13px/1.1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
-#progress .progress-text { min-width: 0; white-space: nowrap; font-size: 12px; }
-#progress .btn { padding: 6px 10px; }
 @media (max-width: 1180px) { .app { grid-template-columns: 214px minmax(0, 1fr) 240px; } }
 
 /* ---------- phones: the page fits the screen and never scrolls ----------
@@ -658,13 +662,12 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .alert { padding: 5px 9px 5px 7px; font-size: 12px; }
   .end { max-height: 100%; overflow: auto; }
   /* An open sheet covers the map's foot and the dock; it never takes their room, so the map keeps its size and the
-     camera has no reason to move. The veil covers what the sheet can. */
-  .drawer, .veil { grid-area: auto; grid-column: 1 / -1; grid-row: map-start / dock-end; }
+     camera has no reason to move. */
+  .drawer { grid-area: auto; grid-column: 1 / -1; grid-row: map-start / dock-end; }
   .act .key { display: none; } /* no keyboard */
-  /* The old layout's panels, Actions head and progress bar are not on a phone: the vitals strip, the dock's sheet
-     buttons and the job drawer are. The narrative pane is one line, the newest, between the map and the dock. */
+  /* The old layout's panels and Actions head are not on a phone: the vitals strip and the dock's sheet buttons are. The narrative pane is one line, the newest, between the map and the dock. */
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "map" "narr" "dock"; }
-  .panels, .dock-h, #progress, .t-weather, .clock-day, .t-clock .ms { display: none !important; }
+  .panels, .dock-h, .t-weather, .clock-day, .t-clock .ms { display: none !important; }
   .status { display: flex; }
   .dock { flex-direction: row; border-left: 0; border-top: 1px solid var(--border-dim); background: var(--bg-panel); }
   .dock > .sheets { display: grid; }
@@ -672,8 +675,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .group, .dock .group.refused { overflow: visible; } /* display: contents (above): the dock is the scroller */
   .dock .verb .ms.vi { font-size: 20px; width: 24px; height: 24px; line-height: 24px; }
   .dock .verb .vn, .dock .verb.small .vn { font-size: 13px; }
-  .drawer { transform: none; left: auto; max-height: none; box-shadow: none; }
-  .app:has(#drawer:not([hidden]))::after { content: none; } /* a sheet beside the map, not a modal over it */
+  .drawer { box-shadow: none; }
   .drawer .side-head { padding: 12px 16px 10px; } .drawer .side-body { padding: 14px 16px 18px; }
   .narrative-area { border-width: 1px 0 0; padding: 3px 12px; }
   .narrative-area .panel__header { display: none; }

@@ -7,10 +7,10 @@
 //   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on (?log), then
 //                                                   its log replayed on a fresh page: the same world, or fail
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
-//                                                   each phone, each step measured for layout shift, the main boxes, the
+//                                                   every other screen, each step measured for layout shift, the main boxes, the
 //                                                   camera and (--twice) what a double press does
-// --phone also shoots each state on phones (portrait 390×664 and 402×714, landscape 844×390 and 932×430, touch on) and
-// fails when the layout does not fit the screen there (PHONE_LAYOUT).
+// --phone also shoots each state on every other screen (SCREENS: phones and a tablet upright and on their side, the
+// desktop at 200% zoom) and fails when the layout does not fit the screen there (PHONE_LAYOUT).
 // Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -62,9 +62,9 @@ const PHONE_LAYOUT = `(() => {
   const inside = r => r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1;
   const name = b => b.querySelector('.vn')?.textContent.trim() || b.dataset.open || b.textContent.trim().slice(0, 20);
   const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY)) return p; } return null; };
-  // An open sheet or the fire popup covers the dock (its buttons are there again when it closes): a button under one is
-  // not covered by mistake.
-  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.closest('#drawer, #veil, #firepop')) ? null : 'covered'; };
+  // An open panel holds the page: the drawer, its backdrop (over #app), a dialog or the fire popup covers the dock until
+  // it is put away, so a button under one is not covered by mistake.
+  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.id === 'app' || hit.closest('#drawer, #veil, #firepop')) ? null : 'covered'; };
   const doc = document.scrollingElement;
   if (doc.scrollHeight > H || doc.scrollWidth > W) out.push('the page is ' + doc.scrollWidth + '×' + doc.scrollHeight + ' in a ' + W + '×' + H + ' window');
   for (const sel of ['.app', '.top', '.map', '.dock']) { const e = document.querySelector(sel); if (e && shown(e) && !inside(e.getBoundingClientRect())) out.push(sel + ' runs past the window'); }
@@ -97,8 +97,12 @@ const PHONE_LAYOUT = `(() => {
   return out;
 })()`;
 
-// An iPhone 13 and an iPhone 18 (402 × 714: Safari's page between its bars) upright, and phones on their side.
-const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land'], [932, 430, '-land-max']];
+// The screens besides the desktop's 1280 × 860, as [width, height, suffix, touch]: an iPhone 13 and an iPhone 18
+// (402 × 714: Safari's page between its bars) upright, phones on their side, an iPad Air upright and on its side, and
+// the desktop at 200% zoom (its window seen as 640 × 430 CSS px, with a mouse). The page behaves alike on each.
+const DESKTOP = [1280, 860, '', false];
+const SCREENS = [[390, 664, '-phone', true], [402, 714, '-iphone18', true], [844, 390, '-land', true], [932, 430, '-land-max', true],
+  [820, 1180, '-tablet', true], [1180, 820, '-tablet-land', true], [640, 430, '-zoom200', false]];
 
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
@@ -562,8 +566,8 @@ async function steady(cdp) {
   const problems = [], runs = [], offered = [], presses = [];
   if (report) fs.mkdirSync(report, { recursive: true });
   const { identifier } = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })).result;
-  for (const [w, h, suffix] of [[1280, 860, ''], ...PHONES]) {
-    const viewport = `${w}x${h}`, touch = suffix !== '';
+  for (const [w, h, , touch] of [DESKTOP, ...SCREENS]) {
+    const viewport = `${w}x${h}`;
     if (only && only !== viewport) continue;
     const run = { viewport: `${w}×${h}${touch ? ' (touch)' : ''}`, scenes: [] };
     for (const sc of SCENES.filter(s => !(s.desktop && touch) && (!scene || s.scene === scene))) {
@@ -788,8 +792,8 @@ try {
   for (const name of wanted) {
     const st = STATES[name];
     if (!st) throw new Error(`No state '${name}': ${Object.keys(STATES).join(', ')}`);
-    for (const [w, h, suffix] of phone ? [[1280, 860, ''], ...PHONES] : [[1280, 860, '']]) {
-      await size(cdp, w, h, suffix !== '');
+    for (const [w, h, suffix, touch] of phone ? [DESKTOP, ...SCREENS] : [DESKTOP]) {
+      await size(cdp, w, h, touch);
       await goto(cdp, `${url}?seed=${seed}${st.scenario ? `&scenario=${st.scenario}` : ''}`);
       for (const s of st.steps) await step(cdp, s);
       await shot(cdp, `${name}${suffix}`);
