@@ -111,6 +111,27 @@ export function paceMs(minutes, kind) {
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
 }
 
+const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+/** Where the walker is drawn, in cells, `k` (0 to 1) of the way through playing one chunk of a walk on screen: from
+ *  `doneFrom` minutes (where the chunk before left it) to the job's `doneMinutes`, so it glides a frame at a time and
+ *  the camera follows a steady target. The last chunk carries it onto the tile it reached (`place`); null leaves it
+ *  where it is (not a walk, or a walk that ended without crossing). */
+export function walkerAt(job, k, doneFrom, place) {
+  if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
+  const [dx, dy] = STEP[job.dir], from = doneFrom / job.totalMinutes;
+  let f;
+  if (job.finished) {
+    if (place.x === job.fromX && place.y === job.fromY) return null;
+    f = from + (1 - from) * k;
+  } else f = Math.min(1, (doneFrom + (job.doneMinutes - doneFrom) * k) / job.totalMinutes);
+  return { x: job.fromX + dx * f, y: job.fromY + dy * f };
+}
+
+/** How many minutes of a walk to show done `ms` after asking the game for the next chunk, before it answers: on from
+ *  `doneFrom` at `rate` game minutes a ms, never past `upTo` (where the chunk asked for ends), so the walker keeps moving
+ *  while the game works instead of standing still and then jumping. */
+export const walkedSoFar = (doneFrom, upTo, rate, ms) => Math.min(upTo, doneFrom + rate * ms);
+
 /** Where the map's camera looks, in cells. With no `view` it centres the player at `pos`; with the map's size
  *  in CSS px it moves off the player only as far as keeps the player's tile (and `marginCells` around it) clear of
  *  what covers the map, so opening a drawer leaves the map where it is unless the drawer would hide you.
@@ -125,6 +146,29 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   const dx = shift(view.w / 2, m, view.w - coverPx.right - m);
   const dy = shift(view.h / 2, coverPx.top + m, view.h - coverPx.bottom - m);
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
+}
+
+/** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells` (the picked tile,
+ *  then the player's) is partly covered by `coverPx` (as for cameraTarget) or off a `view` of CSS px, and then only as far
+ *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
+ *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
+ *  there is too little room for the margin, the tile is centred in what is clear. */
+export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
+  // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
+  const span = (p, lo, hi, size, margin) => {
+    const m = Math.min(margin, (hi - lo) / 2), mid = size / 2;
+    return [p - (hi - m - mid) / cellPx, p - (lo + m - mid) / cellPx];
+  };
+  const both = spans => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
+  const axis = (c, key, lo, hi, size) => {
+    const [a0, b0] = both(cells.map(t => span(t[key] + 0.5, lo, hi, size, cellPx / 2))); // every tile whole in view
+    if (a0 <= c && c <= b0) return c;
+    const spans = cells.map(t => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
+    let [a, b] = both(spans);
+    if (a > b) [a, b] = spans[0];
+    return Math.min(b, Math.max(a, c));
+  };
+  return { x: axis(at.x, 'x', 0, view.w - coverPx.right, view.w), y: axis(at.y, 'y', coverPx.top, view.h - coverPx.bottom, view.h) };
 }
 
 /** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px

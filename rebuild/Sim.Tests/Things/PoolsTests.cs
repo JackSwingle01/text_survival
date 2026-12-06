@@ -27,6 +27,47 @@ public class PoolsTests
 
     // ---- generation ----
 
+    /// The same puddle, found in July and in January: its name, verb and found line follow its water as the map's
+    /// art does.
+    [Theory]
+    [InlineData("puddle")]
+    [InlineData("forest_puddle")]
+    public void APuddle_ReadsAsOpenWaterInSummer_AndAsIceInWinter(string detail)
+    {
+        var puddle = Pools.Make(Content.Tables.Discoveries.Details[detail], Rng.ForSystem(1, "test"), 1);
+        (string Name, string Verb, string Line) Found(long minute)
+        {
+            var w = WithPools(puddle);
+            w.Minute = minute;
+            w.Agent(P).Tile = Map.Of(w).Camp;
+            var events = new List<WorldEvent>();
+            Pools.Search(w, w.Agent(P), 1000, events);
+            var found = Assert.Single(events.OfType<PoolDiscovered>());
+            return (found.Name, Pools.Look(w, found.Pool).Verb, Pools.FoundLine(w, found.Pool)!);
+        }
+        var summer = Found(30 * 1440);
+        var winter = Found(198 * 1440);
+        Assert.Equal("Draw water", summer.Verb);
+        Assert.All(new[] { summer.Name, summer.Line }, s => Assert.DoesNotMatch("(?i)ice|frozen", s));
+        Assert.Equal("Break the ice", winter.Verb);
+        Assert.Contains("Frozen", winter.Name);
+        Assert.Matches("(?i)ice|frozen", winter.Line);
+    }
+
+    /// A warm, wet late October on the plain: the lakes' ice season has begun, but the pond the rain left is open, and
+    /// the map draws it blue, so its puddle reads as open water.
+    [Fact]
+    public void APuddle_ReadsAsTheGroundsStandingWater_NotTheCalendar()
+    {
+        var w = PlannerTests.Strip(sky: new WeatherSample(0, WeatherCondition.Rainy, 12, 0.1, 0.8, 0.8, WindDirection.North));
+        w.Minute = 115 * 1440; // about October 24th
+        Sim.Advance(w, 2 * 1440);
+        var at = new TileId(20, 1);
+        Assert.True(Map.IsIceSeason(w.Minute) && Ground.Within(w, at).WaterDepthM > 0 && !Ground.Within(w, at).Iced);
+        w.PoolCache![at] = [Pools.Make(Content.Tables.Discoveries.Details["puddle"], Rng.ForSystem(1, "test"), 1)];
+        Assert.Equal("Draw water", Pools.Look(w, new PoolId(at, 0)).Verb);
+    }
+
     /// The old discovery tables' natural shelters (rock overhang, ice cave, a cave's sleeping recess):
     /// hidden until searched for, doing nothing until then, and on the tile for good once found.
     [Theory]

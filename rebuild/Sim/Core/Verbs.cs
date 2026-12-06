@@ -183,7 +183,7 @@ public static class Verbs
         return new Here(who, agent.Tile, features, walk, [.. tile.Select(Ready)], [.. carried.Select(Ready)], [.. make.Select(Ready)],
             FightMoves(world, who));
 
-        static string MakeLabel(Recipe r, bool begun) => (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
+        static string MakeLabel(Recipe r, bool begun) => r.Result.Camp ? (begun ? "Go on making camp" : "Make camp") : (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
         {
             (true, true, false) => "Pitch the tent",
             (true, true, true) => "Go on pitching the tent",
@@ -285,7 +285,7 @@ public static class Verbs
     {
         LocationFeatureKind.Agent => Cause.Describe(world, new AgentId(t.Index)),
         LocationFeatureKind.Body => "a body",
-        LocationFeatureKind.Pool => Pools.Def(world, new PoolId(t.Tile, t.Index)).Name,
+        LocationFeatureKind.Pool => Pools.NameOf(world, new PoolId(t.Tile, t.Index)),
         LocationFeatureKind.Carcass => Carcasses.Find(world, t.Tile, t.Index)!.Animal,
         LocationFeatureKind.Pile => "pile",
         LocationFeatureKind.Fire => $"fire ({Names.Of(Fire.Phase(world.Fires[new FireId(t.Index)]))})",
@@ -347,7 +347,7 @@ public static class Verbs
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
             // Emptied for good, it has nothing more to offer: no verb, rather than one refused forever.
             StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) => null,
-            StockPool s => (s.Verb, new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
+            StockPool => (Pools.Look(world, new PoolId(t.Tile, t.Index)).Verb, new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
             SmallGameFind => null, // a place to hunt and set snares, nothing to take from

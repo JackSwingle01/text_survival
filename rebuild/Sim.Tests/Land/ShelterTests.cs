@@ -244,14 +244,13 @@ public class ShelterTests
         Assert.Equal(awake + 5, Sim.Surroundings(w, w.Agent(P), new Sleep(P)).AirTempF, Digits);
     }
 
-    /// Old MakeCamp was offered only where there was no bedding: a bed no better than the one there
-    /// is refused, and costs nothing.
+    /// A bed no better than the one there is refused, and costs nothing.
     [Fact]
     public void Bedding_NoBetterThanTheOneThere_IsRefused()
     {
         var w = At(Mild);
         var camp = Map.Of(w).Camp;
-        var r = Sim.Step(w, new Make(P, "makeshift_bedding"), 60);
+        var r = Sim.Step(w, new Make(P, "padded_bedding"), 60);
         Assert.Equal(0, r.MinutesElapsed);
         Assert.Contains("as good as", r.InterruptedReason);
         Assert.Equal(BeddingKind.Camp, w.Beddings[camp].Kind);
@@ -649,8 +648,8 @@ public class ShelterTests
         Assert.Equal(ShelterKind.LeanTo, Shelters.At(w, tile)!.Kind);
         Assert.Empty(w.WaitingShelters);
         Assert.Contains(Report.Finds(w), f => f.Tile == tile && f.Kind == "shelter find" && f.Text.EndsWith("the Lean-to stands in its place"));
-        // And the tile is not shut to other work: bedding goes down beside the frame.
-        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "makeshift_bedding"), 60).Stop);
+        // And the tile is not shut to other work: a camp is made beside the frame.
+        Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "make_camp"), 60).Stop);
     }
 
     /// Found under a pitched tent, the find stands as soon as the tent is packed.

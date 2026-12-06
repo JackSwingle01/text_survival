@@ -150,9 +150,9 @@ public sealed record MaterialInput(IReadOnlyList<Resource> AnyOf, double Kg, int
 
 /// A gear kind; Kg of a continuous resource, or SharePct of the inputs' actual weight; Count pieces of a discrete one,
 /// together SharePct of that weight; placed on the tile: a shelter (ShelterName, or the tent; Replaces, a built one of that
-/// kind it takes down), a bedding, a rack, the fire pit's type or a cache; or a repair of one held piece.
+/// kind it takes down), a bedding (Camp: Make camp, the tile made the maker's camp), a rack, the fire pit's type or a cache; or a repair of one held piece.
 public sealed record RecipeResult(string? Gear, Resource? Resource, double Kg, ShelterKind? Shelter = null, string? ShelterName = null, BeddingKind? Bedding = null,
-    int Count = 0, double SharePct = 0, double CapKg = 0, RepairResult? Repair = null, StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null)
+    int Count = 0, double SharePct = 0, double CapKg = 0, RepairResult? Repair = null, StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null, bool Camp = false)
 {
     public bool Placed => Shelter != null || Bedding != null || Station != null || Pit != null || Cache != null;
 }
@@ -189,6 +189,9 @@ public static class Recipes
 
     /// The recipes a person works through Make, in menu order.
     public static readonly IReadOnlyList<Recipe> ByHand = [.. All.Where(r => r.ByHand)];
+
+    /// The one recipe that makes camp (RecipeResult.Camp).
+    public static readonly Recipe MakeCamp = All.Single(r => r.Result.Camp);
 
     public static Recipe Get(string id) => ById.TryGetValue(id, out var r) ? r : throw new KeyNotFoundException($"No recipe '{id}'");
     public static bool Exists(string id) => ById.ContainsKey(id);
@@ -328,14 +331,17 @@ public static class Making
         return RepairTarget(agent, pack, target) == null ? new($"your {words}: nothing to {Verb(r)}") : null;
     }
 
+    static BeddingProps? AsGoodABed(World world, TileId tile, BeddingKind bed) =>
+        Shelters.BeddingOn(world, tile) is { } there && there.QualityPct >= Shelters.Beddings[bed].QualityPct && there.WarmthBonusF >= Shelters.Beddings[bed].WarmthBonusF ? there : null;
+
     static Refusal? PlacedRefusal(World world, Agent agent, Inventory pack, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         var tile = agent.Tile;
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.Dark;
         if (world.Projects.TryGetValue(tile, out var other) && other.Recipe != r.Id) return new($"a {Names.Lower(Recipes.Get(other.Recipe).Name)} is half-built here");
         if (r.Requires.Contains(Requirement.NoShelter) && BlockingShelter(world, tile, r) is { } s) return new($"there is already a shelter here ({s.Name})");
-        if (r.Result.Bedding is BeddingKind bed && Shelters.BeddingOn(world, tile) is { } there
-            && there.QualityPct >= Shelters.Beddings[bed].QualityPct && there.WarmthBonusF >= Shelters.Beddings[bed].WarmthBonusF)
+        if (r.Result.Camp && agent.Mind is PersonMind { Camp: TileId camp } && camp == tile) return new("this is already your camp");
+        if (!r.Result.Camp && r.Result.Bedding is BeddingKind bed && AsGoodABed(world, tile, bed) is { } there)
             return new($"the {there.Name.ToLowerInvariant()} here is as good as a {Shelters.Beddings[bed].Name.ToLowerInvariant()}");
         if (r.Result.Cache is CacheKind cache && Caches.At(world, tile).Any(c => world.Caches[c].Kind == cache))
             return new($"there is already a {Names.Of(cache)} here");
@@ -665,7 +671,11 @@ public static class Making
             if (station != StationKind.Rack) throw new InvalidOperationException($"{r.Id} places a {station}: only a rack is built");
             Stations.Build(world, tile);
         }
-        else if (r.Result.Bedding is BeddingKind bed) Shelters.PlaceBedding(world, tile, bed, new Cause(agent.Id, $"made by {Cause.Describe(world, agent.Id)}"));
+        else if (r.Result.Bedding is BeddingKind bed)
+        {
+            if (AsGoodABed(world, tile, bed) == null) Shelters.PlaceBedding(world, tile, bed, new Cause(agent.Id, $"made by {Cause.Describe(world, agent.Id)}"));
+            if (r.Result.Camp) ((PersonMind)agent.Mind).Camp = tile;
+        }
         else if (r.Result.Pit is PitType pit) Fire.Dig(world, agent, pit);
         else if (r.Result.Cache is CacheKind cache) Caches.Place(world, tile, cache, new Cause(agent.Id, $"built by {Cause.Describe(world, agent.Id)}"));
         else if (p.Materials.Gear.FirstOrDefault(g => Shelters.Tents.ContainsKey(g.Kind)) is Gear tent)

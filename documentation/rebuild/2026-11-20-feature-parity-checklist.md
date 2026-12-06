@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-06
 
 # Feature-Parity Checklist
 
@@ -313,7 +313,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Multi-session building projects | `CraftingProjectFeature`, `CraftingProjectStrategy` | Done | `Project`; `ShelterTests.Project_PersistsAcrossSteps_AndBlocksAnotherBuild` | | |
 | Tent: pitch anywhere, pack up, keep improvements | `CampHandler.DeployTent/PackTent` | Done | The hide and mammoth hide tents are sewn (#151). Sim: `Build(Tent)`, `PackTent`; CLI `build tent`, `pack`; `ShelterTests.Tent_PitchesAndPacks_ThroughASave`, `Tent_KeepsItsImprovements_WhenPackedAndPitchedAgain` | | |
 | The starting camp: overhang and sleeping area | `GridWorldGenerator.CreateCampLocation` | Done | `World.New`; `PoolsTests.SiteShelters_StandFromTheStart_CampKeepsOneOverhang` | | |
-| Make camp elsewhere (moves "camp") | `CampHandler.MakeCamp`, `GameContext.EstablishCamp` | Partial | Makeshift bedding can be built anywhere (`Build(MakeshiftBedding)`), and storage is any tile's stash. Missing: the player's notion of *which* tile is camp, which "return to camp", the camp receipt and the UI's camp marker all read | S | knowledge model |
+| Make camp elsewhere (moves "camp") | `CampHandler.MakeCamp`, `GameContext.EstablishCamp` | Done | The `make_camp` recipe (#748): 45 min, a shovel halves it, a makeshift bed, and the tile becomes the maker's camp (`PersonMind.Camp`), which the camp receipt, the UI's camp marker and an NPC's stocks read; storage is the tile's pile. `CampTests`. The rebuild has no "return to camp" verb | S | knowledge model |
 | NPCs decide to build or improve shelter | `NPCActions` building | Partial | NPCs use a shelter and bedding where they sleep, but never build or improve one (overnight review, phase 4b decision) | S | |
 
 
