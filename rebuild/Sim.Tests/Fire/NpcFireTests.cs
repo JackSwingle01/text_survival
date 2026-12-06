@@ -374,7 +374,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.BirchBranch, 5);
         RoomLeft(npc, 0.7);
         var friend = w.Agent(Npc.Spawn(w, camp));
-        MindOf(npc).Familiar[friend.Id] = 0.9;
+        Opinion.Set(npc, friend, 0.9);
         npc.Tile = new TileId(camp.X - 1, camp.Y);
         var heavy = new TileId(camp.X - 2, camp.Y);
         Items.AddPieces(Items.PileAt(w, heavy), Resource.Stick, Enumerable.Repeat(1.0, 10));

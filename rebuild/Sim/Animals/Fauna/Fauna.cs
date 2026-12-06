@@ -126,7 +126,6 @@ public static partial class Fauna
         var mind = MindOf(herd);
         mind.Fear = Math.Max(0, mind.Fear - FearDecayPerMinute);
         FearOfFlame(world, herd, mind);
-        Acquainting(world, herd);
         bool anyDied = false, anyHurt = false;
         foreach (var body in herd.Members)
         {
@@ -229,8 +228,8 @@ public static partial class Fauna
         return Math.Max(1, enc.Rounds);
     }
 
-    /// The animal of this one's herd a hunter singles out: the least fit (Body.Fitness), the lower id on a tie.
-    internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey)
+    /// The least fit of this one's herd and kind (the hunt was weighed on its kind), the lower id on a tie.
+    internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey).Where(a => a.Species == prey.Species)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
     internal static void Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
@@ -535,7 +534,8 @@ public static partial class Fauna
         if (prey.Mind is PersonMind) return ComeFor(world, pack, prey, events);
         var hunters = Hunters(world, pack).Select(a => new Fighter(a.Id)).ToList();
         bool noticed = PreyNotices(world, pack, prey);
-        var enc = Combat.Create(world, hunters, Combat.SendSide(world, prey.Id), pack.Tile, noticed ? 15 : 5, Awareness.Engaged,
+        var defenders = Combat.SendSide(world, prey.Id).Where(d => !hunters.Exists(h => h.Agent == d.Agent)).ToList();
+        var enc = Combat.Create(world, hunters, defenders, pack.Tile, noticed ? 15 : 5, Awareness.Engaged,
             noticed ? Awareness.Alert : Awareness.Unaware, events: events);
         Combat.ResolveHeadless(world, enc, events);
         return Math.Max(1, enc.Rounds);
@@ -545,10 +545,12 @@ public static partial class Fauna
     internal static List<Agent> Hunters(World world, Agent lead)
     {
         var hunters = new List<Agent> { lead };
-        foreach (var a in Combat.Side(world, lead).Skip(1))
+        foreach (var a in HuntingSide(world, lead).Skip(1))
             if (hunters.Count < MaxHunters && FoodDue(a) && MindOf(a).Fear <= AfraidLevel) hunters.Add(a);
         return hunters;
     }
+
+    static IEnumerable<Agent> HuntingSide(World world, Agent lead) => Combat.Side(world, lead).Where(a => a == lead || Combat.Hunts(a.Species));
 
     static bool FoodDue(Agent a) => Priorities.AnimalFoodPriority(a.Body, a.Species,
         seeingTo: MindOf(a).Plan?.Stat == Stat.Food) >= Priority.Need;
@@ -576,7 +578,7 @@ public static partial class Fauna
     static int ComeFor(World world, Agent pack, Agent person, List<WorldEvent> events)
     {
         double delta = Combat.BoldnessToward(world, pack, person) - 0.5;
-        var hunters = Combat.Side(world, pack).Take(MaxHunters).Select(a => new Fighter(a.Id) { BoldnessDelta = delta }).ToList();
+        var hunters = HuntingSide(world, pack).Take(MaxHunters).Select(a => new Fighter(a.Id) { BoldnessDelta = delta }).ToList();
         bool ready = SawItComing(world, person, pack);
         var enc = Combat.Create(world, [new Fighter(person.Id) { Weapon = Combat.BestWeapon(person) }], hunters, person.Tile, AmbushFromM,
             ready ? Awareness.Engaged : Awareness.Unaware, Awareness.Engaged, ready ? Opening.Approach : Opening.Ambush, events);
@@ -735,7 +737,7 @@ public static partial class Fauna
         TileId? reached = null;
         var mind = MindOf(herd);
         // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
-        bool wary = IsClosedGroup(herd.Species) && mind.Sightings != null;
+        bool wary = ShunsStrangers(herd.Species) && mind.Sightings != null;
         var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
         if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
         return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;

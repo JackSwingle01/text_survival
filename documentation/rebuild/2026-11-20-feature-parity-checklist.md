@@ -443,7 +443,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | NPC crafts its own tools | `NPCActions` crafting | Missing | The spawn kit's axe and knife stand in (`Npc.cs:55-57`) | S | crafting |
 | NPC death leaves a body with belongings; decays; found on arrival | `NPCBodyFeature`, notices | Missing | A dead NPC is just a dead agent | S | |
 | Loot and bury a body | `LootBodyStrategy`, `BuryStrategy` | Missing | | S | the row above |
-| Relationship memory and opinion | `RelationshipMemory`, `RelationshipEvents` | Missing | No opinion is kept; #704 ports it | S | event stream consumers |
+| Relationship memory and opinion | `RelationshipMemory`, `RelationshipEvents` | Partial | Opinion, -1 to 1, held by every agent of any other (`Opinion`, `Mind.LearnedOpinions`, #756); written by time together and attacks only. Witnessed events #757, the sheet's bar #759 | S | event stream consumers |
 | Companions: invite, follow, request and give resources, talk | `Actors/Behavior/Following.cs`, `FollowIntent`, `CompanionInteractions` | Missing | Emergent step 6 plans a narrow verb set for human encounters (hail, trade, give, ask about, recruit, part) | M | NPCs placed, moments |
 
 ## 25. Events, tensions and their replacement

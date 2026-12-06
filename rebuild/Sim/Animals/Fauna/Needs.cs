@@ -83,7 +83,7 @@ public static partial class Fauna
 
     static (Activity, int)? Needs(World world, Agent animal, HerdMind mind)
     {
-        bool closed = IsClosedGroup(animal.Species);
+        bool closed = ShunsStrangers(animal.Species);
         if (Due(world, animal, mind) is not var (stat, priority))
         {
             mind.Plan = null;
@@ -120,7 +120,7 @@ public static partial class Fauna
         if (plan.At == null)
         {
             // Nothing to eat nor roam to: a meat-eater waits for kin coming, else lives on its state, keeping the plan.
-            if (stat == Stat.Food && !IsPrey(animal.Species)) return IsClosedGroup(animal.Species) && KinComing(world, animal) ? Wait(animal) : null;
+            if (stat == Stat.Food && !IsPrey(animal.Species)) return ShunsStrangers(animal.Species) && KinComing(world, animal) ? Wait(animal) : null;
             return GiveWay(world, animal, mind) ?? (stat == Stat.Rest ? Rest(animal) : Wait(animal));
         }
         return stat switch
@@ -134,7 +134,7 @@ public static partial class Fauna
     /// Below Critical, with no plan holding it, it runs from a threat it senses beside it.
     static (Activity, int)? GiveWay(World world, Agent animal, HerdMind mind)
     {
-        bool closed = IsClosedGroup(animal.Species);
+        bool closed = ShunsStrangers(animal.Species);
         if (!CanMove(animal) || new AnimalView(world, mind, closed ? world.Minute - SenseEveryMinutes : long.MinValue).ThreatTo(animal.Tile) is not TileId threat)
             return null;
         // It steps a tile off a threat beside it; prey with one on their tile keep their way (Flee).
@@ -329,7 +329,7 @@ public static partial class Fauna
     /// A pack sets out for food as one: every one beside it wants food and sees to nothing else, none is on its way to it; starving, it goes.
     static bool PackReady(World world, Agent animal, Priority priority)
     {
-        if (priority == Priority.Critical || !IsClosedGroup(animal.Species)) return true;
+        if (priority == Priority.Critical || !ShunsStrangers(animal.Species)) return true;
         foreach (var k in KinBeside(world, animal))
             if (!FoodDue(k) || MindOf(k).Plan is { Stat: not Stat.Food }) return false;
         return !KinComing(world, animal);
@@ -364,7 +364,7 @@ public static partial class Fauna
     {
         TileId? target = PackmatesTrip(world, animal);
         // The first of its pack beside it in id order leads a roam; the rest follow it (Cohere) rather than pick their own.
-        if (target == null && IsClosedGroup(animal.Species) && KinBeside(world, animal).Exists(k => k.Id.CompareTo(animal.Id) < 0)) return null;
+        if (target == null && ShunsStrangers(animal.Species) && KinBeside(world, animal).Exists(k => k.Id.CompareTo(animal.Id) < 0)) return null;
         if (target == null && BehaviorOf(animal.Species) == HerdBehavior.Scavenger && Shadowed(world, animal) is TileId shadowed)
         {
             if (BesideShadowed(world, animal, shadowed) is not { } beside) return null;
@@ -389,7 +389,7 @@ public static partial class Fauna
     /// beats its pack's for its share (GatedKillChance); it and they are strangers from then on.
     static void Disperse(World world, Agent animal, HerdMind mind)
     {
-        if (!IsClosedGroup(animal.Species) || mind.Sightings == null || !Combat.Hunts(animal.Species)) return;
+        if (!ShunsStrangers(animal.Species) || mind.Sightings == null || !Combat.Hunts(animal.Species)) return;
         double roomKcal = Math.Max(1, RoomKcal(animal, animal.Body));
         var side = Combat.Side(world, animal);
         if (side.Count < 2 || side.MaxBy(a => a.Id)!.Id != animal.Id || !side.TrueForAll(FoodDue)) return;
@@ -403,7 +403,7 @@ public static partial class Fauna
             double with = GatedKillChance(animal, pack, quarry, s.Count) * Math.Min(1, meat / (pack * roomKcal));
             double alone = GatedKillChance(animal, 1, quarry, s.Count) * Math.Min(1, meat / roomKcal) / (1 + cohesion);
             if (alone <= with) continue;
-            Fought(world, [animal.Id], side.Skip(1).Select(a => a.Id));
+            Opinion.Part(world, animal.Id, side.Skip(1).Select(a => a.Id));
             return;
         }
     }
@@ -424,7 +424,7 @@ public static partial class Fauna
         if (foodSeen && stat == Stat.Food && plan.PerMinute <= 0) return "food sensed";
         if (sensed && stat == Stat.Food && plan.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species) && BetterSensed(world, animal, mind, plan.PerMinute))
             return "better food sensed";
-        if (stat == Stat.Food && plan.PerMinute <= 0 && IsClosedGroup(animal.Species) && PackmatesTrip(world, animal) is TileId trip && trip != plan.At)
+        if (stat == Stat.Food && plan.PerMinute <= 0 && ShunsStrangers(animal.Species) && PackmatesTrip(world, animal) is TileId trip && trip != plan.At)
             return "a packmate set out";
         if (plan.At == null) return world.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
         if (Following(world, animal) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1))
@@ -486,7 +486,7 @@ public static partial class Fauna
             _ => den != null && den != animal.Tile,
         };
         // Hunting together: a pack animal whose food is due joins the food trip a packmate on its tile has set out on.
-        if (stat == Stat.Food && IsClosedGroup(animal.Species) && PackmatesTrip(world, animal) is TileId joining
+        if (stat == Stat.Food && ShunsStrangers(animal.Species) && PackmatesTrip(world, animal) is TileId joining
             && Planner.Toward(world, animal.Id, view, stat, priority, joining) is { } join)
             return join with { PerMinute = FoodAt(world, animal, mind, joining, hunting)?.PerMinute ?? 0 };
         var plan = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
@@ -519,7 +519,7 @@ public static partial class Fauna
         mind.Sightings?.RemoveAll(s => s.Kind is SensedKind.Threat or SensedKind.Quarry && world.Minute - s.Minute > KeepSightingMinutes);
         var behavior = BehaviorOf(animal.Species);
         bool prey = behavior == HerdBehavior.Prey, foodSeen = false;
-        bool rivals = IsClosedGroup(animal.Species), hunts = !prey && Combat.Hunts(animal.Species);
+        bool rivals = ShunsStrangers(animal.Species), hunts = !prey && Combat.Hunts(animal.Species);
         var noticing = Noticing.Of(world, animal);
         if (!prey)
         {
@@ -603,12 +603,12 @@ public static partial class Fauna
     static bool HasMeat(World world, TileId tile, int carcass) =>
         world.Tiles.GetValueOrDefault(tile)?.Carcasses?.Find(c => c.Id == carcass) is { } c && Remains.MeatKg(world, tile, c) > 0;
 
-    /// To prey, a predator of another species or a person; to a closed group, a stranger of its own species (a rival).
+    /// To prey, one it flees (a person in the world, a predator of another species); to one that shuns strangers of its kind, those (rivals).
     static bool IsThreatTo(World world, Agent animal, Agent other) => other.Id != animal.Id && Sim.IsAlive(other)
         && (other.Mind is HerdMind
-            ? IsPrey(animal.Species) ? IsPredator(other.Species) && other.Species != animal.Species
-                : other.Species == animal.Species && IsClosedGroup(animal.Species) && !IsKin(animal, other)
-            : IsPrey(animal.Species) && other.Mind is PersonMind && Sim.InTheWorld(world, other));
+            ? IsPrey(animal.Species) ? Flees(animal, other)
+                : other.Species == animal.Species && ShunsStrangers(animal.Species) && !IsKin(animal, other)
+            : Flees(animal, other) && Sim.InTheWorld(world, other));
 
     static bool ThreatOnTheWay(AnimalView view, List<TileId> route, TileId at, TileId here)
     {

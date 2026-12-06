@@ -176,7 +176,7 @@ public class SaveFixtureTests
         Shelters.Place(w, new TileId(camp.X, camp.Y + 2), new ShelterDef("Lean-to", ShelterKind.LeanTo), null, new Cause(P, "built by the player"), materials: leanTo);
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
-        ((NpcMind)w.Agent(npc).Mind).Familiar[P] = 0.8; // familiar with the player, as a companion is
+        Opinion.Set(w.Agent(npc), w.Agent(P), 0.8); // thinks well of the player, as a companion does
         // A plan under way: its steps (a source, the fire's site), a failed source, and where it last looked about from.
         var mind = (NpcMind)w.Agent(npc).Mind;
         mind.Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 120);

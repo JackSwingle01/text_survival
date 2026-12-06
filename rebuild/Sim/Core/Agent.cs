@@ -2,13 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Kind-specific state lives here, never as optional fields on Agent.
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
-[JsonDerivedType(typeof(PlayerMind), "player")]
-[JsonDerivedType(typeof(NpcMind), "npc")]
-[JsonDerivedType(typeof(HerdMind), "herd")]
-public abstract record Mind;
-
 /// Shared by the player and NPCs so work, memory and skills run the same code for both.
 public abstract record PersonMind : Mind
 {
@@ -75,7 +68,7 @@ public static class Agents
     {
         if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), count, "A group has at least one animal");
         var ids = Enumerable.Range(0, count).Select(_ => Spawn(world, species, tile, den)).ToList();
-        Fauna.Acquaint(world, ids);
+        Opinion.Acquaint(world, ids);
         return ids;
     }
 
@@ -83,7 +76,7 @@ public static class Agents
     public static void Remove(World world, AgentId id)
     {
         if (!world.Agents.Remove(id)) throw new InvalidOperationException($"No agent {id} to remove");
-        Fauna.Forget(world, id);
+        Opinion.Forget(world, id);
         foreach (var name in world.Rngs.Keys.Where(k => k.IsFor(id)).ToList()) world.Rngs.Remove(name);
     }
 

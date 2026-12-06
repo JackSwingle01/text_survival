@@ -1,4 +1,4 @@
-Last modified: 2026-11-25
+Last modified: 2026-12-06
 
 # Animal life: shared body needs and a need-seeking planner
 
@@ -165,10 +165,10 @@ Animals and people share one body model and one way of looking for what they nee
     avoidance is legible and needs no tuning.
 41. As the designer, I want herd size to come out of cohesion against crowding, so that there are no
     split or merge rules to maintain.
-42. As the designer, I want packs to be animals familiar with each other, so that packs, rivals and
+42. As the designer, I want packs to be animals that think well of each other, so that packs, rivals and
     dispersal come from one number.
-43. As the designer, I want familiarity to be one sparse number per pair, used only by species that
-    need it, so that it costs nothing for caribou.
+43. As the designer, I want opinion to be one sparse number per pair (familiarity when this was written;
+    since #756 every agent holds it, caribou included).
 44. As the designer, I want the fixed territory removed, so that where an animal lives comes from its
     needs and its den.
 45. As the designer, I want ravens and foxes as real species instead of the carrion fold, so that each
@@ -239,23 +239,26 @@ Animals and people share one body model and one way of looking for what they nee
 - Lame animals already split off today. That rule disappears, because each animal is already alone in
   its decisions.
 - Spawning and population code creates N one-animal agents where it now creates one N-member herd.
-- **Familiarity**: one number per ordered pair of agents, stored sparsely on the agent and only for
-  species whose company term uses it (wolves and hyenas). It grows with time spent on the same tile,
-  fades apart, and drops when one attacks the other. A **pack** is the wolves familiar with each
-  other, derived and never stored.
-  - Familiarity is seeded: a newborn inherits its mother's familiarity, and an arriving pack starts
-    familiar with each other.
+- **Opinion** (familiarity until #756, decision 2026-12-06-opinion-replaces-familiarity): one number
+  per ordered pair of agents, -1 to 1, held by every agent of any other, of any species. Only the
+  learned part is stored, sparsely on the agent's mind; the start (0.1 for the same species, 0
+  otherwise) is computed. It grows with time spent on the same tile (only from zero up), fades apart,
+  and an attack leaves both sides below zero. A **pack** is the wolves that count each other as
+  company, derived and never stored.
+  - Opinion is seeded: a newborn inherits its mother's opinions, and an arriving group starts at 0.5
+    of each other.
   - There is deliberately no persistent pack id. A feature that needs "that pack" kept over time,
     such as "the wolves that stalked you yesterday", would have to add one.
-  - Familiarity is also the base for people's relationships later. What a person thinks of another
-    (the old game's relationship memory) builds on top of it; it isn't a second system.
-- Combat owns one **"who is on my side"** read: the same species on the tile for open-group species,
-  the familiar animals for closed groups. Boldness from numbers, noticing, and which animals join a
+  - Opinion is also people's: what a person thinks of another (the old game's relationship memory)
+    is the same number, not a second system.
+- Combat owns one **"who is on my side"** read: its company on the tile, those it thinks well enough of
+  (its species' company line) and would not run from. Boldness from numbers, noticing, and which animals join a
   fight read it, replacing member counts and drawing members from one herd. Rival packs meeting on a
   tile are two sides.
-- Open-group species (caribou, bison, megaloceros, mammoth) count any animal of their species on the
-  tile as company. Closed-group species count only familiar animals. Unfamiliar animals of their own
-  species are competitors and, for predators, a danger.
+- Herding species (caribou, bison, megaloceros, mammoth) have a company line (0.05) under a stranger
+  of their own kind's start, so any of their species on the tile is company at once. Wolves, hyenas and
+  people have theirs above it (0.25), so they count only those they have come to think well of. A
+  stranger of their own kind is a competitor and, for predators, a danger.
 
 ### Cohesion and crowding
 
@@ -264,7 +267,7 @@ Animals and people share one body model and one way of looking for what they nee
 - **Going alone costs more.** For a source with none of the animal's kin on its tile or the 8 tiles
   around it (standing there, or crossing onto one of them), the choice's total minutes are multiplied
   by (1 + cohesion). A caribou at cohesion 1 would rather take twice as long with the herd. A bear at
-  0 doesn't care. Closed-group species count only familiar animals as kin. Counting the tiles around
+  0 doesn't care. Its kin are its company (Opinion). Counting the tiles around
   lets a herd spread over several tiles while it grazes and stay one herd. A hungry prey animal with
   kin on a neighbouring tile is not alone either, so it eats where it stands instead of first walking
   to the nearest kin it can make out (#154). Packs and flocks still count only a side on their own
@@ -518,7 +521,7 @@ They become one system:
 ### Save
 
 - The save format changes (`documentation/save-format.md`), and the fixture save is regenerated on purpose.
-- The save gains: per-animal agents, each animal's mind (plan, path, sightings), familiarity, and the
+- The save gains: per-animal agents, each animal's mind (plan, path, sightings), its learned opinions, and the
   new body fields animals now use.
 - The territory field is removed.
 - (amended 2026-11-23) No tile stores ground. Path wear becomes the edge trodden amount, a tile

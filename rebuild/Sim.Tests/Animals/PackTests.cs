@@ -3,7 +3,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 /// Packs and predators on the planner (spec 2026-11-22-animal-life, "Agents and herds", "The planner", "The animal mind"):
-/// packs come from familiarity, and predators hunt through the shared planner. Driven through the world on the planner's strip.
+/// packs come from opinion, and predators hunt through the shared planner. Driven through the world on the planner's strip.
 public class PackTests(ITestOutputHelper output)
 {
     static TileId T(int x, int y = 2) => new(x, y);
@@ -58,7 +58,7 @@ public class PackTests(ITestOutputHelper output)
         Assert.True(apart < 60, $"the pack was spread over more than a tile for {apart} minutes");
     }
 
-    /// Unfamiliar wolves are rivals: two hungry packs three tiles apart with nothing to hunt range about, and keep apart,
+    /// Strange wolves are rivals: two hungry packs three tiles apart with nothing to hunt range about, and keep apart,
     /// giving way when they come near.
     [Fact]
     public void RivalPacks_GiveWay_AndKeepApart()
@@ -86,40 +86,50 @@ public class PackTests(ITestOutputHelper output)
         Assert.DoesNotContain(other, o => one.Any(a => Fauna.IsKin(a, o)));
     }
 
-    /// Familiarity grows on one tile and fades apart: two wolves that barely know each other (just over kin) are fast
-    /// packmates after a day together, and strangers after two days apart.
+    /// Time together, as the world steps: a fed wolf and a fed bear, strangers of other kinds, come to count each other as
+    /// company after three days on one tile; apart, they stay strangers.
     [Theory]
+    [Trait("Category", TestCategories.LongRun)]
     [InlineData(true)]
     [InlineData(false)]
-    public void Familiarity_GrowsTogether_AndFadesApart(bool together)
+    public void AWolfAndABear_BecomeCompany_OnlyByTimeTogether(bool together)
     {
         var w = PlannerTests.Strip();
-        var a = Wolves(w, T(5), 1, hunger: 0)[0];
-        var b = Wolves(w, together ? T(5) : T(35), 1, hunger: 0)[0];
-        Fauna.MindOf(a).Familiar = new() { [b.Id] = 0.26 };
-        Fauna.MindOf(b).Familiar = new() { [a.Id] = 0.26 };
-        for (int h = 0; h < (together ? 1 : 2) * 24; h++)
+        var wolf = Wolves(w, T(5), 1, hunger: 0)[0];
+        var bear = w.Agent(Agents.Spawn(w, Species.Bear, together ? T(5) : T(35)));
+        Assert.False(Fauna.IsKin(wolf, bear));
+        for (int h = 0; h < 3 * 24; h++)
         {
             Sim.Advance(w, 60);
-            foreach (var wolf in new[] { a, b }) TestKit.SetHunger(wolf, 0); // fed, so neither roams to the other
+            foreach (var a in new[] { wolf, bear }) TestKit.SetHunger(a, 0); // fed, so neither roams
         }
-        output.WriteLine($"{Fauna.Familiarity(a, b.Id):F3} / {Fauna.Familiarity(b, a.Id):F3}");
-        Assert.Equal(together, Fauna.IsKin(a, b));
-        Assert.Equal(together, Fauna.IsKin(b, a));
-        if (together) Assert.True(Fauna.Familiarity(a, b.Id) > 0.9);
+        output.WriteLine($"{Opinion.Of(wolf, bear):F3} / {Opinion.Of(bear, wolf):F3}; tiles {wolf.Tile} {bear.Tile}");
+        Assert.Equal(together, Fauna.IsKin(wolf, bear));
+        Assert.Equal(together, Fauna.IsKin(bear, wolf));
     }
 
-    /// One packmate attacking another: they are strangers after the fight, both ways.
+    /// A wolf attacking a bison: after the fight each thinks ill of the other, and the wolf's pack, not drawn in, is
+    /// untouched. Fights are drawn until one ends with both alive (the dead are forgotten).
     [Fact]
-    public void PackmatesWhoFight_AreStrangersAfter()
+    public void AWolfAndTheBisonItAttacked_HoldAGrudgeAfter()
     {
-        var w = PlannerTests.Strip();
-        var pack = Wolves(w, T(20), 3, hunger: 0);
-        var enc = Combat.Create(w, [new Fighter(pack[0].Id)], [new Fighter(pack[1].Id)], T(20), 5, Awareness.Engaged, Awareness.Engaged);
-        Combat.ResolveHeadless(w, enc, []);
-        Assert.False(Fauna.IsKin(pack[0], pack[1]));
-        Assert.False(Fauna.IsKin(pack[1], pack[0]));
-        Assert.True(Fauna.IsKin(pack[0], pack[2]));
+        for (int trial = 0; trial < 20; trial++)
+        {
+            var w = PlannerTests.Strip();
+            for (int i = 0; i < trial; i++) Agents.Spawn(w, Species.Hare, T(40)); // other ids, other draws
+            var pack = Wolves(w, T(20), 2, hunger: 0);
+            var bison = w.Agent(Agents.Spawn(w, Species.Bison, T(20)));
+            var enc = Combat.Create(w, [new Fighter(pack[0].Id)], [new Fighter(bison.Id)], T(20), 5, Awareness.Engaged, Awareness.Engaged);
+            Combat.ResolveHeadless(w, enc, []);
+            if (!w.Agents.ContainsKey(pack[0].Id) || !w.Agents.ContainsKey(bison.Id)) continue;
+            output.WriteLine($"trial {trial}: {Opinion.Of(pack[0], bison):F3} / {Opinion.Of(bison, pack[0]):F3}");
+            Assert.True(Opinion.Of(pack[0], bison) < 0);
+            Assert.True(Opinion.Of(bison, pack[0]) < 0);
+            Assert.Equal(0, Opinion.Of(pack[1], bison));
+            Assert.True(Fauna.IsKin(pack[0], pack[1]));
+            return;
+        }
+        Assert.Fail("every fight left one dead");
     }
 
     /// A kill with six wolves on it is defended harder than one with two: a hunter with a spear coming for a wolf on its

@@ -17,8 +17,6 @@ public sealed partial record NpcMind
     public List<TileId> Route { get; set; } = [];
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
-    /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
-    public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     internal readonly FireForecastCache FireForecasts = new();
 }
@@ -68,7 +66,7 @@ public static class Npc
     const int MinTimeLimitMinutes = 60, MinStepMinutes = 30;
     const int GuessTileMinutes = 30;
     const int FailedSourceMinutes = 1440;
-    const double CompanionFamiliarity = 0.8, KeepCampFamiliarity = 0.5;
+    const double CompanionOpinion = 0.8, KeepCampOpinion = 0.5;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
     const double SharpenAtPct = 0.5;
@@ -99,7 +97,7 @@ public static class Npc
     {
         var camp = Map.Of(world).Camp;
         var id = Spawn(world, camp, camp);
-        ((NpcMind)world.Agent(id).Mind).Familiar[AgentId.Player] = CompanionFamiliarity;
+        Opinion.Set(world.Agent(id), world.Agent(AgentId.Player), CompanionOpinion);
         return id;
     }
 
@@ -224,7 +222,7 @@ public static class Npc
         public Next Decide()
         {
             if (march != null) mind.Camp = Here;
-            else if (FamiliarCamp() is TileId familiar) mind.Camp = familiar;
+            else if (KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
             mind.FailedSources.RemoveAll(f => world.Minute - f.Minute >= FailedSourceMinutes);
             if (OnTheWay() is { } along) return along;
             ranked = [.. Ranked()];
@@ -508,8 +506,7 @@ public static class Npc
         List<Agent>? kinNear;
 
         List<Agent> KinNear() => kinNear ??= march == null ? []
-            : [.. mind.Familiar.Where(f => f.Value >= Fauna.KinFamiliarity).Select(f => world.Agents.GetValueOrDefault(f.Key))
-                .Where(k => k != null && Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).Select(k => k!)];
+            : [.. Nearby.People(world).Where(k => MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles && Fauna.IsCompany(agent, k))];
 
         // ---- the ladder ----
 
@@ -689,12 +686,18 @@ public static class Npc
         (StartFire Act, Refusal? Refused)? StrikeHere(FireForecast forecast) =>
             Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
-        /// The camp of the most familiar person with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
-        TileId? FamiliarCamp() => mind.Familiar.Where(f => f.Value > KeepCampFamiliarity && f.Key.CompareTo(Id) < 0).OrderByDescending(f => f.Value).ThenBy(f => f.Key)
-            .Select(f => world.Agents.GetValueOrDefault(f.Key)).Where(a => a != null && Sim.IsAlive(a)).Select(a => Memories.CampOf(world, a!)).FirstOrDefault(c => c != null);
+        /// The camp of the person it thinks best of (above KeepCampOpinion) with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
+        TileId? KeptCamp()
+        {
+            if (mind.LearnedOpinions is not { } learned) return null;
+            var best = learned.Keys.Where(k => k.CompareTo(Id) < 0).Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => a.Mind is PersonMind && Sim.IsAlive(a))
+                .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > KeepCampOpinion)
+                .OrderByDescending(x => x.Opinion).ThenBy(x => x.Who.Id).FirstOrDefault();
+            return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
+        }
 
         /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, no way home it knows, or the
-        /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a familiar person's camp, nor on the march.
+        /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march.
         Next? MakeCamp()
         {
             if (march != null || PrioritiesNow.Worst >= Priority.Need || mind.Camp != null && !CampOutOfReachTonight()) return null;
@@ -703,7 +706,7 @@ public static class Npc
 
         bool CampOutOfReachTonight()
         {
-            if (AtCamp || FamiliarCamp() != null) return false;
+            if (AtCamp || KeptCamp() != null) return false;
             int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
             return lightLeftMinutes > 0 && (!ToSite(Camp).Reaches(Here) || ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeftMinutes && CoreAtCampF() <= ColdLineF);
         }
