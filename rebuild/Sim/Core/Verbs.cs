@@ -183,7 +183,7 @@ public static class Verbs
         return new Here(who, agent.Tile, features, walk, [.. tile.Select(Ready)], [.. carried.Select(Ready)], [.. make.Select(Ready)],
             FightMoves(world, who));
 
-        static string MakeLabel(Recipe r, bool begun) => (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
+        static string MakeLabel(Recipe r, bool begun) => r.Result.Camp ? (begun ? "Go on making camp" : "Make camp") : (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
         {
             (true, true, false) => "Pitch the tent",
             (true, true, true) => "Go on pitching the tent",

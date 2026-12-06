@@ -73,7 +73,7 @@ static class MapView
         SeenSurface groundOf(TileId t) => inSight.Contains(t) ? SeenSurface.Of(Ground.Within(world, t)) : seen(t).Surface;
         UsedGround usedOf(TileId t) => UsedOf(memory.Places.GetValueOrDefault(t)?.Signs?.Select(s => (s.Kind, s.Level)) ?? []);
         var trails = Memories.Trails(world, person, inSight).Select(t => Trail(t.Edge, t.Tier)).ToList();
-        return Build(world, explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
+        return Build(world, Memories.CampOf(world, person), explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
     }
 
     /// The map as it truly is: every tile explored and in sight, every print readable, every worn route.
@@ -90,14 +90,14 @@ static class MapView
             if (Tracks.TierOf(world, edge.A, edge.B) is var tier and not TrailTier.None) trails.Add(Trail(edge, tier));
         var signed = Signs.TilesWith(world);
         UsedGround usedOf(TileId t) => signed.Contains(t) ? UsedOf(Signs.At(world, t).Select(s => (s.Kind, s.Level))) : default;
-        return Build(world, _ => true, _ => world.Minute, t => SeenSurface.Of(Ground.Within(world, t)), usedOf, [.. Enumerable.Range(0, m.Width * m.Height)],
+        return Build(world, m.Camp, _ => true, _ => world.Minute, t => SeenSurface.Of(Ground.Within(world, t)), usedOf, [.. Enumerable.Range(0, m.Width * m.Height)],
             [], [], tracks, trails);
     }
 
     /// The per-tile rules both sides share. explored: whether the tile is on the map at all; minuteOf: the
     /// minute it is drawn as of (now, or when last seen); groundOf: its ground as of then, and usedOf its used ground,
     /// asked only of passable tiles.
-    static MapDto Build(World world, Func<TileId, bool> explored, Func<TileId, long> minuteOf, Func<TileId, SeenSurface> groundOf,
+    static MapDto Build(World world, TileId? camp, Func<TileId, bool> explored, Func<TileId, long> minuteOf, Func<TileId, SeenSurface> groundOf,
         Func<TileId, UsedGround> usedOf, IReadOnlyList<int> visible,
         List<PlaceMarkDto> places, List<SightingDto> sightings, List<TrackDto> tracks, List<TrailDto> trails)
     {
@@ -127,7 +127,7 @@ static class MapView
                 edges.Add(new EdgeDto(a.X, a.Y, b.X, b.Y, Words.Code(e)));
         edges.Sort((p, q) => (p.Ay, p.Ax, p.By, p.Bx).CompareTo((q.Ay, q.Ax, q.By, q.Bx)));
 
-        return new MapDto(m.Width, m.Height, known.ToString(), visible, m.Camp.X, m.Camp.Y,
+        return new MapDto(m.Width, m.Height, known.ToString(), visible, camp?.X, camp?.Y,
             places, sightings, tracks, named, surface, frozen, edges, trails);
     }
 

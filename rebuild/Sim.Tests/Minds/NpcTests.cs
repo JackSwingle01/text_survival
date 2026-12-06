@@ -115,7 +115,7 @@ public class NpcTests(ITestOutputHelper output)
         var (w, npc) = AtCamp(17);
         var a = w.Agent(npc);
         var mind = MindOf(a);
-        var out1 = MapGen.Neighbors(mind.Camp).First(t => Map.Blocked(Map.Of(w), mind.Camp, t) == null);
+        var out1 = MapGen.Neighbors(mind.Camp!.Value).First(t => Map.Blocked(Map.Of(w), mind.Camp.Value, t) == null);
         a.Tile = out1;
         mind.Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
         a.Body.HydrationMl = 0.12 * Body.MaxHydrationMl;

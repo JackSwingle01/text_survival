@@ -430,8 +430,8 @@ somewhere its kin aren't costs it more, and under attack it holds with them.
 _Avoid_: herding instinct, sociality
 
 **Camp**:
-A place a person has set up to live from for now, with a fire, a pile, a cache or a shelter. Camps are
-temporary, and a person may have several.
+The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on
+purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
 _Avoid_: home, base
 
 **Memory**:
@@ -442,8 +442,9 @@ _Avoid_: beliefs, knowledge, explored
 **Familiarity**:
 How well one agent knows another particular agent: it grows with time spent together, fades apart,
 and falls when one attacks the other. A wolf pack is the wolves familiar with each other. A person
-keeps the camp of the person it is most familiar with, above a threshold, while that camp is safe for
-it; a companion starts familiar with the player.
+keeps the camp of the person it is most familiar with, above a threshold, among those who came before
+it (the player first), and makes none of its own while that camp stands; a companion starts familiar
+with the player.
 _Avoid_: relationship, opinion, bond
 
 **Settling pass**:

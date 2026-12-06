@@ -168,7 +168,7 @@ public sealed record SkillDto(string Name, int Level);
 /// Edges: the ravines and cliffs beside a known tile (a cliff is seen from above or below).
 /// Trails: the worn routes between two known tiles, in edge order: touching a tile in sight, as they are now
 /// (Tracks.TierOf); otherwise as last seen (Memory.Explored). A pair not listed has no route worn.
-public sealed record MapDto(int Width, int Height, string Known, IReadOnlyList<int> Visible, int CampX, int CampY,
+public sealed record MapDto(int Width, int Height, string Known, IReadOnlyList<int> Visible, int? CampX, int? CampY,
     IReadOnlyList<PlaceMarkDto> Places, IReadOnlyList<SightingDto> Sightings, IReadOnlyList<TrackDto> Tracks,
     IReadOnlyList<NamedDto> Named, IReadOnlyList<SurfaceDto> Surface, IReadOnlyList<int> FrozenWater,
     IReadOnlyList<EdgeDto> Edges, IReadOnlyList<TrailDto> Trails);
