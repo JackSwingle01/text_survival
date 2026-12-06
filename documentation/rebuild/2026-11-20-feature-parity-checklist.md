@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-06
 
 # Feature-Parity Checklist
 
