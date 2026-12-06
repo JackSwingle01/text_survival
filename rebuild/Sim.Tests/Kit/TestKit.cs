@@ -64,6 +64,10 @@ static class TestKit
         Memories.Receipt(world, agent, agent.Tile);
     }
 
+    /// Where an NPC's plan is headed: its first step's target past packing, topping up and a flee; with no step, where it stands.
+    public static TileId? TargetOf(Agent a) => MindOf(a).Plan == null ? null
+        : MindOf(a).Steps.FirstOrDefault(s => s.Verb is not (StepVerb.Pack or StepVerb.TopUp or StepVerb.Flee))?.At ?? a.Tile;
+
     /// The NPC's decision once it has packed its trip kit: each put-down, or take off the pile, is stepped and it decides again.
     public static (Activity Activity, int Minutes) DecideAfterPacking(World w, Agent npc, List<WorldEvent>? events = null)
     {

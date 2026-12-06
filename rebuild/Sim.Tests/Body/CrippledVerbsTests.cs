@@ -301,8 +301,8 @@ public class CrippledVerbsTests
             var me = w.Agent(npc);
             Legless(me.Body);
             Assert.Equal(away, me.Tile);
-            Assert.True(me.Mind is NpcMind { Plan: null } || ((NpcMind)me.Mind).Plan!.At is null || ((NpcMind)me.Mind).Plan!.At == away,
-                $"minute {minute}: plans at {((NpcMind)me.Mind).Plan?.At}");
+            Assert.True(TestKit.TargetOf(me) is null || TestKit.TargetOf(me) == away,
+                $"minute {minute}: plans at {TestKit.TargetOf(me)}");
             Assert.True(me.Doing?.Activity is not Travel, $"minute {minute}: walking");
         }
         Assert.DoesNotContain(events.OfType<PlanRefused>(), e => e.Who == npc && e.Activity == nameof(Travel));
