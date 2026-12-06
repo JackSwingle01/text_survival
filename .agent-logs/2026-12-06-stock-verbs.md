@@ -28,3 +28,4 @@ ellipsis: 21 of the 54 verbs at 390 px, 41 at 360 px, old ones too ("Walk north 
 that (proportional font, 71-92 px of room by phone, verbs that are not content). Jack chose: a smaller font, on two lines
 if need be, in the button's own height. main.js fitDockLabels shrinks a label until it fits one line, else two, never
 taller than the button; at every phone size the dock keeps its height and no label is clipped.
+Revised (review): a stock without a verb fell back to Harvest/Salvage, a stand-in → Verb is required on StockPool, and a stock in content without one throws where it is made.

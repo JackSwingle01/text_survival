@@ -17,8 +17,8 @@ public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell,
 /// Harvestables, salvage and details. Each MinutesPerUnit cycle yields one unit of every item
 /// still there; salvage and details are one cycle holding everything.
 public sealed record StockPool(
-    string Name, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
-    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, string? Verb = null) : PoolDef(Name);
+    string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
+    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null) : PoolDef(Name);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest (a unit is a piece).
 /// RequiresTool: only someone carrying it works this item (a wood find's firewood needs an axe); the rest come by hand.
 public sealed record StockItem(Resource Resource, int Units, double KgPerUnit, double RespawnHoursPerUnit = 0, IReadOnlyList<double>? PieceKgs = null,
@@ -241,19 +241,19 @@ public static class Pools
                 case SiteTrees t: yield return new TreePool(t.Name, t.Wood, t.MinutesToFell, t.Trees, t.RespawnHoursPerTree); break;
                 case SiteStock { Work: StockKind.Salvage } s:
                     var (items, gear) = RollLoot(Content.Loot[s.Loot!], rng);
-                    yield return new StockPool(s.Name, StockKind.Salvage, s.Minutes, items, f.RevealAtHours, PlacementHeightM: 0.3, Gear: gear.Count > 0 ? gear : null, Verb: s.Verb);
+                    yield return new StockPool(s.Name, VerbOf(s.Name, s.Verb), StockKind.Salvage, s.Minutes, items, f.RevealAtHours, PlacementHeightM: 0.3, Gear: gear.Count > 0 ? gear : null);
                     break;
                 case SiteStock s:
-                    yield return new StockPool(s.Name, s.Work, s.Minutes,
+                    yield return new StockPool(s.Name, VerbOf(s.Name, s.Verb), s.Work, s.Minutes,
                         [.. s.Items!.Select(i => new StockItem(i.Resource, i.UnitsMax is int max ? Between(rng, i.Units, max + 1) : i.Units, i.KgPerUnit, i.RespawnHoursPerUnit,
                             RequiresTool: i.RequiresTool))],
-                        f.RevealAtHours, Verb: s.Verb);
+                        f.RevealAtHours);
                     break;
                 case SiteFind find:
                     yield return Make(Finds.Finds[find.Find], rng, f.RevealAtHours);
                     break;
                 case SiteWater { Frozen: false } w:
-                    yield return new StockPool(w.Name, StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours, Verb: "Draw water");
+                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours);
                     break;
             }
         }
@@ -368,6 +368,8 @@ public static class Pools
         _ => throw new InvalidOperationException($"No reveal for a {made.GetType().Name}"),
     };
 
+    static string VerbOf(string stock, string? verb) => verb ?? throw new InvalidOperationException($"{stock} is a stock with no verb");
+
     /// How high a find stands, for how far snow buries it: a bush, a salvage pile, a detail on the ground.
     static double PlacementHeightM(StockKind kind) => kind switch { StockKind.Salvage => 0.3, StockKind.Detail => 0.25, _ => 0.6 };
 
@@ -389,7 +391,7 @@ public static class Pools
         {
             var (held, kept, found) = RollOutcome(d, rng);
             return d.Pile ? new PileFind(d.Name, held, kept, revealAtHours, found)
-                : new StockPool(d.Name, d.Work!.Value, d.Minutes, held, revealAtHours, PlacementHeightM(d.Work.Value), kept.Count > 0 ? kept : null, Found: found, Verb: d.Verb);
+                : new StockPool(d.Name, VerbOf(d.Name, d.Verb), d.Work!.Value, d.Minutes, held, revealAtHours, PlacementHeightM(d.Work.Value), kept.Count > 0 ? kept : null, Found: found);
         }
         if (d.Pile)
         {
@@ -400,7 +402,7 @@ public static class Pools
         if (d.Loot != null)
         {
             var (loot, lootGear) = RollLoot(Content.Loot[d.Loot], rng);
-            return new StockPool(d.Name, work, d.Minutes, loot, revealAtHours, PlacementHeightM(work), lootGear.Count > 0 ? lootGear : null, Found: d.Found, Verb: d.Verb);
+            return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, loot, revealAtHours, PlacementHeightM(work), lootGear.Count > 0 ? lootGear : null, Found: d.Found);
         }
         var items = new List<StockItem>();
         var gear = new List<Gear>();
@@ -428,7 +430,7 @@ public static class Pools
         foreach (var i in d.Items ?? []) Take(i);
         int wood = choices.Count > 0 ? rng.NextInt(choices[0].AnyOf.Count) : 0;
         foreach (var (index, anyOf) in choices) items[index] = items[index] with { Resource = anyOf[wood] };
-        return new StockPool(d.Name, work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found, Verb: d.Verb);
+        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found);
     }
 
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.

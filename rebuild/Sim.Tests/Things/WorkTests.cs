@@ -17,7 +17,7 @@ public class WorkTests
 
     static readonly ForagePool Forage = new("forage", 1.0, Pools.MixedForest);
     static readonly TreePool Trees = new("Trees", Resource.BirchFirewood, 100);
-    static StockPool Bush() => new("Bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], RevealAtHours: 0);
+    static StockPool Bush() => new("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], RevealAtHours: 0);
 
     static void Know(World w, int pool) => ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(Map.Of(w).Camp, pool));
     static void Axe(World w) => Items.Pack(w, P).Gear.Add(Items.Make("ground_stone_axe"));
@@ -243,7 +243,7 @@ public class WorkTests
     [Fact]
     public void AHarvest_WorksHalfAnHourAPress_UntilPickedClean()
     {
-        var heap = new StockPool("Bone Heap", StockKind.Harvest, 20, [new StockItem(Resource.Bone, 4, 1)], RevealAtHours: 0);
+        var heap = new StockPool("Bone Heap", "Gather bones", StockKind.Harvest, 20, [new StockItem(Resource.Bone, 4, 1)], RevealAtHours: 0);
         var w = WithPools(Forage, heap);
         FastForwardTo(w, 8);
         var verb = Verbs.At(w, P).All.Single(v => v.Activity is Gather { Pool: 1 });
@@ -277,7 +277,7 @@ public class WorkTests
     [Fact]
     public void Salvage_ComesAllAtOnce_GearIncluded()
     {
-        var camp = new StockPool("Camp", StockKind.Salvage, 45, [new StockItem(Resource.Stick, 1, 0.6)], 0, Gear: [Items.Make("worn_knife")]);
+        var camp = new StockPool("Camp", "Search the camp", StockKind.Salvage, 45, [new StockItem(Resource.Stick, 1, 0.6)], 0, Gear: [Items.Make("worn_knife")]);
         var w = WithPools(Forage, camp);
         Know(w, 1);
         var r = Sim.Step(w, new Gather(P, 1), 120);
@@ -289,8 +289,8 @@ public class WorkTests
     [Fact]
     public void AStock_IsOfferedByItsVerb_UntilSpentForGood()
     {
-        var camp = new StockPool("Camp", StockKind.Salvage, 45, [new StockItem(Resource.Stick, 1, 0.6)], 0, Verb: "Search the camp");
-        var bush = new StockPool("Bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 1, 0.4, 168)], 0, Verb: "Pick berries");
+        var camp = new StockPool("Camp", "Search the camp", StockKind.Salvage, 45, [new StockItem(Resource.Stick, 1, 0.6)], 0);
+        var bush = new StockPool("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 1, 0.4, 168)], 0);
         var w = WithPools(Forage, camp, bush);
         Know(w, 1);
         Know(w, 2);
