@@ -270,6 +270,21 @@ public class CampTests
         Assert.True(RecipeOf(a) == Recipes.MakeCamp.Id, Why(npc, a));
     }
 
+    /// Warm by day, far out with no way home it knows (the ground between unexplored): its camp is out of reach, and it makes camp here.
+    [Fact]
+    public void NoWayHomeItKnows_ItMakesCampHere()
+    {
+        var w0 = ConservationWorlds.Bare(5);
+        var camp = Map.Of(w0).Camp;
+        var far = StraightWalk(w0, camp, 11, 14);
+        var (w, npc) = Alone(5, far, camp);
+        Firewood(Items.PileAt(w, far));
+        w.Minute = Noon;
+        Memories.Observe(w, npc);
+        var (a, _) = Npc.Decide(w, npc, []);
+        Assert.True(RecipeOf(a) == Recipes.MakeCamp.Id, Why(npc, a));
+    }
+
     /// A companion keeps the player's camp: when the player makes camp elsewhere, its camp is the new one, and it makes none.
     [Fact]
     public void ACompanion_KeepsThePlayersCamp_WhereverThePlayerMakesIt()

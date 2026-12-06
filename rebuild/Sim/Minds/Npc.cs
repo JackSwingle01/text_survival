@@ -521,8 +521,8 @@ public static class Npc
         TileId? FamiliarCamp() => mind.Familiar.Where(f => f.Value > KeepCampFamiliarity && f.Key.CompareTo(Id) < 0).OrderByDescending(f => f.Value).ThenBy(f => f.Key)
             .Select(f => world.Agents.GetValueOrDefault(f.Key)).Where(a => a != null && Sim.IsAlive(a)).Select(a => Memories.CampOf(world, a!)).FirstOrDefault(c => c != null);
 
-        /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, the walk home ends after
-        /// dark and its core forecast is at or below ColdLineF). Not while it keeps a familiar person's camp, nor on the march.
+        /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, no way home it knows, or the
+        /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a familiar person's camp, nor on the march.
         Next? MakeCamp()
         {
             if (march != null || PrioritiesNow.Worst >= Priority.Need || mind.Camp != null && !CampOutOfReachTonight()) return null;
@@ -533,7 +533,7 @@ public static class Npc
         {
             if (AtCamp || FamiliarCamp() != null) return false;
             int lightLeft = Weather.MinutesUntilDark(world, world.Minute);
-            return lightLeft > 0 && ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeft && CoreAtCampF() <= ColdLineF;
+            return lightLeft > 0 && (!ToSite(Camp).Reaches(Here) || ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeft && CoreAtCampF() <= ColdLineF);
         }
 
         Next? AtFire(Tree plan, Priority priority)
