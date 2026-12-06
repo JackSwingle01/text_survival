@@ -223,10 +223,10 @@ jobs:
                Read titles and bodies, not comment threads. A side with no pull request or no issue
                is read from its commits alone; say so in `note`.
             3. Resolve every conflict so that both intents survive. A file derived from others (a save
-               fixture, a generated list) is regenerated the way CLAUDE.md and the docs it points to
+               fixture, a generated list) is regenerated the way AGENTS.md and the docs it points to
                say, not merged by hand.
             4. Build the projects the merge touched and run the test classes that cover the conflicted
-               files, as CLAUDE.md's "Build and Test" says. A merge that is textually clean but fails
+               files, as AGENTS.md's "Build and Test" says. A merge that is textually clean but fails
                to build or fails those tests because the two sides disagree is yours to fix too, inside
                the merge commit.
             5. Score your confidence that the merge is right, 0 to 100: that both sides' intent

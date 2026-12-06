@@ -2,8 +2,8 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL } from '../App/wwwroot/util.js';
-import { readFileSync } from 'node:fs';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -330,4 +330,30 @@ test('each front the Sim words has its own glyph, and a clear spell is no storm 
   for (const word of Object.values(names.FrontType)) assert.ok(FRONT_SYMBOL[word], `no glyph for "${word}"`);
   assert.equal(frontSymbol('Clear Spell'), 'clear_day');
   assert.notEqual(frontSymbol('Clear Spell'), 'storm');
+});
+
+// The page ships no pixel file for its interface (App.csproj leaves out icons/ui and icons/tracks), so a `ui/` or `tracks/` name
+// the page or the host writes with no Material glyph in SYMBOL would be a broken image. No list of exceptions: a new name needs its glyph.
+test('every ui/ and tracks/ icon name written in the page or the host has a Material glyph', () => {
+  const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const dirs = ['../App/wwwroot', '../Host'];
+  const files = dirs.flatMap(d => readdirSync(new URL(d + '/', import.meta.url)).filter(f => /\.(js|cs)$/.test(f)).map(f => `${d}/${f}`));
+  const missing = new Set();
+  for (const f of files) for (const [, name] of read(f).matchAll(/["'`]((?:ui|tracks)\/[a-z-]+)["'`]/g)) if (!SYMBOL[name]) missing.add(`${name} (${f})`);
+  assert.deepEqual([...missing], []);
+});
+
+test('an icon with no glyph is reported, not drawn as a file; a portrait is pixel art', () => {
+  const errors = [], was = console.error; console.error = (...a) => errors.push(a.join(' '));
+  try { assert.match(img('ui/nothing-here'), /question_mark/); } finally { console.error = was; }
+  assert.equal(errors.length, 1);
+  assert.match(img('animals/wolf'), /<img[^>]*icons\/animals\/wolf\.png/);
+  assert.match(img('tracks/hoof'), />pets</);
+});
+
+test('every icon the map draws as pixel art is shipped, and no ui/ file is shipped for the interface', () => {
+  const csproj = readFileSync(new URL('../App/App.csproj', import.meta.url), 'utf8');
+  const shipped = name => existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) && (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
+  const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
+  assert.deepEqual(marks.filter(n => !shipped(n)), []);
 });

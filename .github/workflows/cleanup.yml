@@ -197,7 +197,7 @@ jobs:
             single highest-impact problem, and fix that one thing in one PR that changes no behaviour at all.
             Nobody watches this run and nobody will answer: decide everything yourself.
 
-            1. Read CLAUDE.md, then every doc its "Primary References" lists (principles-code.md, principles.md,
+            1. Read AGENTS.md, then every doc its "Primary References" lists (principles-code.md, principles.md,
                documentation/clean-room-architecture.md's "Where things go"), GLOSSARY.md and
                documentation/decisions/. These are the rules. Add the "smell baseline" in the mp:code-review
                skill's SKILL.md and the vocabulary of the mp:codebase-design skill (deep and shallow modules,
@@ -225,8 +225,8 @@ jobs:
                calls", "rename every Modifier that holds a Delta", "trim the narrating comments in the Sim").
                Never change behaviour, test assertions, content numbers (rebuild/Sim/Content/*.json), the save
                format (a saved field or type's name), the save fixture, decision records, principles*.md,
-               GLOSSARY.md, CLAUDE.md or anything under .github/. Follow principles-code.md in what you write.
-               Keep a work log as the mp:work-log skill and CLAUDE.md say (.agent-logs/, committed with the PR).
+               GLOSSARY.md, AGENTS.md, CLAUDE.md or anything under .github/. Follow principles-code.md in what you write.
+               Keep a work log as the mp:work-log skill and AGENTS.md say (.agent-logs/, committed with the PR).
                Commit on this branch, ${{ steps.branch.outputs.branch }}, with a message saying the concept.
             5. Prove it: `python3 .github/scripts/cleanup_proof.py --base origin/main --out ${{ runner.temp }}/proof
                --acorn ${{ steps.tools.outputs.acorn }}${{ steps.tools.outputs.chrome && format(' --chrome {0}', steps.tools.outputs.chrome) || '' }}`

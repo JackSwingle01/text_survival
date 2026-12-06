@@ -427,5 +427,5 @@ imgui.ini
 # Persistent agent CLI transport and worker logs
 /.gamecli/
 
-# SonarAnalyzer's findings, written on request (CLAUDE.md, "Build and Test")
+# SonarAnalyzer's findings, written on request (AGENTS.md, "Build and Test")
 sonar.sarif
