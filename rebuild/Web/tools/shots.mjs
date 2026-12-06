@@ -418,7 +418,7 @@ const SCENES = [
     ['close the stopped hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
     ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
-    ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press', '#sideBody [data-verb]:not([disabled])', '^Build|^Pitch']], ['close the build', ['press?', X]],
+    ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the']], ['close the build', ['press?', X]],
     ['walk carefully', ['tile', 1], ['press', '#tcard .act', 'Careful']],
     ['drag the map', ['drag', -150, 60]], ['zoom in', ['zoom', 1]], ['zoom out', ['zoom', -1]],
     ['sit still', ['pause', 5000]],
@@ -466,7 +466,8 @@ const SCENES = [
     ['open Body again', ['press', '[data-open="body"]']], ['wash', ['press?', '#sideBody [data-verb]', 'Wash']],
     ['see what changed after', ['press?', '#veil [data-act="continue"]']], ['close the wash', ['press?', X]],
   ] },
-  { scene: 'fight', steps: [['advance', ['press', '.dock .verb', 'Advance']], ['advance again', ['press', '.dock .verb', 'Advance']], ['step on the grid', ['grid']]] },
+  { scene: 'fight', steps: [['advance', ['press', '.dock .verb', 'Advance']], ['advance again', ['press', '.dock .verb', 'Advance']], ['step on the grid', ['grid']],
+    ['tap the vitals', ['press?', '[data-sheet]']], ['close what they opened', ['press?', X]]] },
 ];
 
 /** The first shown element `sel` finds whose text matches `text`, scrolled into its scroller's view: its centre and what
@@ -537,8 +538,11 @@ async function move(cdp, m, touch, twice = false) {
     for (const type of twice ? ['keyDown', 'keyUp', 'keyDown', 'keyUp'] : ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: a, code: a === ' ' ? 'Space' : /^[0-9]$/.test(a) ? `Digit${a}` : a.length === 1 ? `Key${a.toUpperCase()}` : a, ...(a.length === 1 ? { text: a } : {}) });
     return new Promise(r => setTimeout(r, 400));
   }
-  if (kind === 'grid') { // a cell of the fight grid, a little above the middle of what the grid canvas shows
-    const [x, y] = await cdp.evaluate(`(() => { const r = document.getElementById('grid').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; })()`);
+  if (kind === 'grid') { // a cell of the fight grid, a little above the middle of what the grid canvas shows, or else nearest it uncovered
+    const [x, y] = await cdp.evaluate(`(() => { const g = document.getElementById('grid'), r = g.getBoundingClientRect(), at = [];
+      for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) at.push([r.left + r.width * i / 10, r.top + r.height * j / 10]);
+      at.sort(([a, b], [c, d]) => Math.hypot(a - r.left - r.width / 2, b - r.top - r.height * 0.4) - Math.hypot(c - r.left - r.width / 2, d - r.top - r.height * 0.4));
+      return at.find(([x, y]) => document.elementFromPoint(x, y) === g) ?? at[0]; })()`);
     return press(cdp, x, y, touch, twice);
   }
   if (kind === 'drag' || kind === 'zoom') {
