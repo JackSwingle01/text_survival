@@ -523,9 +523,14 @@ public static class Npc
             return campCost is not double stay || bestCost < SiteMoveFactor * stay - SiteMoveMinutes ? best.Tile : Camp;
         }
 
-        TileId? KeptCamp() => (mind.LearnedOpinions?.Keys ?? Enumerable.Empty<AgentId>()).Select(world.Agents.GetValueOrDefault)
-            .Where(a => a is { Mind: PersonMind } && Sim.IsAlive(a) && Opinion.Of(agent, a) > KeepCampOpinion)
-            .OrderByDescending(a => Opinion.Of(agent, a!)).ThenBy(a => a!.Id).Select(a => (TileId?)Memories.CampOf(world, a!)).FirstOrDefault();
+        TileId? KeptCamp()
+        {
+            if (mind.LearnedOpinions is not { } learned) return null;
+            var best = learned.Keys.Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => a.Mind is PersonMind && Sim.IsAlive(a))
+                .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > KeepCampOpinion)
+                .OrderByDescending(x => x.Opinion).ThenBy(x => x.Who.Id).FirstOrDefault();
+            return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
+        }
 
         Next? AtFire(Tree plan, Priority priority)
         {

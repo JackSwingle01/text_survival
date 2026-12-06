@@ -26,7 +26,9 @@ public static partial class Fauna
         return herd;
     }
 
-    /// The one rule for "one per herd": a group per herd and per person, each in id order; a herd of two kinds is a group of each.
+    public static List<Agent> HerdOfKind(World world, Agent animal) => HerdOf(world, animal).FindAll(k => k.Species == animal.Species);
+
+    /// The one rule for "one per herd": a group per herd and per person, each in id order (HerdOfKind).
     public static List<List<Agent>> GroupsAt(World world, TileId tile)
     {
         var groups = new List<List<Agent>>();
@@ -34,7 +36,7 @@ public static partial class Fauna
         foreach (var a in Nearby.At(world, tile))
         {
             if (placed.Contains(a.Id)) continue;
-            var group = a.Mind is HerdMind && Sim.IsAlive(a) ? HerdOf(world, a).Where(k => k.Species == a.Species && !placed.Contains(k.Id)).ToList() : [a];
+            var group = a.Mind is HerdMind && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
             placed.UnionWith(group.Select(k => k.Id));
             groups.Add(group);
         }

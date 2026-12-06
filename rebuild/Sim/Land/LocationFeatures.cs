@@ -51,7 +51,7 @@ public readonly record struct Cause(
         if (!world.Agents.TryGetValue(who, out var a)) return "someone";
         if (a.Mind is PersonMind) return Names.Person(world, who);
         string species = a.Species.ToString().ToLowerInvariant();
-        if (Fauna.HerdOf(world, a).Count(k => k.Species == a.Species) <= 1) return $"a {species}";
+        if (Fauna.HerdOfKind(world, a).Count <= 1) return $"a {species}";
         return Fauna.BehaviorOf(a.Species) == HerdBehavior.Prey ? $"a {species} herd" : $"a {species} pack";
     }
 

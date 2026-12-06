@@ -7,15 +7,15 @@ public static class Opinion
     public const double SameKindOpinion = 0.1;
     public const double SeededOpinion = 0.5;
     public const int LookEveryMinutes = 10;
-    public const double TogetherCeiling = 0.5;
+    const double TogetherCeiling = 0.5;
     /// A look together closes this share of the gap to the ceiling: about a quarter of it a day.
-    public const double TogetherSharePerLook = 0.002;
+    const double TogetherSharePerLook = 0.002;
     /// A look apart keeps this much of what was learned: halved in about 30 days.
-    public const double FadePerLook = 0.99984;
+    const double FadeFactorPerLook = 0.99984;
     const double ForgottenLevel = 0.01;
     public const double AttackedDelta = 0.5;
 
-    public static double StartOf(Agent me, Agent other) => me.Species == other.Species ? SameKindOpinion : 0;
+    static double StartOf(Agent me, Agent other) => me.Species == other.Species ? SameKindOpinion : 0;
 
     public static double Of(Agent me, Agent other) => Math.Clamp(StartOf(me, other) + Learned(me, other.Id), -1, 1);
 
@@ -60,7 +60,7 @@ public static class Opinion
         {
             List<(AgentId, double)>? faded = null;
             foreach (var (id, level) in learned)
-                if (!(world.Agents.TryGetValue(id, out var other) && Together(world, me, other))) (faded ??= []).Add((id, level * FadePerLook));
+                if (!(world.Agents.TryGetValue(id, out var other) && Together(world, me, other))) (faded ??= []).Add((id, level * FadeFactorPerLook));
             foreach (var (id, level) in faded ?? [])
                 if (Math.Abs(level) < ForgottenLevel) learned.Remove(id);
                 else learned[id] = level;
