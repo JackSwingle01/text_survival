@@ -457,7 +457,8 @@ const SCENES = [
     ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
     ['open Body', ['press', '[data-open="body"]']], ['close Body', ['press', X]], ['open how you feel', ['press', '[data-open="feels"]']], ['close how you feel', ['press', X]],
     ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']],
-    ['open the boots', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']], ['close Pack', ['press?', X]],
+    ['open the boots', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']],
+    ['put them back on', ['press?', '#sideBody .item-open [data-verb]', 'Wear']], ['close Pack', ['press?', X]],
     ['open Journal', ['press', '[data-open="log"]']], ['close Journal', ['press', X]],
     ['open Save', ['press', '[data-open="save"]']], ['close Save', ['press', X]],
     ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
@@ -494,8 +495,10 @@ const SCENES = [
     ['open the fire', ['press', '[data-open="fire"]']], ['add fuel', ['press', '#fpLeft .fp-fuel:not(.cold)']], ['melt snow', ['press?', '#firepop [data-verb]', 'Melt']],
     ['close the fire', ['press', '#firepop [data-act="close"]']], ['stop work', ['press?', '[data-verb]', 'Stop']],
     ['open Body', ['press', '[data-open="body"]']], ['open Sleep', ['press', '[data-open="time:sleep"]']],
-    ['sleep', ['press', '#sideBody [data-run-mins]']], ['close the sleep', ['press?', X]],
-    ['open Body again', ['press', '[data-open="body"]']], ['wash', ['press?', '#sideBody [data-verb]', 'Wash']], ['close the wash', ['press?', X]],
+    // What changed while you slept or washed is a dialog over the job's panel: answered first, then the panel put away.
+    ['sleep', ['press', '#sideBody [data-run-mins]']], ['see what changed', ['press?', '#veil [data-act="continue"]']], ['close the sleep', ['press?', X]],
+    ['open Body again', ['press', '[data-open="body"]']], ['wash', ['press?', '#sideBody [data-verb]', 'Wash']],
+    ['see what changed after', ['press?', '#veil [data-act="continue"]']], ['close the wash', ['press?', X]],
   ] },
   { scene: 'fight', steps: [['advance', ['press', '.dock .verb', 'Advance']], ['advance again', ['press', '.dock .verb', 'Advance']], ['step on the grid', ['grid']]] },
 ];

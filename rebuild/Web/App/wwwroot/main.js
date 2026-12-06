@@ -1054,8 +1054,9 @@ function showTip(el) {
   ftip.innerHTML = `<div class="t">${px(title)}</div>${lines.map(l => { const m = /^([gbm]):(.*)$/.exec(l); return `<div class="${m ? m[1] : ''}">${esc(m ? m[2] : l)}</div>`; }).join('')}`;
   ftip.hidden = false;
   const r = el.getBoundingClientRect(), w = ftip.offsetWidth, h = ftip.offsetHeight;
-  ftip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-  ftip.style.top = `${Math.min(innerHeight - h - 8, r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8)}px`;
+  // Placed by a transform, so a tip moving from one thing to the next is not a layout shift.
+  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = Math.min(innerHeight - h - 8, r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8);
+  ftip.style.transform = `translate(${x}px, ${y}px)`;
 }
 function hideTip() { ftip.hidden = true; pinned = false; }
 document.addEventListener('pointerover', e => {

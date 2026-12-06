@@ -83,3 +83,9 @@ the camera reads the largest clear part of the map from wherever the drawer is (
 is too small to show a tile. Jack chose modal over live tile sheets on a phone, and the job as a panel over the bar.
 Revised: checking more screens (an iPad Air both ways, the desktop at 200% zoom) found the top strip 1239 px wide at
 1180: the weather now shows the items that fit, in order, and drops the rest whole (its tip has them all).
+Revised: the run on all eight screens found, besides what was listed: on a phone or tablet upright the fire popup's
+arrow cell itself was turned, a 28 px row stood on its end across the fuel buttons (now the icon turns); the page's
+load shift (0.16 to 0.18 upright) was the top strip, the dock and the narrative line growing from empty when the game
+was ready (each now holds its height from the start: no box moves on load on any screen); a mouse on the phone layout
+(the zoomed desktop) moved the floating tip while shown, a layout shift, so it is placed by a transform; and the run
+closed the wash under the "what changed" receipt, which now sits above the job's panel: it answers it first.
