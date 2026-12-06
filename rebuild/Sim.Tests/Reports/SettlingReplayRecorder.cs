@@ -178,7 +178,7 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
             string name = Names.Person(w, id);
             string fate = arrived.TryGetValue(id, out int af) ? $"crossed {Clock(af)}"
                 : died.TryGetValue(id, out var dd) ? $"died {Clock(dd.Frame)} at {dd.Tile.X},{dd.Tile.Y} of {dd.Cause}{(settled.ContainsKey(id) ? " (had settled)" : "")}"
-                : settled.TryGetValue(id, out var ss) ? $"settled {Clock(ss.Frame)}; alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}, camp {((NpcMind)w.Agent(id).Mind).Camp.X},{((NpcMind)w.Agent(id).Mind).Camp.Y}, fat {w.Agent(id).Body.FatKg:0.0} kg"
+                : settled.TryGetValue(id, out var ss) ? $"settled {Clock(ss.Frame)}; alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}, camp {((NpcMind)w.Agent(id).Mind).Camp!.Value.X},{((NpcMind)w.Agent(id).Mind).Camp!.Value.Y}, fat {w.Agent(id).Body.FatKg:0.0} kg"
                 : $"alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}";
             int house = households.FindIndex(h => h.Contains(id));
             text.AppendLine($"  {(house < 0 ? "" : $"h{house + 1} "),-4}{name,-8} furthest x {furthest[id],3}  {fate}");
@@ -190,7 +190,7 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
             Sign("pile", t, string.Join(", ", Enum.GetValues<Resource>().Select(r => (R: r, Kg: Items.Have(w.Tiles[t].Pile!, r))).Where(r => r.Kg > 0.005).OrderByDescending(r => r.Kg).Take(4).Select(r => $"{r.Kg:0.0#} kg {r.R}")));
         foreach (var t in w.Shelters.Keys.Where(t => !sheltersBefore.Contains(t))) Sign("shelter", t, "a shelter");
         foreach (var (_, dd) in died) Sign("body", dd.Tile, dd.Cause);
-        foreach (var id in settled.Keys.Where(p => !died.ContainsKey(p))) Sign("camp", ((NpcMind)w.Agent(id).Mind).Camp, $"{Names.Person(w, id)}'s camp");
+        foreach (var id in settled.Keys.Where(p => !died.ContainsKey(p))) Sign("camp", ((NpcMind)w.Agent(id).Mind).Camp!.Value, $"{Names.Person(w, id)}'s camp");
         int fresh = 0;
         foreach (var t in walked.Keys)
             if (Tracks.Read(w, t).FirstOrDefault(x => x.Maker == Species.Human) is { } track) { fresh++; Sign("track", t, $"human tracks, {track.FreshnessPct:0%} fresh"); }

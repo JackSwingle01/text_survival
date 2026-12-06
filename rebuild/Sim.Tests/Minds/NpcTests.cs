@@ -115,7 +115,7 @@ public class NpcTests(ITestOutputHelper output)
         var (w, npc) = AtCamp(17);
         var a = w.Agent(npc);
         var mind = MindOf(a);
-        var out1 = MapGen.Neighbors(mind.Camp).First(t => Map.Blocked(Map.Of(w), mind.Camp, t) == null);
+        var out1 = MapGen.Neighbors(mind.Camp!.Value).First(t => Map.Blocked(Map.Of(w), mind.Camp.Value, t) == null);
         a.Tile = out1;
         mind.Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
         a.Body.HydrationMl = 0.12 * Body.MaxHydrationMl;
@@ -190,7 +190,7 @@ public class NpcTests(ITestOutputHelper output)
         output.WriteLine($"{a}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
-        Assert.Equal(near[1], MindOf(npc).Plan?.At);
+        Assert.Equal(near[1], TargetOf(npc));
     }
 
     // ---- water from the shared planner ----
@@ -235,7 +235,7 @@ public class NpcTests(ITestOutputHelper output)
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}, plan {mind.Plan}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
-        Assert.Equal(pond, mind.Plan?.At);
+        Assert.Equal(pond, TargetOf(npc));
     }
 
     // ---- the fire's work: cooking and melting are put on and taken (spec 2026-11-24 fire-and-rack-as-stations) ----

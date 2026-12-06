@@ -292,7 +292,7 @@ public class ConditionsTests
         w.PoolCache = [];
         for (int x = 0; x < map.Width; x++)
             for (int y = 0; y < map.Height; y++) w.PoolCache[new TileId(x, y)] = [];
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
         Assert.IsNotType<BreakFree>(Npc.Decide(w, npc, []).Item1);
         Assert.IsNotType<Butcher>(Npc.Decide(w, npc, []).Item1);
 

@@ -71,19 +71,18 @@ public static class Planner
     /// Each total x 1 ± up to this, so agents with the same view don't all choose alike in one minute.
     public const double Noise = 0.05;
 
-    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats refused below
-    /// Critical, ground out of range always; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
+    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats (but here: leaving is the
+    /// flee's) and ground out of range refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
     public static Plan Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
         var agent = world.Agent(who);
         var here = agent.Tile;
-        bool careless = ask.Priority == Priority.Critical;
         double kcalPerMinute = Traversal.KcalPerMinute(world, agent);
         var rng = world.Rng("planner", who);
         double Total(TileId t, int minutes)
         {
-            if (!careless && view.Threat(t) || sourceAt(t) is not { } s || s.PerMinute <= 0) return double.PositiveInfinity;
+            if (t != here && view.Threat(t) || sourceAt(t) is not { } s || s.PerMinute <= 0) return double.PositiveInfinity;
             int working = minutes + s.SetupMinutes;
             double total = working + ask.Amount / s.PerMinute + (working * kcalPerMinute + ask.Amount * s.KcalPerUnit) / ask.EarnKcalPerMinute;
             if (ask.Noise > 0) total *= 1 + ask.Noise * (2 * rng.NextDouble() - 1);
@@ -95,7 +94,7 @@ public static class Planner
         if (!routeAway) return Stay();
         double best = double.PositiveInfinity;
         TileId? bestTile = null;
-        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, careless, here), until: (t, minutes) =>
+        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, here), until: (t, minutes) =>
         {
             if ((minutes + ask.Amount / ask.BestPerMinute) * (1 - ask.Noise) >= Math.Min(best, stay / StayFactor)) return true;
             if (t == here || only is TileId o && t != o) return false;
@@ -113,14 +112,13 @@ public static class Planner
         var here = world.Agent(who).Tile;
         if (here == to) return null;
         bool reached = false;
-        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, priority == Priority.Critical, here),
+        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, here),
             until: (t, _) => reached = t == to);
         return reached ? new Plan(stat, priority, to, [.. routes.RouteTo(to)]) : null;
     }
 
-    static Func<TileId, bool> Closed(WorldView view, bool careless, TileId here)
+    static Func<TileId, bool> Closed(WorldView view, TileId here)
     {
-        if (careless) return t => !view.InRange(t);
         var avoiding = view.Avoiding(here);
         return t => !view.InRange(t) || avoiding(t);
     }

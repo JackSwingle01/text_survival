@@ -112,7 +112,7 @@ public sealed record Receipt(AgentId Who, TileId Tile, long? SinceMinute, bool F
 }
 
 /// The one set of rules every person's memory is kept by. The player looks every minute awake (Witness), an NPC whenever it
-/// decides (Observe); asleep the player only hears (Hear). Away, memory stands still.
+/// arrives on a tile and between (Watch); asleep the player only hears (Hear). Away, memory stands still.
 public static class Memories
 {
     public const int GlanceMinutes = 15;
@@ -122,12 +122,9 @@ public static class Memories
     public static Memory Of(Agent agent) =>
         (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and remembers nothing", nameof(agent))).Memory;
 
-    public static TileId CampOf(World world, Agent agent) => agent.Mind switch
-    {
-        NpcMind npc => npc.Camp,
-        PlayerMind => Map.Of(world).Camp,
-        _ => throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent)),
-    };
+    /// The camp a person reports back to: where allies tell everything they did.
+    public static TileId? CampOf(World world, Agent agent) =>
+        (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent))).Camp;
 
     /// The player's minute of looking: a look around when due, events filed, the tile underfoot taken in. Coming back to a tile with something to tell adds a Noticed event.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
@@ -188,8 +185,30 @@ public static class Memories
         }
     }
 
-    public static bool Watch(World world, Agent agent) =>
-        world.Minute % GlanceMinutes == 0 && Glance(world, agent);
+    /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes.
+    /// True when a predator came into sight, or nearer.
+    public static bool Watch(World world, Agent agent)
+    {
+        var mind = (NpcMind)agent.Mind;
+        bool arrived = mind.LookedFrom != agent.Tile;
+        if (!arrived && world.Minute % GlanceMinutes != 0) return false;
+        mind.LookedFrom = agent.Tile;
+        bool nearer = Glance(world, agent);
+        if (arrived) Receipt(world, agent, agent.Tile);
+        return nearer;
+    }
+
+    /// Before an NPC decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
+    public static void BeforeDeciding(World world, Agent agent)
+    {
+        var mind = (NpcMind)agent.Mind;
+        if (mind.LookedFrom != agent.Tile)
+        {
+            mind.LookedFrom = agent.Tile;
+            Glance(world, agent);
+        }
+        if (Of(agent).Places.GetValueOrDefault(agent.Tile)?.VisitedMinute is not long v || v < world.Minute - 1) Receipt(world, agent, agent.Tile);
+    }
 
     public static long? LastSeenMinute(Agent person, AgentId other) =>
         Of(person).Sightings.Where(s => Holds(s, other)).Select(s => (long?)s.Value.Minute).FirstOrDefault();
@@ -211,12 +230,6 @@ public static class Memories
         };
 
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
-
-    public static void Observe(World world, Agent agent)
-    {
-        Glance(world, agent);
-        Receipt(world, agent, agent.Tile);
-    }
 
     /// Looks at every tile in sight but the one underfoot. True when a predator came into sight, or nearer than last seen.
     public static bool Glance(World world, Agent agent)
@@ -504,7 +517,7 @@ public static class Journal
         foreach (var a in world.Agents.Values)
         {
             if (a.Mind is not PersonMind p) continue;
-            if (a.Mind is NpcMind npc && npc.Camp == tile) return true;
+            if (p.Camp == tile) return true;
             if (p.Memory.Places.TryGetValue(tile, out var mem) && mem.Carcasses is { Count: > 0 }) return true;
         }
         return false;

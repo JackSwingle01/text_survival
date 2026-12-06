@@ -2,23 +2,21 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Something on a tile that work draws from: forage, timber, harvestables, salvage and details, as
-/// one concept. Generated from (seed, tile), never saved: only what has been drawn from is a delta,
-/// in TileState.Pools.
+/// Something on a tile that work draws from. Generated from (seed, tile), never saved: only what has
+/// been drawn from is a delta, in TileState.Pools.
 public abstract record PoolDef(string Name);
 
-/// Ambient searching: finds per hour = density x abundance.
 public sealed record ForagePool(string Name, double Density, IReadOnlyList<ForageItem> Items) : PoolDef(Name);
 public sealed record ForageItem(Resource Resource, double Abundance, double MinKg, double MaxKg);
 
-/// Standing timber. Null wood is mixed forest; null trees is unlimited.
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
-/// Harvestables, salvage and details. Each MinutesPerUnit cycle yields one unit of every item
-/// still there; salvage and details are one cycle holding everything.
+/// Each MinutesPerUnit cycle yields one unit of every item still there; salvage and details are one
+/// cycle holding everything.
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
-    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null) : PoolDef(Name);
+    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null) : PoolDef(Name);
+public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest (a unit is a piece).
 /// RequiresTool: only someone carrying it works this item (a wood find's firewood needs an axe); the rest come by hand.
 public sealed record StockItem(Resource Resource, int Units, double KgPerUnit, double RespawnHoursPerUnit = 0, IReadOnlyList<double>? PieceKgs = null,
@@ -55,7 +53,7 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
-    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null);
+    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null);
 
 /// One way a find can turn out: its loot tables rolled together (none: nothing there), each scaled by Scale (kilos and
 /// how many it picks), told by Line after the find's found line.
@@ -194,8 +192,7 @@ public static class Pools
             pools.Add(new ForagePool("forage", 0.38, MixedForest));
             return (pools, rng);
         }
-        // A named place carries its own content; open-land sites also keep the terrain's hidden finds, and its trees
-        // (last) if they have none, and cave sites the passage's finds, skipping what the site already has.
+        // Open-land sites also keep the terrain's hidden finds, and cave sites the passage's, skipping what the site has.
         if (m.SiteAt(tile) is LocationDef site)
         {
             pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), rng));
@@ -228,9 +225,8 @@ public static class Pools
         return new ForagePool("forage", Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
     }
 
-    /// A named site's features as pools, in order (Map.SiteFeatures has rolled their chances). Open water is a
-    /// source to draw from; frozen water is hazard (Map.TravelHazardLevel). Shelters (Map.PlaceSiteShelters),
-    /// small game (hunted by density), caches and event triggers (fired on arrival and in Search) are not pools.
+    /// A named site's features as pools, in order. Frozen water is hazard (Map.TravelHazardLevel); shelters
+    /// (Map.PlaceSiteShelters), small game, caches and event triggers are not pools.
     static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, Rng rng)
     {
         foreach (var f in features)
@@ -324,8 +320,7 @@ public static class Pools
 
     static readonly DiscoveryTables Finds = Content.Tables.Discoveries;
 
-    /// Quick finds, 15-30 minutes. Details with nothing to take (tracks, scat...) are for moments
-    /// (not built yet): they still take their turn in the draw but leave no pool.
+    /// Quick finds, 15-30 minutes. Details with nothing to take still take their turn in the draw but leave no pool.
     static IEnumerable<PoolDef> Details(Terrain terrain, Rng rng)
     {
         if (rng.NextDouble() < 0.65) yield break;
@@ -430,7 +425,8 @@ public static class Pools
         foreach (var i in d.Items ?? []) Take(i);
         int wood = choices.Count > 0 ? rng.NextInt(choices[0].AnyOf.Count) : 0;
         foreach (var (index, anyOf) in choices) items[index] = items[index] with { Resource = anyOf[wood] };
-        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found);
+        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found,
+            Frozen: d.Frozen);
     }
 
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.
@@ -562,12 +558,31 @@ public static class Pools
 
     public const string BalancedSearch = "balanced search";
 
+    /// How a stock reads now: its frozen look while the tile's water is ice, as the map draws it.
+    public static StockLook Look(World world, PoolId id)
+    {
+        var s = (StockPool)Def(world, id);
+        return s.Frozen is { } ice && WaterIsIce(world, id.Tile) ? ice : new(s.Name, s.Verb, s.Found);
+    }
+
+    /// The map's test (cellState): the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
+    static bool WaterIsIce(World world, TileId tile)
+    {
+        var m = Map.Of(world);
+        var ground = Ground.Within(world, tile);
+        bool standing = ground.WaterDepthM > 0;
+        if (Map.HoldsWater(m, tile)) return Map.IsFrozen(m, tile, world.Minute) || standing && ground.Iced;
+        return standing ? ground.Iced : Map.IsIceSeason(world.Minute);
+    }
+
+    public static string NameOf(World world, PoolId id) => Def(world, id) switch { StockPool => Look(world, id).Name, var def => def.Name };
+
     /// The line a finder reads for a discovery, one of its found lines picked by where it lies, so it never rerolls. Null where it has none.
     public static string? FoundLine(World world, PoolId id)
     {
         var found = Def(world, id) switch
         {
-            StockPool s => s.Found,
+            StockPool => Look(world, id).Found,
             ShelterFind f => f.Found,
             CarcassFind f => f.Found,
             PileFind f => f.Found,
@@ -595,11 +610,9 @@ public static class Pools
         return draws.Select(d => d.ExpectedHours).Concat((DealtFinds(world.Seed, m).GetValueOrDefault(tile) ?? []).Select(d => d.ExpectedHours)).DefaultIfEmpty(1).Max();
     }
 
-    /// A forecast: the kg of each resource searching here for the minutes given (each worth effectivePct of a minute's
-    /// search, as impairment leaves it) is expected to find, before the
-    /// searcher's eyes and tools (Work.ExpectedGather): Forage's chances at each luck, minute by minute, on ground
-    /// thinning as Forage thins it, only when something turns up; grazing as it is now. rememberedDensity: the ground
-    /// as a person remembers it, for a place out of sight, read with no grazing they could not see.
+    /// A forecast of the kg each resource searching here is expected to find, before the searcher's eyes and
+    /// tools (Work.ExpectedGather), each minute worth effectivePct of one. rememberedDensity: the ground as a
+    /// person remembers it, for a place out of sight, read with no grazing they could not see.
     public static IReadOnlyDictionary<Resource, double> ExpectedForage(World world, PoolId id, int minutes, double effectivePct = 1, double? rememberedDensity = null,
         ForageFocus focus = ForageFocus.General)
     {
@@ -611,9 +624,8 @@ public static class Pools
         return new SortedDictionary<Resource, double>(kg.ToDictionary(k => k.Key, k => k.Value)); // a copy: the sequence's is live
     }
 
-    /// ExpectedForage minute by minute, on ground of the density given, with each item's ungrazed share (none
-    /// grazed if null), searched with the focus given: after each minute, the kg found so far. One dictionary, updated in
-    /// place and never ending.
+    /// ExpectedForage after each minute, on ground of the density given (ungrazed null: none grazed). One
+    /// dictionary, updated in place and never ending.
     public static IEnumerable<IReadOnlyDictionary<Resource, double>> ExpectedForageByMinute(ForagePool def, double density, double[]? ungrazed = null, double effectivePct = 1,
         ForageFocus focus = ForageFocus.General)
     {
@@ -669,9 +681,8 @@ public static class Pools
         return kg;
     }
 
-    /// Depletes only when something turned up.
-    /// luckFactor: the search's (WorkSession.LuckFactor); left out, this call is a search of its own and rolls one.
-    /// A focus turns up more of its category (Work.FocusAbundanceFactor), so the ground thins as fast as it gives.
+    /// luckFactor: the search's (WorkSession.LuckFactor); left out, this call rolls one. Depletes only when something
+    /// turned up, and a focus thins the ground as fast as it gives (Work.FocusAbundanceFactor).
     public static List<(Resource Resource, double Kg)> Forage(World world, PoolId id, double hours, Rng rng, double? luckFactor = null,
         ForageFocus focus = ForageFocus.General)
     {
@@ -929,7 +940,7 @@ public static class Pools
             {
                 mind.Memory.SearchHours.Remove(id);
                 mind.Memory.Discovered.Add(id);
-                events.Add(new PoolDiscovered(world.Minute, agent.Id, id, pools[i].Name));
+                events.Add(new PoolDiscovered(world.Minute, agent.Id, id, NameOf(world, id)));
                 switch (pools[i])
                 {
                     case ShelterFind find: Shelters.Found(world, id, find); break;

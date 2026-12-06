@@ -1,10 +1,7 @@
 namespace Survival;
 
-/// Careful: half again the time where care matters, for a fraction of the risk (Footing).
-public enum Pace { Quick, Careful }
-
-public sealed record Footing(double InjuryExponent, double InjuryDivisor, double CarefulRiskFraction, double PaceMattersAbovePct,
-    double HeavyAboveFactor, double PoorAbovePct);
+public sealed record Footing(double InjuryExponent, double InjuryDivisor, double TreacherousAbovePct, double HeavyAboveFactor,
+    double PoorAbovePct);
 
 public enum FootingGrade { Good, Poor, Heavy, Treacherous }
 
@@ -16,7 +13,6 @@ public sealed class Crossing
     /// Where the crossing started. Only resumed from this tile: an agent moved by anything else starts afresh.
     public required TileId From { get; init; }
     public required Direction Dir { get; init; }
-    public required Pace Pace { get; init; }
     public long Covered { get; set; }
     public int ElapsedMinutes { get; set; }
     public double RiskPct { get; init; }
@@ -29,7 +25,6 @@ public sealed record Accident(BodyTarget Target, DamageType Type, double Amount,
 
 public static class Traversal
 {
-    public const double CarefulFactor = 1.5;
     static readonly Footing FootingRules = Content.Tables.Footing;
     public const int MinimumCrossingMinutes = 5;
 
@@ -77,15 +72,15 @@ public static class Traversal
             Chunking = Chunking.InChunks,
             Page = _ => "walk",
             Offer = (world, agent, t, v) => v.Refused != null ? v
-                : v with { Trip = Trip.Time(world, agent.Id, t.Dir, t.Pace), Risk = Trip.Risk(world, agent.Id, t.Dir, t.Pace) },
+                : v with { Trip = Trip.Time(world, agent.Id, t.Dir), Risk = Trip.Risk(world, agent.Id, t.Dir) },
         },
     ];
 
-    /// A crossing in another direction, at another pace, or from a tile the agent is no longer on, is abandoned.
+    /// A crossing in another direction, or from a tile the agent is no longer on, is abandoned.
     public static Crossing Begin(World world, Travel t)
     {
         var agent = world.Agent(t.Who);
-        if (agent.Crossing is { } c && c.Dir == t.Dir && c.Pace == t.Pace && c.From == agent.Tile) return c;
+        if (agent.Crossing is { } c && c.Dir == t.Dir && c.From == agent.Tile) return c;
         var from = agent.Tile;
         var to = Map.Step(from, t.Dir);
         var sky = Weather.At(world, world.Minute);
@@ -94,8 +89,7 @@ public static class Traversal
         {
             From = from,
             Dir = t.Dir,
-            Pace = t.Pace,
-            RiskPct = stumbles ? InjuryRiskPct(world, to, agent.Body, sky, t.Pace, from) : 0,
+            RiskPct = stumbles ? InjuryRiskPct(world, to, agent.Body, sky, from) : 0,
         };
     }
 
@@ -148,7 +142,7 @@ public static class Traversal
 
     static long ShareNow(World world, Agent agent, Crossing c)
     {
-        int minutes = Trip.MinutesNow(world, agent, c.From, Map.Step(c.From, c.Dir), c.Pace);
+        int minutes = Trip.MinutesNow(world, agent, c.From, Map.Step(c.From, c.Dir));
         return (Crossing.Whole + minutes - 1) / minutes;
     }
 
@@ -157,9 +151,9 @@ public static class Traversal
     public const double TravelSearchPct = 0.25;
 
     /// encumbrancePct is carried weight over the load limit (Items.EncumbrancePct): past half, a load slows you.
-    public static int CrossingMinutes(World world, BodyState body, TileId from, TileId to, Pace pace, WeatherSample sky, double encumbrancePct = 0,
+    public static int CrossingMinutes(World world, BodyState body, TileId from, TileId to, WeatherSample sky, double encumbrancePct = 0,
         Species species = Species.Human) =>
-        Trip.Terms(world, body, from, to, pace, sky, encumbrancePct, species).TotalMinutes;
+        Trip.Terms(world, body, from, to, sky, encumbrancePct, species).TotalMinutes;
 
     public static int SegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky)
     {
@@ -183,7 +177,7 @@ public static class Traversal
     public static FootingGrade FootingOf(GeneratedMap m, TileId tile, long minute, SeenSurface ground)
     {
         double fall = FallPct(HazardLevel(m, tile, minute, SurfaceHazardDelta(m, tile, minute, ground.HazardDelta)));
-        return PaceMatters(fall) ? FootingGrade.Treacherous
+        return fall > FootingRules.TreacherousAbovePct ? FootingGrade.Treacherous
             : ground.TraversalFactor > FootingRules.HeavyAboveFactor ? FootingGrade.Heavy
             : fall > FootingRules.PoorAbovePct ? FootingGrade.Poor
             : FootingGrade.Good;
@@ -194,29 +188,20 @@ public static class Traversal
 
     internal static double HazardLevel(GeneratedMap m, TileId tile, long minute, double surfaceDelta) => Math.Min(1.0, Map.TravelHazardLevel(m, tile, minute) + surfaceDelta);
 
-    public static bool PaceMatters(double quickRiskPct) => quickRiskPct > FootingRules.PaceMattersAbovePct;
-
-    /// Whether care slows a walk and is offered: the quick risk to sound legs, so care is never free and a crossing at
-    /// the floor stays within ten times a fresh one at the same pace. Bad legs raise the risk itself (InjuryOdds).
-    public static bool CareMatters(World world, TileId tile, TileId? from, WeatherSample sky) =>
-        PaceMatters(InjuryOdds(EffectiveHazardLevel(world, tile, from), SoundLegsPct, sky, Pace.Quick).TotalPct);
-
-    const double SoundLegsPct = 1;
-
     /// The one curve every injury risk is read from, so easy ground is nearly safe and there is no step in it.
     internal static double FallPct(double footing) => Math.Pow(Math.Clamp(footing, 0, 1), FootingRules.InjuryExponent) / FootingRules.InjuryDivisor;
 
-    public static double InjuryRiskPct(World world, TileId tile, BodyState body, WeatherSample sky, Pace pace = Pace.Quick, TileId? from = null) =>
-        InjuryOdds(world, tile, body, sky, pace, from).TotalPct;
+    public static double InjuryRiskPct(World world, TileId tile, BodyState body, WeatherSample sky, TileId? from = null) =>
+        InjuryOdds(world, tile, body, sky, from).TotalPct;
 
-    public static Odds InjuryOdds(World world, TileId tile, BodyState body, WeatherSample sky, Pace pace = Pace.Quick, TileId? from = null) =>
-        InjuryOdds(EffectiveHazardLevel(world, tile, from), body, sky, pace);
+    public static Odds InjuryOdds(World world, TileId tile, BodyState body, WeatherSample sky, TileId? from = null) =>
+        InjuryOdds(EffectiveHazardLevel(world, tile, from), body, sky);
 
     /// Weather and bad legs (speed short of fresh) worsen footing in proportion, so easy ground stays easy in a storm.
-    internal static Odds InjuryOdds(double hazardLevel, BodyState body, WeatherSample sky, Pace pace) =>
-        InjuryOdds(hazardLevel, SpeciesTable.SpeedPct(Species.Human, body), sky, pace);
+    internal static Odds InjuryOdds(double hazardLevel, BodyState body, WeatherSample sky) =>
+        InjuryOdds(hazardLevel, SpeciesTable.SpeedPct(Species.Human, body), sky);
 
-    static Odds InjuryOdds(double hazardLevel, double speedPct, WeatherSample sky, Pace pace)
+    static Odds InjuryOdds(double hazardLevel, double speedPct, WeatherSample sky)
     {
         var (weatherWhy, weather) = Content.Tables.Weather[sky.Condition].FootingDelta is { } delta ? (Names.Title(sky.Condition), delta)
             : sky.PrecipitationPct > 0.3 ? (sky.Precipitation == Precipitation.None ? "Precipitation" : $"Heavy {Names.Of(sky.Precipitation)}", 0.15)
@@ -225,8 +210,7 @@ public static class Traversal
         double ground = Math.Clamp(hazardLevel, 0, 1), weathered = Math.Min(1, ground * (1 + weather)), lame = Math.Min(1, ground * (1 + weather + impaired));
         return new Odds("Ground", FallPct(ground), Odds.Moving(
             OddsTerm.Add(weatherWhy, FallPct(weathered) - FallPct(ground)),
-            OddsTerm.Add("Bad legs", FallPct(lame) - FallPct(weathered)),
-            OddsTerm.Scale("Careful", pace == Pace.Careful ? FootingRules.CarefulRiskFraction : 1)));
+            OddsTerm.Add("Bad legs", FallPct(lame) - FallPct(weathered))));
     }
 
     static readonly IReadOnlyList<Accident> TripStumble = Accidents("TripStumble"), SharpHazards = Accidents("SharpHazards"),

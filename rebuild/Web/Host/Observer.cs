@@ -122,7 +122,7 @@ public sealed class Observer
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");
         lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Names.Pct(Items.EncumbrancePct(a))}");
-        if (a.Mind is NpcMind n) lines.Add($"Camp: {n.Camp.X},{n.Camp.Y}");
+        if (a.Mind is NpcMind n) lines.Add(n.Camp is TileId c ? $"Camp: {c.X},{c.Y}" : "Camp: none");
         return lines;
     }
 

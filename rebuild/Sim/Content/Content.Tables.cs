@@ -104,7 +104,7 @@ public static partial class Content
     sealed record InputRow(string? Item = null, string? Of = null, int Count = 0, double G = 0, double Kg = 0);
     sealed record ResultRow(string? Gear = null, Resource? Resource = null, int Count = 0, double SharePct = 0, double G = 0, double Kg = 0,
         ShelterKind? Shelter = null, string? ShelterName = null, BeddingKind? Bedding = null, double CapG = 0, IReadOnlyList<string>? Repairs = null, double RestoresPct = 0,
-        StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null);
+        StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null, bool Camp = false);
 
     /// Names the game's code asks for by name: they must be in the files.
     static readonly string[] CodeSubstrates = ["loam", "forestFloor", "slope", "rock", "peat", "iceSheet", "impassable"],
@@ -562,9 +562,10 @@ public static partial class Content
             if (problems.Count > before) continue;
             recipes.Add(new Recipe(id, row.Name, row.Category, materials.AsReadOnly(), items.AsReadOnly(), row.Tools, faster, row.Requires, row.Minutes,
                 new RecipeResult(r.Gear, r.Resource, r.G / 1000, r.Shelter, r.ShelterName, r.Bedding, r.Count, r.SharePct, r.CapG / 1000,
-                    r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache), outcomes.AsReadOnly(),
+                    r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache, r.Camp), outcomes.AsReadOnly(),
                 row.FasterFactor ?? Making.FasterToolFactor, row.Station, row.Driver, row.FrozenGroundFactor ?? 1));
         }
+        if (problems.Count == 0 && recipes.Count(r => r.Result.Camp) != 1) problems.Add($"recipes.json: {recipes.Count(r => r.Result.Camp)} recipes make camp, not one");
         return recipes.AsReadOnly();
     }
 
@@ -687,6 +688,7 @@ public static partial class Content
         if (r.Kg != 0 || r.G != 0 || r.Count != 0 || r.SharePct != 0) yield return $"{at}: a placed result has no amount";
         bool tent = row.Requires.Contains(Requirement.Tent);
         if (r.Bedding != null && (r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter))) yield return $"{at}: a bedding is not named, needs no tent and goes beside a shelter";
+        if (r.Camp && r.Bedding == null) yield return $"{at}: Make camp lays a bedding";
         if (r.Shelter != null && !row.Requires.Contains(Requirement.NoShelter)) yield return $"{at}: a shelter needs NoShelter";
         if (r.Station != null && (r.Station != StationKind.Rack || r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter)))
             yield return $"{at}: a placed station is a Rack, not named, needing no tent and standing beside a shelter";
@@ -1080,8 +1082,8 @@ public static partial class Content
         // The ice lies across the turn of the year, so it forms after it breaks up.
         if (f.WaterIce is not { ThawDay: >= 1 and <= 365, FreezeDay: >= 1 and <= 365 } || f.WaterIce.ThawDay >= f.WaterIce.FreezeDay)
             yield return "terrain.json waterIce: thawDay and freezeDay are days of the year, thawDay first";
-        if (f.Footing is not { InjuryExponent: > 0, InjuryDivisor: >= 1, CarefulRiskFraction: >= 0 and <= 1, PaceMattersAbovePct: >= 0 and < 1, HeavyAboveFactor: > 1 }
-            || f.Footing.PoorAbovePct is not (>= 0 and < 1) || f.Footing.PoorAbovePct >= f.Footing.PaceMattersAbovePct)
+        if (f.Footing is not { InjuryExponent: > 0, InjuryDivisor: >= 1, TreacherousAbovePct: >= 0 and < 1, HeavyAboveFactor: > 1 }
+            || f.Footing.PoorAbovePct is not (>= 0 and < 1) || f.Footing.PoorAbovePct >= f.Footing.TreacherousAbovePct)
             yield return "terrain.json footing: out of range";
         if (f.UnderSnow is not { SteadyF: <= Survival.Ground.FreezingPointF, FullDepthM: > 0 })
             yield return "terrain.json underSnow: steadyF is at most freezing, fullDepthM above 0";
@@ -1269,6 +1271,11 @@ public static partial class Content
         if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
         if (d.Work != null && string.IsNullOrWhiteSpace(d.Verb)) yield return "a stock names its verb (the rule is in the file's header)";
         if (d.Verb != null && d.Work == null) yield return "only a stock has a verb";
+        if (d.Frozen != null && (d.Items?.Any(i => i.Resource == Resource.Water) != true || d.Outcomes != null || d.Loot != null))
+            yield return "only a stock of water items has a frozen look";
+        if (d.Frozen is { } look && (string.IsNullOrWhiteSpace(look.Name) || string.IsNullOrWhiteSpace(look.Verb)
+            || look.Found is not { Count: > 0 } || look.Found.Any(string.IsNullOrWhiteSpace)))
+            yield return "a frozen look has a name, a verb and found lines";
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
         {

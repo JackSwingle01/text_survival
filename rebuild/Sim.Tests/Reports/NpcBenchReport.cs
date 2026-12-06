@@ -39,13 +39,14 @@ public class NpcBenchReport(ITestOutputHelper output)
         var w = World.New(seed);
         var npc = NpcBench.Spawn(w, Map.Of(w).Camp);
         var agent = w.Agent(npc);
-        int fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0, smallGame = 0;
+        int decisions = 0, fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0, smallGame = 0;
         double kcal = 0, forageMinutes = 0, huntMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
         var reversals = new Reversals(npc);
         var camp = Memories.CampOf(w, agent);
         long until = days * 1440L;
         var trace = Environment.GetEnvironmentVariable("NPC_BENCH_TRACE") is { Length: > 0 } dir ? new StreamWriter(Path.Combine(dir, $"trace-{seed}.txt")) : null;
         Activity? last = null;
+        NpcDecision? decided = null;
         while (w.Minute < until && Sim.IsAlive(agent))
         {
             if (trace != null && Sim.ActivityOf(agent) is { } now && !ReferenceEquals(now, last))
@@ -54,8 +55,8 @@ public class NpcBenchReport(ITestOutputHelper output)
                 var mind = (NpcMind)agent.Mind;
                 var b = agent.Body;
                 int clock = Weather.MinuteOfDay(w.Minute);
-                trace.WriteLine($"{w.Minute / 1440.0,6:0.00} {clock / 60:00}:{clock % 60:00} at {agent.Tile.X - mind.Camp.X:+0;-0;0},{agent.Tile.Y - mind.Camp.Y:+0;-0;0} " +
-                    $"camp {mind.Camp} plan {mind.Plan?.Stat}/{mind.Plan?.Priority} core {b.CoreTempF:0.0} water {b.HydrationPct:0.00} awake {b.SleepDebtMinutes / 60:0.0}h kcal {b.CaloriesKcal:0} | {now}");
+                trace.WriteLine($"{w.Minute / 1440.0,6:0.00} {clock / 60:00}:{clock % 60:00} at {agent.Tile.X - mind.Camp!.Value.X:+0;-0;0},{agent.Tile.Y - mind.Camp.Value.Y:+0;-0;0} " +
+                    $"camp {mind.Camp} plan {mind.Plan?.Stat}/{mind.Plan?.Priority} core {b.CoreTempF:0.0} water {b.HydrationPct:0.00} awake {b.SleepDebtMinutes / 60:0.0}h kcal {b.CaloriesKcal:0} steps {string.Join(" ; ", mind.Steps.Select(s => $"{s.Verb} {s.At.X},{s.At.Y}"))} | {now}");
             }
             if (Sim.ActivityOf(agent) is Gather { Focus: ForageFocus.Food }) forageMinutes++;
             if (Sim.ActivityOf(agent) is HuntSmallGame) huntMinutes++;
@@ -79,6 +80,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                     case SmallGameTaken g when g.Who == npc: smallGame++; break;
                 }
             }
+            if (((NpcMind)agent.Mind).LastDecision is { } d && !ReferenceEquals(d, decided)) (decided, decisions) = (d, decisions + 1);
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
             if (Weather.MinuteOfDay(w.Minute) == 2 * 60 && !Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
             var nowCamp = Memories.CampOf(w, agent);
@@ -91,6 +93,6 @@ public class NpcBenchReport(ITestOutputHelper output)
                $"fat {agent.Body.FatKg,4:0.0} kg, lowest core {lowestCoreF:0.0}F, {kcal / Math.Max(1, lived),5:0} kcal/day, forage {forageMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
-               $"camp moves {campMoves}, reversals {reversals.Count}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}";
+               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}";
     }
 }

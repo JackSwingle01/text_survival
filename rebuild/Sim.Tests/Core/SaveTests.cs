@@ -177,6 +177,14 @@ public class SaveFixtureTests
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
         ((NpcMind)w.Agent(npc).Mind).Familiar[P] = 0.8; // familiar with the player, as a companion is
+        // A plan under way: its steps (a source, the fire's site), a failed source, and where it last looked about from.
+        var mind = (NpcMind)w.Agent(npc).Mind;
+        mind.Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 120);
+        var east = new TileId(camp.X + 1, camp.Y);
+        mind.Steps.Add(new PlanStep(StepVerb.PickUp, east, w.Minute + 60, (int)Resource.Stick, ForageFocus.Fuel, 2, 1, null, [Resource.Stick], [Resource.Stick, Resource.Tinder]));
+        mind.Steps.Add(new PlanStep(StepVerb.Fire, camp, w.Minute + 90));
+        mind.FailedSources.Add(new FailedSource(StepVerb.Gather, east, 0, w.Minute));
+        mind.LookedFrom = camp;
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
@@ -264,7 +272,7 @@ public class SaveFixtureTests
         var caribouAgent = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(camp.X + 15, camp.Y)));
         var caribou = (HerdMind)caribouAgent.Mind;
         // A third of the way across to the first tile of its plan: a crossing's progress.
-        caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Pace = Pace.Quick, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
+        caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
         caribou.Plan = new Plan(Stat.Water, Priority.Need, new TileId(camp.X + 17, camp.Y), [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)]);
         caribou.Sightings = [new Sensed(SensedKind.Threat, den, w.Minute, Who: Fauna.AnimalsAt(w, den).First().Id)];
         // The pack's wolf has the caribou in sight as quarry (Fauna.Sense): a sighting of a herd, by species and count.

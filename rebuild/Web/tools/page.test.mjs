@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, cameraTarget, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, clearOf, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -35,6 +35,26 @@ test('the question before a new game closes on Escape alone, and no key starts t
   for (const k of [' ', 'Enter', 'g', 'ArrowUp', 'Shift']) assert.equal(veilKey('confirm', k), 'keep', k);
 });
 
+test('a walker crosses a chunk of the walk a frame at a time, not a chunk at a time', () => {
+  const job = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
+  assert.deepEqual(walkerAt(job, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
+  assert.deepEqual(walkerAt(job, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
+  assert.deepEqual(walkerAt(job, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
+});
+
+test("while the game works out a chunk of a walk, the walker goes on at the walk's pace, but not past the chunk", () => {
+  assert.equal(walkedSoFar(2, 6, 0.01, 100), 3); // 2 minutes done, 0.01 game minutes a ms, 100 ms waited
+  assert.equal(walkedSoFar(2, 6, 0.01, 1000), 6);
+});
+
+test('the last chunk of a walk carries the walker onto the tile it reached, and a fall leaves it where it fell', () => {
+  const arrived = { kind: 'walk', dir: 'north', fromX: 4, fromY: 7, doneMinutes: 10, totalMinutes: 10, finished: true };
+  assert.deepEqual(walkerAt(arrived, 0.5, 8, { x: 4, y: 6 }), { x: 4, y: 6.1 });
+  assert.deepEqual(walkerAt(arrived, 1, 8, { x: 4, y: 6 }), { x: 4, y: 6 });
+  const fell = { ...arrived, doneMinutes: 5 };
+  assert.equal(walkerAt(fell, 0.5, 4, { x: 4, y: 7 }), null);
+});
+
 test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {
   assert.ok(paceMs(60, 'gather') > paceMs(15, 'gather'));
   assert.equal(paceMs(1000, 'wait'), 30000); // capped
@@ -61,6 +81,77 @@ test('given the map size, the camera moves off the player only as far as keeps i
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 800, h: 800 }), { x: 10.5 + 176 / 48, y: 20.5 });
   // Too little room for the margin: the player is centred in what is uncovered, as without the size.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 560, h: 800 }), { x: 15.5, y: 20.5 });
+});
+
+// A 400 × 800 px map of 48 px cells, the player at cell (10, 20): its centre (10.5, 20.5).
+const MAP = { w: 400, h: 800 }, NONE = { top: 0, right: 0, bottom: 0 }, ME = { x: 10, y: 20 };
+
+test('a lazy camera stays where it is while the player is clear of every cover', () => {
+  assert.deepEqual(lazyCamera({ x: 11.5, y: 22 }, [ME], NONE, 48, MAP), { x: 11.5, y: 22 });
+  // Clear of a 400 px sheet, though nearer it than the margin: drawn at 352 px, its foot 24 px above the sheet.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 21.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP), { x: 10.5, y: 21.5 });
+});
+
+test('a lazy camera moves only as far as keeps the player clear of a sheet, and stays when it closes', () => {
+  // A 400 px sheet: the clear part ends 96 px (the margin) above it, at 304 px. The player, drawn at 400 px under a camera
+  // on it, is 96 px too low: the camera moves 2 cells down, and no further.
+  const opened = lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP);
+  assert.deepEqual(opened, { x: 10.5, y: 22.5 });
+  assert.deepEqual(lazyCamera(opened, [ME], NONE, 48, MAP), opened);
+});
+
+test('a lazy camera keeps the picked tile clear too, and the picked tile first when both cannot be', () => {
+  const sheet = { top: 0, right: 0, bottom: 400 };
+  // The tile picked 3 below the player, at 544 px, under the sheet: the camera moves until it is at 304 px, 5 cells.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [{ x: 10, y: 23 }, ME], sheet, 48, MAP), { x: 10.5, y: 25.5 });
+  // Picked 6 cells above the player: the 208 px clear can't hold both, and the picked tile is clear already, so the
+  // camera stays rather than chase the player under the sheet.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [{ x: 10, y: 14 }, ME], sheet, 48, MAP), { x: 10.5, y: 20.5 });
+});
+
+test('with too little room for the margin, a lazy camera centres the tile in what is clear', () => {
+  // 800 tall, a 640 px sheet: 160 px clear, its middle 80 px down; the player there is 320 px above the map's middle.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 640 }, 48, MAP), { x: 10.5, y: 20.5 + 320 / 48 });
+});
+
+test('a lazy camera stays put while the player is clear of the panel itself, though not in the largest part it leaves', () => {
+  // A short menu on the map's right half, 300 px tall: the largest clear part is left of it, but the player, drawn at
+  // the map's middle (200, 400), is below the menu, in view.
+  const menu = { top: 0, right: 200, bottom: 0, left: 0, rects: [[200, 0, 400, 300]] };
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], menu, 48, MAP), { x: 10.5, y: 20.5 });
+  // Under the menu, it moves into the part left of it.
+  const below = { top: 300, right: 0, bottom: 0, left: 0, rects: menu.rects }; // the clear part below the menu is the largest
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], below, 48, MAP), { x: 10.5, y: 20.5 });
+  const tall = { ...menu, rects: [[200, 0, 400, 800]] };
+  assert.notDeepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], tall, 48, MAP), { x: 10.5, y: 20.5 });
+});
+
+test('a lazy camera stays put where what is clear could not show a tile with the map around it', () => {
+  // A drawer leaving 100 px of a 400 px map clear: under three cells, so the camera does not chase the player into it.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 300, bottom: 0 }, 48, MAP), { x: 10.5, y: 20.5 });
+});
+
+test('a cover on the left keeps the player right of it', () => {
+  // 200 px covered on the left: the clear part starts at 200 + 96, and the player at 200 px moves 96 px right on screen.
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 0, left: 200 }, 48, MAP), { x: 10.5 - 2, y: 20.5 });
+});
+
+// A 400 × 800 map at the page's top left, a status strip 60 px deep along its top.
+const MAP_BOX = { left: 0, top: 0, right: 400, bottom: 800 };
+test("a drawer's cover is the largest part of the map it leaves clear, wherever it sits", () => {
+  // A sheet from below that runs on past the map, over the dock: the map above it.
+  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 500, right: 400, bottom: 1000 }, 60), { top: 60, right: 0, bottom: 300, left: 0 });
+  // A panel on the right that runs on past it: the map left of it.
+  assert.deepEqual(clearOf(MAP_BOX, { left: 250, top: 8, right: 600, bottom: 792 }, 60), { top: 60, right: 150, bottom: 0, left: 0 });
+  // A panel on the left: the map right of it.
+  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 8, right: 150, bottom: 792 }, 60), { top: 60, right: 0, bottom: 0, left: 150 });
+  // A modal over the middle: the largest strip around it, the 60 px on its left, though too narrow to use (lazyCamera
+  // stays put).
+  assert.deepEqual(clearOf(MAP_BOX, { left: 60, top: 80, right: 370, bottom: 760 }, 60), { top: 60, right: 340, bottom: 0, left: 0 });
+  // A sheet from the top, under the strip: the map below it.
+  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 0, right: 400, bottom: 300 }, 60), { top: 300, right: 0, bottom: 0, left: 0 });
+  // Nothing over the map: only the strip.
+  assert.deepEqual(clearOf(MAP_BOX, { left: 500, top: 0, right: 700, bottom: 800 }, 60), { top: 60, right: 0, bottom: 0, left: 0 });
 });
 
 test('an odds line names only what moves it, each as the whole percent shown', () => {

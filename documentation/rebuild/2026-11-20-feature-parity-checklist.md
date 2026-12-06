@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-06
 
 # Feature-Parity Checklist
 
@@ -60,7 +60,7 @@ and not repeated on every row.
 | 13 | Shelter, bedding and camp | 8 | 0 | 2 | 0 | 0 | 0 | 10 |
 | 14 | Storage and caches | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
 | 15 | Map, locations and world generation | 6 | 0 | 2 | 0 | 0 | 1 | 9 |
-| 16 | Travel | 6 | 0 | 0 | 2 | 1 | 0 | 9 |
+| 16 | Travel | 5 | 0 | 0 | 2 | 1 | 1 | 9 |
 | 17 | Ground surface | 4 | 0 | 0 | 1 | 0 | 0 | 5 |
 | 18 | Tracks and trails | 3 | 1 | 0 | 1 | 0 | 0 | 5 |
 | 19 | Weather and calendar | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
@@ -72,7 +72,7 @@ and not repeated on every row.
 | 25 | Events, tensions and their replacement | 0 | 0 | 0 | 4 | 9 | 1 | 14 |
 | 26 | Desktop front end | 1 | 0 | 0 | 26 | 2 | 0 | 29 |
 | 27 | Tooling and retirement | 2 | 0 | 1 | 3 | 2 | 0 | 8 |
-| | **Total** | **98** | **11** | **16** | **85** | **19** | **8** | **237** |
+| | **Total** | **97** | **11** | **16** | **85** | **19** | **9** | **237** |
 
 ### What blocks retiring the old project, ranked
 
@@ -313,7 +313,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Multi-session building projects | `CraftingProjectFeature`, `CraftingProjectStrategy` | Done | `Project`; `ShelterTests.Project_PersistsAcrossSteps_AndBlocksAnotherBuild` | | |
 | Tent: pitch anywhere, pack up, keep improvements | `CampHandler.DeployTent/PackTent` | Done | The hide and mammoth hide tents are sewn (#151). Sim: `Build(Tent)`, `PackTent`; CLI `build tent`, `pack`; `ShelterTests.Tent_PitchesAndPacks_ThroughASave`, `Tent_KeepsItsImprovements_WhenPackedAndPitchedAgain` | | |
 | The starting camp: overhang and sleeping area | `GridWorldGenerator.CreateCampLocation` | Done | `World.New`; `PoolsTests.SiteShelters_StandFromTheStart_CampKeepsOneOverhang` | | |
-| Make camp elsewhere (moves "camp") | `CampHandler.MakeCamp`, `GameContext.EstablishCamp` | Partial | Makeshift bedding can be built anywhere (`Build(MakeshiftBedding)`), and storage is any tile's stash. Missing: the player's notion of *which* tile is camp, which "return to camp", the camp receipt and the UI's camp marker all read | S | knowledge model |
+| Make camp elsewhere (moves "camp") | `CampHandler.MakeCamp`, `GameContext.EstablishCamp` | Done | The `make_camp` recipe (#748): 45 min, a shovel halves it, a makeshift bed, and the tile becomes the maker's camp (`PersonMind.Camp`), which the camp receipt, the UI's camp marker and an NPC's stocks read; storage is the tile's pile. `CampTests`. The rebuild has no "return to camp" verb | S | knowledge model |
 | NPCs decide to build or improve shelter | `NPCActions` building | Partial | NPCs use a shelter and bedding where they sleep, but never build or improve one (overnight review, phase 4b decision) | S | |
 
 
@@ -343,8 +343,8 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Move N/S/E/W; crossing minutes from terrain and speed | `TravelRunner`, `TravelProcessor` | Done | `Traversal` (`Travel.cs`); CLI `n/s/e/w`; `TravelTests.CrossingMinutesAndRisk_MatchOld` | | |
-| Hazardous ground: quick at injury risk or careful and slower | `TravelProcessor`, hazard prompt | Done | `Pace`; CLI `careful`; `TravelTests.CarefulCarriesAQuarterOfTheQuickRisk_AndIsSlower`, `InjuryRisk_RisesWithImpairedMovement` | | |
+| Move N/S/E/W; crossing minutes from terrain and speed | `TravelRunner`, `TravelProcessor` | Done | `Traversal` (`Travel.cs`); CLI `n/s/e/w`; `TravelTests.CrossingMinutes_MatchOld_AndRisk_IsAQuarterOfOld` | | |
+| Hazardous ground: quick at injury risk or careful and slower | `TravelProcessor`, hazard prompt | Cut | #772: one pace for every walker, at a quarter of the old fall odds; `TravelTests.CrossingMinutes_MatchOld_AndRisk_IsAQuarterOfOld`, `InjuryRisk_RisesWithImpairedMovement` | | |
 | Travel injury | `TravelHandler.ApplyTravelInjury` | Reduced | Every fall reads "You hurt your leg."; the accident lines and the sprain effects are not ported. Sim: `Traversal` injures; `TravelTests.ACrossingsInjury_ComesFromThePoolsOfTheTileWalkedOnto` | | |
 | Impassable terrain and blocking edges (cliff, ravine) | `GameMap.CanMoveTo`, `IsEdgeBlocked` | Done | `TravelTests.ImpassableMove_IsRefusedAtNoCost`, `MapTests.Blocked_ByEdgeOfWorldImpassableTerrainAndBarriersBothWays` | | |
 | Cannot walk with a broken body | `TravelRunner` | Done | `TravelTests.Travel_IsRefusedWhenTheBodyCannotWalk` | | |

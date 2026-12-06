@@ -365,7 +365,7 @@ public static class Work
                         ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
                         CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
                         SmallGameFind => new("nothing like that here"),
-                        StockPool s when !Pools.HasStock(world, id) => new($"the {s.Name} is picked clean"),
+                        StockPool when !Pools.HasStock(world, id) => new($"the {Pools.NameOf(world, id)} is picked clean"),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
                         TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
                         TreePool when PieceRefusal(world, id, pack) is { } noRoom => noRoom,
@@ -803,10 +803,10 @@ public static class Work
                                 // After the minute, as PieceRefusal asks before the next: a piece the pack can't take stays on the trunk.
                                 return PieceRefusal(world, id, pack) != null ? PackFullStop : null;
                             }
-                        case StockPool stock:
+                        case StockPool:
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
                             Keep(world, agent, s, Pools.WorkStock(world, id, effective, pack), events);
-                            return Pools.HasStock(world, id, pack) ? null : StopReason.Interrupted($"the {stock.Name} is picked clean");
+                            return Pools.HasStock(world, id, pack) ? null : StopReason.Interrupted($"the {Pools.NameOf(world, id)} is picked clean");
                         default:
                             throw new NotSupportedException("Unknown pool kind");
                     }

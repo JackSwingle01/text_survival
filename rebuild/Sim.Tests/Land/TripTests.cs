@@ -33,13 +33,12 @@ public class TripTests
                         var to = Map.Step(from, dir);
                         if (Map.Blocked(m, from, to) != null) continue;
                         foreach (var (body, load) in new[] { (BodyState.BaselineHuman(), 0.0), (lame, 1.2) })
-                            foreach (var pace in new[] { Pace.Quick, Pace.Careful })
-                            {
-                                var preview = Trip.Terms(w, body, from, to, pace, sky, load);
-                                Assert.Equal(preview.TotalMinutes, Sum(preview));
-                                Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, pace, sky, load), preview.TotalMinutes);
-                                checkedCrossings++;
-                            }
+                        {
+                            var preview = Trip.Terms(w, body, from, to, sky, load);
+                            Assert.Equal(preview.TotalMinutes, Sum(preview));
+                            Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, sky, load), preview.TotalMinutes);
+                            checkedCrossings++;
+                        }
                     }
                 }
         }
@@ -64,7 +63,7 @@ public class TripTests
                 if (!m.TerrainAt(a).IsPassable() || Map.Blocked(m, a, b) != null || m.EdgeBetween(a, b) != null || Tracks.IsTrodden(w, a, b)) continue;
                 double factor = Ground.Underfoot(w, a).TraversalFactor;
                 if (Traversal.SegmentMinutes(m, a, speed, still) != Traversal.SegmentMinutes(m, b, speed, still) || Ground.Underfoot(w, b).TraversalFactor != factor) continue;
-                Assert.Equal(Trip.Terms(w, body, a, b, Pace.Quick, still).TotalMinutes, Trip.AcrossMinutes(m, a, w.Minute, speed, factor));
+                Assert.Equal(Trip.Terms(w, body, a, b, still).TotalMinutes, Trip.AcrossMinutes(m, a, w.Minute, speed, factor));
                 compared++;
             }
         Assert.True(compared > 20, $"{compared} pairs");
@@ -77,11 +76,11 @@ public class TripTests
         Sim.Step(w, new Wait(P), 1);
         string before = Save.ToJson(w);
         foreach (var dir in new[] { Direction.North, Direction.East, Direction.South, Direction.West })
-            Trip.Time(w, P, dir, Pace.Careful);
+            Trip.Time(w, P, dir);
         Assert.Equal(before, Save.ToJson(w));
     }
 
-    /// Each thing that slows a walk shows as its own term: the ground's shape, a careful pace, a load,
+    /// Each thing that slows a walk shows as its own term: the ground's shape, a load,
     /// snow, and a beaten path that saves time.
     [Fact]
     public void EachSlowing_ShowsAsItsOwnTerm()
@@ -91,19 +90,17 @@ public class TripTests
         var calm = new WeatherSample(0, WeatherCondition.Clear, -10, 0, 0, 0, WindDirection.North);
         var body = BodyState.BaselineHuman();
         var (from, to) = (new TileId(2, 33), new TileId(2, 34)); // Forest -> Rock (TravelTests)
-        var plain = Trip.Terms(w, body, from, to, Pace.Quick, calm);
+        var plain = Trip.Terms(w, body, from, to, calm);
         Assert.Equal(Map.BaseTraversalMinutes(m, from) + Map.BaseTraversalMinutes(m, to), plain.WalkingMinutes);
         Assert.True(plain.TerrainMinutes > 0);
-        Assert.Equal(0, plain.CarefulMinutes);
-        Assert.True(Trip.Terms(w, body, from, to, Pace.Careful, calm).CarefulMinutes > 0);
-        Assert.True(Trip.Terms(w, body, from, to, Pace.Quick, calm, encumbrancePct: 1.5).LoadMinutes > 0);
+        Assert.True(Trip.Terms(w, body, from, to, calm, encumbrancePct: 1.5).LoadMinutes > 0);
 
         TestKit.EditGround(w, to, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.6, CompactionPct = 0.1, FrozenFractionPct = 1 }));
-        Assert.True(Trip.Terms(w, body, from, to, Pace.Quick, calm).GroundMinutes > 0);
-        Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, Pace.Careful, calm), Trip.Terms(w, body, from, to, Pace.Careful, calm).TotalMinutes);
+        Assert.True(Trip.Terms(w, body, from, to, calm).GroundMinutes > 0);
+        Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, calm), Trip.Terms(w, body, from, to, calm).TotalMinutes);
 
         for (int i = 0; i < 40; i++) Tracks.RecordMove(w, from, to, Species.Human);
-        Assert.True(Trip.Terms(w, body, from, to, Pace.Quick, calm).TrailMinutes < 0);
-        Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, Pace.Quick, calm), Trip.Terms(w, body, from, to, Pace.Quick, calm).TotalMinutes);
+        Assert.True(Trip.Terms(w, body, from, to, calm).TrailMinutes < 0);
+        Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, calm), Trip.Terms(w, body, from, to, calm).TotalMinutes);
     }
 }

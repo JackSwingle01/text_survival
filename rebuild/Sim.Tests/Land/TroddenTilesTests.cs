@@ -37,7 +37,7 @@ public class TroddenTilesTests
         var w = World(CalmCold);
         w.Minute = 1; // just after a lot: the herd leaves before the next one
         var crossers = Animals.Spawn(w, Species.Caribou, Forest, 10);
-        Start(w, crossers, id => new Travel(id, Direction.South, Pace.Quick), 120);
+        Start(w, crossers, id => new Travel(id, Direction.South), 120);
         Sim.Advance(w, 14);
         Assert.All(crossers.In(w), a => Assert.Equal(Rock, a.Tile));
         Assert.NotEmpty(Tracks.Read(w, Forest)); // the crossing printed the tile it left
@@ -58,7 +58,7 @@ public class TroddenTilesTests
         var w = World(CalmCold);
         w.Minute = 1;
         var crossers = Animals.Spawn(w, Species.Caribou, Forest, 10);
-        Start(w, crossers, id => new Travel(id, Direction.South, Pace.Quick), 120);
+        Start(w, crossers, id => new Travel(id, Direction.South), 120);
         Sim.Advance(w, 14);
         foreach (var id in crossers.Ids) Agents.Remove(w, id);
         int passedThrough = Tracks.Read(w, Forest).Single(s => s.Maker == Species.Caribou).Traffic;

@@ -1,6 +1,6 @@
 // The sounds that hold as long as their conditions do: wind (deadened by falling snow), rain, the fire on the tile, footsteps.
 // ambienceOf reads them from the view (what the player perceives, nothing more); mixOf turns them into levels;
-// createAmbience plays those levels, fading slowly so a day passing under Wait changes the air smoothly.
+// createAmbience plays those levels on beds started once, fading slowly so a day passing under Wait changes the air smoothly.
 import { onReady, loop, glide, every, rand, hit } from './sound.js';
 import { CUES } from './cues.js';
 import { createFireSound } from './fire-sound.js';
@@ -50,6 +50,8 @@ export function mixOf(a) {
   };
 }
 
+/** The whistle's pitch between gusts. */
+const WHISTLE_HZ = 700;
 const SILENT = mixOf({ windMph: 0, sheltered: false, falling: 'none', fallingPct: 0, fireLevel: 0, asleep: false, walking: false });
 const FADE_S = 1.5;
 /** How often the rain's drops roll for a sound. */
@@ -57,21 +59,25 @@ const ROLL_MS = 50;
 
 export function createAmbience() {
   let mix = SILENT, L = null;
+  // The gust under way: a change of conditions glides the wind to it at once, and a new gust changes it.
+  let gusting = { gainFactor: 0.8, hzFactor: 0.85, whistleFactor: 0.6, whistleHz: WHISTLE_HZ };
   const fire = createFireSound('ambient');
+  const blow = () => {
+    glide(L.wind.g.gain, mix.windGain * gusting.gainFactor, 1.2); glide(L.wind.f.frequency, mix.windHz * gusting.hzFactor, 1.5);
+    glide(L.whistle.g.gain, mix.whistleGain * gusting.whistleFactor, 1.6); glide(L.whistle.f.frequency, gusting.whistleHz, 2);
+  };
+  const gust = () => { gusting = { gainFactor: rand(0.45, 1.15), hzFactor: rand(0.6, 1.1), whistleFactor: rand(0.2, 1), whistleHz: rand(500, 950) }; blow(); };
   function apply() {
     if (!L) return;
     glide(L.bus.gain, mix.busGain, 2);
     fire.set(mix.fireLevel, mix.fireLoudnessPct);
     glide(L.hiss.g.gain, mix.rainGain * 0.5, FADE_S);
     glide(L.wash.g.gain, mix.rainGain, FADE_S);
+    blow();
   }
-  const gust = () => {
-    glide(L.wind.g.gain, mix.windGain * rand(0.45, 1.15), 1.2); glide(L.wind.f.frequency, mix.windHz * rand(0.6, 1.1), 1.5);
-    glide(L.whistle.g.gain, mix.whistleGain * rand(0.2, 1), 1.6); glide(L.whistle.f.frequency, rand(500, 950), 2);
-  };
 
   onReady(E => {
-    L = { bus: E.bus.ambient, wind: loop('brown', 'lowpass', 300), whistle: loop('white', 'bandpass', 700, { q: 28 }),
+    L = { bus: E.bus.ambient, wind: loop('brown', 'lowpass', 300), whistle: loop('white', 'bandpass', WHISTLE_HZ, { q: 28 }),
       hiss: loop('pink', 'highpass', 5000), wash: loop('pink', 'bandpass', 2200, { q: 0.6 }) };
     every(1200, 3800, gust);
     every(ROLL_MS, ROLL_MS, () => {
@@ -79,7 +85,7 @@ export function createAmbience() {
     });
     let side = 1;
     every(480, 580, () => { if (mix.steps) { side = -side; CUES.step(0.15 * side); } });
-    apply(); gust();
+    apply();
   });
   return {
     /** Follows these conditions (ambienceOf), or silence for null. */

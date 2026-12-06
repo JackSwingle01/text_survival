@@ -41,7 +41,8 @@ awk '/OverCommentLimit = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Test
   while read -r f; do find rebuild/Sim -name "$f" -not -path '*/obj/*' -not -path '*/bin/*'; done
 ```
 
-Bring each file's comment share (comment lines over non-blank lines) to 10% or under, then take it
+Bring each file's comment share (comment lines over non-blank lines) to 10% or under (any file may
+have 3 comment lines whatever its share), then take it
 off `OverCommentLimit` in `rebuild/Sim.Tests/Architecture/CommentHygieneTests.cs`. Comments say
 why only (`principles-code.md`, "Self-documenting"; `documentation/clean-room-architecture.md`,
 "Comments say why only"). Delete history, restated code and narration. Where a comment explains
@@ -72,27 +73,6 @@ off `NotInActionGenYet`. `EveryActivity_HasEveryFacet` passes, and the action-se
 When empty: delete `NotInActionGenYet` and the `SetRatchet` call that reads it in
 `EveryActivity_HasEveryFacet`, and assert there that no Activity is missing from `ActionGen` with no
 exception list.
-
-## weather-condition-numbers
-
-- **batch:** 1
-
-```bash
-awk '/WeatherConditionNumbers = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
-  { grep -oP '\["\K[^"]+' || true; }
-```
-
-Each item is a file on `WeatherConditionNumbers` in
-`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, with numbers chosen by weather condition in
-code (a switch arm, a ternary or a table entry on `WeatherCondition`). Move each such number into
-content data (`Content.cs` or `Content.Tables.cs`, the Weather type's content) and read it by
-condition, as "Where things go" says (`documentation/clean-room-architecture.md`). Change no
-behaviour: the values are the same. Then take the file off `WeatherConditionNumbers`, or lower its
-count to what is left. `NoWeatherConditionNumbersInCode` passes, and the fast suite
-(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`) stays green.
-
-When empty: delete `WeatherConditionNumbers`, so `NoWeatherConditionNumbersInCode` holds every Sim
-file to no per-condition numbers in code.
 
 ## middle-dot-facts
 
@@ -147,3 +127,47 @@ stays green with no test changed except the list entries.
 
 When empty: delete `EnumCatchAll`, and make `EnumSwitches_HaveNoCatchAllArm` fail on any catch-all arm
 in an enum switch expression in the Sim with no exception list.
+
+## one-type-per-file
+
+- **batch:** 2
+
+```bash
+awk '/MultiTypeFiles = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/OneTypePerFileTests.cs |
+  { grep -oP '\["\K[^"]+' || true; } | sed 's|^|rebuild/|'
+```
+
+Each item is a file on `MultiTypeFiles` in `rebuild/Sim.Tests/Architecture/OneTypePerFileTests.cs` that
+declares more than one counted type: a class, struct, interface, or record with a body. An enum or a
+record with no body does not count, and the parts of a partial type count as one type. The entry names
+the counted types past the file's first. Give every counted type its own file, named for it
+(`Gear.cs`; a generic `ActivityDef<T>` goes in `ActivityDef{T}.cs`), placed this way:
+
+- Make a folder named for the file (`Things/Items.cs` becomes `Things/Items/`) and move the file and the
+  new files into it. If the file already sits in a folder named for its type or for the partial type it
+  is a part of (`Body/Body.cs`, `Body/BodySurvival.cs`, `Combat/CombatObserver.cs`), put the new files
+  beside it instead and make no folder.
+- When the new folder is named for a partial type (`Animals/Fauna/`), move that type's other partial
+  files into it too.
+- The original file keeps the type it is named for, or its part of a partial type. If no type is named
+  for it (`Make.cs`), it goes once its types have their own files.
+- Each enum and bodiless record goes with the type that uses it most; where that is unclear, it stays
+  with the file's main type.
+- Don't nest a type to get it off the count.
+
+Move only: keep the namespace, and change no code, name or comment beyond the `using` lines a move needs.
+Point every reference to an old file at the new one: entries in other tests' lists that name the file
+(`EnumCatchAll`'s `File.cs:Member` keys, `OverCommentLimit`,
+`SpeciesNamedInCode`, `MiddleDotLines`, and any list a failing test names), `SimFile("…")` lookups, the
+`mutate` globs in `rebuild/Sim.Tests/stryker-config*.json` (widen a glob so every moved type is still
+mutated, e.g. `**/Effects.cs` becomes `**/Effects/*.cs`), `rebuild/Sim.Tests/mutation-paths.txt`, and
+docs in `documentation/` (not `old/`, `review/` or dated docs) that name the file's path. Then take the
+file off `MultiTypeFiles`. `RebuildFiles_HoldOneTypeEach` passes
+(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~OneTypePerFileTests"`),
+`rebuild/Tools/Fingerprint/fingerprint.sh --against origin/main` shows no difference, and the fast suite
+(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`) stays green with
+no test changed except list entries and file references. For a file under `rebuild/Tools/Tune`, also
+`dotnet test rebuild/Tools/Tune.Tests -c Release`.
+
+When empty: delete `MultiTypeFiles` and pass `CountRatchet` an empty list in its place, so
+`RebuildFiles_HoldOneTypeEach` fails on any file in the rebuild with more than one counted type.

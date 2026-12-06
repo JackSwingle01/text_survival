@@ -43,7 +43,7 @@ public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
 
 /// Repeating it continues a crossing cut short; anything else abandons it.
-public sealed record Travel(AgentId Who, Direction Dir, Pace Pace = Pace.Quick) : Activity(Who);
+public sealed record Travel(AgentId Who, Direction Dir) : Activity(Who);
 
 /// A new one takes its materials at the start; work left off takes none when picked up again.
 public sealed record ImproveShelter(AgentId Who, ShelterStat Stat, Resource Material) : Activity(Who);

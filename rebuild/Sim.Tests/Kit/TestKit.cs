@@ -39,9 +39,9 @@ static class TestKit
     public static Fire.Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
         Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;
 
-    /// Whether a quick crossing of the tile risks a fall enough for the pace to matter.
-    public static bool IsHazardous(World world, TileId tile) =>
-        Traversal.PaceMatters(Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)));
+    /// Whether a crossing onto the tile risks a fall enough for a survivor to call the footing treacherous.
+    public static bool IsTreacherous(World world, TileId tile) =>
+        Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)) > Content.Tables.Footing.TreacherousAbovePct;
 
     public static Rng TestRng() => Rng.ForSystem(1, "test");
 
@@ -56,6 +56,17 @@ static class TestKit
     public static Agent PlayerAt(World w, TileId tile) => w.Agents[AgentId.Player] = new Agent { Id = AgentId.Player, Tile = tile };
 
     public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+
+    /// A look about and the tile underfoot taken in, as the minute loop does on arriving (Memories.Watch).
+    public static void Observe(World world, Agent agent)
+    {
+        Memories.Glance(world, agent);
+        Memories.Receipt(world, agent, agent.Tile);
+    }
+
+    /// Where an NPC's plan is headed: its first step's target past packing, topping up and a flee; with no step, where it stands.
+    public static TileId? TargetOf(Agent a) => MindOf(a).Plan == null ? null
+        : MindOf(a).Steps.FirstOrDefault(s => s.Verb is not (StepVerb.Pack or StepVerb.TopUp or StepVerb.Flee))?.At ?? a.Tile;
 
     /// The NPC's decision once it has packed its trip kit: each put-down, or take off the pile, is stepped and it decides again.
     public static (Activity Activity, int Minutes) DecideAfterPacking(World w, Agent npc, List<WorldEvent>? events = null)

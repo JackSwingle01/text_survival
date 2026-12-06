@@ -142,7 +142,7 @@ public class NarrationTests
     {
         var (w, _, npc) = CampWithACompanion();
         var heard = Narration.Heard(w, Sim.Step(w, new Wait(P), 5).Events);
-        Assert.Contains($"{Names.Person(w, npc)} takes 10 sticks from the pile.", heard.Select(l => l.Text));
+        Assert.Contains($"{Names.Person(w, npc)} picks up 10 sticks.", heard.Select(l => l.Text)); // its own camp's pile: not taken
 
         var (w2, camp2, npc2) = CampWithACompanion(playerAt: c => Neighbour(c));
         var events = Sim.Step(w2, new Wait(P), 5).Events;
@@ -211,7 +211,7 @@ public class NarrationTests
         Assert.StartsWith($"{Names.Person(w, npc)} pitches the ", Narration.Of(w, new Built(0, npc, camp, tent.Id, []))!.Text);
     }
 
-    /// The camp with sticks and tinder in its pile, the player having taken it in, and a companion who
+    /// The camp with sticks and tinder in its pile, the player having taken it in, and a chilled companion who
     /// takes the sticks the next minute and the tinder the one after (seed 17's bare world).
     static (World W, TileId Camp, AgentId Npc) CampWithACompanion(Func<TileId, TileId>? playerAt = null)
     {
@@ -221,6 +221,7 @@ public class NarrationTests
         w.Agent(P).Tile = playerAt?.Invoke(camp) ?? camp;
         Sim.Step(w, new Wait(P), 1);
         var npc = Npc.Spawn(w, camp, camp: camp);
+        w.Agent(npc).Body.CoreTempF = 97.0; // chilled: it makes its fire from the pile now, not later
         return (w, camp, npc);
     }
 

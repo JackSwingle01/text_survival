@@ -89,7 +89,7 @@ public sealed class World
     /// Owned by Trip.Routes: one search's working state, reused by the next.
     internal Trip.RouteScratch? RouteScratch;
     internal HashSet<EdgeId>? TroddenEdges;
-    internal (long Minute, Dictionary<(AgentId Who, TileId From, TileId To, Pace Pace), (int Minutes, double EncumbrancePct, double Speed)> Minutes)? StepMinutesCache;
+    internal (long Minute, Dictionary<(AgentId Who, TileId From, TileId To), (int Minutes, double EncumbrancePct, double Speed)> Minutes)? StepMinutesCache;
     /// The settling pass under way; null once the player's game has begun, and so in every save.
     internal SettlingPass? Settling;
 
@@ -130,6 +130,7 @@ public sealed class World
         Id = AgentId.Player,
         Tile = Map.Of(world).Camp,
         Members = [SpeciesTable.NewBody(Species.Human, world.Birth("person", AgentId.Player))],
+        Mind = new PlayerMind { Camp = Map.Of(world).Camp },
     };
 
     public Agent Agent(AgentId id) =>

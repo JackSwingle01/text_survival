@@ -68,8 +68,8 @@ public class ForecastTests
         double withKindling = FireHours(null, oakTinderKindling, ToolType.FireStriker);
         Assert.True(tinderOnly > 0);
         Assert.True(withKindling > tinderOnly + Fire.FuelHours(Resource.Stick, 1)); // the kindling brings the oak in
-        Assert.Equal(Priority.Need, Priorities.WarmthPriority(98.6, false, FireHours(null, oak, ToolType.FireStriker), tonightHours: 12));
-        Assert.Equal(Priority.None, Priorities.WarmthPriority(98.6, false, Fire.FuelHours(Resource.OakBranch, 8) * 3, tonightHours: 2)); // raw hours would read warm
+        Assert.Equal(Priority.Need, Priorities.WarmthPriority(98.6, false, FireHours(null, oak, ToolType.FireStriker), tonightHours: 12, lightLeftMinutes: 0, gatheringMinutes: 0));
+        Assert.Equal(Priority.None, Priorities.WarmthPriority(98.6, false, Fire.FuelHours(Resource.OakBranch, 8) * 3, tonightHours: 2, lightLeftMinutes: 0, gatheringMinutes: 0)); // raw hours would read warm
     }
 
     [Fact]
@@ -392,16 +392,16 @@ public class ForecastTests
             var to = Map.Step(from, dir);
             if (Map.Blocked(m, from, to) != null) continue;
             var copy = TestWorlds.Load(Save.ToJson(w));
-            int forecast = Trip.StepMinutes(copy, P, from, to, Pace.Quick);
+            int forecast = Trip.StepMinutes(copy, P, from, to);
             var r = Sim.Step(copy, new Travel(P, dir), Verbs.UntilDoneMinutes);
             Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
         }
         var east = Map.Step(Camp(w), Direction.East);
-        int light = Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick);
+        int light = Trip.StepMinutes(w, P, Camp(w), east);
         TestKit.Give(Items.Pack(w, P), Resource.Stone, 20); // slowed, not more than the body can carry
-        Assert.True(Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick) > light); // a load picked up this minute counts
+        Assert.True(Trip.StepMinutes(w, P, Camp(w), east) > light); // a load picked up this minute counts
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(Trip.StepMinutes(w, P, Camp(w), east, Pace.Quick), Trip.StepMinutes(loaded, P, Camp(loaded), east, Pace.Quick));
+        Assert.Equal(Trip.StepMinutes(w, P, Camp(w), east), Trip.StepMinutes(loaded, P, Camp(loaded), east));
     }
 
     // ---- Trip.Routes: the one route search ----
@@ -419,7 +419,7 @@ public class ForecastTests
         var at = w.Agent(who).Tile;
         foreach (var next in routes.RouteTo(target))
         {
-            int forecast = Trip.StepMinutes(w, who, at, next, Pace.Quick);
+            int forecast = Trip.StepMinutes(w, who, at, next);
             var dir = Enum.GetValues<Direction>().Single(d => Map.Step(at, d) == next);
             var r = Sim.Step(w, new Travel(who, dir), Verbs.UntilDoneMinutes);
             Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));

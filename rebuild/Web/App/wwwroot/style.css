@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; }
   grid-template-rows: auto 1fr auto;
   grid-template-areas: "top" "map" "dock";
   padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  position: relative; /* the drawer and the veil are placed on its grid: over the map, never taking its room */
 }
 .map { grid-area: map; position: relative; min-width: 0; overflow: hidden; background: var(--night); }
 #world { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; } /* a drag pans the map */
@@ -65,11 +66,14 @@ button { font: inherit; color: inherit; }
 .kv.minus .v { color: var(--minus); }
 .kv.plus .v { color: var(--lichen); }
 .kv.cold .v { color: var(--frost); }
+.kv small { display: block; color: var(--bone-3); font-size: 11px; }
 .muted { color: var(--bone-3); }
 [data-tip] { cursor: help; }
 
 /* ---------- top strip ---------- */
-.top { grid-area: top; display: flex; align-items: stretch; gap: 0; background: var(--ink-2); border-bottom: 2px solid var(--seam); padding-top: env(safe-area-inset-top, 0px); overflow-x: auto; }
+/* The top strip, the dock and (on a phone) the narrative line hold their height before the game is ready to fill them,
+   so its arrival moves nothing (layout stability). */
+.top { grid-area: top; min-height: calc(44px + env(safe-area-inset-top, 0px)); display: flex; align-items: stretch; gap: 0; background: var(--ink-2); border-bottom: 2px solid var(--seam); padding-top: env(safe-area-inset-top, 0px); overflow-x: auto; }
 .top > div { padding: 8px 16px; display: flex; align-items: center; gap: 12px; border-right: 1px solid var(--seam); flex: none; white-space: nowrap; }
 .clock { display: grid !important; gap: 6px; min-width: 240px; }
 .clock-row { display: flex; align-items: baseline; gap: 10px; }
@@ -99,7 +103,7 @@ button { font: inherit; color: inherit; }
 .tip { position: absolute; pointer-events: none; padding: 8px 10px; min-width: 170px; max-width: 260px; font-size: 13px; display: grid; gap: 4px; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
 .tip .t { font: 500 14px/1 var(--f-pixel); }
 .tip .r { display: flex; gap: 6px; align-items: center; color: var(--bone-2); }
-.ftip { position: fixed; pointer-events: none; z-index: 20; padding: 8px 10px; max-width: 260px; font-size: 13px; display: grid; gap: 3px; }
+.ftip { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20; padding: 8px 10px; max-width: 260px; font-size: 13px; display: grid; gap: 3px; }
 .ftip .t { font: 500 13px/1.1 var(--f-pixel); margin-bottom: 2px; }
 .ftip .g { color: var(--lichen); } .ftip .b { color: var(--minus); } .ftip .m { color: var(--bone-3); }
 
@@ -176,15 +180,6 @@ button { font: inherit; color: inherit; }
 .note { font-size: 13px; color: var(--bone-3); margin: 0; }
 
 /* fire */
-.firestate { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
-.firestate .pit { width: 56px; height: 56px; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, rgba(245,129,31,.35), transparent 70%), var(--ink-3); clip-path: var(--notch); }
-.firestate .pit img { width: 40px; height: 40px; image-rendering: pixelated; }
-.phase { font: 500 18px/1 var(--f-pixel); }
-.fuelbar { position: relative; height: 14px; background: var(--ink-3); clip-path: var(--notch-s); margin-top: 6px; }
-.fuelbar .unb { position: absolute; inset: 0 auto 0 0; background: #6a4a2a; }
-.fuelbar .brn { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--blood), var(--ember) 40%, var(--ochre)); }
-.fuelleg { display: flex; gap: 10px; font-size: 11px; color: var(--bone-3); margin-top: 4px; }
-.fuelleg i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
 .fuelrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .fuel { display: grid; justify-items: center; gap: 3px; padding: 8px 4px; background: var(--ink-2); border: 2px solid var(--seam); clip-path: var(--notch-s); cursor: pointer; font-size: 13px; }
 .fuel small { color: var(--bone-3); font-size: 11px; }
@@ -296,6 +291,10 @@ button { font: inherit; color: inherit; }
 .alert:hover { filter: brightness(1.15); }
 
 /* ---------- on demand and tasks: one drawer ---------- */
+/* The drawer sits over the map (on a phone, over the dock too: see there); a dialog (the veil) over the whole page, above
+   any drawer. */
+.drawer { grid-area: map; }
+.veil { grid-area: 1 / 1 / -1 / -1; }
 .drawer { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); display: flex; flex-direction: column; z-index: 3; }
 .drawer .side-head { background: var(--ink-2); border-bottom: 2px solid var(--seam); }
 .xbtn { background: var(--ink-3); border: 1px solid var(--seam); border-bottom-width: 2px; color: var(--bone-2); font: 500 10px/1 var(--f-pixel); padding: 4px 6px; cursor: pointer; }
@@ -351,7 +350,8 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 .mi:hover:not(:disabled) { border-color: var(--bone-3); }
 .mi:disabled { cursor: not-allowed; color: var(--bone-3); }
 .mi small { display: block; color: var(--bone-3); font-size: 11px; }
-.mi small.no { color: var(--minus); }
+.mi small.no, .refusal .no { color: var(--minus); }
+.refusal { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 4px 10px; }
 .mi .m { font: 600 13px/1 var(--f-num); color: var(--bone-2); font-variant-numeric: tabular-nums; }
 .mi[aria-pressed="true"] { border-color: var(--ember); background: #22150c; }
 .story { font-size: 14px; color: var(--bone-2); margin: 0; font-style: italic; }
@@ -494,15 +494,16 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 button.feature-h:hover { background: var(--hover-bg-light); }
 button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .feature.open { border-color: var(--hover-border); }
-.feature-h b, .tcard .h b, .phase, .result-line, .zone { font-family: var(--font-display); letter-spacing: 1px; text-transform: uppercase; font-weight: 400; }
+.feature.info { background: none; border-color: transparent; } /* nothing to press: no box to press */
+.feature-h b, .tcard .h b, .result-line, .zone { font-family: var(--font-display); letter-spacing: 1px; text-transform: uppercase; font-weight: 400; }
 .cond { background: var(--effect-danger-bg); color: var(--warm-muted); }
 /* bars: the old thin rounded bars */
-.vtrack, .minibar, .capacity .bar, .fuelbar, .lbar, .oddsbar, .runbar, .tcard .tbar { border-radius: var(--radius-sm); overflow: hidden; }
+.vtrack, .minibar, .capacity .bar, .lbar, .oddsbar, .runbar, .tcard .tbar { border-radius: var(--radius-sm); overflow: hidden; }
 .runbar { height: 14px; background: var(--bar-bg); border: 0; }
 .runbar .fill { background: var(--tech-cyan); }
 .runbar.ok .fill { background: var(--health-green); } .runbar.fail .fill { background: var(--vital-red); }
 .runbar .ticks10 { display: none; }
-.vtrack, .minibar, .capacity .bar, .lbar, .fuelbar, .oddsbar { background: var(--bar-bg); }
+.vtrack, .minibar, .capacity .bar, .lbar, .oddsbar { background: var(--bar-bg); }
 .mood { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 1px; border-radius: var(--radius-sm); }
 /* the strip along the top: the old badges' type, on the rebuild's solid strip */
 .top { background: var(--bg-panel); border-bottom: 1px solid var(--border-dim); }
@@ -516,6 +517,11 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .t-feels .num { font-size: 19px; }
 .t-feels .muted { font: 400 12px/1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; }
 .t-weather { gap: 16px !important; }
+/* The weather takes the room the clock, the light and the feels-like leave, and shows as many of its items as fit, in
+   order, never a part of one: the rest wrap onto lines that are cut off (each item is the strip's full height). Its tip
+   says them all. */
+.t-weather { flex: 1 1 0 !important; min-width: 0; contain: size; flex-wrap: wrap; align-content: flex-start; overflow: hidden; padding-block: 0 !important; row-gap: 0 !important; }
+.t-weather .weather-item { height: 100%; }
 .t-weather .weather-item { font-size: 13px; gap: 6px; display: flex; align-items: center; }
 .t-weather .weather-item .ms { font-size: 17px; width: 18px; height: 18px; color: var(--text-faint); }
 .t-weather .weather-condition-primary { font-size: 14px; }
@@ -541,12 +547,10 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .alert.warn { border-color: var(--warning-amber); color: var(--warning-amber); }
 /* receipts and the start: the old overlay and modal */
 .veil { background: var(--overlay-bg); }
-.veil[data-kind="confirm"] { z-index: 7; } /* above the save sheet it was asked from */
+.veil { z-index: 7; } /* above the drawer it may be asked from (the new-game confirm, over the save drawer) */
 .receipt header, .end header { background: transparent; border-bottom: 1px solid var(--border-dim); }
 .line { border-bottom: 1px solid var(--border-subtle); }
 .log .e { border-bottom: 1px solid var(--border-subtle); }
-.firestate .pit { background: radial-gradient(circle at 50% 60%, rgba(224,136,48,.25), transparent 70%), var(--bg-surface); border-radius: var(--radius-md); }
-.firestate .pit .ms { font-size: 36px; width: 40px; height: 40px; line-height: 40px; text-align: center; color: var(--fire-orange); }
 .tcard .tbtns .info .ms { font-size: 20px; }
 .loading .ms { color: var(--fire-orange); }
 
@@ -600,16 +604,14 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .narrative-line:first-child { color: var(--text-bright); }
 .narrative-line.bad { color: var(--warm-muted); } .narrative-line.rare { color: var(--warm-accent); }
 .narrative-line.fresh { background: var(--selection-bg); border-left-color: var(--fire-orange); }
-/* a menu is a modal over the map's middle; a click beside it puts it away */
-.drawer { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px);
-  background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: 0 0 0 100vmax var(--overlay-bg), var(--shadow-lg); z-index: 6; }
+/* A menu sits along the map's right edge (the base .drawer rule), never over its middle, so the tile it is about can stay in
+   view beside it, as on every layout; it is as tall as what it holds. */
+.drawer { bottom: auto; max-height: calc(100% - 24px); background: var(--bg-panel); border: 1px solid var(--border-dim); box-shadow: var(--shadow-lg); z-index: 6; }
+/* On every layout the page dims behind the drawer and takes no other input: a press beside it puts it away (main.js). */
+.app:has(#drawer:not([hidden]))::after { content: ''; position: absolute; inset: 0; z-index: 5; background: var(--overlay-bg); }
 .drawer .side-head { background: transparent; border-bottom: 1px solid var(--border-dim); padding: 18px 22px 12px; }
 .drawer .side-body { padding: 16px 22px 22px; }
 .combatside { background: var(--bg-panel); }
-#progress { bottom: 16px; min-width: min(460px, calc(100% - 32px)); max-width: calc(100% - 32px); z-index: 4; padding: 8px 10px 8px 14px; gap: 10px; }
-#progress .progress-label { font: 400 13px/1.1 var(--font-display); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
-#progress .progress-text { min-width: 0; white-space: nowrap; font-size: 12px; }
-#progress .btn { padding: 6px 10px; }
 @media (max-width: 1180px) { .app { grid-template-columns: 214px minmax(0, 1fr) 240px; } }
 
 /* ---------- phones: the page fits the screen and never scrolls ----------
@@ -653,13 +655,13 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .alerts { flex-direction: row; flex-wrap: wrap; }
   .alert { padding: 5px 9px 5px 7px; font-size: 12px; }
   .end { max-height: 100%; overflow: auto; }
-  /* An open sheet takes the dock's place: its verbs come back when it closes. */
-  .app:has(#drawer:not([hidden])) .dock { display: none; }
+  /* An open sheet covers the map's foot and the dock; it never takes their room, so the map keeps its size and the
+     camera has no reason to move. */
+  .drawer { grid-area: auto; grid-column: 1 / -1; grid-row: map-start / dock-end; }
   .act .key { display: none; } /* no keyboard */
-  /* The old layout's panels, Actions head and progress bar are not on a phone: the vitals strip, the dock's sheet
-     buttons and the job drawer are. The narrative pane is one line, the newest, between the map and the dock. */
+  /* The old layout's panels and Actions head are not on a phone: the vitals strip and the dock's sheet buttons are. The narrative pane is one line, the newest, between the map and the dock. */
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "map" "narr" "dock"; }
-  .panels, .dock-h, #progress, .t-weather, .clock-day, .t-clock .ms { display: none !important; }
+  .panels, .dock-h, .t-weather, .clock-day, .t-clock .ms { display: none !important; }
   .status { display: flex; }
   .dock { flex-direction: row; border-left: 0; border-top: 1px solid var(--border-dim); background: var(--bg-panel); }
   .dock > .sheets { display: grid; }
@@ -667,9 +669,9 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .group, .dock .group.refused { overflow: visible; } /* display: contents (above): the dock is the scroller */
   .dock .verb .ms.vi { font-size: 20px; width: 24px; height: 24px; line-height: 24px; }
   .dock .verb .vn, .dock .verb.small .vn { font-size: 13px; }
-  .drawer { transform: none; left: auto; max-height: none; box-shadow: none; }
+  .drawer { box-shadow: none; }
   .drawer .side-head { padding: 12px 16px 10px; } .drawer .side-body { padding: 14px 16px 18px; }
-  .narrative-area { border-width: 1px 0 0; padding: 3px 12px; }
+  .narrative-area { border-width: 1px 0 0; padding: 3px 12px; min-height: 29px; }
   .narrative-area .panel__header { display: none; }
   .narrative-line { grid-template-columns: 56px 18px minmax(0, 1fr); white-space: nowrap; }
   .narrative-line > span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -694,12 +696,14 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock-dots { display: flex; justify-content: center; gap: 6px; }
   .dock-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-dim); }
   .dock-dots i.on { background: var(--text-bright); }
-  .drawer { inset: auto 0 0 0; width: auto; height: 50%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
+  .dock { min-height: calc(113px + env(safe-area-inset-bottom, 0px)); }
+  .drawer { inset: auto 0 0 0; width: auto; height: 52%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
+  .drawer .side-body { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .combatside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; }
 }
 @media (max-height: 500px) and (max-width: 1000px) {
   .app { grid-template-columns: minmax(0, 1fr) 212px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "map dock" "narr dock"; }
-  .app:has(#drawer:not([hidden])) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "narr"; } /* the sheet sits where the verbs were */
+  .top { min-height: calc(36px + env(safe-area-inset-top, 0px)); }
   .top > div { padding-top: 4px; padding-bottom: 4px; }
   .t-clock .clock-time { font-size: 19px; }
   .dock { flex-direction: column; border-top: 0; border-left: 1px solid var(--border-dim); padding-left: 8px; }
@@ -707,7 +711,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .verb { flex: none; }
   .sheets { grid-template-columns: repeat(4, 1fr); width: 100%; }
   .status { right: auto; width: min(300px, calc(44% - 16px)); }
-  .drawer { top: 8px; right: 8px; bottom: 8px; width: min(360px, 56%); }
+  .drawer { top: 8px; right: 8px; bottom: 8px; width: min(360px, 56%); } /* over the dock and the map's right */
   .combatside { top: 8px; right: 8px; width: min(300px, 55%); max-height: calc(100% - 16px); }
 }
 
@@ -754,8 +758,6 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fact.whole { grid-template-columns: 1fr; } .fact.whole span:first-child { color: inherit; }
 .mi-wrap { display: grid; gap: 4px; }
 .vchips { padding-left: 28px; }
-/* ---------- the fire: how it burns, what is in it ---------- */
-.fire2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
 
 /* ---------- the fire popup: the old web game's FireOverlay, two panes with an arrow between ---------- */
 .firepop { position: fixed; inset: 0; z-index: 8; background: var(--overlay-bg); display: grid; place-items: center; padding: 16px; overflow: auto; }
@@ -766,7 +768,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fp-head > .ms { color: var(--fire-orange); font-size: 26px; }
 .fp-head .xbtn { position: absolute; right: 0; top: 18px; }
 .fp-panes { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); margin-top: 14px; }
-.fp-arrow { display: grid; place-items: center; color: var(--text-faint); }
+.fp-arrow { display: grid; place-items: center; color: var(--text-faint); pointer-events: none; }
 .fp-pane { background: var(--bg-darker); border: 1px solid var(--border-dim); padding: 0 14px 14px; min-height: 400px; display: flex; flex-direction: column; min-width: 0; }
 .fp-ph { display: flex; justify-content: space-between; align-items: center; margin: 0 -14px 6px; padding: 11px 14px; background: #000; border-bottom: 1px solid var(--border-dim);
   font: 500 15px/1 var(--font-display); letter-spacing: 1px; }
@@ -811,7 +813,6 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fp-acts { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-dim); }
 .fp-acts .btn { flex: 1; min-height: 46px; display: flex; gap: 8px; align-items: center; justify-content: center; }
 .fp-acts .num { font-size: 12px; opacity: .8; }
-body:has(#firepop:not([hidden])) .dock { display: none; } /* the popup covers the page; its verbs come back when it closes */
 @media (max-width: 860px) and (min-height: 501px), (max-height: 500px) and (max-width: 1000px) {
   .firepop { padding: 0; place-items: stretch; }
   .fp-modal { width: 100%; min-height: 100%; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); border: 0; }
@@ -822,7 +823,7 @@ body:has(#firepop:not([hidden])) .dock { display: none; } /* the popup covers th
 }
 @media (max-width: 860px) and (min-height: 501px) { /* upright: the fire first, fed from below */
   .fp-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 28px auto; }
-  .fp-right { order: 1; } .fp-arrow { order: 2; transform: rotate(-90deg); } .fp-pane:not(.fp-right) { order: 3; }
+  .fp-right { order: 1; } .fp-arrow { order: 2; } .fp-arrow .ms { transform: rotate(-90deg); } /* the icon turns, not its row: a turned row lies across the panes */ .fp-pane:not(.fp-right) { order: 3; }
 }
 @media (max-height: 500px) and (max-width: 1000px) { /* on its side: the two panes side by side, the fire smaller */
   .fp-panes { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); margin-top: 8px; }
@@ -832,9 +833,10 @@ body:has(#firepop:not([hidden])) .dock { display: none; } /* the popup covers th
 /* An icon before a section's label (the camp's parts) and before a button's words (the save drawer). */
 .sec-h .label .ms { font-size: 16px; vertical-align: -3px; margin-right: 6px; }
 .act > .ms { font-size: 18px; vertical-align: -4px; margin-right: 6px; }
-.tcard .risks { display: grid; gap: 2px; }
-/* A trip button's time is small and bare, so Careful and Go fit side by side on a phone. */
+/* A trip button's time is small and bare, so Go keeps to one line on a phone. */
 .tcard .tbtns .act .num { font-size: 11px; }
 .vchips .chip .muted { white-space: nowrap; }
 .t-sound { margin-left: auto; flex: none; background: none; border: 0; padding: 8px 16px; color: var(--text-faint); cursor: pointer; display: flex; align-items: center; }
 .t-sound:hover { color: var(--text-bright); }
+/* The verb under way (main.js markPressed): its button holds the press until the verb ends, with no change of size. */
+[data-verb][aria-busy="true"] { border-color: var(--ember); background: #2a1a0f; box-shadow: inset 0 0 0 1px var(--ember); }

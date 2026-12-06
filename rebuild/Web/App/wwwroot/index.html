@@ -21,19 +21,19 @@
       <canvas id="world"></canvas>
       <canvas id="grid" hidden></canvas>
       <div class="status" id="status"></div>
-      <aside class="drawer plate" id="drawer" hidden>
-        <div class="side-head" id="sideHead"></div>
-        <div class="side-body" id="sideBody" aria-live="polite"></div>
-      </aside>
       <aside class="combatside plate" id="combatside" hidden></aside>
       <div class="plate tcard" id="tcard" hidden></div>
       <div class="plate tip" id="tip" hidden></div>
-      <div class="veil" id="veil" hidden></div>
-      <div class="progress-bar-container" id="progress" hidden></div>
       <div class="loading" id="loading"><div class="plate"><span class="ms material-symbols-outlined ico x2" aria-hidden="true">local_fire_department</span><b id="loadingTitle">Kindling the world</b><span class="muted" id="loadingNote">Starting the game</span><div class="lbar" id="loadingBar" hidden><i></i></div></div></div>
     </section>
     <nav class="dock" id="dock" aria-label="Actions"></nav>
     <section class="narrative-area" id="narrative" aria-label="What happened" aria-live="polite"></section>
+    <!-- Over the map, not in it, so a phone's sheet can cover the dock too and the map keeps its size (style.css). -->
+    <aside class="drawer plate" id="drawer" hidden>
+      <div class="side-head" id="sideHead"></div>
+      <div class="side-body" id="sideBody" aria-live="polite"></div>
+    </aside>
+    <div class="veil" id="veil" hidden></div>
   </div>
   <div class="plate ftip" id="ftip" hidden></div>
   <!-- The fire popup (main.js renderFirePop): what goes in on the left, the fire on the right. -->

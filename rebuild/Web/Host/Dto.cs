@@ -97,7 +97,7 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// Progress: on a Take back, how the piece on the station is going.
 /// Does: what it would do, a line a fact (a meal's weight, kcal and water; a remedy's effect; where a drink comes from).
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
-    OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null, bool Careful = false,
+    OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null,
     IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, IReadOnlyList<string>? Does = null,
     string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null,
     IReadOnlyList<double>? CoreAfterDurationsF = null);
@@ -122,9 +122,9 @@ public sealed record ClueDto(string Text, string Kind, string? Focus);
 public sealed record OddsDto(string Base, double BasePct, IReadOnlyList<OddsTermDto> Terms, double RawPct, double TotalPct, bool Capped);
 public sealed record OddsTermDto(string Factor, string Op, double Value, double DeltaPct);
 
-/// A crossing's minutes as their terms (Trip.Time), zeros left out; they sum to TotalMinutes. Hazardous:
-/// the pace is a choice (Trip.PaceMatters). Risk: the injury odds this crossing rolls at its pace (Trip.Risk), when there is any.
-public sealed record TripDto(int TotalMinutes, IReadOnlyList<TripTermDto> Terms, bool Hazardous, string To, bool ToKnown, OddsDto? Risk = null);
+/// A crossing's minutes as their terms (Trip.Time), zeros left out; they sum to TotalMinutes. Risk: the injury odds this
+/// crossing rolls (Trip.Risk), when there is any.
+public sealed record TripDto(int TotalMinutes, IReadOnlyList<TripTermDto> Terms, string To, bool ToKnown, OddsDto? Risk = null);
 public sealed record TripTermDto(string Factor, int Minutes);
 
 /// A recipe and its odds table (Making.Odds): every outcome's odds; what is left is the plain result. Target: the gear kind a
@@ -168,7 +168,7 @@ public sealed record SkillDto(string Name, int Level);
 /// Edges: the ravines and cliffs beside a known tile (a cliff is seen from above or below).
 /// Trails: the worn routes between two known tiles, in edge order: touching a tile in sight, as they are now
 /// (Tracks.TierOf); otherwise as last seen (Memory.Explored). A pair not listed has no route worn.
-public sealed record MapDto(int Width, int Height, string Known, IReadOnlyList<int> Visible, int CampX, int CampY,
+public sealed record MapDto(int Width, int Height, string Known, IReadOnlyList<int> Visible, int? CampX, int? CampY,
     IReadOnlyList<PlaceMarkDto> Places, IReadOnlyList<SightingDto> Sightings, IReadOnlyList<TrackDto> Tracks,
     IReadOnlyList<NamedDto> Named, IReadOnlyList<SurfaceDto> Surface, IReadOnlyList<int> FrozenWater,
     IReadOnlyList<EdgeDto> Edges, IReadOnlyList<TrailDto> Trails);

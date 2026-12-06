@@ -92,7 +92,7 @@ public class NpcNeedTests(ITestOutputHelper output)
         var dropped = Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Stat == Stat.Warmth);
         Assert.Contains("fire starter", dropped.Reason);
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
-        Assert.Equal(berries, MindOf(npc).Plan?.At);
+        Assert.Equal(berries, TargetOf(npc));
         Assert.DoesNotContain(log, e => e is NeedStuck);
     }
 
@@ -104,7 +104,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     public void SettingOutAwayFromWater_ItTakesWaterFromCamp()
     {
         var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Remove(pack, Resource.Water);
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, 3);
@@ -119,7 +119,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     public void SettingOutWithNoWaterAtCamp_ItGoesWithout()
     {
         var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         TestKit.Remove(MindOf(npc).Pack, Resource.Water);
         long start = w.Minute;
         do Live(w, npc, 1); while (npc.Tile == camp && w.Minute < start + 120);
@@ -246,7 +246,7 @@ public class NpcNeedTests(ITestOutputHelper output)
             return (ww, wn);
         }
         var (w, npc) = Alone(-5);
-        var home = MindOf(npc).Camp;
+        var home = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.3);
         if (stat != Stat.Water) TestKit.Give(pack, Resource.Water, 2);
@@ -280,11 +280,7 @@ public class NpcNeedTests(ITestOutputHelper output)
         var data = new TheoryData<Stat, Where>();
         foreach (var stat in new[] { Stat.Warmth, Stat.Water, Stat.Food, Stat.Rest })
             foreach (var where in Enum.GetValues<Where>())
-            {
-                // Off until #686: the fuel plan flips between two sources here and paces.
-                if (stat == Stat.Warmth && where == Where.OneTile) continue;
                 data.Add(stat, where);
-            }
         return data;
     }
 
@@ -337,7 +333,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     public void APredatorBesideCamp_ItDoesNotPace(int tiles)
     {
         var (w, npc) = Alone(10);
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.3);
         TestKit.Give(pack, Resource.Berries, 1);
@@ -366,7 +362,13 @@ public class NpcNeedTests(ITestOutputHelper output)
         output.WriteLine($"reversals {reversals}, alive {Sim.IsAlive(npc)}, dropped {told.Count(e => e is NeedDropped)}, stuck {told.Count(e => e is NeedStuck)}");
         output.WriteLine(string.Join("\n", told.Take(10)));
         if (Tracing)
+        {
             output.WriteLine(string.Join("\n", Trace.Take(200)));
+            var moves = log.OfType<Moved>().Where(m => m.Who == npc.Id).ToList();
+            for (int i = 1; i < moves.Count; i++)
+                if (moves[i].To == moves[i - 1].From && moves[i].Minute - moves[i - 1].Minute <= Reversals.WindowMinutes)
+                    output.WriteLine($"back at {moves[i].Minute}: {moves[i - 1].From} -> {moves[i - 1].To} -> {moves[i].To}");
+        }
         Assert.True(reversals <= MostReversals, $"{reversals} reversals in {PacingMinutes} minutes");
         Assert.DoesNotContain(log, e => e is NeedStuck s && s.Who == npc.Id);
     }
