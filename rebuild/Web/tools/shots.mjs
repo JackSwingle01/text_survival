@@ -187,9 +187,10 @@ const STATES = {
   forage: { steps: [page.run(FORAGE), page.idle] },
   // The forage drawer's two screens (#774): the choice; a search under way; its results; the choice again after Done.
   'forage-open': { steps: [page.open('forage')] },
-  'forage-running': { steps: [page.open('forage'), `(window.ui.S.forage.mins = 60, true)`, page.key('g'), `new Promise(r => setTimeout(() => r(window.ui.S.busy), 1500))`] },
+  'forage-running': { steps: [page.open('forage'), `(window.ui.S.forage.mins = 60, true)`, page.key('g'), `new Promise(r => setTimeout(() => r(window.ui.S.busy && !!document.querySelector('#sideBody [data-act="stop"]')), 1500))`] },
   'forage-done': { steps: [page.open('forage'), page.key('g'), page.idle] },
   'forage-after': { steps: [page.open('forage'), page.key('g'), page.idle, `(document.querySelector('#sideBody [data-act="foragedone"]').click(), true)`] },
+  'forage-walked': { steps: [page.open('forage'), page.key('k'), page.idle] },
   // Berries and water carried: Drink says where the water comes from, and the pack's Eat what a portion gives.
   fed: { scenario: 'fed', steps: [] },
   'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },

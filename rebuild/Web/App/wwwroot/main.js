@@ -909,7 +909,8 @@ function forageSearch(d, v, f) {
   const pack = v.pack, full = pack.packKg >= pack.capacityKg - 0.05;
   const ended = !running && d.done && showFindsOf(job);
   const showFinds = showFindsOf(job);
-  const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : 0;
+  const walked = !running && d.done?.walked;
+  const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : walked ? 1 : 0;
   const finds = showFinds ? job.finds ?? [] : [];
   const lines = d.logFrom ? v.log.filter(l => !d.logFrom.has(logKey(l))) : [];
   const rare = lines.filter(l => l.kind === 'rare'), told = !running && d.done && !d.done.walked ? lines.filter(l => l.kind !== 'rare' && l.icon !== 'ui/foraging' || (l.icon === 'ui/foraging' && finds.length === 0)) : [];
@@ -926,9 +927,9 @@ function forageSearch(d, v, f) {
         : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason ? `<span class="mood thin">${esc(cap(job.reason))}</span>` : '<span></span>'}<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
-    <div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
+    ${walked ? '' : `<div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
-      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>
+      ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>`}
     ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
@@ -1185,6 +1186,7 @@ document.addEventListener('keydown', e => {
     const light = lightVerb(v);
     if (S.drawer?.kind === 'fire' && light && !v.fire?.burning) run(light.id); else openDrawer({ kind: 'fire' });
   }
+  else if (S.drawer?.kind === 'forage' && S.drawer.done && (key === 'g' || key === 'k')) { /* the results show no Search: Done first */ }
   else if (key === 'g') { if (S.drawer?.kind === 'forage') run(forageFocus(v.forage).verb, { minutes: S.forage.mins }); else if (v.forage) openDrawer({ kind: 'forage' }); }
   else if (key === 'k') { if (S.drawer?.kind === 'forage' && v.forage) run(v.forage.walkVerb); }
   else if (key === 'z') {

@@ -23,8 +23,7 @@ its click handler and two shots.mjs entries, all read in full before designing.
 Revised: the ground's word, the effort and the search speed line move to the search screen, since the
 issue gives the choose screen nothing but what to look for and how long. The Forage dock button still
 says the ground's word before the drawer opens.
-Revised: the G and K keys still start a search or a walk from the results screen (run() clears the
-last results), so a repeat search takes one key, as before.
+Revised (review): on the results G and K do nothing (Esc is Done), since no button there shows them; on the choice they search and walk as before.
 Revised: the results' Done takes the place Stop had, with Esc on it, as the job drawer's Done does; Esc
 on the results goes back to the choice, and Esc on the choice closes the drawer.
 
@@ -34,3 +33,5 @@ Follow-up: `--steady --twice` on the start scene reports double presses on every
 (Body, Pack, Journal, Save, Make, Forage), none on Search, Done or Keep walking; the opens and closes are
 not this change's. The whole `--steady` over every phone did not finish within 30 minutes here, so only
 the desktop viewport ran; the nightly run covers the phones.
+Revised (review): a Keep walking's results show a full bar and its clues, not the finds box's "Finds
+appear here as you search".
