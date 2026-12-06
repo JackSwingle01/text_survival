@@ -71,8 +71,8 @@ public static class Planner
     /// Each total x 1 ± up to this, so agents with the same view don't all choose alike in one minute.
     public const double Noise = 0.05;
 
-    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats and ground out of
-    /// range refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
+    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats (but here: leaving is the
+    /// flee's) and ground out of range refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
     public static Plan Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
@@ -82,7 +82,7 @@ public static class Planner
         var rng = world.Rng("planner", who);
         double Total(TileId t, int minutes)
         {
-            if (view.Threat(t) || sourceAt(t) is not { } s || s.PerMinute <= 0) return double.PositiveInfinity;
+            if (t != here && view.Threat(t) || sourceAt(t) is not { } s || s.PerMinute <= 0) return double.PositiveInfinity;
             int working = minutes + s.SetupMinutes;
             double total = working + ask.Amount / s.PerMinute + (working * kcalPerMinute + ask.Amount * s.KcalPerUnit) / ask.EarnKcalPerMinute;
             if (ask.Noise > 0) total *= 1 + ask.Noise * (2 * rng.NextDouble() - 1);
