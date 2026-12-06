@@ -43,10 +43,52 @@ _Avoid_: offer, patch, spot
 The way an agent will walk to a source: the tiles in order, with the minutes and calories it costs.
 _Avoid_: path, trip
 
+**Goal**:
+What a plan is for: one stat at a priority, the top-ranked one with a step. Met when the stat falls below
+that priority, which is the plan's done test.
+_Avoid_: aim, purpose, need (a Need is a priority)
+
 **Plan**:
-What an agent has decided to do about its top-ranked stat: a source, the route there and the work it
-expects there, kept until something interrupts it.
+What an agent has decided to do about its goal: a checklist of steps, a done test (the goal met) and a
+time limit. Made when the agent sets out, and made again only
+on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
+trip's steps under the same plan.
 _Avoid_: goal, errand, task
+
+**Step**:
+One item on a plan: a target, the verb to do there, a done test and a time limit. Walked to and done
+as chosen; it is never chosen again on the way. A step that fails (refused, nothing there, no way there,
+out of time) ends the plan, and the plan is made again.
+_Avoid_: action, task, waypoint
+
+**Target**:
+Where a step is done: a tile, or an agent followed to wherever it is.
+_Avoid_: destination
+
+**Done test**:
+What must be true for a step or a plan to be ticked off, read from the state, not from what changed
+since it began: arrived, carrying at least an amount, the source spent, out of every predator's reach,
+the goal met.
+_Avoid_: condition
+
+**Time limit**:
+How long a step or a plan may run before it counts as failed: about twice its forecast.
+_Avoid_: budget, timeout
+
+**Detour**:
+A step pushed on the head of a plan by something that comes up on the way, after which the plan carries
+on: a flee, making room in the pack. Every other interrupt ends the plan instead.
+_Avoid_: sub-plan
+
+**Interrupt**:
+An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
+Critical core, a failed step, the time limit. The agent plans again.
+_Avoid_: abort, cancel
+
+**Failed source**:
+A source a step failed at, marked with the minute; the planner passes it over for a while, so the plan
+made next does not choose it again.
+_Avoid_: blacklist, exhausted
 
 ## Things in the world
 
@@ -393,11 +435,11 @@ may assume its own agent goes on tending what it started (a fire fed in the orde
 and still assumes everything else stays as it is.
 _Avoid_: prediction, simulation, estimate
 
-**Contest forecast**:
+**Combat forecast**:
 Combat's forecast of how a fight between these agents, as they are now, would go: the chance of a kill,
 an injury or a death on each side. Whether to hunt, flee, stand, press, or take or yield a kill is
 decided from it.
-_Avoid_: kill chance, hunt odds, kill table
+_Avoid_: kill chance, hunt odds, kill table, contest forecast
 
 **Noticing**:
 An agent becoming aware of another agent or of a sign by sight, scent or sound, decided the same way
@@ -610,7 +652,7 @@ defending.
 _Avoid_: morale, courage, aggression
 
 **Threat**:
-How dangerous something looks to an animal weighing whether to press it: the harm the contest forecast
+How dangerous something looks to an animal weighing whether to press it: the harm the combat forecast
 says it could do.
 _Avoid_: danger score, strength
 

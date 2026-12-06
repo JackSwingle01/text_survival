@@ -92,7 +92,7 @@ public class NpcNeedTests(ITestOutputHelper output)
         var dropped = Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Stat == Stat.Warmth);
         Assert.Contains("fire starter", dropped.Reason);
         Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
-        Assert.Equal(berries, MindOf(npc).Plan?.At);
+        Assert.Equal(berries, TargetOf(npc));
         Assert.DoesNotContain(log, e => e is NeedStuck);
     }
 
@@ -280,11 +280,7 @@ public class NpcNeedTests(ITestOutputHelper output)
         var data = new TheoryData<Stat, Where>();
         foreach (var stat in new[] { Stat.Warmth, Stat.Water, Stat.Food, Stat.Rest })
             foreach (var where in Enum.GetValues<Where>())
-            {
-                // Off until #686: the fuel plan flips between two sources here and paces.
-                if (stat == Stat.Warmth && where == Where.OneTile) continue;
                 data.Add(stat, where);
-            }
         return data;
     }
 
@@ -366,7 +362,13 @@ public class NpcNeedTests(ITestOutputHelper output)
         output.WriteLine($"reversals {reversals}, alive {Sim.IsAlive(npc)}, dropped {told.Count(e => e is NeedDropped)}, stuck {told.Count(e => e is NeedStuck)}");
         output.WriteLine(string.Join("\n", told.Take(10)));
         if (Tracing)
+        {
             output.WriteLine(string.Join("\n", Trace.Take(200)));
+            var moves = log.OfType<Moved>().Where(m => m.Who == npc.Id).ToList();
+            for (int i = 1; i < moves.Count; i++)
+                if (moves[i].To == moves[i - 1].From && moves[i].Minute - moves[i - 1].Minute <= Reversals.WindowMinutes)
+                    output.WriteLine($"back at {moves[i].Minute}: {moves[i - 1].From} -> {moves[i - 1].To} -> {moves[i].To}");
+        }
         Assert.True(reversals <= MostReversals, $"{reversals} reversals in {PacingMinutes} minutes");
         Assert.DoesNotContain(log, e => e is NeedStuck s && s.Who == npc.Id);
     }

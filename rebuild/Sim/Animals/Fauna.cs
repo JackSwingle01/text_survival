@@ -55,7 +55,7 @@ public static partial class Fauna
 
     public static bool IsPrey(Species s) => BehaviorOf(s) == HerdBehavior.Prey;
 
-    /// What a pack hunts: prey but not megafauna, standing in for the death risk a contest forecast would weigh
+    /// What a pack hunts: prey but not megafauna, standing in for the death risk a combat forecast would weigh
     /// (decision "Behaviour comes from what an animal is built from").
     public static bool IsQuarry(Species s) => IsPrey(s) && !Population.IsMegafauna(s);
 

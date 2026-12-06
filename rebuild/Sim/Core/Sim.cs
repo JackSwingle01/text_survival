@@ -564,7 +564,9 @@ public static class Scheduler
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
-            if (stop == null && agent.Mind is NpcMind && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent)) stop = Sim.PredatorInSight;
+            // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about.
+            bool nearer = agent.Mind is NpcMind && Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent);
+            if (stop == null && nearer) stop = Sim.PredatorInSight;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             // A fight's aftermath may already have given it something new to do.
