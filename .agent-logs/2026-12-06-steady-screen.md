@@ -58,3 +58,11 @@ the map narrows 844 → 632 px, and the camera moves 50 px each way though the p
 Follow-up: a double press on a sheet's close falls through to whatever is under it (the map on desktop and portrait,
 the dock's Fire button in landscape); on Search or Make the second press lands on Stop, ending the job early.
 Follow-up: wear, stopwork and the desktop's Here button (open:here) have no step yet.
+
+Hypothesis: the phone sheets' jank is one cause: an open sheet hid the dock (portrait) or took its column (landscape),
+so the map resized, and the camera, aimed from the map's middle every frame, re-centred on each open and close. Laying
+the drawer and veil on the page's grid over the map and dock, and making the camera lazy (lazyCamera: move only when the
+player's or the picked tile is partly covered, then far enough to leave the margin), should clear the box and camera
+reds on phones without changing what a sheet shows.
+Revised: the first lazy camera kept a two-tile margin as its trigger, so it still nudged 37 px when the picked tile sat
+within the margin of the sheet but in full view; the margin now applies only once the camera has to move.

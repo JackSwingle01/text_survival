@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; }
   grid-template-rows: auto 1fr auto;
   grid-template-areas: "top" "map" "dock";
   padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  position: relative; /* the drawer and the veil are placed on its grid: over the map, never taking its room */
 }
 .map { grid-area: map; position: relative; min-width: 0; overflow: hidden; background: var(--night); }
 #world { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; } /* a drag pans the map */
@@ -296,6 +297,7 @@ button { font: inherit; color: inherit; }
 .alert:hover { filter: brightness(1.15); }
 
 /* ---------- on demand and tasks: one drawer ---------- */
+.drawer, .veil { grid-area: map; }
 .drawer { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); display: flex; flex-direction: column; z-index: 3; }
 .drawer .side-head { background: var(--ink-2); border-bottom: 2px solid var(--seam); }
 .xbtn { background: var(--ink-3); border: 1px solid var(--seam); border-bottom-width: 2px; color: var(--bone-2); font: 500 10px/1 var(--f-pixel); padding: 4px 6px; cursor: pointer; }
@@ -648,8 +650,9 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .alerts { flex-direction: row; flex-wrap: wrap; }
   .alert { padding: 5px 9px 5px 7px; font-size: 12px; }
   .end { max-height: 100%; overflow: auto; }
-  /* An open sheet takes the dock's place: its verbs come back when it closes. */
-  .app:has(#drawer:not([hidden])) .dock { display: none; }
+  /* An open sheet covers the map's foot and the dock; it never takes their room, so the map keeps its size and the
+     camera has no reason to move. The veil covers what the sheet can. */
+  .drawer, .veil { grid-area: auto; grid-column: 1 / -1; grid-row: map-start / dock-end; }
   .act .key { display: none; } /* no keyboard */
   /* The old layout's panels, Actions head and progress bar are not on a phone: the vitals strip, the dock's sheet
      buttons and the job drawer are. The narrative pane is one line, the newest, between the map and the dock. */
@@ -689,12 +692,12 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock-dots { display: flex; justify-content: center; gap: 6px; }
   .dock-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-dim); }
   .dock-dots i.on { background: var(--text-bright); }
-  .drawer { inset: auto 0 0 0; width: auto; height: 50%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
+  .drawer { inset: auto 0 0 0; width: auto; height: 52%; border-width: 2px 0 0; clip-path: none; } /* leaves a third of the map under the status strip (#441) */
+  .drawer .side-body { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .combatside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; }
 }
 @media (max-height: 500px) and (max-width: 1000px) {
   .app { grid-template-columns: minmax(0, 1fr) 212px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "map dock" "narr dock"; }
-  .app:has(#drawer:not([hidden])) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "narr"; } /* the sheet sits where the verbs were */
   .top > div { padding-top: 4px; padding-bottom: 4px; }
   .t-clock .clock-time { font-size: 19px; }
   .dock { flex-direction: column; border-top: 0; border-left: 1px solid var(--border-dim); padding-left: 8px; }
@@ -702,7 +705,7 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .verb { flex: none; }
   .sheets { grid-template-columns: repeat(4, 1fr); width: 100%; }
   .status { right: auto; width: min(300px, calc(44% - 16px)); }
-  .drawer { top: 8px; right: 8px; bottom: 8px; width: min(360px, 56%); }
+  .drawer { top: 8px; right: 8px; bottom: 8px; width: min(360px, 56%); } /* over the dock and the map's right */
   .combatside { top: 8px; right: 8px; width: min(300px, 55%); max-height: calc(100% - 16px); }
 }
 
@@ -806,7 +809,6 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
 .fp-acts { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-dim); }
 .fp-acts .btn { flex: 1; min-height: 46px; display: flex; gap: 8px; align-items: center; justify-content: center; }
 .fp-acts .num { font-size: 12px; opacity: .8; }
-body:has(#firepop:not([hidden])) .dock { display: none; } /* the popup covers the page; its verbs come back when it closes */
 @media (max-width: 860px) and (min-height: 501px), (max-height: 500px) and (max-width: 1000px) {
   .firepop { padding: 0; place-items: stretch; }
   .fp-modal { width: 100%; min-height: 100%; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); border: 0; }

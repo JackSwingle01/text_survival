@@ -62,12 +62,12 @@ const PHONE_LAYOUT = `(() => {
   const inside = r => r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1;
   const name = b => b.querySelector('.vn')?.textContent.trim() || b.dataset.open || b.textContent.trim().slice(0, 20);
   const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY)) return p; } return null; };
-  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && b.contains(hit) ? null : 'covered'; };
+  // An open sheet covers the dock (its buttons are there again when it closes), so a button under it is not covered by mistake.
+  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.closest('#drawer, #veil')) ? null : 'covered'; };
   const doc = document.scrollingElement;
   if (doc.scrollHeight > H || doc.scrollWidth > W) out.push('the page is ' + doc.scrollWidth + '×' + doc.scrollHeight + ' in a ' + W + '×' + H + ' window');
   for (const sel of ['.app', '.top', '.map', '.dock']) { const e = document.querySelector(sel); if (e && shown(e) && !inside(e.getBoundingClientRect())) out.push(sel + ' runs past the window'); }
   const top = document.querySelector('.top'); if (top && top.scrollWidth > top.clientWidth) out.push('the top strip is ' + top.scrollWidth + ' px wide in ' + top.clientWidth + ': it scrolls sideways');
-  // While a sheet is open the dock gives way to it (its verbs come back when it closes), so only a shown dock is checked.
   for (const b of document.querySelectorAll('.sheets button')) { if (!shown(b)) continue; const p = reached(b); if (p) out.push('sheet ' + name(b) + ': ' + p); }
   for (const b of document.querySelectorAll('.dock button')) {
     if (!shown(b) || b.closest('.sheets')) continue;

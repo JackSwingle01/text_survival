@@ -148,6 +148,29 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
+/** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells` (the picked tile,
+ *  then the player's) is partly covered by `coverPx` (as for cameraTarget) or off a `view` of CSS px, and then only as far
+ *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
+ *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
+ *  there is too little room for the margin, the tile is centred in what is clear. */
+export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
+  // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
+  const span = (p, lo, hi, size, margin) => {
+    const m = Math.min(margin, (hi - lo) / 2), mid = size / 2;
+    return [p - (hi - m - mid) / cellPx, p - (lo + m - mid) / cellPx];
+  };
+  const both = spans => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
+  const axis = (c, key, lo, hi, size) => {
+    const [a0, b0] = both(cells.map(t => span(t[key] + 0.5, lo, hi, size, cellPx / 2))); // every tile whole in view
+    if (a0 <= c && c <= b0) return c;
+    const spans = cells.map(t => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
+    let [a, b] = both(spans);
+    if (a > b) [a, b] = spans[0];
+    return Math.min(b, Math.max(a, c));
+  };
+  return { x: axis(at.x, 'x', 0, view.w - coverPx.right, view.w), y: axis(at.y, 'y', coverPx.top, view.h - coverPx.bottom, view.h) };
+}
+
 /** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
  *  cell that fits clear of `coverPx` (top, right, bottom, as for cameraTarget) with 16 px around, centred in what is left. */
 export function gridFit(w, h, size, coverPx) {

@@ -1078,7 +1078,9 @@ function mapCoverPx() {
   const d = $('drawer');
   if (!d.hidden && onPhone()) { // elsewhere the drawer is a modal over the map's middle, and the map stays put
     const r = d.getBoundingClientRect();
-    if (r.width > m.width * 0.9) c.bottom = 2 * m.bottom - r.top - r.bottom; else c.right = 2 * m.right - r.left - r.right;
+    // What it covers, and the margin it keeps from the edge where it stops short of it; on a phone it runs on over the dock.
+    if (r.width > m.width * 0.9) c.bottom = m.bottom - r.top + Math.max(0, m.bottom - r.bottom);
+    else c.right = m.right - r.left + Math.max(0, m.right - r.right);
   }
   const st = $('status').getBoundingClientRect();
   if (st.width > m.width / 2 && st.top - m.top < 24) c.top = st.bottom - m.top;
