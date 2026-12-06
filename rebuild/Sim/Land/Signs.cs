@@ -97,9 +97,9 @@ public static class Signs
                 double density = Pools.ForageDensity(world, id);
                 if (s.HoursForaged > 0 && density < f.Density)
                     yield return new Sign(t, SignKind.WorkedGround, s.LastForagedMinute, null) { Level = 1 - density / f.Density };
-                var grazed = s.Grazed.Where(g => Pools.GrazedLevel(world, id, g.Key) > 0).ToList();
+                var grazed = s.Grazed.Select(g => (g.Value.Minute, Level: Pools.GrazedLevel(world, id, g.Key))).Where(g => g.Level > 0).ToList();
                 if (grazed.Count > 0)
-                    yield return new Sign(t, SignKind.Grazed, grazed.Max(g => g.Value.Minute), null) { Level = grazed.Max(g => Pools.GrazedLevel(world, id, g.Key)) };
+                    yield return new Sign(t, SignKind.Grazed, grazed.Max(g => g.Minute), null) { Level = grazed.Max(g => g.Level) };
                 break;
             case (TreePool tp, TreeState { Felled: > 0 } trees):
                 yield return new Sign(t, SignKind.Felled, null, null)

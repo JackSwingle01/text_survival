@@ -1044,7 +1044,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         foreach (var item in ((ForagePool)forage.def).Items) Pools.SetGrazed(w, id, item.Resource, 0.8);
         Sim.Step(w, new Wait(AgentId.Player), 1); // underfoot: noticed
         SurfaceDto? At(ViewDto v) => v.Map.Surface.SingleOrDefault(s => s.I == Index(w, t));
-        Assert.Equal(0.8, At(Parse(h.View()))!.Grazed, 2);
+        Assert.Equal(0.8, At(Parse(h.View()))!.GrazedLevel, 2);
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
@@ -1056,11 +1056,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var loaded = new GameHost();
         var v = Parse(loaded.Load(h.Save()));
         Assert.DoesNotContain(Index(w, t), v.Map.Visible);
-        Assert.Equal(0.8, At(v)!.Grazed, 2);
+        Assert.Equal(0.8, At(v)!.GrazedLevel, 2);
 
         (p.Tile, p.Crossing) = (home, null);
         Sim.Step(w, new Wait(AgentId.Player), 1);
-        Assert.Equal(0, At(Parse(h.View()))?.Grazed ?? 0);
+        Assert.Equal(0, At(Parse(h.View()))?.GrazedLevel ?? 0);
     }
 
     /// Regression: a tile seen under snow, then out of sight while the snow went, still shows that
@@ -1211,7 +1211,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(Scenarios.Apply(h, "used"));
         var m = Map.Of(h.World);
         var shown = v.Map.Surface.Where(s => v.Map.Visible.Contains(s.I))
-            .SelectMany(s => new[] { ("worked", s.Worked), ("grazed", s.Grazed), ("felled", s.Felled), ("picked", s.Picked) }
+            .SelectMany(s => new[] { ("worked", s.WorkedLevel), ("grazed", s.GrazedLevel), ("felled", s.FelledLevel), ("picked", s.PickedLevel) }
                 .Where(k => k.Item2 > 0).Select(k => (Terrain: m.TerrainAt(new TileId(s.I % v.Map.Width, s.I / v.Map.Width)), Kind: k.Item1)))
             .ToHashSet();
         foreach (var terrain in new[] { Terrain.Forest, Terrain.Plain, Terrain.Marsh, Terrain.Hills })

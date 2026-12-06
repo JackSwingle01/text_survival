@@ -710,8 +710,8 @@ function patchwork(W = 19, H = 15, Y0 = 8) {
     // Used ground on some cells, each kind alone and together, so marks reaching across cells are covered too.
     const used = (x * 5 + y * 3) % 7, level = [0, 0.3, 0.6, 1][(x + y) % 4];
     surfaces.push(t && cellState({ snowCm: [0, 0.6, 7, 12, 30][r % 5], mudLevel: r / 10, waterCm: r % 3 * 2, ice: r > 6,
-      worked: used === 1 || used === 5 ? level : 0, grazed: used === 2 || used === 5 ? level : 0,
-      felled: used === 3 || used === 5 ? level : 0, picked: used === 4 || used === 5 ? level : 0 }, t, WET(t) && r < 5));
+      workedLevel: used === 1 || used === 5 ? level : 0, grazedLevel: used === 2 || used === 5 ? level : 0,
+      felledLevel: used === 3 || used === 5 ? level : 0, pickedLevel: used === 4 || used === 5 ? level : 0 }, t, WET(t) && r < 5));
   }
   return { W, H, terrainAt: (x, y) => terrain[y * W + x], stateAt: (x, y) => surfaces[y * W + x] ?? BARE };
 }
@@ -771,7 +771,7 @@ for (let part = 0; part < PARTS; part++) test(`a cell baked on its own with the 
 });
 
 test('a cell\'s pixels do not depend on ground state beyond its reach', () => {
-  const p = patchwork(), far = cellState({ snowCm: 40, mudLevel: 1, waterCm: 9, ice: true, worked: 1, grazed: 1, felled: 1, picked: 1 }, 'plain');
+  const p = patchwork(), far = cellState({ snowCm: 40, mudLevel: 1, waterCm: 9, ice: true, workedLevel: 1, grazedLevel: 1, felledLevel: 1, pickedLevel: 1 }, 'plain');
   for (const [cx, cy] of [[4, 4], [9, 7], [14, 10], [0, 3]]) {
     const near = (x, y) => Math.max(Math.abs(x - cx), Math.abs(y - cy)) <= GROUND_REACH;
     const before = alone(p, cx, cy, WINTER_WORLD), after = alone(p, cx, cy, WINTER_WORLD, (x, y) => near(x, y) ? p.stateAt(x, y) : far);
@@ -780,10 +780,12 @@ test('a cell\'s pixels do not depend on ground state beyond its reach', () => {
   assert.equal(REACH, GROUND_REACH + 1);
 });
 
-// ---------------------------------------------------------------- used ground (#607, the styles Jack picked on #612)
+// ---------------------------------------------------------------- used ground
+/** A surface's used ground from { worked: 1, ... }: SurfaceDto's workedLevel and the rest. */
+const usedSurface = used => Object.fromEntries(Object.entries(used).map(([k, v]) => [`${k}Level`, v]));
 /** A 3x3 field of one terrain, the middle cell used as `used` says ({ worked: 1, ... }), in a world; pixel(x, y) -> [r, g, b]. */
 function bakeUsed(terrain, used, world, snowCm = 0) {
-  const ground = cellState({ snowCm }, terrain), middle = cellState({ snowCm, ...used }, terrain);
+  const ground = cellState({ snowCm }, terrain), middle = cellState({ snowCm, ...usedSurface(used) }, terrain);
   const baker = createBaker({ width: 3, height: 3, terrainAt: () => terrain }, (x, y) => x === 1 && y === 1 ? middle : ground, world, tex);
   const out = new Uint8Array(3 * CELL * 3 * CELL * 4);
   for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) baker.bakeCell(out, 0, 0, 3, x, y);
@@ -794,10 +796,10 @@ function bakeUsed(terrain, used, world, snowCm = 0) {
 const middleChanged = (a, b) => count((x, y) => same(a(x, y), b(x, y)) ? null : 1, CELL, CELL, 2 * CELL, 2 * CELL, v => v !== null);
 
 test('cellState carries each kind of used ground, quantised, and a used cell keys apart from an unused one', () => {
-  const s = cellState({ worked: 0.42, grazed: 1, felled: 0.05, picked: 0 }, 'plain');
+  const s = cellState({ workedLevel: 0.42, grazedLevel: 1, felledLevel: 0.05, pickedLevel: 0 }, 'plain');
   assert.deepEqual([s.worked, s.grazed, s.felled, s.picked], [0.4, 1, 0.05, 0]);
   assert.notEqual(s.key, cellState(null, 'plain').key);
-  assert.notEqual(cellState({ worked: 1 }, 'plain').key, cellState({ grazed: 1 }, 'plain').key);
+  assert.notEqual(cellState({ workedLevel: 1 }, 'plain').key, cellState({ grazedLevel: 1 }, 'plain').key);
 });
 
 for (const terrain of ['forest', 'plain', 'marsh', 'hills']) test(`each kind of used ground marks ${terrain}, bare and under snow, and only where used`, () => {
@@ -826,7 +828,7 @@ test('felled forest leaves stumps where spruces stood: far fewer tree pixels, th
 test('grazed ground loses its shrubs and reeds', () => {
   for (const terrain of ['clearing', 'marsh']) {
     const shrubs = (used, x0 = CELL) => { let n = 0; const b = createBaker({ width: 3, height: 3, terrainAt: () => terrain },
-      (x, y) => x === 1 && y === 1 ? cellState(used, terrain) : cellState(null, terrain), SUMMER_WORLD, tex);
+      (x, y) => x === 1 && y === 1 ? cellState(usedSurface(used), terrain) : cellState(null, terrain), SUMMER_WORLD, tex);
       for (let y = CELL; y < 2 * CELL; y++) for (let x = x0; x < x0 + CELL; x++) if (b.covered(x, y)) n++; return n; };
     assert.ok(shrubs({ grazed: 1 }) < shrubs({}) * 0.7, `${terrain}: ${shrubs({})} pixels under plants, ${shrubs({ grazed: 1 })} grazed`);
   }

@@ -254,6 +254,9 @@ public class SaveFixtureTests
         ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
+        // Camp's ground grazed, noticed underfoot: a held sign with how much of the ground is used.
+        var forage = Pools.At(w, camp).Select((def, i) => (def, i)).First(x => x.def is ForagePool);
+        Pools.SetGrazed(w, new PoolId(camp, forage.i), ((ForagePool)forage.def).Items[0].Resource, 0.5);
         Memories.Glance(w, w.Agent(P));
         Sim.Step(w, new Wait(P), 2);
         // A caribou on its way to water, the wolf it sensed kept in mind (Fauna.Needs): a stored plan and a sighting.

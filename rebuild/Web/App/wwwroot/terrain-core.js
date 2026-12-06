@@ -22,8 +22,7 @@
 //   - worn routes (map.trails): a line between cell centres, by tier, a trench in snow and trodden earth
 //     out of it; where most sides around are worn (grazing ground), trampled ground instead of lines;
 //   - used ground (the player's held signs of worked, grazed, felled and picked ground): pits and a
-//     forager's path, a grazed lawn, stumps and drag marks, a gatherer's round of scuffs, as Jack
-//     picked them on the prototype (#612);
+//     forager's path, a grazed lawn, stumps and drag marks, a gatherer's round of scuffs;
 //   - footprints (printPixels): prints pressed into the ground along the Sim's heading, drawn over
 //     the baked ground by the caller.
 // A pixel needs only its cell's 5x5 neighbourhood, so the map can be baked a cell at a time.
@@ -839,7 +838,7 @@ export function createBaker(map, stateAt, world, tex) {
     const gx0 = Math.floor((px - reach) / step), gx1 = Math.floor((px + reach) / step);
     const gy0 = Math.floor((py - reach) / step), gy1 = Math.floor((py + reach) / step);
     for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const k = (seed * 4096 + gy) * 4096 + gx;
+      const k = (seed * 65536 + gy) * 65536 + gx;
       let m = markAt.get(k);
       if (m === undefined) {
         const x = gx * step + lattice(gx, gy, seed + 1) * step, y = gy * step + lattice(gx, gy, seed + 2) * step;

@@ -45,7 +45,6 @@ function intern(patches, snow, dust, laden, mud, water, ice, trodden, used) {
   return s;
 }
 
-
 /**
  * A cell's drawn state from its SurfaceDto (null: in sight with nothing on it) and terrain name:
  * { dust: 0 | 1 (a dusting lies where patches do not), patches: 0..1 of the ground under patches,
@@ -65,7 +64,7 @@ export function cellState(surface, terrain, frozen = false) {
   const pond = surface?.ice ? (waterCm >= GROUND.thickIceCm ? 'thick' : 'thin') : 'none';
   const lake = frozen ? 'thick' : 'none';
   return intern(patches, snow, dust, snowCm >= GROUND.ladenCm, shown(mudLevel), shown(waterCm / GROUND.wetFullCm), ICE_RANK[pond] > ICE_RANK[lake] ? pond : lake,
-    quantise(surface?.troddenLevel ?? 0), Object.fromEntries(USED.map(k => [k, quantise(surface?.[k] ?? 0)])));
+    quantise(surface?.troddenLevel ?? 0), Object.fromEntries(USED.map(k => [k, quantise(surface?.[`${k}Level`] ?? 0)])));
 }
 
 export const BARE = cellState(null, null);
