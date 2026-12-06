@@ -215,8 +215,15 @@ nights without a flame, camp moves, kcal a day; and CPU time for the run and dec
 branch is the baseline (reversals 3116; 23 min wall, 72 min CPU on 4 cores). The animal port is measured by
 the world fingerprint (no difference) and then the food chain bench and grazing moves report.
 
+Measured at #807's end (20 seeds, 60 days; per seed in its PR): alive 14 (PR 797's branch 13, main 13);
+reversals 1092 (3116; main 2046); stuck 18 (155); dropped 5452 (11237); decisions 86,746 (123,857); CPU 70 min
+20 s user, 20 min wall (71 min 10 s, 27 min wall with other work on the machine; 72 min clean).
+
 ## Open
 
+- **The search range moves with the walker.** A target exactly `SearchTiles` away is in range from one tile
+  and out of it from the next, where "no way there" ends the plan (seed 404: 431 reversals between two tiles
+  in its last day, already at no water). Range should be read from where the plan was made.
 - Exploring's score in detail: unseen tiles within three of the edge tile, against the walk there and back,
   not what is visible from it.
 - A source found while exploring is seen past for the rest of the hop (the hop ends once its target is seen

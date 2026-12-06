@@ -48,4 +48,8 @@ agent's own tile stays open (an unconscious caribou beside a wolf was refused re
 `ACriticallyThirstyAnimal_DrinksPastTheWolf`, which pinned the old desperation, is dropped. A cornered agent
 whose need is not where it stands now waits for the threat to move.
 
+Revised: the final bench (alive 14, reversals 1092) has one new loop: seed 404 flips between a water plan and a
+rest plan across two tiles in its last day, because water exactly `SearchTiles` away drops out of range one tile
+on. Left open in the spec, not fixed here.
+
 Follow-ups: the animal port (#808), the cleanup of what the port retires (#809), architecture tests (#810).
