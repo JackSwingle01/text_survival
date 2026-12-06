@@ -217,7 +217,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
     [Fact]
     public void EveryFindHasItsFoundLine_AndTheLineNeverRerolls()
     {
-        var w = WithPools(Forage, new StockPool("Bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], 0.5, Found: ["a", "b", "c"]));
+        var w = WithPools(Forage, new StockPool("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], 0.5, Found: ["a", "b", "c"]));
         var id = new PoolId(Camp(w), 1);
         Assert.Equal(Pools.FoundLine(w, id), Pools.FoundLine(w, id));
         Assert.Contains(Pools.FoundLine(w, id), new[] { "a", "b", "c" });

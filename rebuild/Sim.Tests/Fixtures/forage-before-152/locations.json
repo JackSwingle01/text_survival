@@ -56,6 +56,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Wild Berry Bush",
+     "verb": "Pick berries",
      "description": "A frost-hardy shrub with clusters of dark berries.",
      "minutes": 5,
      "items": [
@@ -67,6 +68,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Fallen Tree",
+     "verb": "Break up the tree",
      "description": "A wind-felled tree with dry, harvestable wood.",
      "minutes": 10,
      "chance": 0.2,
@@ -109,6 +111,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Massive Fallen Pine",
+     "verb": "Break up the pine",
      "description": "A huge pine, wind-felled and bone dry. Enough fuel to last days.",
      "minutes": 20,
      "items": [
@@ -156,6 +159,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Ancient Hardwood",
+     "verb": "Break up the oak",
      "description": "Massive oak and ash. Dense, long-burning wood — if you can cut it.",
      "minutes": 20,
      "items": [
@@ -170,8 +174,8 @@
       { "animal": "Hare", "weight": 0.6 }
      ]
     },
-    { "kind": "stock", "work": "Salvage", "name": "Sacred Center", "description": "The grove's heart. Old offerings remain.", "minutes": 40, "loot": "MedicinalForage" },
-    { "kind": "stock", "work": "Salvage", "name": "Offering Stones", "description": "Stacked stones mark ritual sites.", "minutes": 20, "loot": "CraftingMaterials" },
+    { "kind": "stock", "work": "Salvage", "name": "Sacred Center", "verb": "Search the center", "description": "The grove's heart. Old offerings remain.", "minutes": 40, "loot": "MedicinalForage" },
+    { "kind": "stock", "work": "Salvage", "name": "Offering Stones", "verb": "Search the stones", "description": "Stacked stones mark ritual sites.", "minutes": 20, "loot": "CraftingMaterials" },
     { "kind": "event", "event": "need_an_axe", "revealAtHours": 2 }
    ]
   },
@@ -305,6 +309,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Massive Fallen Pine",
+     "verb": "Break up the pine",
      "description": "A huge pine, wind-felled and bone dry. Enough fuel to last days.",
      "minutes": 20,
      "items": [
@@ -399,6 +404,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Fallen Tree",
+     "verb": "Break up the tree",
      "description": "A wind-felled tree with dry, harvestable wood.",
      "minutes": 10,
      "items": [
@@ -730,7 +736,7 @@
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.01, "maxKg": 0.04 }
      ]
     },
-    { "kind": "stock", "work": "Salvage", "name": "Abandoned Camp", "description": "Signs of an old camp. The fire pit is cold, shelter collapsed.", "minutes": 45, "loot": "AbandonedCamp" },
+    { "kind": "stock", "work": "Salvage", "name": "Abandoned Camp", "verb": "Search the camp", "description": "Signs of an old camp. The fire pit is cold, shelter collapsed.", "minutes": 45, "loot": "AbandonedCamp" },
     { "kind": "shelter", "name": "Collapsed Lean-to", "type": "LeanTo", "insulation": 0.2, "overhead": 0.4, "wind": 0.3, "insulationCap": 0.5, "overheadCap": 0.5, "windCap": 0.5 }
    ]
   },
@@ -757,8 +763,8 @@
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.01, "maxKg": 0.04 }
      ]
     },
-    { "kind": "stock", "work": "Salvage", "name": "Main Camp Area", "description": "The camp's main living area.", "minutes": 45, "loot": "EliteShelter" },
-    { "kind": "stock", "work": "Salvage", "name": "Hidden Cache", "description": "A pile of rocks looks deliberate. A cache?", "minutes": 30, "loot": "AncientCache" },
+    { "kind": "stock", "work": "Salvage", "name": "Main Camp Area", "verb": "Search the camp", "description": "The camp's main living area.", "minutes": 45, "loot": "EliteShelter" },
+    { "kind": "stock", "work": "Salvage", "name": "Hidden Cache", "verb": "Open the cache", "description": "A pile of rocks looks deliberate. A cache?", "minutes": 30, "loot": "AncientCache" },
     { "kind": "shelter", "name": "Collapsed Lean-to", "type": "LeanTo", "insulation": 0.15, "overhead": 0.3, "wind": 0.25, "insulationCap": 0.5, "overheadCap": 0.5, "windCap": 0.5 }
    ]
   },
@@ -1126,8 +1132,8 @@
       { "resource": "Tinder", "abundance": 0.2, "minKg": 0.01, "maxKg": 0.03 }
      ]
     },
-    { "kind": "stock", "work": "Salvage", "name": "Den Floor", "description": "Bones litter the cave floor. Years of kills.", "minutes": 45, "loot": "MegafaunaGraveyard" },
-    { "kind": "stock", "work": "Salvage", "name": "Deep Cave Cache", "description": "The cave narrows. Cached bones in the back.", "minutes": 25, "loot": "BoneHarvest" },
+    { "kind": "stock", "work": "Salvage", "name": "Den Floor", "verb": "Pick over the den", "description": "Bones litter the cave floor. Years of kills.", "minutes": 45, "loot": "MegafaunaGraveyard" },
+    { "kind": "stock", "work": "Salvage", "name": "Deep Cave Cache", "verb": "Dig out the bones", "description": "The cave narrows. Cached bones in the back.", "minutes": 25, "loot": "BoneHarvest" },
     { "kind": "find", "find": "BearCache", "revealAtHours": 2 }
    ]
   },
@@ -1165,7 +1171,7 @@
       { "animal": "Ptarmigan", "weight": 1 }
      ]
     },
-    { "kind": "stock", "work": "Salvage", "name": "Abandoned Supplies", "description": "At the tree's base: a weathered pack.", "minutes": 35, "loot": "AncientCache" }
+    { "kind": "stock", "work": "Salvage", "name": "Abandoned Supplies", "verb": "Open the pack", "description": "At the tree's base: a weathered pack.", "minutes": 35, "loot": "AncientCache" }
    ]
   },
   {
@@ -1219,6 +1225,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Ancient Bones",
+     "verb": "Dig for bones",
      "description": "Mammoth remains. Large bones for tools, ivory for crafting. The ground is thick with them.",
      "minutes": 15,
      "items": [
@@ -1292,6 +1299,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Cliff Face Stone",
+     "verb": "Pry stone",
      "description": "Flat slabs of quality stone, fractured by freeze-thaw. Good for tools.",
      "minutes": 15,
      "items": [
@@ -1374,6 +1382,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Fossil Bones",
+     "verb": "Dig for bones",
      "description": "Ancient bones eroding from stone. Dense and well-preserved.",
      "minutes": 15,
      "items": [
@@ -1458,6 +1467,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Ice-Fed River",
+     "verb": "Draw water",
      "description": "A swift-flowing river fed by glacial meltwater. Cold but clear.",
      "minutes": 1,
      "items": [
@@ -1492,6 +1502,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Creek Ice",
+     "verb": "Chip ice",
      "description": "The creek ices thick in deep cold. Break it and melt it for water.",
      "minutes": 5,
      "items": [
@@ -1527,6 +1538,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Glacial Pool",
+     "verb": "Draw water",
      "description": "Crystal-clear meltwater. Pure but painfully cold.",
      "minutes": 3,
      "items": [
@@ -1564,6 +1576,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Beaver Pond",
+     "verb": "Draw water",
      "description": "Still water backed up behind the dam. Deep and clear.",
      "minutes": 2,
      "items": [
@@ -1574,6 +1587,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Beaver Dam",
+     "verb": "Strip the dam",
      "description": "Woven branches packed with mud. Easy fuel — if you don't mind the consequences.",
      "minutes": 15,
      "items": [
@@ -1648,6 +1662,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Thermal Pool",
+     "verb": "Draw water",
      "description": "Warm water bubbles up from deep below. Safe to drink once cooled.",
      "minutes": 2,
      "items": [
@@ -1727,6 +1742,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Ice-Fed River",
+     "verb": "Draw water",
      "description": "A swift-flowing river fed by glacial meltwater. Cold but clear.",
      "minutes": 1,
      "items": [
@@ -1765,6 +1781,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Cattail Stand",
+     "verb": "Cut cattails",
      "description": "Dense cattails at the marsh edge. Edible roots, fluffy seed heads for tinder.",
      "minutes": 10,
      "items": [
@@ -1776,6 +1793,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Open Water",
+     "verb": "Draw water",
      "description": "Dark water among the tussocks. Needs to be boiled.",
      "minutes": 3,
      "items": [
@@ -1832,6 +1850,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Peat Bed",
+     "verb": "Cut peat",
      "description": "Dark compressed plant matter. Burns slow and hot — if you can dig it out.",
      "minutes": 20,
      "items": [
@@ -1866,6 +1885,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Cattail Stand",
+     "verb": "Cut cattails",
      "description": "Dense cattails at the marsh edge. Edible roots, fluffy seed heads for tinder.",
      "minutes": 10,
      "items": [
@@ -1914,6 +1934,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Wild Berry Bush",
+     "verb": "Pick berries",
      "description": "A frost-hardy shrub with clusters of dark berries.",
      "minutes": 5,
      "items": [
@@ -2134,6 +2155,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Ice-Fed River",
+     "verb": "Draw water",
      "description": "A swift-flowing river fed by glacial meltwater. Cold but clear.",
      "minutes": 1,
      "items": [
@@ -2604,6 +2626,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Bone Heap",
+     "verb": "Gather bones",
      "description": "Jumbled bones from an ancient kill. Dense, quality material.",
      "minutes": 20,
      "items": [
@@ -2635,9 +2658,9 @@
      ]
     },
     { "kind": "shelter", "name": "Rock Shelter", "type": "NaturalShelter", "insulation": 0.5, "overhead": 0.9, "wind": 0.8, "insulationCap": 0.65, "overheadCap": 0.95, "windCap": 0.9 },
-    { "kind": "stock", "work": "Salvage", "name": "Abandoned Camp", "description": "Signs of an old camp. The fire pit is cold, shelter collapsed.", "minutes": 45, "loot": "AbandonedCamp" },
-    { "kind": "stock", "work": "Salvage", "name": "Shelter Floor", "description": "The rock overhang shows signs of long habitation.", "minutes": 40, "loot": "EliteShelter" },
-    { "kind": "stock", "work": "Salvage", "name": "Hidden Tool Cache", "description": "Flat stones hide a small cache underneath.", "minutes": 20, "loot": "ScrapTool" }
+    { "kind": "stock", "work": "Salvage", "name": "Abandoned Camp", "verb": "Search the camp", "description": "Signs of an old camp. The fire pit is cold, shelter collapsed.", "minutes": 45, "loot": "AbandonedCamp" },
+    { "kind": "stock", "work": "Salvage", "name": "Shelter Floor", "verb": "Search the floor", "description": "The rock overhang shows signs of long habitation.", "minutes": 40, "loot": "EliteShelter" },
+    { "kind": "stock", "work": "Salvage", "name": "Hidden Tool Cache", "verb": "Open the cache", "description": "Flat stones hide a small cache underneath.", "minutes": 20, "loot": "ScrapTool" }
    ]
   },
   {
@@ -2727,6 +2750,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Glacial Melt Zone",
+     "verb": "Dig for bones",
      "description": "The edge where ice meets air. Ancient materials emerge as the glacier melts.",
      "minutes": 25,
      "items": [
@@ -2766,6 +2790,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Massive Fallen Pine",
+     "verb": "Break up the pine",
      "description": "A huge pine, wind-felled and bone dry. Enough fuel to last days.",
      "minutes": 20,
      "items": [
@@ -2825,6 +2850,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Burned Tree",
+     "verb": "Scrape charcoal",
      "description": "Lightning-struck and burned hollow. Charcoal lines the heart of it.",
      "minutes": 15,
      "items": [
@@ -3008,6 +3034,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Loose Rubble",
+     "verb": "Pick stones",
      "description": "Stones have fallen from the cave roof. Fist-sized pieces lie among the slabs.",
      "minutes": 5,
      "items": [
@@ -3043,6 +3070,7 @@
      "kind": "stock",
      "work": "Harvest",
      "name": "Flint Outcrop",
+     "verb": "Break off flint",
      "description": "Sharp flint nodules erode from the rock face here. Good for tools.",
      "minutes": 5,
      "items": [

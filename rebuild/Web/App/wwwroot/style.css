@@ -630,8 +630,13 @@ button.feature-h:hover .chev, .feature.open .chev { color: var(--text-bright); }
   .dock .verbs::-webkit-scrollbar { display: none; }
   .dock .verb, .dock .verb.small { min-width: 0; padding: 5px 8px 5px 5px; grid-template-columns: 24px minmax(0, 1fr); column-gap: 6px; overflow: hidden; }
   .dock .verb img, .dock .verb.small img { width: 24px; height: 24px; }
-  .dock .verb .vn, .dock .verb.small .vn { font-size: 11px; white-space: nowrap; }
+  .dock .verb .vn, .dock .verb.small .vn { font-size: 11px; white-space: nowrap; min-width: 0; } /* min-width: as wide as its button, so a long label shows as too long */
   .dock .verb .vt, .dock .verb.small .vt { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* A label fitted to its button (main.js fitDockLabels); on two lines, tight lines and padding, so the button stands no taller. */
+  .dock .verb .vn.one { letter-spacing: 0; }
+  .dock .verb .vn.two { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1; letter-spacing: 0; }
+  .dock .verb:has(.vn.two) { padding-top: 3px; padding-bottom: 3px; }
+  .dock .verb:has(.vn.two) .vt { line-height: 1.1; }
   .sheets { display: grid; grid-template-columns: repeat(2, 44px); grid-auto-rows: 44px; gap: 4px; align-content: center; }
   .sheets .sbtn { padding: 0; place-items: center; }
   .sheets .sbtn img { width: 26px; height: 26px; }

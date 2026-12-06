@@ -126,7 +126,7 @@ public class WorkSlowingTests
     [
         ("forage", new Gather(P, 0), Forage),
         ("fell", new Gather(P, 0), Trees),
-        ("salvage", new Gather(P, 0), new StockPool("Wreck", StockKind.Salvage, 5, [new StockItem(Resource.Stick, 5, 0.4, 168)], RevealAtHours: 0)),
+        ("salvage", new Gather(P, 0), new StockPool("Wreck", "Search the wreck", StockKind.Salvage, 5, [new StockItem(Resource.Stick, 5, 0.4, 168)], RevealAtHours: 0)),
         ("butcher", new Butcher(P, 0), null),
         ("improve", new ImproveShelter(P, ShelterStat.Insulation, Resource.Stick), null),
     ];

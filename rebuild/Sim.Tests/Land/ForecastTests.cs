@@ -8,7 +8,7 @@ namespace Survival.Tests;
 /// and agrees with what its own system then does.
 public class ForecastTests
 {
-    static readonly StockPool Bush = new("bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 10_000, 0.01, 168)], RevealAtHours: 0);
+    static readonly StockPool Bush = new("bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 10_000, 0.01, 168)], RevealAtHours: 0);
 
     static World At(params PoolDef[] pools)
     {

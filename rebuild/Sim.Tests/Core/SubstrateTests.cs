@@ -224,7 +224,7 @@ public class SubstrateTests
         w.PoolCache = new()
         {
             [camp] = [new ForagePool("Ground", 1, [new ForageItem(Resource.Berries, 1, 0.1, 0.2)]), new TreePool("Forest", null, 10),
-                new TreePool("Stand", Resource.BirchFirewood, 10, Trees: 4), new StockPool("Deadfall", StockKind.Harvest, 5, [new StockItem(Resource.Stick, 4, 0.4, 168)], RevealAtHours: 0)],
+                new TreePool("Stand", Resource.BirchFirewood, 10, Trees: 4), new StockPool("Deadfall", "Gather deadwood", StockKind.Harvest, 5, [new StockItem(Resource.Stick, 4, 0.4, 168)], RevealAtHours: 0)],
         };
         Pools.ForageStateFor(w, new PoolId(camp, 0)).HoursForaged = 1.5; // the ground thinned to 1/(1 + 3)
         Pools.ForageStateFor(w, new PoolId(camp, 0)).LastForagedMinute = w.Minute;

@@ -6,6 +6,19 @@
 //   items) or a natural shelter (shelter: its kind; a level with a spread is level + up to spread;
 //   a cap left out is the kind's, and a find's caps are at least its own levels).
 // details: quick finds (work Detail), by the old detail ids.
+// verb: what working a stock is called: the button the player presses. Every stock has one (finds here and
+//   locations.json's stock alike; ContentTests fails one without). Writing one:
+//   - It says what the press does, not a stock's kind: never "Harvest", "Salvage" or "Examine".
+//   - One thing comes out: name it ("Pick berries", "Dig out tinder", "Chip ice").
+//   - Several things come out: name the act and the place ("Strip the dam", "Gather herbs"), so the button
+//     promises no more than is there.
+//   - It may turn out to hold nothing (an outcome with no loot): "Search the ...", never the thing it might hold
+//     ("Search the trunk", not "Take tinder").
+//   - What comes out depends on a tool (firewood needs an axe): name an act true with or without it
+//     ("Break up the tree", not "Gather firewood").
+//   - Two finds may share a verb ("Draw water", "Gather bones"): it says what the press does, not which find
+//     it is.
+//   - Three words, about 15 letters: a phone's dock shrinks a longer label, and past about 20 letters it is too small to read.
 // found: what the finder reads on finding it, one line of these picked for each place it lies
 //   (the old ForageStrategy discovery messages).
 // An item, rolled in order: chance (default 1), then units [units, unitsMax], then each unit's kg in
@@ -27,80 +40,80 @@
 //   the ones with nothing to take, which only ever told a story and leave nothing.
 {
  "finds": {
-  "BerryBush": { "name": "Wild Berry Bush", "found": ["You notice a wild berry bush growing in a sheltered spot.", "Berries! A wild berry bush with fruit still clinging to the branches.", "A wild berry bush you almost walked past. Worth remembering."], "work": "Harvest", "minutes": 5, "items": [
+  "BerryBush": { "name": "Wild Berry Bush", "found": ["You notice a wild berry bush growing in a sheltered spot.", "Berries! A wild berry bush with fruit still clinging to the branches.", "A wild berry bush you almost walked past. Worth remembering."], "verb": "Pick berries", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Berries", "units": 5, "kgPerUnit": 0.4, "respawnHoursPerUnit": 168 } ] },
-  "Cattails": { "name": "Cattail Stand", "found": ["Cattails! Good for fiber and tinder both.", "A stand of cattails. Useful plants, if you know how.", "Cattail reeds - their fluff catches sparks easily."], "work": "Harvest", "minutes": 10, "items": [
+  "Cattails": { "name": "Cattail Stand", "found": ["Cattails! Good for fiber and tinder both.", "A stand of cattails. Useful plants, if you know how.", "Cattail reeds - their fluff catches sparks easily."], "verb": "Cut cattails", "work": "Harvest", "minutes": 10, "items": [
    { "resource": "PlantFiber", "units": 10, "kgPerUnit": 0.1, "respawnHoursPerUnit": 168 },
    { "resource": "Tinder", "units": 6, "kgPerUnit": 0.03, "respawnHoursPerUnit": 168 } ] },
-  "MixedDeadfall": { "name": "Fallen Tree", "found": ["You find a fallen tree. Dry wood, ready to use.", "A fallen tree - nature's woodpile.", "Wind-felled timber. This fallen tree could fuel a fire for days."], "work": "Harvest", "minutes": 10, "items": [
+  "MixedDeadfall": { "name": "Fallen Tree", "found": ["You find a fallen tree. Dry wood, ready to use.", "A fallen tree - nature's woodpile.", "Wind-felled timber. This fallen tree could fuel a fire for days."], "verb": "Break up the tree", "work": "Harvest", "minutes": 10, "items": [
    { "resource": "PineBranch", "units": 3, "kgPerUnit": 2.0, "respawnHoursPerUnit": 0 },
    { "resource": "PineFirewood", "units": 4, "kgPerUnit": 2.5, "respawnHoursPerUnit": 0, "requiresTool": "Axe" },
    { "resource": "Stick", "units": 8, "kgPerUnit": 0.3, "respawnHoursPerUnit": 0 },
    { "resource": "Tinder", "units": 3, "kgPerUnit": 0.05, "respawnHoursPerUnit": 168 } ] },
-  "MassiveDeadfall": { "name": "Massive Fallen Pine", "found": ["You find a massive fallen pine. Dry wood, ready to use.", "A massive fallen pine - nature's woodpile.", "Wind-felled timber. This massive fallen pine could fuel a fire for days."], "work": "Harvest", "minutes": 20, "items": [
+  "MassiveDeadfall": { "name": "Massive Fallen Pine", "found": ["You find a massive fallen pine. Dry wood, ready to use.", "A massive fallen pine - nature's woodpile.", "Wind-felled timber. This massive fallen pine could fuel a fire for days."], "verb": "Break up the pine", "work": "Harvest", "minutes": 20, "items": [
    { "resource": "PineBranch", "units": 4, "kgPerUnit": 2.0, "respawnHoursPerUnit": 0 },
    { "resource": "PineFirewood", "units": 8, "kgPerUnit": 2.5, "respawnHoursPerUnit": 0, "requiresTool": "Axe" },
    { "resource": "Stick", "units": 15, "kgPerUnit": 0.3, "respawnHoursPerUnit": 0 },
    { "resource": "Tinder", "units": 5, "kgPerUnit": 0.05, "respawnHoursPerUnit": 0 } ] },
-  "Deadfall": { "name": "Deadfall", "found": ["Deadfall: dry branches brought down by the wind, and a trunk among them.", "A tangle of deadfall. Dry wood, there for the taking.", "Wind-thrown deadwood, grey and dry. Branches by hand, and more with an axe."], "work": "Harvest", "minutes": 3, "items": [
+  "Deadfall": { "name": "Deadfall", "found": ["Deadfall: dry branches brought down by the wind, and a trunk among them.", "A tangle of deadfall. Dry wood, there for the taking.", "Wind-thrown deadwood, grey and dry. Branches by hand, and more with an axe."], "verb": "Gather deadwood", "work": "Harvest", "minutes": 3, "items": [
    { "anyOf": ["PineBranch", "BirchBranch", "OakBranch"], "units": 3, "unitsMax": 5, "kgPerUnit": 1.5, "respawnHoursPerUnit": 0 },
    { "anyOf": ["PineFirewood", "BirchFirewood", "OakFirewood"], "units": 4, "unitsMax": 8, "kgPerUnit": 2.2, "respawnHoursPerUnit": 0, "requiresTool": "Axe" },
    { "resource": "Stick", "units": 4, "unitsMax": 8, "kgPerUnit": 0.3, "respawnHoursPerUnit": 0 } ] },
-  "MeltwaterPool": { "name": "Glacial Pool", "found": ["You find glacial pool. Crystal-clear meltwater. Pure but painfully cold."], "work": "Harvest", "minutes": 3, "items": [
+  "MeltwaterPool": { "name": "Glacial Pool", "found": ["You find glacial pool. Crystal-clear meltwater. Pure but painfully cold."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Water", "units": 20, "kgPerUnit": 1.0, "respawnHoursPerUnit": 24 } ] },
-  "MarshWater": { "name": "Open Water", "found": ["You find open water. Dark water between ice sheets. Needs to be boiled."], "work": "Harvest", "minutes": 3, "items": [
+  "MarshWater": { "name": "Open Water", "found": ["You find open water. Dark water between ice sheets. Needs to be boiled."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Water", "units": 30, "kgPerUnit": 1.0, "respawnHoursPerUnit": 6 } ] },
-  "IceSource": { "name": "Creek Ice", "found": ["You find creek ice. Thick ice covers the creek. Can be broken and melted for water."], "work": "Harvest", "minutes": 5, "items": [
+  "IceSource": { "name": "Creek Ice", "found": ["You find creek ice. Thick ice covers the creek. Can be broken and melted for water."], "verb": "Chip ice", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Water", "units": 20, "kgPerUnit": 1.0, "respawnHoursPerUnit": 48 } ] },
   // Old WaterFeature.AsOpenWater: water that never freezes. A source as generous as a river.
-  "HiddenSpring": { "name": "Hidden Spring", "found": ["You discover something interesting: Hidden Spring."], "work": "Harvest", "minutes": 1, "items": [
+  "HiddenSpring": { "name": "Hidden Spring", "found": ["You discover something interesting: Hidden Spring."], "verb": "Draw water", "work": "Harvest", "minutes": 1, "items": [
    { "resource": "Water", "units": 100, "kgPerUnit": 1.0, "respawnHoursPerUnit": 0.1 } ] },
   // Old CaveLocationFactory.CreateSeep: open water, fishless, from deep in the rock.
-  "CaveSeep": { "name": "Cave Seep", "found": ["You discover something interesting: Cave Seep."], "work": "Harvest", "minutes": 1, "items": [
+  "CaveSeep": { "name": "Cave Seep", "found": ["You discover something interesting: Cave Seep."], "verb": "Catch the seep", "work": "Harvest", "minutes": 1, "items": [
    { "resource": "Water", "units": 100, "kgPerUnit": 1.0, "respawnHoursPerUnit": 0.1 } ] },
   // The one cave find of obsidian: black glass, found nowhere else but the rare outcrop.
-  "ObsidianSeam": { "name": "Obsidian Seam", "found": ["You find an obsidian seam. A vein of black glass runs through the cave wall. Broken pieces lie at its foot."], "work": "Harvest", "minutes": 5, "items": [
+  "ObsidianSeam": { "name": "Obsidian Seam", "found": ["You find an obsidian seam. A vein of black glass runs through the cave wall. Broken pieces lie at its foot."], "verb": "Pry obsidian", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Obsidian", "units": 2, "unitsMax": 3, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 } ] },
-  "FlintOutcrop": { "name": "Flint Outcrop", "found": ["Sharp flint nodules catch the light. A knapping site.", "Flint! The rock here breaks clean and sharp.", "Quality stone for tools. This spot is worth remembering."], "work": "Harvest", "minutes": 5, "items": [
+  "FlintOutcrop": { "name": "Flint Outcrop", "found": ["Sharp flint nodules catch the light. A knapping site.", "Flint! The rock here breaks clean and sharp.", "Quality stone for tools. This spot is worth remembering."], "verb": "Break off flint", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Flint", "units": 3, "unitsMax": 7, "kgPerUnit": 0.15, "respawnHoursPerUnit": 0 } ] },
-  "PyriteSeam": { "name": "Iron Pyrite Seam", "found": ["Golden glints in the rock - iron pyrite. Sparks well against flint.", "Fire-stone. A seam of pyrite runs through the rock here.", "You find pyrite - 'fool's gold' that strikes true sparks."], "work": "Harvest", "minutes": 8, "items": [
+  "PyriteSeam": { "name": "Iron Pyrite Seam", "found": ["Golden glints in the rock - iron pyrite. Sparks well against flint.", "Fire-stone. A seam of pyrite runs through the rock here.", "You find pyrite - 'fool's gold' that strikes true sparks."], "verb": "Chip pyrite", "work": "Harvest", "minutes": 8, "items": [
    { "resource": "Pyrite", "units": 2, "unitsMax": 5, "kgPerUnit": 0.08, "respawnHoursPerUnit": 0 } ] },
-  "BonePile": { "name": "Old Bones", "found": ["Old bones scattered across the ground. Still useful.", "Something died here long ago. The bones remain.", "Weathered bone, picked clean by time and scavengers."], "work": "Harvest", "minutes": 3, "items": [
+  "BonePile": { "name": "Old Bones", "found": ["Old bones scattered across the ground. Still useful.", "Something died here long ago. The bones remain.", "Weathered bone, picked clean by time and scavengers."], "verb": "Gather bones", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 5, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 } ] },
-  "ResinPocket": { "name": "Resin-Weeping Pine", "found": ["You find resin-weeping pine. Thick amber resin oozes from a wound in this pine. Burns hot and long."], "work": "Harvest", "minutes": 5, "items": [
+  "ResinPocket": { "name": "Resin-Weeping Pine", "found": ["You find resin-weeping pine. Thick amber resin oozes from a wound in this pine. Burns hot and long."], "verb": "Scrape resin", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "PineResin", "units": 2, "unitsMax": 5, "kgPerUnit": 0.05, "respawnHoursPerUnit": 168 } ] },
-  "CharDeposit": { "name": "Old Fire Scar", "found": ["You find an old fire scar. Blackened earth from an old fire. Charcoal fragments scattered in the ash."], "work": "Harvest", "minutes": 5, "items": [
+  "CharDeposit": { "name": "Old Fire Scar", "found": ["You find an old fire scar. Blackened earth from an old fire. Charcoal fragments scattered in the ash."], "verb": "Dig charcoal", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Charcoal", "units": 3, "unitsMax": 7, "kgPerUnit": 0.08, "respawnHoursPerUnit": 0 } ] },
-  "AntlerShed": { "name": "Shed Antlers", "found": ["You find shed antlers. Antlers shed by caribou or megaloceros. Dense bone, good for tools."], "work": "Harvest", "minutes": 5, "items": [
+  "AntlerShed": { "name": "Shed Antlers", "found": ["You find shed antlers. Antlers shed by caribou or megaloceros. Dense bone, good for tools."], "verb": "Take the antlers", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 4, "kgPerUnit": 0.4, "respawnHoursPerUnit": 0 } ] },
-  "MedicinePatch": { "name": "Herb Patch", "found": ["You find herb patch. A sheltered spot where medicinal plants thrive."], "work": "Harvest", "minutes": 8, "items": [
+  "MedicinePatch": { "name": "Herb Patch", "found": ["You find herb patch. A sheltered spot where medicinal plants thrive."], "verb": "Gather herbs", "work": "Harvest", "minutes": 8, "items": [
    { "resource": "BirchPolypore", "units": 3, "unitsMax": 5, "kgPerUnit": 0.1, "respawnHoursPerUnit": 336 },
    { "chance": 0.5, "resource": "WillowBark", "units": 2, "unitsMax": 3, "kgPerUnit": 0.08, "respawnHoursPerUnit": 336 },
    { "chance": 0.4, "resource": "Usnea", "units": 2, "unitsMax": 3, "kgPerUnit": 0.05, "respawnHoursPerUnit": 336 } ] },
-  "AbandonedDen": { "name": "Old Den", "found": ["You find old den. An abandoned predator den. Gnawed bones and fur scraps remain."], "work": "Harvest", "minutes": 10, "items": [
+  "AbandonedDen": { "name": "Old Den", "found": ["You find old den. An abandoned predator den. Gnawed bones and fur scraps remain."], "verb": "Search the den", "work": "Harvest", "minutes": 10, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 4, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 },
    { "chance": 0.4, "resource": "Hide", "units": 1, "kgPerUnit": 0.15, "respawnHoursPerUnit": 0 } ] },
-  "OldButcheringSite": { "name": "Old Kill Site", "found": ["You find old kill site. Scattered remains of an old butchering. Sinew strips and bone fragments left behind."], "work": "Harvest", "minutes": 8, "items": [
+  "OldButcheringSite": { "name": "Old Kill Site", "found": ["You find old kill site. Scattered remains of an old butchering. Sinew strips and bone fragments left behind."], "verb": "Pick over remains", "work": "Harvest", "minutes": 8, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 3, "kgPerUnit": 0.15, "respawnHoursPerUnit": 0 },
    { "chance": 0.7, "resource": "Sinew", "units": 1, "unitsMax": 2, "kgPerUnit": 0.05, "respawnHoursPerUnit": 0 },
    { "chance": 0.4, "resource": "Hide", "units": 1, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 } ] },
-  "KnappingScatter": { "name": "Knapping Scatter", "found": ["You find knapping scatter. Flint flakes and cores scattered around a flat rock. Someone made tools here."], "work": "Harvest", "minutes": 4, "items": [
+  "KnappingScatter": { "name": "Knapping Scatter", "found": ["You find knapping scatter. Flint flakes and cores scattered around a flat rock. Someone made tools here."], "verb": "Pick flint flakes", "work": "Harvest", "minutes": 4, "items": [
    { "resource": "Flint", "units": 2, "unitsMax": 5, "kgPerUnit": 0.12, "respawnHoursPerUnit": 0 } ] },
-  "DryWoodStack": { "name": "Dry Wood Stack", "found": ["You find dry wood stack. A stack of dry wood under a rock ledge. Ready to burn."], "work": "Harvest", "minutes": 4, "items": [
+  "DryWoodStack": { "name": "Dry Wood Stack", "found": ["You find dry wood stack. A stack of dry wood under a rock ledge. Ready to burn."], "verb": "Take dry wood", "work": "Harvest", "minutes": 4, "items": [
    { "anyOf": ["PineBranch", "BirchBranch", "OakBranch"], "units": 3, "unitsMax": 6, "kgPerUnit": 1.5, "respawnHoursPerUnit": 0 },
    { "anyOf": ["PineFirewood", "BirchFirewood", "OakFirewood"], "units": 2, "unitsMax": 4, "kgPerUnit": 1.5, "respawnHoursPerUnit": 0, "requiresTool": "Axe" },
    { "resource": "Stick", "units": 4, "unitsMax": 8, "kgPerUnit": 0.15, "respawnHoursPerUnit": 0 } ] },
 
-  "TallowPot": { "name": "Tallow Cache", "found": ["You discover something interesting: Tallow Cache."], "work": "Salvage", "minutes": 5, "items": [
+  "TallowPot": { "name": "Tallow Cache", "found": ["You discover something interesting: Tallow Cache."], "verb": "Take the tallow", "work": "Salvage", "minutes": 5, "items": [
    { "resource": "Tallow", "units": 1, "unitsMax": 3, "kgPerUnit": 0.25 } ] },
-  "CordageBundle": { "name": "Cordage Bundle", "found": ["You discover something interesting: Cordage Bundle."], "work": "Salvage", "minutes": 5, "items": [
+  "CordageBundle": { "name": "Cordage Bundle", "found": ["You discover something interesting: Cordage Bundle."], "verb": "Take the cordage", "work": "Salvage", "minutes": 5, "items": [
    { "resource": "PlantFiber", "units": 3, "unitsMax": 5, "kgPerUnit": 0.08 },
    { "chance": 0.7, "resource": "Rope", "units": 1, "unitsMax": 2, "kgPerUnit": 0.15 } ] },
-  "TinderCache": { "name": "Tinder Cache", "found": ["You discover something interesting: Tinder Cache."], "work": "Salvage", "minutes": 5, "items": [
+  "TinderCache": { "name": "Tinder Cache", "found": ["You discover something interesting: Tinder Cache."], "verb": "Take the tinder", "work": "Salvage", "minutes": 5, "items": [
    { "resource": "BirchBark", "units": 3, "unitsMax": 5, "kgPerUnit": 0.03 },
    { "resource": "PineResin", "units": 2, "unitsMax": 3, "kgPerUnit": 0.05 },
    { "chance": 0.3, "resource": "Amadou", "units": 1, "unitsMax": 2, "kgPerUnit": 0.02 } ] },
-  "MedicineBundle": { "name": "Medicine Bundle", "found": ["You discover something interesting: Medicine Bundle."], "work": "Salvage", "minutes": 10, "items": [
+  "MedicineBundle": { "name": "Medicine Bundle", "found": ["You discover something interesting: Medicine Bundle."], "verb": "Open the bundle", "work": "Salvage", "minutes": 10, "items": [
    { "resource": "BirchPolypore", "units": 2, "unitsMax": 3, "kgPerUnit": 0.08 },
    { "take": 2, "takeMax": 3, "shuffle": [
     { "resource": "WillowBark", "units": 2, "unitsMax": 3, "kgPerUnit": 0.06 },
@@ -109,12 +122,12 @@
     { "resource": "SphagnumMoss", "units": 2, "unitsMax": 3, "kgPerUnit": 0.05 },
     { "resource": "RoseHip", "units": 2, "unitsMax": 3, "kgPerUnit": 0.03 },
     { "resource": "JuniperBerry", "units": 2, "unitsMax": 3, "kgPerUnit": 0.03 } ] } ] },
-  "AbandonedCamp": { "name": "Abandoned Camp", "found": ["You discover something interesting: Abandoned Camp."], "work": "Salvage", "minutes": 45, "items": [
+  "AbandonedCamp": { "name": "Abandoned Camp", "found": ["You discover something interesting: Abandoned Camp."], "verb": "Search the camp", "work": "Salvage", "minutes": 45, "items": [
    { "resource": "Stick", "kgPerUnit": 0.6 },
    { "resource": "Tinder", "kgPerUnit": 0.05 },
    { "resource": "PlantFiber", "kgPerUnit": 0.1 },
    { "chance": 0.5, "gear": "worn_knife" } ] },
-  "TrapperBundle": { "name": "Trapper's Bundle", "found": ["You discover something interesting: Trapper's Bundle."], "work": "Salvage", "minutes": 25, "items": [
+  "TrapperBundle": { "name": "Trapper's Bundle", "found": ["You discover something interesting: Trapper's Bundle."], "verb": "Open the bundle", "work": "Salvage", "minutes": 25, "items": [
    { "resource": "PlantFiber", "kgPerUnit": 0.15, "kgPerUnitMax": 0.3 },
    { "resource": "Sinew", "kgPerUnit": 0.12, "kgPerUnitMax": 0.25 },
    { "resource": "Stick", "kgPerUnit": 0.5, "kgPerUnitMax": 0.8 },
@@ -122,7 +135,7 @@
    { "chance": 0.3, "resource": "Rope", "kgPerUnit": 0.1, "kgPerUnitMax": 0.2 } ] },
   // Old game: the abandoned spear rolled its durability as 30-70% of an unlimited maximum (-1),
   // which always came out 0, so every one was found broken (bug, fixed: found whole).
-  "HuntersBlind": { "name": "Hunter's Blind", "found": ["You discover something interesting: Hunter's Blind."], "work": "Salvage", "minutes": 20, "items": [
+  "HuntersBlind": { "name": "Hunter's Blind", "found": ["You discover something interesting: Hunter's Blind."], "verb": "Search the blind", "work": "Salvage", "minutes": 20, "items": [
    { "resource": "Stick", "kgPerUnit": 0.6, "kgPerUnitMax": 1.0 },
    { "chance": 0.5, "gear": "wooden_spear" },
    { "chance": 0.5, "resource": "Bone", "kgPerUnit": 0.3, "kgPerUnitMax": 0.5 },
@@ -152,11 +165,11 @@
   "RockBurrows": { "name": "Rock Burrows", "found": ["Among the boulders, holes and ledges marked with droppings and feathers. Small things shelter here."],
    "smallGameFactor": 1.45 },
   "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over but not empty."],
-   "work": "Salvage", "minutes": 15, "outcomes": [
+   "verb": "Scavenge meat", "work": "Salvage", "minutes": 15, "outcomes": [
    { "weight": 0.40, "line": "No scavengers in sight. You claim the scraps.", "loot": ["BasicMeat"] },
    { "weight": 0.25, "line": "A raven takes off as you approach. Nothing else watches.", "loot": ["BasicMeat", "BoneHarvest"] } ] },
   "BearCache": { "name": "Bear's Cache", "found": ["Deep in the cave, a mound of dirt and debris. The smell of rotting meat. The bear has cached its kills here."],
-   "work": "Salvage", "minutes": 20, "outcomes": [
+   "verb": "Dig into cache", "work": "Salvage", "minutes": 20, "outcomes": [
    { "weight": 0.50, "line": "You uncover frozen carcasses. Partially eaten, but there's meat here.", "loot": ["BasicMeat"] },
    { "weight": 0.30, "line": "The cache is fresh. The bear hasn't been gone long.", "loot": ["SmallGame"] } ] },
   "HiddenCache": { "name": "Hidden Cache", "found": ["Something about this rock formation seems deliberate. You pry at the stones and find a hollow space behind them. Someone hid supplies here."],
@@ -165,7 +178,7 @@
    { "weight": 0.35, "line": "Preserved food, tools, tinder. A lifeline.", "loot": ["HiddenCache", "TinderBundle"] },
    { "weight": 0.15, "line": "The cache is old but well-preserved. Quality supplies.", "loot": ["HiddenCache"] } ] },
   "OldCampsite": { "name": "Old Campsite", "found": ["Your foot catches on something in the snow. Brushing it aside, you find the remains of a camp. A fire ring, blackened stones, the collapsed frame of a lean-to. Someone survived here once."],
-   "work": "Salvage", "minutes": 25, "outcomes": [
+   "verb": "Search the camp", "work": "Salvage", "minutes": 25, "outcomes": [
    { "weight": 0.25, "line": "Picked clean. Whoever was here took everything.", "loot": [] },
    { "weight": 0.25, "line": "Some scraps they couldn't carry. Useful.", "loot": ["OldCampsite"] },
    { "weight": 0.15, "line": "Signs of struggle. Dark stains in the snow. You take what's left.", "loot": ["BasicSupplies"] },
@@ -173,20 +186,20 @@
    { "weight": 0.10, "line": "You find remains. Human. Their gear is still useful.", "loot": ["OldCampsite"] },
    { "weight": 0.10, "line": "Bones, scattered by scavengers. What happened here?", "loot": [] } ] },
   "SquirrelCache": { "name": "Squirrel Cache", "found": ["A squirrel chatters angrily from a branch above. Following its gaze, you spot a hollow where it's been storing food."],
-   "work": "Salvage", "minutes": 15, "outcomes": [
+   "verb": "Raid the cache", "work": "Salvage", "minutes": 15, "outcomes": [
    { "weight": 0.65, "line": "A good haul - nuts, seeds, even some dried berries.", "loot": ["SquirrelCache"], "scale": 1.5 },
    { "weight": 0.30, "line": "Mostly acorns, but food is food.", "loot": ["SquirrelCache"], "scale": 0.8 },
    { "weight": 0.05, "line": "The cache goes deeper than expected. Worth the effort.", "loot": ["SquirrelCache"], "scale": 2.5 } ] },
   "WaterSource": { "name": "Water Source", "found": ["You hear it before you see it - running water, or the promising crack of ice over a stream. Following the sound leads you to a reliable water source."],
-   "work": "Harvest", "minutes": 1, "items": [
+   "verb": "Draw water", "work": "Harvest", "minutes": 1, "items": [
    { "resource": "Water", "units": 100, "kgPerUnit": 1.0, "respawnHoursPerUnit": 0.1 } ] },
   "BoneScatter": { "name": "Bone Scatter", "found": ["Bones, scattered across the snow. Old, picked clean. Something died here. Something else ate well."],
-   "work": "Salvage", "minutes": 10, "outcomes": [
+   "verb": "Gather bones", "work": "Salvage", "minutes": 10, "outcomes": [
    { "weight": 0.6, "line": "You collect several intact pieces.", "loot": ["BoneHarvest"] },
    { "weight": 0.3, "line": "Most are cracked for marrow, but some are usable.", "loot": ["BoneHarvest"] },
    { "weight": 0.1, "line": "Quality bone, surprisingly well-preserved.", "loot": ["BoneHarvest", "BoneHarvest"] } ] },
   "FireOrigin": { "name": "Lightning-Struck Trunk", "found": ["Near the center of the burnt stand, you find a massive split trunk. Lightning-struck. The fire started here."],
-   "work": "Salvage", "minutes": 8, "outcomes": [
+   "verb": "Search the trunk", "work": "Salvage", "minutes": 8, "outcomes": [
    { "weight": 0.70, "line": "The strike split the trunk and ignited the heartwood. Nature's violence made this clearing.", "loot": [] },
    { "weight": 0.30, "line": "Among the ash, you find chunks of charcoal perfect for fire-starting.", "loot": ["TinderBundle"] } ] },
 
@@ -202,23 +215,23 @@
  },
 
  "details": {
-  "fallen_log": { "name": "Deadwood", "found": ["Deadwood, half-buried in snow. Might yield some sticks.", "You notice a rotting limb nearby. Worth investigating.", "Dead wood on the ground that could provide some sticks."], "work": "Detail", "minutes": 3, "items": [
+  "fallen_log": { "name": "Deadwood", "found": ["Deadwood, half-buried in snow. Might yield some sticks.", "You notice a rotting limb nearby. Worth investigating.", "Dead wood on the ground that could provide some sticks."], "verb": "Gather sticks", "work": "Detail", "minutes": 3, "items": [
    { "resource": "Stick", "units": 2, "unitsMax": 4, "kgPerUnit": 0.2, "kgPerUnitMax": 0.4 } ] },
-  "hollow_tree": { "name": "Hollow Tree", "found": ["A hollow tree catches your eye. Dry material inside.", "Dead wood with a hollow center. Good for tinder.", "You spot a hollow tree - might be worth checking."], "work": "Detail", "minutes": 4, "items": [
+  "hollow_tree": { "name": "Hollow Tree", "found": ["A hollow tree catches your eye. Dry material inside.", "Dead wood with a hollow center. Good for tinder.", "You spot a hollow tree - might be worth checking."], "verb": "Dig out tinder", "work": "Detail", "minutes": 4, "items": [
    { "resource": "Tinder", "units": 1, "unitsMax": 2, "kgPerUnit": 0.02, "kgPerUnitMax": 0.05 } ] },
-  "stone_pile": { "name": "Stone Pile", "found": ["Loose stones gathered at the base of an outcrop.", "A pile of rocks. Might find something useful.", "Stones, naturally collected by erosion. Could be handy."], "work": "Detail", "minutes": 5, "items": [
+  "stone_pile": { "name": "Stone Pile", "found": ["Loose stones gathered at the base of an outcrop.", "A pile of rocks. Might find something useful.", "Stones, naturally collected by erosion. Could be handy."], "verb": "Pick stones", "work": "Detail", "minutes": 5, "items": [
    { "resource": "Stone", "units": 1, "unitsMax": 3, "kgPerUnit": 0.3, "kgPerUnitMax": 0.6 } ] },
-  "scattered_bones": { "name": "Scattered Bones", "found": ["Bones, picked clean by scavengers. An old kill site.", "You find scattered bones. Something died here.", "Weathered bones in the snow. Still useful."], "work": "Detail", "minutes": 3, "items": [
+  "scattered_bones": { "name": "Scattered Bones", "found": ["Bones, picked clean by scavengers. An old kill site.", "You find scattered bones. Something died here.", "Weathered bones in the snow. Still useful."], "verb": "Gather bones", "work": "Detail", "minutes": 3, "items": [
    { "resource": "Bone", "units": 1, "unitsMax": 2, "kgPerUnit": 0.1, "kgPerUnitMax": 0.3 } ] },
-  "dry_grass": { "name": "Dry Grass Tussock", "found": ["A tussock of dry grass, brown and brittle.", "Dead grass poking through the snow. Good fiber.", "You notice a clump of dry grass nearby."], "work": "Detail", "minutes": 2, "items": [
+  "dry_grass": { "name": "Dry Grass Tussock", "found": ["A tussock of dry grass, brown and brittle.", "Dead grass poking through the snow. Good fiber.", "You notice a clump of dry grass nearby."], "verb": "Pull grass", "work": "Detail", "minutes": 2, "items": [
    { "resource": "PlantFiber", "units": 1, "unitsMax": 2, "kgPerUnit": 0.03, "kgPerUnitMax": 0.07 } ] },
-  "dead_reeds": { "name": "Dead Reeds", "found": ["You notice something: dead reeds."], "work": "Detail", "minutes": 3, "items": [
+  "dead_reeds": { "name": "Dead Reeds", "found": ["You notice something: dead reeds."], "verb": "Pull reeds", "work": "Detail", "minutes": 3, "items": [
    { "resource": "PlantFiber", "units": 2, "unitsMax": 3, "kgPerUnit": 0.02, "kgPerUnitMax": 0.05 } ] },
-  "frozen_puddle": { "name": "Frozen Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "work": "Detail", "minutes": 5, "items": [
+  "frozen_puddle": { "name": "Frozen Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice", "work": "Detail", "minutes": 5, "items": [
    { "resource": "Water", "kgPerUnit": 0.2, "kgPerUnitMax": 0.5 } ] },
-  "forest_puddle": { "name": "Forest Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "work": "Detail", "minutes": 3, "items": [
+  "forest_puddle": { "name": "Forest Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice", "work": "Detail", "minutes": 3, "items": [
    { "resource": "Water", "kgPerUnit": 0.3, "kgPerUnitMax": 0.7 } ] },
-  "old_nest": { "name": "Old Nest", "found": ["An abandoned nest, woven from grass and twigs.", "You find an old bird's nest. Useful materials.", "A nest from last season. Dry nesting material."], "work": "Detail", "minutes": 2, "items": [
+  "old_nest": { "name": "Old Nest", "found": ["An abandoned nest, woven from grass and twigs.", "You find an old bird's nest. Useful materials.", "A nest from last season. Dry nesting material."], "verb": "Take the nest", "work": "Detail", "minutes": 2, "items": [
    { "chance": 0.6, "resource": "Tinder", "kgPerUnit": 0.01, "kgPerUnitMax": 0.03 },
    { "resource": "PlantFiber", "kgPerUnit": 0.02, "kgPerUnitMax": 0.05 } ] }
  },
