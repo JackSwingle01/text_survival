@@ -45,7 +45,8 @@ For the clean-room rebuild (`rebuild/`):
   days), the food chain bench (20 seeds, 60 days) and the cohesion gate's lines. `git fetch origin
   baselines`, then `git show FETCH_HEAD:npc-bench.txt`, `FETCH_HEAD:food-bench.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
 - Agents choosing which checks to run or add use the `mp:verification` skill.
-- A quick test takes under 5 s on CI's runner, and CI fails one that doesn't. Make it quicker, or, if it
+- A quick test takes under 5 s on CI's runner: a PR's CI warns about one that doesn't, and the nightly
+  run fails it (`quick-durations`). Make it quicker, or, if it
   has to step a world for hours or days to see what it checks, tag it
   `[Trait("Category", TestCategories.LongRun)]`: it still runs on every PR, in its own check. A test that
   steps `World.New(seed)` pays for every animal on the map each minute.
