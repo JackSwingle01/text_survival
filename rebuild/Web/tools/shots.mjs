@@ -164,7 +164,10 @@ const FUEL_STEADY = `(async () => {
 
 const STATES = {
   start: { steps: [] },
+  // The Here drawer (#776): on the camp tile (Items, the shelter named); with the fire lit, a row that opens it; one tile into the wild.
   here: { steps: [page.open('here')] },
+  'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
+  'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused && !v.careful`), page.idle, page.open('here')] },
   trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused && !w.careful).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
   'trip-south': { steps: [`(window.ui.openTrip('south'), true)`] },
@@ -471,8 +474,8 @@ const SCENES = [
     ['an arrow shows the trip', ['key', 'ArrowRight']], ['Escape puts it away', ['key', 'Escape']],
   ] },
   { scene: 'supplied', steps: [
-    ['open Camp', ['press', '[data-open="camp"]']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']],
-    ['improve the shelter', ['press', '#sideBody [data-verb]', 'Improve']], ['close Camp', ['press?', X]],
+    ['open Items', ['press', '.dock .verb', 'Items']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']], ['close Items', ['press?', X]],
+    ['open Camp', ['press', '[data-open="camp"]']], ['improve the shelter', ['press', '#sideBody [data-verb]', 'Improve']], ['close Camp', ['press?', X]],
     ['open the fire', ['press', '[data-open="fire"]']], ['strike', ['set', 'window.ui.S.strikeMs = 0'], ['press', '#fpActs .fp-strike']],
     ['close the fire', ['press', '#firepop [data-act="close"]']],
     ['open Make', ['press', '[data-open="make"]']], ['pick the staff', ['press', '[data-open="recipe:staff"]']],
