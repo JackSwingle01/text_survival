@@ -386,6 +386,15 @@ button.feature-h { width: 100%; margin: 0; padding: 8px 10px; box-sizing: border
 .flash { animation: flash .5s steps(3); }
 @keyframes flash { 0% { background: #3d2a14; } 100% { background: transparent; } }
 .shake { animation: shake .3s steps(3); }
+/* An injury landing (#773): the screen's edge flashes red, over everything and taking no press. */
+.hurt-flash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 28px rgba(200, 30, 20, .8); }
+.hurt-flash.on { animation: hurt 1.2s ease-out; }
+@keyframes hurt { 10% { opacity: 1; } 100% { opacity: 0; } }
+/* An injury new to the Body tab, and the buttons that open it, until it is opened. */
+.kv.fresh, .injury-item.fresh { background: rgba(200, 40, 30, .16); box-shadow: inset 3px 0 0 var(--minus); }
+.injury-item.fresh { padding-left: 7px; }
+.sbtn.fresh, .btn.fresh { border-color: var(--minus); }
+.kv .sub, .injury-item .sub { display: block; color: var(--bone-3); font-size: 12px; }
 .dock { gap: 8px; }
 .dock .verb { min-width: 0; padding: 6px 12px 6px 8px; grid-template-columns: 32px auto; }
 .dock .verb img { width: 32px; height: 32px; }

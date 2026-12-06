@@ -31,6 +31,8 @@ export const CUES = {
   }),
   forageFound: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 523, gain: 0.07, dur: 0.22, at: 0.3, partials: [1, 4], lp: 3000 }); tone({ f0: 659, gain: 0.07, dur: 0.35, at: 0.42, partials: [1, 4], lp: 3000 }); },
   forageNothing: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 330, gain: 0.05, dur: 0.25, at: 0.3, lp: 1200 }); },
+  // A blow landing: a heavy low thud under a short falling groan of a tone.
+  hurt: () => { thud(0, { f0: 320, f1: 70, gain: 0.4, dur: 0.18 }); tone({ wave: 'triangle', f0: 190, f1: 95, gain: 0.18, attack: 0.01, dur: 0.3, at: 0.02, lp: 700 }); },
   step: pan => { thud(0, { f0: rand(180, 240), f1: 80, gain: 0.22, dur: 0.11, pan, bus: 'ambient' }); crunch(0.03, { n: 5, lo: 1600, hi: 3200, gain: [0.02, 0.05], span: 0.07, pan, bus: 'ambient' }); },
 };
 

@@ -213,13 +213,17 @@ public static class Traversal
             OddsTerm.Add("Bad legs", FallPct(lame) - FallPct(weathered))));
     }
 
-    static readonly IReadOnlyList<Accident> TripStumble = Accidents("TripStumble"), SharpHazards = Accidents("SharpHazards"),
-        IceSlip = Accidents("IceSlip"), RockyTerrain = Accidents("RockyTerrain"), FallImpact = Accidents("FallImpact"), Sprains = Accidents("Sprains");
+    /// A pool of accidents and what the player is told dealt them, named by what happened rather than where it landed.
+    sealed record AccidentPool(Cause By, IReadOnlyList<Accident> Accidents);
 
-    static IReadOnlyList<Accident> Accidents(string pool) =>
-        Content.Tables.Accidents.TryGetValue(pool, out var a) ? a : throw new KeyNotFoundException($"No accident pool '{pool}'");
+    static readonly AccidentPool TripStumble = Pool("TripStumble", "a stumble"), SharpHazards = Pool("SharpHazards", "a fall on sharp rock"),
+        IceSlip = Pool("IceSlip", "a slip on ice"), RockyTerrain = Pool("RockyTerrain", "a fall on rock"), FallImpact = Pool("FallImpact", "a hard fall"),
+        Sprains = Pool("Sprains", "a wrench");
 
-    static (IReadOnlyList<Accident> Pool, double Weight)[] AccidentPools(GeneratedMap m, TileId tile, long minute)
+    static AccidentPool Pool(string name, string cause) =>
+        new(new Cause(null, cause), Content.Tables.Accidents.TryGetValue(name, out var a) ? a : throw new KeyNotFoundException($"No accident pool '{name}'"));
+
+    static (AccidentPool Pool, double Weight)[] AccidentPools(GeneratedMap m, TileId tile, long minute)
     {
         double severity = Map.TerrainHazardLevel(m, tile);
         if (m.BesideRiver(tile) && Map.IsFrozen(m, tile, minute))
@@ -229,17 +233,15 @@ public static class Traversal
         return [(TripStumble, 1.5), (SharpHazards, 0.8), (RockyTerrain, 0.6)];
     }
 
-    static readonly Cause Fall = new(null, "a fall");
-
     static StopReason? Injure(World world, Agent agent, TileId tile, List<WorldEvent> events)
     {
-        var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Select(a => (a, p.Weight))).ToList();
+        var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Accidents.Select(a => (a, p.Pool.By, p.Weight))).ToList();
         double roll = world.Rng("travel", agent.Id).NextDouble() * weighted.Sum(x => x.Weight);
-        var accident = weighted[^1].a;
-        foreach (var (a, weight) in weighted)
-            if ((roll -= weight) < 0) { accident = a; break; }
+        var (accident, by, _) = weighted[^1];
+        foreach (var (a, cause, weight) in weighted)
+            if ((roll -= weight) < 0) { (accident, by) = (a, cause); break; }
 
-        return Body.Injure(world, agent, tile, new DamageInfo(accident.Amount, accident.Type, accident.Target, By: Fall), events,
+        return Body.Injure(world, agent, tile, new DamageInfo(accident.Amount, accident.Type, accident.Target, By: by), events,
             accident.Effect, accident.Severity);
     }
 }

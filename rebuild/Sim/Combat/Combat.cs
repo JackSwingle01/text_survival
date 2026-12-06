@@ -860,8 +860,9 @@ public static partial class Combat
     {
         var body = BodyOf(world, target);
         body.WoundedBy = by;
-        var result = Body.Damage(body, new DamageInfo(amount, type, BodyTarget.Random, by, maker), world.Rng("body", target.Agent));
-        events.Add(new Injured(world.Minute, target.Agent, enc.Tile, result.HitRegion, type, amount));
+        var hit = new DamageInfo(amount, type, BodyTarget.Random, by, maker);
+        var result = Body.Damage(body, hit, world.Rng("body", target.Agent));
+        events.Add(result.Landed(world.Minute, target.Agent, enc.Tile, hit));
         return result;
     }
 

@@ -225,7 +225,9 @@ public class SaveFixtureTests
         Effects.Set(w.Agent(npc).Body, EffectKind.Stiff, 0.45);
         // A cut on the arm and a starving heart: a blow's injury with its site, and internal harm with none (#343).
         var hurt = Rng.ForSystem(3, "sample-injury");
-        Body.Damage(w.Agent(P).Body, new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm, Maker: new WoundMaker(Species.Human, ToolType.Knife)), hurt);
+        // The cut dealt in the world: its cause and the minute it landed (#773).
+        var cut = new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm, new Cause(npc, "a knife"), new WoundMaker(Species.Human, ToolType.Knife));
+        Body.Damage(w.Agent(P).Body, cut, hurt).Landed(w.Minute, P, w.Agent(P).Tile, cut);
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.01, DamageType.Internal, BodyTarget.Heart), hurt);
         // The cut dressed with a moss bandage, and a sealed bandage carried: a remedy item and an injury's dressing (#346).
         var arm = TestKit.RegionOf(w.Agent(P).Body, "Left Arm");

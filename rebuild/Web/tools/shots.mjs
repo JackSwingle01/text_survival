@@ -202,6 +202,16 @@ const STATES = {
   body: { steps: [page.open('body')] },
   feels: { steps: [`(document.querySelector('[data-open="feels"]').click(), true)`] },
   frostbite: { scenario: 'frostbite', steps: [page.open('body')] },
+  // A fall on the way east (#773): the screen's edge flashes red as it lands; then the Body tab's button marked, and the
+  // tab itself with the new injury marked and its cause under it.
+  hurt: { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), `(async () => {
+    for (let i = 0; i < 400 && !document.getElementById('hurt').classList.contains('on'); i++) await new Promise(r => setTimeout(r, 10));
+    if (!document.getElementById('hurt').classList.contains('on')) throw new Error('no flash');
+    await new Promise(r => setTimeout(r, 100)); return true; })()`] },
+  'hurt-marked': { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1300))`] },
+  'hurt-body': { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, page.open('body'),
+    `(async () => { const row = document.querySelector('#sideBody .kv.fresh .sub'); if (!row) throw new Error('no marked injury with its cause');
+      row.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 1300)); return true; })()`] },
   pack: { scenario: 'supplied', steps: [page.open('pack')] },
   log: { steps: [page.run(`v.kind === 'wait'`), page.idle, page.open('log')] },
   save: { steps: [page.open('save'), `new Promise(r => setTimeout(() => r(true), 300))`] },

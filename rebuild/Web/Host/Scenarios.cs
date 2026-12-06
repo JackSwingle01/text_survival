@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -65,6 +65,14 @@ public static class Scenarios
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.MossBandage, 0.25);
                     Items.Add(pack, Resource.SphagnumMoss, 0.05);
+                    break;
+                }
+            // A step from the end of a crossing east whose fall is certain: the next walk east lands an injury (#773).
+            case "fall":
+                {
+                    if (Traversal.Blocked(w, p, p.Tile, Map.Step(p.Tile, Direction.East)) is { } blocked)
+                        throw new InvalidOperationException($"fall: the walk east is blocked: {blocked}");
+                    p.Crossing = new Crossing { From = p.Tile, Dir = Direction.East, Covered = Crossing.Whole - 1, RiskPct = 1 };
                     break;
                 }
             // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349).

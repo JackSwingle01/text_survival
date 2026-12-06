@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, hurtNews, isFreshHurt, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -387,4 +387,23 @@ test('every icon the map draws as pixel art is shipped, and no ui/ file is shipp
   const shipped = name => existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) && (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
   const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
   assert.deepEqual(marks.filter(n => !shipped(n)), []);
+});
+
+test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {
+  const view = (dealts, outcome = 'surviving') => ({ outcome, body: { injuries: dealts.map(d => ({ text: 'a bruise', cause: 'a fall on rock', dealt: d })) } });
+  // a run's first view (a new game, a load, a scenario): its injuries are old, nothing flashes
+  let { flash, marks } = hurtNews(null, view([40, null]));
+  assert.deepEqual([flash, marks], [false, { seen: 40, flashed: 40 }]);
+  ({ flash, marks } = hurtNews(marks, view([40, null])));
+  assert.equal(flash, false);
+  ({ flash, marks } = hurtNews(marks, view([40, 90])));
+  assert.equal(flash, true);
+  assert.deepEqual([isFreshHurt({ dealt: 90 }, marks.seen), isFreshHurt({ dealt: 40 }, marks.seen), isFreshHurt({ dealt: null }, marks.seen)], [true, false, false]);
+  ({ flash, marks } = hurtNews(marks, view([40, 90])));
+  assert.equal(flash, false, 'once, not on every view after');
+  // a blow that kills shows the death screen, not a flash
+  assert.equal(hurtNews(marks, view([40, 90, 120], 'dead')).flash, false);
+  // after a new game the marks start again, so an older run's late minutes hide nothing
+  ({ flash, marks } = hurtNews(null, view([])));
+  assert.equal(hurtNews(marks, view([5])).flash, true);
 });

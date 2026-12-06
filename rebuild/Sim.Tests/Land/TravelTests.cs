@@ -224,6 +224,41 @@ public class TravelTests
         }
     }
 
+    /// The fall names itself on the event and on the injury it leaves, so the body screen can say what did it.
+    [Fact]
+    public void ACrossingsInjury_CarriesItsCause_OnTheEventAndTheInjury()
+    {
+        var m = Seed17;
+        var (from, to, dir) = (from x in Enumerable.Range(0, m.Width)
+                               from y in Enumerable.Range(0, m.Height)
+                               let t = new TileId(x, y)
+                               where !m.BesideRiver(t) && m.CaveAt(t) == Cave.None && t != m.Camp
+                               from d in Enum.GetValues<Direction>()
+                               let n = Map.Step(t, d)
+                               where m.InBounds(n) && Map.Blocked(m, t, n) == null && !m.BesideRiver(n) && m.StageAt(n) == null
+                                   && n != m.Camp && m.CaveAt(n) == Cave.None && Map.TerrainHazardLevel(m, n) >= 0.5 && Map.TerrainHazardLevel(m, n) < 0.7
+                               select (t, n, d)).First();
+        var world = InJanuary(At(from.X, from.Y), from, to);
+        var causes = new HashSet<string>();
+        for (int i = 0; i < 60; i++)
+        {
+            var agent = world.Agent(P);
+            agent.Tile = from;
+            agent.Members[0] = TestKit.OldBaselineHuman();
+            agent.Crossing = new Crossing { From = from, Dir = dir, Covered = Crossing.Whole - 1, RiskPct = 1 };
+            var events = new List<WorldEvent>();
+            Traversal.Advance(world, agent, events);
+            var hurt = Assert.Single(events.OfType<Injured>());
+            var by = Assert.NotNull(hurt.By);
+            causes.Add(by.What);
+            if (hurt.Kind is not InjuryKind kind) continue; // clothing took it all
+            var injury = Assert.Single(agent.Body.Regions.Single(r => r.Name == hurt.Region).Injuries);
+            Assert.Equal((kind, hurt.Site, (Cause?)by, (long?)world.Minute), (injury.Kind, injury.Site, injury.By, injury.Dealt));
+        }
+        // Rough ground's pools: a fall on rock, a wrench, a fall on sharp rock.
+        Assert.Equal(["a fall on rock", "a fall on sharp rock", "a wrench"], causes.Order());
+    }
+
     /// Hills (0.25) are not treacherous: their fall chance sits just under the line. Rock (0.3) is.
     [Fact]
     public void Hills_AreNotTreacherous_RockIs()
