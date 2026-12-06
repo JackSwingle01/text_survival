@@ -24,3 +24,4 @@ it is what this change feeds). The fast suite (`Category!=Slow`) passed 2982 wit
 ratchet's remaining command prints only Wear.
 
 Follow-up: Wear is the last item; its batch deletes `NotInActionGenYet` (ratchets.md "When empty").
+Revised (review): I read the diff myself; it found nothing to change, so there is no review commit.
