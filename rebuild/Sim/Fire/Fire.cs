@@ -508,9 +508,6 @@ public static class Fire
             OddsTerm.Add(handsWhy.Length > 0 ? $"Hands ({handsWhy})" : "Hands", -(1.0 - dexterityPct) * 0.5)), MinPct: 0.05, MaxPct: 0.95);
     }
 
-    public static double StartChancePct(ToolType tool, Resource tinder, int skillLevel = 0, double dexterityPct = 1.0) =>
-        StartOdds(tool, tinder, skillLevel, dexterityPct).TotalPct;
-
     /// Read in the light they work by.
     public static Odds StartOdds(World world, Agent agent, ToolType tool, Resource tinder)
     {

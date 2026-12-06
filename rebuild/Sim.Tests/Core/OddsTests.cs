@@ -65,7 +65,6 @@ public class OddsTests
                 {
                     var odds = Fire.StartOdds(tool, tinder, 0, dex);
                     Assert.Equal(OldFireChance(tool, tinder, dex), odds.TotalPct);
-                    Assert.Equal(odds.TotalPct, Fire.StartChancePct(tool, tinder, 0, dex));
                     AssertAddsUp(odds);
                 }
     }
@@ -91,8 +90,7 @@ public class OddsTests
         Assert.Equal(0.5 + 0.40, plain.TotalPct, 12); // amadou +40% (#144)
     }
 
-    /// Fire.cs called StartChancePct with no skill: the player's practice counted for nothing
-    /// (bug, fixed). The strike now rolls on the odds the sheet shows, skill and hands and all.
+    /// The strike rolls on the odds the sheet shows, skill and hands and all.
     [Fact]
     public void LightingAFire_RollsOnSkillAndDexterity()
     {

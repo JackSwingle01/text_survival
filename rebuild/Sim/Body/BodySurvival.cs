@@ -151,13 +151,6 @@ public static partial class Body
     static double InsulationPct(BodyState body, SurvivalContext ctx) =>
         Math.Clamp(1 - (1.0 / ConvectiveCoefficient(ctx)) / TotalThermalResistance(body, ctx), 0, 0.99);
 
-    public static double ComfortTemperatureF(BodyState body, SurvivalContext ctx)
-    {
-        double neutralSkinF = SkinTemperatureF(BaseCoreTempF);
-        double sensibleLossW = MetabolismKcalPerDay(body, 1.0) / 24 / 0.86 * 0.75;
-        return neutralSkinF - sensibleLossW / 1.8 * TotalThermalResistance(body, ctx) * 9.0 / 5.0;
-    }
-
     internal static double WholeOrgansBasalKcalPerDay(BodyState body) => body.Kind == BodyKind.Human
         ? 370 + 21.6 * Math.Max(0, body.WeightKg - body.FatKg)
         : 70 * Math.Pow(body.WeightKg, 0.75);

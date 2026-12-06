@@ -221,9 +221,9 @@ public class FireTests
     [Fact]
     public void StartChance_MatchesOldTable()
     {
-        Assert.Equal(0.35 + 0.30, Fire.StartChancePct(ToolType.HandDrill, Resource.BirchBark), 9); // birch bark +30% (#144)
-        Assert.Equal(0.95, Fire.StartChancePct(ToolType.FireStriker, Resource.BirchBark));
-        Assert.Equal(0.05, Fire.StartChancePct(ToolType.HandDrill, Resource.Tinder, dexterityPct: 0));
+        Assert.Equal(0.35 + 0.30, Fire.StartOdds(ToolType.HandDrill, Resource.BirchBark).TotalPct, 9); // birch bark +30% (#144)
+        Assert.Equal(0.95, Fire.StartOdds(ToolType.FireStriker, Resource.BirchBark).TotalPct);
+        Assert.Equal(0.05, Fire.StartOdds(ToolType.HandDrill, Resource.Tinder, dexterityPct: 0).TotalPct);
     }
 
     // ---- world wiring ----
