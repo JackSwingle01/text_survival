@@ -10,7 +10,11 @@ export const REGIONS = { top: '#top', map: '#mapArea', panels: '#panels', dock: 
  *  the map canvas's centre, where the world's origin is drawn (page px), the player's and the picked tile, what
  *  covers the map, and whether a walk is drawn. Also every layout shift, and every press: the drawer or act a click
  *  reached, and each verb sent to the game. */
+/** A key as the coverage names it: the arrows as one, the digits as one. */
+export const keyName = k => /^Arrow/.test(k) ? 'arrow' : /^[1-9]$/.test(k) ? 'digit' : k === ' ' ? 'space' : k.toLowerCase();
+
 export const RECORDER = `(() => {
+  const keyName = ${keyName};
   const REGIONS = ${JSON.stringify(REGIONS)};
   const rec = window.__steady = { step: 'load', frames: [], shifts: [], presses: [] };
   new PerformanceObserver(l => { for (const e of l.getEntries()) rec.shifts.push({ t: e.startTime, value: e.value, recent: e.hadRecentInput, step: rec.step,
@@ -18,16 +22,29 @@ export const RECORDER = `(() => {
       return name + ' moved ' + Math.round(s.currentRect.x - s.previousRect.x) + ',' + Math.round(s.currentRect.y - s.previousRect.y) + ' px'; }) }); }).observe({ type: 'layout-shift', buffered: true });
   const box = sel => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
   const shown = id => { const e = document.getElementById(id); return e && !e.hidden && e.getClientRects().length ? box('#' + id) : null; };
-  // What a press pressed, as a kind: a verb's kind, a drawer it opens, or the act it does.
+  // What a press pressed, as a kind (as OFFERED names them): a verb's kind, a drawer it opens, the act it does, a choice
+  // in a drawer, a tap on the map, a key, a gesture on the map, a tip shown.
+  const pressed = what => rec.presses.push({ step: rec.step, what });
+  const once = what => { if (!rec.presses.some(p => p.step === rec.step && p.what === what)) pressed(what); };
   addEventListener('click', e => {
-    const b = e.target.closest?.('[data-verb],[data-open],[data-act]'); if (!b || !window.ui?.S?.view) return;
+    if (!window.ui?.S?.view) return;
+    if (e.target.id === 'world') return pressed('map:tap');
+    const b = e.target.closest?.('[data-verb],[data-open],[data-act],[data-mins],[data-focus],[data-focusname],[data-sheet]'); if (!b) return;
     const v = b.dataset.verb && (window.ui.allVerbs().find(x => x.id === b.dataset.verb) ?? window.ui.S.view.combat?.actions.find(x => x.id === b.dataset.verb));
-    rec.presses.push({ step: rec.step, what: v ? 'verb:' + v.kind : b.dataset.open ? 'open:' + b.dataset.open.replace(/:.*/, '') : 'act:' + b.dataset.act });
+    pressed(v ? 'verb:' + v.kind : b.dataset.open ? 'open:' + b.dataset.open.replace(/:.*/, '') : b.dataset.act ? 'act:' + b.dataset.act
+      : b.dataset.mins ? 'pick:minutes' : b.dataset.focus ? 'pick:focus' : b.dataset.focusname ? 'pick:clue' : 'act:vitals');
   }, true);
+  addEventListener('keydown', e => { if (window.ui?.S?.view) pressed('key:' + keyName(e.key)); }, true);
+  // A drag or a zoom on the map moves the camera because the player asked: the step's frames say so (measure).
+  const asked = what => { rec.asked = rec.step; once(what); };
+  addEventListener('wheel', e => { if (e.target.id === 'world') asked('gesture:zoom'); }, true);
+  addEventListener('pointermove', e => { if (e.target.id === 'world' && e.buttons) asked('gesture:drag'); }, true);
+  addEventListener('touchmove', e => { if (e.target.id === 'world') asked(e.touches.length > 1 ? 'gesture:zoom' : 'gesture:drag'); }, true);
   let last = '';
   (function tick(t) {
     requestAnimationFrame(tick);
     const S = window.ui?.S, map = window.ui?.map; if (!S?.view || !map) return;
+    const tipEl = document.getElementById('ftip'); if (tipEl && !tipEl.hidden) once('tip');
     // Every verb the page sends the game, however it was pressed (a key, the fight grid), as a press of its kind.
     const c = window.ui.client;
     if (c && !c.__steady) { c.__steady = true; const act = c.act.bind(c); c.act = a => {
@@ -38,7 +55,7 @@ export const RECORDER = `(() => {
     const f = { step: rec.step,
       boxes: Object.fromEntries(Object.entries(REGIONS).map(([k, sel]) => [k, box(sel)])),
       centre: w && [w[0] + w[2] / 2, w[1] + w[3] / 2], world: o && w && [Math.round(w[0] + o.x), Math.round(w[1] + o.y)],
-      player: tile(p), picked: tile(S.selected), at: p.x + ',' + p.y, walking: !!S.walking,
+      player: tile(p), picked: tile(S.selected), at: p.x + ',' + p.y, walking: !!S.walking, asked: rec.asked === rec.step,
       covers: ['drawer', 'tcard', 'status', 'combatside'].map(shown).filter(Boolean) };
     const key = JSON.stringify(f);
     if (key !== last) { last = key; rec.frames.push({ t, ...f }); }
@@ -96,9 +113,10 @@ export function measure({ frames, shifts }) {
     const own = (a, b) => a.world && b.world && a.centre && b.centre ? [b.world[0] - a.world[0] - (b.centre[0] - a.centre[0]), b.world[1] - a.world[1] - (b.centre[1] - a.centre[1])] : [0, 0];
     const net = own(first, end), travel = Math.hypot(...net);
     let jump = 0; for (let j = 1; j < fs.length; j++) jump = Math.max(jump, Math.hypot(...own(fs[j - 1], fs[j])));
-    const walked = fs.some(f => f.walking) || first.at !== end.at;
+    const walked = fs.some(f => f.walking) || first.at !== end.at, asked = fs.some(f => f.asked);
     let camera = travel < 2 ? 'still' : `moved ${Math.round(travel)} px`;
     if (walked) camera += ` (a walk; biggest step in one frame ${Math.round(jump)} px)`;
+    else if (asked) { if (travel >= 2) camera += ' (the player moved it)'; }
     else if (travel >= 2 && step !== 'load') {
       // Where the player's and the picked tile would be had the camera stayed: in the map and uncovered, it need not have moved.
       const map = end.boxes.map, back = t => t && [t[0] - net[0], t[1] - net[1], t[2], t[2]];
@@ -111,12 +129,19 @@ export function measure({ frames, shifts }) {
   return { score: score.score, steps: out };
 }
 
-/** The game's actions the run never pressed: every verb kind and drawer the page offered (`offered`: { what, where },
- *  `what` as 'verb:kind' or 'open:drawer', `where` the scene), less those a press reached; each with where it was offered. */
+/** The game's actions the run never pressed: every verb kind and drawer the page offered (`offered`: { what, where, step },
+ *  `what` as 'verb:kind' or 'open:drawer', `where` the scene, `step` the step after which it was), less those a press
+ *  reached; each with the scenes that offered it and the first step in each. */
 export function unpressed(offered, presses) {
   const done = new Set(presses.map(p => p.what)), where = new Map();
-  for (const o of offered) if (!done.has(o.what)) where.set(o.what, new Set([...(where.get(o.what) ?? []), o.where]));
-  return [...where].sort(([a], [b]) => a < b ? -1 : 1).map(([what, w]) => `${what} (${[...w].join(', ')})`);
+  for (const o of offered) {
+    if (done.has(o.what)) continue;
+    const at = where.get(o.what) ?? new Map();
+    if (!at.has(o.where)) at.set(o.where, o.step); // the first step of each scene that offered it
+    where.set(o.what, at);
+  }
+  return [...where].sort(([a], [b]) => a < b ? -1 : 1)
+    .map(([what, at]) => `${what} (${[...at].map(([sc, st]) => st ? `${sc} from "${st}"` : sc).join(', ')})`);
 }
 
 /** What a step left the page in, as twiceDiff compares it: read in the page after the step settles. */

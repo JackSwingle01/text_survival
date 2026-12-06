@@ -207,12 +207,12 @@ screenshots to `shots/`, and exits non-zero on any console error, uncaught excep
 ```bash
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run          # walk, forage, light a fire, make a staff, save, load
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --shot fire    # one state; repeat --shot for more
-node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state, desktop and phones; fails if a phone layout scrolls
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state on every screen; fails if a layout scrolls
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run --replay # the run, logged (?log), then replayed: the same world or fail
 ```
 
-`--phone` shoots each state at 390 × 664, 402 × 714 (an iPhone 18 in Safari), 844 × 390 and 932 × 430 with touch on, and fails when the page
-scrolls there, a verb or sheet button is out of reach, or an open drawer leaves less than a third of the
+`--phone` shoots each state on every other screen as well (`SCREENS` in shots.mjs: phones upright and on their side, a
+tablet both ways, and the desktop at 200% zoom), and fails when the page scrolls there, a verb or sheet button is out of reach, or an open drawer leaves less than a third of the
 map; it also taps the clock, the map and a verb (`PHONE_LAYOUT`, `phoneTaps`). On Linux pass
 `--chrome <path>` (as root, Chrome gets `--no-sandbox`).
 

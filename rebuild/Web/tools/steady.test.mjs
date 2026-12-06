@@ -61,6 +61,9 @@ test('a walk may move the camera, and says how far it went in one frame', () => 
 test('the actions offered that no step pressed are listed once, in order, with where they were offered', () => {
   const offered = [{ what: 'verb:wait', where: 'start' }, { what: 'open:body', where: 'start' }, { what: 'verb:eat', where: 'fed' }, { what: 'verb:wait', where: 'fed' }];
   assert.deepEqual(unpressed(offered, [{ what: 'open:body' }]), ['verb:eat (fed)', 'verb:wait (start, fed)']);
+  // With the step, the first in each scene after which it was offered.
+  const stepped = [{ what: 'verb:build', where: 'start', step: 'forage' }, { what: 'verb:build', where: 'start', step: 'wait' }];
+  assert.deepEqual(unpressed(stepped, []), ['verb:build (start from "forage")']);
 });
 
 test('the report puts red first and escapes what the page wrote', () => {

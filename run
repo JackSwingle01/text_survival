@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# One command for the rebuild's everyday jobs: play it in the browser or the terminal, build it, test it.
+# `./run help` lists them. Bash 3.2 (macOS) compatible.
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$repo"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+
+# The web app needs an SDK with the wasm-tools workload; the system SDK usually can't take a workload
+# (root-owned), so it gets a private one, as rebuild/Web/README.md does.
+wasm_root="${DOTNET_WASM_ROOT:-$HOME/.dotnet-wasm}"
+web_out="${TMPDIR:-/tmp}"; web_out="${web_out%/}/text-survival-web"
+
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+step() { printf '\033[36m==>\033[0m %s\n' "$*"; }
+die()  { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed. $2"; }
+
+usage() {
+  cat <<EOF
+$(bold "./run") - build and run Text Survival (the rebuild)
+
+  ./run                      Play in the browser (same as ./run web)
+  ./run web [options]        Build the web app, serve it, open it
+      --aot                    Shipping build (about 2 min) instead of the quick interpreter build (about 15 s)
+      --port N                 Serve on port N (default 8183)
+      --seed N                 Start the world from seed N
+      --scenario NAME          Start in a prepared state: supplied, fight, dead, won, winter, trails, bleeding, frostbite
+      --no-build               Serve the last build as it is
+      --no-open                Don't open a browser tab
+  ./run cli [args...]        Play in the terminal (e.g. ./run cli --seed 3, or ./run cli --seed 3 "verbs" "status")
+  ./run build                Build the Sim and the CLI (Release)
+  ./run test [Class...]      The fast suite as PR CI runs it, or only the named test classes
+  ./run setup                Install the web build's SDK and wasm-tools workload (into $wasm_root)
+  ./run old                  The old game
+  ./run help                 This list
+
+The web build lands in $web_out. Set DOTNET_WASM_ROOT to keep the wasm SDK elsewhere.
+EOF
+}
+
+sdk_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' global.json; }
+
+wasm_ready() {
+  [ -x "$wasm_root/dotnet" ] && "$wasm_root/dotnet" workload list 2>/dev/null | grep -q '^ *wasm-tools'
+}
+
+setup_wasm() {
+  if wasm_ready; then step "wasm SDK ready in $wasm_root"; return; fi
+  need curl "Install curl, then try again."
+  local sdk installer
+  sdk="$(sdk_version)"
+  installer="$(mktemp "${TMPDIR:-/tmp}/dotnet-install.XXXXXX")"
+  step "Installing .NET SDK $sdk into $wasm_root (once; a few hundred MB)"
+  curl -sSL https://dot.net/v1/dotnet-install.sh -o "$installer"
+  bash "$installer" --version "$sdk" --install-dir "$wasm_root"
+  rm -f "$installer"
+  step "Installing the wasm-tools workload"
+  "$wasm_root/dotnet" workload install wasm-tools
+  wasm_ready || die "the wasm-tools workload did not install; see the output above."
+  step "wasm SDK ready"
+}
+
+open_url() {
+  if command -v open >/dev/null 2>&1 && [ "$(uname)" = Darwin ]; then open "$1"
+  elif command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then xdg-open "$1" >/dev/null 2>&1
+  else return 0
+  fi
+}
+
+cmd_web() {
+  local aot=0 port=8183 build=1 open=1 query=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --aot) aot=1 ;;
+      --port) port="${2:?--port needs a number}"; shift ;;
+      --seed) query="$query&seed=${2:?--seed needs a number}"; shift ;;
+      --scenario) query="$query&scenario=${2:?--scenario needs a name}"; shift ;;
+      --no-build) build=0 ;;
+      --no-open) open=0 ;;
+      *) die "unknown option for web: $1 (see ./run help)" ;;
+    esac
+    shift
+  done
+  need node "Install Node.js 20 or later."
+
+  if [ "$build" = 1 ]; then
+    setup_wasm
+    local args=()
+    if [ "$aot" = 1 ]; then step "Publishing the AOT build (about 2 min)"
+    else step "Publishing the quick build (--aot for the shipping one)"; args=(-p:Aot=false)
+    fi
+    DOTNET_ROOT="$wasm_root" bash rebuild/Web/tools/publish.sh "$web_out" ${args[@]+"${args[@]}"}
+  elif [ ! -f "$web_out/wwwroot/index.html" ]; then
+    die "no build in $web_out yet: run ./run web without --no-build first."
+  fi
+
+  local url="http://127.0.0.1:$port/"
+  [ -n "$query" ] && url="$url?${query#&}"
+  echo
+  bold "Playing at $url   (Ctrl-C stops the server)"
+  if [ "$open" = 1 ]; then (sleep 1; open_url "$url") & fi
+  exec node rebuild/Web/tools/serve.mjs "$web_out/wwwroot" "$port"
+}
+
+cmd_cli() {
+  need dotnet "Install the .NET SDK $(sdk_version): https://dotnet.microsoft.com/download"
+  exec dotnet run --project rebuild/Cli -c Release -- "$@"
+}
+
+cmd_build() {
+  need dotnet "Install the .NET SDK $(sdk_version): https://dotnet.microsoft.com/download"
+  step "Building the Sim and the CLI (Release)"
+  dotnet build rebuild/Cli -c Release
+}
+
+cmd_test() {
+  need dotnet "Install the .NET SDK $(sdk_version): https://dotnet.microsoft.com/download"
+  if [ $# -gt 0 ]; then
+    local filter="" class
+    for class in "$@"; do filter="${filter:+$filter|}FullyQualifiedName~$class"; done
+    step "Running $*"
+    exec dotnet test rebuild/tests.slnf -c Release --filter "$filter"
+  fi
+  step "Running the fast suite (a few minutes; the Slow tests run nightly)"
+  dotnet test rebuild/tests.slnf -c Release --filter "Category!=Slow"
+  need node "Install Node.js 20 or later for the page's suites."
+  step "Running the page's suites"
+  node --test rebuild/Web/tools/*.test.mjs
+}
+
+cmd_old() {
+  need dotnet "Install the .NET SDK $(sdk_version): https://dotnet.microsoft.com/download"
+  exec dotnet run --project text_survival.csproj -- "$@"
+}
+
+case "${1:-web}" in
+  web) [ $# -gt 0 ] && shift; cmd_web "$@" ;;
+  cli) shift; cmd_cli "$@" ;;
+  build) shift; cmd_build "$@" ;;
+  test) shift; cmd_test "$@" ;;
+  setup) setup_wasm ;;
+  old) shift; cmd_old "$@" ;;
+  help|-h|--help) usage ;;
+  -*) cmd_web "$@" ;;
+  *) usage; echo; die "unknown command: $1" ;;
+esac
