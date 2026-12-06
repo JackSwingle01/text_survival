@@ -6,6 +6,8 @@
 //   node shots.mjs <wwwroot> --all [--phone]        every state
 //   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on (?log), then
 //                                                   its log replayed on a fresh page: the same world, or fail
+//   node shots.mjs <wwwroot> --steady             the everyday taps by real input, on the desktop and each phone: fails when
+//                                                   Chrome's layout shift score (CLS, its standard) is over 0.1
 // --phone also shoots each state on phones (portrait 390×664 and 402×714, landscape 844×390 and 932×430, touch on) and
 // fails when the layout does not fit the screen there (PHONE_LAYOUT).
 // Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
@@ -363,6 +365,77 @@ async function phoneTaps(cdp) {
 
 async function step(cdp, s) { return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s); }
 
+// ---- steadiness: Cumulative Layout Shift, the web's standard (web.dev/articles/cls) ----
+// Chrome reports each shift of a box on the page; one within 500 ms of a tap, click or key is the user's own
+// doing and does not count. The rest are grouped into windows (a gap of 1 s ends one, and none runs past 5 s),
+// and the page's score is its worst window: over 0.1 fails. The taps are real input (CDP Input), not calls
+// into the page, so the 500 ms grace applies as it would to a player. It sees boxes only: what the map's
+// canvas draws inside its box (the camera) is not a layout shift.
+
+/** Installed before the page loads: every layout shift, labelled with the step that was running. */
+const SHIFT_OBSERVER = `window.__shifts = []; window.__step = 'load';
+new PerformanceObserver(l => { for (const e of l.getEntries()) window.__shifts.push({ t: e.startTime, value: e.value, recent: e.hadRecentInput, step: window.__step,
+  sources: (e.sources ?? []).map(s => { const n = s.node; const name = !n ? 'a removed node' : n.id ? '#' + n.id : n.nodeName.toLowerCase() + (n.classList?.[0] ? '.' + n.classList[0] : '');
+    return name + ' moved ' + Math.round(s.currentRect.x - s.previousRect.x) + ',' + Math.round(s.currentRect.y - s.previousRect.y) + ' px'; }) }); }).observe({ type: 'layout-shift', buffered: true });`;
+
+/** The standard's score from a page's shifts: its worst session window, and that window's shifts. */
+function layoutShiftScore(shifts) {
+  let worst = { score: 0, shifts: [] }, cur = null;
+  for (const s of shifts.filter(s => !s.recent)) {
+    if (!cur || s.t - cur.last > 1000 || s.t - cur.first > 5000) cur = { first: s.t, last: s.t, score: 0, shifts: [] };
+    cur.last = s.t; cur.score += s.value; cur.shifts.push(s);
+    if (cur.score > worst.score) worst = { score: cur.score, shifts: [...cur.shifts] };
+  }
+  return worst;
+}
+
+/** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the standard needs. */
+async function press(cdp, x, y, touch) {
+  if (touch) return tap(cdp, x, y);
+  for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  await new Promise(r => setTimeout(r, 400));
+}
+
+/** The everyday moves, each by real input: look at the tiles beside and beyond (east, or west: a tile north is under its own trip card), open and close each sheet, walk, sit. */
+async function steadyScript(cdp, touch) {
+  const labelled = async (label, act) => { await cdp.evaluate(`(window.__step = ${JSON.stringify(label)}, true)`); await act(); await cdp.evaluate(page.idle); await new Promise(r => setTimeout(r, 1200)); };
+  const tileAt = n => cdp.evaluate(`(() => { const v = window.ui.S.view, w = v.walk.find(w => !w.refused && !w.careful && w.dir === 'east') ?? v.walk.find(w => !w.refused && !w.careful && w.dir === 'west'), d = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[w.dir];
+    const a = window.ui.map.screenOf(v.place.x + d[0] * ${n}, v.place.y + d[1] * ${n}), m = document.getElementById('world').getBoundingClientRect();
+    return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`);
+  const at = sel => cdp.evaluate(`(() => { const e = [...document.querySelectorAll('${sel}')].find(e => e.getClientRects().length); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  const pressAt = async sel => { const p = await at(sel); if (!p) throw new Error(`steady: nothing to press at ${sel}`); await press(cdp, ...p, touch); };
+  await labelled('tap the tile beside', async () => press(cdp, ...await tileAt(1), touch));
+  await labelled('tap the tile beyond it', async () => press(cdp, ...await tileAt(2), touch));
+  await labelled('close the tile sheet', () => pressAt('#sideHead .xbtn'));
+  for (const id of ['body', 'pack', 'log', 'save']) {
+    await labelled(`open ${id}`, () => pressAt(`[data-open="${id}"]`));
+    await labelled(`close ${id}`, () => pressAt('#sideHead .xbtn'));
+  }
+  await labelled('walk to the tile beside', async () => { await press(cdp, ...await tileAt(1), touch); const go = await cdp.evaluate(`(() => { const b = [...document.querySelectorAll('#tcard .tbtns .act')].find(b => /^Go/i.test(b.textContent.trim())); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    if (!go) throw new Error('steady: the trip card has no Go'); await press(cdp, ...go, touch); });
+  await labelled('sit still', () => new Promise(r => setTimeout(r, 5000)));
+}
+
+/** Runs the script on the desktop and each phone; returns the problems (a score over 0.1, with what moved). */
+async function steady(cdp) {
+  const problems = [];
+  const { identifier } = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: SHIFT_OBSERVER })).result;
+  for (const [w, h, suffix] of [[1280, 860, ''], ...PHONES]) {
+    const name = `${w}×${h}`;
+    await size(cdp, w, h, suffix !== '');
+    await goto(cdp, `${url}?seed=${seed}`);
+    try { await steadyScript(cdp, suffix !== ''); } catch (e) { problems.push(`${name}: ${e.message}`); continue; }
+    const shifts = await cdp.evaluate('window.__shifts');
+    const worst = layoutShiftScore(shifts);
+    const exempt = shifts.filter(s => s.recent).reduce((n, s) => n + s.value, 0);
+    console.log(`  ${name}: layout shift ${worst.score.toFixed(3)} (worst window), ${exempt.toFixed(3)} more within 500 ms of input (exempt)`);
+    for (const s of shifts) console.log(`    ${s.recent ? 'exempt' : 'COUNTS'} ${s.value.toFixed(3)} during "${s.step}": ${s.sources.join('; ') || 'no source given'}`);
+    if (worst.score > 0.1) problems.push(`${name}: layout shift ${worst.score.toFixed(3)} > 0.1, during ${[...new Set(worst.shifts.map(s => `"${s.step}"`))].join(', ')}`);
+  }
+  await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  return problems;
+}
+
 // ---- modes ----
 
 const { url } = await serve(root);
@@ -517,6 +590,7 @@ try {
     await new Promise(r => setTimeout(r, 2500));
     await shot(cdp, 'observe-05-ravine');
   }
+  if (args.includes('--steady')) { console.log('steadiness (layout shift)'); for (const p of await steady(cdp)) { console.error(`  steady: ${p}`); failed = true; } }
   if (phone) for (const p of await phoneTaps(cdp)) { console.error(`  taps: ${p}`); failed = true; }
   const wanted = args.includes('--all') ? Object.keys(STATES) : args.flatMap((a, i) => a === '--shot' ? [args[i + 1]] : []);
   for (const name of wanted) {

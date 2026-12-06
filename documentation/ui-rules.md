@@ -39,6 +39,25 @@ screen already shows, such as the place's name, which the Here drawer has.
 sits after it, dimmer ("1 piece of firewood  5 min"), not after a separator, and never breaks from
 its unit across lines.
 
+**The world holds still (spatial stability).** Things stay where the player last saw them unless the
+player moved them. People find things by where they were, and a tap lands where its target was: a map
+or a button that has moved since the eye last fixed it costs a second look, or a wrong tap. Opening,
+closing or switching a panel covers the map; it never resizes the map, the dock or the lines around them.
+
+**Nothing moves on its own (layout stability).** No box on the page shifts without the player having
+just done something: not as the page loads, not as time passes, not when a job ends. The web measures
+this as Cumulative Layout Shift; `tools/shots.mjs --steady` scores the everyday taps by its standard on
+the desktop and each phone. That standard forgives a shift within half a second of a tap, so passing it
+is the floor, not the rule above.
+
+**A lazy camera (a dead zone).** The camera moves only when what the player is looking at (where they
+stand, the tile they picked) would be covered or leave the screen, and then only as far as it must. It
+never re-centres for its own sake, and it never jumps: every move eases.
+
+**One action, one motion.** Movement draws the eye before the player chooses to look, so every motion
+the player did not ask for spends their attention. A tap may start one movement, the one it asked for;
+two at once (the map jumps down, then glides up) read as the screen breaking.
+
 **It fits a phone.** Check every screen at phone width (390 px). Nothing is clipped at an edge, and
 no label is cut short until it says nothing ("choose how …"). When a line doesn't fit, cut words,
 stack it, or let it scroll where the scrolling shows; a control that is half off the screen looks broken.
