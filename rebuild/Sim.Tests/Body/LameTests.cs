@@ -114,7 +114,7 @@ public class LameTests
         var here = w.Agent(P).Tile;
         var routes = Trip.Routes(w, P);
         Assert.Equal([here], routes.Reached);
-        Assert.Throws<ArgumentException>(() => Trip.StepMinutes(w, P, here, Map.Step(here, OpenWalk(w).Dir), Pace.Quick));
+        Assert.Throws<ArgumentException>(() => Trip.StepMinutes(w, P, here, Map.Step(here, OpenWalk(w).Dir)));
 
         var whole = With(BodyState.BaselineHuman());
         Assert.True(Trip.Routes(whole, P, maxMinutes: 120).Reached.Count() > 1);
@@ -133,9 +133,9 @@ public class LameTests
         {
             var (b, context) = t;
             if (Body.SpeedCrippledBy(b, context).Count > 0)
-                Assert.Throws<InvalidOperationException>(() => Trip.Terms(world, b, from, to, Pace.Careful, Calm, context.EncumbrancePct));
+                Assert.Throws<InvalidOperationException>(() => Trip.Terms(world, b, from, to, Calm, context.EncumbrancePct));
             else
-                Assert.True(Trip.Terms(world, b, from, to, Pace.Careful, Calm, context.EncumbrancePct).TotalMinutes > 0);
+                Assert.True(Trip.Terms(world, b, from, to, Calm, context.EncumbrancePct).TotalMinutes > 0);
         }, iter: 300);
     }
 }

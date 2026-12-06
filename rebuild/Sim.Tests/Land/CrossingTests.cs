@@ -37,7 +37,7 @@ public class CrossingTests
         w.Agent(P).Tile = Map.Step(m.Exit, Direction.West);
         Assert.Equal(RunOutcome.Surviving, Map.Outcome(w));
 
-        var r = Sim.Step(w, new Travel(P, Direction.East, Pace.Careful), 600);
+        var r = Sim.Step(w, new Travel(P, Direction.East), 600);
         Assert.Equal(Traversal.CrossedThePassReason, r.Stop);
         Assert.Equal(RunOutcome.Crossed, Map.Outcome(w));
 
@@ -55,7 +55,7 @@ public class CrossingTests
         var w = TestWorlds.Bare(17);
         var m = Map.Of(w);
         w.Agent(P).Tile = Map.Step(m.Exit, Direction.West);
-        Assert.Equal(Traversal.CrossedThePassReason, Sim.Step(w, new Travel(P, Direction.East, Pace.Careful), 600).Stop);
+        Assert.Equal(Traversal.CrossedThePassReason, Sim.Step(w, new Travel(P, Direction.East), 600).Stop);
         var body = System.Text.Json.JsonSerializer.Serialize(w.Agent(P), Save.Options);
         foreach (Activity a in new Activity[] { new Travel(P, Direction.West), new Wait(P), new Sleep(P), new Gather(P, 0) })
         {

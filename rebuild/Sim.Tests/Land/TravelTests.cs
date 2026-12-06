@@ -34,37 +34,40 @@ public class TravelTests
         return world;
     }
 
-    // from, to, sky, old quick minutes, old careful minutes, risk: the footing curve on the tile walked onto.
-    public static readonly TheoryData<int, int, int, int, string, int, int, double> OldCrossings = new()
+    // from, to, sky, old minutes, old risk: the footing curve on the tile walked onto.
+    public static readonly TheoryData<int, int, int, int, string, int, double> OldCrossings = new()
     {
-        { 2, 33, 2, 34, "calm", 7, 10, 0.018951265351475146 },     // Forest -> Rock (0.3)
-        { 2, 51, 2, 52, "calm", 5, 5, 0 },                         // Plain -> Plain: the 5-minute floor, no risk
-        { 26, 2, 26, 3, "calm", 8, 12, 0.05705633641617645 },      // Marsh beside a river -> Forest beside a river (0.45)
-        { 7, 42, 8, 42, "calm", 5, 5, 0.0009565070511121593 },     // camp -> Forest (0.1)
-        { 211, 43, 212, 43, "calm", 22, 34, 0.5 },                 // Rock -> The Pass Proper (1.0)
-        { 222, 43, 223, 43, "calm", 10, 16, 0.018951265351475146 }, // Rock -> Far Side (0.3)
-        { 2, 33, 2, 34, "blizzard", 8, 11, 0.03475897330008071 },  // 0.3 x 1.25
-        { 26, 2, 26, 3, "blizzard", 9, 14, 0.10464840406743224 },  // 0.45 x 1.25
-        { 211, 43, 212, 43, "blizzard", 29, 44, 0.5 },
-        { 222, 43, 223, 43, "blizzard", 11, 17, 0.03475897330008071 },
-        { 2, 33, 2, 34, "lightsnow", 7, 10, 0.027709714362850982 }, // 0.3 x 1.15
-        { 222, 43, 223, 43, "lightsnow", 10, 16, 0.027709714362850982 },
+        { 2, 33, 2, 34, "calm", 7, 0.018951265351475146 },     // Forest -> Rock (0.3)
+        { 2, 51, 2, 52, "calm", 5, 0 },                         // Plain -> Plain: the 5-minute floor, no risk
+        { 26, 2, 26, 3, "calm", 8, 0.05705633641617645 },      // Marsh beside a river -> Forest beside a river (0.45)
+        { 7, 42, 8, 42, "calm", 5, 0.0009565070511121593 },     // camp -> Forest (0.1)
+        { 211, 43, 212, 43, "calm", 22, 0.5 },                 // Rock -> The Pass Proper (1.0)
+        { 222, 43, 223, 43, "calm", 10, 0.018951265351475146 }, // Rock -> Far Side (0.3)
+        { 2, 33, 2, 34, "blizzard", 8, 0.03475897330008071 },  // 0.3 x 1.25
+        { 26, 2, 26, 3, "blizzard", 9, 0.10464840406743224 },  // 0.45 x 1.25
+        { 211, 43, 212, 43, "blizzard", 29, 0.5 },
+        { 222, 43, 223, 43, "blizzard", 11, 0.03475897330008071 },
+        { 2, 33, 2, 34, "lightsnow", 7, 0.027709714362850982 }, // 0.3 x 1.15
+        { 222, 43, 223, 43, "lightsnow", 10, 0.027709714362850982 },
     };
 
     [Theory, MemberData(nameof(OldCrossings))]
-    public void CrossingMinutesAndRisk_MatchOld(int ax, int ay, int bx, int by, string sky, int quick, int careful, double risk)
+    public void CrossingMinutes_MatchOld_AndRisk_IsAQuarterOfOld(int ax, int ay, int bx, int by, string sky, int minutes, double risk)
     {
         var s = (sky switch { "blizzard" => Blizzard, "lightsnow" => LightSnow, _ => Calm }) with { Minute = TestKit.JanuaryMinute };
         TileId a = new(ax, ay), b = new(bx, by);
         var world = InJanuary(At(ax, ay, s), a, b);
         var body = TestKit.OldBaselineHuman(); // the old game's traveller
-        Assert.Equal(quick, Traversal.CrossingMinutes(world, body, a, b, Pace.Quick, s));
-        Assert.Equal(careful, Traversal.CrossingMinutes(world, body, a, b, Pace.Careful, s));
+        Assert.Equal(minutes, Traversal.CrossingMinutes(world, body, a, b, s));
         // The old risk read only the legs; bad legs now read speed's share of a fresh body, which the old traveller's build is short of.
         var fresh = SpeciesTable.Average(Species.Human);
-        Assert.Equal(risk, Traversal.InjuryRiskPct(world, b, fresh, s), 12);
-        Assert.Equal(risk / 4, Traversal.InjuryRiskPct(world, b, fresh, s, Pace.Careful), 12);
+        double now = Traversal.InjuryRiskPct(world, b, fresh, s);
+        if (risk == 0) Assert.Equal(0, now);
+        else Assert.Equal(AccidentsAgainstOld, now / risk, 12);
     }
+
+    /// Travel accidents happen at a quarter of the old game's rate on every terrain (#772).
+    const double AccidentsAgainstOld = 0.25;
 
     /// A December afternoon of falling snow on seed 5: deep snow over puddles that froze in autumn.
     static World SnowyDecemberAfternoon()
@@ -79,7 +82,7 @@ public class TravelTests
     }
 
     [Fact]
-    public void QuickCrossingInDecemberSnow_IsRiskyEnoughToWeighOnlyWhereTheGroundIs()
+    public void ACrossingInDecemberSnow_IsTreacherousOnlyWhereTheGroundIs()
     {
         var world = SnowyDecemberAfternoon();
         var m = Map.Of(world);
@@ -90,21 +93,17 @@ public class TravelTests
 
         var plain = valley.First(t => m.TerrainAt(t) == Terrain.Plain && m.TerrainAt(Map.Step(t, Direction.North)) == Terrain.Plain
             && Ground.Underfoot(world, t) is { Iced: true, SnowDepthM: > 0.3 });
+        bool Treacherous() => Trip.Risk(world, P, Direction.North).TotalPct > Content.Tables.Footing.TreacherousAbovePct;
         me.Tile = plain;
-        Assert.False(Trip.PaceMatters(world, P, Direction.North), $"quick risk {Trip.Risk(world, P, Direction.North, Pace.Quick).TotalPct:P2} on buried ice");
+        Assert.False(Treacherous(), $"risk {Trip.Risk(world, P, Direction.North).TotalPct:P2} on buried ice");
 
-        var rock = valley.First(t => m.TerrainAt(t) == Terrain.Rock && m.TerrainAt(Map.Step(t, Direction.North)) == Terrain.Rock);
-        me.Tile = rock;
-        var quick = Trip.Risk(world, P, Direction.North, Pace.Quick);
-        Assert.True(Trip.PaceMatters(world, P, Direction.North), "rock is hazardous at a quick pace");
-        Assert.Equal(quick.TotalPct / 4, Trip.Risk(world, P, Direction.North, Pace.Careful).TotalPct, 12);
-        Assert.True(Trip.Time(world, P, Direction.North, Pace.Careful).TotalMinutes > Trip.Time(world, P, Direction.North, Pace.Quick).TotalMinutes,
-            "careful pays for its care in minutes");
+        me.Tile = valley.First(t => m.TerrainAt(t) == Terrain.Rock && m.TerrainAt(Map.Step(t, Direction.North)) == Terrain.Rock);
+        Assert.True(Treacherous(), "rock is treacherous");
 
         bool Gentle(TileId t) => Map.TravelHazardLevel(m, t, world.Minute) <= 0.1 && Ground.Underfoot(world, t).SnowDepthM > 0.3;
         var gentle = valley.Where(t => Gentle(t) && Gentle(Map.Step(t, Direction.North))).ToList();
         Assert.True(gentle.Count > 500, $"only {gentle.Count} gentle snowy crossings");
-        var risky = gentle.Where(t => { me.Tile = t; return Trip.PaceMatters(world, P, Direction.North); }).ToList();
+        var risky = gentle.Where(t => { me.Tile = t; return Treacherous(); }).ToList();
         Assert.True(risky.Count == 0, $"{risky.Count} of {gentle.Count} gentle snowy crossings risk an injury worth weighing, first {risky.FirstOrDefault()}");
     }
 
@@ -118,9 +117,9 @@ public class TravelTests
         Body.Damage(body, new DamageInfo(0.6, DamageType.Blunt, BodyTarget.LeftLeg), world.Rng("body"));
         double speedPct = SpeciesTable.SpeedPct(Species.Human, body); // the baseline man is the fresh body
         Assert.True(speedPct < 1);
-        Assert.Equal(Math.Pow(0.45 * (1 + (1 - speedPct) * 0.3), Math.E) / 2, Traversal.InjuryRiskPct(world, forestOnRiver, body, Calm), 12);
+        Assert.Equal(Math.Pow(0.45 * (1 + (1 - speedPct) * 0.3), Math.E) / 2 * AccidentsAgainstOld, Traversal.InjuryRiskPct(world, forestOnRiver, body, Calm), 12);
         Assert.True(Traversal.InjuryRiskPct(world, forestOnRiver, body, Calm) > healthy);
-        Assert.False(Traversal.PaceMatters(Traversal.InjuryRiskPct(world, new TileId(2, 33), body, Calm)), "easy ground stays easy on a limp");
+        Assert.False(Traversal.InjuryRiskPct(world, new TileId(2, 33), body, Calm) > Content.Tables.Footing.TreacherousAbovePct, "easy ground stays easy on a limp");
     }
 
     [Fact]
@@ -147,14 +146,14 @@ public class TravelTests
     public void Travel_StaysOnTheOriginUntilTheCrossingCompletes_AndCanBeContinued()
     {
         var world = At(2, 33);
-        var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 4);
+        var r = Sim.Step(world, new Travel(P, Direction.South), 4);
         Assert.Equal((null, 4), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Equal(new TileId(2, 33), world.Agent(P).Tile);
         Assert.Equal(4, world.Agent(P).Crossing!.ElapsedMinutes);
 
-        r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
-        // 8 in all for the 68 kg man (species round); 10 for the old game's 75 kg traveller.
-        Assert.Equal((Traversal.Arrived, 4), (r.Stop, r.MinutesElapsed));
+        r = Sim.Step(world, new Travel(P, Direction.South), 600);
+        // 6 in all for the 68 kg man (species round); 7 for the old game's 75 kg traveller.
+        Assert.Equal((Traversal.Arrived, 2), (r.Stop, r.MinutesElapsed));
         Assert.Equal(new TileId(2, 34), world.Agent(P).Tile);
     }
 
@@ -162,11 +161,11 @@ public class TravelTests
     public void AnotherActivity_AbandonsAHalfCrossing()
     {
         var world = At(2, 33);
-        Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 4);
+        Sim.Step(world, new Travel(P, Direction.South), 4);
         Sim.Step(world, new Wait(P), 1);
         Assert.Null(world.Agent(P).Crossing);
         Assert.Equal(new TileId(2, 33), world.Agent(P).Tile);
-        Assert.Equal((Traversal.Arrived, 8), Done(Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600))); // old 75 kg traveller: 10
+        Assert.Equal((Traversal.Arrived, 6), Done(Sim.Step(world, new Travel(P, Direction.South), 600))); // old 75 kg traveller: 7
 
         static (StopReason?, int) Done(StepResult r) => (r.Stop, r.MinutesElapsed);
     }
@@ -175,13 +174,13 @@ public class TravelTests
     public void ACrossingStartedElsewhere_IsNotResumed()
     {
         var world = At(2, 33);
-        Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 4);
+        Sim.Step(world, new Travel(P, Direction.South), 4);
         var agent = world.Agent(P);
         // Something else moved the agent (a fall, a drag, a load): the half-walk belonged to another tile.
         TileId elsewhere = new(2, 51), beyond = new(2, 52);
         agent.Tile = elsewhere;
-        var r = Sim.Step(world, new Travel(P, Direction.South, Pace.Careful), 600);
-        int fresh = Traversal.CrossingMinutes(world, agent.Body, elsewhere, beyond, Pace.Careful, Calm);
+        var r = Sim.Step(world, new Travel(P, Direction.South), 600);
+        int fresh = Traversal.CrossingMinutes(world, agent.Body, elsewhere, beyond, Calm);
         Assert.Equal((Traversal.Arrived, fresh), (r.Stop, r.MinutesElapsed));
         Assert.Equal(beyond, agent.Tile);
         Assert.Equal((elsewhere, beyond), (Assert.Single(r.Events.OfType<Moved>()).From, agent.Tile));
@@ -213,7 +212,7 @@ public class TravelTests
                 var agent = world.Agent(P);
                 agent.Tile = from;
                 agent.Members[0] = TestKit.OldBaselineHuman();
-                agent.Crossing = new Crossing { From = from, Dir = way, Pace = Pace.Quick, Covered = Crossing.Whole - 1, RiskPct = 1 };
+                agent.Crossing = new Crossing { From = from, Dir = way, Covered = Crossing.Whole - 1, RiskPct = 1 };
                 var events = new List<WorldEvent>();
                 Traversal.Advance(world, agent, events);
                 hits.AddRange(events.OfType<Injured>());
@@ -225,16 +224,16 @@ public class TravelTests
         }
     }
 
-    /// Hills (0.25) are a choice of pace no more: their fall chance sits just under the line. Rock (0.3) is.
+    /// Hills (0.25) are not treacherous: their fall chance sits just under the line. Rock (0.3) is.
     [Fact]
-    public void Hills_AreQuickOnly_RockOffersACarefulPace()
+    public void Hills_AreNotTreacherous_RockIs()
     {
         TileId Bare(Terrain t) => Enumerable.Range(0, Seed17.Width).SelectMany(x => Enumerable.Range(0, Seed17.Height).Select(y => new TileId(x, y)))
             .First(p => Seed17.TerrainAt(p) == t && Seed17.SiteAt(p) == null && Seed17.CaveAt(p) == Cave.None && !Seed17.BesideRiver(p) && p != Seed17.Camp);
         var (hills, rock) = (Bare(Terrain.Hills), Bare(Terrain.Rock));
         var world = At(hills.X, hills.Y);
-        Assert.False(TestKit.IsHazardous(world, hills));
-        Assert.True(TestKit.IsHazardous(world, rock));
+        Assert.False(TestKit.IsTreacherous(world, hills));
+        Assert.True(TestKit.IsTreacherous(world, rock));
     }
 
     [Fact]
@@ -269,7 +268,7 @@ public class TravelTests
         Assert.Equal((Traversal.CannotWalkPrefix + "no working leg", 0), (r.InterruptedReason, r.MinutesElapsed));
     }
 
-    /// A walker bled nearly white and still bleeding, setting out on the 34-minute careful crossing onto The Pass Proper.
+    /// A walker bled nearly white and still bleeding, setting out on the 22-minute crossing onto The Pass Proper.
     static World Failing()
     {
         var world = At(211, 43);
@@ -288,10 +287,10 @@ public class TravelTests
     public void WornDownMidCrossing_StopsAtTheSameMinute_HoweverStepped()
     {
         var whole = Failing();
-        var walk = new Travel(P, Direction.East, Pace.Careful);
+        var walk = new Travel(P, Direction.East);
         var r = Sim.Step(whole, walk, 600);
         Assert.Equal(StopReason.Died, r.Stop);
-        Assert.InRange(r.MinutesElapsed, 1, 33); // stopped part way across, not refused at the start
+        Assert.InRange(r.MinutesElapsed, 1, 21); // stopped part way across, not refused at the start
         Assert.Equal(new TileId(211, 43), whole.Agent(P).Tile);
 
         var chunked = Failing();
@@ -301,67 +300,32 @@ public class TravelTests
         Assert.Equal(Save.ToJson(whole), Save.ToJson(chunked));
     }
 
-    /// Rock -> The Pass Proper (hazard 1): the crossing rolls once, for the tile walked onto, so half of
-    /// quick crossings hurt (two rolls, leaving and entering, hurt about two in three), and an eighth of careful ones.
+    /// Rock -> The Pass Proper (hazard 1): the crossing rolls once, for the tile walked onto, so an eighth of
+    /// crossings hurt (two rolls, leaving and entering, would hurt about one in four).
     [Fact]
-    public void ACrossingRollsOnce_ForTheTileWalkedOnto_CarefulAQuarterAsOften()
+    public void ACrossingRollsOnce_ForTheTileWalkedOnto()
     {
         const int Trials = 400;
-        double Rate(Pace pace)
+        int injured = 0;
+        for (int i = 0; i < Trials; i++)
         {
-            int injured = 0;
-            for (int i = 0; i < Trials; i++)
-            {
-                var world = At(211, 43, travelRngSeed: $"trial{i}");
-                var r = Sim.Step(world, new Travel(P, Direction.East, pace), 600);
-                var hurt = r.Events.OfType<Injured>().ToList();
-                Assert.True(hurt.Count <= 1);
-                if (hurt.Count == 0) continue;
-                injured++;
-                Assert.Equal(new TileId(212, 43), hurt[0].Tile);
-                Assert.True(world.Agent(P).Body.Regions.Any(reg => reg.Condition < 1), "injury left no damage");
-            }
-            return injured / (double)Trials;
+            var world = At(211, 43, travelRngSeed: $"trial{i}");
+            var r = Sim.Step(world, new Travel(P, Direction.East), 600);
+            var hurt = r.Events.OfType<Injured>().ToList();
+            Assert.True(hurt.Count <= 1);
+            if (hurt.Count == 0) continue;
+            injured++;
+            Assert.Equal(new TileId(212, 43), hurt[0].Tile);
+            Assert.True(world.Agent(P).Body.Regions.Any(reg => reg.Condition < 1), "injury left no damage");
         }
-        Assert.InRange(Rate(Pace.Quick), 0.43, 0.57);
-        Assert.InRange(Rate(Pace.Careful), 0.08, 0.17);
-    }
-
-    /// Careful takes a quarter of the quick risk and pays for it in minutes; on easy ground there is
-    /// next to nothing to be careful of.
-    [Fact]
-    public void CarefulCarriesAQuarterOfTheQuickRisk_AndIsSlower()
-    {
-        foreach (var sky in new[] { Calm, LightSnow, Blizzard })
-        {
-            var world = At(2, 33, sky);
-            var body = world.Agent(P).Body;
-            TileId forest = new(2, 33), rock = new(2, 34);
-            double quick = Traversal.InjuryRiskPct(world, rock, body, sky);
-            Assert.True(quick > 0.015, $"rock, quick: {quick:P2}");
-            Assert.Equal(quick * 0.25, Traversal.InjuryRiskPct(world, rock, body, sky, Pace.Careful), 12);
-            Assert.True(Traversal.CrossingMinutes(world, body, forest, rock, Pace.Careful, sky) > Traversal.CrossingMinutes(world, body, forest, rock, Pace.Quick, sky));
-            Assert.Equal(quick * 0.25, Trip.Risk(world, P, Direction.South, Pace.Careful).TotalPct, 12);
-            Assert.InRange(Traversal.InjuryRiskPct(world, forest, body, sky, Pace.Careful), 0, 0.001);
-        }
-        // A short crossing onto rock: quick, it is the five-minute floor; careful, more.
-        var shortWay = At(19, 46);
-        var walker = shortWay.Agent(P).Body;
-        TileId shortFrom = new(19, 46), rockBeyond = new(19, 47);
-        Assert.Equal(Traversal.MinimumCrossingMinutes, Traversal.CrossingMinutes(shortWay, walker, shortFrom, rockBeyond, Pace.Quick, Calm));
-        Assert.True(Traversal.CrossingMinutes(shortWay, walker, shortFrom, rockBeyond, Pace.Careful, Calm) > Traversal.MinimumCrossingMinutes,
-            "the five-minute floor swallowed the careful minutes");
-
-        var plain = At(2, 51);
-        Assert.Equal(0, Trip.Risk(plain, P, Direction.South, Pace.Careful).TotalPct);
-        Assert.Equal(Trip.Time(plain, P, Direction.South, Pace.Quick), Trip.Time(plain, P, Direction.South, Pace.Careful)); // nothing to be careful of
+        Assert.InRange(injured / (double)Trials, 0.08, 0.17);
     }
 
     [Fact]
     public void ReachingTheFarSide_CrossesThePass()
     {
         var world = At(222, 43);
-        var r = Sim.Step(world, new Travel(P, Direction.East, Pace.Careful), 600);
+        var r = Sim.Step(world, new Travel(P, Direction.East), 600);
         Assert.Equal(Traversal.CrossedThePassReason, r.Stop);
         Assert.Equal(Seed17.Exit, world.Agent(P).Tile);
         Assert.IsType<CrossedThePass>(r.Events[^1]);
@@ -381,7 +345,7 @@ public class TravelTests
             var dir = Enumerable.Range(0, 4).Select(k => (Direction)(((int)pattern[leg % pattern.Length] + k) % 4))
                 .First(d => Map.Blocked(m, tile, Map.Step(tile, d)) == null);
             tile = Map.Step(tile, dir);
-            plan.Add(new Travel(P, dir, leg % 3 == 0 ? Pace.Careful : Pace.Quick));
+            plan.Add(new Travel(P, dir));
             if (leg == 59) plan.Add(new Sleep(P));
             else if (leg % 10 == 9) plan.Add(new Rest(P));
         }
@@ -456,11 +420,11 @@ public class TravelTests
         var me = w.Agent(P);
         me.Tile = west;
         me.Crossing = null;
-        var onto = new Travel(P, Direction.East, Pace.Careful);
+        var onto = new Travel(P, Direction.East);
         Assert.False(Map.IsFrozen(m, lake, w.Minute));
         Assert.Null(Verbs.At(w, P).Walk.Single(v => v.Activity == new Travel(P, Direction.East)).Refused);
         Assert.Equal(new SeenSurface(0, false, 0, Ground.MaxStandingWaterDepthM, false), SeenSurface.Of(Ground.Underfoot(w, lake)));
-        Assert.True(Trip.Time(w, P, Direction.East, Pace.Careful).GroundMinutes > 0, "wading is slower than the walk");
+        Assert.True(Trip.Time(w, P, Direction.East).GroundMinutes > 0, "wading is slower than the walk");
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(lake, me.Tile);
         double dry = Effects.Severity(me.Body, EffectKind.Wet);

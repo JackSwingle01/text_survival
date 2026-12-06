@@ -101,16 +101,16 @@ public class CrossingPaceTests
                 return (species, b);
             });
 
-    /// Over any body that can walk, any load it can carry, pace, ground (snow of any depth and packing included) and
+    /// Over any body that can walk, any load it can carry, ground (snow of any depth and packing included) and
     /// weather: a crossing takes at least what a fresh body of its species and sex takes with the same share of its
     /// capacity, and no more than ten times that.
     [Fact]
     public void ACrossing_TakesFromOnceToTenTimesAFreshBodysCrossing_ForAnyBodyThatCanWalk()
     {
         var ground = Gen.Select(Gen.Int[0, Open.Length - 1].Array[2], Gen.Frequency((1, Gen.Const(0.0)), (2, Gen.Double[0, 0.8])), Gen.Double[0, 1]);
-        Gen.Select(AnyWoundedBody, Gen.Double[0, 2], Gen.Enum<Pace>(), ground, AnySky).Check(t =>
+        Gen.Select(AnyWoundedBody, Gen.Double[0, 2], ground, AnySky).Check(t =>
         {
-            var ((species, body), load, pace, (terrain, snowM, packed), sky) = t;
+            var ((species, body), load, (terrain, snowM, packed), sky) = t;
             var w = Row(Open[terrain[0]], Open[terrain[1]], sky);
             foreach (var tile in new[] { West, East })
                 if (snowM > 0 && Ground.Underfoot(w, tile).SnowDepthM == 0)
@@ -118,8 +118,8 @@ public class CrossingPaceTests
             var fresh = SpeciesTable.Average(species, body.Sex);
             if (Map.Blocked(Map.Of(w), West, East) != null || Body.SpeedCrippledBy(body, new AbilityContext(load)).Count > 0
                 || Body.SpeedCrippledBy(fresh, new AbilityContext(load)).Count > 0) return;
-            int freshMinutes = Traversal.CrossingMinutes(w, fresh, West, East, pace, sky, load, species);
-            int minutes = Traversal.CrossingMinutes(w, body, West, East, pace, sky, load, species);
+            int freshMinutes = Traversal.CrossingMinutes(w, fresh, West, East, sky, load, species);
+            int minutes = Traversal.CrossingMinutes(w, body, West, East, sky, load, species);
             Assert.InRange(minutes, freshMinutes, 10 * freshMinutes);
         });
     }
@@ -154,7 +154,7 @@ public class CrossingPaceTests
     {
         var w = Row(Terrain.Hills, Terrain.Hills, Calm);
         var fresh = Agents.Spawn(w, Species.Caribou, West);
-        int freshMinutes = Trip.StepMinutes(w, fresh, West, East, Pace.Quick);
+        int freshMinutes = Trip.StepMinutes(w, fresh, West, East);
         Agents.Remove(w, fresh);
 
         var id = Agents.Spawn(w, Species.Caribou, West);
@@ -162,7 +162,7 @@ public class CrossingPaceTests
         var bad = body.Regions.Where(r => r.Name.EndsWith("Leg")).Take(legs).Select(r => r.Name).ToList();
         Assert.Equal(legs, bad.Count);
         foreach (var leg in bad) TestKit.SetLayers(body, leg, 0.01);
-        int setOff = Trip.StepMinutes(w, id, West, East, Pace.Quick);
+        int setOff = Trip.StepMinutes(w, id, West, East);
         Assert.True(setOff > freshMinutes, $"{setOff} min on the bad legs, {freshMinutes} fresh");
         if (legs == 4) Assert.True(setOff > 5 * freshMinutes, $"{setOff} min on the bad legs, {freshMinutes} fresh");
 
@@ -181,7 +181,7 @@ public class CrossingPaceTests
             var w = WithPerson(BodyState.BaselineHuman());
             var pack = Items.Pack(w, P);
             TestKit.Give(pack, Resource.Stone, 0.9 * Items.CapacityKg(pack));
-            int forecast = Trip.StepMinutes(w, P, West, East, Pace.Quick);
+            int forecast = Trip.StepMinutes(w, P, West, East);
             return Walk(w, P, minute => halfway(w, minute, forecast));
         }
         int unchanged = Crossing((_, _, _) => { });
@@ -206,26 +206,25 @@ public class CrossingPaceTests
     {
         foreach (var body in new Func<BodyState>[] { () => BodyState.BaselineHuman(), Limping })
             foreach (var ground in new[] { Terrain.Plain, Terrain.Hills, Terrain.Rock })
-                foreach (var pace in new[] { Pace.Quick, Pace.Careful })
-                {
-                    var w = WithPerson(body(), ground);
-                    int forecast = Trip.StepMinutes(w, P, West, East, pace);
-                    Assert.Equal(forecast, Trip.Time(w, P, Direction.East, pace).TotalMinutes);
-                    var whole = Reload(w, w);
-                    var r = Sim.Step(whole, new Travel(P, Direction.East, pace), Verbs.UntilDoneMinutes);
-                    Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
+            {
+                var w = WithPerson(body(), ground);
+                int forecast = Trip.StepMinutes(w, P, West, East);
+                Assert.Equal(forecast, Trip.Time(w, P, Direction.East).TotalMinutes);
+                var whole = Reload(w, w);
+                var r = Sim.Step(whole, new Travel(P, Direction.East), Verbs.UntilDoneMinutes);
+                Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
 
-                    var cut = Reload(w, w);
-                    int walked = 0;
-                    StopReason? reason = null;
-                    while (reason != Traversal.Arrived)
-                    {
-                        var step = Sim.Step(cut, new Travel(P, Direction.East, pace), 3);
-                        (walked, reason) = (walked + step.MinutesElapsed, step.Stop);
-                        cut = Reload(cut, w);
-                    }
-                    Assert.Equal(forecast, walked);
+                var cut = Reload(w, w);
+                int walked = 0;
+                StopReason? reason = null;
+                while (reason != Traversal.Arrived)
+                {
+                    var step = Sim.Step(cut, new Travel(P, Direction.East), 3);
+                    (walked, reason) = (walked + step.MinutesElapsed, step.Stop);
+                    cut = Reload(cut, w);
                 }
+                Assert.Equal(forecast, walked);
+            }
     }
 
     /// At the floor a crossing is at most ten times a fresh one, so one leg at a hundredth is
@@ -236,8 +235,8 @@ public class CrossingPaceTests
         var weak = Weak();
         Assert.True(Body.Speed(weak) < SpeciesTable.MinSpeedPct * Body.Speed(BodyState.BaselineHuman()));
         Assert.Equal(SpeciesTable.MinSpeedPct * Body.Speed(BodyState.BaselineHuman()), SpeciesTable.WalkingSpeed(Species.Human, weak), 12);
-        int fresh = Trip.StepMinutes(WithPerson(BodyState.BaselineHuman()), P, West, East, Pace.Quick);
-        int floored = Trip.StepMinutes(WithPerson(Weak()), P, West, East, Pace.Quick);
+        int fresh = Trip.StepMinutes(WithPerson(BodyState.BaselineHuman()), P, West, East);
+        int floored = Trip.StepMinutes(WithPerson(Weak()), P, West, East);
         Assert.InRange(floored, 5 * fresh, 10 * fresh);
     }
 }

@@ -37,7 +37,6 @@ public static class Npc
     const double BudgetFactor = 1.5;
     const int MinBudgetMinutes = 60;
     const double CompanionFamiliarity = 0.8, KeepCampFamiliarity = 0.5;
-    const double InjuryPriceMinutes = 60;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
     const double SharpenAtPct = 0.5;
@@ -453,7 +452,7 @@ public static class Npc
             var at = from;
             foreach (var next in path)
             {
-                yield return (Activities.HoldOf<Travel>(), at, Trip.StepMinutes(world, Id, at, next, Pace.Quick));
+                yield return (Activities.HoldOf<Travel>(), at, Trip.StepMinutes(world, Id, at, next));
                 at = next;
             }
         }
@@ -1480,12 +1479,9 @@ public static class Npc
             return target != Here && routes.Reaches(target) ? StepTo(routes.FirstStep(target)!.Value) : null;
         }
 
-        /// The offered walk this way, its pace priced by risk: the least minutes plus priced injury odds.
         Next? StepTo(Direction dir)
         {
-            var go = Offered.Walk.Where(v => v.Allowed && v.Activity is Travel t && t.Dir == dir)
-                .OrderBy(v => v.Trip!.TotalMinutes + InjuryPriceMinutes * v.Risk!.TotalPct)
-                .FirstOrDefault();
+            var go = Offered.Walk.FirstOrDefault(v => v.Allowed && v.Activity is Travel t && t.Dir == dir);
             return go != null ? new(go.Activity, Verbs.UntilDoneMinutes, go.Trip!.TotalMinutes) : null;
         }
 

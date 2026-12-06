@@ -87,7 +87,6 @@ sealed class ViewBuilder(World world, int gen)
             Trip: v.Trip is { } trip && travel != null ? TripOf(trip, travel, v.Risk) : null,
             Make: v.Activity is Make mk ? MakeOf(mk, v.Outcomes) : null,
             Dir: travel is null ? null : Words.Code(travel.Dir),
-            Careful: travel?.Pace == Pace.Careful,
             Uses: v.Activity switch
             {
                 StartFire f => [Load(f.Tinder, f.TinderKg), .. f.KindlingKg > 0 ? new[] { Load(Resource.Stick, f.KindlingKg) } : [], Names.Of(f.Tool)],
@@ -132,7 +131,6 @@ sealed class ViewBuilder(World world, int gen)
         var to = Map.Step(_player.Tile, go.Dir);
         bool known = MapView.Explored(world, _player, to);
         return new TripDto(t.TotalMinutes, [.. t.Terms.Where(x => x.Minutes != 0).Select(x => new TripTermDto(x.Factor, x.Minutes))],
-            Trip.PaceMatters(world, go.Who, go.Dir),
             known ? Map.Describe(M, to) : "unexplored ground", known,
             risk is { TotalPct: > 0 } r ? OddsOf(r) : null);
     }
