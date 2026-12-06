@@ -548,6 +548,7 @@ public static partial class Content
                     r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache, r.Camp), outcomes.AsReadOnly(),
                 row.FasterFactor ?? Making.FasterToolFactor, row.Station, row.Driver, row.FrozenGroundFactor ?? 1));
         }
+        if (problems.Count == 0 && recipes.Count(r => r.Result.Camp) != 1) problems.Add($"recipes.json: {recipes.Count(r => r.Result.Camp)} recipes make camp, not one");
         return recipes.AsReadOnly();
     }
 

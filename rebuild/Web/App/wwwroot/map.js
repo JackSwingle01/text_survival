@@ -107,7 +107,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
     // prints, pressed into the ground they lie on
     terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
     // the camp: always known
-    { const [px, py] = at(m.campX, m.campY); if (m.campX != null && onScreen(m.campX, m.campY)) sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
+    if (m.campX != null && onScreen(m.campX, m.campY)) { const [px, py] = at(m.campX, m.campY); sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
     for (const p of m.places) {
       if (!onScreen(p.x, p.y)) continue;
       const [px, py] = at(p.x, p.y), vis = inSight(p.x, p.y), age = v.minute - p.seenMinute;

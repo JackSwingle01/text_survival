@@ -359,9 +359,9 @@ public static class Npc
             var site = FireSite;
             bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
             double fireHours = RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
-            int lightLeft = Weather.MinutesUntilDark(world, world.Minute);
-            double gathering = fireHours < tonightHours && lightLeft > 0 && !needHeld ? GatheringMinutes(site) : 0;
-            return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeft, gathering, needHeld);
+            int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
+            double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
+            return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
         }
 
         double GatheringMinutes(TileId site)
@@ -532,8 +532,8 @@ public static class Npc
         bool CampOutOfReachTonight()
         {
             if (AtCamp || FamiliarCamp() != null) return false;
-            int lightLeft = Weather.MinutesUntilDark(world, world.Minute);
-            return lightLeft > 0 && (!ToSite(Camp).Reaches(Here) || ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeft && CoreAtCampF() <= ColdLineF);
+            int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
+            return lightLeftMinutes > 0 && (!ToSite(Camp).Reaches(Here) || ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeftMinutes && CoreAtCampF() <= ColdLineF);
         }
 
         Next? AtFire(Tree plan, Priority priority)
