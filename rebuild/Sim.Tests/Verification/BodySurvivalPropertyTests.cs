@@ -351,7 +351,7 @@ public class BodySurvivalPropertyTests
     /// region's own condition, the worst of its layers, hides healing that went to a better layer) and its effects (their fading).
     static string Outcome(Gens.BodyInput input, SurvivalContext ctx)
     {
-        var d = Body.Process(input.Build(), ctx, 1, Gens.Rng());
+        var d = Body.Process(input.Build(), ctx, 1);
         var b = input.Build();
         Body.Update(b, ctx, Gens.Rng());
         double[] numbers = [d.CoreTempDeltaF, d.CaloriesDeltaKcal, d.HydrationDeltaMl, d.SleepDebtDeltaMinutes,

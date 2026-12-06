@@ -206,5 +206,5 @@ static class Gens
 
     /// Wetness after `minutes` of the survival step, as Process reports it (Update sets exactly this).
     public static double NextWet(BodyState body, SurvivalContext ctx, int minutes) =>
-        Body.Process(body, ctx, minutes, Rng()).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
+        Body.Process(body, ctx, minutes).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
 }
