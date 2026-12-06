@@ -1,10 +1,15 @@
 // The page's one sound engine: a single AudioContext, three buses (ambient, actions, fire) under one master,
-// the noise buffers every sound is filtered from, the building blocks they are made of, and the one mute.
+// the noise buffers every sound is filtered from (made by noise.js), the building blocks they are made of, and the one mute.
 // Nothing here knows the game: cues.js names the one-shots, ambience.js the loops, fire-fx.js the fire popup.
 // Browsers start audio only from a gesture, so the context is made on the first press (unlock).
+import * as noise from './noise.js';
 
 const MUTE_KEY = 'soundOff';
 const MASTER = 0.9;
+/** How long each noise buffer is: the beds loop them, so long enough that the repeat is not heard. */
+const NOISE_S = 10;
+/** How long a noise buffer's end fades into its start. */
+const SEAM_S = 0.08;
 
 let E = null;
 let muted = null;
@@ -38,16 +43,8 @@ export function unlock() {
   const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
   const master = ctx.createGain(); master.gain.value = isMuted() ? 0 : MASTER; master.connect(comp);
   const bus = () => { const g = ctx.createGain(); g.connect(master); return g; };
-  const buffer = (secs, fill) => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * secs), ctx.sampleRate); fill(b.getChannelData(0)); return b; };
-  const white = buffer(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
-  const brown = buffer(2, d => { for (let i = 0, l = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } });
-  const pink = buffer(3, d => { // Paul Kellet's filter
-    for (let i = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0; i < d.length; i++) {
-      const w = Math.random() * 2 - 1;
-      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856;
-      b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
-    }
-  });
+  const buffer = next => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_S), ctx.sampleRate); noise.loopable(next, b.length, Math.floor(ctx.sampleRate * SEAM_S), b.getChannelData(0)); return b; };
+  const white = buffer(noise.white(Math.random)), brown = buffer(noise.brown(Math.random)), pink = buffer(noise.pink(Math.random));
   E = { ctx, master, bus: { ambient: bus(), actions: bus(), fire: bus() }, buf: { white, brown, pink } };
   // A hidden tab is silent, and costs nothing.
   globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
@@ -108,7 +105,7 @@ export function loop(buf, type, freq, { q = 0, bus = 'ambient' } = {}) {
   const s = E.ctx.createBufferSource(); s.buffer = E.buf[buf]; s.loop = true;
   const f = E.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
   const g = E.ctx.createGain(); g.gain.value = 0;
-  s.connect(f).connect(g).connect(E.bus[bus]); s.start(0, Math.random() * 1.5);
+  s.connect(f).connect(g).connect(E.bus[bus]); s.start(0, Math.random() * s.buffer.duration);
   return { f, g };
 }
 
