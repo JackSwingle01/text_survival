@@ -66,6 +66,7 @@ button { font: inherit; color: inherit; }
 .kv.minus .v { color: var(--minus); }
 .kv.plus .v { color: var(--lichen); }
 .kv.cold .v { color: var(--frost); }
+.kv small { display: block; color: var(--bone-3); font-size: 11px; }
 .muted { color: var(--bone-3); }
 [data-tip] { cursor: help; }
 

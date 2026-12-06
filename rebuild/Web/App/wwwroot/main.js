@@ -272,15 +272,15 @@ function renderTop() {
   const dim = c.dimLevel; // Weather.DimLevel: the light eyes and hands work by
   const f = v.feels;
   const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky, c.front,
-    `m:Light at ${clock(c.lightAtMinute)} · dark at ${clock(c.darkAtMinute)}`];
+    `m:Light at ${clock(c.lightAtMinute)}`, `m:Dark at ${clock(c.darkAtMinute)}`];
   setHtml($('top'), `
-    <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
+    <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)}`, [c.season, ...weather])}>
       ${sym('schedule')}<span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span><span class="clock-day">Day ${dayOf(shownMinute)}</span></div>
     <div class="t-light ${left && (left <= 60 || dim > 0) ? 'warn' : ''}" ${tip(LIGHT_WORD[c.light] ?? 'Daylight', [
       ...(dim > 0 && left ? ['b:Dim light: you see less and your hands fumble without a flame'] : []),
-      left ? `Dusk from ${clock(c.duskFromMinute)} · dark at ${clock(c.darkAtMinute)}` : `Light at ${clock(c.lightAtMinute)}`])}>
+      ...(left ? [`Dusk from ${clock(c.duskFromMinute)}`, `Dark at ${clock(c.darkAtMinute)}`] : [`Light at ${clock(c.lightAtMinute)}`])])}>
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, c.daylightLevel) * 100}%"></i></span>
-      <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
+      ${!left ? '<span class="num">Night</span>' : dim > 0 ? `<span class="num">${LIGHT_WORD[c.light]}</span><span class="num">${dur(left)}</span>` : `<span class="num">${dur(left)} light</span>`}</div>
     <div class="t-feels">${feltButton(f)}</div>
     <div class="t-weather" ${tip(c.sky, [c.front, ...weather.slice(0, 2)])}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
       <span class="weather-item">${sym(frontSymbol(c.front))}${esc(c.front)}</span>
@@ -326,7 +326,7 @@ function renderPanels() {
   const heat = v.feels.terms.find(t => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}${f.burning ? ` · ${dur(f.fuelHours * 60)}` : ''}</span></button>
+      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span></button>
       ${statRow('layers', 'Fuel', f.burning ? dur(f.fuelHours * 60) : '–')}
       ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
     : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
@@ -447,7 +447,7 @@ function renderDock() {
   }
   const verbs = dockVerbs(v);
   const changed = setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
-    <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
+    <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}</small>${v.fire ? `<small>Fire ${esc(v.fire.phase.toLowerCase())}</small>` : ''}</button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
   if (changed) fitDockLabels();
 }
@@ -499,14 +499,16 @@ function head(ic, title, extra = '') {
 const section = (label, body, aside = '', icon = '') => `<div class="sec"><div class="sec-h"><span class="label">${icon ? img(icon) : ''}${esc(label)}</span>${aside ? `<span class="aside">${aside}</span>` : ''}</div>${body}</div>`;
 const costChip = c => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 
-/** How a piece at a station is going: its forecast finish, and why it is slow. */
-const progressLine = p => [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean).join(' · ');
+/** How a piece at a station is going, a line each: its forecast finish, and why it is slow. */
+const progressLines = p => [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = m => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
 const stationWords = s => s === 'ready' ? 'Ready at the fire' : 'Working at the fire';
 
-/** A row for a verb in a list: its label, its time or its refusal. */
-function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, open = null } = {}) {
-  const button = menuButton(vb, { name, sub, pressed, open });
+/** Lines under a label, a <small> each. */
+const smalls = lines => lines.map(l => `<small>${esc(l)}</small>`).join('');
+/** A row for a verb in a list: its label, its time or its refusal, and any lines under the label. */
+function menuItem(vb, { name = vb.label, sub = verbTime(vb), lines = [], pressed = false, open = null } = {}) {
+  const button = menuButton(vb, { name, sub, lines, pressed, open });
   return vb.variants && !open ? `<div class="mi-wrap">${button}${variantChips(vb)}</div>` : button;
 }
 /** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
@@ -514,9 +516,9 @@ const variantChips = vb => {
   const timed = new Set(vb.variants.map(w => w.minutes)).size > 1; // a time worth saying only where the ways differ in it
   return `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}${timed && w.minutes != null ? ` <span class="muted">${dur(w.minutes)}</span>` : ''}</button>`).join('')}</div>`;
 };
-function menuButton(vb, { name, sub, pressed, open, choice = null }) {
+function menuButton(vb, { name, sub, lines = [], pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
-    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? vb.does.map(d => `<small>${esc(cap(d))}</small>`).join('') : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
+    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? smalls(progressLines(vb.progress)) : ''}${vb.does && !vb.refused ? smalls(vb.does.map(cap)) : ''}${smalls(lines)}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
 /** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
@@ -772,7 +774,7 @@ function renderMake(d, v) {
       ${sel.variants && !sel.refused ? `<p class="note">Or choose what goes in:</p>${variantChips(sel)}` : ''}`;
   }
   let lastCat = '';
-  const row = x => menuItem(x, { name: x.make.name, sub: x.refused ? '' : `${dur(x.make.workMinutes)} · ${pct(x.make.plainPct)}`, pressed: key(x) === S.makeSel, open: `recipe:${key(x)}` });
+  const row = x => menuItem(x, { name: x.make.name, sub: x.refused ? '' : dur(x.make.workMinutes), lines: x.refused ? [] : [`${pct(x.make.plainPct)} goes to plan`], pressed: key(x) === S.makeSel, open: `recipe:${key(x)}` });
   const can = makes.filter(x => !x.refused);
   const list = makes.filter(x => x.refused).map(x => {
     const cat = x.make.category !== lastCat ? `<div class="cat">${esc(x.make.category)}</div>` : ''; lastCat = x.make.category;
@@ -805,7 +807,7 @@ function renderBody(d, v) {
       ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), 'rest')}
       ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), null, b.bloodPct < 0.7 ? 'low' : '') : ''}
     </div>
-    ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}<span class="why"> ${esc(a.lines.join(' · '))}</span></span><span class="v"></span></div>`).join('')}</div>`) : ''}
+    ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${smalls(a.lines)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
     ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus">${img('ui/blood')}<span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
@@ -859,7 +861,7 @@ async function renderSave(d) {
   head('ui/storage', 'Save', '');
   const slot = d.slot === undefined ? (d.slot = null, getSave().then(s => { d.slot = s ?? false; if (S.drawer === d) renderDrawer(); }).catch(() => { d.slot = false; }), null) : d.slot;
   setHtml($('sideBody'), `
-    ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)} · ${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
+    ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)}<br>${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
       <div class="row"><button class="act" data-act="save">${sym('save')}Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>${sym('restore')}Load</button></div>`)}
     ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">${sym('download')}Download</button><button class="act quiet" data-act="upload">${sym('upload')}Upload</button></div>`)}
     ${section('Sound', `<div class="row"><button class="act quiet" data-act="sound" aria-pressed="${isMuted()}">${sym(isMuted() ? 'volume_off' : 'volume_up')}${isMuted() ? 'Sound off' : 'Sound on'}</button></div>`)}
@@ -913,7 +915,7 @@ function forageSearch(d, v, f) {
     ${walked ? '' : `<div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
       ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>`}
-    ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
+    ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b>${oddsWhy(f.yield, { base: false }).map(w => `<br>${esc(w)}`).join('')}</p>` : ''}
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>`;
@@ -975,11 +977,12 @@ function renderCombat() {
   $('world').hidden = !!c; $('grid').hidden = !c; $('combatside').hidden = !c;
   if (!c) return;
   const units = c.units.map(u => `<div class="unit ${u.inField ? '' : 'out'} ${u.index === c.target ? 'target' : ''}"><img src="${src(u.isPlayer ? 'player' : u.species)}" alt="">
-    <span><b>${esc(u.name)}</b><small>${esc(u.condition)}${u.isPlayer ? '' : ` · ${esc(u.state)}`}${u.weapon ? ` · ${esc(u.weapon)}` : ''}${u.inField ? '' : ' · out of the fight'}</small></span>
+    <span><b>${esc(u.name)}</b><small>${esc(u.condition)}</small>${u.isPlayer ? '' : `<small>${esc(u.state)}</small>`}${u.weapon ? `<small>${esc(u.weapon)}</small>` : ''}${u.inField ? '' : '<small>Out of the fight</small>'}</span>
     <span class="c">${u.team === 0 ? '' : u.index === c.target ? 'target' : ''}</span></div>`).join('');
   const recent = c.lines.slice(-5).reverse();
   setHtml($('combatside'), `<div class="side-head">${img('ui/target', 'ico x2')}<h2>Fight</h2><span class="cost num">round ${c.round}</span></div>
-    <div class="side-body"><div class="sec"><div class="sec-h"><span class="label">Range</span><span class="zone">${esc(c.zone)} · ${c.targetM} m</span></div>
+    <div class="side-body"><div class="sec"><div class="sec-h"><span class="label">Range</span><span class="zone">${esc(c.zone)}</span></div>
+      <p class="note">${c.targetM} m to the target.</p>
       <p class="note">Click the ground to move, up to ${c.moveM} m a round.</p></div>
       ${section('On the ground', `<div class="place-feats">${units}</div>`)}
       ${recent.length ? section('Just now', `<div class="factors">${recent.map(l => `<div class="kv ${l.kind === 'bad' ? 'minus' : ''}">${img(l.icon)}<span>${esc(l.text)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}</div>`);
@@ -990,7 +993,7 @@ function renderCombat() {
 function showReceipt(r) {
   const lines = r.lines.map(l => `<div class="line ${l.kind === 'bad' ? 'bad' : l.kind === 'rare' ? 'rare' : ''}"><span class="t">${clock(minuteOfDay(l.minute))}</span>${img(l.icon, 'who')}<span>${esc(l.text)}</span><span class="amt"></span></div>`).join('');
   $('veil').innerHTML = `<div class="plate receipt" role="dialog" aria-label="${esc(r.title)}"><header><h3>${px(r.title)}</h3>
-    <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}${r.full ? '' : ' · what you can see for yourself'}</div></header>
+    <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}</div>${r.full ? '' : '<div class="span">What you can see for yourself</div>'}</header>
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
     <footer><button class="act" data-act="continue">Continue <span class="key">Space</span></button></footer></div>`;
   $('veil').hidden = false; $('veil').dataset.kind = 'receipt';
@@ -1001,7 +1004,7 @@ const SURE_MS = 600;
 async function confirmNew() {
   const v = S.view, kept = await getSave().catch(() => null);
   $('veil').innerHTML = `<div class="plate end confirm" role="alertdialog" aria-label="Start a new game?"><header>${img('ui/warning', 'ico x2')}<h3>Start a new game?</h3>
-    <div class="span muted">Day ${v.clock.day} · ${clock(v.clock.minuteOfDay)} · ${esc(v.place.name)}</div></header>
+    <div class="span muted">Day ${v.clock.day}, ${clock(v.clock.minuteOfDay)}<br>${esc(v.place.name)}</div></header>
     <div class="lines"><div class="line bad"><span class="t"></span>${img('ui/storage', 'who')}<span>${kept
       ? `This run ends here. Your save from day ${kept.meta.day}, ${esc(kept.meta.time)} stays in this browser: Load brings it back.`
       : 'This run ends here, and nothing of it is saved.'}</span><span></span></div></div>
@@ -1022,7 +1025,7 @@ function renderEnd() {
   const body = died
     ? `</header><div class="death">${deathFacts(v.death).map(([head, rs]) =>
         `${head ? `<div class="facts-head">${esc(head)}</div>` : ''}<div class="facts striped">${rows(rs)}</div>`).join('')}</div>`
-    : `<div class="span muted">Day ${days} · ${clock(v.clock.minuteOfDay)} · ${esc(v.clock.season)}</div></header>
+    : `<div class="span muted">Day ${days}, ${clock(v.clock.minuteOfDay)}<br>${esc(v.clock.season)}</div></header>
     <div class="lines"><div class="line rare"><span class="t"></span>${img('ui/sun', 'who')}<span>Over the mountains, with ${days} ${days === 1 ? "day" : "days"} behind you. The run is won.</span><span></span></div>
       <div class="line"><span class="t"></span>${img('ui/location', 'who')}<span>${esc(v.place.name)}</span><span></span></div></div>`;
   $('veil').innerHTML = `<div class="plate end ${v.outcome}" role="dialog"><header>${img(died ? 'body' : 'overlook', 'ico x2')}<h3>${died ? 'You died' : 'You crossed the pass'}</h3>
@@ -1094,7 +1097,8 @@ function hoverTile(t, e) {
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) {
-      rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
+      rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`}`);
+      rows.push(`${img('ui/clock')}Seen ${ago(S.view.minute - s.minute)}`);
       if (s.activity) rows.push(`${img(s.activityIcon)}${esc(s.activity)}`);
     }
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
@@ -1229,8 +1233,8 @@ function renderLogChip() {
     chip = Object.assign(document.createElement('div'), { id: 'logChip', className: 'plate logchip' });
     $('mapArea').append(chip);
   }
-  const s = log.sink, posting = logging.endpoint ? ` · ${s.failures && s.sent < log.entries.length ? 'not posting' : 'posted'} ${s.sent}` : '';
-  chip.innerHTML = `<span class="rec${markedAt ? ' marked' : ''}" ${tip('Playtest log', [`${log.entries.length} entries${posting}`, s.lastError ?? 'N marks the moment'])}>${markedAt ? `Marked ${markedAt}` : `REC ${log.entries.length}`}</span>
+  const s = log.sink, posting = logging.endpoint ? [`${s.failures && s.sent < log.entries.length ? 'Not posting' : 'Posted'} ${s.sent}`] : [];
+  chip.innerHTML = `<span class="rec${markedAt ? ' marked' : ''}" ${tip('Playtest log', [`${log.entries.length} entries`, ...posting, s.lastError ?? 'N marks the moment'])}>${markedAt ? `Marked ${markedAt}` : `REC ${log.entries.length}`}</span>
     <button class="act quiet" data-act="mark">Mark <span class="key">N</span></button><button class="act quiet" data-act="logfile">Log file</button>`;
 }
 
@@ -1300,7 +1304,7 @@ async function showStart(note = '') {
   $('loading').hidden = true;
   $('veil').innerHTML = `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
     <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
-    <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)} · ${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
+    <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)}<br>${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>
       ${note && s ? '<button class="act quiet" data-act="downloadsave">Download the save</button>' : ''}</footer></div>`;
