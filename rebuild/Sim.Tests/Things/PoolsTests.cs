@@ -28,7 +28,7 @@ public class PoolsTests
     // ---- generation ----
 
     /// The same puddle, found in July and in January: its name, verb and found line follow its water as the map's
-    /// art does (Map.IsFrozen's season).
+    /// art does.
     [Theory]
     [InlineData("puddle")]
     [InlineData("forest_puddle")]
@@ -52,6 +52,20 @@ public class PoolsTests
         Assert.Equal("Break the ice", winter.Verb);
         Assert.Contains("Frozen", winter.Name);
         Assert.Matches("(?i)ice|frozen", winter.Line);
+    }
+
+    /// A warm, wet late October on the plain: the lakes' ice season has begun, but the pond the rain left is open, and
+    /// the map draws it blue, so its puddle reads as open water.
+    [Fact]
+    public void APuddle_ReadsAsTheGroundsStandingWater_NotTheCalendar()
+    {
+        var w = PlannerTests.Strip(sky: new WeatherSample(0, WeatherCondition.Rainy, 12, 0.1, 0.8, 0.8, WindDirection.North));
+        w.Minute = 115 * 1440; // about October 24th
+        Sim.Advance(w, 2 * 1440);
+        var at = new TileId(20, 1);
+        Assert.True(Map.IsIceSeason(w.Minute) && Ground.Within(w, at).WaterDepthM > 0 && !Ground.Within(w, at).Iced);
+        w.PoolCache![at] = [Pools.Make(Content.Tables.Discoveries.Details["puddle"], Rng.ForSystem(1, "test"), 1)];
+        Assert.Equal("Draw water", Pools.Look(w, new PoolId(at, 0)).Verb);
     }
 
     /// The old discovery tables' natural shelters (rock overhang, ice cave, a cave's sleeping recess):

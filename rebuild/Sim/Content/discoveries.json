@@ -21,7 +21,7 @@
 //   - Three words, about 15 letters: a phone's dock shrinks a longer label, and past about 20 letters it is too small to read.
 // found: what the finder reads on finding it, one line of these picked for each place it lies
 //   (the old ForageStrategy discovery messages).
-// frozen: a water detail's name, found lines and verb while its water is ice (Map.IsIce, the map's own test);
+// frozen: a water detail's name, found lines and verb while its water is ice, as the map draws it (Pools.Look);
 //   the find's own are its open water's.
 // An item, rolled in order: chance (default 1), then units [units, unitsMax], then each unit's kg in
 //   [kgPerUnit, kgPerUnitMax] when that is given. A harvest gives units of kgPerUnit, one a cycle,

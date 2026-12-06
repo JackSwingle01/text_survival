@@ -564,14 +564,24 @@ public static class Pools
 
     public const string BalancedSearch = "balanced search";
 
-    /// How a stock reads now: its frozen look while the tile's water is ice, by the test the map's art uses (Map.IsIce).
+    /// How a stock reads now: its frozen look while the tile's water is ice, as the map draws it.
     public static StockLook Look(World world, PoolId id)
     {
         var s = (StockPool)Def(world, id);
-        return s.Frozen is { } ice && Map.IsIce(Map.Of(world), id.Tile, world.Minute) ? ice : new(s.Name, s.Verb, s.Found);
+        return s.Frozen is { } ice && WaterIsIce(world, id.Tile) ? ice : new(s.Name, s.Verb, s.Found);
     }
 
-    public static string NameOf(World world, PoolId id) => Def(world, id) is StockPool ? Look(world, id).Name : Def(world, id).Name;
+    /// The map's test (cellState): the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
+    static bool WaterIsIce(World world, TileId tile)
+    {
+        var m = Map.Of(world);
+        var ground = Ground.Within(world, tile);
+        bool standing = ground.WaterDepthM > 0;
+        if (Map.HoldsWater(m, tile)) return Map.IsFrozen(m, tile, world.Minute) || standing && ground.Iced;
+        return standing ? ground.Iced : Map.IsIceSeason(world.Minute);
+    }
+
+    public static string NameOf(World world, PoolId id) => Def(world, id) switch { StockPool => Look(world, id).Name, var def => def.Name };
 
     /// The line a finder reads for a discovery, one of its found lines picked by where it lies, so it never rerolls. Null where it has none.
     public static string? FoundLine(World world, PoolId id)

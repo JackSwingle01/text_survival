@@ -33,13 +33,27 @@ a frozen look has a name, a verb and found lines.
 Revised: the comment ratchet: dropped the doc comments on `StockLook` and `Map.IsIce` to keep `Map.cs` and
 `Pools.cs` under their ceilings; the names carry them.
 
+Revised (review): both reviewers found the dry-land rule was not the art's. On Forest, Plain and Marsh the map draws
+standing water white by the ground's own pond ice (`Surface.Iced`, cellState's `pond`), so a calendar-only rule
+reads a warm late-October rain pond as ice while the map draws it blue. `Map.IsIce` is gone; `Pools.WaterIsIce` is
+cellState's rule: on a tile that holds water, the lake's ice or its standing water's; on dry land, the standing
+water's ice where any stands, and the lake's season only where none does (no pond means nothing drawn and nothing
+to read, and a January puddle must not read open). A second test pins the late-October case.
+
+Revised (review, not taken): the reviewers' data clump (`StockPool` keeping Name, Verb, Found loose beside a
+`StockLook`) would move every stock's construction and every reader of the three fields; the five player-facing
+reads go through `Pools.Look`/`NameOf`, and the dev report keeps the raw name.
+
 Evidence:
+- `PoolsTests.APuddle_ReadsAsTheGroundsStandingWater_NotTheCalendar`: two days' rain at 12 °C from about
+  October 24th leave an open pond on the plain in the ice season; the puddle there reads "Draw water".
 - `PoolsTests.APuddle_ReadsAsOpenWaterInSummer_AndAsIceInWinter` (both puddles): July reads "Draw water" with no
   ice in name or line; January reads "Frozen ...", "Break the ice", an ice line.
 - CLI, seed 1, walk north, forage 60: "You find a puddle of rainwater under the trees.", heading
   "[Forest Puddle] - Draw water". The same save moved to day 199 (January): "[Frozen Forest Puddle (buried)]",
   "Break the ice".
-- Fast suite: green but for the comment ratchet, fixed after; Host.Tests fast: 139 passed.
+- Fast suite after the review fixes: 3015 passed, 2 skipped. Host.Tests fast: 139 passed. The CLI run above repeated on the
+  final rule reads the same.
 
 Follow-up: the page was not screenshotted: no scenario starts beside a puddle, and the page shows the same
 GameHost labels the CLI printed.
