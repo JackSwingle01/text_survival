@@ -62,8 +62,9 @@ const PHONE_LAYOUT = `(() => {
   const inside = r => r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1;
   const name = b => b.querySelector('.vn')?.textContent.trim() || b.dataset.open || b.textContent.trim().slice(0, 20);
   const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY)) return p; } return null; };
-  // An open sheet covers the dock (its buttons are there again when it closes), so a button under it is not covered by mistake.
-  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.closest('#drawer, #veil')) ? null : 'covered'; };
+  // An open sheet or the fire popup covers the dock (its buttons are there again when it closes): a button under one is
+  // not covered by mistake.
+  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.closest('#drawer, #veil, #firepop')) ? null : 'covered'; };
   const doc = document.scrollingElement;
   if (doc.scrollHeight > H || doc.scrollWidth > W) out.push('the page is ' + doc.scrollWidth + '×' + doc.scrollHeight + ' in a ' + W + '×' + H + ' window');
   for (const sel of ['.app', '.top', '.map', '.dock']) { const e = document.querySelector(sel); if (e && shown(e) && !inside(e.getBoundingClientRect())) out.push(sel + ' runs past the window'); }
@@ -385,7 +386,7 @@ const SCENES = [
   { scene: 'start', steps: [
     ['tap the tile beside', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
     ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
-    ['open Body', ['press', '[data-open="body"]']], ['open how you feel', ['press', '[data-open="feels"]']], ['close Body', ['press', X]],
+    ['open Body', ['press', '[data-open="body"]']], ['close Body', ['press', X]], ['open how you feel', ['press', '[data-open="feels"]']], ['close how you feel', ['press', X]],
     ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']],
     ['open the boots', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']], ['close Pack', ['press?', X]],
     ['open Journal', ['press', '[data-open="log"]']], ['close Journal', ['press', X]],

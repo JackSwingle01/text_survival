@@ -422,6 +422,7 @@ function renderDock() {
 }
 
 document.addEventListener('click', e => {
+  if (e.target.id === 'app' && S.drawer && !onPhone()) { if (!S.busy) closeDrawer(); return; } // the backdrop beside a menu
   if (e.target.id === 'firepop') { if (S.drawer?.striking) fireFx().skip(); else if (!S.busy) closeDrawer(); return; } // a click beside the popup
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
   if (b?.dataset.act === 'sound') { setMuted(!isMuted()); return render(); }
