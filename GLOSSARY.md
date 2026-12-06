@@ -43,9 +43,14 @@ _Avoid_: offer, patch, spot
 The way an agent will walk to a source: the tiles in order, with the minutes and calories it costs.
 _Avoid_: path, trip
 
+**Goal**:
+What a plan is for: one stat at a priority, the top-ranked one with a step. Met when the stat falls below
+that priority, which is the plan's done test.
+_Avoid_: aim, purpose, need (a Need is a priority)
+
 **Plan**:
-What an agent has decided to do about one stat at a priority: a checklist of steps, a done test (the
-stat has fallen below that priority) and a time limit. Made when the agent sets out, and made again only
+What an agent has decided to do about its goal: a checklist of steps, a done test (the goal met) and a
+time limit. Made when the agent sets out, and made again only
 on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
 trip's steps under the same plan.
 _Avoid_: goal, errand, task
@@ -58,13 +63,13 @@ _Avoid_: action, task, waypoint
 
 **Target**:
 Where a step is done: a tile, or an agent followed to wherever it is.
-_Avoid_: destination, goal
+_Avoid_: destination
 
 **Done test**:
 What must be true for a step or a plan to be ticked off, read from the state, not from what changed
 since it began: arrived, carrying at least an amount, the source spent, out of every predator's reach,
-the stat met.
-_Avoid_: goal, condition
+the goal met.
+_Avoid_: condition
 
 **Time limit**:
 How long a step or a plan may run before it counts as failed: about twice its forecast.
@@ -76,7 +81,7 @@ on: a flee, making room in the pack. Every other interrupt ends the plan instead
 _Avoid_: sub-plan
 
 **Interrupt**:
-An event that ends a step or a plan before its done test: a stat worse than the plan's priority, a
+An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
 Critical core, a failed step, the time limit. The agent plans again.
 _Avoid_: abort, cancel
 

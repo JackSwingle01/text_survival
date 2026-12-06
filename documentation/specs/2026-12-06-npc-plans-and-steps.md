@@ -4,7 +4,7 @@ Last modified: 2026-12-06
 
 Spec for the NPC mind's plan, written 2026-12-06 from a design conversation with Jack about the pacing PR
 797's NPC bench showed (reversals 2046 on main, 3116 on the PR). A dated record of what was planned; the
-lasting terms are **Plan**, **Step**, **Target**, **Done test**, **Time limit**, **Detour**, **Interrupt**
+lasting terms are **Goal**, **Plan**, **Step**, **Target**, **Done test**, **Time limit**, **Detour**, **Interrupt**
 and **Failed source** in `GLOSSARY.md`. Illustrated, with today's mind beside it, at
 https://claude.ai/artifact/BMwykjhYHZELB7wtrWWFjT.
 
@@ -20,14 +20,15 @@ between two edge tiles. One-tile walks are 59 to 72% of all decisions.
 
 ## The design
 
-Two levels. A **plan** is about one stat at a priority; a **step** is about one place and one verb. Both
+Two levels. A **plan** is about its **goal**, one stat at a priority; a **step** is about one place and one verb. Both
 have a done test and a time limit, and both end one of three ways: done, out of time, or interrupted.
 
 | Part | Plan | Step |
 |---|---|---|
-| What it is for | One stat at a priority | One target and one verb |
+| Goal | One stat at a priority | (the plan's) |
+| What it does | Holds the checklist | One verb at one target |
 | Holds | Its steps, head first | Target (tile or agent), verb, what doing it needs |
-| Done test | The stat below the plan's priority | A state test: arrived, carrying ≥ X, source spent, out of reach, new ground seen |
+| Done test | The goal met: the stat below that priority | A state test: arrived, carrying ≥ X, source spent, out of reach, new ground seen |
 | Time limit | 2× its forecast, at least 60 min | 2× its forecast walk and work |
 | Fails | Its time limit | Refused, nothing there, no way there, its time limit |
 | Then | Plan again | Failed source marked, plan again |
@@ -51,7 +52,7 @@ flowchart TD
 - **Plan again only on news**: a failure, a refusal, a time limit, an interrupt, the plan done. Never
   because a step changed where it stands. This is what ends the loops.
 - **Walking is not deciding.** On each tile only the quick checks run: a predator in reach, a body stat
-  worse than the plan's priority, a Critical core, the time limit, standing at camp or a pile (where the
+  worse than the plan's goal, a Critical core, the time limit, standing at camp or a pile (where the
   trip kit and topping up are decided).
 - **A failed step ends the plan.** A fire cannot be lit with wood that was not there, so the rest of the
   checklist is not kept. A failed source is marked so the next plan passes it over for a while.
