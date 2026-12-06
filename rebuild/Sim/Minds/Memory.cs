@@ -97,7 +97,7 @@ public sealed record SeenSign(LocationFeature LocationFeature, SignKind Kind,
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Level { get; init; }
 
     public static SeenSign Of(Sign s) => new(s.LocationFeature, s.Kind, s.MadeMinute)
-        { Prints = s.Prints, Tier = s.Tier, Stumps = s.Stumps, Name = s.Name, Level = s.Level is double l ? Math.Round(l, 2) : null };
+    { Prints = s.Prints, Tier = s.Tier, Stumps = s.Stumps, Name = s.Name, Level = s.Level is double l ? Math.Round(l, 2) : null };
 
     /// The same trace: a carcass's sign stays its sign as it turns to bones; a pool gives one sign of each kind.
     public bool IsOf(LocationFeature feature, SignKind kind) =>

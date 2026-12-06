@@ -103,7 +103,7 @@ public static class Signs
                 break;
             case (TreePool tp, TreeState { Felled: > 0 } trees):
                 yield return new Sign(t, SignKind.Felled, null, null)
-                    { Stumps = trees.Felled, Level = Math.Min(1, (double)trees.Felled / (tp.Trees ?? StumpsToClearAnUncountedStand)) };
+                { Stumps = trees.Felled, Level = Math.Min(1, (double)trees.Felled / (tp.Trees ?? StumpsToClearAnUncountedStand)) };
                 break;
             case (StockPool p, StockState s):
                 var units = Pools.UnitsNow(world, id);
