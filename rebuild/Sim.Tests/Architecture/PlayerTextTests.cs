@@ -24,9 +24,6 @@ public class PlayerTextTests
     /// Lines that still join facts with a middle dot, by file: the count only shrinks (documentation/ratchets.md, "middle-dot-facts").
     static readonly Dictionary<string, int> MiddleDotLines = new()
     {
-        ["Web/Host/Observer.cs"] = 4,
-        ["Web/Host/ViewBuilder.cs"] = 3,
-        ["Web/App/wwwroot/observe.js"] = 3,
         ["Web/App/wwwroot/observe.html"] = 1,
         ["Web/App/wwwroot/main.js"] = 19,
         ["Web/App/wwwroot/map.js"] = 2,
@@ -51,6 +48,24 @@ public class PlayerTextTests
         var counts = found.ToDictionary(x => x.file, x => x.lines.Count);
         var fixedFiles = MiddleDotLines.Where(e => e.Value > counts.GetValueOrDefault(e.Key)).Select(e => e.Key).ToList();
         Assert.True(fixedFiles.Count == 0, "Fewer middle dots than MiddleDotLines allows; lower its count:\n" + string.Join("\n", fixedFiles));
+    }
+
+    /// A percent reads "70%" everywhere: Names.Pct writes it. The "P" format follows the culture, and the
+    /// invariant culture the page and the CLI run in writes "70 %".
+    [Fact]
+    public void PlayerText_FormatsPercentsWithNamesPct()
+    {
+        string rebuild = Path.GetDirectoryName(ArchitectureTests.SimSourceDir())!;
+        char sep = Path.DirectorySeparatorChar;
+        var percentFormat = new System.Text.RegularExpressions.Regex(@":P\d*\}|""P\d*""");
+        var found = new[] { "Sim", Path.Combine("Web", "Host"), "Cli" }
+            .SelectMany(r => Directory.EnumerateFiles(Path.Combine(rebuild, r), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}"))
+            .SelectMany(f => File.ReadLines(f).Select((line, i) => (f, i, text: OutsideComments(line))))
+            .Where(x => percentFormat.IsMatch(x.text))
+            .Select(x => $"{Path.GetRelativePath(rebuild, x.f)}:{x.i + 1}: {x.text.Trim()}")
+            .ToList();
+        Assert.True(found.Count == 0, "The culture's percent format (\"70 %\"); use Names.Pct:\n" + string.Join("\n", found));
     }
 
     /// The line before any comment: a line comment, or a line inside a block comment.

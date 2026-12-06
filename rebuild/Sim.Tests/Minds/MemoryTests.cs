@@ -392,7 +392,7 @@ public class MemoryTests
         var npc = Npc.Spawn(w, camp, camp: Away(w, camp, 25));
         TestKit.Give(Items.Pack(w, npc), Resource.Stick, 1);
         var fed = Sim.Step(w, new AddFuel(npc, Resource.Stick, 0.5), 1).Events.OfType<FuelAdded>().Single();
-        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp);
+        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp!.Value);
         long died = DiesAt(w, pit);
 
         long back = left + awayMinutes;
@@ -638,7 +638,7 @@ public class MemoryTests
         Assert.Equal(died, Assert.Single(night.OfType<FireDied>()).Minute);
         var npc = Npc.Spawn(w, camp, camp: Away(w, camp, 25));
         Sim.Step(w, new PickUp(npc, Resource.DriedMeat, 1), 1);
-        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp);
+        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp!.Value);
         night.AddRange(Sim.Step(w, new Sleep(P), 60).Events);
         Assert.DoesNotContain(night, e => e is Noticed);
         var morning = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
@@ -678,7 +678,7 @@ public class MemoryTests
         Sim.Step(w, new Wait(P), 30);
         var npc = Npc.Spawn(w, camp, camp: Away(w, camp, 25));
         Sim.Step(w, new PickUp(npc, Resource.DriedMeat, 1), 1);
-        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp);
+        Put(w, npc, ((NpcMind)w.Agent(npc).Mind).Camp!.Value);
         Put(w, P, camp);
         var r = Assert.Single(Sim.Step(w, new Wait(P), 1).Events.OfType<Noticed>()).Receipt;
         Assert.Contains(r.Changes, c => c is { Kind: ChangeKind.Pile, Subject: nameof(Resource.DriedMeat), Was: "2.0", Now: "1.0" });

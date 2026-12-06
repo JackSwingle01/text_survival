@@ -1,8 +1,8 @@
 using Survival;
 using Survival.Tests.Verification;
 
-/// A person who thinks well of another keeps that one's camp as its own while it is safe to (#674): the companion lives from
-/// the player's camp, its fire and its pile, instead of carrying the pile off to a fire of its own.
+/// A person who thinks well of another keeps that one's camp as its own (#674, #748): the companion lives from the player's
+/// camp, its fire and its pile, instead of carrying the pile off to a fire of its own.
 public class NpcOpinionTests
 {
     static readonly Resource[] StartingFirewood = [.. Content.Tables.StartingCamp.Keys];
@@ -37,50 +37,5 @@ public class NpcOpinionTests
             Assert.True(MindOf(companion).Camp == camp, $"minute {w.Minute}: the companion's camp is {MindOf(companion).Camp}, not the player's {camp}");
             Assert.True(companion.Tile == camp || takenFromCampKg < 0.01, $"minute {w.Minute}: away at {companion.Tile} with {takenFromCampKg:F1} kg of the camp's firewood");
         }
-    }
-
-    /// The same start with its opinion of the player set low: it weighs the sites as any person does, and moves its camp within three days.
-    [Fact]
-    [Trait("Category", TestCategories.LongRun)]
-    public void ACompanion_OfLowOpinion_MovesCampAsAnyoneWould()
-    {
-        var w = World.Start(21);
-        var camp = Map.Of(w).Camp;
-        var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
-        Opinion.Set(companion, w.Agent(AgentId.Player), 0.1);
-        for (int m = 0; m < 3 * 1440 && MindOf(companion).Camp == camp; m++) Sim.Advance(w, 1);
-        Assert.NotEqual(camp, MindOf(companion).Camp);
-    }
-
-    /// Thinking well of the player, but chilled and standing on a stand of trees well off from camp, deep in the cold, with the
-    /// player's camp bare and nothing else to burn near it: it could not carry fuel there and live, so it makes its
-    /// camp where it stands.
-    [Fact]
-    public void ACompanion_PicksAnotherSite_WhenThePlayersCampHasNoFuelWithinReach()
-    {
-        var w = ConservationWorlds.Bare(-35);
-        var camp = Map.Of(w).Camp;
-        var stand = NearestTreedTile(w, camp, minTiles: 8);
-        var companion = w.Agent(Npc.Spawn(w, stand, camp));
-        Opinion.Set(companion, w.Agent(AgentId.Player), 0.8);
-        TestKit.ClearResources(Items.PileAt(w, camp));
-        var pools = w.PoolCache = [];
-        for (int dx = -13; dx <= 13; dx++)
-            for (int dy = -13; dy <= 13; dy++)
-                if (new TileId(camp.X + dx, camp.Y + dy) is var t && t != stand && Map.Of(w).InBounds(t)) pools[t] = [];
-        companion.Body.CoreTempF = 96.5;
-        Memories.Observe(w, companion);
-        Npc.Decide(w, companion, []);
-        Assert.Equal(Stat.Warmth, MindOf(companion).LastDecision?.Serves);
-        Assert.Equal(stand, MindOf(companion).Camp);
-    }
-
-    /// A tile at least minTiles from camp, walkable, with trees, the nearest such.
-    static TileId NearestTreedTile(World w, TileId camp, int minTiles)
-    {
-        var map = Map.Of(w);
-        return Enumerable.Range(-10, 21).SelectMany(dx => Enumerable.Range(-10, 21).Select(dy => new TileId(camp.X + dx, camp.Y + dy)))
-            .Where(t => map.InBounds(t) && MapGen.Manhattan(t, camp) >= minTiles && map.TerrainAt(t).IsPassable() && Pools.HasStandingTrees(w, t))
-            .OrderBy(t => MapGen.Manhattan(t, camp)).ThenBy(t => t).First();
     }
 }

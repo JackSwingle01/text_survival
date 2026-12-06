@@ -220,8 +220,8 @@ public class SkillsTests
     public void Crafting_TeachesByTheHourOfBuilding()
     {
         var w = Mild17();
-        w.Beddings.Remove(Map.Of(w).Camp); // the camp's own bed is better than a makeshift one
-        var r = Sim.Step(w, new Make(P, "makeshift_bedding"), 120);
+        w.Agent(P).Tile = MapGen.Neighbors(Map.Of(w).Camp).First(t => Map.Blocked(Map.Of(w), Map.Of(w).Camp, t) == null); // off its own camp
+        var r = Sim.Step(w, new Make(P, "make_camp"), 120);
         Assert.Equal(Shelters.BuiltReason, r.Stop);
         Assert.Equal(Skills.CraftXpPerHour * r.MinutesElapsed / 60, Xp(w, Skill.Crafting), 6);
     }

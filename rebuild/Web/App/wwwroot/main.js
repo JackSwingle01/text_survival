@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -104,24 +104,18 @@ const logKey = l => `${l.minute}|${l.text}`;
 const frameP = () => new Promise(r => requestAnimationFrame(r));
 
 /** Plays the clock from one minute to another over ms, a frame at a time (the map's light and the top strip follow it). */
-async function playClock(from, to, ms, job) {
+async function playClock(from, to, ms, job, doneFrom) {
   const t0 = performance.now();
   for (;;) {
     const k = ms <= 0 ? 1 : Math.min(1, (performance.now() - t0) / ms);
     S.displayMinute = from + (to - from) * k;
-    if (job) placeWalker(job, k);
+    const at = job && walkerAt(job, k, doneFrom, S.view.place);
+    if (at) S.drawPos = at;
     renderTop(); renderProgress();
     if (S.drawer?.kind === 'job') renderDrawer(); // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
   }
-}
-
-/** The player between tiles while a crossing is under way: from its start tile, as far as the minutes say. */
-function placeWalker(job) {
-  if (job?.kind !== 'walk' || !job.dir || job.finished) return;
-  const f = job.totalMinutes ? Math.min(1, job.doneMinutes / job.totalMinutes) : 0, [dx, dy] = DIRS[job.dir];
-  S.drawPos = { x: job.fromX + dx * f, y: job.fromY + dy * f };
 }
 
 /** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. */
@@ -157,6 +151,7 @@ async function run(id, extra = {}) {
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
       S.walking = v.job.kind === 'walk'; hear();
+      let walked = 0; // the walk's minutes the walker has been drawn through: it sets off from its tile, wherever the game has got to
       while (!v.job.finished) {
         // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
@@ -165,11 +160,19 @@ async function run(id, extra = {}) {
           if (S.run) S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
         }
         if (S.stop) { S.stop = false; v = await client.act({ stop: true }); apply(v, { keepDrawer: true }); continue; }
-        const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70));
-        const t0 = performance.now();
-        v = await client.act({ advance: chunk });
+        const before = S.displayMinute ?? v.minute, chunk = Math.max(1, Math.round(rate * 70)), doneFrom = v.job.doneMinutes;
+        const t0 = performance.now(), asked = client.act({ advance: chunk });
+        if (v.job.kind !== 'walk') walked = doneFrom;
+        else { // the walker goes on while the game works out the chunk, then eases onto where it got to
+          let answered = false; asked.then(() => { answered = true; }, () => { answered = true; });
+          const job = v.job, from = walked, upTo = Math.min(doneFrom + chunk, job.totalMinutes ?? doneFrom);
+          while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
+        }
+        v = await asked;
         if (!S.held) S.view = v; // the job's progress, before the clock catches up
-        await playClock(before, v.minute, (v.minute - before) / rate - (performance.now() - t0), v.job);
+        const left = (v.minute - before) / rate - (performance.now() - t0);
+        await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
+        walked = v.job.doneMinutes;
         apply(v, { keepDrawer: true });
       }
     }
@@ -277,7 +280,7 @@ function renderStatus() {
   const warming = v.feels.terms.some(t => t.name === 'Fire');
   // The old survival bars' colours (old-web.css): warmth orange by a fire, else the old body-temperature red.
   const color = { warmth: warming ? 'var(--fire-orange)' : 'var(--vital-red)', food: 'var(--fire-orange)', water: 'var(--water-blue)', rest: 'var(--energy-yellow)', vitality: 'var(--health-green)' };
-  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)}" ${tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
   setHtml($('status'), `<div class="plate vitals" aria-label="Vitals">${bars}</div>
@@ -300,7 +303,7 @@ const statBar = (kind, glyph, pct, tipText, level = LOW(pct)) => `<div class="su
 function renderPanels() {
   const v = S.view, f = v.fire, b = v.body, p = v.pack, c = v.clock;
   const vit = Object.fromEntries(v.vitals.map(x => [x.stat, x]));
-  const vitalTip = x => tip(VITAL[x.stat][0], [x.detail, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
+  const vitalTip = x => tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
   const heat = v.feels.terms.find(t => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
@@ -313,7 +316,7 @@ function renderPanels() {
   const list = (items, none, cls) => items.length ? items.join('') : `<div class="${cls}">${none}</div>`;
   setHtml($('panels'), `
     ${panel('local_fire_department', 'Fire', fire)}
-    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, warm.detail, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]))}
+    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]))}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`)}
@@ -403,6 +406,29 @@ $('dock').addEventListener('scroll', e => {
   const stop = Math.round(e.target.scrollLeft / (col + 6));
   if (stop !== S.dockStop) { S.dockStop = stop; renderDock(); }
 }, true);
+/** A phone's dock label too long for its one line gets a smaller font, and two lines when one still won't hold it, in
+ * the button's own height: the dock never changes size for what its verbs say. */
+function fitDockLabels() {
+  for (const vn of $('dock').querySelectorAll('.verb .vn')) {
+    vn.classList.remove('two', 'one');
+    vn.style.fontSize = '';
+    if (getComputedStyle(vn).whiteSpace !== 'nowrap') continue; // off a phone the label wraps as it likes
+    const text = document.createRange();
+    text.selectNodeContents(vn);
+    if (text.getBoundingClientRect().width <= vn.clientWidth + 0.5) continue;
+    const button = vn.closest('.verb'), height = button.offsetHeight;
+    vn.classList.add('two');
+    for (let size = parseFloat(getComputedStyle(vn).fontSize); size > 8 && (button.offsetHeight > height || lines(text) > 2); size -= 0.5)
+      vn.style.fontSize = `${size - 0.5}px`;
+    if (lines(text) === 1) vn.classList.replace('two', 'one'); // shrunk onto one line: the button's own spacing
+  }
+}
+
+/** How many lines a text runs to, those its clamp hides included. */
+const lines = text => new Set([...text.getClientRects()].map(r => Math.round(r.top))).size;
+addEventListener('resize', () => S.view && fitDockLabels());
+document.fonts?.ready.then(() => S.view && fitDockLabels());
+
 function renderDock() {
   const v = S.view;
   if (v.combat) {
@@ -410,12 +436,13 @@ function renderDock() {
     const acts = v.combat.actions.filter(a => a.kind === 'fight');
     setHtml($('dock'), `<div class="panel__header dock-h">${sym('swords')}Fight</div><div class="group">${acts.filter(a => !a.refused).map(a => verbButton(a, { sub: 'one round' }).replace('class="verb"', 'class="verb fight"')).join('')}</div>
       <div class="group refused">${acts.filter(a => a.refused).map(a => verbButton(a, { small: true, sub: '' })).join('')}</div>`);
-    return;
+    return fitDockLabels();
   }
   const verbs = dockVerbs(v);
   setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
+  fitDockLabels();
 }
 
 document.addEventListener('click', e => {
@@ -480,7 +507,7 @@ const variantChips = vb => {
 };
 function menuButton(vb, { name, sub, pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
-    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? `<small>${esc(cap(vb.does))}</small>` : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
+    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? vb.does.map(d => `<small>${esc(cap(d))}</small>`).join('') : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
 /** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
@@ -764,7 +791,7 @@ function renderBody(d, v) {
     ${acts.length ? `<div class="menu">${acts.map(x => x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
       ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
-      <p class="note">${esc(vit.vitality.detail)}</p>
+      ${vit.vitality.details.map(d => `<p class="note">${esc(d)}</p>`).join('')}
       ${g('Warmth', 'ui/temperature', vit.warmth.pct, '#8fa6b7', `${b.coreTempF.toFixed(1)}°F`, 'warmth')}
       ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, 'food')}
       ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, 'water')}
@@ -1075,7 +1102,9 @@ function mapCoverPx() {
   const d = $('drawer');
   if (!d.hidden && onPhone()) { // elsewhere the drawer is a modal over the map's middle, and the map stays put
     const r = d.getBoundingClientRect();
-    if (r.width > m.width * 0.9) c.bottom = 2 * m.bottom - r.top - r.bottom; else c.right = 2 * m.right - r.left - r.right;
+    // What it covers, and the margin it keeps from the edge where it stops short of it; on a phone it runs on over the dock.
+    if (r.width > m.width * 0.9) c.bottom = m.bottom - r.top + Math.max(0, m.bottom - r.bottom);
+    else c.right = m.right - r.left + Math.max(0, m.right - r.right);
   }
   const st = $('status').getBoundingClientRect();
   if (st.width > m.width / 2 && st.top - m.top < 24) c.top = st.bottom - m.top;

@@ -3,17 +3,18 @@
 // seen. Fires, shelters and animals are drawn as last seen, with their age when out of sight.
 // The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL (48) wide on every
 // screen and stay crisp at a device pixel ratio of 1 or 2.
-import { icon, ago, cameraTarget, placeIcons } from './util.js';
+import { icon, ago, cameraTarget, lazyCamera, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, coverPx: {top,right,bottom} (cameraTarget), selected: {x,y}|null }. */
+/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom} (cameraTarget), selected: {x,y}|null }. */
 export function createMap(canvas, state, { onHover, onClick }) {
   const ctx = canvas.getContext('2d');
   const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
-  let dpr = 1, cam = null, hover = null, flakes = [], last = performance.now();
+  // `rest` is where the camera means to look (cells), `cam` where it looks this frame, easing toward it.
+  let dpr = 1, cam = null, rest = null, hover = null, flakes = [], last = performance.now();
   let visible = new Set(), visibleFor = null;
   // A drag pans the view off the player by `pan` cells; it snaps back when the player moves.
   let pan = { x: 0, y: 0 }, panFor = null, drag = null, dragged = false;
@@ -66,7 +67,11 @@ export function createMap(canvas, state, { onHover, onClick }) {
     const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
     if (panFor !== standing) { pan = { x: 0, y: 0 }; panFor = standing; }
-    const aim = cameraTarget(S.drawPos, cover, TS, { w: vw, h: vh }), tx = aim.x + pan.x, ty = aim.y + pan.y;
+    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
+    // A walk is the exception, which it follows.
+    const view = { w: vw, h: vh };
+    rest = !rest || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
+    const tx = rest.x + pan.x, ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
     cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
     const ox = Math.round(vw / 2 - cam.x * TS), oy = Math.round(vh / 2 - cam.y * TS);
@@ -107,7 +112,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
     // prints, pressed into the ground they lie on
     terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
     // the camp: always known
-    { const [px, py] = at(m.campX, m.campY); if (onScreen(m.campX, m.campY)) sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
+    if (m.campX != null && onScreen(m.campX, m.campY)) { const [px, py] = at(m.campX, m.campY); sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
     for (const p of m.places) {
       if (!onScreen(p.x, p.y)) continue;
       const [px, py] = at(p.x, p.y), vis = inSight(p.x, p.y), age = v.minute - p.seenMinute;

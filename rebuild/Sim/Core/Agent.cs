@@ -20,6 +20,7 @@ public abstract record PersonMind : Mind
     public Inventory Pack { get; init; } = Items.StartingPack();
     public Memory Memory { get; init; } = new();
     public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
+    public TileId? Camp { get; set; }
 }
 
 public sealed record PlayerMind : PersonMind;

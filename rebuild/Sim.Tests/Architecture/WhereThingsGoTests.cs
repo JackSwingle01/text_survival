@@ -82,8 +82,6 @@ public class WhereThingsGoTests
 
     static readonly Dictionary<string, string> NotInActionGenYet = new()
     {
-        ["PackTent"] = "no Act for striking a pitched tent",
-        ["TakeOff"] = "no Act for taking off a garment",
         ["Wear"] = "no Act for putting on a garment",
     };
 
@@ -246,7 +244,6 @@ public class WhereThingsGoTests
     /// Per-condition numbers belong in content data, read by condition.
     static readonly Dictionary<string, (int Count, string Why)> WeatherConditionNumbers = new()
     {
-        ["Weather.cs"] = (14, "visibility, sunlight cut, snowfall and rainfall per condition, and a random front's ranges by condition"),
     };
 
     /// A condition (or several joined by `or`, with a `when` clause) that yields a number: a switch arm, a ternary or
@@ -311,11 +308,6 @@ public class WhereThingsGoTests
 
     // ---- OnlyFire_EstimatesBurnTime ----
 
-    /// Members outside Fire.cs that work out hours of fire themselves, by file and member.
-    static readonly Dictionary<string, string> BurnTimeOutsideFire = new()
-    {
-    };
-
     static readonly string[] FireFiles = ["Fire.cs", "Content.cs", "Content.Tables.cs"];
 
     static readonly Regex BurnRate = new(@"\bBurnRateKgPerHour\b");
@@ -339,8 +331,8 @@ public class WhereThingsGoTests
                 if (BurnRate.IsMatch(lines[i])) found.Add(($"{file}:{member}", $"{file}:{i + 1} ({member}) reads a fuel's burn rate: {lines[i].Trim()}"));
             }
         }
-        AssertNone(SetRatchet(found.DistinctBy(f => f.Key), BurnTimeOutsideFire, nameof(BurnTimeOutsideFire),
-            $"Ask Fire for the hours (Fire.FuelHours, Fire.HoursItWillBurn) instead of working them out ({Guide}, Forecast)"));
+        AssertNone([.. found.DistinctBy(f => f.Key).Select(f =>
+            $"{f.Detail}. Ask Fire for the hours (Fire.FuelHours, Fire.HoursItWillBurn) instead of working them out ({Guide}, Forecast)")]);
     }
 
     // ---- OwnedWorldState_IsWrittenOnlyByItsOwner ----

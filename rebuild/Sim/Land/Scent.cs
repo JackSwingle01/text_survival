@@ -24,7 +24,7 @@ public static class Scent
     {
         double sum = 0;
         foreach (var a in Nearby.At(world, tile))
-            if (a.Species == species && Sim.InTheWorld(world, a)) sum += Square(Of(world, a));
+            if (a.Species == species && Sim.InTheWorld(world, a)) sum += Square(Of(a));
         return Math.Sqrt(sum);
     }
 
@@ -46,7 +46,7 @@ public static class Scent
     public static double OfBleeding(BodyState body) => BleedingLevel * Math.Sqrt(Bleeding.MlPerHour(body) / ReferenceBleedMlPerHour);
 
     /// Body, blood (√ of the bleed rate), Dirty and a person's strongest food (x its kilos up to one) add as amounts: root-sum-square.
-    public static double Of(World world, Agent agent)
+    public static double Of(Agent agent)
     {
         double sum = Square(OfBody(agent.Body.WeightKg, agent.Species));
         sum += Square(OfBleeding(agent.Body));

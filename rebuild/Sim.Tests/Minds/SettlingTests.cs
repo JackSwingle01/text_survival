@@ -69,7 +69,7 @@ public class SettlingTests(ITestOutputHelper output)
         var way = pass.ToExit(People(w)[0].Id);
         Assert.All(People(w), a => Assert.True(way.MinutesTo(a.Tile) < way.MinutesTo(camp), $"{a.Id} is at {a.Tile}, no nearer the far side than the camp {camp}"));
         // Its camp is where it last chose from: the tile it stands on, or the one it has just stepped off.
-        Assert.All(People(w), a => Assert.True(MapGen.Manhattan(a.Tile, ((NpcMind)a.Mind).Camp) <= 1, $"{a.Id} at {a.Tile} camps at {((NpcMind)a.Mind).Camp}"));
+        Assert.All(People(w), a => Assert.True(((NpcMind)a.Mind).Camp is TileId c && MapGen.Manhattan(a.Tile, c) <= 1, $"{a.Id} at {a.Tile} camps at {((NpcMind)a.Mind).Camp}"));
     }
 
     /// A step of the march serves no stat; any other walk a person takes with nothing hunting it serves one.

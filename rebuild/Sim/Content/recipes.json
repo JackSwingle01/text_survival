@@ -21,7 +21,7 @@
 //     continuous r, or { "resource": r, "sharePct": s } for s of the actual weight that went in; or, placed on the tile,
 //     { "shelter": ShelterKind, "shelterName": its name } (the tent carried, if it needs one), with "replaces": a ShelterKind
 //     whose built shelter it takes down when it goes up, its pieces given back whole, or
-//     { "bedding": BeddingKind } or { "cache": CacheKind } (TreeHung or StonePit, one of each to a tile) or { "station": "Rack" } (a curing rack, any number to a tile) or { "pit": PitType } (the fire
+//     { "bedding": BeddingKind } (with "camp": true, Make camp: laid only where no bed as good lies, and the tile becomes the maker's camp) or { "cache": CacheKind } (TreeHung or StonePit, one of each to a tile) or { "station": "Rack" } (a curing rack, any number to a tile) or { "pit": PitType } (the fire
 //     pit here raised to Mound or Stone, or dug cold; refused where one is as good, burns, or is someone else's). A placed result's project stays on the tile for anyone there to
 //     go on with; its materials are used up when the work starts, and it has no outcomes. Or a repair,
 //     { "repairs": [gear kinds], "restoresPct": s }: worked on one held piece of those kinds (taken off, if worn, and
@@ -324,9 +324,9 @@
   "outcomes": ["succeed:injury:LeftArm|RightArm:0.02=.03", "fail:waste_material:HideStrip:1=.05", "fail:break_tool:Sewing=.02"] },
 
  // ---- camp: placed on the tile, the project left there for anyone to go on with ----
- "makeshift_bedding": { "name": "Makeshift bed", "category": "Camp",
+ "make_camp": { "name": "Camp", "category": "Camp",
   "inputs": [], "tools": [], "faster": ["Digging"], "fasterFactor": 2, "requires": [], "minutes": 45,
-  "result": { "bedding": "Makeshift" }, "outcomes": [] },
+  "result": { "bedding": "Makeshift", "camp": true }, "outcomes": [] },
  "padded_bedding": { "name": "Padded bed", "category": "Camp",
   "inputs": [ { "of": "PlantFiber", "g": 1000 }, { "of": "CuredHide", "count": 1 } ], "tools": [], "requires": ["Light"], "minutes": 45,
   "result": { "bedding": "Padded" }, "outcomes": [] },

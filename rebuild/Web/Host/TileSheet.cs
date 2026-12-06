@@ -149,6 +149,7 @@ static class TileSheet
         SnareFound.Set => "Set",
         SnareFound.Empty => "Empty",
         SnareFound.Catch => "Took a catch",
+        SnareFound.Broken => "Broken",
         _ => throw new ArgumentOutOfRangeException(nameof(found), found, null),
     };
 

@@ -25,15 +25,18 @@ public class PrioritiesTests
     }
 
     [Theory]
-    [InlineData(98.6, false, 30.0, Priority.None)]
-    [InlineData(98.6, false, 20.0, Priority.Want)]   // tonight's 16 h in, not a spare half-day
-    [InlineData(98.6, false, 4.0, Priority.Need)]    // tonight's fuel short is warmth, Need
-    [InlineData(97.4, false, 30.0, Priority.Need)]
-    [InlineData(97.6, true, 30.0, Priority.Need)]    // seeing to it: held to the satisfied line
-    [InlineData(97.6, false, 30.0, Priority.None)]
-    [InlineData(95.0, false, 30.0, Priority.Critical)]
-    public void Warmth(double coreF, bool seeing, double fuelHours, Priority priority) =>
-        Assert.Equal(priority, Priorities.WarmthPriority(coreF, seeing, fuelHours, tonightHours: 16));
+    [InlineData(98.6, false, 30.0, 300, false, Priority.None)]
+    [InlineData(98.6, false, 20.0, 300, false, Priority.Want)]   // tonight's 16 h in, not a spare half-day
+    [InlineData(98.6, false, 4.0, 300, false, Priority.Want)]    // tonight's fuel short, with the light to gather it: a stock
+    [InlineData(98.6, false, 4.0, 90, false, Priority.Need)]     // less light left than the gathering takes
+    [InlineData(98.6, false, 4.0, 0, false, Priority.Need)]      // dark
+    [InlineData(98.6, true, 4.0, 300, true, Priority.Need)]      // a plan at Need holds it until tonight is covered
+    [InlineData(97.4, false, 30.0, 300, false, Priority.Need)]
+    [InlineData(97.6, true, 30.0, 300, false, Priority.Need)]    // seeing to it: held to the satisfied line
+    [InlineData(97.6, false, 30.0, 300, false, Priority.None)]
+    [InlineData(95.0, false, 30.0, 300, false, Priority.Critical)]
+    public void Warmth(double coreF, bool seeing, double fuelHours, double lightLeftMinutes, bool needHeld, Priority priority) =>
+        Assert.Equal(priority, Priorities.WarmthPriority(coreF, seeing, fuelHours, tonightHours: 16, lightLeftMinutes, gatheringMinutes: 120, needHeld));
 
     /// Off the body alone: the light left is the day's loss still to come, a Want while it would carry the body to the Need line.
     [Theory]

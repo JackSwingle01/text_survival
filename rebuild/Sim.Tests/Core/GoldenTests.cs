@@ -101,7 +101,7 @@ public class GoldenTests
             ActivityFactor = input[8],
             IsSleeping = sleeping,
         };
-        var d = Body.Process(b, ctx, 1, Rng.ForSystem(1, "golden"));
+        var d = Body.Process(b, ctx, 1);
         Assert.True(Math.Abs(expected[0] - d.CoreTempDeltaF) < 1e-6, $"{name}: core {d.CoreTempDeltaF} vs old {expected[0]}");
         Assert.True(Math.Abs(expected[1] - d.HydrationDeltaMl) < 1e-6, $"{name}: hydration {d.HydrationDeltaMl} vs old {expected[1]}");
         Assert.True(Math.Abs(expected[2] - d.CaloriesDeltaKcal) < 1e-6, $"{name}: calories {d.CaloriesDeltaKcal} vs old {expected[2]}");

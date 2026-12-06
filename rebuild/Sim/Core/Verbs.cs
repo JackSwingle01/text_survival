@@ -183,7 +183,7 @@ public static class Verbs
         return new Here(who, agent.Tile, features, walk, [.. tile.Select(Ready)], [.. carried.Select(Ready)], [.. make.Select(Ready)],
             FightMoves(world, who));
 
-        static string MakeLabel(Recipe r, bool begun) => (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
+        static string MakeLabel(Recipe r, bool begun) => r.Result.Camp ? (begun ? "Go on making camp" : "Make camp") : (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
         {
             (true, true, false) => "Pitch the tent",
             (true, true, true) => "Go on pitching the tent",
@@ -345,8 +345,9 @@ public static class Verbs
         (string, Activity, int)? verb = def switch
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
-            StockPool s => (s.Kind switch { StockKind.Harvest => "Harvest", StockKind.Salvage => "Salvage", StockKind.Detail => "Examine" },
-                new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
+            // Emptied for good, it has nothing more to offer: no verb, rather than one refused forever.
+            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) => null,
+            StockPool s => (s.Verb, new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
             SmallGameFind => null, // a place to hunt and set snares, nothing to take from

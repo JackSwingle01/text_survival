@@ -240,7 +240,7 @@ public class PoolsTests
     // ---- stock (harvestables, salvage, details) ----
 
     static StockPool Bush(double respawnHours = 168, ToolType? tool = null) =>
-        new("Bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, respawnHours, RequiresTool: tool)], RevealAtHours: 0);
+        new("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, respawnHours, RequiresTool: tool)], RevealAtHours: 0);
 
     [Fact]
     public void Stock_GivesAUnitACycle_AndRegrowsAUnitPerRespawnTime()

@@ -104,7 +104,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     public void SettingOutAwayFromWater_ItTakesWaterFromCamp()
     {
         var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Remove(pack, Resource.Water);
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, 3);
@@ -119,7 +119,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     public void SettingOutWithNoWaterAtCamp_ItGoesWithout()
     {
         var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         TestKit.Remove(MindOf(npc).Pack, Resource.Water);
         long start = w.Minute;
         do Live(w, npc, 1); while (npc.Tile == camp && w.Minute < start + 120);
@@ -246,7 +246,7 @@ public class NpcNeedTests(ITestOutputHelper output)
             return (ww, wn);
         }
         var (w, npc) = Alone(-5);
-        var home = MindOf(npc).Camp;
+        var home = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.3);
         if (stat != Stat.Water) TestKit.Give(pack, Resource.Water, 2);
@@ -337,7 +337,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     public void APredatorBesideCamp_ItDoesNotPace(int tiles)
     {
         var (w, npc) = Alone(10);
-        var camp = MindOf(npc).Camp;
+        var camp = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.3);
         TestKit.Give(pack, Resource.Berries, 1);

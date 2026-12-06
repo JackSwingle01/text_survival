@@ -42,9 +42,10 @@ public abstract record SiteFeature
 
 public sealed record SiteForage(double Density, IReadOnlyList<ForageItem> Items) : SiteFeature;
 public sealed record SiteTrees(string Name, double MinutesToFell, Resource? Wood = null, int? Trees = null, double RespawnHoursPerTree = 168) : SiteFeature;
-/// Harvest takes Items one cycle at a time; Salvage rolls a Loot table once, when generated.
+/// Harvest takes Items one cycle at a time; Salvage rolls a Loot table once, when generated. Verb: what working it is
+/// called (discoveries.json's header has the rule).
 public sealed record SiteStock(string Name, StockKind Work, int Minutes, IReadOnlyList<SiteStockItem>? Items = null,
-    string? Loot = null, string? Description = null) : SiteFeature;
+    string? Loot = null, string? Description = null, string? Verb = null) : SiteFeature;
 /// UnitsMax: units drawn in [Units, UnitsMax] when generated. RequiresTool: only someone carrying it works this item.
 public sealed record SiteStockItem(Resource Resource, int Units, double KgPerUnit, double RespawnHoursPerUnit, int? UnitsMax = null, ToolType? RequiresTool = null);
 

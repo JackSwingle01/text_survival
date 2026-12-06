@@ -8,7 +8,7 @@ namespace Survival.Tests;
 /// and agrees with what its own system then does.
 public class ForecastTests
 {
-    static readonly StockPool Bush = new("bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 10_000, 0.01, 168)], RevealAtHours: 0);
+    static readonly StockPool Bush = new("bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 10_000, 0.01, 168)], RevealAtHours: 0);
 
     static World At(params PoolDef[] pools)
     {
@@ -68,8 +68,8 @@ public class ForecastTests
         double withKindling = FireHours(null, oakTinderKindling, ToolType.FireStriker);
         Assert.True(tinderOnly > 0);
         Assert.True(withKindling > tinderOnly + Fire.FuelHours(Resource.Stick, 1)); // the kindling brings the oak in
-        Assert.Equal(Priority.Need, Priorities.WarmthPriority(98.6, false, FireHours(null, oak, ToolType.FireStriker), tonightHours: 12));
-        Assert.Equal(Priority.None, Priorities.WarmthPriority(98.6, false, Fire.FuelHours(Resource.OakBranch, 8) * 3, tonightHours: 2)); // raw hours would read warm
+        Assert.Equal(Priority.Need, Priorities.WarmthPriority(98.6, false, FireHours(null, oak, ToolType.FireStriker), tonightHours: 12, lightLeftMinutes: 0, gatheringMinutes: 0));
+        Assert.Equal(Priority.None, Priorities.WarmthPriority(98.6, false, Fire.FuelHours(Resource.OakBranch, 8) * 3, tonightHours: 2, lightLeftMinutes: 0, gatheringMinutes: 0)); // raw hours would read warm
     }
 
     [Fact]

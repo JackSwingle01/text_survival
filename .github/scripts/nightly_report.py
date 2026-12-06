@@ -39,7 +39,7 @@ lines that restore what the test expects. For example, a test that reads somethi
 the seed alone, the fix changes what the game does or takes a number (a budget, a rate, a balance \
 value), or it would skip, delete or loosen a test.
 - **Acceptance:** each test passes when replayed by its command, and so does the fast suite \
-(`CLAUDE.md`, Build and Test).
+(`AGENTS.md`, Build and Test).
 - The build answers needs_user, with no pull request, if a fix turns out not to be small and obvious.
 
 """

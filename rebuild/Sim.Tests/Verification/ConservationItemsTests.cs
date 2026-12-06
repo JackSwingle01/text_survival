@@ -279,7 +279,7 @@ public class ConservationItemsTests
         {
             0 => new ForagePool("forage", 1.0, Pools.MixedForest),
             1 => new TreePool("Trees", Resource.BirchFirewood, 100),
-            _ => new StockPool("Bush", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], RevealAtHours: 0),
+            _ => new StockPool("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], RevealAtHours: 0),
         };
         w.PoolCache = new() { [camp] = [pool] };
         ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(camp, 0));

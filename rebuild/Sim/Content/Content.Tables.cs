@@ -104,7 +104,7 @@ public static partial class Content
     sealed record InputRow(string? Item = null, string? Of = null, int Count = 0, double G = 0, double Kg = 0);
     sealed record ResultRow(string? Gear = null, Resource? Resource = null, int Count = 0, double SharePct = 0, double G = 0, double Kg = 0,
         ShelterKind? Shelter = null, string? ShelterName = null, BeddingKind? Bedding = null, double CapG = 0, IReadOnlyList<string>? Repairs = null, double RestoresPct = 0,
-        StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null);
+        StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null, bool Camp = false);
 
     /// Names the game's code asks for by name: they must be in the files.
     static readonly string[] CodeSubstrates = ["loam", "forestFloor", "slope", "rock", "peat", "iceSheet", "impassable"],
@@ -189,7 +189,7 @@ public static partial class Content
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
         var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
         var skinDays = Keyed<InjuryKind, double>(injuries.SkinDays, "injuries.json skinDays", problems);
-        var conditions = Keyed<WeatherCondition, WeatherRow>(weather.Conditions, "weather.json conditions", problems);
+        var conditions = Keyed<WeatherCondition, WeatherRow>(weather.Conditions, "weather.json conditions", problems, complete: true);
         Fail(problems);
 
         // Then references, shapes and ranges.
@@ -264,9 +264,26 @@ public static partial class Content
     sealed record WeatherFile(Dictionary<string, WeatherRow> Conditions);
     sealed record InjuriesFile(Dictionary<string, double> HealDays, Dictionary<string, double> SkinDays, InfectionRates Infection);
 
-    /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer.
-    static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions) =>
-        conditions.Where(c => c.Value.FootingDelta < 0).Select(c => $"weather.json conditions {c.Key}: footingDelta {c.Value.FootingDelta} is below 0");
+    /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer; levels and shares
+    /// within 0-1; nothing falls upward; and every condition the unsettled period draws has its ranges.
+    static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions)
+    {
+        foreach (var (c, row) in conditions)
+        {
+            string at = $"weather.json conditions {c}";
+            if (row.FootingDelta < 0) yield return $"{at}: footingDelta {row.FootingDelta} is below 0";
+            if (row.VisibilityFactor is < 0 or > 1) yield return $"{at}: visibilityFactor {row.VisibilityFactor} is outside 0-1";
+            if (row.SunlightCutPct is < 0 or > 1) yield return $"{at}: sunlightCutPct {row.SunlightCutPct} is outside 0-1";
+            if (row.SnowfallWeMPerHour < 0) yield return $"{at}: snowfallWeMPerHour {row.SnowfallWeMPerHour} is below 0";
+            if (row.RainfallMPerHour < 0) yield return $"{at}: rainfallMPerHour {row.RainfallMPerHour} is below 0";
+            foreach (var (name, range) in new[] { ("unsettledPrecipPct", row.UnsettledPrecipPct), ("unsettledCloudPct", row.UnsettledCloudPct) })
+                if (range is not null && !(range is [var lo, var hi] && 0 <= lo && lo <= hi && hi <= 1))
+                    yield return $"{at}: {name} is not [min, max] within 0-1";
+        }
+        foreach (var c in Weather.UnsettledConditions)
+            if (conditions.TryGetValue(c, out var row) && (row.UnsettledPrecipPct is null || row.UnsettledCloudPct is null))
+                yield return $"weather.json conditions {c}: no unsettledPrecipPct or unsettledCloudPct, which the unsettled period draws";
+    }
 
     /// injuries.json: every kind takes some days to heal, and its skin some days no more than those.
     static IEnumerable<string> InjuryProblems(Dictionary<InjuryKind, double> healDays, Dictionary<InjuryKind, double> skinDays)
@@ -545,9 +562,10 @@ public static partial class Content
             if (problems.Count > before) continue;
             recipes.Add(new Recipe(id, row.Name, row.Category, materials.AsReadOnly(), items.AsReadOnly(), row.Tools, faster, row.Requires, row.Minutes,
                 new RecipeResult(r.Gear, r.Resource, r.G / 1000, r.Shelter, r.ShelterName, r.Bedding, r.Count, r.SharePct, r.CapG / 1000,
-                    r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache), outcomes.AsReadOnly(),
+                    r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache, r.Camp), outcomes.AsReadOnly(),
                 row.FasterFactor ?? Making.FasterToolFactor, row.Station, row.Driver, row.FrozenGroundFactor ?? 1));
         }
+        if (problems.Count == 0 && recipes.Count(r => r.Result.Camp) != 1) problems.Add($"recipes.json: {recipes.Count(r => r.Result.Camp)} recipes make camp, not one");
         return recipes.AsReadOnly();
     }
 
@@ -670,6 +688,7 @@ public static partial class Content
         if (r.Kg != 0 || r.G != 0 || r.Count != 0 || r.SharePct != 0) yield return $"{at}: a placed result has no amount";
         bool tent = row.Requires.Contains(Requirement.Tent);
         if (r.Bedding != null && (r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter))) yield return $"{at}: a bedding is not named, needs no tent and goes beside a shelter";
+        if (r.Camp && r.Bedding == null) yield return $"{at}: Make camp lays a bedding";
         if (r.Shelter != null && !row.Requires.Contains(Requirement.NoShelter)) yield return $"{at}: a shelter needs NoShelter";
         if (r.Station != null && (r.Station != StationKind.Rack || r.ShelterName != null || tent || row.Requires.Contains(Requirement.NoShelter)))
             yield return $"{at}: a placed station is a Rack, not named, needing no tent and standing beside a shelter";
@@ -1240,6 +1259,9 @@ public static partial class Content
             foreach (var id in ids)
                 if (!f.Details.ContainsKey(id) && !f.ExamineOnly.Contains(id)) yield return $"discoveries.json detailDraws {t}: no detail '{id}'";
         foreach (var id in f.ExamineOnly) if (f.Details.ContainsKey(id)) yield return $"discoveries.json: {id} is examine-only and has things to take";
+        foreach (var l in locations)
+            foreach (var st in l.All.OfType<SiteStock>().Where(st => string.IsNullOrWhiteSpace(st.Verb)))
+                yield return $"locations.json {l.Id} {st.Name}: a stock names its verb (the rule is in discoveries.json's header)";
     }
 
     static IEnumerable<string> FindProblems(FindDef d, IReadOnlyDictionary<string, GearDef> gear,
@@ -1248,6 +1270,8 @@ public static partial class Content
         if (d.Found is not { Count: > 0 } || d.Found.Any(string.IsNullOrWhiteSpace)) yield return "no found lines";
         int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGameFactor != null ? 1 : 0);
         if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
+        if (d.Work != null && string.IsNullOrWhiteSpace(d.Verb)) yield return "a stock names its verb (the rule is in the file's header)";
+        if (d.Verb != null && d.Work == null) yield return "only a stock has a verb";
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
         if (d.Outcomes != null)
         {

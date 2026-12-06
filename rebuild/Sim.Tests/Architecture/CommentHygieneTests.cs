@@ -33,6 +33,10 @@ public class CommentHygieneTests
     /// Comment lines over non-blank lines a file may reach.
     const double CommentShareLimitPct = 0.10;
 
+    /// Comment lines any file may have, whatever its share: a file holding one small type keeps the why
+    /// on that type, which alone can be over the share.
+    const int CommentLinesAlwaysAllowed = 3;
+
     const string MakeRoom = "make room by deleting comments that restate the code, narrate it or record history " +
         "(principles-code.md, \"Self-documenting\"), and keep every why the code can't show";
 
@@ -40,8 +44,6 @@ public class CommentHygieneTests
     /// may only go down; the daily ratchet run (documentation/ratchets.md) files a batch at a time to bring under the limit.
     static readonly Dictionary<string, int> OverCommentLimit = new()
     {
-        ["Map.cs"] = 17,
-        ["Memory.cs"] = 24,
         ["Nearby.cs"] = 13,
         ["Pools.cs"] = 11,
         ["Population.cs"] = 12,
@@ -106,19 +108,22 @@ public class CommentHygieneTests
     public void SimComments_StayUnderTheRatchet()
     {
         var problems = new List<string>();
-        var shares = ArchitectureTests.SimFiles().ToDictionary(f => Path.GetFileName(f), f => CommentShare(File.ReadAllText(f)));
-        foreach (var (file, share) in shares.OrderBy(x => x.Key, StringComparer.Ordinal))
+        var counts = ArchitectureTests.SimFiles().ToDictionary(f => Path.GetFileName(f), f => CommentCount(File.ReadAllText(f)));
+        foreach (var (file, (comments, nonBlank)) in counts.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
+            double share = nonBlank == 0 ? 0 : (double)comments / nonBlank;
+            bool underLimit = share <= CommentShareLimitPct || comments <= CommentLinesAlwaysAllowed;
             int pct = (int)Math.Ceiling(share * 100 - 1e-9);
             if (OverCommentLimit.TryGetValue(file, out int ceiling))
             {
-                if (share <= CommentShareLimitPct) problems.Add($"{file} is at {pct}%, under the limit: take it off OverCommentLimit");
+                if (underLimit) problems.Add($"{file} is at {pct}%, under the limit: take it off OverCommentLimit");
                 else if (pct > ceiling) problems.Add($"{file} is at {pct}%, above its ratchet ceiling of {ceiling}%: {MakeRoom}");
             }
-            else if (share > CommentShareLimitPct)
-                problems.Add($"{file} is at {pct}%, over the {CommentShareLimitPct:P0} limit (comment lines / non-blank lines): {MakeRoom}");
+            else if (!underLimit)
+                problems.Add($"{file} is at {pct}% ({comments} comment lines), over the {CommentShareLimitPct:P0} limit " +
+                    $"(comment lines / non-blank lines; {CommentLinesAlwaysAllowed} lines are always allowed): {MakeRoom}");
         }
-        foreach (var gone in OverCommentLimit.Keys.Where(k => !shares.ContainsKey(k)))
+        foreach (var gone in OverCommentLimit.Keys.Where(k => !counts.ContainsKey(k)))
             problems.Add($"{gone} no longer exists: take it off OverCommentLimit");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
@@ -137,8 +142,8 @@ public class CommentHygieneTests
         }
     }
 
-    /// Comment lines over non-blank lines; a line holding any comment text counts as a comment line.
-    static double CommentShare(string src)
+    /// Comment lines and non-blank lines; a line holding any comment text counts as a comment line.
+    static (int Comments, int NonBlank) CommentCount(string src)
     {
         var lines = src.Split('\n');
         var commentLines = new HashSet<int>();
@@ -146,7 +151,7 @@ public class CommentHygieneTests
             for (int l = LineOf(src, start); l <= LineOf(src, Math.Max(start, end - 1)); l++) commentLines.Add(l);
         int nonBlank = lines.Count(l => l.Trim().Length > 0);
         int comments = commentLines.Count(l => lines[l - 1].Trim().Length > 0);
-        return nonBlank == 0 ? 0 : (double)comments / nonBlank;
+        return (comments, nonBlank);
     }
 
     static int LineOf(string src, int index)

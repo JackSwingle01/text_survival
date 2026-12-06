@@ -185,7 +185,7 @@ public static class Work
     {
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
         var id = new PoolId(agent.Tile, g.Pool);
-        if (NeedsLight(world, Pools.Def(world, id), g)) minutes = Math.Min(minutes, MinutesUntilTooDark(world, agent));
+        if (NeedsLight(Pools.Def(world, id))) minutes = Math.Min(minutes, MinutesUntilTooDark(world, agent));
         var clues = Pools.Def(world, id) is ForagePool ? [.. Survival.Clues.At(world, agent.Id).Select(c => c.Index)] : new List<int>();
         return Expected(world, agent, id, g, minutes, ForageYield(world, agent).TotalPct, rememberedDensity: null, clues);
     }
@@ -213,7 +213,7 @@ public static class Work
         var g = new Gather(agent.Id, id.Index, focus);
         if (Items.PackOf(agent) is not { } pack || ToolRefusal(def, pack) != null || PieceRefusal(world, id, pack) != null)
             return new SortedDictionary<Resource, double>();
-        if (NeedsLight(world, def, g)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
+        if (NeedsLight(def)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
         double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, id.Tile, world.Minute + startInMinutes))));
         return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity, []); // a place out of sight shows no clues
     }
@@ -269,11 +269,11 @@ public static class Work
     static bool NeedsLight(World world, TileId tile, Activity activity) => activity switch
     {
         Butcher => true,
-        Gather g => NeedsLight(world, Pools.Def(world, new PoolId(tile, g.Pool)), g),
+        Gather g => NeedsLight(Pools.Def(world, new PoolId(tile, g.Pool))),
         _ => false,
     };
 
-    static bool NeedsLight(World world, PoolDef def, Gather g) => def is not ForagePool;
+    static bool NeedsLight(PoolDef def) => def is not ForagePool;
 
     /// The body's slowing, dim light's (work that needs to see), and a frozen carcass's: read every minute,
     /// so splitting the work cannot change it.

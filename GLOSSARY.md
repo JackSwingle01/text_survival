@@ -432,8 +432,8 @@ somewhere its kin aren't costs it more, and under attack it holds with them. Its
 _Avoid_: herding instinct, sociality
 
 **Camp**:
-A place a person has set up to live from for now, with a fire, a pile, a cache or a shelter. Camps are
-temporary, and a person may have several.
+The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on
+purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
 _Avoid_: home, base
 
 **Memory**:
@@ -449,7 +449,7 @@ raises it (only from zero up, and only so far), apart it fades back toward the s
 leaves both sides below zero. One counts as **company** when the holder's opinion of it is at or above
 its species' company line and the holder would not run from it: an animal's herd, its side in a fight
 and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
-threshold, while that camp is safe for it; a companion starts thinking well of the player.
+threshold, among those who came before it (the player first), and makes none of its own while that camp stands; a companion starts thinking well of the player.
 _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:

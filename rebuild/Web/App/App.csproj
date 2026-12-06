@@ -22,8 +22,12 @@
   <ItemGroup>
     <ProjectReference Include="../Host/Host.csproj" />
     <TrimmerRootAssembly Include="Sim" />
-    <!-- The game's pixel art, served as icons/ beside the page. -->
-    <Content Include="../../../assets/icons/**/*.png" Link="wwwroot/icons/%(RecursiveDir)%(Filename)%(Extension)"
+    <!-- The game's pixel art, served as icons/ beside the page. Not ui/ or tracks/: the page's interface icons are Material
+         Symbols (util.js SYMBOL), and a name it has no glyph for fails its checks rather than falling back to a file.
+         Two ui/ files stay, for the map's marks (util.js MARK_ICON): the map is canvas and draws pixel art. -->
+    <Content Include="../../../assets/icons/**/*.png" Exclude="../../../assets/icons/ui/**;../../../assets/icons/tracks/**" Link="wwwroot/icons/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../assets/icons/ui/meat.png;../../../assets/icons/ui/inspect.png" Link="wwwroot/icons/ui/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

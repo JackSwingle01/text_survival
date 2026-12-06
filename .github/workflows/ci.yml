@@ -89,7 +89,7 @@ jobs:
 
   # The old game's suite. On x64: its UI tests load cimgui, which ships no linux-arm64 build.
   # The old game references nothing under rebuild/, so a change confined to rebuild/ and the notes
-  # cannot break it and the suite is skipped (CLAUDE.md gives agents the same rule locally).
+  # cannot break it and the suite is skipped (AGENTS.md gives agents the same rule locally).
   old-game:
     name: old game
     runs-on: ubuntu-latest
