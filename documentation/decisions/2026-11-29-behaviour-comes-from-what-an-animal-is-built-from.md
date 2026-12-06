@@ -6,7 +6,7 @@ An animal's species is what it is built from and nothing else: its body, what it
 temperament and its social structure (open herd or closed group). There are no roles or flags that name
 an outcome: no predator or prey role, no quarry list, no skittish, small or megafauna flag, no per-pair
 hunt table. Who hunts whom, what an animal fears, whether it flees or stands, presses or holds, takes a
-kill or yields it, all come from one contest forecast that Combat owns, worked out from the bodies of
+kill or yields it, all come from one combat forecast that Combat owns, worked out from the bodies of
 the agents involved as they are now. Combat's own choices inside a fight read the same forecast, so an
 animal judges a fight the same way before and during it.
 

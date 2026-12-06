@@ -361,7 +361,7 @@ flowchart LR
         Size("Size<br/>from mass")
         Gives("What it gives off<br/>scent, sound, how it shows")
         Notice("Noticing<br/>one model for every agent")
-        Forecast("Contest forecast, owned by Combat<br/>kill, injury and death for each side<br/>cached on the agent")
+        Forecast("Combat forecast, owned by Combat<br/>kill, injury and death for each side<br/>cached on the agent")
         Decides("What it decides<br/>hunt or not<br/>fear<br/>flee or stand<br/>press or hold<br/>take, hold or yield a kill<br/>which one to go for<br/>come for people")
     end
     State --> Fac
@@ -398,8 +398,8 @@ What it replaces:
 
 | Today | Decides | Replaced by |
 | --- | --- | --- |
-| `Role`, `HerdBehavior` | who hunts, is hunted, is feared, presses, scavenges, comes for people | diet and the contest forecast |
-| `killChances`, `injuryChances` (species.json) | whether a hunt pays | the contest forecast |
+| `Role`, `HerdBehavior` | who hunts, is hunted, is feared, presses, scavenges, comes for people | diet and the combat forecast |
+| `killChances`, `injuryChances` (species.json) | whether a hunt pays | the combat forecast |
 | `IsMegafauna` in `IsQuarry` | mammoths can't be hunted | death risk in the forecast |
 | `IsSkittish` | flees the moment a fight starts | flight distance (temperament) |
 | `IsSmall` | thrown accuracy, small-game clues | size, from mass: the target's cross-section (`Combat.TargetSizeFactor`) and `SpeciesStats.SmallGameKg` |

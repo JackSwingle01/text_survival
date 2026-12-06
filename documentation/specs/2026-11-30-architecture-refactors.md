@@ -335,7 +335,7 @@ run alongside Effects.
 - The effects kernel, carcass decay and every lazy catch-up: #413's spec and tickets #427 to #440, and
   "No lazy catch-up unless it is necessary".
 - Modifying conditions from effects (wet, spoiled, frozen meat slower): #413's tickets.
-- How the combat mind chooses, formations by species, and the contest forecast: #385 and #379.
+- How the combat mind chooses, formations by species, and the combat forecast: #385 and #379.
 - Species numbers in code (renewal's list, megafauna, roles and flags): #386, #389, #379.
 - Each species' active-window width: #103, narrowed to that.
 - Noticing in dim light: #384.

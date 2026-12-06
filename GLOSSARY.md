@@ -435,11 +435,11 @@ may assume its own agent goes on tending what it started (a fire fed in the orde
 and still assumes everything else stays as it is.
 _Avoid_: prediction, simulation, estimate
 
-**Contest forecast**:
+**Combat forecast**:
 Combat's forecast of how a fight between these agents, as they are now, would go: the chance of a kill,
 an injury or a death on each side. Whether to hunt, flee, stand, press, or take or yield a kill is
 decided from it.
-_Avoid_: kill chance, hunt odds, kill table
+_Avoid_: kill chance, hunt odds, kill table, contest forecast
 
 **Noticing**:
 An agent becoming aware of another agent or of a sign by sight, scent or sound, decided the same way
@@ -652,7 +652,7 @@ defending.
 _Avoid_: morale, courage, aggression
 
 **Threat**:
-How dangerous something looks to an animal weighing whether to press it: the harm the contest forecast
+How dangerous something looks to an animal weighing whether to press it: the harm the combat forecast
 says it could do.
 _Avoid_: danger score, strength
 
