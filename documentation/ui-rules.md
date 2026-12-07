@@ -70,7 +70,9 @@ player chose it, not at what has appeared or moved since. A control that has jus
 input until the player could have seen it, and pressing twice does what pressing once does: the second
 press never undoes the first, nor presses what the first brought up. The harder an action is to take
 back, the longer its control waits before it accepts input. Starting a new game over a run in progress
-is the hardest to take back, so its confirm button waits the longest.
+is the hardest to take back, so its confirm button waits the longest. A second press within 400 ms and 24 px of the
+last (or the same key again) is that press doubled: one gate ahead of every handler drops it (`pressGate`, util.js),
+so no handler guards itself.
 
 `rebuild/Web/tools/shots.mjs --steady` checks these rules on every screen it knows: the desktop, the desktop at
 double zoom, a tablet and two phones, each upright and on its side, at every step
@@ -80,7 +82,7 @@ view without it, or if the control it presses is covered where it would be press
 each step is played again with every press doubled, and fails if that leaves the page differently
 from a single press. The run also fails on any action the page offered that no step pressed, so a new
 verb or drawer needs a step in `SCENES`. `--report <dir>` writes each step's screenshot and verdicts
-as a page.
+as a page. The nightly run plays every screen with `--twice`.
 
 **It fits every screen.** Check every screen on each size `shots.mjs --phone` shoots, down to a phone's 390 px.
 Nothing is clipped at an edge, and nothing scrolls the page sideways, and

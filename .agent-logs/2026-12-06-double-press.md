@@ -19,3 +19,9 @@ had got to, so every step after it reached a different minute (the clock is now 
 And CDP stamps synthetic input with the time Chrome handles it: with eight Chromes on four cores, the second tap of a
 "120 ms" double came more than 400 ms after the first and counted, as it never would from a real screen, which stamps
 the touch. The check now stamps each press itself (Chrome takes the stamp for mouse, touch and keys; probed).
+Revised: two more of the check's own. A new game comes without the page going busy, so the snapshot after "start it"
+caught the old game (the step now waits for minute 0); and "hunt and stop it" took a minute more when doubled, the
+stop landing a beat later on the wall clock (a step a stop ends is marked `timed`, and its minutes are not compared).
+With the check fixed: the gate's build has 0 red steps and 0 actions never pressed on all eight screens; main's build
+has 413 red, on every screen, so the fixes to the check hid nothing.
+Revised: wired `--steady --twice` into the nightly run, one job a screen on the web job's AOT build.
