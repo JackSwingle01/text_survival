@@ -684,8 +684,8 @@ public static partial class Fauna
         var here = Nearby.At(world, animal.Tile);
         for (int i = 0; i < here.Count && SpeciesTable.Of(animal.Species).Cohesion > 0; i++)
             if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Grazing) return null;
-        var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want);
-        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
+        var chosen = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want);
+        return chosen.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
     }
 
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;

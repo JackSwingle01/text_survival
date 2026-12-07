@@ -255,6 +255,8 @@ public static class Npc
             return Chose(Keep(), null, "nothing else to do");
         }
 
+        static int TimeLimitOf(Plan plan) => plan.TimeLimitMinutes ?? throw new InvalidOperationException($"An NPC plan with no time limit: {plan}");
+
         static int TimeLimit(double forecastMinutes) => (int)Math.Min(int.MaxValue / 2, Math.Max(MinTimeLimitMinutes, TimeLimitFactor * forecastMinutes));
 
         // ---- the plan's steps: made when it sets out, walked to and done as chosen, never chosen again on the way ----
@@ -330,7 +332,7 @@ public static class Npc
         {
             if (mind.Plan is not { } plan || mind.Steps is not [var head, ..] || head.Verb == StepVerb.Flee || Here == head.At) return null;
             if (march != null || View.ThreatTo(Here) != null) return null;
-            if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
+            if (world.Minute - plan.StartedMinute > TimeLimitOf(plan) || world.Minute > head.DueMinute) return null;
             if (plan.Priority < Priority.Critical && (Ladder.Any(s => BodyWants[s] == Priority.Critical) || CorePriority(Body.CoreTempF, plan.Stat == Stat.Warmth) == Priority.Critical)) return null;
             return Along(head.At) ?? (WalkTo(head.At) is { } go ? go with { At = head.At } : null);
         }
@@ -414,7 +416,7 @@ public static class Npc
         public string? Interrupt(Plan plan)
         {
             if (Ladder.Any(s => s != plan.Stat && PrioritiesNow[s] > plan.Priority && ActsOn(s))) return "a worse priority";
-            if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return "the time limit";
+            if (world.Minute - plan.StartedMinute > TimeLimitOf(plan)) return "the time limit";
             if (!AtCamp && plan.Stat != Stat.Warmth && CorePriority(CoreAtCampF(), false) == Priority.Critical) return "the way to camp";
             return PrioritiesNow[plan.Stat] < plan.Priority ? "done" : null;
         }
@@ -915,8 +917,8 @@ public static class Npc
             bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
             ToSite(Camp);
             var ask = Ask((WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
-            var plan = Planner.Choose(world, Id, View, ask, At, accept: Passes);
-            return plan.At is TileId t && t != Here ? t : null;
+            var chosen = Planner.Choose(world, Id, View, ask, At, accept: Passes);
+            return chosen.At is TileId t && t != Here ? t : null;
         }
 
         /// For a plan away from water: its time limit's water, at least a draught, from camp or a fire already burning.
@@ -930,7 +932,7 @@ public static class Npc
             return BurningHere && PrioritiesNow.Worst < Priority.Critical ? MeltHere() : null;
         }
 
-        double TripWaterL(Plan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * (plan.TimeLimitMinutes ?? 0) / 1000));
+        double TripWaterL(Plan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * TimeLimitOf(plan) / 1000));
 
         /// Minutes alone (no kcal earning rate), no herd, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
         /// a route search inside the planner's callbacks would take a fresh scratch.
@@ -953,8 +955,8 @@ public static class Npc
                 FromHere();
                 var rest = new Source(SleepDebt.RepayPerMinute(Stats, Body.SleepDebtMinutes) * Survival.Body.CoughSleepPct(Body));
                 var ask = Ask(Body.SleepDebtMinutes);
-                var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && !canWalk ? rest : null, only: Camp);
-                if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = walk, At = Camp };
+                var chosen = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && !canWalk ? rest : null, only: Camp);
+                if (chosen.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = walk, At = Camp };
                 return SleepHere() is { } there ? there : Pursuit.Cannot("sleep here, too cold with no fire");
             }
             if (LightOrTend(HoursToDaylight()) is { } fire) return fire;
@@ -1136,9 +1138,9 @@ public static class Npc
             }
             static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
             bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, HoldFor(LeafAt(t)!), Camp);
-            var plan = Planner.Choose(world, Id, View, Ask(req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
+            var chosen = Planner.Choose(world, Id, View, Ask(req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
                 accept: Passes);
-            return plan.At is TileId at ? (at, LeafAt(at)!) : null;
+            return chosen.At is TileId at ? (at, LeafAt(at)!) : null;
         }
 
         /// Not in Build: a stint brings one catch at most. Away, the stock as it is, as nothing yet remembers ground hunted out.

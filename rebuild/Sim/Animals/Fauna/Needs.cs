@@ -551,9 +551,9 @@ public static partial class Fauna
         if (stat == Stat.Food && ShunsStrangers(animal.Species) && PackmatesTrip(world, animal) is TileId joining
             && Planner.Toward(world, animal.Id, view, joining) is { } join)
             return join with { PerMinute = FoodAt(world, animal, mind, joining, hunting)?.PerMinute ?? 0 };
-        var plan = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
-        return (plan.At == null || !KeepsIt(animal, plan.PerMinute)) && stat == Stat.Food && CanMove(animal) && Roams(animal) && hunting.Together
-            ? Roam(world, animal, view) ?? plan : plan;
+        var chosen = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
+        return (chosen.At == null || !KeepsIt(animal, chosen.PerMinute)) && stat == Stat.Food && CanMove(animal) && Roams(animal) && hunting.Together
+            ? Roam(world, animal, view) ?? chosen : chosen;
     }
 
     /// Kin standing on the tile or one of the 8 around it, or crossing onto one of them: a herd
