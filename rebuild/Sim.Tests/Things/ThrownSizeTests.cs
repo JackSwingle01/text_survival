@@ -70,11 +70,11 @@ public class ThrownSizeTests
     static (World W, Encounter E) PlayerVs(Species species, int distanceM)
     {
         var (w, t) = CombatTests.Field(TestWorlds.Bare(1));
-        var herd = CombatTests.Herd(w, species, 1, t);
-        CombatTests.Normalize(w, herd);
+        var animal = CombatTests.Group(w, species, 1, t);
+        CombatTests.Normalize(w, animal);
         var spear = Items.Make("wooden_spear");
         Items.Pack(w, AgentId.Player).Gear.Add(spear);
-        var e = Combat.Create(w, [new Fighter(AgentId.Player) { Weapon = spear }], [new Fighter(herd)], t, distanceM,
+        var e = Combat.Create(w, [new Fighter(AgentId.Player) { Weapon = spear }], [new Fighter(animal)], t, distanceM,
             Awareness.Engaged, Awareness.Engaged);
         return (w, e);
     }

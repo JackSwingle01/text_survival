@@ -314,7 +314,7 @@
   "Ice": "ice",
   "Mud": "mud"
  },
- "HerdActivity": {
+ "SeenActivity": {
   "Resting": "resting",
   "Grazing": "grazing",
   "Hunting": "hunting",

@@ -19,11 +19,11 @@ public sealed record Intent(Act Act, int Pick, int Minutes)
 
 /// The world a script starts in, built the same way for every run of it. Kit is a full pack (fire
 /// gear, knife, axe, bag, food, water, hide, dressings); Npc puts a bench NPC at camp; Carcass a caribou at camp;
-/// Fight starts the player in a fight with a lone wolf at camp; Herd puts a live caribou at camp, to hunt;
+/// Fight starts the player in a fight with a lone wolf at camp; Caribou puts a live caribou at camp, to hunt;
 /// Tent pitches a hide tent at camp in place of its own shelter, to pack.
-public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Fight, bool Mild, bool Herd = false, bool Tent = false)
+public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Fight, bool Mild, bool Caribou = false, bool Tent = false)
 {
-    public override string ToString() => $"new({Seed}, Kit: {B(Kit)}, Npc: {B(Npc)}, Carcass: {B(Carcass)}, Fight: {B(Fight)}, Mild: {B(Mild)}, Herd: {B(Herd)}, Tent: {B(Tent)})";
+    public override string ToString() => $"new({Seed}, Kit: {B(Kit)}, Npc: {B(Npc)}, Carcass: {B(Carcass)}, Fight: {B(Fight)}, Mild: {B(Mild)}, Caribou: {B(Caribou)}, Tent: {B(Tent)})";
     static string B(bool b) => b ? "true" : "false";
 }
 
@@ -50,7 +50,7 @@ static class ActionGen
     public static readonly WeatherSample MildSky = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
 
     public static Gen<Setup> SetupGen => Gen.Select(Gen.Int[0, Seeds.Length - 1].Select(k => Seeds[k]), Gen.Bool, Gen.Bool, Gen.Bool, Gen.Frequency((4, Gen.Const(false)), (1, Gen.Const(true))), Gen.Bool, Gen.Bool, Gen.Frequency((3, Gen.Const(false)), (1, Gen.Const(true))),
-        (seed, kit, npc, carcass, fight, mild, herd, tent) => new Setup(seed, kit, npc, carcass, fight, mild, herd, tent));
+        (seed, kit, npc, carcass, fight, mild, caribou, tent) => new Setup(seed, kit, npc, carcass, fight, mild, caribou, tent));
 
     /// Minutes by kind of activity, scaled by maxScale (1 for the fast suite's short scripts).
     static Gen<int> MinutesFor(Act act, double scale) => act switch
@@ -99,7 +99,7 @@ static class ActionGen
         }
         if (s.Carcass)
             Combat.LeaveCarcass(w, camp, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
-        if (s.Herd) Agents.Spawn(w, Species.Caribou, camp);
+        if (s.Caribou) Agents.Spawn(w, Species.Caribou, camp);
         if (s.Tent)
         {
             Shelters.Remove(w, camp);
@@ -242,8 +242,8 @@ static class ActionGen
             case Act.GatherCharcoal: return new GatherCharcoal(P);
             case Act.Hunt:
                 {
-                    var herds = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is HerdMind).Select(a => a.Id).ToList();
-                    return new Hunt(P, PickOf(herds, pick, P)); // no herd here: refused
+                    var animals = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is AnimalMind).Select(a => a.Id).ToList();
+                    return new Hunt(P, PickOf(animals, pick, P)); // no animal here: refused
                 }
             case Act.HuntSmallGame: return new HuntSmallGame(P); // on water, underground or in the dark: refused
             case Act.SetSnare:
@@ -364,15 +364,15 @@ static class ActionGen
 
     // ---- validity ----
 
-    /// The world between steps: every herd has members and all of them alive (the dead leave as they
-    /// fall), every person has one body, and no body holds a NaN or an infinity.
+    /// The world between steps: every agent is one body, every animal alive (the dead leave as they
+    /// fall), and no body holds a NaN or an infinity.
     static void Valid(World w, int step)
     {
         foreach (var (id, a) in w.Agents)
         {
             // Every agent is one body (decision record "Animals are individuals"), and a dead animal leaves the world.
             if (a.Members.Count != 1) throw new InvalidOperationException($"after step {step}: {id} has {a.Members.Count} bodies");
-            if (a.Mind is HerdMind && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
+            if (a.Mind is AnimalMind && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
             foreach (var b in a.Members) Finite(b, $"after step {step}: {id}");
         }
     }
@@ -459,7 +459,7 @@ static class ActionGen
                 var t = s with { Saves = [.. s.Saves.Where((_, j) => j != k)] };
                 if (Try(t)) { s = t; changed = true; }
             }
-            foreach (var t in new[] { s with { Setup = s.Setup with { Npc = false } }, s with { Setup = s.Setup with { Carcass = false } }, s with { Setup = s.Setup with { Herd = false } }, s with { Setup = s.Setup with { Tent = false } },
+            foreach (var t in new[] { s with { Setup = s.Setup with { Npc = false } }, s with { Setup = s.Setup with { Carcass = false } }, s with { Setup = s.Setup with { Caribou = false } }, s with { Setup = s.Setup with { Tent = false } },
                 s with { Setup = s.Setup with { Kit = false } }, s with { Setup = s.Setup with { Mild = true } } })
                 if (t.Setup != s.Setup && Try(t)) { s = t; changed = true; }
         }

@@ -71,7 +71,7 @@ public class CombatGoldenTests
     public void SpeciesBodies_AreAsMeasured(Species species, double weightKg, double strength, double speed, double fitness, int allowance, double blow)
     {
         var (w, t) = Field();
-        var id = Herd(w, species, 1, t);
+        var id = Group(w, species, 1, t);
         Normalize(w, id);
         var e = Combat.Create(w, [new(AgentId.Player)], [new(id)], t, 5, Awareness.Engaged, Awareness.Engaged);
         var unit = e.Units[1];
@@ -88,7 +88,7 @@ public class CombatGoldenTests
     public void ASpearedBlow_IsTheTables()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new(AgentId.Player) { Weapon = CombatTests.Spear(w) }], [new(wolf)], t, 5, Awareness.Engaged, Awareness.Engaged);
         var (amount, type) = Combat.AverageBlow(w, e.Units[0]);
         Assert.Equal(4.84, amount, Digits); // the wooden spear's row, in the reference man's hands (8.271 before the damage unit)
@@ -106,8 +106,8 @@ public class CombatGoldenTests
     public void ShoveOdds_AreWeightAndFitness()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
-        var bear = Herd(w, Species.Bear, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
+        var bear = Group(w, Species.Bear, 1, t);
         Normalize(w, wolf);
         Normalize(w, bear);
         var (h, wb, bb) = (w.Agent(AgentId.Player).Body, w.Agent(wolf).Body, w.Agent(bear).Body);
@@ -128,7 +128,7 @@ public class CombatGoldenTests
     public void Intimidation_MatchesOld()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new(AgentId.Player) { Weapon = CombatTests.Spear(w) }], [new(wolf)], t, 10, Awareness.Engaged, Awareness.Engaged);
         // No weapon term: animals do not fear weapons (round 2).
         Assert.Equal(0.5, Combat.IntimidationChance(w, e.Units[1], e.Units[0]), Digits);
@@ -153,7 +153,7 @@ public class CombatGoldenTests
         int hits = 0, tries = 2000;
         for (int i = 0; i < tries; i++)
         {
-            var bison = Herd(w, Species.Bison, 1, t);
+            var bison = Group(w, Species.Bison, 1, t);
             var e = Combat.Create(w, [new(AgentId.Player)], [new(bison)], t, 1, Awareness.Engaged, Awareness.Unaware);
             if (Combat.Apply(w, e, e.Units[0], CombatAction.Attack, []).Hit) hits++;
             w.Encounters.Clear();
@@ -180,7 +180,7 @@ public class CombatGoldenTests
     public void HerdBoldness_MatchesOld(Species species, int count, double healthy, double defending, double bleeding)
     {
         var (w, t) = Field();
-        var herd = Herd(w, species, count, t);
+        var herd = Group(w, species, count, t);
         while (Fauna.ActiveNow(w, species)) w.Minute += 60;
         var person = TestKit.OldBaselineHuman();
         var hurt = TestKit.OldBaselineHuman();
@@ -194,13 +194,13 @@ public class CombatGoldenTests
     public void HerdBoldness_NightHungerAndFear()
     {
         var (w, t) = Field();
-        var herd = Herd(w, Species.Wolf, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
         var person = TestKit.OldBaselineHuman();
-        Assert.Equal(0.45, Combat.Boldness(w, herd, person, Species.Human, hunger: 0.8), Digits);
-        Assert.Equal(0.65, Combat.Boldness(w, herd, person, Species.Human, hunger: 0.95), Digits);
-        Assert.Equal(0.125, Combat.Boldness(w, herd, person, Species.Human, fear: 0.5), Digits);
+        Assert.Equal(0.45, Combat.Boldness(w, wolf, person, Species.Human, hunger: 0.8), Digits);
+        Assert.Equal(0.65, Combat.Boldness(w, wolf, person, Species.Human, hunger: 0.95), Digits);
+        Assert.Equal(0.125, Combat.Boldness(w, wolf, person, Species.Human, fear: 0.5), Digits);
         w.Minute = 13 * 60; // 22:00, dusk: a wolf's hours
-        Assert.Equal(0.35, Combat.Boldness(w, herd, person, Species.Human), Digits);
+        Assert.Equal(0.35, Combat.Boldness(w, wolf, person, Species.Human), Digits);
     }
 
     /// No flat night bonus: each species is bolder in its own active hours (spec "Bodies").
@@ -211,11 +211,11 @@ public class CombatGoldenTests
     public void Boldness_FollowsTheSpeciesHours_NotTheNight(Species species, int activeMinute, int restingMinute)
     {
         var (w, t) = Field();
-        var herd = Herd(w, species, 1, t);
+        var animal = Group(w, species, 1, t);
         var person = TestKit.OldBaselineHuman();
         w.Minute = restingMinute;
-        double resting = Combat.Boldness(w, herd, person, Species.Human);
+        double resting = Combat.Boldness(w, animal, person, Species.Human);
         w.Minute = activeMinute;
-        Assert.Equal(resting + 0.1, Combat.Boldness(w, herd, person, Species.Human), Digits);
+        Assert.Equal(resting + 0.1, Combat.Boldness(w, animal, person, Species.Human), Digits);
     }
 }

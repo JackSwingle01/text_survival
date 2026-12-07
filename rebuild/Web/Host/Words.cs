@@ -17,12 +17,12 @@ static class Words
     public static string SpeciesIcon(Species s) => s == Species.Human ? "npc/male_0" : "animals/" + s.ToString().ToLowerInvariant();
 
     /// The icon beside a herd's activity word, on the map's hover and the tile sheet.
-    public static string ActivityIcon(HerdActivity a) => a switch
+    public static string ActivityIcon(SeenActivity a) => a switch
     {
-        HerdActivity.Resting => "ui/moon",
-        HerdActivity.Grazing => "ui/foraging",
-        HerdActivity.Hunting => "ui/spear",
-        HerdActivity.Traveling => "ui/follow",
+        SeenActivity.Resting => "ui/moon",
+        SeenActivity.Grazing => "ui/foraging",
+        SeenActivity.Hunting => "ui/spear",
+        SeenActivity.Traveling => "ui/follow",
         _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this activity"),
     };
 

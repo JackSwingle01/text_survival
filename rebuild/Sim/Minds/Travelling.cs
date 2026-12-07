@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// An agreement between two people, not a rank, held on both sides: while it holds the animals' cohesion rules apply to
-/// them (Fauna.KeepsWith). Either thinking less than nothing of the other, a death, leaving the world or either side ends it.
+/// them (Company.KeepsWith). Either thinking less than nothing of the other, a death, leaving the world or either side ends it.
 public static class Travelling
 {
     /// A person's cohesion: a trip to a tile with none of those it travels with near costs (1 + this) times as much.

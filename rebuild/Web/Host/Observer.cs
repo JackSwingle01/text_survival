@@ -7,7 +7,7 @@ namespace Survival.Web;
 /// a tile as a person standing there would find it. JSON in and out like GameHost, and apart from it:
 /// nothing here reads anyone's Memory, and nothing the player's boundary does reads this.
 ///
-/// The player is taken out of the world, so Sim.Advance runs NPCs and herds on their own minds. What
+/// The player is taken out of the world, so Sim.Advance runs NPCs and animals on their own minds. What
 /// looks the player up (Map.Outcome, Verbs.At, ViewBuilder) is never called on this world.
 public sealed class Observer
 {
@@ -96,16 +96,16 @@ public sealed class Observer
     {
         var w = W;
         var lines = new List<string>();
-        if (a.Mind is HerdMind h)
+        if (a.Mind is AnimalMind h)
         {
             if (h.Choice is { } chose) lines.Add($"Chose: {chose.GetType().Name}");
             if (Fauna.Fleeing(h)) lines.Add("Running");
             lines.Add($"Herd: {Fauna.HerdOf(w, a).Count} here");
             lines.Add($"Fear: {Names.Pct(h.Fear)}");
-            if (h.LastFedMinute > HerdMind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
+            if (h.LastFedMinute > AnimalMind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Den is { } den) lines.Add($"Den: {den.X},{den.Y}");
-            // A roam: a food plan to a tile that pays nothing there (Needs.Roam).
-            if (h.Plan is { Stat: Stat.Food, At: { } f, PerMinute: <= 0 }) lines.Add($"Ranging to {f.X},{f.Y}");
+            // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
+            if (h.Plan is { Stat: Stat.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
             return lines;
         }
         var b = a.Body;
@@ -147,9 +147,9 @@ public sealed class Observer
             var (a, id, count) = (group[0], group[0].Id, group.Count);
             if (!Shown(a)) continue;
             var to = a.Crossing is { } c ? Map.Step(c.From, c.Dir) : (TileId?)null;
-            list.Add(new ActorDto(id.Value, a.Mind is HerdMind ? "herd" : "npc", Words.SpeciesIcon(a.Species), Names.Cap(Cause.Describe(w, id)),
-                a.Tile.X, a.Tile.Y, count, Doing(a), (a.Mind as HerdMind)?.Choice?.GetType().Name,
-                a.Mind is HerdMind && Fauna.IsPredator(a.Species), to?.X, to?.Y, a.Crossing is { } cr ? Math.Round(Traversal.CoveredPct(cr), 3) : null));
+            list.Add(new ActorDto(id.Value, a.Mind is AnimalMind ? "herd" : "npc", Words.SpeciesIcon(a.Species), Names.Cap(Cause.Describe(w, id)),
+                a.Tile.X, a.Tile.Y, count, Doing(a), (a.Mind as AnimalMind)?.Choice?.GetType().Name,
+                a.Mind is AnimalMind && Fauna.IsPredator(a.Species), to?.X, to?.Y, a.Crossing is { } cr ? Math.Round(Traversal.CoveredPct(cr), 3) : null));
         }
         return list;
     }

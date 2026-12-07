@@ -52,7 +52,7 @@ public readonly record struct Cause(
         if (a.Mind is PersonMind) return Names.Person(world, who);
         string species = a.Species.ToString().ToLowerInvariant();
         if (Fauna.HerdOfKind(world, a).Count <= 1) return $"a {species}";
-        return Fauna.BehaviorOf(a.Species) == HerdBehavior.Prey ? $"a {species} herd" : $"a {species} pack";
+        return Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Prey ? $"a {species} herd" : $"a {species} pack";
     }
 
     public static Cause By(World world, AgentId who) => new(who, Describe(world, who));

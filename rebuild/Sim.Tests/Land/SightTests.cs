@@ -42,7 +42,7 @@ public class SightTests
     {
         var (w, tile) = CombatTests.Field(17);
         w.FixedWeather = Clear;
-        var wolves = CombatTests.Herd(w, Species.Wolf, 1, tile);
+        var wolves = CombatTests.Group(w, Species.Wolf, 1, tile);
         CombatTests.Normalize(w, wolves);
         foreach (var id in new[] { AgentId.Player, wolves.Ids[0] })
             Body.SetCondition(w.Agent(id).Body, w.Agent(id).Body.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Brain"), 0);
@@ -88,7 +88,7 @@ public class SightTests
     {
         var (w, tile) = CombatTests.Field(17);
         w.FixedWeather = Clear;
-        var wolves = CombatTests.Herd(w, Species.Wolf, 1, tile);
+        var wolves = CombatTests.Group(w, Species.Wolf, 1, tile);
         CombatTests.Normalize(w, wolves);
         var view = Sight.InView(w, w.Agent(AgentId.Player));
         Assert.Equal((61, 274009L), (view.Count, view.Sum(t => t.X * 1000L + t.Y)));

@@ -61,6 +61,6 @@ public class ActivityDeclarationTests
     public void TheTypeTestRule_SeesATypeTest()
     {
         var looks = CapacityReadTests.Compiled.Value.Types.Single(t => t.FullName == typeof(Traversal).FullName);
-        Assert.Contains(looks.Members.SelectMany(m => m.MemberDependencies), d => d is TypeCheckDependency && d.Target.FullName == typeof(HerdMind).FullName);
+        Assert.Contains(looks.Members.SelectMany(m => m.MemberDependencies), d => d is TypeCheckDependency && d.Target.FullName == typeof(AnimalMind).FullName);
     }
 }

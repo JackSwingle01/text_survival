@@ -251,15 +251,15 @@ public static partial class Combat
     public static Gear? BestWeapon(IEnumerable<Gear> gear) =>
         gear.Where(g => Items.Def(g).Weapon != null && Items.Works(g)).OrderByDescending(g => WeaponWorth(Items.Def(g).Weapon!)).FirstOrDefault();
 
-    public static double? ResolveOnTile(World world, Agent herd, TileId tile)
+    public static double? ResolveOnTile(World world, Agent animal, TileId tile)
     {
         var people = Nearby.At(world, tile).Where(a => a.Mind is PersonMind && Sim.InTheWorld(world, a)).ToList();
-        return people.Count == 0 ? null : people.Max(p => ResolveToward(world, herd, p));
+        return people.Count == 0 ? null : people.Max(p => ResolveToward(world, animal, p));
     }
 
-    /// Short of the Pressing entry a herd holds where it is until the fire dies or the person steps away.
-    public static bool WouldEnter(World world, Agent herd, TileId tile) =>
-        ResolveOnTile(world, herd, tile) is not double resolve || resolve >= PressingEnterResolve;
+    /// Short of the Pressing entry an animal holds where it is until the fire dies or the person steps away.
+    public static bool WouldEnter(World world, Agent animal, TileId tile) =>
+        ResolveOnTile(world, animal, tile) is not double resolve || resolve >= PressingEnterResolve;
 
     public static CombatUnit? TargetOf(Encounter enc, CombatUnit u)
     {

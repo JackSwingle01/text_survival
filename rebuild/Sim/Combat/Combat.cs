@@ -101,7 +101,7 @@ public sealed class Encounter
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<DroppedWeapon>? Dropped { get; set; }
     [JsonIgnore] public ICombatObserver? Observer { get; set; }
-    /// What each agent in it was when the watching began: a herd gone with its last member is still named.
+    /// What each agent in it was when the watching began: an animal gone with its last member is still named.
     [JsonIgnore] internal Dictionary<AgentId, Species>? ObservedSpecies { get; set; }
     [JsonIgnore] internal int RoundEventsFrom { get; set; }
 }
@@ -248,7 +248,7 @@ public static partial class Combat
     public static List<Agent> Side(World world, Agent agent)
     {
         var side = new List<Agent> { agent };
-        if (agent.Mind is not HerdMind) return side;
+        if (agent.Mind is not AnimalMind) return side;
         var here = Nearby.At(world, agent.Tile);
         for (int i = 0; i < here.Count; i++)
             if (OnSide(world, agent, here[i])) side.Add(here[i]);
@@ -289,11 +289,11 @@ public static partial class Combat
 
     const double ActiveHoursBoldnessDelta = 0.1;
 
-    /// Hunger and learned fear live on HerdMind (Fauna), so callers pass them in.
-    public static double Boldness(World world, AgentId herd, BodyState target, Species targetSpecies, bool defending = false,
+    /// Hunger and learned fear live on AnimalMind (Fauna), so callers pass them in.
+    public static double Boldness(World world, AgentId who, BodyState target, Species targetSpecies, bool defending = false,
         double hunger = 0, double fear = 0, int othersWithTarget = 0)
     {
-        var agent = world.Agent(herd);
+        var agent = world.Agent(who);
         var t = SpeciesTable.Of(agent.Species).Temperament;
         if (t.Cap <= 0) return 0;
         double bold = t.Base + (Side(world, agent).Count - othersWithTarget) * t.PerMember;
@@ -680,7 +680,7 @@ public static partial class Combat
                 var body = BodyOf(world, u);
                 Body.TickWounds(body, world.Rng("body", u.Agent));
                 // An animal burns and mends in the minute it bleeds (Fauna.Tick).
-                if (world.Agent(u.Agent) is { Mind: HerdMind } animal && Body.IsAlive(body)) Fauna.Live(world, animal, body, sleeping: false);
+                if (world.Agent(u.Agent) is { Mind: AnimalMind } animal && Body.IsAlive(body)) Fauna.Live(world, animal, body, sleeping: false);
                 body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute - 1) + 1;
             }
             Sweep(world, enc, events, by: null);

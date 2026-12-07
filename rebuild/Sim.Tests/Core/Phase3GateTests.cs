@@ -2,7 +2,7 @@ using Survival;
 using Xunit;
 
 /// Phase 3a/3c gate: everything phase 3 added, mixed in one run (foraging, felling, a fire fed
-/// three woods, travel, butchering, the player's fights, a headless pack hunt that empties a herd,
+/// three woods, travel, butchering, the player's fights, a headless pack hunt that kills a lone caribou,
 /// a herd member leaving), saved and loaded every few steps, comes out byte-identical to the same
 /// run straight through. A Dictionary walked after Remove-then-Add, or one object reachable from
 /// two places, is what this catches.
@@ -12,7 +12,7 @@ public class Phase3GateTests
     static readonly AgentId P = AgentId.Player;
     const int Steps = 160;
 
-    internal sealed class Tally { public int Felled, Butchered, PlayerFights, HerdsEmptied, Splits; public HashSet<Resource> Fuels = []; public int Moves; public List<WorldEvent> Events = []; }
+    internal sealed class Tally { public int Felled, Butchered, PlayerFights, LoneCaribouKilled, Splits; public HashSet<Resource> Fuels = []; public int Moves; public List<WorldEvent> Events = []; }
 
     /// Reads only world state, so a load resumes it exactly. Seed 17: the tile east of camp is forest.
     static void Play(World w, int i, Tally t)
@@ -82,7 +82,7 @@ public class Phase3GateTests
                     t.Splits++;
                     var hunt = Combat.Create(w, [.. wolves.Take(4).Select(id => new Fighter(id))], [new Fighter(caribou)], tile, 5, Awareness.Engaged, Awareness.Unaware);
                     Combat.ResolveHeadless(w, hunt, []);
-                    if (!w.Agents.ContainsKey(caribou)) t.HerdsEmptied++;
+                    if (!w.Agents.ContainsKey(caribou)) t.LoneCaribouKilled++;
                     break;
                 }
             case 5:
@@ -161,7 +161,7 @@ public class Phase3GateTests
         Assert.True(t.Felled > 0, "no tree felled");
         Assert.True(t.Butchered > 0, "nothing butchered");
         Assert.True(t.PlayerFights > 0, "the player never fought");
-        Assert.True(t.HerdsEmptied > 0, "no herd was emptied by a hunt");
+        Assert.True(t.LoneCaribouKilled > 0, "no lone caribou was killed by a hunt");
         Assert.True(t.Splits > 0 && t.Moves > 0);
         Assert.True(t.Fuels.Count >= 3, $"fed only {string.Join(", ", t.Fuels)}");
         Assert.Equal(Save.ToJson(straight), Save.ToJson(resumed));

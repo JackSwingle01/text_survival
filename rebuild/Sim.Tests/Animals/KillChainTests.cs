@@ -690,7 +690,7 @@ public class KillChainTests
         Assert.False(Fauna.IsPredator(species));
         Assert.False(Fauna.IsPrey(species));
         Assert.True(Fauna.IsPredator(Species.Hyena));
-        Assert.Equal(HerdBehavior.Scavenger, Fauna.BehaviorOf(Species.Hyena));
+        Assert.Equal(SpeciesBehavior.Scavenger, Fauna.BehaviorOf(Species.Hyena));
         var w = Bare();
         var camp = Map.Of(w).Camp;
         var c = Caribou(w, camp);
@@ -700,7 +700,7 @@ public class KillChainTests
 
     // ---- occupied, for the herds ----
 
-    /// Occupied bars a herd that is no predator as it bars a person: ravens off the kill, caribou off the forage.
+    /// Occupied bars an animal that is no predator as it bars a person: ravens off the kill, caribou off the forage.
     [Fact]
     public void Feeding_And_Grazing_AreBarredByTheOccupants()
     {

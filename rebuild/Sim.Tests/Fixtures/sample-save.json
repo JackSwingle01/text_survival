@@ -1793,45 +1793,7 @@
       ],
       "Mind": {
         "kind": "npc",
-        "Plan": {
-          "Stat": "Warmth",
-          "Priority": "Need",
-          "StartedMinute": 165,
-          "TimeLimitMinutes": 90
-        },
-        "Steps": [
-          {
-            "Verb": "Fire",
-            "At": "7,42",
-            "DueMinute": 244,
-            "Index": 0,
-            "Focus": "General",
-            "Kg": 0,
-            "WorkMinutes": 0,
-            "CarryKg": null,
-            "Fetches": null,
-            "Keep": null,
-            "From": null
-          }
-        ],
-        "FailedSources": [
-          {
-            "Verb": "Gather",
-            "At": "8,42",
-            "Index": 0,
-            "Minute": 0
-          },
-          {
-            "Verb": "PickUp",
-            "At": "8,42",
-            "Index": 5,
-            "Minute": 1
-          }
-        ],
         "LookedFrom": "7,41",
-        "Route": [
-          "7,42"
-        ],
         "TargetFatKg": 8.554727280554182,
         "Pack": {
           "Amounts": {
@@ -2279,7 +2241,48 @@
               "Minute": 8
             }
           ]
-        }
+        },
+        "Plan": {
+          "Stat": "Warmth",
+          "Priority": "Need",
+          "StartedMinute": 165,
+          "TimeLimitMinutes": 90
+        },
+        "Steps": [
+          {
+            "Verb": "Fire",
+            "At": "7,42",
+            "DueMinute": 244,
+            "Index": 0,
+            "Focus": "General",
+            "Kg": 0,
+            "WorkMinutes": 0,
+            "CarryKg": null,
+            "Fetches": null,
+            "Keep": null,
+            "From": null,
+            "PerMinute": 0,
+            "Begun": false,
+            "Follows": null
+          }
+        ],
+        "Route": [
+          "7,42"
+        ],
+        "FailedSources": [
+          {
+            "Verb": "Gather",
+            "At": "8,42",
+            "Index": 0,
+            "Minute": 0
+          },
+          {
+            "Verb": "PickUp",
+            "At": "8,42",
+            "Index": 5,
+            "Minute": 1
+          }
+        ]
       },
       "Crossing": null
     },
@@ -2570,7 +2573,7 @@
         }
       ],
       "Mind": {
-        "kind": "herd",
+        "kind": "animal",
         "Den": "19,42",
         "Choice": {
           "kind": "rest",
@@ -2579,7 +2582,6 @@
         "FledMinute": -1000000,
         "Fear": 0,
         "LastEncounterMinute": -1000000,
-        "FleeFrom": null,
         "LastFedMinute": 0,
         "Sightings": [
           {
@@ -2896,7 +2898,7 @@
         }
       ],
       "Mind": {
-        "kind": "herd",
+        "kind": "animal",
         "Den": "19,42",
         "Choice": {
           "kind": "rest",
@@ -2905,7 +2907,6 @@
         "FledMinute": -1000000,
         "Fear": 0,
         "LastEncounterMinute": -1000000,
-        "FleeFrom": null,
         "LastFedMinute": 0,
         "LearnedOpinions": {
           "2": 0.4
@@ -3199,22 +3200,11 @@
         }
       ],
       "Mind": {
-        "kind": "herd",
+        "kind": "animal",
         "FledMinute": -1000000,
         "Fear": 0,
         "LastEncounterMinute": -1000000,
-        "FleeFrom": null,
         "LastFedMinute": 167,
-        "Plan": {
-          "Stat": "Water",
-          "Priority": "Need",
-          "At": "24,42",
-          "Route": [
-            "23,42",
-            "24,42"
-          ],
-          "PerMinute": 0
-        },
         "Sightings": [
           {
             "Kind": "Threat",
@@ -3223,6 +3213,34 @@
             "Who": 2,
             "Count": 0
           }
+        ],
+        "Plan": {
+          "Stat": "Water",
+          "Priority": "Need",
+          "StartedMinute": 167,
+          "TimeLimitMinutes": 120
+        },
+        "Steps": [
+          {
+            "Verb": "Drink",
+            "At": "24,42",
+            "DueMinute": 257,
+            "Index": 0,
+            "Focus": "General",
+            "Kg": 0,
+            "WorkMinutes": 20,
+            "CarryKg": null,
+            "Fetches": null,
+            "Keep": null,
+            "From": null,
+            "PerMinute": 40,
+            "Begun": false,
+            "Follows": null
+          }
+        ],
+        "Route": [
+          "23,42",
+          "24,42"
         ]
       },
       "Crossing": {

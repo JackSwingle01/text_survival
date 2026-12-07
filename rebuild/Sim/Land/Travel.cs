@@ -49,7 +49,7 @@ public static class Traversal
             ?? throw new InvalidOperationException($"{agent.Id} has no living member to walk");
 
     /// A minute on the move, all members: a person walking, an animal at the field metabolism it always burns.
-    public static double KcalPerMinute(World world, Agent agent) => agent.Mind is HerdMind
+    public static double KcalPerMinute(World world, Agent agent) => agent.Mind is AnimalMind
         ? agent.Members.Where(Body.IsAlive).Sum(Fauna.BurnKcalPerMinute)
         : Body.BurnKcalPerMinute(agent.Body, Sim.ActivityFactor(world, agent.Tile, new Travel(agent.Id, Direction.North)));
 
@@ -59,7 +59,7 @@ public static class Traversal
 
     public const string CannotWalkPrefix = "you cannot walk: ";
 
-    /// The same for a person and a herd: a crossing begun, then advanced each minute.
+    /// The same for a person and an animal: a crossing begun, then advanced each minute.
     internal static readonly ActivityDef[] Activities =
     [
         new ActivityDef<Travel>("travel")
@@ -116,7 +116,7 @@ public static class Traversal
         bool first = agent.Mind is PersonMind person && person.Memory.Places.GetValueOrDefault(to)?.Visited != true;
         agent.Tile = to;
         agent.Crossing = null;
-        if (agent.Mind is HerdMind) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
+        if (agent.Mind is AnimalMind) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
         events.Add(new Moved(world.Minute, agent.Id, from, to, first));
         Tracks.RecordMove(world, agent, from, to);
 

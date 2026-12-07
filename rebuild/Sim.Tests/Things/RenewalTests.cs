@@ -25,7 +25,7 @@ public class RenewalTests
     static Animals CaribouHerd(World w, int members, TileId? at = null) => Animals.Spawn(w, Species.Caribou, at ?? Put(Species.Caribou), members);
 
     /// Calves are animals of their own: the valley's caribou, counted.
-    static int CaribouIn(World w) => w.Agents.Values.Count(a => a.Species == Species.Caribou && a.Mind is HerdMind);
+    static int CaribouIn(World w) => w.Agents.Values.Count(a => a.Species == Species.Caribou && a.Mind is AnimalMind);
 
     [Fact]
     [Trait("Category", TestCategories.Slow)] // a long-run simulation: about 43 s in Release
@@ -126,7 +126,7 @@ public class RenewalTests
             w.Minute += 1440 - Weather.MinuteOfDay(w.Minute) - 1;
             var watching = people.Select(id => w.Agent(id).Tile).ToList();
             Sim.Advance(w, 1);
-            foreach (var herd in w.Agents.Values.Where(a => a.Mind is HerdMind && a.Id.Value >= before).GroupBy(a => a.Tile))
+            foreach (var herd in w.Agents.Values.Where(a => a.Mind is AnimalMind && a.Id.Value >= before).GroupBy(a => a.Tile))
             {
                 arrivals++;
                 Assert.All(watching, seer => Assert.True(MapGen.Manhattan(herd.Key, seer) > Population.ArrivalClearanceTiles,
@@ -170,7 +170,7 @@ public class RenewalTests
                 w.Fires[fire] = FireDeterrenceTests.Pit(open, w.Minute, pineKg: 5); // kept burning
                 Sim.Advance(w, 60);
             }
-            var newcomers = w.Agents.Values.Where(a => a.Mind is HerdMind && !seen.Contains(a.Id)).ToList();
+            var newcomers = w.Agents.Values.Where(a => a.Mind is AnimalMind && !seen.Contains(a.Id)).ToList();
             var packDens = w.Agents.Values.Where(a => a.Species == Species.Wolf && seen.Contains(a.Id) && Fauna.MindOf(a).Den != null)
                 .Select(a => Fauna.MindOf(a).Den!.Value).ToHashSet();
             var oldTiles = w.Agents.Values.Where(a => seen.Contains(a.Id)).Select(a => (a.Species, a.Tile)).ToHashSet();
@@ -232,7 +232,7 @@ public class RenewalTests
         int full = (int)Math.Floor(Population.Capacity(w, Species.Caribou));
         Assert.True(full >= 4, $"capacity {full}");
         var here = Put(Species.Caribou);
-        var far = TestWorlds.New(17).Agents.Values.Where(a => a.Mind is HerdMind && !Fauna.IsPredator(a.Species)).MaxBy(a => MapGen.Manhattan(a.Tile, here))!.Tile;
+        var far = TestWorlds.New(17).Agents.Values.Where(a => a.Mind is AnimalMind && !Fauna.IsPredator(a.Species)).MaxBy(a => MapGen.Manhattan(a.Tile, here))!.Tile;
         CaribouHerd(w, full / 2, here);
         CaribouHerd(w, full - full / 2, far);
         Sim.Advance(w, 50 * 1440);

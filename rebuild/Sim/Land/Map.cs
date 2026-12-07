@@ -166,6 +166,12 @@ public static class Map
 
     public static readonly IReadOnlyList<Direction> Directions = Enum.GetValues<Direction>();
 
+    public static Direction DirectionTo(TileId from, TileId to)
+    {
+        foreach (var d in Directions) if (Step(from, d) == to) return d;
+        throw new ArgumentException($"{to} is not a step from {from}");
+    }
+
     public static TileId Step(TileId from, Direction dir) => dir switch
     {
         Direction.North => new(from.X, from.Y - 1),

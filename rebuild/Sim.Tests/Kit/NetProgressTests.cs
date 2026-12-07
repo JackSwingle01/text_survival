@@ -21,10 +21,16 @@ public class NetProgressTests
         for (int minute = 0; minute < minutes; minute++)
         {
             wolf.Tile = tileAt(minute);
-            if (wanting && Fauna.MindOf(wolf).Plan == null) Fauna.MindOf(wolf).FleeFrom = wolf.Tile;
+            if (wanting && wolf.Mind.Plan == null) { TestKit.SetFleeing(w, wolf, null); TestKit.SetFleeing(w, wolf, wolf.Tile); }
             progress.Sample(w);
         }
         return progress;
+    }
+
+    static void Eating(Agent wolf, TileId at)
+    {
+        wolf.Mind.Plan = new Plan(Stat.Food, Priority.Need, 0, int.MaxValue / 2);
+        wolf.Mind.Steps.Add(new PlanStep(StepVerb.Eat, at));
     }
 
     /// The pack that failed #94's long run: it turned back every ten minutes between two tiles, a cycle
@@ -68,7 +74,7 @@ public class NetProgressTests
     public void AnAnimalGrazingWhereItStands_IsNotCounted()
     {
         var (w, wolf, a) = OneWolf();
-        Fauna.MindOf(wolf).Plan = new Plan(Stat.Food, Priority.Need, a, []);
+        Eating(wolf, a);
         Assert.Equal(0, Walk(wolf, w, 1440, _ => a, wanting: false).Worst.Minutes);
     }
 
@@ -78,7 +84,7 @@ public class NetProgressTests
     {
         var (w, wolf, a) = OneWolf();
         var there = Map.Step(Map.Step(a, Direction.North), Direction.North);
-        Fauna.MindOf(wolf).Plan = new Plan(Stat.Food, Priority.Need, there, [Map.Step(a, Direction.North), there]);
+        Eating(wolf, there);
         Assert.Equal(1440, Walk(wolf, w, 1440, _ => a, wanting: false).Worst.Minutes);
     }
 

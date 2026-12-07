@@ -11,11 +11,11 @@ public class CombatReachTests
     static (World W, Encounter E) PlayerVs(Species species, int distanceM, string? weapon, World? world = null)
     {
         var (w, t) = CombatTests.Field(world ?? TestWorlds.Bare(1));
-        var herd = CombatTests.Herd(w, species, 1, t);
-        CombatTests.Normalize(w, herd);
+        var animal = CombatTests.Group(w, species, 1, t);
+        CombatTests.Normalize(w, animal);
         Gear? g = weapon == null ? null : Items.Make(weapon);
         if (g != null) Items.Pack(w, P).Gear.Add(g);
-        var e = Combat.Create(w, [new Fighter(P) { Weapon = g }], [new Fighter(herd)], t, distanceM, Awareness.Engaged, Awareness.Engaged);
+        var e = Combat.Create(w, [new Fighter(P) { Weapon = g }], [new Fighter(animal)], t, distanceM, Awareness.Engaged, Awareness.Engaged);
         return (w, e);
     }
 

@@ -427,12 +427,15 @@ public class MemoryTests
     static void HerdCrosses(World w, TileId into)
     {
         var m = Map.Of(w);
-        var dir = Enum.GetValues<Direction>().First(d => m.TerrainAt(Map.Step(into, d)).IsPassable() && Map.Blocked(m, Map.Step(into, d), into) == null);
+        bool Open(TileId a, TileId b) => m.TerrainAt(b).IsPassable() && Map.Blocked(m, a, b) == null;
+        Direction Back(Direction d) => d switch { Direction.North => Direction.South, Direction.South => Direction.North, Direction.East => Direction.West, _ => Direction.East };
+        // It sets out through the field for the tile beyond: kin within a tile of where it goes are with it, so they cross too.
+        var dir = Enum.GetValues<Direction>().First(d => Open(Map.Step(into, d), into) && Open(into, Map.Step(into, Back(d))));
         var from = Map.Step(into, dir);
-        var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12)[0]; // its herd follows it
-        var back = dir switch { Direction.North => Direction.South, Direction.South => Direction.North, Direction.East => Direction.West, _ => Direction.East };
-        var walk = Sim.Step(w, new Travel(herd, back), 120);
-        Assert.Contains(walk.Events.OfType<Moved>(), e => e.Who == herd && e.To == into);
+        var lead = Agents.SpawnGroup(w, Species.Caribou, from, 12)[0];
+        w.Agent(lead).Mind.Steps.Add(new PlanStep(StepVerb.Go, Map.Step(into, Back(dir))));
+        var walk = Sim.Step(w, new Travel(lead, Back(dir)), 120);
+        Assert.Contains(walk.Events.OfType<Moved>(), e => e.Who == lead && e.To == into);
     }
 
     /// Someone in view between looks is seen where they stand this minute, not where the last look left
@@ -444,17 +447,17 @@ public class MemoryTests
         var me = w.Agent(P);
         var m = Map.Of(w);
         var near = Sight.InView(w, me).Where(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null).Take(2).ToList();
-        var herd = Agents.SpawnGroup(w, Species.Caribou, near[0], 1)[0];
+        var caribou = Agents.SpawnGroup(w, Species.Caribou, near[0], 1)[0];
         Memories.Glance(w, me);
         long looked = w.Minute;
 
         w.Minute += 7; // between looks
-        Put(w, herd, near[1]);
+        Put(w, caribou, near[1]);
         var now = Assert.Single(Memories.Seen(w, me)).Value;
         Assert.Equal((near[1], w.Minute), (now.Tile, now.Minute));
-        Assert.Equal((near[0], looked), (Memories.Of(me).Sightings[herd].Tile, Memories.Of(me).Sightings[herd].Minute));
+        Assert.Equal((near[0], looked), (Memories.Of(me).Sightings[caribou].Tile, Memories.Of(me).Sightings[caribou].Minute));
 
-        Put(w, herd, OutOfView(w, me.Tile));
+        Put(w, caribou, OutOfView(w, me.Tile));
         var last = Assert.Single(Memories.Seen(w, me)).Value;
         Assert.Equal((near[0], looked), (last.Tile, last.Minute));
     }
@@ -467,9 +470,9 @@ public class MemoryTests
         var me = w.Agent(P);
         var m = Map.Of(w);
         var near = Sight.InView(w, me).First(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null);
-        var herd = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
-        Fauna.MindOf(w.Agent(herd)).Choice = new Graze(herd);
-        Assert.Equal(HerdActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
+        var lead = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
+        Fauna.MindOf(w.Agent(lead)).Choice = new Graze(lead);
+        Assert.Equal(SeenActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
         Memories.Glance(w, me);
 
         Put(w, P, OutOfView(w, near));
@@ -481,9 +484,9 @@ public class MemoryTests
         w.Minute += 60;
         Memories.Glance(w, me);
         var last = Assert.Single(Memories.Seen(w, me)).Value;
-        Assert.Equal((near, HerdActivity.Grazing), (last.Tile, last.Activity));
+        Assert.Equal((near, SeenActivity.Grazing), (last.Tile, last.Activity));
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(HerdActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[herd].Activity);
+        Assert.Equal(SeenActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[lead].Activity);
     }
 
     /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line (decision
