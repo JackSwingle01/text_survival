@@ -151,15 +151,16 @@ export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElem
     minute: S.view.minute, at: S.view.place.x + ',' + S.view.place.y, sent: window.__steady.presses.filter(p => p.sent).map(p => p.what) }; })()`;
 
 /** How a step played with each press doubled left the page otherwise than played once: [] when pressing twice did what
- *  pressing once did. */
-export function twiceDiff(once, twice) {
+ *  pressing once did. `from` is the minute each began at: the clock is compared by the minutes the step took, since a
+ *  step stopped by a press (a hunt, Escape) ends where the wall clock had got to, and those after it start from there. */
+export function twiceDiff(once, twice, from = { once: 0, twice: 0 }) {
   const out = [], name = (k, v) => v ?? `no ${k}`;
   for (const k of ['drawer', 'trip', 'veil', 'row']) if (once[k] !== twice[k]) out.push(`left ${name(k, twice[k])} where once left ${name(k, once[k])}`);
   const extra = twice.sent.slice(once.sent.length), lost = once.sent.length > twice.sent.length;
   if (extra.length || lost || twice.sent.some((v, i) => i < once.sent.length && v !== once.sent[i]))
     out.push(extra.length && !lost ? `sent ${extra.join(', ')} again` : `sent ${twice.sent.slice(-3).join(', ') || 'nothing'} where once sent ${once.sent.slice(-3).join(', ') || 'nothing'}`);
   if (once.at !== twice.at) out.push(`stood at ${twice.at} where once stood at ${once.at}`);
-  else if (once.minute !== twice.minute) out.push(`reached minute ${twice.minute} where once reached ${once.minute}`);
+  else if (once.minute - from.once !== twice.minute - from.twice) out.push(`took ${twice.minute - from.twice} minutes where once took ${once.minute - from.once}`);
   return out;
 }
 

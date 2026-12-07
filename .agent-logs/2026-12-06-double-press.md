@@ -9,3 +9,13 @@ first brought up (Stop after Search, a menu row), toggles shut what the first op
 ahead of every other listener (pressGate, util.js), which drops a press within 400 ms and 24 px of the last one that
 counted (or of the same key), should clear them all without a guard in each handler. A held key's repeats are not
 doubles, and pass.
+
+Revised: confirmed in part. On main, 172 red double presses across seven screens; the desktop's run did not finish in
+50 min, since each red replays its scene. With the gate, all eight finish, with 26 red, and none was a double press let
+through: they were the check's own faults. Two steps in the start scene were both called "close its sheet", so one's
+snapshot stood in for the other's (steps' names must now differ). "Start it" begins a game on a random seed, so once
+and twice played different games (the scene now fixes Math.random). A hunt stopped by Escape stops where the wall clock
+had got to, so every step after it reached a different minute (the clock is now compared by the minutes a step took).
+And CDP stamps synthetic input with the time Chrome handles it: with eight Chromes on four cores, the second tap of a
+"120 ms" double came more than 400 ms after the first and counted, as it never would from a real screen, which stamps
+the touch. The check now stamps each press itself (Chrome takes the stamp for mouse, touch and keys; probed).
