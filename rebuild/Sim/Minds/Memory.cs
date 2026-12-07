@@ -133,7 +133,7 @@ public static class Memories
         bool back = mem?.VisitedMinute != world.Minute - 1;
         bool knew = mem?.VisitedMinute != null;
         bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent);
-        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && e.Tile == agent.Tile && Onlooked(e)).ToList();
+        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && Sim.Witnesses(world, agent, e) && Onlooked(e)).ToList();
         Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
         var receipt = Receipt(world, agent, agent.Tile);
         if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
@@ -468,6 +468,7 @@ public static class Journal
             world.Tap?.Add(e);
             if (e is Injured hurt && world.Agents.TryGetValue(hurt.Who, out var who) && who.Mind is PersonMind)
                 Memories.Hurt(who, hurt.Tile, hurt.Minute);
+            OpinionWriters.Witnessed(world, e);
             if (!Files(e) || !Staked(world, e.Tile)) continue;
             if (!world.Journal.TryGetValue(e.Tile, out var list)) world.Journal[e.Tile] = list = [];
             // An animal feeding takes a little each minute: its run of takes of one thing is one entry, kept from its first minute.

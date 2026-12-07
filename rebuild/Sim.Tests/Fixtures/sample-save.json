@@ -2353,6 +2353,18 @@
         ],
         "LearnedOpinions": {
           "0": 0.6983218802960497
+        },
+        "OpinionCauses": {
+          "0": [
+            {
+              "What": "FedTheFire",
+              "Minute": 6
+            },
+            {
+              "What": "GaveToThePile",
+              "Minute": 7
+            }
+          ]
         }
       },
       "Crossing": null
