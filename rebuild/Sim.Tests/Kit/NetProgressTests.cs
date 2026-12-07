@@ -68,7 +68,7 @@ public class NetProgressTests
     public void AnAnimalGrazingWhereItStands_IsNotCounted()
     {
         var (w, wolf, a) = OneWolf();
-        Fauna.MindOf(wolf).Plan = new Plan(Stat.Food, Priority.Need, a, []);
+        (Fauna.MindOf(wolf).Plan, Fauna.MindOf(wolf).Steps) = (new Plan(Stat.Food, Priority.Need, w.Minute), [new PlanStep(StepVerb.Eat, a)]);
         Assert.Equal(0, Walk(wolf, w, 1440, _ => a, wanting: false).Worst.Minutes);
     }
 
@@ -78,7 +78,7 @@ public class NetProgressTests
     {
         var (w, wolf, a) = OneWolf();
         var there = Map.Step(Map.Step(a, Direction.North), Direction.North);
-        Fauna.MindOf(wolf).Plan = new Plan(Stat.Food, Priority.Need, there, [Map.Step(a, Direction.North), there]);
+        (Fauna.MindOf(wolf).Plan, Fauna.MindOf(wolf).Steps, Fauna.MindOf(wolf).Route) = (new Plan(Stat.Food, Priority.Need, w.Minute), [new PlanStep(StepVerb.Eat, there)], [Map.Step(a, Direction.North), there]);
         Assert.Equal(1440, Walk(wolf, w, 1440, _ => a, wanting: false).Worst.Minutes);
     }
 

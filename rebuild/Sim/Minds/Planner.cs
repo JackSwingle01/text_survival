@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Survival;
 
 /// The world as an agent knows it, read by every source listing and the planner: the slow world plus sensing for animals.
@@ -52,14 +50,10 @@ public readonly record struct GroundSeen(double SnowDepthM, double PondLiquidM);
 /// A forecast of what a source pays: units a minute (ml of water, sleep debt minutes repaid), kcal a unit, and minutes of work before it pays (a break-in), charged as travel.
 public readonly record struct Source(double PerMinute, double KcalPerUnit = 0, int SetupMinutes = 0);
 
-public sealed record Asking(Stat Stat, Priority Priority, double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> KinAt,
+public sealed record Asking(double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> KinAt,
     double BestPerMinute = double.PositiveInfinity, double Noise = Planner.Noise);
 
-/// The source's tile, the tiles walked onto to it (none: here), and what it pays; none: nothing pays, so it stays put until it plans again.
-public sealed record Plan(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
-    TileId? At, List<TileId> Route, double PerMinute = 0);
+public sealed record Chosen(TileId? At, List<TileId> Route, double PerMinute = 0);
 
 /// Priorities.Top picks the stat, its owner lists sources, Trip.Routes finds ways; here they are weighed in minutes.
 public static class Planner
@@ -73,7 +67,7 @@ public static class Planner
 
     /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats (but here: leaving is the
     /// flee's) and ground out of range refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
-    public static Plan Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
+    public static Chosen Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
         var agent = world.Agent(who);
@@ -90,7 +84,7 @@ public static class Planner
         }
         double stay = Total(here, 0);
         if (accept != null && !double.IsInfinity(stay) && !accept(here)) stay = double.PositiveInfinity;
-        Plan Stay() => double.IsInfinity(stay) ? new Plan(ask.Stat, ask.Priority, null, []) : new Plan(ask.Stat, ask.Priority, here, [], sourceAt(here)!.Value.PerMinute);
+        Chosen Stay() => double.IsInfinity(stay) ? new Chosen(null, []) : new Chosen(here, [], sourceAt(here)!.Value.PerMinute);
         if (!routeAway) return Stay();
         double best = double.PositiveInfinity;
         TileId? bestTile = null;
@@ -103,18 +97,18 @@ public static class Planner
             return only != null;
         });
         if (bestTile is TileId source && best * StayFactor < stay)
-            return new Plan(ask.Stat, ask.Priority, source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute);
+            return new Chosen(source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute);
         return Stay();
     }
 
-    public static Plan? Toward(World world, AgentId who, WorldView view, Stat stat, Priority priority, TileId to)
+    public static Chosen? Toward(World world, AgentId who, WorldView view, TileId to)
     {
         var here = world.Agent(who).Tile;
         if (here == to) return null;
         bool reached = false;
         var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, here),
             until: (t, _) => reached = t == to);
-        return reached ? new Plan(stat, priority, to, [.. routes.RouteTo(to)]) : null;
+        return reached ? new Chosen(to, [.. routes.RouteTo(to)]) : null;
     }
 
     static Func<TileId, bool> Closed(WorldView view, TileId here)

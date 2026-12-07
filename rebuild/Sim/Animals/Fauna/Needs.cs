@@ -86,38 +86,38 @@ public static partial class Fauna
         bool closed = ShunsStrangers(animal.Species);
         if (Due(world, animal, mind) is not var (stat, priority))
         {
-            mind.Plan = null;
+            EndPlan(mind);
             if (!closed) return null;
             if (world.Minute % SenseEveryMinutes == 0) Sense(world, animal, mind);
             return GiveWay(world, animal, mind);
         }
         // A raven, fox or hyena at a kill a predator holds waits or keeps off unless starving; one passing on to food elsewhere walks on.
-        if (stat == Stat.Food && priority < Priority.Critical && HeldKill(world, animal) && (mind.Plan?.At is not TileId goal || goal == animal.Tile))
+        if (stat == Stat.Food && priority < Priority.Critical && HeldKill(world, animal) && (TargetOf(mind) is not TileId target || target == animal.Tile))
             return KeepOff(world, animal, mind);
         if (stat == Stat.Food && WouldComeForSomeone(world, animal)) return null;
         // Alone, a hungry animal goes to kin it can make out first; prey a tile from kin are with them, or they'd crowd it.
         if (stat == Stat.Food && priority < Priority.Critical && !WithKin(world, animal) && Cohere(world, animal, mind) is { } toKin) return toKin;
         bool arrived = false;
-        if (mind.Plan is { Route: [var next, ..] } walking && next == animal.Tile)
+        if (mind.Plan != null && mind.Route is [var next, ..] && next == animal.Tile)
         {
-            walking.Route.RemoveAt(0);
-            arrived = walking.Route.Count == 0;
+            mind.Route.RemoveAt(0);
+            arrived = mind.Route.Count == 0;
+            if (arrived) mind.Route = null;
         }
         bool sensed = mind.Plan == null || arrived || world.Minute % SenseEveryMinutes == 0;
         bool foodSeen = sensed && Sense(world, animal, mind);
-        if (arrived && stat == Stat.Food) mind.Plan = mind.Plan! with { PerMinute = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0 };
-        if (Interrupt(world, animal, mind, stat, priority, sensed, foodSeen) is string why)
+        if (arrived && stat == Stat.Food) mind.Steps![0] = mind.Steps[0] with { PerMinute = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0 };
+        if (Interrupt(new Interruption(world, animal, mind, stat, priority, sensed, foodSeen)) is string why)
         {
             if (!sensed) Sense(world, animal, mind);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
-            TileId? theirs = why == KinLeaving && Following(world, animal) is (var way, var lead)
-                ? MindOf(lead).Plan is { At: TileId at } && at != animal.Tile ? at : Map.Step(animal.Tile, way) : null;
+            TileId? theirs = why == KinLeaving && Following(world, animal) is { } follow
+                ? TargetOf(MindOf(world.Agent(follow.Follows!.Value))) is TileId at && at != animal.Tile ? at : follow.At : null;
             if (stat == Stat.Food) Disperse(world, animal, mind);
-            mind.Plan = PlanFor(world, animal, mind, new AnimalView(world, mind), stat, priority, theirs);
+            Commit(world, mind, stat, priority, PlanFor(world, animal, mind, new AnimalView(world, mind), stat, priority, theirs));
         }
-        var plan = mind.Plan!;
-        if (plan.Route.Count > 0) return (new Travel(animal.Id, Way(animal.Tile, plan.Route[0])), UntilArrived);
-        if (plan.At == null)
+        if (mind.Route is [var onward, ..]) return (new Travel(animal.Id, Way(animal.Tile, onward)), UntilArrived);
+        if (TargetOf(mind) == null)
         {
             // Nothing to eat nor roam to: a meat-eater waits for kin coming, else lives on its state, keeping the plan.
             if (stat == Stat.Food && !IsPrey(animal.Species)) return ShunsStrangers(animal.Species) && KinComing(world, animal) ? Wait(animal) : null;
@@ -347,7 +347,7 @@ public static partial class Fauna
     static bool KinComing(World world, Agent animal)
     {
         foreach (var k in Nearby.Within(world, animal.Tile, RoamTiles(animal.Species)))
-            if (IsKin(animal, k) && k.Tile != animal.Tile && MindOf(k).Plan is { At: TileId at } && at == animal.Tile) return true;
+            if (IsKin(animal, k) && k.Tile != animal.Tile && TargetOf(MindOf(k)) == animal.Tile) return true;
         return false;
     }
 
@@ -355,12 +355,12 @@ public static partial class Fauna
     static TileId? PackmatesTrip(World world, Agent animal)
     {
         foreach (var k in KinBeside(world, animal))
-            if (MindOf(k).Plan is { Stat: Stat.Food, At: TileId at, Route.Count: > 0 } && at != animal.Tile) return at;
+            if (MindOf(k) is { Plan.Stat: Stat.Food, Route.Count: > 0 } walking && TargetOf(walking) is TileId at && at != animal.Tile) return at;
         return null;
     }
 
     /// A roam (a food plan paying nothing): where a packmate beside it goes, beside what a hyena shadows (none when there: it waits), else an open tile.
-    static Plan? Roam(World world, Agent animal, WorldView view, Priority priority)
+    static Chosen? Roam(World world, Agent animal, WorldView view)
     {
         TileId? target = PackmatesTrip(world, animal);
         // The first of its pack beside it in id order leads a roam; the rest follow it (Cohere) rather than pick their own.
@@ -382,7 +382,7 @@ public static partial class Fauna
                 if (m.InBounds(t) && m.TerrainAt(t).IsPassable() && m.CaveAt(t) == Cave.None && !view.Threat(t)) target = t;
             }
         }
-        return target is TileId to ? Planner.Toward(world, animal.Id, view, Stat.Food, priority, to) : null;
+        return target is TileId to ? Planner.Toward(world, animal.Id, view, to) : null;
     }
 
     /// A young wolf (its side's highest id) leaves a big hungry pack when the kill chance alone for the whole kill ÷ (1 + cohesion)
@@ -408,6 +408,27 @@ public static partial class Fauna
         }
     }
 
+    /// The plan's target: its head step's tile, the source it makes for or stands at (null: no plan, or nothing pays).
+    public static TileId? TargetOf(HerdMind mind) => mind.Plan != null && mind.Steps is [var head, ..] ? head.At : null;
+
+    /// A one-step plan: the step to the chosen source, its verb from the stat, its route stored; none when nothing pays.
+    static void Commit(World world, HerdMind mind, Stat stat, Priority priority, Chosen chosen)
+    {
+        mind.Plan = new Plan(stat, priority, world.Minute);
+        mind.Steps = chosen.At is TileId at ? [new PlanStep(VerbOf(stat), at, PerMinute: chosen.PerMinute)] : null;
+        mind.Route = chosen.Route.Count > 0 ? chosen.Route : null;
+    }
+
+    static void EndPlan(HerdMind mind) => (mind.Plan, mind.Steps, mind.Route) = (null, null, null);
+
+    static StepVerb VerbOf(Stat stat) => stat switch
+    {
+        Stat.Water => StepVerb.Drink,
+        Stat.Food => StepVerb.Eat,
+        Stat.Rest => StepVerb.Rest,
+        Stat.Warmth or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "No animal plan sees to it"),
+    };
+
     static Direction Way(TileId from, TileId to)
     {
         foreach (var d in Map.Directions) if (Map.Step(from, d) == to) return d;
@@ -415,35 +436,76 @@ public static partial class Fauna
     }
 
 
-    /// The five interrupts (and a plan's own end), or null while it holds; staying put is weighed again every two hours, or on food sensed.
-    static string? Interrupt(World world, Agent animal, HerdMind mind, Stat stat, Priority priority, bool sensed, bool foodSeen)
+    /// What the interrupts read: the stat and priority due, whether it sensed this minute, and whether that found food anew.
+    readonly record struct Interruption(World World, Agent Animal, HerdMind Mind, Stat Stat, Priority Priority, bool Sensed, bool FoodSeen)
     {
-        if (mind.Plan is not { } plan) return "no plan";
-        if (world.ReplanEveryDecision) return "planning every decision";
-        if (plan.Stat != stat || priority > plan.Priority) return "a stat rose above the plan's";
-        if (foodSeen && stat == Stat.Food && plan.PerMinute <= 0) return "food sensed";
-        if (sensed && stat == Stat.Food && plan.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species) && BetterSensed(world, animal, mind, plan.PerMinute))
-            return "better food sensed";
-        if (stat == Stat.Food && plan.PerMinute <= 0 && ShunsStrangers(animal.Species) && PackmatesTrip(world, animal) is TileId trip && trip != plan.At)
-            return "a packmate set out";
-        if (plan.At == null) return world.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
-        if (Following(world, animal) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1))
-            return KinLeaving;
-        if (priority < Priority.Critical && mind.Sightings != null && ThreatOnTheWay(new AnimalView(world, mind), plan.Route, plan.At.Value, animal.Tile)) return "a threat on the way";
-        if (plan.Route.Count == 0)
-        {
-            if (animal.Tile != plan.At) return "off its way";
-            if (stat == Stat.Water) return WaterHere(world, animal) == null ? "the source is gone" : null;
-            if (stat != Stat.Food) return null;
-            // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
-            double rate = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0;
-            if (rate <= 0) return "the source is gone";
-            if (Roams(animal) && !KeepsIt(animal, rate)) return world.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
-            return rate * Planner.StayFactor < plan.PerMinute ? "the source has thinned" : null;
-        }
-        var next = plan.Route[0];
-        return MapGen.Manhattan(animal.Tile, next) != 1 || !CanMove(animal) || Traversal.Blocked(world, animal, animal.Tile, next) != null
-            || HeldOff(world, animal, next) ? "the next step is refused" : null;
+        public Plan Plan => Mind.Plan!;
+        public TileId? Target => TargetOf(Mind);
+        public double PerMinute => Mind.Steps is [var head, ..] ? head.PerMinute : 0;
+        public bool Food => Stat == Stat.Food;
+    }
+
+    delegate string? InterruptCheck(in Interruption c);
+
+    /// The animal mind's interrupt list, in order: the first reason given ends the plan, and it plans again. Each past
+    /// "time to look again" reads a plan with a target; staying put is weighed again every two hours, or on food sensed.
+    static readonly InterruptCheck[] Interrupts =
+        [NoPlan, EveryDecision, StatRose, FoodSensed, BetterFoodSensed, PackmateSetOut, LookAgain, KinGoing, ThreatOnRoute, AtTheSource, NextRefused];
+
+    static string? Interrupt(in Interruption c)
+    {
+        foreach (var check in Interrupts)
+            if (check(in c) is string why) return why;
+        return null;
+    }
+
+    static string? NoPlan(in Interruption c) => c.Mind.Plan == null ? "no plan" : null;
+
+    static string? EveryDecision(in Interruption c) => c.World.ReplanEveryDecision ? "planning every decision" : null;
+
+    static string? StatRose(in Interruption c) => c.Plan.Stat != c.Stat || c.Priority > c.Plan.Priority ? "a stat rose above the plan's" : null;
+
+    static string? FoodSensed(in Interruption c) => c.FoodSeen && c.Food && c.PerMinute <= 0 ? "food sensed" : null;
+
+    static string? BetterFoodSensed(in Interruption c) =>
+        c.Sensed && c.Food && c.PerMinute < FeedKcalPerMinute && EatsMeat(c.Animal.Species) && BetterSensed(c.World, c.Animal, c.Mind, c.PerMinute)
+            ? "better food sensed" : null;
+
+    static string? PackmateSetOut(in Interruption c) =>
+        c.Food && c.PerMinute <= 0 && ShunsStrangers(c.Animal.Species) && PackmatesTrip(c.World, c.Animal) is TileId trip && trip != c.Target
+            ? "a packmate set out" : null;
+
+    static string? LookAgain(in Interruption c) => c.Target == null && c.World.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
+
+    static string? KinGoing(in Interruption c) =>
+        c.Target != null && Following(c.World, c.Animal) is { } follow && c.World.Agent(follow.Follows!.Value) is var lead
+        && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= c.World.Minute - 1) ? KinLeaving : null;
+
+    static string? ThreatOnRoute(in Interruption c) =>
+        c.Target is TileId at && c.Priority < Priority.Critical && c.Mind.Sightings != null
+        && ThreatOnTheWay(new AnimalView(c.World, c.Mind), c.Mind.Route, at, c.Animal.Tile) ? "a threat on the way" : null;
+
+    /// At its target: the source gone or thinned, or, for a meat-eater a roam's food would not keep, time to look again.
+    static string? AtTheSource(in Interruption c)
+    {
+        if (c.Target is not TileId at || c.Mind.Route != null) return null;
+        var animal = c.Animal;
+        if (animal.Tile != at) return "off its way";
+        if (c.Stat == Stat.Water) return WaterHere(c.World, animal) == null ? "the source is gone" : null;
+        if (!c.Food) return null;
+        // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
+        double rate = FoodAt(c.World, animal, c.Mind, animal.Tile)?.PerMinute ?? 0;
+        if (rate <= 0) return "the source is gone";
+        if (Roams(animal) && !KeepsIt(animal, rate)) return c.World.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
+        return rate * Planner.StayFactor < c.PerMinute ? "the source has thinned" : null;
+    }
+
+    static string? NextRefused(in Interruption c)
+    {
+        if (c.Target == null || c.Mind.Route is not [var next, ..]) return null;
+        var animal = c.Animal;
+        return MapGen.Manhattan(animal.Tile, next) != 1 || !CanMove(animal) || Traversal.Blocked(c.World, animal, animal.Tile, next) != null
+            || HeldOff(c.World, animal, next) ? "the next step is refused" : null;
     }
 
     /// Food sensed off its tile that pays more than its plan: a carcass its holders have left, a herd come near, while it takes small game.
@@ -456,7 +518,7 @@ public static partial class Fauna
         return false;
     }
 
-    static Plan PlanFor(World world, Agent animal, HerdMind mind, WorldView view, Stat stat, Priority priority, TileId? only = null)
+    static Chosen PlanFor(World world, Agent animal, HerdMind mind, WorldView view, Stat stat, Priority priority, TileId? only = null)
     {
         var body = animal.Body;
         var row = SpeciesTable.Of(animal.Species);
@@ -470,7 +532,7 @@ public static partial class Fauna
         double best = stat == Stat.Food ? Math.Max(Math.Max(row.GrazeKcalPerMinute, IsPrey(animal.Species) ? 0 : FeedKcalPerMinute), RichestBiteKcal(animal.Species))
             : double.PositiveInfinity;
         var hunting = stat == Stat.Food && Combat.Hunts(animal.Species) ? Hunting(world, animal) with { Together = PackReady(world, animal, priority) } : default;
-        var ask = new Asking(stat, priority, amount, earn, row.Cohesion, t => KinAt(world, animal, t), best);
+        var ask = new Asking(amount, earn, row.Cohesion, t => KinAt(world, animal, t), best);
         var den = mind.Den;
         Func<TileId, Source?> sourceAt = stat switch
         {
@@ -487,11 +549,11 @@ public static partial class Fauna
         };
         // Hunting together: a pack animal whose food is due joins the food trip a packmate on its tile has set out on.
         if (stat == Stat.Food && ShunsStrangers(animal.Species) && PackmatesTrip(world, animal) is TileId joining
-            && Planner.Toward(world, animal.Id, view, stat, priority, joining) is { } join)
+            && Planner.Toward(world, animal.Id, view, joining) is { } join)
             return join with { PerMinute = FoodAt(world, animal, mind, joining, hunting)?.PerMinute ?? 0 };
         var plan = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
         return (plan.At == null || !KeepsIt(animal, plan.PerMinute)) && stat == Stat.Food && CanMove(animal) && Roams(animal) && hunting.Together
-            ? Roam(world, animal, view, priority) ?? plan : plan;
+            ? Roam(world, animal, view) ?? plan : plan;
     }
 
     /// Kin standing on the tile or one of the 8 around it, or crossing onto one of them: a herd
@@ -610,9 +672,9 @@ public static partial class Fauna
                 : other.Species == animal.Species && ShunsStrangers(animal.Species) && !IsKin(animal, other)
             : Flees(animal, other) && Sim.InTheWorld(world, other));
 
-    static bool ThreatOnTheWay(AnimalView view, List<TileId> route, TileId at, TileId here)
+    static bool ThreatOnTheWay(AnimalView view, List<TileId>? route, TileId at, TileId here)
     {
-        foreach (var t in route) if (view.Avoids(t, here)) return true;
+        foreach (var t in route ?? []) if (view.Avoids(t, here)) return true;
         return view.Threat(at);
     }
 }

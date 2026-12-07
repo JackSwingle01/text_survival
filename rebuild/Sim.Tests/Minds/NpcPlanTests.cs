@@ -155,7 +155,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.CaloriesKcal = 0;
         var mind = MindOf(npc);
         Give(mind.Pack, Resource.Stick, 0.5);
-        mind.Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Gather, here, DueMinute: w.Minute + 600, Kg: 2, WorkMinutes: 0, CarryKg: 2, Fetches: [Resource.Stick]));
         Npc.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");

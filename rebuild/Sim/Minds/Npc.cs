@@ -6,7 +6,7 @@ namespace Survival;
 /// Beyond the pack and memory every person has.
 public sealed partial record NpcMind
 {
-    public NpcPlan? Plan { get; set; }
+    public Plan? Plan { get; set; }
     /// Head first; a detour (a flee) goes on the head.
     public List<PlanStep> Steps { get; set; } = [];
     /// Sources a step failed at, with the minute: the planner passes each over for FailedSourceMinutes.
@@ -23,34 +23,6 @@ public sealed partial record NpcMind
 
 /// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
 public sealed record NpcDecision(long Minute, Stat? Serves, IReadOnlyList<(Stat Stat, Priority Priority)> Ranked);
-
-/// Its goal: the stat, at the priority it was taken at.
-public sealed record NpcPlan(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
-    long StartedMinute, int TimeLimitMinutes);
-
-/// Pack: the trip kit and its water, leaving camp. TopUp: a pile on the way home. Fire: where the warmth plan lights and tends it.
-public enum StepVerb { Go, Pack, TopUp, Gather, PickUp, Butcher, Hunt, Fire, Explore, Flee }
-
-/// Walk to At, then do the verb there. Index: a source's pool, carcass or resource. Done carrying CarryKg of what it
-/// Fetches; DueMinute: its time limit. From: an explore hop's start, so the next goes on ahead.
-public sealed record PlanStep(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<StepVerb>))] StepVerb Verb,
-    TileId At,
-    long DueMinute = long.MaxValue,
-    int Index = 0,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<ForageFocus>))] ForageFocus Focus = ForageFocus.General,
-    double Kg = 0,
-    int WorkMinutes = 0,
-    double? CarryKg = null,
-    IReadOnlyList<Resource>? Fetches = null,
-    IReadOnlyList<Resource>? Keep = null,
-    TileId? From = null);
-
-public sealed record FailedSource(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<StepVerb>))] StepVerb Verb,
-    TileId At, int Index, long Minute);
 
 /// Worst priority first; within a priority, health, warmth, water, rest, food, dirty. The top stat becomes a committed plan: water, food
 /// and rest from the shared planner over its memory (MemoryView), a fire's makings from a requirement tree built fresh
@@ -263,7 +235,7 @@ public static class Npc
                 var pursuit = Pursue(stat, priority);
                 if (pursuit.Step is { } next)
                 {
-                    mind.Plan = new NpcPlan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes));
+                    mind.Plan = new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes));
                     return Chose(Commit(next), stat, null);
                 }
                 if (priority < Priority.Need) continue;
@@ -275,7 +247,7 @@ public static class Npc
                 events.Add(new NeedStuck(world.Minute, Id, Here, stat, priority, kept));
                 if (Explore() is { } look)
                 {
-                    mind.Plan = new NpcPlan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes));
+                    mind.Plan = new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes));
                     return Chose(Commit(look), stat, null);
                 }
                 Drop(stat, priority, "stuck, with nowhere to explore");
@@ -329,6 +301,7 @@ public static class Npc
                 StepVerb.Butcher => Via.Butcher,
                 StepVerb.Hunt => Via.Hunt,
                 StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee
+                    or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Follow
                     => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
             };
             return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
@@ -438,7 +411,7 @@ public static class Npc
             return next;
         }
 
-        public string? Interrupt(NpcPlan plan)
+        public string? Interrupt(Plan plan)
         {
             if (Ladder.Any(s => s != plan.Stat && PrioritiesNow[s] > plan.Priority && ActsOn(s))) return "a worse priority";
             if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return "the time limit";
@@ -941,7 +914,7 @@ public static class Npc
             Source? At(TileId t) => here.Reaches(t) && Work.WaterAt(View, t, Body) is { KcalPerUnit: 0 } s ? s : null;
             bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
             ToSite(Camp);
-            var ask = Ask(Stat.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
+            var ask = Ask((WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
             var plan = Planner.Choose(world, Id, View, ask, At, accept: Passes);
             return plan.At is TileId t && t != Here ? t : null;
         }
@@ -957,14 +930,14 @@ public static class Npc
             return BurningHere && PrioritiesNow.Worst < Priority.Critical ? MeltHere() : null;
         }
 
-        double TripWaterL(NpcPlan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.TimeLimitMinutes / 1000));
+        double TripWaterL(Plan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * (plan.TimeLimitMinutes ?? 0) / 1000));
 
         /// Minutes alone (no kcal earning rate), no herd, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
         /// a route search inside the planner's callbacks would take a fresh scratch.
-        Asking Ask(Stat stat, Priority priority, double amount)
+        Asking Ask(double amount)
         {
             var kin = KinNear();
-            return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? KinCohesion : 0,
+            return new(Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? KinCohesion : 0,
                 KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
         }
 
@@ -979,7 +952,7 @@ public static class Npc
                 bool canWalk = priority < Priority.Critical && Body.SleepDebtMinutes + walk + WalkReserveMinutes < SleepDebt.CollapseOnsetMinutes(Stats);
                 FromHere();
                 var rest = new Source(SleepDebt.RepayPerMinute(Stats, Body.SleepDebtMinutes) * Survival.Body.CoughSleepPct(Body));
-                var ask = Ask(Stat.Rest, priority, Body.SleepDebtMinutes);
+                var ask = Ask(Body.SleepDebtMinutes);
                 var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && !canWalk ? rest : null, only: Camp);
                 if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = walk, At = Camp };
                 return SleepHere() is { } there ? there : Pursuit.Cannot("sleep here, too cold with no fire");
@@ -1120,7 +1093,7 @@ public static class Npc
             ToSite(Camp);
             Source? At(TileId t) => t != Here && here.Reaches(t) && Work.WashingWaterAt(View, t) ? new Source(1) : null;
             bool Passes(TileId t) => Survives(t, Work.WashMinutes, Activities.HoldOf<Wash>(), Camp);
-            TileId? to = Planner.Choose(world, Id, View, Ask(Stat.Dirty, priority, Work.WashMinutes), At, accept: Passes).At;
+            TileId? to = Planner.Choose(world, Id, View, Ask(Work.WashMinutes), At, accept: Passes).At;
             if (to is not TileId t || t == Here) return null;
             double trip = here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]) + Work.WashMinutes;
             return WalkTo(t) is { } go ? go with { ForecastMinutes = trip, At = t } : null;
@@ -1163,7 +1136,7 @@ public static class Npc
             }
             static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
             bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, HoldFor(LeafAt(t)!), Camp);
-            var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
+            var plan = Planner.Choose(world, Id, View, Ask(req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
                 accept: Passes);
             return plan.At is TileId at ? (at, LeafAt(at)!) : null;
         }

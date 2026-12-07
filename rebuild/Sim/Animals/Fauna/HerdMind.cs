@@ -23,6 +23,11 @@ public sealed record HerdMind : Mind
     /// What it is seeing to (Fauna.Needs), kept until an interrupt.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Plan? Plan { get; set; }
+    /// One step, to its source (null: nothing pays); its Route is popped as walked.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<PlanStep>? Steps { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<TileId>? Route { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<Sensed>? Sightings { get; set; }
 }

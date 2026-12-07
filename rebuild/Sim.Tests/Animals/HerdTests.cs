@@ -716,18 +716,19 @@ public class HerdTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = Fauna.MindOf(caribou);
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && mind.Plan is not { Route.Count: >= 3 }; i++) Idle(w, 1);
-        var plan = Assert.IsType<Plan>(mind.Plan);
-        Assert.True(plan.Route.Count >= 3, $"no walk to water: {plan}");
+        for (int i = 0; i < 60 && mind is not { Plan: not null, Route.Count: >= 3 }; i++) Idle(w, 1);
+        Assert.IsType<Plan>(mind.Plan);
+        var route = Assert.IsType<List<TileId>>(mind.Route);
+        Assert.True(route.Count >= 3, $"no walk to water: {mind.Plan}");
         var start = caribou.Tile;
-        var threat = MapGen.Neighbors(plan.Route[1]).First(t => !plan.Route.Contains(t) && t != plan.At && MapGen.Manhattan(t, start) >= 3);
+        var threat = MapGen.Neighbors(route[1]).First(t => !route.Contains(t) && t != Fauna.TargetOf(mind) && MapGen.Manhattan(t, start) >= 3);
         (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, threat, w.Minute, Who: new AgentId(-1)));
-        for (int i = 0; i < 120 && mind.Plan?.At != caribou.Tile; i++)
+        for (int i = 0; i < 120 && Fauna.TargetOf(mind) != caribou.Tile; i++)
         {
             Idle(w, 1);
             Assert.True(MapGen.Manhattan(caribou.Tile, threat) > 1, $"at {caribou.Tile}, beside the threat at {threat}, minute {w.Minute}");
         }
-        Assert.Equal(caribou.Tile, mind.Plan?.At); // and it still got to water
+        Assert.Equal(caribou.Tile, Fauna.TargetOf(mind)); // and it still got to water
     }
 
     [Fact]
@@ -949,7 +950,7 @@ public class HerdTests(ITestOutputHelper output)
         for (int minute = 0; minute < 180; minute++)
         {
             Sim.Advance(w, 1);
-            Assert.NotEqual(tile, Fauna.MindOf(hyena).Plan?.At);
+            Assert.NotEqual(tile, Fauna.TargetOf(Fauna.MindOf(hyena)));
             Assert.NotEqual(tile, hyena.Tile);
         }
         Assert.Equal(1, MapGen.Manhattan(hyena.Tile, tile));

@@ -215,6 +215,24 @@ Added by the build:
 - **Saved:** `NpcMind.Steps`, `FailedSources` and `LookedFrom` (a look about after a load no longer differs
   from one without a load).
 
+## As built (#808)
+
+Animals moved onto the shared records with no change in behaviour: the world fingerprint's CLI output, the food chain
+bench (20 seeds) and the grazing moves report are identical to main's, and the saves differ only in the animal plan's shape.
+
+- **One plan type.** `Plan`, `PlanStep`, `StepVerb` and `FailedSource` live in `Sim/Minds/Plans.cs`; `NpcPlan` is gone.
+  An animal's plan has no time limit (`TimeLimitMinutes` null) until #809.
+- **The animal plan is one step** (`HerdMind.Steps`): the source's tile, a verb from the stat (Eat, Drink, Rest; what it
+  eats is chosen on arrival, so there is no graze or feed verb), and the source's forecast rate (`PerMinute`), against which
+  it thins. Its route is `HerdMind.Route`. The planner returns a `Chosen` (target, route, rate), which only `Fauna.Needs`
+  commits, so grazing at Want (`GrazeOn`) still keeps no plan.
+- **The interrupt list** is `Fauna.Interrupts`: one named check per reason, in today's order, the first reason given ends the plan.
+- **Following kin** is a Follow step whose target is the tile its kin went to and whose `Follows` is the agent led by. It is
+  one tile long and made afresh each minute, as today, so it is never kept on the plan.
+- **Walking stays per mind.** The NPC reads its whole route by where it stands; the animal drops each tile as it stands on
+  it. The two differ once an agent is moved off its route (a flee, a step toward kin), so one rule for both would change
+  behaviour. Unifying them is left for the animal cleanup; failed sources for animal plans are #809's.
+
 ## Measures
 
 Before and after, on the 20 NPC bench seeds for 60 days: alive, days lived, reversals, stuck, dropped,

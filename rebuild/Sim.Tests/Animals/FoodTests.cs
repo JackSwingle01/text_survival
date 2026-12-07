@@ -245,6 +245,6 @@ public class FoodTests
         foreach (var _ in Enumerable.Range(0, 2)) PlannerTests.Animal(w, Species.Caribou, T(18, 2)); // fed, on bare ground beside it
         var caribou = Hungry(w, Species.Caribou, T(10));
         Sim.Advance(w, 1);
-        Assert.Equal(T(18), Fauna.MindOf(caribou).Plan?.At);
+        Assert.Equal(T(18), Fauna.TargetOf(Fauna.MindOf(caribou)));
     }
 }

@@ -705,7 +705,7 @@ public static partial class Fauna
     /// One tile only, the way its kin are already running: fleeing every minute from the threat's tile runs a herd to the map's edge.
     static (Activity, int) Flee(World world, Agent herd, HerdMind mind)
     {
-        if (mind.FleeFrom is TileId from && herd.Tile == from && CanMove(herd) && (Following(world, herd)?.Way ?? FleeDirection(world, herd, from)) is Direction away)
+        if (mind.FleeFrom is TileId from && herd.Tile == from && CanMove(herd) && (Following(world, herd) is { } follow ? Way(herd.Tile, follow.At) : FleeDirection(world, herd, from)) is Direction away)
             return (new Travel(herd.Id, away), UntilArrived);
         mind.FleeFrom = null;
         return Rest(herd);
@@ -724,33 +724,33 @@ public static partial class Fauna
     static bool CanMove(Agent herd) => Mobile(herd.Body);
 
     /// Quickest to reach (Trip.Routes), not nearest as the crow flies; ties go to the lower tile.
-    static (Activity, int)? TowardNearest(World world, Agent herd, HashSet<TileId> goals) =>
-        NearestRoute(world, herd, goals) is { } r ? (new Travel(herd.Id, r.First), UntilArrived) : null;
+    static (Activity, int)? TowardNearest(World world, Agent herd, HashSet<TileId> targets) =>
+        NearestRoute(world, herd, targets) is { } r ? (new Travel(herd.Id, r.First), UntilArrived) : null;
 
     /// A hungry pack goes after a person it senses and would come for, weighed afresh each time.
     static (Activity, int)? Stalk(World world, Agent herd) =>
         NearestRoute(world, herd, PeopleSensed(world, herd)) is { } r ? (new Travel(herd.Id, r.First), UntilArrived) : null;
 
-    static (Direction First, TileId Goal)? NearestRoute(World world, Agent herd, HashSet<TileId> goals)
+    static (Direction First, TileId Target)? NearestRoute(World world, Agent herd, HashSet<TileId> targets)
     {
-        if (goals.Count == 0 || goals.Contains(herd.Tile) || !CanMove(herd)) return null;
+        if (targets.Count == 0 || targets.Contains(herd.Tile) || !CanMove(herd)) return null;
         TileId? reached = null;
         var mind = MindOf(herd);
         // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
         bool wary = ShunsStrangers(herd.Species) && mind.Sightings != null;
         var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
         if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
-        return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
+        return reached is TileId target ? (routes.FirstStep(target)!.Value, target) : null;
 
         bool Reached(TileId t, int _)
         {
-            if (!goals.Contains(t)) return false;
+            if (!targets.Contains(t)) return false;
             reached = t;
             return true;
         }
     }
 
-    /// How far a route looks before it gives up: a goal walled off from the herd is not worth the whole map.
+    /// How far a route looks before it gives up: a target walled off from the herd is not worth the whole map.
     const int MaxRouteMinutes = 1440;
 
     /// The person here it has the most resolve toward and would come for, the first in id order on a tie.

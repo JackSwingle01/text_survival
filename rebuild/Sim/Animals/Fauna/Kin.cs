@@ -51,7 +51,7 @@ public static partial class Fauna
     static (Activity, int)? Cohere(World world, Agent animal, HerdMind mind)
     {
         if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)) return null;
-        if (Following(world, animal) is ({ } going, _)) return (new Travel(animal.Id, going), UntilArrived);
+        if (Following(world, animal) is { } follow) return (new Travel(animal.Id, Way(animal.Tile, follow.At)), UntilArrived);
         if (SideCount(world, animal) > 1 || world.Minute % KinLookEveryMinutes != 0) return null;
         var near = Nearby.Within(world, animal.Tile, KinSenseTiles).Where(k => IsKin(animal, k)).ToList();
         if (near.Count == 0) return null;
@@ -70,8 +70,8 @@ public static partial class Fauna
         return count;
     }
 
-    /// Run every minute by every animal, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
-    static (Direction Way, Agent Lead)? Following(World world, Agent animal)
+    /// Kin leaving, as a one-tile Follow step made afresh each minute (never kept); counted, not listed, as every animal runs it each minute.
+    static PlanStep? Following(World world, Agent animal)
     {
         Span<int> going = stackalloc int[4];
         (Direction Way, Agent Lead)? best = null;
@@ -93,7 +93,7 @@ public static partial class Fauna
                 if (other.LastLeft is { } left && left.From == animal.Tile && left.Minute >= world.Minute - 1 && other.Tile == n
                     && IsKin(animal, other) && !Sim.Held(world, other.Id) && CanFollow(world, animal, left.Dir)) Count(going, ref best, left.Dir, other);
             }
-        return best;
+        return best is var (way, lead) ? new PlanStep(StepVerb.Follow, Map.Step(animal.Tile, way), Follows: lead.Id) : null;
     }
 
     static bool CanFollow(World world, Agent animal, Direction dir) => Traversal.Blocked(world, animal, animal.Tile, Map.Step(animal.Tile, dir)) == null;

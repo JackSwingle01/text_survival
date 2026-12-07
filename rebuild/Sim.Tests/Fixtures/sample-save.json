@@ -3271,13 +3271,28 @@
         "Plan": {
           "Stat": "Water",
           "Priority": "Need",
-          "At": "24,42",
-          "Route": [
-            "23,42",
-            "24,42"
-          ],
-          "PerMinute": 0
+          "StartedMinute": 170
         },
+        "Steps": [
+          {
+            "Verb": "Drink",
+            "At": "24,42",
+            "DueMinute": 9223372036854775807,
+            "Index": 0,
+            "Focus": "General",
+            "Kg": 0,
+            "WorkMinutes": 0,
+            "CarryKg": null,
+            "Fetches": null,
+            "Keep": null,
+            "From": null,
+            "PerMinute": 40
+          }
+        ],
+        "Route": [
+          "23,42",
+          "24,42"
+        ],
         "Sightings": [
           {
             "Kind": "Threat",

@@ -88,7 +88,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var (w, npc) = Alone(5);
         var mind = MindOf(npc);
-        mind.Plan = new NpcPlan(Stat.Food, Priority.Want, w.Minute, 600);
+        mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         var (a, _) = Decide(w, npc);
         output.WriteLine($"{a}, plan {mind.Plan}");
@@ -102,7 +102,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var (w, npc) = Alone(5);
         var mind = MindOf(npc);
-        mind.Plan = new NpcPlan(Stat.Water, Priority.Want, w.Minute, 600);
+        mind.Plan = new Plan(Stat.Water, Priority.Want, w.Minute, 600);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         Decide(w, npc);
         Assert.Equal(Priority.Critical, mind.Plan?.Priority);
@@ -117,7 +117,7 @@ public class NpcTests(ITestOutputHelper output)
         var mind = MindOf(a);
         var out1 = MapGen.Neighbors(mind.Camp!.Value).First(t => Map.Blocked(Map.Of(w), mind.Camp.Value, t) == null);
         a.Tile = out1;
-        mind.Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
         a.Body.HydrationMl = 0.12 * Body.MaxHydrationMl;
         var (act, _) = Decide(w, a);
         Assert.False(act is Gather { Focus: ForageFocus.Food } || mind.Plan?.Stat == Stat.Food, $"kept to the food trip: {act}");
@@ -130,7 +130,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var (w, npc) = Alone(5);
         var mind = MindOf(npc);
-        var stale = new NpcPlan(Stat.Food, Priority.Want, w.Minute - 500, 60);
+        var stale = new Plan(Stat.Food, Priority.Want, w.Minute - 500, 60);
         mind.Plan = stale;
         Decide(w, npc);
         Assert.True(mind.Plan == null || mind.Plan.StartedMinute == w.Minute, $"the stale plan ran on: {mind.Plan}");

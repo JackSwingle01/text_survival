@@ -114,7 +114,7 @@ public class SimReplayRecorder
             Feed => 8,
             Drink or Watering => 3,
             Graze => 0,
-            Travel when m.Plan is { } p && p.Route.Count > 0 => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, _ => 9 },
+            Travel when m is { Plan: { } p, Route.Count: > 0 } => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, _ => 9 },
             Travel when m.Grazing => 1,
             Travel => 9,
             Rest or Sleep or Wait => 4,

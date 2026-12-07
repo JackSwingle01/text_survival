@@ -62,7 +62,7 @@ public class PileFeedingTests
         var bear = Hungry(w, Species.Bear, T(17));
         Fauna.Decide(w, bear);
         Assert.DoesNotContain(Fauna.MindOf(bear).Sightings ?? [], s => s.Kind == SensedKind.Pile);
-        Assert.NotEqual(tile, Fauna.MindOf(bear).Plan?.At);
+        Assert.NotEqual(tile, Fauna.TargetOf(Fauna.MindOf(bear)));
         Assert.Null(Fauna.PileOrCacheSource(w, bear, tile));
 
         bear.Tile = tile;
@@ -87,7 +87,7 @@ public class PileFeedingTests
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
-        Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
+        Assert.Equal(downwind, Fauna.TargetOf(Fauna.MindOf(wolf)) == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
         if (!downwind) return;
         Sim.Advance(w, 240);
