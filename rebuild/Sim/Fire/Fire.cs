@@ -28,7 +28,7 @@ public sealed record FireForecast(double StrikePct, double Hours, double LeastHe
 
 public sealed record PitProps(int Room, double MaxFuelKg, double WindProtectionLevel, double FuelEfficiencyFactor);
 
-/// What flame does to an animal's nerve (Content/fire.json deterrence, read by Combat.FireDeterrence).
+/// What flame does to an animal's resolve (Content/fire.json deterrence, read by Combat.FireDeterrence).
 public sealed record DeterrenceProps(double FireFear, double TorchIntensityPct, double FullIntensityHeatF, double FullWithinM);
 
 /// A fire pit on a tile, or a torch carried by an agent (CarriedBy set; the two-mass fields are then unused).

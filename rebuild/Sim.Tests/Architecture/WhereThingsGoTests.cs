@@ -509,11 +509,15 @@ public class WhereThingsGoTests
     /// Words GLOSSARY.md avoids, which no identifier in the Sim uses.
     static readonly Dictionary<string, (string Why, string Say)> BannedWords = new()
     {
+        ["Aggression"] = ("the word the glossary replaces with boldness", "boldness"),
         ["Beliefs"] = ("memory, by its old code name", "memory"),
+        ["Courage"] = ("the word the glossary replaces with boldness", "boldness"),
         ["Familiar"] = ("opinion, by its old name", "opinion"),
         ["Familiarity"] = ("opinion, by its old name", "opinion"),
         ["Guarded"] = ("the condition the glossary calls occupied", "occupied"),
         ["Margin"] = ("the word the glossary replaces with resolve", "resolve"),
+        ["Morale"] = ("the word the glossary replaces with boldness, or resolve once threat is weighed", "boldness"),
+        ["Nerve"] = ("the word the glossary replaces with resolve", "resolve"),
         ["Thing"] = ("location features", "location feature"),
     };
 

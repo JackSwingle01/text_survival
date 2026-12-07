@@ -154,7 +154,7 @@ public class CombatReachTests
         Assert.True(Worth("flint_tipped_spear") > Worth("wooden_spear"));
     }
 
-    /// Standing off with its nerve going, an animal backs away in proportion, never through anyone.
+    /// Standing off with its resolve going, an animal backs away in proportion, never through anyone.
     [Fact]
     public void InStandoff_AnAnimalLosingItsNerve_StepsBack()
     {
