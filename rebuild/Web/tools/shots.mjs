@@ -342,11 +342,11 @@ async function launch() {
   const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run',
     '--window-size=1280,860', '--hide-scrollbars', ...(still ? ['--force-prefers-reduced-motion'] : []), ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   let target;
-  for (let i = 0; i < 60 && !target; i++) {
+  for (let i = 0; i < 300 && !target; i++) { // up to a minute: a fresh CI runner's first Chrome has taken more than 12 s
     await new Promise(r => setTimeout(r, 200));
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch {}
   }
-  if (!target) throw new Error('Chrome did not start');
+  if (!target) throw new Error('Chrome did not start in a minute');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener('open', r));
   let id = 0; const pending = new Map(); const problems = []; const notes = [];
