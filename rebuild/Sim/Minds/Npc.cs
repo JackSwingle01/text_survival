@@ -922,7 +922,7 @@ public static class Npc
 
         double TripWaterL(Plan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.TimeLimitMinutes / 1000));
 
-        /// Minutes alone (no kcal earning rate), no herd, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
+        /// Minutes alone (no kcal earning rate), no company, no noise (its memory is its own). Build FromHere and ToSite(Camp) first:
         /// a route search inside the planner's callbacks would take a fresh scratch.
         Asking Ask(Stat stat, Priority priority, double amount)
         {

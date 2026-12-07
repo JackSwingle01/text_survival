@@ -240,7 +240,7 @@ public class ItemsTests
     }
 
     [Fact]
-    public void AHerd_CarriesNothing_AndCannotWork()
+    public void AnAnimal_CarriesNothing_AndCannotWork()
     {
         var w = New();
         var animal = new Agent { Id = new AgentId(7), Tile = Map.Of(w).Camp, Mind = new AnimalMind(), Members = [BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6)] };

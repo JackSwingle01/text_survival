@@ -363,7 +363,7 @@ public class MapTests
         string json = Save.ToJson(world);
         Assert.DoesNotContain("CampTile", json); // derived from the seed's map, as terrain is
         Assert.Equal(TestWorlds.Map(17).Camp, Map.Of(Save.FromJson(json)).Camp);
-        // Agent carries no human-only fields: a herd's members wear nothing, a person wears their own.
+        // Agent carries no human-only fields: an animal wears nothing, a person wears their own.
         Assert.Null(typeof(Agent).GetProperty("ClothingClo"));
         Assert.Null(typeof(Agent).GetProperty("ClothingWeightKg"));
         // Clothing is what each body wears, and its clo is derived from that, never stored.

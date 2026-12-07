@@ -257,7 +257,7 @@ public static partial class Combat
         return people.Count == 0 ? null : people.Max(p => ResolveToward(world, animal, p));
     }
 
-    /// Short of the Pressing entry a herd holds where it is until the fire dies or the person steps away.
+    /// Short of the Pressing entry an animal holds where it is until the fire dies or the person steps away.
     public static bool WouldEnter(World world, Agent animal, TileId tile) =>
         ResolveOnTile(world, animal, tile) is not double resolve || resolve >= PressingEnterResolve;
 

@@ -117,7 +117,6 @@ static class TestKit
         state.SmallGame = new SmallGameStock(TakenLevel: 1, w.Minute);
     }
 
-    /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.
     /// The tile an agent's plan makes for or works at: its first step that is no flee nor follow; null with no plan.
     public static TileId? PlanTarget(Agent a) =>
         a.Mind.Plan != null && a.Mind.Steps.Find(s => s.Verb is not (StepVerb.Flee or StepVerb.Follow)) is { } step ? step.At : null;
@@ -130,6 +129,7 @@ static class TestKit
         else mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
     }
 
+    /// Sets an animal's hunger (Fauna.Hunger) by emptying its calorie store that far.
     public static void SetHunger(Agent animal, double hunger)
     {
         foreach (var b in animal.Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b) * (1 - hunger);

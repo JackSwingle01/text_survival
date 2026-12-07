@@ -42,8 +42,8 @@ public class ForageFollowupTests
 
     // ---- scavenging ----
 
-    /// Only the given kinds of herd are left in the world, each brought to the camp tile.
-    static World WithHerdsOnly(params Species[] kinds)
+    /// Only animals of the given species are left in the world, each brought to the camp tile.
+    static World WithOnlySpecies(params Species[] kinds)
     {
         var w = WithPools(Forage);
         foreach (var animal in w.Agents.Values.Where(a => a.Mind is AnimalMind).ToList())
@@ -79,7 +79,7 @@ public class ForageFollowupTests
     public void AScavengeClue_LaysACarcassOnlySometimes_AndOnlyOfAnAnimalThatRangesHere()
     {
         int torn = ClueIndex(c => c.Text == "Ground torn up, blood frozen"); // caribou, bison or megaloceros
-        var w = WithHerdsOnly(Species.Caribou);
+        var w = WithOnlySpecies(Species.Caribou);
         var laid = ScavengeOverDraws(w, torn, 200);
         Assert.NotEmpty(laid);
         Assert.True(laid.Count < 200, "a scavenge clue is not a promise");
@@ -90,7 +90,7 @@ public class ForageFollowupTests
     public void AScavengeClue_WhoseAnimalsAllRangeElsewhere_IsNeverNoticed_NorLaysAnything()
     {
         int torn = ClueIndex(c => c.Text == "Ground torn up, blood frozen");
-        var w = WithHerdsOnly();
+        var w = WithOnlySpecies();
         Assert.Empty(ScavengeOverDraws(w, torn, 100));
         for (int draw = 0; draw < 200; draw++)
         {
@@ -103,16 +103,16 @@ public class ForageFollowupTests
     public void SmallGame_RangesEverywhere_UntilSmallGameIsBuilt()
     {
         int fur = ClueIndex(c => c.Text == "Scattered fur and blood");
-        Assert.All(ScavengeOverDraws(WithHerdsOnly(), fur, 100), c => Assert.Equal("Hare", c.Animal));
-        Assert.NotEmpty(ScavengeOverDraws(WithHerdsOnly(), fur, 100));
+        Assert.All(ScavengeOverDraws(WithOnlySpecies(), fur, 100), c => Assert.Equal("Hare", c.Animal));
+        Assert.NotEmpty(ScavengeOverDraws(WithOnlySpecies(), fur, 100));
     }
 
     [Fact]
     public void AScavengeClue_PaysOnceADraw_HoweverManySearchedOnIt()
     {
         int fur = ClueIndex(c => c.Text == "Scattered fur and blood");
-        var w = WithHerdsOnly();
-        int draw = Enumerable.Range(0, 200).First(d => LaysOn(WithHerdsOnly(), fur, d));
+        var w = WithOnlySpecies();
+        int draw = Enumerable.Range(0, 200).First(d => LaysOn(WithOnlySpecies(), fur, d));
         Pools.ForageStateFor(w, ForageId(w)).ClueDraw = draw;
         var session = () => new WorkSession { Activity = new Gather(P, 0), Pool = ForageId(w), Minutes = 15, LuckFactor = 1, Clues = [fur], ClueDraw = draw };
         Work.End(w, w.Agent(P), session(), []);
@@ -131,7 +131,7 @@ public class ForageFollowupTests
     public void SomethingLargeFrozenSolid_LaysACarcassFrozenThrough_NotRotted()
     {
         int frozen = ClueIndex(c => c.Text.StartsWith("Something large"));
-        var w = WithHerdsOnly(Species.Bison, Species.Caribou);
+        var w = WithOnlySpecies(Species.Bison, Species.Caribou);
         w.FixedWeather = Mild with { TemperatureC = -25 };
         w.Minute = 12 * 60;
         var laid = ScavengeOverDraws(w, frozen, 200);

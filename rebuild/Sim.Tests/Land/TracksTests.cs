@@ -602,7 +602,7 @@ public class TracksTests
     }
 
     [Fact]
-    public void AHerdAgent_StampsAllItsMembers()
+    public void AnAgentOfSeveral_StampsAllItsMembers()
     {
         var w = Walker();
         var animal = w.Agent(AgentId.Player);

@@ -11,7 +11,7 @@ public class CombatFlightTests
     static (World W, Encounter E) PlayerVs(Species species, int distanceM, int count = 1)
     {
         var (w, t) = CombatTests.Field();
-        var herd = CombatTests.Herd(w, species, count, t);
+        var herd = CombatTests.Group(w, species, count, t);
         CombatTests.Normalize(w, herd);
         return (w, Combat.Create(w, [new Fighter(P)], [.. Enumerable.Range(0, count).Select(i => new Fighter(herd[i]))], t, distanceM,
             Awareness.Engaged, Awareness.Engaged));
@@ -38,8 +38,8 @@ public class CombatFlightTests
     static (World W, Encounter E) WolfAndCaribou(int distanceM)
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
-        var caribou = CombatTests.Herd(w, Species.Caribou, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
+        var caribou = CombatTests.Group(w, Species.Caribou, 1, t);
         CombatTests.Normalize(w, wolf);
         CombatTests.Normalize(w, caribou);
         var e = Combat.Create(w, [new Fighter(wolf)], [new Fighter(caribou)], t, distanceM, Awareness.Engaged, Awareness.Engaged);
@@ -128,8 +128,8 @@ public class CombatFlightTests
         for (int seed = 224; seed <= 524; seed++)
         {
             var (w, t) = CombatTests.Field(World.New(seed));
-            var pack = CombatTests.Herd(w, Species.Wolf, 2, t);
-            var caribou = CombatTests.Herd(w, Species.Caribou, 1, t);
+            var pack = CombatTests.Group(w, Species.Wolf, 2, t);
+            var caribou = CombatTests.Group(w, Species.Caribou, 1, t);
             var e = Combat.Create(w, [new Fighter(pack[0]), new Fighter(pack[1])], [new Fighter(caribou)], t, 25, Awareness.Engaged, Awareness.Engaged);
             foreach (var u in e.Units.Where(u => u.Team == 0)) u.State = FighterState.Pressing;
             var chasers = e.Units.Where(u => u.Team == 0 && Combat.CatchOdds(w, u, e.Units[2]).Pct >= 0.25).ToList();
@@ -162,7 +162,7 @@ public class CombatFlightTests
     public void APerson_RunsFromWhatItCanOutrun()
     {
         var (w, t) = CombatTests.Field();
-        var mammoth = CombatTests.Herd(w, Species.Mammoth, 1, t);
+        var mammoth = CombatTests.Group(w, Species.Mammoth, 1, t);
         var npc = Npc.Spawn(w, t);
         var e = Combat.Create(w, [new Fighter(npc)], [new Fighter(mammoth)], t, 15, Awareness.Engaged, Awareness.Engaged);
         e.Units[1].State = FighterState.Pressing;
@@ -175,7 +175,7 @@ public class CombatFlightTests
     public void APerson_GivesGroundRatherThanRunFromWhatWouldCatchIt()
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var npc = Npc.Spawn(w, t);
         var e = Combat.Create(w, [new Fighter(npc)], [new Fighter(wolf)], t, 2, Awareness.Engaged, Awareness.Engaged);
         e.Units[1].State = FighterState.Pressing;
@@ -221,8 +221,8 @@ public class CombatFlightTests
         (World, Encounter, CombatUnit) Setup(int seed, double legs)
         {
             var (w, t) = CombatTests.Field(World.New(seed));
-            var herd = CombatTests.Herd(w, Species.Wolf, 1, t);
-            var e = Combat.Create(w, [new Fighter(P)], [new Fighter(herd)], t, 2, Awareness.Engaged, Awareness.Engaged);
+            var animal = CombatTests.Group(w, Species.Wolf, 1, t);
+            var e = Combat.Create(w, [new Fighter(P)], [new Fighter(animal)], t, 2, Awareness.Engaged, Awareness.Engaged);
             var wolf = B(e);
             Me(e).State = FighterState.Pressing;
             var body = Combat.BodyOf(w, wolf);
@@ -284,8 +284,8 @@ public class CombatFlightTests
     public void AStalkerFarFromPreyThatHasNotSeenIt_DoesNotBreakOff()
     {
         var (w, t) = CombatTests.Field();
-        var herd = CombatTests.Herd(w, Species.Caribou, 1, t);
-        var e = Combat.Create(w, [new Fighter(P)], [new Fighter(herd)], t, 34, Awareness.Engaged, Awareness.Unaware);
+        var caribou = CombatTests.Group(w, Species.Caribou, 1, t);
+        var e = Combat.Create(w, [new Fighter(P)], [new Fighter(caribou)], t, 34, Awareness.Engaged, Awareness.Unaware);
         Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
         Assert.True(Me(e).InField);
     }

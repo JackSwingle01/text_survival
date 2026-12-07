@@ -168,7 +168,7 @@ public static class Sim
 
     public static bool Looks(Agent agent, Activity? activity) => agent.Mind is PersonMind && Awake(agent, activity);
 
-    /// Not sleeping, by its activity or its body: a herd is awake while any of its living is.
+    /// Not sleeping, by its activity or its body: an agent is awake while any of its living is.
     static bool Awake(Agent agent, Activity? activity) =>
         (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
 

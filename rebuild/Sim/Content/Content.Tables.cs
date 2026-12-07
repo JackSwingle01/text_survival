@@ -905,7 +905,7 @@ public static partial class Content
 
     /// A species lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
     /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists. People and hares
-    /// never form herds of their own and keep the default.
+    /// have no way of living of their own and keep the default.
     static string? SpeciesBehaviorProblem(SpeciesRow r)
     {
         bool small = r.WeightKg < SpeciesStats.SmallGameKg;

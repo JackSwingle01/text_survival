@@ -63,7 +63,7 @@ public static partial class Fauna
         BehaviorOf(animal.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger && (MeatHere(world, animal.Tile) > 0 || CanFeed(world, animal))
         && PredatorAt(world, animal.Tile, animal.Species);
 
-    /// Flesh, else (a flyer's) a predator herd, else a burning fire, or a hyena's Shadowed; a walker shuns held flesh. Ties go to the lower tile.
+    /// Flesh, else (a flyer's) a predator, else a burning fire, or a hyena's Shadowed; a walker shuns held flesh. Ties go to the lower tile.
     static TileId? Attractor(World world, Agent animal)
     {
         bool flies = Flies(animal.Species);

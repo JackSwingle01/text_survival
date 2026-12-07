@@ -155,11 +155,11 @@ public class FireDeterrenceTests(ITestOutputHelper output)
     static (World W, Encounter E, CombatUnit Wolf, CombatUnit Me) Fight(int playerFromFireM, bool campfire = true, bool torch = false)
     {
         var (w, t) = CombatTests.Field();
-        var herd = CombatTests.Herd(w, Species.Wolf, 1, t);
-        CombatTests.Normalize(w, herd);
+        var animal = CombatTests.Group(w, Species.Wolf, 1, t);
+        CombatTests.Normalize(w, animal);
         if (campfire) w.Fires[new FireId(w.NextFireId++)] = Pit(t, w.Minute, pineKg: 6);
         if (torch) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = t, CarriedBy = P, TorchMinutesLeft = 60 };
-        var e = Combat.Create(w, [new Fighter(P)], [new Fighter(herd)], t, 5, Awareness.Engaged, Awareness.Engaged);
+        var e = Combat.Create(w, [new Fighter(P)], [new Fighter(animal)], t, 5, Awareness.Engaged, Awareness.Engaged);
         var me = Combat.UnitOf(e, P);
         var wolf = e.Units.Single(u => u.Team == 1);
         me.Position = new Cell(e.FireCell.X, e.FireCell.Y - playerFromFireM);

@@ -68,12 +68,12 @@ public class BladeWearTests
         {
             w.Encounters.Clear();
             w.Agent(P).Members[0] = BodyState.BaselineHuman();
-            var herd = CombatTests.Herd(w, Species.Bear, 1, t);
-            var e = Combat.Create(w, [new Fighter(P) { Weapon = knife }], [new Fighter(herd)], t, 1, Awareness.Engaged, Awareness.Engaged);
+            var animal = CombatTests.Group(w, Species.Bear, 1, t);
+            var e = Combat.Create(w, [new Fighter(P) { Weapon = knife }], [new Fighter(animal)], t, 1, Awareness.Engaged, Awareness.Engaged);
             var bear = e.Units.First(u => u.Team == 1);
             int before = knife.Durability;
             var r = Combat.Apply(w, e, bear, CombatAction.Attack, []);
-            w.Agents.Remove(herd);
+            w.Agents.Remove(animal);
             if (!r.Blocked) continue;
             Assert.Equal(before - 1, knife.Durability);
             return;

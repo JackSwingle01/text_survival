@@ -182,6 +182,29 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.True(MapGen.Manhattan(npc.Tile, from) <= 1, $"walked on from {from} to {npc.Tile}");
     }
 
+    /// Starving, walking to berries at Critical, its water goes Critical too (water ranks above food): nothing cuts into a
+    /// Critical plan, and it walks on to the berries.
+    [Fact]
+    public void NothingCutsIntoACriticalPlan()
+    {
+        var w = Strip();
+        var (camp, berries) = (new TileId(5, 2), new TileId(15, 2));
+        var npc = Person(w, camp, camp);
+        npc.Body.CaloriesKcal = 0;
+        npc.Body.MuscleKg = (Priorities.StarvingMuscleOfFreshPct - 0.01) * SpeciesTable.FreshMuscleKg(Species.Human, npc.Body);
+        Pile(w, npc, berries, Resource.Berries, 2);
+        var mind = MindOf(npc);
+        Live(w, npc, 6 * 60, until: () => npc.Tile.X >= 7);
+        Assert.Equal((Stat.Food, Priority.Critical), (mind.Plan?.Stat, mind.Plan?.Priority));
+        npc.Body.HydrationMl = (Priorities.WaterCriticalPct - 0.01) * Body.MaxHydrationMl;
+        Live(w, npc, 6 * 60, until: () =>
+        {
+            Assert.True(mind.Plan?.Stat == Stat.Food, $"{mind.LastDecision}; {mind.Plan}; at {npc.Tile}");
+            return npc.Tile == berries;
+        });
+        Assert.Equal(berries, npc.Tile);
+    }
+
     /// A plan at Want walking on, its water goes Need: a Need waits for the step's end, then the worse priority ends the plan.
     [Fact]
     public void ANeed_WaitsForTheStepsEnd()

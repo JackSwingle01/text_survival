@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// Herd behaviour rates are a model, so they live in code beside the behaviours, not in content.
+/// Renewal rates are a model, so they live in code beside the behaviours, not in content.
 /// Season days are Weather.DayOfYear, inclusive. Over capacity the birth rate runs backwards (Thin).
 /// CapacityPerScore: how many the map carries per unit of its score (ValleyScore). Arrival: null for what never comes in.
 public sealed record RenewalRow(int SeasonStartDay, int SeasonEndDay, double BirthsPerHeadPerDay, double CapacityPerScore, ArrivalRow? Arrival);
@@ -205,7 +205,7 @@ public static class Population
         Species.Fox => new(100, 150, 0.010, 0.0005, new(0.0008, 1, 2)),
         Species.Bear => new(100, 140, 0.004, 0.0009, new(0.0012, 1, 1)),
         Species.CaveBear => new(100, 140, 0.004, 0.0012, null), // its den is a cave
-        // A dead megafauna hunter stays dead and none arrive. People and small game are not herds.
+        // A dead megafauna hunter stays dead and none arrive. People and small game have no renewal.
         Species.SaberTooth or Species.Human => null,
         _ when SpeciesTable.Of(s).IsSmallGame => null,
         _ => throw new InvalidOperationException($"{s} has no renewal row"),

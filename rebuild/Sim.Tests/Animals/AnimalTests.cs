@@ -147,11 +147,11 @@ public class AnimalTests(ITestOutputHelper output)
     static List<string> StreamsOf(World w, AgentId id) =>
         w.Rngs.Keys.Select(k => k.Value).Where(k => k.Split(':') is [_, var who] && who == id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
 
-    /// A herd that is gone takes its streams with it, so they do not stay in every save for good,
-    /// both ways a herd goes: its last member bleeding out (Fauna) and its last falling in a fight
+    /// An animal that is gone takes its streams with it, so they do not stay in every save for good,
+    /// both ways an animal goes: bleeding out (Fauna) and falling in a fight
     /// (the aftermath). Its id is never made again, so nothing could roll on them.
     [Fact]
-    public void AGoneHerd_TakesItsStreamsWithIt()
+    public void AGoneAnimal_TakesItsStreamsWithIt()
     {
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
@@ -164,7 +164,7 @@ public class AnimalTests(ITestOutputHelper output)
         Sim.Advance(w, 239);
         Assert.False(w.Agents.ContainsKey(lone));
         Assert.Empty(StreamsOf(w, lone));
-        Assert.True(Agents.Spawn(w, Species.Caribou, tile).Value > lone.Value, "a gone herd's id was made again");
+        Assert.True(Agents.Spawn(w, Species.Caribou, tile).Value > lone.Value, "a gone animal's id was made again");
 
         int pulledDown = 0;
         for (int seed = 1; seed <= 6; seed++)
@@ -375,7 +375,7 @@ public class AnimalTests(ITestOutputHelper output)
 
     // ---- the populated valley ----
 
-    /// A giant deer is not a herd animal: a lone stag is ordinary, and so is a group of three (#292). Seed 17's
+    /// A giant deer is not a gregarious species: a lone stag is ordinary, and so is a group of three (#292). Seed 17's
     /// land populated by 200 seeds' placing streams; a group is the megaloceros put on one tile one after another.
     [Fact]
     public void Megaloceros_StartOneToThreeStrong()
@@ -584,7 +584,7 @@ public class AnimalTests(ITestOutputHelper output)
     [Trait("Category", TestCategories.LongRun)] // two valleys stepped 75 hours each: 6.5 to 8.2 s on CI
     public void AFarFight_LeavesThePlayersRollsAlone()
     {
-        (string Rolls, int Mine, int HerdInjuries) Run(bool farFight)
+        (string Rolls, int Mine, int OthersInjuries) Run(bool farFight)
         {
             var w = TestWorlds.New(17);
             var m = Map.Of(w);
@@ -612,7 +612,7 @@ public class AnimalTests(ITestOutputHelper output)
         }
         var alone = Run(false);
         var beside = Run(true);
-        Assert.True(beside.HerdInjuries > 0, "the far pack never drew blood: nothing tested");
+        Assert.True(beside.OthersInjuries > 0, "the far pack never drew blood: nothing tested");
         Assert.True(alone.Mine > 0, "thirty steps onto the pass and never hurt: nothing tested");
         Assert.Equal(alone.Rolls, beside.Rolls);
     }
@@ -644,7 +644,7 @@ public class AnimalTests(ITestOutputHelper output)
         clock.Stop();
         long allocatedMB = (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / (1024 * 1024);
         int json = Save.ToJson(w).Length;
-        output.WriteLine($"30 days, {AnimalsIn(w).Count()} herds: {clock.Elapsed.TotalSeconds:F1}s, {allocatedMB} MB allocated, {events.OfType<Moved>().Count()} moves, " +
+        output.WriteLine($"30 days, {AnimalsIn(w).Count()} animals: {clock.Elapsed.TotalSeconds:F1}s, {allocatedMB} MB allocated, {events.OfType<Moved>().Count()} moves, " +
                          $"{events.OfType<EncounterEnded>().Count()} fight sides, {events.OfType<Killed>().Count()} killed; save {json / 1024} KB");
         // Cost is budgeted in bytes allocated, not seconds: the sim is single-threaded, so this thread's
         // allocation is deterministic for a seed and blind to machine load, and it tracks the work done.

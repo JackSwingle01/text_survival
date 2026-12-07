@@ -124,10 +124,10 @@ public class CrossingPaceTests
         });
     }
 
-    /// A herd walks at its slowest living member's pace each minute: a calf mended part way across brings the herd in
+    /// An agent walks at its slowest living member's pace each minute: a calf mended part way across brings the agent in
     /// sooner than one left lame.
     [Fact]
-    public void AHerdMendedPartWayAcross_ArrivesSooner_ThanOneLeftLame()
+    public void AnAgentMendedPartWayAcross_ArrivesSooner_ThanOneLeftLame()
     {
         int Crossing(bool mended)
         {

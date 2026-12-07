@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// What a herd is seen doing: every choice its mind makes (Fauna.Decide) reads as one of four words.
+/// What an animal is seen doing: every choice its mind makes (Fauna.Decide) reads as one of four words.
 public class SeenActivityTests
 {
     static readonly AgentId A = new(7);
@@ -18,7 +18,7 @@ public class SeenActivityTests
 
     [Theory]
     [MemberData(nameof(Choices))]
-    public void EveryHerdChoice_ReadsAsOneWord(Activity choice, SeenActivity word) =>
+    public void EveryAnimalChoice_ReadsAsOneWord(Activity choice, SeenActivity word) =>
         Assert.Equal(word, Fauna.ActivityOf(new AnimalMind { Choice = choice }));
 
     /// A flight is a Travel.
@@ -27,5 +27,5 @@ public class SeenActivityTests
         Assert.Equal(SeenActivity.Traveling, Fauna.ActivityOf(new AnimalMind { Choice = new Travel(A, Direction.South), Steps = [new PlanStep(StepVerb.Flee, new TileId(1, 1))] }));
 
     [Fact]
-    public void AHerdThatHasNotYetDecided_ReadsNothing() => Assert.Null(Fauna.ActivityOf(new AnimalMind()));
+    public void AnAnimalThatHasNotYetDecided_ReadsNothing() => Assert.Null(Fauna.ActivityOf(new AnimalMind()));
 }

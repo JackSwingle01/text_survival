@@ -319,7 +319,7 @@ public class IndividualsTests(ITestOutputHelper output)
 /// warm-up must neither merge nor dissolve unless killed off, and rival packs should keep apart. One class per seed, so they run side by side. A look every
 /// seven minutes, which no cycle fitting the hour can keep landing on the same phase of, as a look every hour could (#96).
 /// It measures after a warm-up, so the populated start isn't counted. It fails only on what means something is broken
-/// (allocation past twice the ceiling, a herding species mostly alone); every other limit is reported, and one
+/// (allocation past twice the ceiling, a gregarious species mostly alone); every other limit is reported, and one
 /// outside its band is a follow-up to tune, not a failure (#83, Jack 2026-11-24).
 public static class CohesionGate
 {
@@ -327,7 +327,7 @@ public static class CohesionGate
     const double MaxAlonePct = 0.10, MaxHerdPct = 0.60;
     /// A herd over MaxHerdPct in more than this share of the looks is a blob that never splits.
     const double MaxBlobLooksPct = 0.5;
-    /// What fails the gate: allocation past twice its ceiling, or a herding species alone this much.
+    /// What fails the gate: allocation past twice its ceiling, or a gregarious species alone this much.
     const double BrokenAllocationFactor = 2, BrokenAlonePct = 0.25;
     /// No species' hunger is a stand-in now (the hunt is #84, the ravens' food #85), so the deaths band skips none.
     static readonly Species[] StandIns = [];
@@ -354,10 +354,10 @@ public static class CohesionGate
     /// Rebased 2026-12-03 on Jack's #415 cap for that month (AnimalTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
     /// went past the old ceiling on purpose: main allocated 926 to 1,160 MB a day here (#441), over twice the old 406.
     const double MaxAllocatedMbPerDay = 26_300.0 / 30;
-    static readonly Species[] HerdSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
-    /// The herding species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
+    static readonly Species[] GregariousSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
+    /// The gregarious species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
     /// megaloceros are left out; their alone share is still printed, as for bears and foxes.
-    static readonly Species[] AloneLimited = [.. HerdSpecies.Except([Species.Megaloceros])];
+    static readonly Species[] AloneLimited = [.. GregariousSpecies.Except([Species.Megaloceros])];
 
     sealed class Tally
     {
@@ -534,7 +534,7 @@ public static class CohesionGate
             Band(t.WaterTilePctSum / t.Looks < MaxWaterTilePct, $"{s} {t.WaterTilePctSum / t.Looks:P1} on its busiest water tile");
             double moves = t.Moves / animalDays;
             Band(moves >= MinMovesPerAnimalDay && moves <= MaxMovesPerAnimalDay, $"{s} moved {moves:F1} tiles an animal-day");
-            if (!HerdSpecies.Contains(s)) continue;
+            if (!GregariousSpecies.Contains(s)) continue;
             if (AloneLimited.Contains(s)) Band(t.Alone / (double)t.AnimalLooks < MaxAlonePct, $"{s} alone {t.Alone / (double)t.AnimalLooks:P1} of the time");
             double blobLooks = t.BlobLooks / (double)Math.Max(1, t.CountedLooks);
             Band(blobLooks <= MaxBlobLooksPct, $"one {s} herd held over {MaxHerdPct:P0} of its species at {blobLooks:P1} of looks");

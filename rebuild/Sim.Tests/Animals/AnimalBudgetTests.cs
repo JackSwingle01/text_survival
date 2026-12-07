@@ -1,8 +1,8 @@
 using Survival;
 using Xunit;
 
-/// The landscape of fear (species round, decided 2026-11-21): a herd's hunger is its members' calorie
-/// stores. Grazing earns its species' intake; fleeing and fighting earn nothing; every minute lived
+/// The landscape of fear (species round, decided 2026-11-21): an animal's hunger is its calorie
+/// store. Grazing earns its species' intake; fleeing and fighting earn nothing; every minute lived
 /// burns its field metabolism.
 public class AnimalBudgetTests
 {

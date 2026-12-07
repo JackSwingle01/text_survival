@@ -216,17 +216,17 @@ public class ArchitectureTests
 
     /// The rules catch a second noticing model however it is written, and an allowance covers only its own member.
     [Theory]
-    [InlineData("        return Sight.Sees(world, herd.Tile, threat.Tile, 11);")]
+    [InlineData("        return Sight.Sees(world, animal.Tile, threat.Tile, 11);")]
     [InlineData("        double reach = Scent.ReachTiles(level, row.SmellFactor, 1);")]
-    [InlineData("        double reach = 6 * Scent.OfHerd(world, t, s) * Scent.WindFactor(wind, t, herd.Tile);")]
+    [InlineData("        double reach = 6 * Scent.OfHerd(world, t, s) * Scent.WindFactor(wind, t, animal.Tile);")]
     [InlineData("        bool smelled = Scent.OfFoodIn(pile) > 0.5;")]
     [InlineData("        bool smelled = Scent.OfCache(cache) > 0.5;")]
     [InlineData("        bool smelled = Carcasses.Scent(world, c) > 0.5;")]
-    [InlineData("        double seen = 11 * SpeciesTable.Of(herd.Species).PerceptionFactor;")]
+    [InlineData("        double seen = 11 * SpeciesTable.Of(animal.Species).PerceptionFactor;")]
     [InlineData("        double seen = 11 / SpeciesTable.Of(other.Species).StealthFactor;")]
     public void NoticingRules_CatchASecondModel(string body)
     {
-        string[] lines = ["    static bool Spots(World world, Agent herd, Agent threat)", "    {", body, "    }"];
+        string[] lines = ["    static bool Spots(World world, Agent animal, Agent threat)", "    {", body, "    }"];
         Assert.NotEmpty(Violations(NoticingRules, "Needs.cs", lines));
         // Allowed in PreyNotices, combat's roll until the combat rebuild; not in another member of the same file.
         string[] fauna = ["    public static bool PreyNotices(World world, Agent predator, Agent prey)", "    {", "        stealth *= row.StealthFactor;", "    }",
@@ -261,7 +261,7 @@ public class ArchitectureTests
         Assert.True(missing.Count == 0, "not registered: " + string.Join(", ", missing));
     }
 
-    /// An activity is saved while an NPC or herd is part-way through one (Agent.Doing): a subtype with
+    /// An activity is saved while an NPC or animal is part-way through one (Agent.Doing): a subtype with
     /// no JsonDerivedType line throws the first time someone is saved doing it.
     [Fact]
     public void EveryActivity_IsRegisteredForTheSave()

@@ -15,15 +15,15 @@ public class SubstrateTests
         while (Weather.MinuteOfDay(w.Minute) != 12 * 60) TestKit.PassMinute(w);
     }
 
-    /// A herd of this many on the tile, by its first animal.
-    static AgentId Herd(World w, Species s, int animals, TileId tile) => Group(w, s, animals, tile)[0];
+    /// This many animals spawned together on the tile, by the first of them.
+    static AgentId Spawn(World w, Species s, int animals, TileId tile) => Group(w, s, animals, tile)[0];
 
     static List<AgentId> Group(World w, Species s, int animals, TileId tile) => Agents.SpawnGroup(w, s, tile, animals);
 
     /// The player kills a caribou on this tile with a spear in hand: the fight's own aftermath leaves the carcass.
     static Carcass PlayerKill(World w, TileId tile)
     {
-        var caribou = Herd(w, Species.Caribou, 1, tile);
+        var caribou = Spawn(w, Species.Caribou, 1, tile);
         var spear = Items.Make("wooden_spear");
         Items.Pack(w, P).Gear.Add(spear);
         var enc = Combat.Create(w, [new Fighter(P) { Weapon = spear }], [new Fighter(caribou)], tile, 2, Awareness.Engaged, Awareness.Unaware);
@@ -107,7 +107,7 @@ public class SubstrateTests
         var byPlayer = PlayerKill(w, camp);
         Assert.Equal(new Cause(P, "the player's wooden spear"), byPlayer.Cause);
 
-        var caribou = Herd(w, Species.Caribou, 1, camp);
+        var caribou = Spawn(w, Species.Caribou, 1, camp);
         var pack = Group(w, Species.Wolf, 4, camp);
         var wolves = pack[0];
         var hunt = Combat.Create(w, [.. pack.Select(id => new Fighter(id))], [new Fighter(caribou)], camp, 2, Awareness.Engaged, Awareness.Unaware);
@@ -117,7 +117,7 @@ public class SubstrateTests
         Assert.Equal(new Cause(wolves, "a wolf pack"), byPack.Cause);
 
         // Bled out on its own: no one is named.
-        var lone = Herd(w, Species.Caribou, 1, camp);
+        var lone = Spawn(w, Species.Caribou, 1, camp);
         w.Agent(lone).Body.BloodPct = 0.0;
         w.Minute++; // a minute its wounds have not lived yet
         Fauna.Tick(w, w.Agent(lone), []);
@@ -158,8 +158,8 @@ public class SubstrateTests
     public void Causes_AreSavedAndLoaded_AndNameTheGoneAsLabels()
     {
         var w = Camp(out var camp);
-        var wolves = Herd(w, Species.Wolf, 1, camp);
-        var caribou = Herd(w, Species.Caribou, 1, camp);
+        var wolves = Spawn(w, Species.Wolf, 1, camp);
+        var caribou = Spawn(w, Species.Caribou, 1, camp);
         var hunt = Combat.Create(w, [new Fighter(wolves)], [new Fighter(caribou)], camp, 2, Awareness.Engaged, Awareness.Unaware);
         w.Agent(caribou).Body.BloodPct = 0;
         Combat.ResolveHeadless(w, hunt, []);
@@ -391,7 +391,7 @@ public class SubstrateTests
             ("improve shelter", () => Shelters.Refusal(w, new ImproveShelter(npc, ShelterStat.Insulation, Resource.PineBranch))?.Reason),
         };
         var before = refusals.Select(r => r.Refusal()).ToList();
-        Herd(w, Species.Wolf, 3, camp);
+        Spawn(w, Species.Wolf, 3, camp);
         const string held = "a wolf pack occupies it";
         var after = refusals.Select(r => (r.Name, r.Refusal())).ToList();
         Assert.Equal(refusals.Select((r, i) => (r.Name, r.Name == "put down" ? before[i] : held)), after);
@@ -452,7 +452,7 @@ public class SubstrateTests
         Sim.Step(w, new Make(P, "tent"), 600);
         Assert.NotNull(w.Shelters[east].Tent);
         Assert.Equal(new Cause(P, "pitched by the player"), w.Shelters[east].Cause);
-        Herd(w, Species.Bear, 1, east);
+        Spawn(w, Species.Bear, 1, east);
         Assert.Null(Shelters.Refusal(w, new PackTent(P)));
         var tent = LocationFeatures.ShelterAt(w, east)!.Value;
         Assert.Null(Conditions.Occupied(w, P, tent));

@@ -700,7 +700,7 @@ public class KillChainTests
 
     // ---- occupied, for the herds ----
 
-    /// Occupied bars a herd that is no predator as it bars a person: ravens off the kill, caribou off the forage.
+    /// Occupied bars an animal that is no predator as it bars a person: ravens off the kill, caribou off the forage.
     [Fact]
     public void Feeding_And_Grazing_AreBarredByTheOccupants()
     {
