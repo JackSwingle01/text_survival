@@ -544,6 +544,11 @@
                     "Species": "Human",
                     "Weapon": "Knife"
                   },
+                  "By": {
+                    "Who": 1,
+                    "What": "a knife"
+                  },
+                  "Dealt": 168,
                   "Damage": {
                     "Skin": 0.6,
                     "Muscle": 0.11124790986615873
@@ -1415,7 +1420,10 @@
             "Xp": 0.9333333333333332
           }
         },
-        "Camp": null
+        "Camp": null,
+        "TravellingWith": [
+          1
+        ]
       },
       "Crossing": null,
       "Doing": {
@@ -2340,6 +2348,9 @@
           }
         },
         "Camp": "7,42",
+        "TravellingWith": [
+          0
+        ],
         "LearnedOpinions": {
           "0": 0.6983218802960497
         }

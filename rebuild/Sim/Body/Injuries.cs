@@ -18,6 +18,11 @@ public sealed class Injury
     public InjurySite? Site { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WoundMaker? Maker { get; init; }
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cause? By { get; internal set; }
+    /// The minute its latest blow landed in the world (DamageResult.StampLanded); null for harm that creeps in.
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? Dealt { get; internal set; }
     readonly Dictionary<string, double> damage = [];
     public IReadOnlyDictionary<string, double> Damage { get => damage; init => damage = new(value); }
     /// Of a full bleed (GLOSSARY, Bleeding), set when the blow lands; it clots on its own.
@@ -100,7 +105,7 @@ public static partial class Body
     }
 
     /// Internal harm goes on the region's one internal injury; a blow makes a new one at a site chosen by size.
-    static Injury InjuryFor(BodyState body, Region region, DamageType type, WoundMaker? maker, Rng rng)
+    static Injury InjuryFor(BodyState body, Region region, DamageType type, WoundMaker? maker, Cause? by, Rng rng)
     {
         var kind = type switch
         {
@@ -111,8 +116,13 @@ public static partial class Body
             DamageType.Internal => InjuryKind.Internal,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "leaves no injury on a region"),
         };
-        if (kind == InjuryKind.Internal) return region.InternalInjury ?? new Injury { Kind = kind };
-        return new Injury { Kind = kind, Site = SiteOf(body, region, rng), Maker = maker };
+        if (kind == InjuryKind.Internal)
+        {
+            var inside = region.InternalInjury ?? new Injury { Kind = kind };
+            inside.By = by ?? inside.By;
+            return inside;
+        }
+        return new Injury { Kind = kind, Site = SiteOf(body, region, rng), Maker = maker, By = by };
     }
 
     /// Weighted by size, from a copy of the stream mixed with the region and its injury count: a fight draws as before.

@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -48,6 +48,7 @@ const S = {
   run: null,             // the job under way, which Esc stops: { label, startMinute, total }
   pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
+  hurt: null,            // hurtNews's marks: the latest blow the Body tab has shown and the latest flashed; null until a run's first view
 };
 // Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room (style.css).
@@ -258,6 +259,9 @@ function apply(v, { keepDrawer = false } = {}) {
   if (S.view && (S.view.place.x !== v.place.x || S.view.place.y !== v.place.y)) S.openFeature = null; // a menu index is the tile's own
   S.view = v;
   sampleTrend(v);
+  const hurt = hurtNews(S.hurt, v);
+  S.hurt = hurt.marks;
+  if (hurt.flash) hurtFlash();
   if (pinned) hideTip();
   if (!S.busy || !S.walking) S.drawPos = { x: v.place.x, y: v.place.y };
   render();
@@ -345,12 +349,12 @@ function renderPanels() {
     ${panel('favorite', 'Survival', `${['vitality', 'food', 'water', 'rest'].map(k => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]))).join('')}
       ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
     ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
-    ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate"><span>${esc(i)}</span></div>`), 'None', 'injury-item')}</div>`)}
+    ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate${freshCls(i, S.hurt?.seen ?? -1)}">${injuryText(i)}</div>`), 'None', 'injury-item')}</div>`)}
     ${panel('backpack', 'Gear', `${statBar('carry', 'weight', p.packKg / p.capacityKg, tip('Carry', [`${p.packKg.toFixed(1)} / ${p.capacityKg} kg`]), FULL(p.packKg / p.capacityKg))}
       ${statRow('local_fire_department', 'Fuel', `${fuelKg.toFixed(1)} kg`)}
       <div class="quick-actions"><button class="btn btn--sm" data-open="pack" aria-pressed="${S.drawer?.kind === 'pack'}" ${tip('Inventory', ['m:Press I'])}>${sym('backpack', '')}Inventory</button>
         <button class="btn btn--sm" data-open="make" aria-pressed="${S.drawer?.kind === 'make'}" ${tip('Craft', ['m:Press M'])}>${sym('construction', '')}Craft</button></div>
-      <div class="quick-actions"><button class="btn btn--sm" data-open="body" aria-pressed="${S.drawer?.kind === 'body'}" ${tip('Body', ['m:Press B'])}>${sym('person', '')}Body</button>
+      <div class="quick-actions"><button class="btn btn--sm${bodyFresh()}" data-open="body" aria-pressed="${S.drawer?.kind === 'body'}" ${tip('Body', ['m:Press B'])}>${sym('person', '')}Body</button>
         <button class="btn btn--sm" data-open="log" aria-pressed="${S.drawer?.kind === 'log'}" ${tip('Journal', ['m:Press J'])}>${sym('menu_book', '')}Log</button>
         <button class="btn btn--sm" data-open="save" aria-pressed="${S.drawer?.kind === 'save'}" ${tip('Save', ['m:Press S'])}>${sym('save', '')}Save</button></div>`)}
     ${panel('accessibility_new', 'Capacities', `<div class="injuries-list">${list(b.impaired.map(x => `<div class="injury-item ${x.pct < 0.7 ? 'moderate' : ''}"><span>${esc(x.name)}</span><span>${pct(x.pct)}</span></div>`), 'All systems normal', 'injury-item')}</div>`)}`);
@@ -455,7 +459,7 @@ function renderDock() {
   const verbs = dockVerbs(v);
   const changed = setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
     <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}</small>${v.fire ? `<small>Fire ${esc(v.fire.phase.toLowerCase())}</small>` : ''}</button>
-    <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
+    <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn${id === 'body' ? bodyFresh() : ''}" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
   if (changed) fitDockLabels();
 }
 
@@ -498,7 +502,9 @@ document.addEventListener('click', e => {
 
 // ---------------------------------------------------------------- the drawer
 
-function openDrawer(d) { cue(drawerCue(S.drawer, d)); S.drawer = d; log?.ui({ drawer: d.kind }); render(); }
+function openDrawer(d) {
+  if (d.kind === 'body' && S.hurt) { d.seen = S.hurt.seen; S.hurt.seen = lastHurt(S.view.body); } // this opening marks what was new to it
+  cue(drawerCue(S.drawer, d)); S.drawer = d; log?.ui({ drawer: d.kind }); render(); }
 function closeDrawer() { if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'forage') && S.busy) return; cue(drawerCue(S.drawer, null)); S.drawer = null; S.selected = null; render(); }
 function head(ic, title, extra = '') {
   setHtml($('sideHead'), `${img(ic, 'ico x2')}<h2>${px(title)}</h2>${extra}<button class="xbtn" data-act="close" aria-label="Close">ESC</button>`);
@@ -805,8 +811,15 @@ function renderMake(d, v) {
     ${builds.length ? section('Build here', `<div class="menu">${builds.map(x => menuItem(x)).join('')}</div>`) : ''}`);
 }
 
+/** ' fresh' on the Body tab's buttons while an injury is new to it (isFreshHurt). */
+const bodyFresh = () => S.drawer?.kind !== 'body' && S.hurt && S.view.body.injuries.some(i => isFreshHurt(i, S.hurt.seen)) ? ' fresh' : '';
+/** An injury as the body lists it: what and where, then what dealt it on a line of its own. */
+const injuryText = i => `<span>${esc(i.text)}${i.cause ? `<span class="sub">${esc(cap(i.cause))}</span>` : ''}</span>`;
+const freshCls = (i, seen) => isFreshHurt(i, seen) ? ' fresh' : '';
+
 function renderBody(d, v) {
   const b = v.body;
+  if (S.hurt) S.hurt.seen = Math.max(S.hurt.seen, lastHurt(b)); // one that lands while it is open
   head('ui/person', 'Body', '');
   const g = (name, ic, val, color, text, stat, cls = LOW(val)) =>
     `<div class="gauge ${cls}"><span class="name">${name}</span><span class="val">${stat && trendDir(stat) ? `<span class="trend ${trendDir(stat)}">${trendDir(stat) === 'up' ? '▲' : '▼'} ${esc(trendRate(stat))}</span>` : ''}${text}</span>
@@ -828,7 +841,7 @@ function renderBody(d, v) {
     ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${smalls(a.lines)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
-    ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus">${img('ui/blood')}<span>${esc(i)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
+    ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus${freshCls(i, d.seen)}">${img('ui/blood')}${injuryText(i)}<span class="v"></span></div>`).join('')}</div>`) : ''}
     ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span></div><div class="factors">${feelsShares(f)}</div>`)}
     ${section('Wearing', v.pack.worn.map(gr => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothingClo} clo`)}
     ${b.skills.length ? section('Skills', b.skills.map(s => `<div class="kv">${img('ui/confirm')}<span>${esc(s.name)}</span><span class="v">${s.level}</span></div>`).join('')) : ''}`);
@@ -1062,6 +1075,12 @@ function toast(ic, text) {
   renderNarrative();
   clearTimeout(noteT); noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
 }
+/** An injury landing: the screen's edge flashes red and the hurt sound plays (#773). */
+function hurtFlash() {
+  const f = $('hurt');
+  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  play('hurt');
+}
 function shake(id) { const b = document.querySelector(`[data-verb="${id}"]`); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
 
 // ---------------------------------------------------------------- tips
@@ -1227,7 +1246,7 @@ async function loadBytes(bytes, note) {
   try {
     const v = await client.load(bytes);
     $('veil').hidden = true; $('veil').dataset.kind = '';
-    S.strikes = []; S.notes = [];
+    S.strikes = []; S.notes = []; S.hurt = null;
     apply(v);
     openDrawer({ kind: 'save', note });
   } catch (e) { toast('ui/warning', `Could not load: ${e.message}`); }
@@ -1267,7 +1286,7 @@ function render() {
 
 async function newGame(seed) {
   $('veil').hidden = true; $('veil').dataset.kind = '';
-  S.drawer = null; S.strikes = []; S.notes = []; S.selected = null;
+  S.drawer = null; S.strikes = []; S.notes = []; S.selected = null; S.hurt = null;
   await clearAutosave().catch(e => console.warn('clearing the autosave', e)); // Continue never brings back the run this one replaces
   apply(await firstView(seed));
   $('loading').hidden = true;
@@ -1307,7 +1326,7 @@ async function resume() {
   const saves = await savesNewestFirst();
   for (const s of saves) {
     try {
-      S.strikes = []; S.notes = [];
+      S.strikes = []; S.notes = []; S.hurt = null;
       apply(await client.load(s.bytes));
       $('veil').hidden = true; $('veil').dataset.kind = '';
       gameReady();
@@ -1336,6 +1355,7 @@ async function start() {
     if (!startsAtOnce(params)) { await showStart(); return aGame; }
     S.view = await firstView(+(params.get('seed') ?? 1));
     if (params.get('scenario')) S.view = await client.scenario(params.get('scenario'));
+    S.hurt = hurtNews(null, S.view).marks;
     S.drawPos = { x: S.view.place.x, y: S.view.place.y };
     render();
     $('loading').hidden = true;

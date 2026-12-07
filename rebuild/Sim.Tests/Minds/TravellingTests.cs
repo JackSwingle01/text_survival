@@ -1,0 +1,174 @@
+using Survival;
+using Xunit.Abstractions;
+using static TestKit;
+
+/// People travelling together (issue #758): while the agreement holds, the animals' cohesion rules apply to a person. Two
+/// people at a camp on a strip of plain, a lake east of them; one goes for water and the other is read.
+public class TravellingTests(ITestOutputHelper output)
+{
+    static readonly TileId CampTile = new(5, 2), Lake = new(14, 2);
+
+    static World Strip()
+    {
+        var w = PlannerTests.Strip(water: [Lake]);
+        w.Minute = 9 * 60;
+        for (int x = 0; x < PlannerTests.Width; x++)
+            for (int y = 1; y <= 3; y++) NoSmallGame(w, new TileId(x, y));
+        return w;
+    }
+
+    /// At camp with tonight's fire's makings, a day's water in its pack and food on the pile, knowing the lake: nothing due.
+    static Agent Person(World w)
+    {
+        var npc = w.Agent(Npc.Spawn(w, CampTile, CampTile));
+        var pack = MindOf(npc).Pack;
+        ClearResources(pack);
+        Give(pack, Resource.Tinder, 0.3);
+        Give(pack, Resource.Water, Npc.WaterStockL);
+        var pile = Items.PileAt(w, CampTile);
+        Give(pile, Resource.OakBranch, 40);
+        Give(pile, Resource.Stick, 10);
+        Give(pile, Resource.DriedMeat, 3);
+        var memory = Memories.Of(npc);
+        memory.Places[CampTile] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(pile)) };
+        memory.Places[Lake] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        return npc;
+    }
+
+    /// At Need, with no water to hand.
+    static void Thirsty(Agent npc)
+    {
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        Items.Take(MindOf(npc).Pack, Resource.Water, Items.Have(MindOf(npc).Pack, Resource.Water));
+    }
+
+    static void Sleeping(World w, Agent npc)
+    {
+        Assert.Null(Sim.Start(w, new Sleep(npc.Id), 240, [], out var doing));
+        npc.Doing = doing;
+    }
+
+    /// Lives the world until the goer sets out and then for the minutes given: where the goer went, and whether the other stood there.
+    (TileId? Theirs, bool Joined) Live(World w, Agent goer, Agent other, int minutes)
+    {
+        TileId? theirs = null;
+        bool joined = false;
+        for (int i = 0; i < minutes && !joined; i++)
+        {
+            Sim.Advance(w, 1);
+            if (theirs == null && goer.Tile != CampTile) theirs = TargetOf(goer) ?? goer.Tile;
+            joined = theirs is TileId t && other.Tile == t && t != CampTile;
+        }
+        output.WriteLine($"goer {goer.Tile}, went for {theirs}; other {other.Tile} doing {other.Doing?.Activity}; minute {w.Minute}");
+        return (theirs, joined);
+    }
+
+    [Fact]
+    public void ASleeper_WakesAndFollows_WhereTheOtherSetOutFor()
+    {
+        var w = Strip();
+        var (goer, sleeper) = (Person(w), Person(w));
+        Travelling.Agree(w, goer.Id, sleeper.Id);
+        Thirsty(goer);
+        Sleeping(w, sleeper);
+
+        var (theirs, joined) = Live(w, goer, sleeper, 240);
+
+        Assert.NotNull(theirs);
+        Assert.True(joined, $"the sleeper stayed on {sleeper.Tile}");
+    }
+
+    [Fact]
+    public void OneGoingForWaterAtNeed_TheOtherComesToTheSameWater()
+    {
+        var w = Strip();
+        var (goer, other) = (Person(w), Person(w));
+        Travelling.Agree(w, goer.Id, other.Id);
+        Thirsty(goer);
+
+        var (theirs, joined) = Live(w, goer, other, 240);
+
+        Assert.True(theirs is TileId t && MapGen.Manhattan(t, Lake) <= 1, $"the goer went for {theirs}");
+        Assert.True(joined, $"the other stayed on {other.Tile}");
+    }
+
+    [Fact]
+    public void APersonAtCritical_DoesNotFollow()
+    {
+        var w = Strip();
+        var (goer, other) = (Person(w), Person(w));
+        Travelling.Agree(w, goer.Id, other.Id);
+        Thirsty(goer);
+        other.Body.CoreTempF = Priorities.HypothermiaCoreF - 0.3;
+
+        var (theirs, _) = Live(w, goer, other, 90);
+
+        Assert.NotNull(theirs);
+        Assert.Equal(CampTile, other.Tile);
+    }
+
+    [Fact]
+    public void OpinionBelowZero_EndsTheAgreement_AndNothingFollows()
+    {
+        var w = Strip();
+        var (goer, sleeper) = (Person(w), Person(w));
+        Travelling.Agree(w, goer.Id, sleeper.Id);
+        Opinion.Set(sleeper, goer, -0.2);
+        Sim.Advance(w, Opinion.LookEveryMinutes);
+        Assert.Null(MindOf(goer).TravellingWith);
+        Assert.Null(MindOf(sleeper).TravellingWith);
+        Thirsty(goer);
+        Sleeping(w, sleeper);
+
+        var (theirs, joined) = Live(w, goer, sleeper, 120);
+
+        Assert.NotNull(theirs);
+        Assert.False(joined);
+        Assert.Equal(CampTile, sleeper.Tile);
+    }
+
+    [Fact]
+    public void WithNoAgreement_NothingFollows()
+    {
+        var w = Strip();
+        var (goer, sleeper) = (Person(w), Person(w));
+        Thirsty(goer);
+        Sleeping(w, sleeper);
+
+        var (theirs, joined) = Live(w, goer, sleeper, 120);
+
+        Assert.NotNull(theirs);
+        Assert.False(joined);
+        Assert.Equal(CampTile, sleeper.Tile);
+    }
+
+    [Fact]
+    public void TheAgreementEnds_WhenOneDies_OrLeavesTheWorld()
+    {
+        var w = Strip();
+        var (a, b, c) = (Person(w), Person(w), Person(w));
+        Travelling.Agree(w, a.Id, b.Id);
+        Travelling.Agree(w, a.Id, c.Id);
+        b.Body.BloodPct = 0;
+        Agents.Remove(w, c.Id);
+        Assert.Equal([b.Id], MindOf(a).TravellingWith!);
+
+        Travelling.EndWhereBroken(w);
+
+        Assert.Null(MindOf(a).TravellingWith);
+        Assert.Null(MindOf(b).TravellingWith);
+    }
+
+    [Fact]
+    public void EitherSide_EndsItForBoth()
+    {
+        var w = Strip();
+        var (a, b) = (Person(w), Person(w));
+        Travelling.Agree(w, a.Id, b.Id);
+        Assert.True(Fauna.KeepsWith(a, b) && Fauna.KeepsWith(b, a));
+
+        Travelling.End(w, b.Id, a.Id);
+
+        Assert.False(Fauna.KeepsWith(a, b) || Fauna.KeepsWith(b, a));
+    }
+}

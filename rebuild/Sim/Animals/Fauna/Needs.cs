@@ -111,8 +111,8 @@ public static partial class Fauna
         {
             if (!sensed) Sense(world, animal, mind);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
-            TileId? theirs = why == KinLeaving && Following(world, animal) is { } follow
-                ? TargetOf(MindOf(world.Agent(follow.Follows!.Value))) is TileId at && at != animal.Tile ? at : follow.At : null;
+            TileId? theirs = why == KinLeaving && Following(world, animal) is ({ } way, { } lead)
+                ? Destination(lead) is TileId at && at != animal.Tile ? at : Map.Step(animal.Tile, way) : null;
             if (stat == Stat.Food) Disperse(world, animal, mind);
             Commit(world, mind, stat, priority, PlanFor(world, animal, mind, new AnimalView(world, mind), stat, priority, theirs));
         }
@@ -347,7 +347,7 @@ public static partial class Fauna
     static bool KinComing(World world, Agent animal)
     {
         foreach (var k in Nearby.Within(world, animal.Tile, RoamTiles(animal.Species)))
-            if (IsKin(animal, k) && k.Tile != animal.Tile && TargetOf(MindOf(k)) == animal.Tile) return true;
+            if (KeepsWith(animal, k) && k.Tile != animal.Tile && Destination(k) == animal.Tile) return true;
         return false;
     }
 
@@ -478,8 +478,7 @@ public static partial class Fauna
     static string? LookAgain(in Interruption c) => c.Target == null && c.World.Minute % PlanAgainEveryMinutes == 0 ? "time to look again" : null;
 
     static string? KinGoing(in Interruption c) =>
-        c.Target != null && Following(c.World, c.Animal) is { } follow && c.World.Agent(follow.Follows!.Value) is var lead
-        && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= c.World.Minute - 1) ? KinLeaving : null;
+        c.Target != null && SettingOut(c.World, c.Animal) != null ? KinLeaving : null;
 
     static string? ThreatOnRoute(in Interruption c) =>
         c.Target is TileId at && c.Priority < Priority.Critical && c.Mind.Sightings != null
@@ -558,7 +557,7 @@ public static partial class Fauna
 
     /// Kin standing on the tile or one of the 8 around it, or crossing onto one of them: a herd
     /// spread over a few tiles while it grazes stays one herd. One crossing stands on the tile it left, so two rings are read.
-    static bool KinAt(World world, Agent animal, TileId tile)
+    public static bool KinAt(World world, Agent animal, TileId tile)
     {
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
@@ -567,7 +566,7 @@ public static partial class Fauna
                 for (int i = 0; i < standing.Count; i++)
                 {
                     var k = standing[i];
-                    if (k.Id == animal.Id || !IsKin(animal, k)) continue;
+                    if (k.Id == animal.Id || !KeepsWith(animal, k)) continue;
                     var at = k.Crossing is { } c ? Map.Step(c.From, c.Dir) : k.Tile;
                     if (Math.Abs(at.X - tile.X) <= 1 && Math.Abs(at.Y - tile.Y) <= 1) return true;
                 }

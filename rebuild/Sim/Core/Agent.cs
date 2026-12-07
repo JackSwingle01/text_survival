@@ -9,6 +9,9 @@ public abstract record PersonMind : Mind
     public Memory Memory { get; init; } = new();
     public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
     public TileId? Camp { get; set; }
+    /// Those it has agreed to travel with (Travelling); null: no one.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedSet<AgentId>? TravellingWith { get; set; }
 }
 
 public sealed record PlayerMind : PersonMind;
@@ -77,6 +80,7 @@ public static class Agents
     {
         if (!world.Agents.Remove(id)) throw new InvalidOperationException($"No agent {id} to remove");
         Opinion.Forget(world, id);
+        Travelling.Forget(world, id);
         foreach (var name in world.Rngs.Keys.Where(k => k.IsFor(id)).ToList()) world.Rngs.Remove(name);
     }
 

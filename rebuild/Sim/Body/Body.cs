@@ -257,6 +257,14 @@ public sealed class DamageResult
     public double BleedingLevel { get; set; }
     /// Already applied to the body; listed so the caller can narrate them.
     public List<(EffectKind Kind, double Severity)> TriggeredEffects { get; } = [];
+    /// The injury the blow left on the body; null when clothing took it all, or it was blood alone.
+    public Injury? Injury { get; set; }
+
+    internal Injured StampLanded(long minute, AgentId who, TileId tile, DamageInfo hit)
+    {
+        if (Injury != null) Injury.Dealt = minute;
+        return new Injured(minute, who, tile, HitRegion, hit.Type, hit.Amount, Injury?.Kind, Injury?.Site, hit.By);
+    }
 }
 
 public static partial class Body
@@ -410,7 +418,7 @@ public static partial class Body
         bool bledBefore = Bleeding.IsBleeding(body);
         var result = Damage(body, hit, world.Rng("body", agent.Id));
         if (effect is EffectKind kind) Effects.Add(body, kind, severity);
-        events.Add(new Injured(world.Minute, agent.Id, tile, result.HitRegion, hit.Type, hit.Amount));
+        events.Add(result.StampLanded(world.Minute, agent.Id, tile, hit));
         if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
         foreach (var k in body.Effects.Select(e => e.Kind).Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
 
@@ -445,7 +453,7 @@ public static partial class Body
         result.HitRegion = region.Name;
         result.RegionConditionBefore = region.Condition;
         bool wasDestroyed = region.IsDestroyed;
-        var blow = new Blow(region, InjuryFor(body, region, hit.Type, hit.Maker, rng));
+        var blow = new Blow(region, InjuryFor(body, region, hit.Type, hit.Maker, hit.By, rng));
 
         if (organ != null)
         {
@@ -483,6 +491,7 @@ public static partial class Body
         if (hit.Type == DamageType.Blunt && region.Name == "Head" && result.TotalDamageDealt > 0.08)
             Trigger(EffectKind.Dazed, Math.Clamp(result.TotalDamageDealt * 1.5, 0.2, 0.8));
 
+        if (region.Injuries.Contains(blow.Injury)) result.Injury = blow.Injury;
         return result;
     }
 

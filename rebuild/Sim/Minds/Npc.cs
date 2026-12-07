@@ -94,6 +94,12 @@ public static class Npc
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
     }
 
+    /// The interrupt (Sim.CompanySettingOut): one it travels with set out from its tile, and it is not under way itself, on a plan
+    /// at Need or worse, nor asleep where it dropped. It stops what it does, a sleep too, and decides (Follow).
+    public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
+        agent.Mind is NpcMind { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
+        && !Body.IsAsleep(agent.Body) && Fauna.SettingOut(world, agent) != null;
+
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
         var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
@@ -196,6 +202,11 @@ public static class Npc
             if (march != null) mind.Camp = Here;
             else if (KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
             mind.FailedSources.RemoveAll(f => world.Minute - f.Minute >= FailedSourceMinutes);
+            if (Follow() is { } keepUp)
+            {
+                ranked = [.. Ranked()];
+                return Chose(keepUp, null, "keeping with those it travels with");
+            }
             if (OnTheWay() is { } along) return along;
             ranked = [.. Ranked()];
             if (Flee() is { } flee) return Chose(flee, null, "a predator close by");
@@ -449,10 +460,37 @@ public static class Npc
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat the NPC pursues"),
         };
 
+        // ---- travelling together (Travelling): the animals' cohesion rules, its own needs first ----
+
+        /// Below Critical, with no plan at Need held: one it travels with setting out from here, or under way within sight
+        /// while none of them is here, is followed to where it is going. Alone (none within a tile) with nothing at Need and no plan: it waits for one under
+        /// way onto its tile, else walks to the nearest it makes out.
+        Next? Follow()
+        {
+            if (mind.TravellingWith == null || march != null || mind.Plan is { Priority: >= Priority.Need } || PrioritiesNow.Worst == Priority.Critical
+                || View.ThreatTo(Here) != null) return null;
+            if (Fauna.Following(world, agent) is var (way, lead))
+            {
+                ClearPlan();
+                return (Fauna.Destination(lead) is TileId theirs && theirs != Here ? WalkTo(theirs) : null) ?? StepTo(way);
+            }
+            var near = Fauna.CompanyNear(world, agent);
+            if (near.Count == 0) return null;
+            if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Fauna.Destination(k) is TileId at && at != Here) is { } going
+                && WalkTo(Fauna.Destination(going)!.Value) is { } after)
+            {
+                ClearPlan();
+                return after;
+            }
+            if (mind.Plan != null || PrioritiesNow.Worst >= Priority.Need || Fauna.KinAt(world, agent, Here)) return null;
+            if (near.Exists(k => Fauna.ComingOnto(k, Here))) return RestHere() with { Minutes = MinStintMinutes, ForecastMinutes = MinStintMinutes };
+            return WalkTo(near.MinBy(k => MapGen.Manhattan(k.Tile, Here))!.Tile);
+        }
+
         // ---- the march (SettlingPass): by day toward the crossing, its camp wherever it stops ----
 
         readonly SettlingPass? march = SettlingPass.MarchOf(world, agent.Id);
-        const double MarchCampHours = 3, KinCohesion = 0.5, PassWaterSlackPct = 0.2;
+        const double MarchCampHours = 3, PassWaterSlackPct = 0.2;
         const int KinSenseTiles = 16;
 
         bool OnTheMarch => march != null && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
@@ -938,8 +976,10 @@ public static class Npc
         /// a route search inside the planner's callbacks would take a fresh scratch.
         Asking Ask(double amount)
         {
+            if (march == null && Travelling.Companions(world, agent).Count > 0)
+                return new(Math.Max(1, amount), double.PositiveInfinity, Travelling.Cohesion, KinAt: t => Fauna.KinAt(world, agent, t), Noise: 0);
             var kin = KinNear();
-            return new(Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? KinCohesion : 0,
+            return new(Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? Travelling.Cohesion : 0,
                 KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
         }
 

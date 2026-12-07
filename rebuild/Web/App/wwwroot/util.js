@@ -68,6 +68,19 @@ export const deg = f => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
+/** The latest minute a blow landed on the body (InjuryDto.dealt), or -1 when none did. */
+export const lastHurt = body => Math.max(-1, ...body.injuries.map(i => i.dealt ?? -1));
+/** An injury dealt since the body was last looked at (#773): marked until the Body tab is opened. */
+export const isFreshHurt = (injury, seen) => injury.dealt != null && injury.dealt > seen;
+/** What a view brings of new injuries: whether the page flashes, and the marks after it. Marks are null on a run's first view
+ *  (a new game, a load, a scenario), whose injuries are old news; otherwise { seen, flashed }: the latest blow the Body tab has
+ *  shown, and the latest flashed. A death screen does not flash. */
+export function hurtNews(marks, v) {
+  const last = lastHurt(v.body);
+  if (!marks) return { flash: false, marks: { seen: last, flashed: last } };
+  return { flash: last > marks.flashed && v.outcome === 'surviving', marks: { ...marks, flashed: Math.max(marks.flashed, last) } };
+}
+
 /** The death plate's rows, one fact each, grouped under headings (ui-rules): [heading, [[label, value], ...]], the
  *  first group unheaded. A group with nothing in it is left out. */
 export function deathFacts(d) {

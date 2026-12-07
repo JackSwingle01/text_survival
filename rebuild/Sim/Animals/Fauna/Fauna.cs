@@ -705,7 +705,7 @@ public static partial class Fauna
     /// One tile only, the way its kin are already running: fleeing every minute from the threat's tile runs a herd to the map's edge.
     static (Activity, int) Flee(World world, Agent herd, HerdMind mind)
     {
-        if (mind.FleeFrom is TileId from && herd.Tile == from && CanMove(herd) && (Following(world, herd) is { } follow ? Way(herd.Tile, follow.At) : FleeDirection(world, herd, from)) is Direction away)
+        if (mind.FleeFrom is TileId from && herd.Tile == from && CanMove(herd) && (Following(world, herd) is ({ } way, _) ? way : FleeDirection(world, herd, from)) is Direction away)
             return (new Travel(herd.Id, away), UntilArrived);
         mind.FleeFrom = null;
         return Rest(herd);
