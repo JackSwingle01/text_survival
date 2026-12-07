@@ -28,7 +28,6 @@ public class TestWorldSourceTests
         ["CoreTests.cs"] = (1, "a world reloaded every chunk against a straight run is the subject"),
         ["TravelTests.cs"] = (1, "a load mid-crossing against a straight run is the subject"),
         ["NpcBenchReport.cs"] = (1, "a benchmark of the real world, run only with NPC_BENCH=1"),
-        ["PlanBenchReport.cs"] = (1, "a benchmark of the real world over its own seeds"),
         ["SpeciesBodyTests.cs"] = (2, "two World.New of one seed draw the same fat: determinism is the subject"),
         ["MemoryTests.cs"] = (1, "a seed's World.New looks the same: determinism is the subject"),
         ["MapTests.cs"] = (18, "the generator against the old one and against itself, and a save's bytes and loading, are the subject"),

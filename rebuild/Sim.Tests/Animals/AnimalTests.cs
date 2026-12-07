@@ -347,7 +347,7 @@ public class AnimalTests(ITestOutputHelper output)
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var herd = Animals.Spawn(w, Species.Caribou, tile, 3);
-        foreach (var a in herd.In(w)) Fauna.MindOf(a).FleeFrom = tile;
+        foreach (var a in herd.In(w)) TestKit.SetFleeing(w, a, tile);
         double before = Held(w, herd), burn = Burn(w, herd);
         Sim.Advance(w, 1);
         Assert.NotNull(w.Agent(herd).Crossing);
@@ -470,7 +470,7 @@ public class AnimalTests(ITestOutputHelper output)
                     "patrolling" => new Wait(a.Id),
                     _ => new Rest(a.Id),
                 };
-                if (doing == "fleeing") Fauna.MindOf(a).FleeFrom = tile;
+                if (doing == "fleeing") TestKit.SetFleeing(w, a, tile);
                 if (doing == "fearful") Fauna.MindOf(a).Fear = 0.8;
             }
             if (doing == "wounded") w.Agent(herd).Body.BloodPct = 0.9;
@@ -716,18 +716,19 @@ public class AnimalTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = Fauna.MindOf(caribou);
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && mind.Pick is not { Route.Count: >= 3 }; i++) Idle(w, 1);
-        var plan = Assert.IsType<Pick>(mind.Pick);
-        Assert.True(plan.Route.Count >= 3, $"no walk to water: {plan}");
+        for (int i = 0; i < 60 && !(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
+        Assert.True(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
+        var route = mind.Route.ToList();
+        var water = TestKit.PlanTarget(caribou);
         var start = caribou.Tile;
-        var threat = MapGen.Neighbors(plan.Route[1]).First(t => !plan.Route.Contains(t) && t != plan.At && MapGen.Manhattan(t, start) >= 3);
+        var threat = MapGen.Neighbors(route[1]).First(t => !route.Contains(t) && t != water && MapGen.Manhattan(t, start) >= 3);
         (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, threat, w.Minute, Who: new AgentId(-1)));
-        for (int i = 0; i < 120 && mind.Pick?.At != caribou.Tile; i++)
+        for (int i = 0; i < 120 && TestKit.PlanTarget(caribou) != caribou.Tile; i++)
         {
             Idle(w, 1);
             Assert.True(MapGen.Manhattan(caribou.Tile, threat) > 1, $"at {caribou.Tile}, beside the threat at {threat}, minute {w.Minute}");
         }
-        Assert.Equal(caribou.Tile, mind.Pick?.At); // and it still got to water
+        Assert.Equal(caribou.Tile, TestKit.PlanTarget(caribou)); // and it still got to water
     }
 
     [Fact]
@@ -949,7 +950,7 @@ public class AnimalTests(ITestOutputHelper output)
         for (int minute = 0; minute < 180; minute++)
         {
             Sim.Advance(w, 1);
-            Assert.NotEqual(tile, Fauna.MindOf(hyena).Pick?.At);
+            Assert.NotEqual(tile, TestKit.PlanTarget(hyena));
             Assert.NotEqual(tile, hyena.Tile);
         }
         Assert.Equal(1, MapGen.Manhattan(hyena.Tile, tile));

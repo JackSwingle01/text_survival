@@ -46,18 +46,6 @@ public static partial class Fauna
     static bool SideFoughtThisMinute(World world, Agent animal) =>
         Combat.Side(world, animal).Any(a => MindOf(a).LastEncounterMinute == world.Minute);
 
-    /// Kin leaving its tile take it along; alone, it waits for kin coming or goes to the nearest. Feeding and hunting hold it.
-    static (Activity, int)? Cohere(World world, Agent animal, AnimalMind mind)
-    {
-        if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)) return null;
-        if (Company.Following(world, animal) is ({ } going, _)) return (new Travel(animal.Id, going), UntilArrived);
-        if (SideCount(world, animal) > 1 || world.Minute % KinLookEveryMinutes != 0) return null;
-        var near = Company.CompanyNear(world, animal);
-        if (near.Count == 0) return null;
-        if (near.Exists(k => Company.ComingOnto(k, animal.Tile))) return Wait(animal);
-        return TowardNearest(world, animal, near.Select(k => k.Tile).ToHashSet());
-    }
-
     static bool WithKin(World world, Agent animal) => IsPrey(animal.Species) ? Company.KinAt(world, animal, animal.Tile) : SideCount(world, animal) > 1;
 
     static int SideCount(World world, Agent animal)

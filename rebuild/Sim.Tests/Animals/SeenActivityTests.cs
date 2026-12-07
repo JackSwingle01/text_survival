@@ -21,10 +21,10 @@ public class SeenActivityTests
     public void EveryHerdChoice_ReadsAsOneWord(Activity choice, SeenActivity word) =>
         Assert.Equal(word, Fauna.ActivityOf(new AnimalMind { Choice = choice }));
 
-    /// A flight is a Travel, mid-bout of grazing or not.
+    /// A flight is a Travel.
     [Fact]
     public void Fleeing_ReadsTraveling() =>
-        Assert.Equal(SeenActivity.Traveling, Fauna.ActivityOf(new AnimalMind { Choice = new Travel(A, Direction.South), Grazing = true, FleeFrom = new TileId(1, 1) }));
+        Assert.Equal(SeenActivity.Traveling, Fauna.ActivityOf(new AnimalMind { Choice = new Travel(A, Direction.South), Steps = [new PlanStep(StepVerb.Flee, new TileId(1, 1))] }));
 
     [Fact]
     public void AHerdThatHasNotYetDecided_ReadsNothing() => Assert.Null(Fauna.ActivityOf(new AnimalMind()));

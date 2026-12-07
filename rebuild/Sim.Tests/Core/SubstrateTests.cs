@@ -424,9 +424,10 @@ public class SubstrateTests
         var minds = pack.Select(id => Fauna.MindOf(w.Agent(id))).ToList();
         foreach (var mind in minds) mind.Fear = 0.9;
         Assert.False(Occupied(t, P), "an afraid pack");
-        foreach (var mind in minds) (mind.Fear, mind.FleeFrom) = (0, camp);
+        foreach (var mind in minds) mind.Fear = 0;
+        foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), camp);
         Assert.False(Occupied(t, P), "a running pack");
-        foreach (var mind in minds) mind.FleeFrom = null;
+        foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), null);
         var enc = Combat.Create(w, [new Fighter(npc)], [.. pack.Select(id => new Fighter(id))], camp, 8, Awareness.Engaged, Awareness.Engaged);
         Assert.False(Occupied(t, P), "a pack fighting someone else");
         w.Encounters.Remove(enc);

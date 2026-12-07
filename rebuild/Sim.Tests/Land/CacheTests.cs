@@ -131,7 +131,7 @@ public class CacheTests
         Assert.Equal(pile.PerMinute, cache.PerMinute, 9);
         Assert.Equal(tornOpen ? 0 : Caches.Row(CacheKind.BuriedInSnow).BreakInMinutes, cache.SetupMinutes);
         Fauna.Decide(w, bear);
-        Assert.Equal(tornOpen ? T(15) : T(25), Fauna.MindOf(bear).Pick?.At);
+        Assert.Equal(tornOpen ? T(15) : T(25), TestKit.PlanTarget(bear));
         if (tornOpen) return;
         double PileMeat() => w.Tiles.GetValueOrDefault(T(25))?.Pile is { } p ? Items.Have(p, Resource.RawMeat) : 0;
         double piled = PileMeat(), cached = Meat(w, id);

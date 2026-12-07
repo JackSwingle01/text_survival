@@ -56,7 +56,7 @@ public static partial class Fauna
     public static IEnumerable<Agent> AnimalsAt(World world, TileId tile) =>
         Nearby.At(world, tile).Where(a => a.Mind is AnimalMind);
 
-    public static bool Fleeing(AnimalMind mind) => mind.FleeFrom != null;
+    public static bool Fleeing(AnimalMind mind) => mind.Steps is [{ Verb: StepVerb.Flee }, ..];
 
     public static bool LyingUp(AnimalMind mind) => mind.Choice is Rest;
     public static bool Eating(AnimalMind mind) => mind.Choice is Graze or Feed;
@@ -553,7 +553,7 @@ public static partial class Fauna
     static IEnumerable<Agent> HuntingSide(World world, Agent lead) => Combat.Side(world, lead).Where(a => a == lead || Combat.Hunts(a.Species));
 
     static bool FoodDue(Agent a) => Priorities.AnimalFoodPriority(a.Body, a.Species,
-        seeingTo: MindOf(a).Pick?.Stat == Stat.Food) >= Priority.Need;
+        seeingTo: MindOf(a).Plan?.Stat == Stat.Food) >= Priority.Need;
 
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
@@ -604,7 +604,7 @@ public static partial class Fauna
         if (hunger > 0.9) stealth += 0.15;
         stealth *= SpeciesTable.Of(predator.Species).StealthFactor;
         stealth = Math.Max(0.2, stealth);
-        var rng = world.Rng("herds", prey.Id);
+        var rng = world.Rng("animal", prey.Id);
         return rng.NextDouble() * vigilance > rng.NextDouble() * stealth;
     }
 
@@ -622,10 +622,12 @@ public static partial class Fauna
 
     internal const int JustRanMinutes = 30;
 
-    static void StartFleeing(World world, AnimalMind mind, TileId from)
+    /// Where it ran from stands as a threat for JustRanMinutes (AnimalView flights): the flee detour takes it out of that reach.
+    internal static void StartFleeing(World world, AnimalMind mind, TileId from)
     {
-        mind.FleeFrom = from;
+        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, from, world.Minute));
         mind.FledMinute = world.Minute;
+        if (!Fleeing(mind)) mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, from));
     }
 
     /// A wounded animal the player saw get away bolts from where it was hurt.
@@ -637,20 +639,42 @@ public static partial class Fauna
     }
 
 
-    /// One mind for every animal: running, else what is due on the planner (Needs), else its kin, its role's rules, and idling.
-    /// A predator held off a tile with people (Combat.WouldEnter) waits instead.
+    /// One mind for every animal, on the shared runner (PlanRunner): the flee detour, else its company, else what is due on
+    /// the planner (Needs), else its role's rules, steps it has set out on, and idling.
     public static (Activity Activity, int Minutes) Decide(World world, Agent animal)
     {
         var mind = MindOf(animal);
-        bool fleeing = Fleeing(mind);
-        var choice = fleeing ? Flee(world, animal, mind)
-            : Needs(world, animal, mind) ?? Cohere(world, animal, mind) ?? ComeForPeople(world, animal, mind)
-                ?? Scavenge(world, animal, mind) ?? Idle(world, animal, mind);
-        if (choice.Item1 is Travel t && !fleeing && HeldOff(world, animal, Map.Step(animal.Tile, t.Dir))) choice = Wait(animal);
+        var runner = new PlanRunner(world, animal, new AnimalView(world, mind), new Stepper(world, animal, mind));
+        runner.ForgetOldFailures();
+        var now = Due(world, animal, mind);
+        var choice = Flight(world, animal, mind, runner, now) is { } flee ? Act(flee)
+            : Together(world, animal, mind, runner, now) is { } follow ? Act(follow)
+            : Needs(world, animal, mind, runner, now) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
+                ?? (runner.FollowSteps() is { } step ? Act(step) : ((Activity, int)?)null) ?? Idle(world, animal);
         if (choice.Item1 is Graze or Feed or Watering && MouthRefusal(world, animal) != null) choice = Rest(animal);
         mind.Choice = choice.Item1 with { };
-        mind.Grazing = choice.Item1 is Graze || choice.Item1 is Travel && mind.Grazing;
         return choice;
+    }
+
+    /// From where it ran lately (StartFleeing) and, with nothing at Need under way, from threats it sensed this sensing round.
+    static Move? Flight(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
+    {
+        bool sensed = mind.Plan is not { Priority: >= Priority.Need } && now.Worst < Priority.Critical;
+        var from = new AnimalView(world, mind, since: world.Minute - SenseEveryMinutes, sensed: sensed, flights: true);
+        return CanMove(animal) ? runner.Flee(mind.Den ?? animal.Tile, from) : null;
+    }
+
+    /// Company that cohere keep with it (PlanRunner.Follow) while nothing at Need is under way; feeding and hunting hold it.
+    /// Alone, it looks for company on its look clock.
+    static Move? Together(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
+    {
+        if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)
+            || mind.Plan is { Priority: >= Priority.Need } || now.Worst == Priority.Critical || runner.View.ThreatTo(animal.Tile) != null)
+        {
+            if (mind.Steps is [{ Verb: StepVerb.Follow }, ..]) mind.Steps.RemoveAt(0);
+            return null;
+        }
+        return runner.Follow(now, () => AsMove(Wait(animal)), look: world.Minute % KinLookEveryMinutes == 0);
     }
 
     static bool HeldOff(World world, Agent animal, TileId to)
@@ -665,90 +689,35 @@ public static partial class Fauna
     /// Idle, it starts grazing above one hunger and stops below the next; meat on its tile it eats down to sated.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2, SatedHunger = 0.1;
 
-    /// Nothing due: the meat or pile on its tile while it has room, its own tile's grazing once hungry enough, else up in its hours and lying up out of them.
-    static (Activity, int) Idle(World world, Agent animal, AnimalMind mind)
+    /// Nothing due: the meat or pile on its tile while it has room, else up in its hours and lying up out of them. Grazing is a
+    /// food Want (Due).
+    static (Activity, int) Idle(World world, Agent animal)
     {
         double hunger = Hunger(animal);
         if (!IsPrey(animal.Species) && hunger > SatedHunger && CanFeed(world, animal) && !HeldKill(world, animal)) return (new Feed(animal.Id), 1);
         if (hunger > SatedHunger && StoreRefusal(world, animal) == null) return (new Feed(animal.Id), 1);
-        if (hunger > (mind.Grazing ? StopsEatingHunger : StartsEatingHunger) && GrazeRefusal(world, animal) == null)
-            return GrazeOn(world, animal, mind) ?? (new Graze(animal.Id), 1);
         return ActiveNow(world, animal.Species) ? Wait(animal) : Rest(animal);
-    }
-
-    /// What grazes, grazing while food is only a Want, weighs its ground on the sensing tick as a food plan does (PlanFor at Want): a step
-    /// where it pays, no plan kept. A herd's first grazer on its tile weighs (id order), the rest follow (Cohere); a loner weighs alone.
-    static (Activity, int)? GrazeOn(World world, Agent animal, AnimalMind mind)
-    {
-        if (world.Minute % SenseEveryMinutes != 0 || Grazes(animal.Species).Count == 0 || !CanMove(animal)) return null;
-        var here = Nearby.At(world, animal.Tile);
-        for (int i = 0; i < here.Count && SpeciesTable.Of(animal.Species).Cohesion > 0; i++)
-            if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Grazing) return null;
-        var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want);
-        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Map.DirectionTo(animal.Tile, next)), UntilArrived) : null;
     }
 
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
     const int StalkEveryMinutes = 30, StarvingStalkEveryMinutes = 5;
 
     /// A pack comes for a person it would come for on its tile; hungrier, it goes after one it senses, on its stalking clock.
-    static (Activity, int)? ComeForPeople(World world, Agent pack, AnimalMind mind)
+    static (Activity, int)? ComeForPeople(World world, Agent pack, AnimalMind mind, PlanRunner runner)
     {
         if (BehaviorOf(pack.Species) != SpeciesBehavior.Pack || mind.Fear > AfraidLevel) return null;
         double hunger = Hunger(pack);
         if (hunger <= ComesForPeopleHunger || !ActiveNow(world, pack.Species) && hunger <= StalksHunger) return null;
         if (!SideFoughtThisMinute(world, pack) && PersonHere(world, pack) is Agent person) return (new Hunt(pack.Id, person.Id), 1);
         if (hunger <= StalksHunger) return null;
-        return world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) == 0 ? Stalk(world, pack) : null;
-    }
-
-    /// One tile only, the way its kin are already running: fleeing every minute from the threat's tile runs a herd to the map's edge.
-    static (Activity, int) Flee(World world, Agent animal, AnimalMind mind)
-    {
-        if (mind.FleeFrom is TileId from && animal.Tile == from && CanMove(animal) && (Company.Following(world, animal)?.Way ?? FleeDirection(world, animal, from)) is Direction away)
-            return (new Travel(animal.Id, away), UntilArrived);
-        mind.FleeFrom = null;
-        return Rest(animal);
-    }
-
-    static Direction? FleeDirection(World world, Agent animal, TileId threat)
-    {
-        var options = Enum.GetValues<Direction>().Where(d => Traversal.Blocked(world, animal, animal.Tile, Map.Step(animal.Tile, d)) == null
-            && !HeldOff(world, animal, Map.Step(animal.Tile, d))).ToList();
-        if (options.Count == 0) return null;
-        int best = options.Max(d => MapGen.Manhattan(Map.Step(animal.Tile, d), threat));
-        options = options.Where(d => MapGen.Manhattan(Map.Step(animal.Tile, d), threat) == best).ToList();
-        return options[world.Rng("herds", animal.Id).NextInt(options.Count)];
+        return world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) == 0 ? Stalk(world, pack, runner) : null;
     }
 
     static bool CanMove(Agent animal) => Mobile(animal.Body);
 
-    /// Quickest to reach (Trip.Routes), not nearest as the crow flies; ties go to the lower tile.
-    static (Activity, int)? TowardNearest(World world, Agent animal, HashSet<TileId> goals) =>
-        NearestRoute(world, animal, goals) is { } r ? (new Travel(animal.Id, r.First), UntilArrived) : null;
-
     /// A hungry pack goes after a person it senses and would come for, weighed afresh each time.
-    static (Activity, int)? Stalk(World world, Agent animal) =>
-        NearestRoute(world, animal, PeopleSensed(world, animal)) is { } r ? (new Travel(animal.Id, r.First), UntilArrived) : null;
-
-    static (Direction First, TileId Goal)? NearestRoute(World world, Agent animal, HashSet<TileId> goals)
-    {
-        if (goals.Count == 0 || goals.Contains(animal.Tile) || !CanMove(animal)) return null;
-        TileId? reached = null;
-        var mind = MindOf(animal);
-        // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
-        bool wary = ShunsStrangers(animal.Species) && mind.Sightings != null;
-        var routes = Trip.Routes(world, animal.Id, Planner.MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(animal.Tile) : null, until: Reached);
-        if (reached == null && wary) routes = Trip.Routes(world, animal.Id, Planner.MaxRouteMinutes, until: Reached);
-        return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
-
-        bool Reached(TileId t, int _)
-        {
-            if (!goals.Contains(t)) return false;
-            reached = t;
-            return true;
-        }
-    }
+    static (Activity, int)? Stalk(World world, Agent animal, PlanRunner runner) =>
+        CanMove(animal) && runner.GoToNearest(PeopleSensed(world, animal)) is { } go ? Act(go) : null;
 
     /// The person here it has the most resolve toward and would come for, the first in id order on a tie.
     static Agent? PersonHere(World world, Agent predator)

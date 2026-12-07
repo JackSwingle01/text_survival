@@ -287,7 +287,8 @@ public static class Npc
                 StepVerb.Gather => Via.Gather,
                 StepVerb.Butcher => Via.Butcher,
                 StepVerb.Hunt => Via.Hunt,
-                StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee
+                StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee or StepVerb.Eat or StepVerb.Drink
+                    or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow
                     => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
             };
             return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);

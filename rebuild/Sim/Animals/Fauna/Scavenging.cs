@@ -15,9 +15,9 @@ public static partial class Fauna
         BehaviorOf(animal.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger && !Flies(animal.Species) && PredatorAt(world, tile, animal.Species);
 
     /// A scavenger's rules: off a held kill; an opportunist's carrion; on the look clock to an attractor, a hyena waiting a tile off one it shadows.
-    static (Activity, int)? Scavenge(World world, Agent animal, AnimalMind mind)
+    static (Activity, int)? Scavenge(World world, Agent animal, AnimalMind mind, PlanRunner runner)
     {
-        if (HeldKill(world, animal)) return KeepOff(world, animal, mind);
+        if (HeldKill(world, animal)) return KeepOff(world, animal, mind, runner);
         var behavior = BehaviorOf(animal.Species);
         if (behavior is not (SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger)) return null;
         bool opportunist = behavior == SpeciesBehavior.Opportunist;
@@ -25,8 +25,8 @@ public static partial class Fauna
         if (world.Minute % CarrionLookEveryMinutes != 0 || Attractor(world, animal) is not TileId goal) return null;
         if (goal == animal.Tile) return opportunist ? Wait(animal) : null;
         if (!opportunist && PredatorAt(world, goal, animal.Species))
-            return BesideShadowed(world, animal, goal) is { } beside ? TowardNearest(world, animal, beside) : Wait(animal);
-        return TowardNearest(world, animal, [goal]);
+            return BesideShadowed(world, animal, goal) is { } beside ? GoToNearest(animal, runner, beside) : Wait(animal);
+        return GoToNearest(animal, runner, [goal]);
     }
 
     const int ShadowTiles = 1;
@@ -48,11 +48,15 @@ public static partial class Fauna
         return MapGen.Neighbors(shadowed).Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).ToHashSet();
     }
 
-    static (Activity, int) KeepOff(World world, Agent animal, AnimalMind mind)
+    static (Activity, int)? GoToNearest(Agent animal, PlanRunner runner, HashSet<TileId> goals) =>
+        CanMove(animal) && runner.GoToNearest(goals) is { } go ? Act(go) : null;
+
+    /// A walker runs from the kill (the flee detour); a flyer waits it out.
+    static (Activity, int) KeepOff(World world, Agent animal, AnimalMind mind, PlanRunner runner)
     {
-        if (Flies(animal.Species)) return Wait(animal);
+        if (Flies(animal.Species) || !CanMove(animal)) return Wait(animal);
         StartFleeing(world, mind, animal.Tile);
-        return Flee(world, animal, mind);
+        return Flight(world, animal, mind, runner, Due(world, animal, mind)) is { } run ? Act(run) : Wait(animal);
     }
 
     /// A scavenger (an opportunist, a hyena) gives the meat here up to a predator of another kind, occupied or not.

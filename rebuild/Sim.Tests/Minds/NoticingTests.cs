@@ -54,7 +54,7 @@ public class NoticingTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, Centre);
         var wolf = PlannerTests.Animal(w, Species.Wolf, East(11));
         Assert.False(Noticing.Of(w, caribou).Notices(wolf));
-        Fauna.MindOf(caribou).FleeFrom = East(1);
+        TestKit.SetFleeing(w, caribou, East(1));
         Assert.True(Noticing.Of(w, caribou).Notices(wolf));
     }
 

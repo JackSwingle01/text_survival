@@ -12,12 +12,7 @@ public static class Company
 
     public static bool ComingOnto(Agent other, TileId tile) => other.Crossing is { } c && Map.Step(c.From, c.Dir) == tile && other.Tile == c.From;
 
-    public static TileId? Destination(Agent agent) => agent.Mind switch
-    {
-        AnimalMind me => me.Pick?.At,
-        NpcMind person => person.Steps.Find(s => s.At != agent.Tile)?.At,
-        _ => null,
-    };
+    public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;
 
     /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.StopsForCompany).
     public static Agent? SettingOut(World world, Agent me) =>

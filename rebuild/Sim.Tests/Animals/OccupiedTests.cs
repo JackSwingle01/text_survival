@@ -99,9 +99,10 @@ public class OccupiedTests
         Assert.True(Listed());
         foreach (var mind in minds) mind.Fear = 0.9;
         Assert.False(Listed(), "a frightened pack");
-        foreach (var mind in minds) (mind.Fear, mind.FleeFrom) = (0, kill.Tile);
+        foreach (var mind in minds) mind.Fear = 0;
+        foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), kill.Tile);
         Assert.False(Listed(), "a fleeing pack");
-        foreach (var mind in minds) mind.FleeFrom = null;
+        foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), null);
         var npc = Npc.Spawn(w, kill.Tile);
         Combat.Create(w, [new Fighter(npc)], [.. pack.Select(id => new Fighter(id))], kill.Tile, 8, Awareness.Engaged, Awareness.Engaged);
         Assert.False(Listed(), "a pack in a fight");

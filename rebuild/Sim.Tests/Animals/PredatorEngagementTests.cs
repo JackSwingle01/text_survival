@@ -163,7 +163,8 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         else Npc.Spawn(w, here);
         var (then, _) = Fauna.Decide(w, w.Agent(pack));
         // Still hungry, it may roam off for prey (a food plan to a tile that pays nothing), whichever way that lies.
-        bool roaming = Fauna.MindOf(w.Agent(pack)).Pick is { Stat: Stat.Food, At: not null, PerMinute: 0 };
+        var mind = Fauna.MindOf(w.Agent(pack));
+        bool roaming = mind.Plan is { Stat: Stat.Food } && mind.Steps is [{ Verb: StepVerb.Go }, ..];
         Assert.False(!roaming && then is Travel t && MapGen.Manhattan(Map.Step(start, t.Dir), here) < MapGen.Manhattan(start, here),
             $"with {change} it still came on: {then}");
     }

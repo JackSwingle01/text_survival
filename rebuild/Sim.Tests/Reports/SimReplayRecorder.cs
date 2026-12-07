@@ -103,19 +103,19 @@ public class SimReplayRecorder
         }));
     }
 
-    /// What an animal is doing, as the page colours it: 0 grazing, 1 a step taken while grazing (Grazing bout), 2 to food,
+    /// What an animal is doing, as the page colours it: 0 grazing, 1 a step taken while grazing (a food Want), 2 to food,
     /// 3 to water or drinking, 4 resting, 5 to rest, 6 fleeing, 7 hunting, 8 feeding, 9 other travel, 10 other.
     static byte Doing(AnimalMind m)
     {
-        if (m.FleeFrom != null) return 6;
+        if (Fauna.Fleeing(m)) return 6;
         return m.Choice switch
         {
             Hunt => 7,
             Feed => 8,
             Drink or Watering => 3,
             Graze => 0,
-            Travel when m.Pick is { } p && p.Route.Count > 0 => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, _ => 9 },
-            Travel when m.Grazing => 1,
+            Travel when m.Plan is { Stat: Stat.Food, Priority: Priority.Want } => 1,
+            Travel when m.Plan is { } p => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, _ => 9 },
             Travel => 9,
             Rest or Sleep or Wait => 4,
             _ => 10,
