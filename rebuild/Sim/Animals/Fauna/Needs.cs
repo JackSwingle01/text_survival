@@ -106,6 +106,8 @@ public static partial class Fauna
         if (stat == Stat.Food) Disperse(world, animal, mind);
         var pick = PlanFor(world, animal, mind, runner, stat, priority, only);
         var steps = StepsFor(animal, pick);
+        if (steps[0].Verb == StepVerb.Eat)
+            steps[0] = steps[0] with { Index = (int)BestFoodAt(world, animal, mind, steps[0].At, failed: k => runner.Failed(StepVerb.Eat, steps[0].At, (int)k)).Kind };
         double work = steps[0].WorkMinutes;
         mind.Plan = new Plan(stat, priority, world.Minute, PlanRunner.TimeLimit(pick.Minutes + work));
         var first = runner.Commit(steps, pick.Route, pick.Minutes);
@@ -210,7 +212,7 @@ public static partial class Fauna
                     return ShunsStrangers(animal.Species) && KinComing(world, animal) ? StepWork.Do(AsMove(Wait(animal))) : StepWork.HandBack;
                 case StepVerb.Eat:
                     double rate = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0;
-                    if (rate <= 0) return StepWork.Failed(mark: !Combat.Hunts(animal.Species));
+                    if (rate <= 0) return StepWork.Failed(mark: Marks((FoodKind)step.Index));
                     if (!step.Begun) mind.Steps[0] = step = step with { Begun = true, PerMinute = rate };
                     // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
                     if (rate * Planner.StayFactor < step.PerMinute) return StepWork.Failed(mark: false);
@@ -309,23 +311,34 @@ public static partial class Fauna
     /// The most a minute at a pile could pay it: FeedKgPerMinute of the richest food its diet takes.
     static double RichestBiteKcal(Species s) => Eats(s) is [var richest, ..] ? FeedKgPerMinute * Items.Resources[richest].KcalPerKg : 0;
 
-    static Source? FoodAt(World world, Agent animal, AnimalMind mind, TileId tile, HuntingParty? hunting = null, bool smallGame = true)
+    static Source? FoodAt(World world, Agent animal, AnimalMind mind, TileId tile, HuntingParty? hunting = null, bool smallGame = true,
+        Func<FoodKind, bool>? failed = null) => BestFoodAt(world, animal, mind, tile, hunting, smallGame, failed).Source;
+
+    static (Source? Source, FoodKind Kind) BestFoodAt(World world, Agent animal, AnimalMind mind, TileId tile, HuntingParty? hunting = null,
+        bool smallGame = true, Func<FoodKind, bool>? failed = null)
     {
-        Source? best = null;
-        void Weigh(double rate, int setup = 0)
+        (Source? Source, FoodKind Kind) best = default;
+        void Weigh(FoodKind kind, double rate, int setup = 0)
         {
-            if (rate > 0 && (best is not { } b || FillMinutes(animal, rate, setup) < FillMinutes(animal, b.PerMinute, b.SetupMinutes))) best = new Source(rate, SetupMinutes: setup);
+            if (rate > 0 && failed?.Invoke(kind) != true
+                && (best.Source is not { } b || FillMinutes(animal, rate, setup) < FillMinutes(animal, b.PerMinute, b.SetupMinutes)))
+                best = (new Source(rate, SetupMinutes: setup), kind);
         }
-        Weigh(MeatAt(world, animal, mind, tile));
-        if (StoreAt(world, animal, mind, tile) is { } store) Weigh(store.KcalPerMinute, store.BreakInLeft);
-        Weigh(GrazeAt(world, animal, tile)?.PerMinute ?? 0);
+        Weigh(FoodKind.Meat, MeatAt(world, animal, mind, tile));
+        if (StoreAt(world, animal, mind, tile) is { } store) Weigh(FoodKind.Store, store.KcalPerMinute, store.BreakInLeft);
+        Weigh(FoodKind.Graze, GrazeAt(world, animal, tile)?.PerMinute ?? 0);
         // Weighed where it stands only: it draws no one across the valley, nor costs a search of it.
-        if (smallGame && tile == animal.Tile) Weigh(SmallGameHere(world, animal));
+        if (smallGame && tile == animal.Tile) Weigh(FoodKind.Quarry, SmallGameHere(world, animal));
         // Quarry away from its tile is a source only when its pack is ready to go together.
         if (mind.Sightings != null && Combat.Hunts(animal.Species) && (hunting ?? Hunting(world, animal)) is var party && (party.Together || tile == animal.Tile))
-            Weigh(HuntAt(world, animal, mind, tile, party));
+            Weigh(FoodKind.Quarry, HuntAt(world, animal, mind, tile, party));
         return best;
     }
+
+    /// An Eat step's Index. Only grazing and a store are marked failed: a carcass eaten out is gone of itself, quarry moves.
+    public enum FoodKind { Quarry, Meat, Store, Graze }
+
+    static bool Marks(FoodKind kind) => kind is FoodKind.Store or FoodKind.Graze;
 
     /// Who would hunt with it (Hunters), the room it has to eat into a kill, and whether its pack would set out with it (PackReady).
     readonly record struct HuntingParty(int Hunters, double RoomKcal, bool Together = true);
@@ -523,7 +536,7 @@ public static partial class Fauna
         Func<TileId, Source?> sourceAt = stat switch
         {
             Stat.Water => t => runner.Failed(StepVerb.Drink, t, 0) ? null : Work.WaterAt(view, t, body),
-            Stat.Food => t => runner.Failed(StepVerb.Eat, t, 0) ? null : FoodAt(world, animal, mind, t, hunting, smallGame: priority >= Priority.Need),
+            Stat.Food => t => FoodAt(world, animal, mind, t, hunting, smallGame: priority >= Priority.Need, failed: k => runner.Failed(StepVerb.Eat, t, (int)k)),
             _ => t => t == animal.Tile || t == den ? new Source(RestPerMinute(animal, t)) : null,
         };
         bool routeAway = CanMove(animal) && stat switch

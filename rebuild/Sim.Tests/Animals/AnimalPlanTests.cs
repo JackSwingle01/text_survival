@@ -112,6 +112,55 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.NotEqual(near, TestKit.PlanTarget(caribou));
     }
 
+    /// At a carcass it planned for that is gone: the carcass's going marks nothing (it is gone of itself), while grazing found
+    /// grazed out is passed over there for the day.
+    [Theory]
+    [InlineData(Fauna.FoodKind.Meat, false)]
+    [InlineData(Fauna.FoodKind.Graze, true)]
+    public void OnlyFailedGrazingOrAStore_IsMarked(Fauna.FoodKind kind, bool marked)
+    {
+        var w = Strip();
+        TestKit.NoSmallGame(w, T(12));
+        var fox = PlannerTests.Animal(w, Species.Fox, T(12));
+        fox.Body.CaloriesKcal = 0;
+        var mind = (AnimalMind)fox.Mind;
+        mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Steps.Add(new PlanStep(StepVerb.Eat, T(12), w.Minute + 600, Index: (int)kind, WorkMinutes: 60, PerMinute: 10));
+        Fauna.Decide(w, fox);
+        output.WriteLine($"{mind.Plan}; failed {string.Join(", ", mind.FailedSources)}");
+        Assert.Equal(marked, mind.FailedSources.Exists(f => f.At == T(12)));
+    }
+
+    /// Grazing that failed on a tile is passed over there for the day; a carcass on that tile is not.
+    [Fact]
+    public void FailedGrazing_DoesNotBarACarcassThere()
+    {
+        var w = Strip();
+        var fox = PlannerTests.Animal(w, Species.Fox, T(12));
+        fox.Body.CaloriesKcal = 0;
+        var mind = (AnimalMind)fox.Mind;
+        var c = Carcasses.Create(w, T(14), "Caribou", BodyState.Create(BodyKind.Quadruped, 100, 0.15, 0.6), w.Minute);
+        mind.FailedSources.Add(new FailedSource(StepVerb.Eat, T(14), (int)Fauna.FoodKind.Graze, w.Minute));
+        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Carcass, T(14), w.Minute, Carcass: c.Id));
+        Fauna.Decide(w, fox);
+        Assert.Equal(T(14), TestKit.PlanTarget(fox));
+    }
+
+    /// Lamed and set running, it cannot run: it gives the flight up, and its needs take over where it lies.
+    [Fact]
+    public void AnAnimalThatCannotWalk_GivesUpItsFlight()
+    {
+        var w = Strip();
+        var caribou = Caribou(w, T(12));
+        foreach (var leg in caribou.Body.Regions.Where(r => r.Name.EndsWith("Leg")))
+            foreach (var layer in leg.Layers) Body.SetCondition(caribou.Body, layer, 0);
+        Assert.Equal(0, Body.Speed(caribou.Body));
+        Fauna.Escaped(w, caribou.Id, caribou.Tile);
+        Assert.True(Fauna.Fleeing((AnimalMind)caribou.Mind));
+        Fauna.Decide(w, caribou);
+        Assert.False(Fauna.Fleeing((AnimalMind)caribou.Mind));
+    }
+
     /// A step past its time limit ends the plan; the next is made with fresh time limits.
     [Fact]
     public void AStepPastItsTimeLimit_EndsThePlan()

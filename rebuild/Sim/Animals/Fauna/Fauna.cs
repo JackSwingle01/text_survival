@@ -670,7 +670,10 @@ public static partial class Fauna
         bool sensed = now.Worst < Priority.Need || now.Worst == Priority.Need && mind.Steps is [{ Verb: StepVerb.Wait }, ..];
         long since = ShunsStrangers(animal.Species) ? world.Minute - SenseEveryMinutes : long.MinValue;
         var from = new AnimalView(world, mind, since, sensed, flights: true);
-        return CanMove(animal) ? runner.Flee(mind.Den ?? animal.Tile, from) : null;
+        if (CanMove(animal)) return runner.Flee(mind.Den ?? animal.Tile, from);
+        // Unable to run, it gives the flight up: its needs take over where it lies, as they would on any tile.
+        mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
+        return null;
     }
 
     /// Company that cohere keep with it (PlanRunner.Follow) while nothing is at Need; feeding and hunting hold it.
