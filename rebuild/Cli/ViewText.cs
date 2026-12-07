@@ -39,7 +39,7 @@ static class ViewText
         }
         foreach (var a in v.Alerts) yield return $"alert: {Alert(a)}";
         if (v.Body.Effects.Count > 0) yield return $"effects: {string.Join(", ", v.Body.Effects.Select(e => $"{e.Name} {Pct(e.Severity)}"))}";
-        if (v.Body.Injuries.Count > 0) yield return $"injuries: {string.Join(", ", v.Body.Injuries)}";
+        if (v.Body.Injuries.Count > 0) yield return $"injuries: {string.Join(", ", v.Body.Injuries.Select(i => i.Text))}";
         yield return $"pack: {v.Pack.PackKg:0.0}/{v.Pack.CapacityKg:0} kg";
         foreach (var w in v.Walk) yield return $"{w.Label.ToLowerInvariant()}: {Walk(w)}";
     }
@@ -189,7 +189,7 @@ static class ViewText
         yield return $"feels: {v.Feels.TotalF:0}°F{string.Concat(v.Feels.Terms.Select(t => $", {t.Name} {t.DeltaF:+0;-0}°F"))}";
         foreach (var x in b.Impaired) yield return $"impaired: {x.Name} {Pct(x.Pct)}";
         foreach (var e in b.Effects) yield return $"effect: {e.Name} {Pct(e.Severity)}";
-        foreach (var i in b.Injuries) yield return $"injury: {i}";
+        foreach (var i in b.Injuries) yield return $"injury: {i.Text}{(i.Cause is { } c ? $", from {c}" : "")}";
         foreach (var s in b.Skills) yield return $"skill: {s.Name} {s.Level}";
     }
 

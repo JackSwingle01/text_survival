@@ -162,7 +162,7 @@ public class CampTests
         var camp = Map.Of(w).Camp;
         var stand = East(w, camp, 8);
         var companion = w.Agent(Npc.Spawn(w, stand, camp));
-        MindOf(companion).Familiar[P] = 0.8;
+        Opinion.Set(companion, w.Agent(P), 0.8);
         ClearResources(Items.PileAt(w, camp));
         NoForage(w, camp);
         Firewood(Items.PileAt(w, stand));

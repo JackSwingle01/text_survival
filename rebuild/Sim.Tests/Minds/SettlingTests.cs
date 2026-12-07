@@ -25,9 +25,8 @@ public class SettlingTests(ITestOutputHelper output)
         var band = People(w);
         Assert.Equal(10, band.Count);
         Assert.All(band, a => Assert.Equal(Map.Of(w).Camp, a.Tile));
-        Assert.Equal([1, 1, 2, 2, 2, 3, 3, 3, 3, 0], band.Select(a => ((NpcMind)a.Mind).Familiar.Count));
-        var first = (NpcMind)band[0].Mind;
-        Assert.Equal([band[1].Id], first.Familiar.Keys);
+        Assert.Equal([1, 1, 2, 2, 2, 3, 3, 3, 3, 0], band.Select(a => a.Mind.LearnedOpinions?.Count ?? 0));
+        Assert.Equal([band[1].Id], band[0].Mind.LearnedOpinions!.Keys);
     }
 
     [Fact]
@@ -43,7 +42,7 @@ public class SettlingTests(ITestOutputHelper output)
         var fresh = TestWorlds.New(Seed).Agent(AgentId.Player);
         Assert.Equal(Map.Of(w).Camp, player.Tile);
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(fresh.Body, Save.Options), System.Text.Json.JsonSerializer.Serialize(player.Body, Save.Options));
-        Assert.Single(People(w), a => ((NpcMind)a.Mind).Familiar.ContainsKey(AgentId.Player) && a.Tile == player.Tile);
+        Assert.Single(People(w), a => Fauna.IsCompany(a, player) && a.Tile == player.Tile);
         Assert.Equal(120, w.Minute);
     }
 
@@ -57,7 +56,7 @@ public class SettlingTests(ITestOutputHelper output)
         pass.Advance(1);
         Assert.False(w.Agents.ContainsKey(gone.Id));
         Assert.Equal((1, 1, 0), (pass.Crossed, pass.InValley, pass.Dead));
-        Assert.Empty(((NpcMind)kin.Mind).Familiar);
+        Assert.Null(kin.Mind.LearnedOpinions);
     }
 
     [Fact]
@@ -87,8 +86,8 @@ public class SettlingTests(ITestOutputHelper output)
         var map = Map.Of(w);
         var pass = SettlingPass.Begin(w, 2, 24 * 60);
         var (halted, committed) = (People(w)[0], People(w)[1]);
-        ((NpcMind)halted.Mind).Familiar.Clear();
-        ((NpcMind)committed.Mind).Familiar.Clear();
+        halted.Mind.LearnedOpinions = null;
+        committed.Mind.LearnedOpinions = null;
         Assert.False(Walks(w, halted));
         var way = pass.ToExit(committed.Id);
         var onPass = map.Pass.Where(t => t != map.Exit).OrderBy(t => t).First();
@@ -119,7 +118,7 @@ public class SettlingTests(ITestOutputHelper output)
         var together = AtDusk(out var pulled, out _);
         Assert.True(Walks(together, pulled));
         var apart = AtDusk(out var alone, out _);
-        ((NpcMind)alone.Mind).Familiar.Clear();
+        alone.Mind.LearnedOpinions = null;
         Assert.False(Walks(apart, alone));
     }
 
@@ -174,11 +173,11 @@ public class SettlingTests(ITestOutputHelper output)
             while (!pass.Done) pass.Advance(360);
             var w = pass.Finish();
             output.WriteLine($"seed {Seed}: {pass.Crossed} crossed, {pass.Dead} died, {pass.InValley} live on, in {clock.Elapsed.TotalSeconds:0} s");
-            var settlers = People(w).Where(a => Sim.IsAlive(a) && !((NpcMind)a.Mind).Familiar.ContainsKey(AgentId.Player)).ToList();
+            var settlers = People(w).Where(a => Sim.IsAlive(a) && !Fauna.IsCompany(a, w.Agent(AgentId.Player))).ToList();
             output.WriteLine($"  left behind: {w.Fires.Count - pits} fire pits, {w.Tiles.Values.Count(t => t.Pile != null) - piles} piles, " +
                 $"{w.Shelters.Count - shelters} shelters, {People(w).Count(a => !Sim.IsAlive(a))} bodies, {w.Trails.Count} trodden edges; camp {Map.Of(w).Camp}, far side {Map.Of(w).Exit}; " +
                 $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg of {Items.WeightKg(made.Tiles[Map.Of(w).Camp].Pile!):0.0}");
-            foreach (var a in settlers) output.WriteLine($"  {Names.Person(w, a.Id)} at {a.Tile}, camp {((NpcMind)a.Mind).Camp}, familiar with {((NpcMind)a.Mind).Familiar.Count}");
+            foreach (var a in settlers) output.WriteLine($"  {Names.Person(w, a.Id)} at {a.Tile}, camp {((NpcMind)a.Mind).Camp}, holding opinions of {a.Mind.LearnedOpinions?.Count ?? 0}");
             Assert.Equal(pass.InValley, settlers.Count);
             Assert.Equal(SettlingPass.People, pass.Crossed + pass.Dead + pass.InValley);
             Assert.Equal(SettlingPass.Days * 1440, w.Minute);

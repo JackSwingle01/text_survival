@@ -257,6 +257,14 @@ public sealed class DamageResult
     public double BleedingLevel { get; set; }
     /// Already applied to the body; listed so the caller can narrate them.
     public List<(EffectKind Kind, double Severity)> TriggeredEffects { get; } = [];
+    /// The injury the blow left on the body; null when clothing took it all, or it was blood alone.
+    public Injury? Injury { get; set; }
+
+    internal Injured StampLanded(long minute, AgentId who, TileId tile, DamageInfo hit)
+    {
+        if (Injury != null) Injury.Dealt = minute;
+        return new Injured(minute, who, tile, HitRegion, hit.Type, hit.Amount, Injury?.Kind, Injury?.Site, hit.By);
+    }
 }
 
 public static partial class Body
@@ -337,7 +345,7 @@ public static partial class Body
         Faculty.Dexterity => Faculties.DexterityCrippledBy(body),
         Faculty.Perception => Faculties.PerceptionCrippledBy(body, context),
         Faculty.Vision => Faculties.VisionCrippledBy(body),
-        _ => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, "no verb needs strength above zero"),
+        Faculty.Strength => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, "no verb needs strength above zero"),
     };
     public static IReadOnlyList<string> DexterityCosts(BodyState body, AbilityContext context = default) => Faculties.DexterityCosts(body, context);
     public static IReadOnlyList<string> PerceptionCosts(BodyState body, AbilityContext context = default) => Faculties.PerceptionCosts(body, context);
@@ -410,7 +418,7 @@ public static partial class Body
         bool bledBefore = Bleeding.IsBleeding(body);
         var result = Damage(body, hit, world.Rng("body", agent.Id));
         if (effect is EffectKind kind) Effects.Add(body, kind, severity);
-        events.Add(new Injured(world.Minute, agent.Id, tile, result.HitRegion, hit.Type, hit.Amount));
+        events.Add(result.StampLanded(world.Minute, agent.Id, tile, hit));
         if (!bledBefore && Bleeding.IsBleeding(body)) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
         foreach (var k in body.Effects.Select(e => e.Kind).Except(kindsBefore)) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
 
@@ -445,7 +453,7 @@ public static partial class Body
         result.HitRegion = region.Name;
         result.RegionConditionBefore = region.Condition;
         bool wasDestroyed = region.IsDestroyed;
-        var blow = new Blow(region, InjuryFor(body, region, hit.Type, hit.Maker, rng));
+        var blow = new Blow(region, InjuryFor(body, region, hit.Type, hit.Maker, hit.By, rng));
 
         if (organ != null)
         {
@@ -483,6 +491,7 @@ public static partial class Body
         if (hit.Type == DamageType.Blunt && region.Name == "Head" && result.TotalDamageDealt > 0.08)
             Trigger(EffectKind.Dazed, Math.Clamp(result.TotalDamageDealt * 1.5, 0.2, 0.8));
 
+        if (region.Injuries.Contains(blow.Injury)) result.Injury = blow.Injury;
         return result;
     }
 
@@ -525,7 +534,7 @@ public static partial class Body
             DamageType.Blunt => cushioning,
             DamageType.Sharp => toughness,
             DamageType.Pierce => toughness * 0.7,
-            _ => (cushioning + toughness) / 2,
+            DamageType.Poison or DamageType.Bleed or DamageType.Internal or DamageType.Burn => (cushioning + toughness) / 2,
         };
         return Math.Clamp(reduction, 0, 0.8);
     }
@@ -536,7 +545,6 @@ public static partial class Body
         EquipSlot.Chest => region.Name is "Chest" or "Abdomen",
         EquipSlot.Legs or EquipSlot.Feet => region.Name.Contains("Leg"),
         EquipSlot.Hands => region.Name.Contains("Arm"),
-        _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
     };
 
     /// What passes all three layers reaches an organ, if the region has one, or goes out the far side.
@@ -630,7 +638,7 @@ public static partial class Body
             DamageType.Blunt => threshold,
             DamageType.Sharp => threshold * 0.4,
             DamageType.Pierce => threshold * 0.2,
-            _ => threshold * 0.6,
+            DamageType.Poison or DamageType.Bleed or DamageType.Internal or DamageType.Burn => threshold * 0.6,
         };
     }
 
@@ -650,7 +658,9 @@ public static partial class Body
             BodyTarget.RightEye => "Right Eye",
             BodyTarget.LeftEar => "Left Ear",
             BodyTarget.RightEar => "Right Ear",
-            _ => null,
+            BodyTarget.Random or BodyTarget.Head or BodyTarget.Chest or BodyTarget.Abdomen or BodyTarget.LeftArm
+                or BodyTarget.RightArm or BodyTarget.LeftLeg or BodyTarget.RightLeg or BodyTarget.AnyLeg
+                or BodyTarget.AnyArm or BodyTarget.Blood => null,
         };
         return name == null ? null : organs.FirstOrDefault(o => o.Name == name);
     }

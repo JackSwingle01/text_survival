@@ -175,6 +175,8 @@ public static class Sim
 
     /// The long-action rule: a predator seen coming into sight or nearer stops anything but a fight round.
     public static readonly StopReason PredatorInSight = StopReason.Interrupted("a predator in sight");
+    /// One the person travels with set out from its tile (Npc.StopsForCompany).
+    public static readonly StopReason CompanySettingOut = StopReason.Interrupted("company setting out");
     /// A fight took hold of the person this minute.
     public static readonly StopReason SetUpon = StopReason.Interrupted("set upon");
 
@@ -550,6 +552,11 @@ public static class Scheduler
         Population.Renew(world, events);
         Snares.Minute(world, events);
         Tracks.RecordActivity(world);
+        if (world.Minute % Opinion.LookEveryMinutes == 0)
+        {
+            Opinion.Look(world);
+            Travelling.EndWhereBroken(world);
+        }
         foreach (var id in world.Agents.Keys.ToList())
         {
             if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind is PlayerMind) continue;
@@ -567,6 +574,7 @@ public static class Scheduler
             // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about.
             bool nearer = agent.Mind is NpcMind && Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent);
             if (stop == null && nearer) stop = Sim.PredatorInSight;
+            if (stop == null && agent.Mind is NpcMind && Sim.IsAlive(agent) && Npc.StopsForCompany(world, agent, doing.Activity)) stop = Sim.CompanySettingOut;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             // A fight's aftermath may already have given it something new to do.

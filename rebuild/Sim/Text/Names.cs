@@ -65,10 +65,13 @@ public static class Names
     public static string Digits(InjurySite? site) => site == InjurySite.Foot ? "toes" : "fingers";
 
     /// Every injury on the body, as the body screen lists them, each dressed one with the hours its dressing has left if asked.
-    public static IEnumerable<string> Injuries(BodyState body, bool dressingHours = true) => body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(r, i)
+    public static IEnumerable<string> Injuries(BodyState body, bool dressingHours = true) =>
+        body.Regions.SelectMany(r => r.Injuries.Select(i => Injury(body, r, i, dressingHours)));
+
+    public static string Injury(BodyState body, Region region, Injury i, bool dressingHours = true) => Injury(region, i)
         + (i.InfectionLevel >= 0.005 ? $", {(i.Festers ? "festering" : "infected")} {Pct(i.InfectionLevel)}" : "")
         + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(Of(d.Remedy)) : Of(d.Remedy))}"
-            + (dressingHours ? $", {Hours(Remedies.HoursLeft(body, i))} left" : "") : "")));
+            + (dressingHours ? $", {Hours(Remedies.HoursLeft(body, i))} left" : "") : "");
 
     public static string Dose(Resource remedy) =>
         Items.IsDiscrete(remedy) ? A(PieceWord(remedy)) : Amount(remedy, Remedies.DoseKg(remedy)!.Value, 0);

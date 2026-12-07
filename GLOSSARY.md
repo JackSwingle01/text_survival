@@ -82,7 +82,8 @@ _Avoid_: sub-plan
 
 **Interrupt**:
 An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
-Critical core, a failed step, the time limit. The agent plans again.
+Critical core, a failed step, the time limit, one it travels with setting out (Travelling together).
+The agent plans again.
 _Avoid_: abort, cancel
 
 **Failed source**:
@@ -172,7 +173,8 @@ _Avoid_: morning, evening, twilight
 
 **Companion**:
 The one person who made the crossing with the player: named, spawned at the player's camp at the start
-of a run, and living from its fire and pile like any NPC with a camp.
+of a run, and living from its fire and pile like any NPC with a camp. It starts with a high opinion of
+the player (Opinion).
 _Avoid_: partner, ally, follower
 
 **Interact**:
@@ -463,13 +465,25 @@ _Avoid_: carrion (that is the food, not the animal), flock
 
 **Herd**:
 The animals of one species on one tile, from a lone bear to a hundred caribou: what they make
-together, not a thing of its own. A herd smells of all its members (Scent). A pack is a herd of a closed-group species, familiar with each other.
+together, not a thing of its own. A herd smells of all its members (Scent). A pack is a herd of wolves or hyenas, those whose company line is above a stranger's start, so their herd is only those they think well of (Opinion).
 _Avoid_: group, flock
 
 **Cohesion**:
 How strongly an animal sticks with its group, from a bear's none to a caribou's strong pull: going
-somewhere its kin aren't costs it more, and under attack it holds with them.
+somewhere its kin aren't costs it more, and under attack it holds with them. Its kin are its company
+(Opinion), of any species. People travelling together keep with each other by the same rules, at one
+cohesion for every person.
 _Avoid_: herding instinct, sociality
+
+**Travelling together**:
+An agreement between two people to keep together, held by both and saved: no leader. While it holds,
+one setting out from the other's tile interrupts the other, asleep or not, and is followed to where it
+is going; one alone with nothing at Need waits for the other coming, or goes to the nearest within sight;
+a trip to where none of them are costs more (Cohesion). A stat at Critical, or a plan at Need, is seen to
+first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
+nothing of the other (Opinion), when one dies or leaves the world, or when either ends it. Sharing a camp
+is not travelling together.
+_Avoid_: following, party, group
 
 **Camp**:
 The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on
@@ -481,13 +495,16 @@ What a person has seen and remembers of the world: their map, the ground as last
 fires, dangers. It can be out of date or wrong.
 _Avoid_: beliefs, knowledge, explored
 
-**Familiarity**:
-How well one agent knows another particular agent: it grows with time spent together, fades apart,
-and falls when one attacks the other. A wolf pack is the wolves familiar with each other. A person
-keeps the camp of the person it is most familiar with, above a threshold, among those who came before
-it (the player first), and makes none of its own while that camp stands; a companion starts familiar
-with the player.
-_Avoid_: relationship, opinion, bond
+**Opinion**:
+What one agent thinks of another particular agent, -1 to 1: zero a stranger, below zero one who has
+wronged it. Every agent may hold one of any other, people and animals alike, each side its own. It
+starts a little above zero for one of its own species and at zero otherwise; time on the same tile
+raises it (only from zero up, and only so far), apart it fades back toward the start, and an attack
+leaves both sides below zero. One counts as **company** when the holder's opinion of it is at or above
+its species' company line and the holder would not run from it: an animal's herd, its side in a fight
+and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
+threshold, among those who came before it (the player first), and makes none of its own while that camp stands; a companion starts thinking well of the player.
+_Avoid_: familiarity, relationship, bond
 
 **Settling pass**:
 A step of making the world, run before the player's game begins and only when asked for: a band sets
@@ -499,9 +516,9 @@ with it: nothing of it is in a save.
 _Avoid_: migration, pre-simulation
 
 **Household**:
-The people of the band who set out familiar with each other, two to four of them. During the settling
+The people of the band who set out thinking well of each other (Opinion), two to four of them. During the settling
 pass, household members ahead on the way pull a marcher on past the dusk halt and past any stat short
-of Critical. After it a household is only its familiarity.
+of Critical. After it a household is only their opinion of each other.
 _Avoid_: family, group
 
 **Observer mode**:

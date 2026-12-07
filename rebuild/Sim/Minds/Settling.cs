@@ -7,7 +7,7 @@ public sealed class SettlingPass
 {
     public const int People = 20, Days = 10;
     public const int SmallestHousehold = 2, LargestHousehold = 4;
-    const double HouseholdFamiliarity = 0.8;
+    const double HouseholdOpinion = 0.8;
     const int RouteAgeMinutes = 120;
     /// In the pass a marcher stops for nothing, so nobody starts into it with less than this left to get through.
     const int PassEntryReserveMinutes = 9 * 60;
@@ -42,7 +42,7 @@ public sealed class SettlingPass
         {
             var household = ids.Skip(i).Take(size).ToList();
             foreach (var id in household)
-                foreach (var other in household.Where(o => o != id)) ((NpcMind)world.Agent(id).Mind).Familiar[other] = HouseholdFamiliarity;
+                foreach (var other in household.Where(o => o != id)) Opinion.Set(world.Agent(id), world.Agent(other), HouseholdOpinion);
         }
         pass.band.UnionWith(ids);
         world.Settling = pass;
@@ -75,8 +75,6 @@ public sealed class SettlingPass
     void Leave(AgentId id)
     {
         Agents.Remove(world, id);
-        foreach (var other in world.Agents.Values)
-            if (other.Mind is NpcMind mind) mind.Familiar.Remove(id);
         band.Remove(id);
         Crossed++;
     }

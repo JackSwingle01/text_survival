@@ -368,7 +368,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var bandage = dressings.First(x => x.Label.StartsWith("Put a moss bandage", StringComparison.Ordinal));
         Assert.EndsWith(", dressed for 24 h", bandage.Does!.Single());
         var after = Run(h, bandage);
-        Assert.Contains(after.Body.Injuries, i => i.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
+        Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
+    }
+
+    /// A fall on the way lands an injury the body screen names with its cause and minute, and the log tells it whole (#773).
+    [Fact]
+    public void A_falls_injury_reaches_the_body_screen_with_its_cause()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "fall"));
+        Assert.Empty(v.Body.Injuries);
+        var after = Run(h, v.Walk.Single(w => w.Dir == "east"));
+        output.WriteLine(string.Join("\n", after.Body.Injuries.Select(i => $"{i.Text} | {i.Cause} | {i.Dealt}").Concat(after.Log.Select(l => l.Text))));
+        var hurt = Assert.Single(after.Body.Injuries);
+        Assert.NotNull(hurt.Cause);
+        Assert.InRange(hurt.Dealt!.Value, v.Minute, after.Minute);
+        Assert.Contains(after.Log, l => l.Text.EndsWith($", from {hurt.Cause}.", StringComparison.Ordinal));
     }
 
     /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes (#349).
@@ -378,8 +394,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var v = Parse(Scenarios.Apply(h, "frostbite"));
-        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
-        Assert.Contains(v.Body.Injuries, i => i.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
+        Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
+        Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
     }
 
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
@@ -396,14 +412,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddPiece(pack, Resource.UsneaPoultice, 0.3);
         Items.Add(pack, Resource.Usnea, 0.02);
         var v = Parse(h.View());
-        output.WriteLine(string.Join("\n", v.Body.Injuries.Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does!.Single()}, {x.Minutes} min]"))));
-        Assert.Contains(v.Body.Injuries, i => i.Contains(", festering 62%", StringComparison.Ordinal));
+        output.WriteLine(string.Join("\n", v.Body.Injuries.Select(i => i.Text).Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does!.Single()}, {x.Minutes} min]"))));
+        Assert.Contains(v.Body.Injuries, i => i.Text.Contains(", festering 62%", StringComparison.Ordinal));
         var cleansers = v.PackVerbs.Where(x => x.Kind == "remedy").ToList();
         Assert.Equal(2, cleansers.Count); // the poultice and the raw usnea, one cut
         var poultice = Assert.Single(cleansers, x => x.Label.StartsWith("Put an usnea poultice", StringComparison.Ordinal));
         Assert.Equal(["infection 62% to 22%, dressed for 12 h"], poultice.Does);
         var after = Run(h, poultice);
-        Assert.Contains(after.Body.Injuries, i => i.Contains(", infected 2", StringComparison.Ordinal));
+        Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", infected 2", StringComparison.Ordinal));
     }
 
     /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do (#350).

@@ -17,8 +17,6 @@ public sealed partial record NpcMind
     public List<TileId> Route { get; set; } = [];
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
-    /// Its familiarity with other persons, 0 to 1. Only a companion's start writes one yet (toward the player).
-    public SortedDictionary<AgentId, double> Familiar { get; set; } = [];
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     internal readonly FireForecastCache FireForecasts = new();
 }
@@ -68,7 +66,7 @@ public static class Npc
     const int MinTimeLimitMinutes = 60, MinStepMinutes = 30;
     const int GuessTileMinutes = 30;
     const int FailedSourceMinutes = 1440;
-    const double CompanionFamiliarity = 0.8, KeepCampFamiliarity = 0.5;
+    const double CompanionOpinion = 0.8, KeepCampOpinion = 0.5;
     /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
     const double SharpenAtPct = 0.5;
@@ -99,7 +97,7 @@ public static class Npc
     {
         var camp = Map.Of(world).Camp;
         var id = Spawn(world, camp, camp);
-        ((NpcMind)world.Agent(id).Mind).Familiar[AgentId.Player] = CompanionFamiliarity;
+        Opinion.Set(world.Agent(id), world.Agent(AgentId.Player), CompanionOpinion);
         return id;
     }
 
@@ -123,6 +121,12 @@ public static class Npc
         double keep = Math.Pow(0.5, 1 / (TargetFatHalfLifeDays * 1440));
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
     }
+
+    /// The interrupt (Sim.CompanySettingOut): one it travels with set out from its tile, and it is not under way itself, on a plan
+    /// at Need or worse, nor asleep where it dropped. It stops what it does, a sleep too, and decides (Follow).
+    public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
+        agent.Mind is NpcMind { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
+        && !Body.IsAsleep(agent.Body) && Fauna.SettingOut(world, agent) != null;
 
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
@@ -224,8 +228,13 @@ public static class Npc
         public Next Decide()
         {
             if (march != null) mind.Camp = Here;
-            else if (FamiliarCamp() is TileId familiar) mind.Camp = familiar;
+            else if (KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
             mind.FailedSources.RemoveAll(f => world.Minute - f.Minute >= FailedSourceMinutes);
+            if (Follow() is { } keepUp)
+            {
+                ranked = [.. Ranked()];
+                return Chose(keepUp, null, "keeping with those it travels with");
+            }
             if (OnTheWay() is { } along) return along;
             ranked = [.. Ranked()];
             if (Flee() is { } flee) return Chose(flee, null, "a predator close by");
@@ -476,10 +485,37 @@ public static class Npc
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat the NPC pursues"),
         };
 
+        // ---- travelling together (Travelling): the animals' cohesion rules, its own needs first ----
+
+        /// Below Critical, with no plan at Need held: one it travels with setting out from here, or under way within sight
+        /// while none of them is here, is followed to where it is going. Alone (none within a tile) with nothing at Need and no plan: it waits for one under
+        /// way onto its tile, else walks to the nearest it makes out.
+        Next? Follow()
+        {
+            if (mind.TravellingWith == null || march != null || mind.Plan is { Priority: >= Priority.Need } || PrioritiesNow.Worst == Priority.Critical
+                || View.ThreatTo(Here) != null) return null;
+            if (Fauna.Following(world, agent) is var (way, lead))
+            {
+                ClearPlan();
+                return (Fauna.Destination(lead) is TileId theirs && theirs != Here ? WalkTo(theirs) : null) ?? StepTo(way);
+            }
+            var near = Fauna.CompanyNear(world, agent);
+            if (near.Count == 0) return null;
+            if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Fauna.Destination(k) is TileId at && at != Here) is { } going
+                && WalkTo(Fauna.Destination(going)!.Value) is { } after)
+            {
+                ClearPlan();
+                return after;
+            }
+            if (mind.Plan != null || PrioritiesNow.Worst >= Priority.Need || Fauna.KinAt(world, agent, Here)) return null;
+            if (near.Exists(k => Fauna.ComingOnto(k, Here))) return RestHere() with { Minutes = MinStintMinutes, ForecastMinutes = MinStintMinutes };
+            return WalkTo(near.MinBy(k => MapGen.Manhattan(k.Tile, Here))!.Tile);
+        }
+
         // ---- the march (SettlingPass): by day toward the crossing, its camp wherever it stops ----
 
         readonly SettlingPass? march = SettlingPass.MarchOf(world, agent.Id);
-        const double MarchCampHours = 3, KinCohesion = 0.5, PassWaterSlackPct = 0.2;
+        const double MarchCampHours = 3, PassWaterSlackPct = 0.2;
         const int KinSenseTiles = 16;
 
         bool OnTheMarch => march != null && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
@@ -508,8 +544,7 @@ public static class Npc
         List<Agent>? kinNear;
 
         List<Agent> KinNear() => kinNear ??= march == null ? []
-            : [.. mind.Familiar.Where(f => f.Value >= Fauna.KinFamiliarity).Select(f => world.Agents.GetValueOrDefault(f.Key))
-                .Where(k => k != null && Sim.IsAlive(k) && MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles).Select(k => k!)];
+            : [.. Nearby.People(world).Where(k => MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles && Fauna.IsCompany(agent, k))];
 
         // ---- the ladder ----
 
@@ -689,12 +724,18 @@ public static class Npc
         (StartFire Act, Refusal? Refused)? StrikeHere(FireForecast forecast) =>
             Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
-        /// The camp of the most familiar person with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
-        TileId? FamiliarCamp() => mind.Familiar.Where(f => f.Value > KeepCampFamiliarity && f.Key.CompareTo(Id) < 0).OrderByDescending(f => f.Value).ThenBy(f => f.Key)
-            .Select(f => world.Agents.GetValueOrDefault(f.Key)).Where(a => a != null && Sim.IsAlive(a)).Select(a => Memories.CampOf(world, a!)).FirstOrDefault(c => c != null);
+        /// The camp of the person it thinks best of (above KeepCampOpinion) with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
+        TileId? KeptCamp()
+        {
+            if (mind.LearnedOpinions is not { } learned) return null;
+            var best = learned.Keys.Where(k => k.CompareTo(Id) < 0).Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => a.Mind is PersonMind && Sim.IsAlive(a))
+                .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > KeepCampOpinion)
+                .OrderByDescending(x => x.Opinion).ThenBy(x => x.Who.Id).FirstOrDefault();
+            return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
+        }
 
         /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, no way home it knows, or the
-        /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a familiar person's camp, nor on the march.
+        /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march.
         Next? MakeCamp()
         {
             if (march != null || PrioritiesNow.Worst >= Priority.Need || mind.Camp != null && !CampOutOfReachTonight()) return null;
@@ -703,7 +744,7 @@ public static class Npc
 
         bool CampOutOfReachTonight()
         {
-            if (AtCamp || FamiliarCamp() != null) return false;
+            if (AtCamp || KeptCamp() != null) return false;
             int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
             return lightLeftMinutes > 0 && (!ToSite(Camp).Reaches(Here) || ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeftMinutes && CoreAtCampF() <= ColdLineF);
         }
@@ -960,8 +1001,10 @@ public static class Npc
         /// a route search inside the planner's callbacks would take a fresh scratch.
         Asking Ask(Stat stat, Priority priority, double amount)
         {
+            if (march == null && Travelling.Companions(world, agent).Count > 0)
+                return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Travelling.Cohesion, KinAt: t => Fauna.KinAt(world, agent, t), Noise: 0);
             var kin = KinNear();
-            return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? KinCohesion : 0,
+            return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? Travelling.Cohesion : 0,
                 KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
         }
 
