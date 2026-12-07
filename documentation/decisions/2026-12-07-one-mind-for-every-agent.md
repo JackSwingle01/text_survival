@@ -20,5 +20,9 @@ Read at full strength. "Shared" means one copy of the code, not two copies that 
 change that brings one kind of agent onto another's rules changes behaviour, and is judged on the benches
 against the experience it is for, not on an identical fingerprint. Decided with Jack, 2026-12-07 (spec
 2026-12-07 one-mind-for-every-agent). It supersedes "the NPC" in 2026-11-21-npc-ai-uses-the-sims-public-interface
-with "every agent", and replaces "Animals have no Memory" in 2026-11-22-animals-read-the-slow-world-true.
-How an animal knows the slow world is still open (the spec's "Open").
+with "every agent", and turns 2026-11-22-animals-read-the-slow-world-true's knowledge view into that one interface, with the
+animals' version as its simpler implementation.
+Where agents really differ in detail, as an animal's memory is simpler than a person's, the difference
+lives behind one interface: every mind reads and writes through it, the simpler version is a different
+implementation, and contract tests run on every implementation. A difference never lives in a branch of
+a rule.

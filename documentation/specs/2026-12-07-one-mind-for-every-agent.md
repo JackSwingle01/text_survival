@@ -25,6 +25,9 @@ Jack's words, from the conversation:
 
 > "I expected the behavior to change for the better from this."
 
+> "for the memory and other parts that differ use a shared interface that can have varied internal
+> implementations to handle the simplified versions like the animals"
+
 Read at full strength: a person and an animal are the same kind of thing. What differs is what their
 bodies can do and what they want, never which code decides for them.
 
@@ -36,9 +39,15 @@ When this spec is built:
   `NpcMind` and `HerdMind` are gone. The player's mind differs only in that its choices come from input.
 - **One loop:** perceive, rank goals, make a plan, run it, do the step's verb. Every agent takes the same
   path through it.
-- **One memory.** Every agent perceives through `Memories` (glance on arriving and on its clock) into a
-  `Memory`. The planner reads one knowledge view built from it. `AnimalView`, `HerdMind.Sightings`,
-  `Fauna.Sense` and the animal's 5-minute sensing clock are gone.
+- **One memory interface.** Every agent perceives through `Memories` (a glance on arriving and on its
+  clock), and what it takes in is written through one knowledge interface. Every mind and the planner
+  read only that interface. Behind it are two implementations: a person's full `Memory`, and a simpler
+  one that reads the slow world as it is and keeps only what moves, for an agent that knows the land.
+  Which one an agent has comes from that property, set when the agent is made; no rule checks its kind.
+  `Fauna.Sense`, `HerdMind.Sightings` and the animal's own sensing code are gone.
+- **The same pattern wherever agents really do differ in detail:** one interface, several
+  implementations, and contract tests that run against every implementation. A difference between
+  agents lives in an implementation, never in a branch of a rule.
 - **One set of verbs.** Every agent acts by choosing from `Verbs.At`, with its refusals and forecasts.
   What an agent is offered, and what is refused, comes from its body. `Graze`, `Feed`, `Watering` and the
   animal-only `Hunt` path are gone, folded into the shared verbs (eat, drink, hunt, butcher) with the
@@ -124,8 +133,9 @@ design really behaves the same (marked).
    the next step refused) as entries in one list the runner reads. The look-again timer,
    `ReplanEveryDecision` and grazing without a plan go. The one-tile pickers go, flee becomes the
    routed detour, and following becomes a step for both minds.
-4. **One memory:** animals perceive through `Memories` into `Memory`. `AnimalView` and `Sensed` go (see
-   Open).
+4. **One memory interface:** a write side is added to the knowledge interface, and animals perceive
+   through `Memories` into the simpler implementation. `Fauna.Sense` and the animal's own sightings code
+   go.
 5. **One set of verbs:** animals act through `Verbs.At`. The animal-only activities fold into the
    shared verbs, with the body deciding. The kind checks in the verb rules go.
 6. **One mind:** `NpcMind` and `AnimalMind` become one type with one decide. Pursuits are written once per
@@ -162,21 +172,15 @@ design really behaves the same (marked).
 
 ## Decisions this changes
 
-- `2026-11-22-animals-read-the-slow-world-true`: animals get Memory. How they know the slow world is
-  under Open.
+- `2026-11-22-animals-read-the-slow-world-true`: its knowledge view as a parameter becomes the one
+  knowledge interface, with a write side. Its line between the slow world and what moves stays, as the
+  simpler implementation's rule. "Animals have no Memory" becomes "animals have the simpler
+  implementation". It stays a property, not a kind, so an NPC native to the valley could have it too.
 - `2026-11-21-npc-ai-uses-the-sims-public-interface`: holds for every agent, so it is renamed and widened.
 - `2026-12-06-plans-commit-to-steps`: unchanged, and now true of every agent.
 
-## Open
+## Decided after review
 
-**What an animal knows of the slow world.** Today every animal reads terrain, water, ground and grazing
-true, anywhere on the map, because full Memory per animal was measured at tens of MB of save. One memory
-leaves two ways to go:
-
-- **(a) Full memory per animal,** bounded by forgetting. Every agent learns its ground by walking it, and
-  the save and CPU cost is measured and capped.
-- **(b) One Memory type with a "knows the land" baseline.** An agent that grew up here reads the slow world
-  as it is and remembers only what moves. This is a property any agent can have (an NPC native to the
-  valley could too), not a kind. It costs no save.
-
-Stage 4 is blocked until Jack chooses.
+**What an animal knows of the slow world.** One knowledge interface with implementations that differ inside
+(Jack, 2026-12-07, quoted under Intent). This rejected the other two options: full memory per animal,
+measured at tens of MB of save, and a single memory with a special case for animals.
