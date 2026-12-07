@@ -132,7 +132,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var at = new TileId(camp.X + 2, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
         TestKit.Give(Items.PileAt(w, at), fuel, kg);
-        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [fuel] = kg } };
+        Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [fuel] = kg } };
         return at;
     }
 
@@ -184,7 +184,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var away = new TileId(camp.X + 2, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(away).IsPassable());
         Burning(w, camp, Resource.Stick, 10); // seen burning from where it stands, so the hours it remembers are kept
-        Memories.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 48 };
+        Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 48 };
         npc.Tile = away;
         Npc.Decide(w, npc, []);
         Assert.NotEqual(Stat.Warmth, MindOf(npc).Plan?.Stat);
@@ -203,7 +203,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var camp = Map.Of(w).Camp;
         var away = new TileId(camp.X + 2, camp.Y);
         Burning(w, camp, Resource.Stick, 10);
-        Memories.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 3 };
+        Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 3 };
         npc.Tile = away;
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
@@ -279,7 +279,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var at = new TileId(camp.X + dx, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
         TestKit.Give(Items.PileAt(w, at), r, kg);
-        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
+        Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
         return at;
     }
 
@@ -378,11 +378,11 @@ public class NpcFireTests(ITestOutputHelper output)
         npc.Tile = new TileId(camp.X - 1, camp.Y);
         var heavy = new TileId(camp.X - 2, camp.Y);
         Items.AddPieces(Items.PileAt(w, heavy), Resource.Stick, Enumerable.Repeat(1.0, 10));
-        Memories.Of(npc).Places[heavy] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 10 }, PileLightestKg = new() { [Resource.Stick] = 1.0 } };
+        Memory.Of(npc).Places[heavy] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 10 }, PileLightestKg = new() { [Resource.Stick] = 1.0 } };
         var light = new TileId(camp.X, camp.Y + 3);
         Assert.True(Map.Of(w).TerrainAt(light).IsPassable());
         Items.AddPieces(Items.PileAt(w, light), Resource.Stick, Enumerable.Repeat(0.1, 50));
-        Memories.Of(npc).Places[light] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 5 }, PileLightestKg = new() { [Resource.Stick] = 0.1 } };
+        Memory.Of(npc).Places[light] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 5 }, PileLightestKg = new() { [Resource.Stick] = 0.1 } };
         var log = new List<WorldEvent>();
         for (int i = 0; i < 60 && !log.Any(e => e is PickedUp); i++)
         {

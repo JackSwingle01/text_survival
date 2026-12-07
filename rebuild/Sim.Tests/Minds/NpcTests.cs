@@ -48,7 +48,7 @@ public class NpcTests(ITestOutputHelper output)
         Assert.Contains(name, Content.Tables.PersonNames);
         Assert.Equal(name, Names.Person(TestWorlds.Load(Save.ToJson(w)), companion.Id));
         Assert.Equal(name, Cause.Describe(w, companion.Id));
-        Assert.Contains(companion.Id, ((PersonMind)w.Agent(AgentId.Player).Mind!).Memory.Sightings.Keys); // seen from the first minute
+        Assert.Contains(companion.Id, Memory.Of(w.Agent(AgentId.Player)).Sightings.Keys); // seen from the first minute
         Assert.DoesNotContain(TestWorlds.New(17).Agents.Values, a => a.Mind is NpcMind);
     }
 
@@ -224,7 +224,7 @@ public class NpcTests(ITestOutputHelper output)
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
         Assert.True(MapGen.Manhattan(start, pond) > Sight.OpenGroundTiles, "the pond is in sight");
         Assert.Equal(0, Ground.Underfoot(w, pond).DrinkableWaterM);
-        var explored = mind.Memory.Explored = new GroundMemory(PlannerTests.Width, 5);
+        var explored = ((Memory)mind.Memory).Explored = new GroundMemory(PlannerTests.Width, 5);
         for (int x = 0; x < PlannerTests.Width; x++)
             for (int y = 1; y <= 3; y++)
             {
@@ -403,7 +403,7 @@ public class NpcTests(ITestOutputHelper output)
         var log = NpcDriver.Live(w, npc, 1440L);
         var mind = MindOf(w.Agent(npc));
         var stoodOn = log.OfType<Moved>().Where(m => m.Who == npc).Select(m => m.To).Append(Map.Of(w).Camp).ToHashSet();
-        Assert.Equal(stoodOn.OrderBy(t => t), mind.Memory.Places.Where(p => p.Value.Visited).Select(p => p.Key));
+        Assert.Equal(stoodOn.OrderBy(t => t), ((Memory)mind.Memory).Places.Where(p => p.Value.Visited).Select(p => p.Key));
     }
 
     /// An NPC asleep where it dropped from exhaustion sleeps it out, its mind not asked, then decides again.
@@ -496,7 +496,7 @@ public class NpcTests(ITestOutputHelper output)
     public void TargetFat_AdaptsDownOverALeanWeek_NeverBelowTheFloor()
     {
         var body = BodyState.BaselineHuman();
-        var mind = new NpcMind { TargetFatKg = body.FatKg };
+        var mind = new NpcMind { Memory = new Memory(), TargetFatKg = body.FatKg };
         body.FatKg = 7.0;
         for (int m = 0; m < 7 * 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.InRange(mind.TargetFatKg, 7.0, 7.3);
@@ -510,7 +510,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var body = BodyState.BaselineHuman();
         body.FatKg = 7.5;
-        var mind = new NpcMind { TargetFatKg = 8.0 };
+        var mind = new NpcMind { Memory = new Memory(), TargetFatKg = 8.0 };
         for (int m = 0; m < 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.Equal(7.5 + 0.5 * Math.Pow(0.5, 1 / Npc.TargetFatHalfLifeDays), mind.TargetFatKg, 9);
     }

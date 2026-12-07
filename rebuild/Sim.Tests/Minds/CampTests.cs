@@ -188,7 +188,7 @@ public class CampTests
         ClearResources(Items.PileAt(w, camp));
         var wood = East(w, camp, 2);
         Firewood(Items.PileAt(w, wood));
-        Memories.Of(npc).Places[wood] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(Items.PileAt(w, wood))) };
+        Memory.Of(npc).Places[wood] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(Items.PileAt(w, wood))) };
         TestKit.Observe(w, npc);
         var (a, _) = Npc.Decide(w, npc, []);
         var warmth = MindOf(npc).LastDecision!.Ranked.Where(x => x.Stat == Stat.Warmth).Select(x => x.Priority).DefaultIfEmpty(Priority.None).Single();
@@ -207,7 +207,7 @@ public class CampTests
         ClearResources(Items.PileAt(w, camp));
         var wood = East(w, camp, 2);
         Firewood(Items.PileAt(w, wood));
-        Memories.Of(npc).Places[wood] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(Items.PileAt(w, wood))) };
+        Memory.Of(npc).Places[wood] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(Items.PileAt(w, wood))) };
         w.Minute = Noon;
         w.Minute = Noon + Weather.MinutesUntilDark(w, Noon) - 5;
         TestKit.Observe(w, npc);
@@ -259,7 +259,7 @@ public class CampTests
         var camp = Map.Of(w0).Camp;
         var far = StraightWalk(w0, camp, 11, 14);
         var (w, npc) = Alone(-40, far, camp);
-        var explored = MindOf(npc).Memory.Explored ??= new GroundMemory(Map.Of(w).Width, Map.Of(w).Height);
+        var explored = Memory.Of(npc).Explored ??= new GroundMemory(Map.Of(w).Width, Map.Of(w).Height);
         foreach (var t in Line(camp, far)) explored.Remember(t, SeenSurface.Of(Ground.Underfoot(w, t)), w.Minute);
         Firewood(Items.PileAt(w, far));
         npc.Body.Worn.Clear();

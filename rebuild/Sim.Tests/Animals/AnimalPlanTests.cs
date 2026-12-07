@@ -141,7 +141,7 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var mind = (AnimalMind)fox.Mind;
         var c = Carcasses.Create(w, T(14), "Caribou", BodyState.Create(BodyKind.Quadruped, 100, 0.15, 0.6), w.Minute);
         mind.FailedSources.Add(new FailedSource(StepVerb.Eat, T(14), (int)Fauna.FoodKind.Graze, w.Minute));
-        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Carcass, T(14), w.Minute, Carcass: c.Id));
+        mind.Memory.SawCarcass(w, T(14), c);
         Fauna.Decide(w, fox);
         Assert.Equal(T(14), TestKit.PlanTarget(fox));
     }

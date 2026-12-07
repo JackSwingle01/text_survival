@@ -133,6 +133,20 @@ static class TestKit
     public static TileId? PlanTarget(Agent a) =>
         a.Mind.Plan != null && a.Mind.Steps.Find(s => s.Verb is not (StepVerb.Flee or StepVerb.Follow)) is { } step ? step.At : null;
 
+    /// A threat seen at a tile, written through the agent's memory as a look writes one (Memories).
+    public static void SeeThreat(World w, Agent agent, TileId at, Species species = Species.Wolf) =>
+        agent.Mind.Memory.Sighted([new AgentId(-1)], new Sighting(at, species, 1, w.Minute) { Threat = true }, matters: true);
+
+    /// A herd of quarry seen at a tile, written through the agent's memory as a look writes one.
+    public static void SeeQuarry(Agent agent, TileId at, Species quarry, int count, long minute = 0) =>
+        agent.Mind.Memory.Sighted([new AgentId(-100 - (int)quarry)], new Sighting(at, quarry, count, minute), matters: true);
+
+    /// The sighting its memory holds of this kind there, if any.
+    public static Sighting? SightingOf(Agent agent, Species species, TileId at) =>
+        agent.Mind.Memory.Sightings.Select(s => s.Value).FirstOrDefault(s => s.Species == species && s.Tile == at);
+
+    public static bool Knows(Agent agent, Species species, TileId at) => SightingOf(agent, species, at) != null;
+
     /// Running from a tile (Fauna.StartFleeing), or, from null, no longer.
     public static void SetFleeing(World w, Agent animal, TileId? from)
     {

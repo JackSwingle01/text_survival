@@ -67,9 +67,8 @@ public class HuntGateTests
         });
     }
 
-    /// Sensed as given: a herd of the quarry on the tile, as Sense records one.
-    static void Senses(Agent animal, Species quarry, int count) =>
-        (Fauna.MindOf(animal).Sightings ??= []).Add(new Sensed(SensedKind.Quarry, animal.Tile, 0, Quarry: quarry, Count: count));
+    /// Seen as given: a herd of the quarry on the tile, as a look records one.
+    static void Senses(Agent animal, Species quarry, int count) => TestKit.SeeQuarry(animal, animal.Tile, quarry, count);
 
     /// A pack of this many on the strip, each at this hunger, sensing a herd of the quarry on its tile: whether the first lists
     /// the hunt as a food source, and how many would hunt with it (Fauna.Hunters).

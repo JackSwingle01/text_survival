@@ -18,13 +18,13 @@ static class MapView
 
     /// A tile the person has seen, or stands on.
     public static bool Explored(World world, Agent person, TileId t) =>
-        t == person.Tile || Memories.Of(person).Explored is { } e && Map.Of(world).InBounds(t) && e.Contains(t);
+        t == person.Tile || Memory.Of(person).Explored is { } e && Map.Of(world).InBounds(t) && e.Contains(t);
 
     /// The map as this person knows it.
     public static MapDto Remembered(World world, Agent person)
     {
         var m = Map.Of(world);
-        var memory = Memories.Of(person);
+        var memory = Memory.Of(person);
         bool explored(TileId t) => Explored(world, person, t);
         var visible = Sight.InView(world, person); // the view the person's looks already cast
         var inSight = visible.ToHashSet();
@@ -72,7 +72,7 @@ static class MapView
         long minuteOf(TileId t) => inSight.Contains(t) ? world.Minute : seen(t).SeenMinute;
         SeenSurface groundOf(TileId t) => inSight.Contains(t) ? SeenSurface.Of(Ground.Within(world, t)) : seen(t).Surface;
         UsedGround usedOf(TileId t) => UsedOf(memory.Places.GetValueOrDefault(t)?.Signs?.Select(s => (s.Kind, s.Level)) ?? []);
-        var trails = Memories.Trails(world, person, inSight).Select(t => Trail(t.Edge, t.Tier)).ToList();
+        var trails = Memory.Trails(world, person, inSight).Select(t => Trail(t.Edge, t.Tier)).ToList();
         return Build(world, Memories.CampOf(world, person), explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
     }
 

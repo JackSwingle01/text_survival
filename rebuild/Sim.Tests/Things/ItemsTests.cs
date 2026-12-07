@@ -243,7 +243,7 @@ public class ItemsTests
     public void AnAnimal_CarriesNothing_AndCannotWork()
     {
         var w = New();
-        var animal = new Agent { Id = new AgentId(7), Tile = Map.Of(w).Camp, Mind = new AnimalMind(), Members = [BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6)] };
+        var animal = new Agent { Id = new AgentId(7), Tile = Map.Of(w).Camp, Mind = new AnimalMind { Memory = new NativeMemory() }, Members = [BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6)] };
         w.Agents[animal.Id] = animal;
         Assert.Null(Items.PackOf(animal));
         Assert.Equal(0, Items.EncumbrancePct(animal));

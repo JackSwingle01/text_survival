@@ -29,7 +29,7 @@ public class TravellingTests(ITestOutputHelper output)
         Give(pile, Resource.OakBranch, 40);
         Give(pile, Resource.Stick, 10);
         Give(pile, Resource.DriedMeat, 3);
-        var memory = Memories.Of(npc);
+        var memory = Memory.Of(npc);
         memory.Places[CampTile] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(pile)) };
         memory.Places[Lake] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         return npc;

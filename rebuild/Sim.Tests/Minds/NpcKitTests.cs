@@ -75,7 +75,7 @@ public class NpcKitTests(ITestOutputHelper output)
     {
         var (w, npc, camp) = Alone(fells ? new TreePool("trees", Resource.BirchFirewood, 60) : Sticks);
         var at = new TileId(camp.X - 3, camp.Y);
-        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Trees = fells };
+        Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Trees = fells };
         Give(npc, "flint_tipped_spear", "ground_stone_axe", "flint_knife", "fire_striker");
         TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.25);
         SetOut(w, npc, camp);
@@ -109,7 +109,7 @@ public class NpcKitTests(ITestOutputHelper output)
         var pileAt = new TileId(camp.X + 1, camp.Y);
         npc.Tile = pileAt;
         TestKit.Give(Items.PileAt(w, pileAt), Resource.Stick, 20);
-        Memories.Of(npc).Places[pileAt] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 20 } };
+        Memory.Of(npc).Places[pileAt] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 20 } };
         var log = new List<WorldEvent>();
         for (int i = 0; i < 30 && !log.Any(e => e is PickedUp { Resource: Resource.Stick }); i++) log.AddRange(Sim.Advance(w, 1));
         output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp or Moved or NeedDropped)));
@@ -124,7 +124,7 @@ public class NpcKitTests(ITestOutputHelper output)
     {
         var (w, npc, camp) = Alone(Sticks);
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
-        Memories.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Water] = 2 } };
+        Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Water] = 2 } };
         npc.Tile = new TileId(camp.X + 4, camp.Y);
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         var log = new List<WorldEvent>();

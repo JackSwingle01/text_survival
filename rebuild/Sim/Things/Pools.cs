@@ -597,7 +597,7 @@ public static class Pools
     /// How hard a person has searched a tile, against the longest expected find in its draws: effort, never what is left.
     public static string SearchEffort(World world, AgentId who, TileId tile)
     {
-        double hours = (world.Agent(who).Mind as PersonMind)?.Memory.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
+        double hours = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
         double pct = hours / ThoroughSearchHours(world, tile);
         return Clues.Table.SearchBands.First(b => pct < b.BelowPct).Word;
     }
@@ -914,7 +914,7 @@ public static class Pools
     };
 
     public static bool Knows(World world, AgentId who, PoolId id) =>
-        !IsHidden(Def(world, id)) || (world.Agent(who).Mind as PersonMind)?.Memory.Discovered.Contains(id) == true;
+        !IsHidden(Def(world, id)) || (world.Agent(who).Mind.Memory as Memory)?.Discovered.Contains(id) == true;
 
     /// Searching where the agent stands.
     public static void Search(World world, Agent agent, double perceptionWeightedHours, List<WorldEvent> events) =>
@@ -924,22 +924,22 @@ public static class Pools
     /// how far snow covers it, and is remembered (SearchEffort).
     public static void Search(World world, Agent agent, TileId tile, double perceptionWeightedHours, List<WorldEvent> events)
     {
-        if (agent.Mind is not PersonMind mind) return;
-        if (!mind.Memory.Places.TryGetValue(tile, out var place)) mind.Memory.Places[tile] = place = new TileMemory { SeenMinute = world.Minute };
+        if (agent.Mind.Memory is not Memory memory) return;
+        if (!memory.Places.TryGetValue(tile, out var place)) memory.Places[tile] = place = new TileMemory { SeenMinute = world.Minute };
         place.SearchedHours += perceptionWeightedHours;
         var pools = At(world, tile);
         for (int i = 0; i < pools.Count; i++)
         {
             if (!IsHidden(pools[i])) continue;
             var id = new PoolId(tile, i);
-            if (mind.Memory.Discovered.Contains(id)) continue;
+            if (memory.Discovered.Contains(id)) continue;
             var (revealAt, height) = Hiding(pools[i]);
-            double hours = mind.Memory.SearchHours.GetValueOrDefault(id)
+            double hours = memory.SearchHours.GetValueOrDefault(id)
                 + perceptionWeightedHours * Ground.Underfoot(world, tile).SearchFactor(0, height);
             if (hours >= revealAt)
             {
-                mind.Memory.SearchHours.Remove(id);
-                mind.Memory.Discovered.Add(id);
+                memory.SearchHours.Remove(id);
+                memory.Discovered.Add(id);
                 events.Add(new PoolDiscovered(world.Minute, agent.Id, id, NameOf(world, id)));
                 switch (pools[i])
                 {
@@ -948,7 +948,7 @@ public static class Pools
                     case PileFind find: LayPile(world, id, find); break;
                 }
             }
-            else mind.Memory.SearchHours[id] = hours;
+            else memory.SearchHours[id] = hours;
         }
     }
 

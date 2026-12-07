@@ -195,10 +195,9 @@ public static class Trip
         int search = scratch.Generation;
         var pricer = new Pricer(world, agent, Weather.At(world, world.Minute), scratch);
         var origin = into ?? agent.Tile;
-        // A person with no explored ground yet reaches only where it stands.
-        bool walksSeenGround = agent.Mind is PersonMind && !anyGround;
-        var explored = (agent.Mind as PersonMind)?.Memory.Explored;
-        bool Open(TileId t) => !walksSeenGround || t == agent.Tile || explored?.Contains(t) == true;
+        // Ground it does not know (IMemory.KnowsGround) it plans no way over: with none known yet, it reaches only where it stands.
+        var memory = agent.Mind.Memory;
+        bool Open(TileId t) => anyGround || t == agent.Tile || memory.KnowsGround(t);
         bool lame = Traversal.CannotWalk(agent) != null;
         int start = scratch.Index(origin);
         (scratch.Minutes[start], scratch.ReachedStamp[start]) = (0, search);

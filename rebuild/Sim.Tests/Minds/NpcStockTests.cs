@@ -40,7 +40,7 @@ public class NpcStockTests(ITestOutputHelper output)
     static TileId Remember(World w, Agent npc, TileId at, params (Resource R, double Kg)[] pile)
     {
         foreach (var (r, kg) in pile) TestKit.Give(Items.PileAt(w, at), r, kg);
-        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(pile.ToDictionary(x => x.R, x => x.Kg)) };
+        Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(pile.ToDictionary(x => x.R, x => x.Kg)) };
         return at;
     }
 
@@ -85,8 +85,8 @@ public class NpcStockTests(ITestOutputHelper output)
         var camp = MindOf(npc).Camp!.Value;
         w.PoolCache!.Remove(water);
         var pools = Pools.At(w, water);
-        for (int i = 0; i < pools.Count; i++) Memories.Of(npc).Discovered.Add(new PoolId(water, i));
-        Memories.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        for (int i = 0; i < pools.Count; i++) Memory.Of(npc).Discovered.Add(new PoolId(water, i));
+        Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         TestKit.Give(Items.PileAt(w, camp), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
         var log = LiveUntil(w, npc, 480, () => Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL);
         output.WriteLine(string.Join("\n", log.Where(e => e is Moved or Gathered or PickedUp or PutOnPile or Drank).Take(60)));
@@ -207,7 +207,7 @@ public class NpcStockTests(ITestOutputHelper output)
 
         // Thirsty, with no water remembered and every tile seen: the Need has no step to take.
         var m = Map.Of(w);
-        var explored = Memories.Of(npc).Explored!;
+        var explored = Memory.Of(npc).Explored!;
         for (int x = 0; x < m.Width; x++)
             for (int y = 0; y < m.Height; y++)
                 explored.Remember(new TileId(x, y), SeenSurface.Of(Ground.Within(w, new TileId(x, y))), w.Minute);

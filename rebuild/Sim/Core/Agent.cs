@@ -6,7 +6,6 @@ namespace Survival;
 public abstract record PersonMind : Mind
 {
     public Inventory Pack { get; init; } = Items.StartingPack();
-    public Memory Memory { get; init; } = new();
     public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
     public TileId? Camp { get; set; }
     /// Those it has agreed to travel with (Travelling); null: no one.
@@ -38,7 +37,7 @@ public sealed class Agent
     public Species Species { get; init; } = Species.Human;
     /// A list because a fight names a unit's body by index (Fighter.Member, always 0).
     public List<BodyState> Members { get; init; } = [BodyState.BaselineHuman()];
-    public Mind Mind { get; init; } = new PlayerMind();
+    public Mind Mind { get; init; } = new PlayerMind { Memory = new Memory() };
     [JsonIgnore] public BodyState Body => Members.Single();
     /// The agent stays on Tile until the crossing completes (Travel).
     public Crossing? Crossing { get; set; }

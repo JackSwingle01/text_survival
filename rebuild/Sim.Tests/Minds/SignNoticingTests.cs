@@ -15,7 +15,7 @@ public class SignNoticingTests
 
     static Sign SignOf(World w, TileId t, SignKind kind) => Signs.At(w, t).Single(s => s.Kind == kind);
 
-    static IReadOnlyList<SeenSign> Held(Agent person, TileId t) => Memories.Of(person).Places.GetValueOrDefault(t)?.Signs ?? [];
+    static IReadOnlyList<SeenSign> Held(Agent person, TileId t) => Memory.Of(person).Places.GetValueOrDefault(t)?.Signs ?? [];
 
     static void Walk(World w, TileId into, Species maker, int count)
     {

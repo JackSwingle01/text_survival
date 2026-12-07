@@ -126,7 +126,7 @@ public static class Snares
         var gear = pack.Gear.First(g => g.Kind == set.Gear);
         pack.Gear.Remove(gear);
         world.Snares[new SnareId(world.NextSnareId++)] = new SnareState { Tile = agent.Tile, Gear = gear, SetBy = agent.Id };
-        Memories.KnowSnare(world, agent, agent.Tile, new SnareSeen(gear.Kind, SnareFound.Set, world.Minute));
+        Memory.Of(agent).KnowSnare(world, agent.Tile, new SnareSeen(gear.Kind, SnareFound.Set, world.Minute));
         return SetMinutes;
     }
 
@@ -137,7 +137,7 @@ public static class Snares
         var caught = Caught(world, s);
         bool broken = s.Broken, usedUp = Release(world, c.Snare) && !broken;
         var found = broken ? SnareFound.Broken : caught != null ? SnareFound.Catch : SnareFound.Empty;
-        Memories.KnowSnare(world, agent, s.Tile, usedUp ? null : new SnareSeen(s.Gear.Kind, found, world.Minute));
+        Memory.Of(agent).KnowSnare(world, s.Tile, usedUp ? null : new SnareSeen(s.Gear.Kind, found, world.Minute));
         events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, usedUp, broken));
         return CheckMinutes;
     }
@@ -150,7 +150,7 @@ public static class Snares
             events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, UsedUp: !s.Broken && !Items.Works(s.Gear), s.Broken));
         if (!Release(world, t.Snare)) Items.PackOf(agent)!.Gear.Add(s.Gear);
         world.Snares.Remove(t.Snare);
-        Memories.KnowSnare(world, agent, s.Tile, null);
+        Memory.Of(agent).KnowSnare(world, s.Tile, null);
         return TakeUpMinutes;
     }
 

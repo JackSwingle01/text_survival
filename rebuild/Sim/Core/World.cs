@@ -128,7 +128,7 @@ public sealed class World
         Id = AgentId.Player,
         Tile = Map.Of(world).Camp,
         Members = [SpeciesTable.NewBody(Species.Human, world.Birth("person", AgentId.Player))],
-        Mind = new PlayerMind { Camp = Map.Of(world).Camp },
+        Mind = new PlayerMind { Camp = Map.Of(world).Camp, Memory = new Memory() },
     };
 
     public Agent Agent(AgentId id) =>

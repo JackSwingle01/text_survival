@@ -17,7 +17,7 @@ public class ConditionsTests
         var (tile, pool) = Enumerable.Range(1, 40).SelectMany(r => Enumerable.Range(-r, 2 * r + 1).SelectMany(dx => new[] { new TileId(camp.X + dx, camp.Y + r - Math.Abs(dx)), new TileId(camp.X + dx, camp.Y - r + Math.Abs(dx)) }))
             .Where(t => Map.Of(w).InBounds(t))
             .Select(t => (t, Pools.At(w, t).ToList().FindIndex(p => p is StockPool { RevealAtHours: > 0 }))).First(x => x.Item2 >= 0);
-        ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(tile, pool));
+        Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(tile, pool));
         w.Agent(P).Tile = tile;
         while (Weather.MinuteOfDay(w.Minute) != 12 * 60) TestKit.PassMinute(w);
         return (w, new LocationFeature(LocationFeatureKind.Pool, tile, pool));
@@ -70,7 +70,7 @@ public class ConditionsTests
         Snow(w, pool.Tile, HeightOf(w, pool) + 0.2);
         w.Agents.Remove(P);
         var npc = w.Agent(Npc.Spawn(w, pool.Tile));
-        Memories.Of(npc).Discovered.Add(new PoolId(pool.Tile, pool.Index));
+        Memory.Of(npc).Discovered.Add(new PoolId(pool.Tile, pool.Index));
         TestKit.Remove(((NpcMind)npc.Mind).Pack, Resource.Stick);
         Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == pool).Conditions, c => c.Kind == ConditionKind.Buried);
         var events = new List<WorldEvent>();
