@@ -128,6 +128,11 @@ a test run is not this check.
 - Each ticket gets its own branch off `main`, named `<issue#>-short-name`, worked in its own git
   worktree. Agents touch only their own worktree.
 - One PR per ticket, into `main`. Merge when CI and the Claude review are green.
+- Build to a ticket's intent, not to the smallest diff that meets its criteria. Where the intent reaches
+  further than the ticket anticipated (a parallel copy to merge, a name to fix, a kind check to remove),
+  do it in the same PR and list it under a "Beyond the ticket" heading in the PR body, so Jack can keep or
+  reject it. Too big and matching the intent beats too small with follow-ups: a PR is easy to turn down.
+  What the ticket names is never left as a follow-up.
 - Every PR's body uses the `mp:pr` skill's format, the queue's PRs and hand-made ones alike.
 - A change that is proven only on `main` (a workflow that runs from the default branch) says so in its
   PR, and its author schedules the watch when the PR opens: read the first run after the merge, its
