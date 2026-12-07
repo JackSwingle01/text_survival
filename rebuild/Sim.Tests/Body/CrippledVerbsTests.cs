@@ -246,7 +246,7 @@ public class CrippledVerbsTests
         }
         var animal = w.Agent(caribou);
         KnockedOut(animal.Body);
-        foreach (var a in new Activity[] { TestKit.Graze(w, caribou), TestKit.Drink(w, caribou) })
+        foreach (var a in new Activity[] { TestKit.Graze(w, caribou), TestKit.Drink(w, caribou), TestKit.Feeding(caribou, animal.Tile) })
         {
             var refused = Sim.Refusal(w, a);
             Assert.True(refused?.Missing is MissingFaculty { Faculty: Faculty.Speed }, $"{a}: {refused}");

@@ -61,10 +61,10 @@ public sealed class LocationFeatureVerbs(LocationFeature locationFeature, Func<s
     public string Name => name.Value;
     public IReadOnlyList<Condition> Conditions => conditions.Value;
     public Offers Menu => menu.Value;
-    public Verb? Action => Conditions.FirstOrDefault(c => c.Blocking && c.Clear != null)?.Clear ?? (Possible.Count() == 1 ? Possible.First() : null);
-    public bool Interact => Action == null && Possible.Count() > 1;
+    public Verb? Action => Conditions.FirstOrDefault(c => c.Blocking && c.Clear != null)?.Clear ?? (Possible is [var only] ? only : null);
+    public bool Interact => Action == null && Possible.Count > 1;
     public IEnumerable<Verb> Verbs => Conditions.Select(c => c.Clear).OfType<Verb>().Concat(Menu);
-    IEnumerable<Verb> Possible => Menu.Where(v => v.Refused?.Never != true);
+    List<Verb> Possible => [.. Menu.Where(v => v.Refused?.Never != true).Take(2)];
 }
 
 /// What a person can do where they stand (Verbs.At). Location features leave the person out, in LocationFeatures.At's order.
@@ -145,7 +145,7 @@ public static class Verbs
                 if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(world, who, pack, PitType.Open), 1));
                 if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             }
-            if (Feeding.FindsWater(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
+            if (Feeding.WaterHere(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
             if (pack != null && Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
             if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
             return new(world, agent, tile);

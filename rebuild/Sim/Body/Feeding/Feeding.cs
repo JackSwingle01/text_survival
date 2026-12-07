@@ -6,28 +6,21 @@ public static class Feeding
 {
     static readonly IFeeding WithHands = new HandFeeding(), MouthAlone = new MouthFeeding();
 
-    /// Hands eat what they hold; a mouth alone eats where food lies.
-    internal static IFeeding Of(Agent agent) => SpeciesTable.Of(agent.Species).Abilities.HasFlag(Ability.Hands) ? WithHands : MouthAlone;
+    internal static IFeeding Of(Agent agent) => Fauna.HasHands(agent) ? WithHands : MouthAlone;
 
-    internal static ActivityDef EatDef(Func<World, Agent, Eat, Verb, Verb> offer) => new ActivityDef<Eat>("eat")
+    internal static ActivityDef EatDef(Func<World, Agent, Eat, Verb, Verb> offer) => Def<Eat>("eat", Refusal, offer);
+
+    internal static ActivityDef DrinkDef() => Def<Drink>("drink", Refusal, null);
+
+    static ActivityDef<T> Def<T>(string name, Func<World, T, Refusal?> refuse, Func<World, Agent, T, Verb, Verb>? offer) where T : Activity => new(name)
     {
-        Refuse = Refusal,
-        Begin = (world, e, events) => Of(world.Agent(e.Who)).Begin(world, world.Agent(e.Who), e, events),
+        Refuse = refuse,
+        Begin = (world, a, events) => Of(world.Agent(a.Who)).Begin(world, world.Agent(a.Who), a, events),
         Minute = (world, agent, d, events) => Of(agent).Minute(world, agent, d, events),
         End = (world, agent, d, events) => Of(agent).End(world, agent, d, events),
         Holds = Hold.Busy,
-        Page = _ => "eat",
+        Page = _ => name,
         Offer = offer,
-    };
-
-    internal static ActivityDef DrinkDef() => new ActivityDef<Drink>("drink")
-    {
-        Refuse = Refusal,
-        Begin = (world, d, events) => Of(world.Agent(d.Who)).Begin(world, world.Agent(d.Who), d, events),
-        Minute = (world, agent, d, events) => Of(agent).Minute(world, agent, d, events),
-        End = (world, agent, d, events) => Of(agent).End(world, agent, d, events),
-        Holds = Hold.Busy,
-        Page = _ => "drink",
     };
 
     /// Its mouth first, the same refusal for every body (Crippled.ToEat), then what its gut takes, then its feeding's.
@@ -45,7 +38,8 @@ public static class Feeding
         return Mouth(world, agent) ?? Of(agent).Refusal(world, agent, drink);
     }
 
-    public static bool FindsWater(World world, Agent agent) => Of(agent).FindsWater(world, agent);
+    /// Water some body drinks here (snow a mouth takes as it lies), so every body is offered Drink and its own refuses it.
+    public static bool WaterHere(World world, Agent agent) => Of(agent).FindsWater(world, agent) || Stations.SnowToMelt(world, agent.Tile);
 
     static Refusal? Mouth(World world, Agent agent) => Crippled.Refusal(world, agent, Crippled.ToEat(agent.Species));
 
@@ -54,13 +48,14 @@ public static class Feeding
         ? Items.Resources[eat.Food].Category == ResourceCategory.Food ? null : new($"{Names.Cap(Names.Of(eat.Food))} is not food")
         : from.Kind switch
     {
-        LocationFeatureKind.Pool => Fauna.Grazes(agent.Species).Contains(eat.Food) ? null
-            : new(Fauna.Grazes(agent.Species).Count == 0 ? "its gut takes no forage: it grazes nothing" : $"it does not graze {Names.Of(eat.Food)}", Never: Fauna.Grazes(agent.Species).Count == 0),
+        LocationFeatureKind.Pool => Takes(Fauna.Grazes(agent.Species), eat.Food, "its gut takes no forage: it grazes nothing", "it does not graze"),
         LocationFeatureKind.Carcass or LocationFeatureKind.Body => Fauna.Eats(agent.Species).Contains(Resource.RawMeat) ? null
             : new("its gut takes no meat", Never: true),
         LocationFeatureKind.Pile or LocationFeatureKind.Cache or LocationFeatureKind.Fire or LocationFeatureKind.Rack
             or LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => Fauna.Eats(agent.Species).Contains(eat.Food) ? null
-            : new(Fauna.Eats(agent.Species).Count == 0 ? "its gut takes none of it" : $"it does not eat {Names.Of(eat.Food)}", Never: Fauna.Eats(agent.Species).Count == 0),
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => Takes(Fauna.Eats(agent.Species), eat.Food, "its gut takes none of it", "it does not eat"),
     };
+
+    static Refusal? Takes(IReadOnlyList<Resource> takes, Resource food, string none, string not) =>
+        takes.Contains(food) ? null : takes.Count == 0 ? new(none, Never: true) : new($"{not} {Names.Of(food)}");
 }

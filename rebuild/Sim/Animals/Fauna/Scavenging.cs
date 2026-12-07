@@ -71,7 +71,7 @@ public static partial class Fauna
         if (world.Tiles.GetValueOrDefault(animal.Tile)?.Carcasses != null && MeatHere(world, animal.Tile) > 0) flesh.Add(animal.Tile);
         var near = Nearby.Within(world, animal.Tile, CarrionRangeTiles);
         foreach (var a in near)
-            if (Pickable(world, a, a.Id)) flesh.Add(a.Tile);
+            if (Pickable(world, a)) flesh.Add(a.Tile);
         flesh.RemoveWhere(t => WalkerKeepsOff(world, animal, t));
         if (Nearest(animal.Tile, flesh) is TileId food) return food;
         if (!flies) return BehaviorOf(animal.Species) == SpeciesBehavior.Scavenger ? Shadowed(world, animal) : null;

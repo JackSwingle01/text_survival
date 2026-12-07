@@ -184,7 +184,7 @@ public static partial class Fauna
         return Combat.EncounterOf(world, hunt.Prey) != null ? new("already fighting") : null;
     }
 
-    static bool HasHands(Agent a) => Conditions.AbilitiesOf(a).HasFlag(Ability.Hands);
+    internal static bool HasHands(Agent a) => Conditions.AbilitiesOf(a).HasFlag(Ability.Hands);
 
     /// By the hunter's body: hands stalk the weakest of a herd with a weapon (Stalk); a body without them hunts as its side does.
     static int Begin(World world, Hunt h, List<WorldEvent> events) => HasHands(world.Agent(h.Who))
@@ -228,7 +228,7 @@ public static partial class Fauna
         LocationFeatureKind.Carcass => Carcasses.Find(world, from.Tile, from.Index) is not { } c || Remains.MeatKg(world, from.Tile, c) <= 0
             ? new("no meat left on it") : Conditions.Refusal(world, animal.Id, from),
         LocationFeatureKind.Body => BehaviorOf(animal.Species) != SpeciesBehavior.Opportunist ? new("it does not pick at a body", Never: true)
-            : !Pickable(world, animal, new AgentId(from.Index)) ? new("no flesh left on it") : Conditions.Refusal(world, animal.Id, from),
+            : !(world.Agents.TryGetValue(new AgentId(from.Index), out var d) && d.Tile == animal.Tile && Pickable(world, d)) ? new("no flesh left on it") : Conditions.Refusal(world, animal.Id, from),
         LocationFeatureKind.Cache => StoreRefusal(world, animal, from, new CacheId(from.Index)),
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => StoreRefusal(world, animal, from, null),
         LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
@@ -533,11 +533,10 @@ public static partial class Fauna
             && Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Carcass, animal.Tile, c.Id)) == null);
 
     /// A body lying with flesh on it, never the player's (the run's end shows it whole).
-    static bool Pickable(World world, Agent animal, AgentId id) => id != AgentId.Player && world.Agents.TryGetValue(id, out var d)
-        && d.Tile == animal.Tile && Remains.LiesAsBody(d) && Remains.StageOf(world, d) == RemainsStage.Flesh;
+    static bool Pickable(World world, Agent d) => d.Id != AgentId.Player && Remains.LiesAsBody(d) && Remains.StageOf(world, d) == RemainsStage.Flesh;
 
     static IEnumerable<AgentId> PickableBodies(World world, Agent animal) =>
-        Nearby.At(world, animal.Tile).Where(d => Pickable(world, animal, d.Id)
+        Nearby.At(world, animal.Tile).Where(d => Pickable(world, d)
             && Conditions.Refusal(world, animal.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
 
     static bool CanFeed(World world, Agent animal) =>

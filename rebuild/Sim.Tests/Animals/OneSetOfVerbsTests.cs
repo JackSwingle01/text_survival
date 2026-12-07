@@ -32,6 +32,9 @@ public class OneSetOfVerbsTests
         Assert.Equal(FeatureVerbs(w, caribou), FeatureVerbs(w, P));
         var walks = Verbs.At(w, caribou).Walk.Select(v => v.Label);
         Assert.Equal(walks, Verbs.At(w, P).Walk.Select(v => v.Label));
+        // The player alone is not offered Rest (their input sleeps or waits); what a pack offers, a caribou carries none of.
+        var personsTile = Verbs.At(w, P).Tile.Select(v => v.Label).Append("Rest").ToHashSet();
+        Assert.All(Verbs.At(w, caribou).Tile, v => Assert.Contains(v.Label, personsTile));
 
         var grazes = Verbs.At(w, caribou).All.Single(v => v.Activity is Eat { From.Kind: LocationFeatureKind.Pool });
         Assert.Null(grazes.Refused);

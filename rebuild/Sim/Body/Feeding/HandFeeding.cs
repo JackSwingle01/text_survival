@@ -15,7 +15,8 @@ internal sealed class HandFeeding : IFeeding
         }, Never: true)
         : Work.Refusal(world, eat);
 
-    public Refusal? Refusal(World world, Agent agent, Drink drink) => Work.Refusal(world, drink);
+    public Refusal? Refusal(World world, Agent agent, Drink drink) =>
+        !FindsWater(world, agent) && Stations.SnowToMelt(world, agent.Tile) ? new("melt it first: hands drink only water", Never: true) : Work.Refusal(world, drink);
 
     public bool FindsWater(World world, Agent agent) =>
         Items.PackOf(agent) is { } pack && Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile);
