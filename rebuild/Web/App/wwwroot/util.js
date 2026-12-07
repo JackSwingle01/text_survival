@@ -25,7 +25,7 @@ export const SYMBOL = {
   'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
   'ui/follow': 'arrow_forward', 'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/give': 'volunteer_activism', 'ui/help': 'help',
   'ui/hide': 'texture', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
-  'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime',
+  'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime', 'ui/opinion': 'thumbs_up_down',
   'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
   'ui/storage': 'inventory_2', 'ui/sun': 'wb_sunny', 'ui/target': 'my_location', 'ui/temperature': 'thermostat', 'ui/throw': 'sports_handball',
   'ui/tinder': 'grass', 'ui/torch': 'emoji_objects', 'ui/tracks': 'footprint', 'ui/vitality': 'monitor_heart', 'ui/warning': 'warning',
@@ -315,7 +315,7 @@ export function sheetHtml(sheet, now) {
   const when = f => f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '';
   const line = (f, cls) => `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
   const entry = e => `<div class="se">${line(e.fact, 'sf')}${e.lines.map(l => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion) : ''}</div>`;
-  const opinionHtml = o => `${line({ icon: 'ui/person', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub')}${opinionBar(o.value)}${o.causes.map(c => line(c, 'sf sub')).join('')}`;
+  const opinionHtml = o => `${line({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub')}${opinionBar(o.value)}${o.causes.map(c => line(c, 'sf sub')).join('')}`;
   const body = g => g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
   const head = g => `<span class="label">${esc(g.title)}</span>`;
   const group = g => g.open ? `<div class="sec sheet-g"><div class="sec-h">${head(g)}</div>${body(g)}</div>`
@@ -328,7 +328,7 @@ export function sheetHtml(sheet, now) {
 export const opinionWord = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
 /** The opinion as a bar from its middle: right and green for a good one, left and red for a bad one. */
 export const opinionBar = v => {
-  const w = Math.min(1, Math.abs(v)) * 50;
+  const w = Math.abs(v) * 50;
   return `<div class="opbar ${v < 0 ? 'minus' : 'plus'}"><i style="left:${v < 0 ? 50 - w : 50}%;width:${w}%"></i></div>`;
 };
 

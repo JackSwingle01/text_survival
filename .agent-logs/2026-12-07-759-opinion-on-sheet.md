@@ -14,3 +14,9 @@ Revised: the pile's give had no glyph in SYMBOL → added 'ui/give' (volunteer_a
 Revised: the companion has no camp of her own; at start it is the player's → "at her camp" reads oddly there but is the issue's own wording and what the row checks; kept.
 Revised: tests written after the code in one pass, not red first → each host test's oracle is Opinion.Of/CausesOf and the setup, not the sheet's code.
 Follow-up: shots.mjs --steady not run on the new state (no new verb or drawer); the nightly shots run covers it.
+Revised (review): the opinion line borrowed 'ui/person', the Body sheet's icon → its own 'ui/opinion' (thumbs_up_down).
+Revised (review): CauseLine and CauseIcon switched twice on OpinionCause → one switch giving both.
+Revised (review): a rounded opinion could be −0 and print "-0.00" in the CLI → the host sends 0; the bar no longer clamps a value the DTO promises is in range.
+Revised (review): CliTests' look test gained assertions, and .Single tied it to one person with an opinion → it checks every entry carrying one, and that at least one does.
+Follow-up: TookFromThePile is unreachable at a camp the player shares (Items.TakeFrom marks Taken only off the taker's own camp), so the companion can never hold "You took from her pile" in play; the issue's own example. A ticket on whether taking from a shared camp's pile should count.
+Follow-up: the CLI prints a cause's minute as the clock time, as its other sheet facts do, where the page says how long ago.
