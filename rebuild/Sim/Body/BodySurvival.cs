@@ -80,7 +80,6 @@ public static partial class Body
     }
 
     public const double BaseCoreTempF = 98.6;
-    public const double SevereHypothermiaThresholdF = 89.6;
     public const double HypothermiaThresholdF = 95.0;
     public const double ShiveringThresholdF = 97.0;
     public const double HyperthermiaThresholdF = 100.0;
@@ -201,9 +200,6 @@ public static partial class Body
             Sweat(body, ctx).CoolingKcalPerHour,
             body.WeightKg * specificHeatKcalPerKgF);
     }
-
-    public static double TemperatureChangeFPerHour(BodyState body, SurvivalContext ctx) =>
-        CalculateHeatBalance(body, ctx).DegreesFPerHour;
 
     /// A person's minute. Pure: Apply makes it so.
     public static SurvivalDelta Process(BodyState body, SurvivalContext ctx, int minutes)

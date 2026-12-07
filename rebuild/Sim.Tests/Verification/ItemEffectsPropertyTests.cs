@@ -6,7 +6,7 @@ using Survival.Tests.Verification;
 /// at 0, against the carcass's decay curve it was built from; and a piece's effects staying with it through every move.
 public class ItemEffectsPropertyTests
 {
-    static GrowthDef Spoiling => Effects.GrowthOf(EffectKind.Spoiling);
+    static GrowthDef Spoiling => TestKit.GrowthOf(EffectKind.Spoiling);
 
     static readonly Gen<double> Air = Gen.Double[-60, 110];
     static readonly Gen<double> Factor = Gen.Frequency((1, Gen.Const(0.0)), (4, Gen.Double[0, 3]));

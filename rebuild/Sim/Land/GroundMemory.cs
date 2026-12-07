@@ -96,14 +96,6 @@ public sealed class GroundMemory
         _flags[i] = (byte)(Seen | (s.Crusted ? Crust : 0) | (s.Iced ? Ice : 0) | _flags[i] & TrailBits);
     }
 
-    /// The trail between two neighbouring tiles as last seen; None where either was never seen.
-    public TrailTier TrailTierAt(TileId a, TileId b)
-    {
-        var (owner, shift) = TrailSlot(a, b);
-        int i = Index(owner);
-        return (_flags[i] & Seen) == 0 ? TrailTier.None : (TrailTier)(_flags[i] >> shift & TierMask);
-    }
-
     /// Both tiles must already be seen: a trail is remembered only between ground the person knows.
     public void RememberTrailTier(TileId a, TileId b, TrailTier tier)
     {
