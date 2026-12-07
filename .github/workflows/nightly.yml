@@ -290,8 +290,9 @@ jobs:
           set -uo pipefail
           results="$RUNNER_TEMP/results" vp=${{ matrix.viewport }} code=0
           mkdir -p "$results"
-          cmd="node rebuild/Web/tools/shots.mjs web-out/wwwroot --steady --twice --viewport $vp --chrome /usr/bin/google-chrome"
-          timeout 40m $cmd --report "$RUNNER_TEMP/report" --out "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/steady.log" 2>&1 || code=$?
+          args=(rebuild/Web/tools/shots.mjs web-out/wwwroot --steady --twice --viewport "$vp" --chrome /usr/bin/google-chrome)
+          cmd="node ${args[*]}"
+          timeout 40m node "${args[@]}" --report "$RUNNER_TEMP/report" --out "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/steady.log" 2>&1 || code=$?
           [ $code = 124 ] && echo "Timed out after 40 minutes." >> "$RUNNER_TEMP/steady.log"
           cat "$RUNNER_TEMP/steady.log"
           { [ $code = 0 ] && echo passed || echo failed
