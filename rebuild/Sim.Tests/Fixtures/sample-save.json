@@ -1415,7 +1415,10 @@
             "Xp": 0.9333333333333332
           }
         },
-        "Camp": null
+        "Camp": null,
+        "TravellingWith": [
+          1
+        ]
       },
       "Crossing": null,
       "Doing": {
@@ -2340,6 +2343,9 @@
           }
         },
         "Camp": "7,42",
+        "TravellingWith": [
+          0
+        ],
         "LearnedOpinions": {
           "0": 0.6983218802960497
         }
