@@ -663,7 +663,12 @@ test('a cell rebakes when a trail it can reach changes, and not for one beyond i
   assert.equal(sig(far), sig([]), 'a trail four cells off does not');
 });
 
-test('a cell baked on its own with the trails in its reach is the cell of the whole map with its trails', () => {
+// CI runs these beside the .NET suites, which can more than double a test's time, so each cell-baking test
+// checks a share of the cells (every PARTS-th of them), and bakes only those cells of the whole map.
+const PARTS = 4;
+const share = (cells, part) => cells.filter((_, i) => i % PARTS === part);
+
+for (let part = 0; part < PARTS; part++) test(`a cell baked on its own with the trails in its reach is the cell of the whole map with its trails (part ${part + 1} of ${PARTS})`, () => {
   const p = patchwork(), trails = [];
   // A path wandering across, and a grazing patch worn on every side.
   for (let x = 1; x < 17; x++) trails.push({ ax: x, ay: 6 + (x > 8 ? 1 : 0), bx: x + 1, by: 6 + (x > 8 ? 1 : 0), tier: x < 5 ? 'trail' : 'path' });
@@ -675,8 +680,9 @@ test('a cell baked on its own with the trails in its reach is the cell of the wh
   const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
   const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt, trails }, p.stateAt, WINTER_WORLD, n => tex(n));
   // Only the cells with a trail in reach differ from the cells the test above covers, so only those are baked.
-  const reached = [];
-  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) if (trailsNear(trails, cx, cy).length) reached.push([cx, cy]);
+  const inReach = [];
+  for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) if (trailsNear(trails, cx, cy).length) inReach.push([cx, cy]);
+  const reached = share(inReach, part);
   for (const [cx, cy] of reached) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
   baker.bakeSprites(whole, 0, 0, p.W, p.H);
   for (const [cx, cy] of reached) {
@@ -723,27 +729,18 @@ const cellOf = (out, W, cx, cy) => {
 const alone = (p, cx, cy, world, stateAt = p.stateAt) => bakeAlone({ width: p.W, height: p.H, cx, cy, world,
   terrain: around(p.W, p.H, cx, cy, p.terrainAt), states: around(p.W, p.H, cx, cy, stateAt) }, n => tex(n));
 
-// CI runs these beside the .NET suites, which can more than double a test's time, so each test checks a
-// share of the cells (every PARTS-th of them) against a whole map baked once for all its parts.
-const PARTS = 4;
-const share = (cells, part) => cells.filter((_, i) => i % PARTS === part);
-const once = make => { let v; return () => (v ??= make()); };
-const bakeWhole = (p, world, cells) => {
-  const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4);
-  const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt }, p.stateAt, world, n => tex(n));
-  for (const [cx, cy] of cells) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
-  baker.bakeSprites(whole, 0, 0, p.W, p.H);
-  return whole;
-};
-
 for (const world of [WINTER_WORLD, SUMMER_WORLD]) {
   const p = patchwork(), cells = [];
   for (let cy = 0; cy < p.H; cy++) for (let cx = 0; cx < p.W; cx++) cells.push([cx, cy]);
-  const whole = once(() => bakeWhole(p, world, cells));
   for (let part = 0; part < PARTS; part++)
     test(`a cell baked on its own is pixel for pixel the cell of the whole map baked at once in ${world.palette} (part ${part + 1} of ${PARTS})`, () => {
-      for (const [cx, cy] of share(cells, part))
-        assert.ok(Buffer.from(alone(p, cx, cy, world)).equals(Buffer.from(cellOf(whole(), p.W, cx, cy))), `cell (${cx}, ${cy}) in ${world.palette}`);
+      // The whole map's sprites over this part's cells: the cells outside the share are left unbaked.
+      const whole = new Uint8ClampedArray(p.W * CELL * p.H * CELL * 4), checked = share(cells, part);
+      const baker = createBaker({ width: p.W, height: p.H, terrainAt: p.terrainAt }, p.stateAt, world, n => tex(n));
+      for (const [cx, cy] of checked) baker.bakeCell(whole, 0, 0, p.W, cx, cy);
+      baker.bakeSprites(whole, 0, 0, p.W, p.H);
+      for (const [cx, cy] of checked)
+        assert.ok(Buffer.from(alone(p, cx, cy, world)).equals(Buffer.from(cellOf(whole, p.W, cx, cy))), `cell (${cx}, ${cy}) in ${world.palette}`);
     });
 }
 

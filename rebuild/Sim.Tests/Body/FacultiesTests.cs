@@ -472,7 +472,7 @@ public class FacultiesTests
     public void AHunter_SinglesOutTheHerdsLeastVital()
     {
         var (w, t) = CombatTests.Field();
-        var herd = CombatTests.Herd(w, Species.Caribou, 3, t);
+        var herd = CombatTests.Group(w, Species.Caribou, 3, t);
         CombatTests.Normalize(w, herd);
         var blinded = w.Agent(herd.Ids[1]);
         foreach (var eye in blinded.Body.Regions.SelectMany(r => r.Organs).Where(o => o.Name.Contains("Eye"))) Body.SetCondition(blinded.Body, eye, 0);

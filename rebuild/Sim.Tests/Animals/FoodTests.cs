@@ -88,7 +88,7 @@ public class FoodTests
         {
             Sim.Advance(w, 1);
             Assert.All(herd, a => Assert.True(Priorities.AnimalFoodPriority(a.Body, a.Species, seeingTo: false) < Priority.Need, "food became a Need"));
-            Assert.All(herd, a => Assert.Null(Fauna.MindOf(a).Plan));
+            Assert.All(herd, a => Assert.True(a.Mind.Plan is null or { Priority: Priority.Want }, $"a plan above Want: {a.Mind.Plan}"));
             left |= herd.All(a => a.Tile != T(20));
         }
         Assert.Equal(leaves, left);
@@ -112,7 +112,7 @@ public class FoodTests
         {
             Sim.Advance(w, 1);
             Assert.True(Priorities.AnimalFoodPriority(animal.Body, species, seeingTo: false) < Priority.Need, "food became a Need");
-            Assert.Null(Fauna.MindOf(animal).Plan);
+            Assert.True(animal.Mind.Plan is null or { Priority: Priority.Want }, $"a plan above Want: {animal.Mind.Plan}");
             left |= animal.Tile != T(20);
         }
         Assert.Equal(leaves, left);
@@ -140,7 +140,8 @@ public class FoodTests
         Assert.Equal(["starvation", "starvation"], causes);
     }
 
-    /// A hungry wolf goes to a carcass it can see; thirsty at it, it goes to drink and comes back to its kill.
+    /// A hungry wolf goes to a carcass it can see; parched at it (Critical cuts into the meal), it goes to drink and comes back
+    /// to its kill.
     [Fact]
     public void AWolf_GoesToACarcassItSees_AndComesBackToItAfterDrinking()
     {
@@ -154,7 +155,7 @@ public class FoodTests
             double kcal = wolf.Body.CaloriesKcal;
             Sim.Advance(w, 1);
             if (wolf.Body.CaloriesKcal > kcal && wolf.Tile == T(12)) { fed = true; back |= drank; }
-            if (fed && !thirsty) (thirsty, wolf.Body.HydrationMl) = (true, 0.3 * Body.MaxHydrationMlOf(wolf.Body));
+            if (fed && !thirsty) (thirsty, wolf.Body.HydrationMl) = (true, (Priorities.WaterCriticalPct - 0.01) * Body.MaxHydrationMlOf(wolf.Body));
             if (fed && wolf.Tile.X <= 5) drank = true;
         }
         Assert.True(fed, "it never fed at the carcass");
@@ -245,6 +246,6 @@ public class FoodTests
         foreach (var _ in Enumerable.Range(0, 2)) PlannerTests.Animal(w, Species.Caribou, T(18, 2)); // fed, on bare ground beside it
         var caribou = Hungry(w, Species.Caribou, T(10));
         Sim.Advance(w, 1);
-        Assert.Equal(T(18), Fauna.MindOf(caribou).Plan?.At);
+        Assert.Equal(T(18), TestKit.PlanTarget(caribou));
     }
 }

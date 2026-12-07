@@ -265,9 +265,6 @@ public static class Effects
 
     public static double SeverityPerHour(EffectKind kind) => DefOf(kind).SeverityPerHour;
 
-    /// The row's growth; content checks every growing kind has one.
-    public static GrowthDef GrowthOf(EffectKind kind) => DefOf(kind).Growth ?? throw new ArgumentException($"Effect {kind} does not grow by itself");
-
     public static double CoreTempFPerHour(BodyState body) => body.Effects.Sum(e => DefOf(e.Kind).CoreTempFPerHour * e.Severity * CoreTempPct(body, e.Kind));
 
     /// What is left of an effect's body-function losses under the effects that mask them (Eased on Pain).

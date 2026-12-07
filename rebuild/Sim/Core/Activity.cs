@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Saved while an NPC or herd is part-way through one: the save registers each by its declaration's Save name (Activities).
+/// Saved while an NPC or animal is part-way through one: the save registers each by its declaration's Save name (Activities).
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 public abstract record Activity(AgentId Who);
 

@@ -23,11 +23,11 @@ public class HuntValleyReport(ITestOutputHelper output)
         var hunters = new[] { Species.SaberTooth, Species.Wolf, Species.Hyena };
         for (int minute = 0; minute < Days * 1440; minute += 60)
         {
-            var species = w.Agents.Values.Where(a => a.Mind is HerdMind).ToDictionary(a => a.Id, a => a.Species);
+            var species = w.Agents.Values.Where(a => a.Mind is AnimalMind).ToDictionary(a => a.Id, a => a.Species);
             var events = Sim.Advance(w, 60);
             var body = w.Agent(AgentId.Player).Body;
             (body.HydrationMl, body.CaloriesKcal, body.SleepDebtMinutes) = (3000, 2000, 60); // the player stays out of it, alive
-            foreach (var a in w.Agents.Values.Where(a => a.Mind is HerdMind)) species[a.Id] = a.Species;
+            foreach (var a in w.Agents.Values.Where(a => a.Mind is AnimalMind)) species[a.Id] = a.Species;
             foreach (var e in events)
             {
                 if (e is EncounterEnded end && species.TryGetValue(end.Agent, out var side) && hunters.Contains(side)) hunts.Add((side, end.Minute, end.Tile));

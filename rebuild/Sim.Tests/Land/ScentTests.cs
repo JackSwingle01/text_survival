@@ -296,9 +296,13 @@ public class ScentTests
         Assert.False(Noticing.Of(w, pack).Sees(person.Tile));
         var (activity, _) = Fauna.Decide(w, pack);
         var toward = downwind ? Direction.West : Direction.East;
-        Assert.Equal(downwind, activity is Travel t && t.Dir == toward);
+        Assert.Equal(downwind, MakesFor(pack, person.Tile));
+        if (downwind) Assert.True(activity is Travel t && t.Dir == toward, $"it chose {activity}");
         Assert.Equal(downwind, Noticing.Of(w, pack).Notices(person));
     }
+
+    /// Its first step makes for the tile: a hungry pack with nothing sensed roams, whichever way that lies.
+    static bool MakesFor(Agent pack, TileId tile) => pack.Mind.Steps is [{ At: var at }, ..] && at == tile;
 
     /// In calm air the same bleeding person is smelled fourteen tiles off from either side (15 tiles).
     [Theory]
@@ -330,7 +334,8 @@ public class ScentTests
         Assert.False(Noticing.Of(w, pack).Sees(caribou.Tile));
         Assert.Equal(bleeding, Noticing.Of(w, pack).Notices(caribou));
         var (activity, _) = Fauna.Decide(w, pack);
-        Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
+        Assert.Equal(bleeding, MakesFor(pack, caribou.Tile));
+        if (bleeding) Assert.True(activity is Travel t && t.Dir == Direction.East, $"it chose {activity}");
     }
 
     /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding at 1 and
@@ -351,7 +356,7 @@ public class ScentTests
         var pack = StarvingPack(w, T(2));
         Assert.True(Scent.ReachTiles(Scent.FullLevel, SpeciesTable.Of(Species.Wolf).SmellFactor, 2) < 33);
         Fauna.Decide(w, pack);
-        Assert.Equal(soaked, ((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == T(35)) == true);
+        Assert.Equal(soaked, ((AnimalMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == T(35)) == true);
     }
 
     /// A caribou eight tiles across and seven down (10.6 tiles in a straight line, 15 steps) is in a wolf's eleven
@@ -368,7 +373,7 @@ public class ScentTests
         Assert.True(Noticing.Of(w, pack).Notices(caribou));
         Assert.True(Noticing.Of(w, pack).Sees(at));
         Fauna.Decide(w, pack);
-        Assert.True(((HerdMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == at) == true);
+        Assert.True(((AnimalMind)pack.Mind).Sightings?.Exists(s => s.Quarry == Species.Caribou && s.Tile == at) == true);
     }
 
     /// Sensed again, the bleeding caribou past its unhurt reach is still one sighting, not one more each time.
@@ -380,7 +385,7 @@ public class ScentTests
         Survival.Bleeding.Add(caribou.Body, 0.5);
         var pack = StarvingPack(w, T(6));
         for (int i = 0; i < 3; i++, w.Minute += 5) Fauna.Decide(w, pack);
-        var mind = (HerdMind)pack.Mind;
+        var mind = (AnimalMind)pack.Mind;
         Assert.Equal(1, mind.Sightings!.Count(s => s.Quarry == Species.Caribou && s.Tile == T(20)));
     }
 
@@ -402,7 +407,7 @@ public class ScentTests
     /// In a whiteout among trees a caribou cannot see the next tile (11 x 0.1 = 1.1 tiles of budget, the half of its own
     /// forest tile a ray crosses to leave it costs 2), so it has only its nose: a person upwind it smells 6.4 tiles off
     /// (6 x 0.36 x 1.5 x 2), one downwind only 1.6 (x 0.5). With nothing to eat anywhere it has no plan holding it, so it
-    /// gives way from a threat it senses beside it (Fauna.GiveWay), from either side.
+    /// gives way from a threat it senses beside it (Fauna.Flight), from either side.
     [Theory]
     [InlineData(true, 3, true)]
     [InlineData(false, 2, false)]
@@ -417,7 +422,7 @@ public class ScentTests
         var person = w.Agent(Npc.Spawn(w, T(fromUpwind ? 20 - tiles : 20 + tiles)));
         Assert.False(Noticing.Of(w, caribou).Sees(T(21)));
         var (activity, _) = Fauna.Decide(w, caribou);
-        Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == person.Id) == true);
+        Assert.Equal(senses, ((AnimalMind)caribou.Mind).Sightings?.Exists(s => s.Who == person.Id) == true);
         if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");
     }
 
@@ -435,9 +440,10 @@ public class ScentTests
         Assert.False(Noticing.Of(w, pack).Sees(T(20)));
         var (activity, _) = Fauna.Decide(w, pack);
         bool herd = n > 1;
-        var sighting = ((HerdMind)pack.Mind).Sightings?.Find(s => s.Quarry == Species.Caribou && s.Tile == T(20));
+        var sighting = ((AnimalMind)pack.Mind).Sightings?.Find(s => s.Quarry == Species.Caribou && s.Tile == T(20));
         Assert.Equal(herd ? n : null, sighting?.Count);
-        Assert.Equal(herd, activity is Travel t && t.Dir == Direction.East);
+        Assert.Equal(herd, MakesFor(pack, T(20)));
+        if (herd) Assert.True(activity is Travel t && t.Dir == Direction.East, $"it chose {activity}");
     }
 
     /// In the whiteout below, by day, a caribou smells one person upwind 6.5 tiles off (6 x 0.36 x 1.5 x 2); two on one
@@ -454,6 +460,6 @@ public class ScentTests
         TestKit.SetHunger(caribou, 0.85);
         var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(w, T(12))).ToList();
         Fauna.Decide(w, caribou);
-        Assert.All(ids, id => Assert.Equal(senses, ((HerdMind)caribou.Mind).Sightings?.Exists(s => s.Who == id) == true));
+        Assert.All(ids, id => Assert.Equal(senses, ((AnimalMind)caribou.Mind).Sightings?.Exists(s => s.Who == id) == true));
     }
 }

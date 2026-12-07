@@ -63,6 +63,27 @@ public class TravellingTests(ITestOutputHelper output)
         return (theirs, joined);
     }
 
+    /// The other, with nothing due, follows by a Follow step on the goer to where it went (PlanRunner.Follow, as an animal's).
+    [Fact]
+    public void AFollower_WalksToWhereItsCompanyWent()
+    {
+        var w = Strip();
+        var (goer, other) = (Person(w), Person(w));
+        Travelling.Agree(w, goer.Id, other.Id);
+        Thirsty(goer);
+        (bool followed, TileId? went, bool joined) = (false, null, false);
+        for (int i = 0; i < 240 && !joined; i++)
+        {
+            Sim.Advance(w, 1);
+            followed |= MindOf(other).Steps is [{ Verb: StepVerb.Follow, Follows: var lead }, ..] && lead == goer.Id;
+            if (went == null && goer.Tile != CampTile) went = TargetOf(goer) ?? goer.Tile;
+            joined = went is TileId t && other.Tile == t;
+        }
+        output.WriteLine($"goer {goer.Tile}, went for {went}; other {other.Tile}");
+        Assert.True(followed, "no Follow step");
+        Assert.True(joined, $"the other stopped at {other.Tile}");
+    }
+
     [Fact]
     public void ASleeper_WakesAndFollows_WhereTheOtherSetOutFor()
     {
@@ -165,10 +186,10 @@ public class TravellingTests(ITestOutputHelper output)
         var w = Strip();
         var (a, b) = (Person(w), Person(w));
         Travelling.Agree(w, a.Id, b.Id);
-        Assert.True(Fauna.KeepsWith(a, b) && Fauna.KeepsWith(b, a));
+        Assert.True(Company.KeepsWith(a, b) && Company.KeepsWith(b, a));
 
         Travelling.End(w, b.Id, a.Id);
 
-        Assert.False(Fauna.KeepsWith(a, b) || Fauna.KeepsWith(b, a));
+        Assert.False(Company.KeepsWith(a, b) || Company.KeepsWith(b, a));
     }
 }

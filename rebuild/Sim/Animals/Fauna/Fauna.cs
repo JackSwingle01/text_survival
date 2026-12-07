@@ -1,12 +1,12 @@
 namespace Survival;
 
 /// An opportunist (ravens, foxes) neither hunts nor holds a carcass, and eats what it finds (Scavenging.cs).
-public enum HerdBehavior { Prey, Pack, Solitary, Scavenger, Opportunist }
+public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist }
 
 public enum Diet { Carnivore, Omnivore, Herbivore }
 
-/// What a herd is seen doing, in one word (Fauna.ActivityOf): what a player times a hunt or an escape by.
-public enum HerdActivity { Resting, Grazing, Hunting, Traveling }
+/// What an animal is seen doing, in one word (Fauna.ActivityOf): what a player times a hunt or an escape by.
+public enum SeenActivity { Resting, Grazing, Hunting, Traveling }
 
 public sealed record Graze(AgentId Who) : Activity(Who);
 public sealed record Feed(AgentId Who) : Activity(Who);
@@ -18,11 +18,11 @@ public sealed record Watering(AgentId Who) : Activity(Who);
 /// Every animal is its own agent and decides one minute at a time, in id order; a herd is its kin on its tile.
 public static partial class Fauna
 {
-    public static HerdBehavior BehaviorOf(Species s) => SpeciesTable.Of(s).Behavior;
+    public static SpeciesBehavior BehaviorOf(Species s) => SpeciesTable.Of(s).Behavior;
 
-    public static bool IsPredator(Species s) => BehaviorOf(s) is not (HerdBehavior.Prey or HerdBehavior.Opportunist);
+    public static bool IsPredator(Species s) => BehaviorOf(s) is not (SpeciesBehavior.Prey or SpeciesBehavior.Opportunist);
 
-    public static bool IsPrey(Species s) => BehaviorOf(s) == HerdBehavior.Prey;
+    public static bool IsPrey(Species s) => BehaviorOf(s) == SpeciesBehavior.Prey;
 
     /// What a pack hunts: prey but not megafauna, standing in for the death risk a combat forecast would weigh
     /// (decision "Behaviour comes from what an animal is built from").
@@ -47,36 +47,36 @@ public static partial class Fauna
     const int UntilArrived = int.MaxValue;
 
     /// A predator dens where it is put unless given a den; nothing else has one.
-    public static HerdMind NewMind(World world, Species species, TileId tile, TileId? den = null) =>
+    public static AnimalMind NewMind(World world, Species species, TileId tile, TileId? den = null) =>
         new() { Den = IsPredator(species) ? den ?? tile : null, LastFedMinute = world.Minute };
 
-    public static HerdMind MindOf(Agent herd) =>
-        herd.Mind as HerdMind ?? throw new InvalidOperationException($"{herd.Id} is not a herd");
+    public static AnimalMind MindOf(Agent animal) =>
+        animal.Mind as AnimalMind ?? throw new InvalidOperationException($"{animal.Id} is not an animal");
 
     public static IEnumerable<Agent> AnimalsAt(World world, TileId tile) =>
-        Nearby.At(world, tile).Where(a => a.Mind is HerdMind);
+        Nearby.At(world, tile).Where(a => a.Mind is AnimalMind);
 
-    public static bool Fleeing(HerdMind mind) => mind.FleeFrom != null;
+    public static bool Fleeing(AnimalMind mind) => mind.Steps is [{ Verb: StepVerb.Flee }, ..];
 
-    public static bool LyingUp(HerdMind mind) => mind.Choice is Rest;
-    public static bool Eating(HerdMind mind) => mind.Choice is Graze or Feed;
+    public static bool LyingUp(AnimalMind mind) => mind.Choice is Rest;
+    public static bool Eating(AnimalMind mind) => mind.Choice is Graze or Feed;
 
     /// Every choice Decide makes, as the word a watcher reads it by; a flight is a Travel. Null before its first choice.
-    public static HerdActivity? ActivityOf(HerdMind mind) => mind.Choice switch
+    public static SeenActivity? ActivityOf(AnimalMind mind) => mind.Choice switch
     {
         null => null,
-        Survival.Rest or Survival.Wait => HerdActivity.Resting,
-        Graze or Feed or Watering => HerdActivity.Grazing,
-        Hunt or HuntSmallGame => HerdActivity.Hunting,
-        Travel => HerdActivity.Traveling,
-        var c => throw new InvalidOperationException($"No word for a herd's {c.GetType().Name}"),
+        Survival.Rest or Survival.Wait => SeenActivity.Resting,
+        Graze or Feed or Watering => SeenActivity.Grazing,
+        Hunt or HuntSmallGame => SeenActivity.Hunting,
+        Travel => SeenActivity.Traveling,
+        var c => throw new InvalidOperationException($"No word for an animal's {c.GetType().Name}"),
     };
 
     /// 0 fed to 1 starving: how far its calorie stores are from full, derived, so every minute lived costs it food.
-    public static double Hunger(Agent herd)
+    public static double Hunger(Agent animal)
     {
         double held = 0, capacity = 0;
-        foreach (var b in herd.Members)
+        foreach (var b in animal.Members)
         {
             if (!Body.IsAlive(b)) continue;
             held += b.CaloriesKcal;
@@ -100,17 +100,17 @@ public static partial class Fauna
     const double MendMinCaloriesPct = 0.10;
 
     /// Its store's room plus the fat lost below its kind's build: a starved wolf gorges, and the surplus goes back on as fat.
-    static double RoomKcal(Agent herd, BodyState b) =>
-        Math.Max(0, Body.CaloriesCapacityKcal(b) - b.CaloriesKcal) + Math.Max(0, SpeciesTable.Of(herd.Species).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat;
+    static double RoomKcal(Agent animal, BodyState b) =>
+        Math.Max(0, Body.CaloriesCapacityKcal(b) - b.CaloriesKcal) + Math.Max(0, SpeciesTable.Of(animal.Species).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat;
 
-    static double RoomKcal(Agent herd) => herd.Members.Where(Body.IsAlive).Sum(b => RoomKcal(herd, b));
+    static double RoomKcal(Agent animal) => animal.Members.Where(Body.IsAlive).Sum(b => RoomKcal(animal, b));
 
-    static void Nourish(Agent herd, double kcal)
+    static void Nourish(Agent animal, double kcal)
     {
-        double room = RoomKcal(herd);
+        double room = RoomKcal(animal);
         if (kcal <= 0 || room <= 0) return;
         kcal = Math.Min(kcal, room);
-        foreach (var b in herd.Members.Where(Body.IsAlive)) Body.Eat(b, kcal * RoomKcal(herd, b) / room);
+        foreach (var b in animal.Members.Where(Body.IsAlive)) Body.Eat(b, kcal * RoomKcal(animal, b) / room);
     }
 
 
@@ -121,36 +121,36 @@ public static partial class Fauna
     public const double DefaultHealDays = 1 / MendPctPerMinute / 1440;
 
     /// Asleep while its activity is Rest. In a fight the dead stay listed (units name members by index) for the aftermath.
-    public static StopReason? Tick(World world, Agent herd, List<WorldEvent> events, Activity? doing = null)
+    public static StopReason? Tick(World world, Agent animal, List<WorldEvent> events, Activity? doing = null)
     {
-        var mind = MindOf(herd);
+        var mind = MindOf(animal);
         mind.Fear = Math.Max(0, mind.Fear - FearDecayPerMinute);
-        FearOfFlame(world, herd, mind);
+        FearOfFlame(world, animal, mind);
         bool anyDied = false, anyHurt = false;
-        foreach (var body in herd.Members)
+        foreach (var body in animal.Members)
         {
             if (world.Minute <= body.WoundsLivedThroughMinute) continue;
             body.WoundsLivedThroughMinute = world.Minute;
-            if (body.Effects.Count > 0 || body.SprintSpentLevel > 0 || Bleeding.IsBleeding(body)) Body.TickWounds(body, world.Rng("body", herd.Id));
-            if (Body.IsAlive(body)) Live(world, herd, body, doing is Rest);
+            if (body.Effects.Count > 0 || body.SprintSpentLevel > 0 || Bleeding.IsBleeding(body)) Body.TickWounds(body, world.Rng("body", animal.Id));
+            if (Body.IsAlive(body)) Live(world, animal, body, doing is Rest);
             // Dead of thirst its brain is gone, not mending: dead whether or not it reads as hurt.
             if (!Body.IsAlive(body)) anyDied = true;
             else if (!Hurt(body)) body.WoundedBy = null;
             else anyHurt = true;
         }
-        if (!anyHurt && !anyDied || Combat.EncounterOf(world, herd.Id) != null) return null;
+        if (!anyHurt && !anyDied || Combat.EncounterOf(world, animal.Id) != null) return null;
         if (anyDied)
         {
-            foreach (var body in herd.Members.Where(b => !Body.IsAlive(b)).ToList())
+            foreach (var body in animal.Members.Where(b => !Body.IsAlive(b)).ToList())
             {
                 var cause = body.WoundedBy is Cause w ? new Cause(w.Who, $"wounds from {w.What}") : body.DeathCause ?? new Cause(null, "its wounds");
-                Combat.LeaveCarcass(world, herd.Tile, herd.Species, body, cause);
-                events.Add(new Killed(world.Minute, herd.Id, herd.Species, body.WeightKg, herd.Tile, By: cause.Who));
-                herd.Members.Remove(body);
+                Combat.LeaveCarcass(world, animal.Tile, animal.Species, body, cause);
+                events.Add(new Killed(world.Minute, animal.Id, animal.Species, body.WeightKg, animal.Tile, By: cause.Who));
+                animal.Members.Remove(body);
             }
-            if (herd.Members.Count == 0)
+            if (animal.Members.Count == 0)
             {
-                Agents.Remove(world, herd.Id);
+                Agents.Remove(world, animal.Id);
                 return StopReason.Died;
             }
         }
@@ -170,9 +170,9 @@ public static partial class Fauna
 
     internal static readonly ActivityDef[] Activities =
     [
-        Herds<Graze>("graze"),
-        Herds<Feed>("feed"),
-        Herds<Watering>("watering"),
+        AnimalOnly<Graze>("graze"),
+        AnimalOnly<Feed>("feed"),
+        AnimalOnly<Watering>("watering"),
         new ActivityDef<Hunt>("hunt")
         {
             Refuse = Refusal,
@@ -182,17 +182,17 @@ public static partial class Fauna
         },
     ];
 
-    static ActivityDef<T> Herds<T>(string save) where T : Activity => new(save)
+    static ActivityDef<T> AnimalOnly<T>(string save) where T : Activity => new(save)
     {
         Refuse = Refusal,
-        Minute = (world, herd, d, events) => { Minute(world, herd, d.Activity, events); return null; },
+        Minute = (world, animal, d, events) => { Minute(world, animal, d.Activity, events); return null; },
     };
 
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
         if (activity is Hunt hunt && agent.Mind is PersonMind) return PersonHuntRefusal(world, agent, hunt);
-        if (agent.Mind is not HerdMind) return new("only a herd does that");
+        if (agent.Mind is not AnimalMind) return new("only an animal does that");
         if (activity is Graze or Feed or Watering && MouthRefusal(world, agent) is { } crippled) return crippled;
         if (activity is Graze) return GrazeRefusal(world, agent);
         if (activity is Feed) return CanFeed(world, agent) ? null : StoreRefusal(world, agent);
@@ -213,7 +213,7 @@ public static partial class Fauna
 
     static Refusal? PersonHuntRefusal(World world, Agent hunter, Hunt h)
     {
-        if (!world.Agents.TryGetValue(h.Prey, out var prey) || prey.Mind is not HerdMind || prey.Tile != hunter.Tile || !Sim.IsAlive(prey))
+        if (!world.Agents.TryGetValue(h.Prey, out var prey) || prey.Mind is not AnimalMind || prey.Tile != hunter.Tile || !Sim.IsAlive(prey))
             return new("No such herd here.");
         return Combat.EncounterOf(world, h.Prey) != null ? new("They are already fighting.") : null;
     }
@@ -232,11 +232,11 @@ public static partial class Fauna
     internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey).Where(a => a.Species == prey.Species)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
-    internal static void Minute(World world, Agent herd, Activity activity, List<WorldEvent> events)
+    internal static void Minute(World world, Agent animal, Activity activity, List<WorldEvent> events)
     {
-        if (activity is Graze) GrazeMinute(world, herd);
-        else if (activity is Feed) FeedMinute(world, herd, events);
-        else if (activity is Watering && WaterHere(world, herd) is { } water) Work.DrinkFrom(herd.Body, water);
+        if (activity is Graze) GrazeMinute(world, animal);
+        else if (activity is Feed) FeedMinute(world, animal, events);
+        else if (activity is Watering && WaterHere(world, animal) is { } water) Work.DrinkFrom(animal.Body, water);
     }
 
     /// What it takes, and the pool grazed down by what it took (GrazedLevelPerKcal, GrazeAt).
@@ -319,6 +319,11 @@ public static partial class Fauna
         Span<bool?> sharesBySpecies = stackalloc bool?[SpeciesCount];
         double load = Intake(animal) + LoadOn(world, animal, tile, tile, eats, pool, sharesBySpecies);
         foreach (var d in Map.Directions) load += LoadOn(world, animal, Map.Step(tile, d), tile, eats, pool, sharesBySpecies);
+        if (tile == animal.Tile || SpeciesTable.Of(animal.Species).Cohesion <= 0) return load;
+        // Its herd goes where it goes: on a tile it weighs going to, their intake is there too.
+        var with = Nearby.At(world, animal.Tile);
+        for (int i = 0; i < with.Count; i++)
+            if (with[i].Id != animal.Id && with[i].Tile == animal.Tile && with[i].Crossing == null && IsKin(animal, with[i])) load += Intake(with[i]);
         return load;
     }
 
@@ -331,7 +336,7 @@ public static partial class Fauna
         for (int i = 0; i < here.Count; i++)
         {
             var other = here[i];
-            if (other.Id == animal.Id || other.Mind is not HerdMind) continue;
+            if (other.Id == animal.Id || other.Mind is not AnimalMind) continue;
             var row = SpeciesTable.Of(other.Species);
             if (row.GrazeKcalPerMinute <= 0
                 || !(other.Crossing is { } c ? Map.Step(c.From, c.Dir) == tile : other.Tile == tile) || !Sim.IsAlive(other)) continue;
@@ -351,11 +356,11 @@ public static partial class Fauna
     internal static (PoolId, ForagePool)? ForageHere(World world, TileId tile) =>
         Pools.At(world, tile) is [ForagePool pool, ..] ? (new PoolId(tile, 0), pool) : null;
 
-    static Refusal? GrazeRefusal(World world, Agent herd)
+    static Refusal? GrazeRefusal(World world, Agent animal)
     {
-        if (GrazeHere(world, herd) == null) return new("nothing here it eats");
-        return ForageHere(world, herd.Tile) is (PoolId id, _) && Grazes(herd.Species).Count > 0
-            ? Conditions.Refusal(world, herd.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
+        if (GrazeHere(world, animal) == null) return new("nothing here it eats");
+        return ForageHere(world, animal.Tile) is (PoolId id, _) && Grazes(animal.Species).Count > 0
+            ? Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
     }
 
     /// Defending a kill: the one hunted, then each of its side holding it bold enough toward the hunter, up to MaxHunters, that boldness its morale.
@@ -375,20 +380,20 @@ public static partial class Fauna
 
     /// Defending a kill: a predator attending a carcass with meat on its tile.
     public static bool HoldsAKill(World world, Agent animal) =>
-        animal.Mind is HerdMind mind && IsPredator(animal.Species) && MeatHere(world, animal.Tile) > 0 && Attending(world, animal, mind);
+        animal.Mind is AnimalMind mind && IsPredator(animal.Species) && MeatHere(world, animal.Tile) > 0 && Attending(world, animal, mind);
 
     public const double AfraidLevel = 0.5;
 
     /// As much as a flame on its tile deters it (Combat.FireDeterrence); a fight weighs the fire its own way.
-    static void FearOfFlame(World world, Agent herd, HerdMind mind)
+    static void FearOfFlame(World world, Agent animal, AnimalMind mind)
     {
-        if (world.Fires.Count == 0 || !IsPredator(herd.Species) || Combat.EncounterOf(world, herd.Id) != null) return;
+        if (world.Fires.Count == 0 || !IsPredator(animal.Species) || Combat.EncounterOf(world, animal.Id) != null) return;
         const double OnItsTileM = 0;
-        double fright = Combat.FireDeterrence(SpeciesTable.Of(herd.Species), Fire.FlamesOn(world, herd.Tile).Select(f => (f.IntensityPct, OnItsTileM)));
+        double fright = Combat.FireDeterrence(SpeciesTable.Of(animal.Species), Fire.FlamesOn(world, animal.Tile).Select(f => (f.IntensityPct, OnItsTileM)));
         mind.Fear = Math.Max(mind.Fear, Math.Min(1, fright));
     }
 
-    internal static bool Attending(World world, Agent a, HerdMind mind) =>
+    internal static bool Attending(World world, Agent a, AnimalMind mind) =>
         mind.Fear <= AfraidLevel && !Fleeing(mind) && Combat.EncounterOf(world, a.Id) == null;
 
     /// None over what the viewer made (a kill is not made), or a living one (met in an encounter); fire works through fear.
@@ -396,7 +401,7 @@ public static partial class Fauna
     {
         if (t.Kind == LocationFeatureKind.Agent || MadeBy(world, t) == viewer) return [];
         return Nearby.At(world, t.Tile)
-            .Where(a => !Ours(world, a, viewer) && a.Mind is HerdMind mind && IsPredator(a.Species) && Sim.IsAlive(a) && Attending(world, a, mind))
+            .Where(a => !Ours(world, a, viewer) && a.Mind is AnimalMind mind && IsPredator(a.Species) && Sim.IsAlive(a) && Attending(world, a, mind))
             .Select(a => a.Id).ToHashSet();
     }
 
@@ -423,41 +428,41 @@ public static partial class Fauna
 
     /// No faster than FeedKgPerMinute a head, never past its room: carcasses, a body (an opportunist), else StoreAt's pick: break-in, then Bite.
     /// A scavenger at a kill a predator holds leaves its flesh alone: a pile or cache there is what it feeds on (MeatAt reads the same).
-    static void FeedMinute(World world, Agent herd, List<WorldEvent> events)
+    static void FeedMinute(World world, Agent animal, List<WorldEvent> events)
     {
-        var mind = MindOf(herd);
-        double want = Math.Min(RoomKcal(herd) / MeatKcalPerKg, FeedKgPerMinute * herd.Members.Count), eaten = 0;
-        bool held = HeldKill(world, herd);
-        foreach (var c in held ? [] : Edible(world, herd))
+        var mind = MindOf(animal);
+        double want = Math.Min(RoomKcal(animal) / MeatKcalPerKg, FeedKgPerMinute * animal.Members.Count), eaten = 0;
+        bool held = HeldKill(world, animal);
+        foreach (var c in held ? [] : Edible(world, animal))
             if (want > eaten)
             {
-                double kg = Carcasses.EatMeat(c, herd.Species, want - eaten);
+                double kg = Carcasses.EatMeat(c, animal.Species, want - eaten);
                 eaten += kg;
                 if (kg <= 0) continue;
-                world.Intake?.Took(herd, IntakeKind.Carcass, kg * MeatKcalPerKg, c.Cause);
-                Snares.Taken(world, herd, c.Id, events);
+                world.Intake?.Took(animal, IntakeKind.Carcass, kg * MeatKcalPerKg, c.Cause);
+                Snares.Taken(world, animal, c.Id, events);
             }
-        if (!held && want > eaten && BehaviorOf(herd.Species) == HerdBehavior.Opportunist)
-            foreach (var body in PickableBodies(world, herd))
+        if (!held && want > eaten && BehaviorOf(animal.Species) == SpeciesBehavior.Opportunist)
+            foreach (var body in PickableBodies(world, animal))
                 if (want > eaten)
                 {
-                    double kg = Remains.Pick(world, body, herd.Species, want - eaten);
+                    double kg = Remains.Pick(world, body, animal.Species, want - eaten);
                     eaten += kg;
-                    if (kg > 0) world.Intake?.Took(herd, IntakeKind.Remains, kg * MeatKcalPerKg, null);
+                    if (kg > 0) world.Intake?.Took(animal, IntakeKind.Remains, kg * MeatKcalPerKg, null);
                 }
         double kcal = eaten * MeatKcalPerKg;
-        if (eaten <= 0 && StoreAt(world, herd, mind, herd.Tile) is { } store)
+        if (eaten <= 0 && StoreAt(world, animal, mind, animal.Tile) is { } store)
         {
             if (store.BreakInLeft > 0) Caches.BreakIn(world.Caches[store.Cache!.Value]);
             else
-                foreach (var (r, kg) in Bite(StoreContents(world, herd.Tile, store.Cache)!, herd, RoomKcal(herd), herd.Members.Count))
+                foreach (var (r, kg) in Bite(StoreContents(world, animal.Tile, store.Cache)!, animal, RoomKcal(animal), animal.Members.Count))
                 {
-                    double got = Items.TakeFrom(world, herd.Id, store.Cache, r, kg, events) * Items.Resources[r].KcalPerKg;
+                    double got = Items.TakeFrom(world, animal.Id, store.Cache, r, kg, events) * Items.Resources[r].KcalPerKg;
                     kcal += got;
-                    if (got > 0) world.Intake?.Took(herd, IntakeKind.Store, got, null);
+                    if (got > 0) world.Intake?.Took(animal, IntakeKind.Store, got, null);
                 }
         }
-        Nourish(herd, kcal);
+        Nourish(animal, kcal);
         if (kcal > 0) mind.LastFedMinute = world.Minute;
     }
 
@@ -490,17 +495,17 @@ public static partial class Fauna
     }
 
     /// Why it would eat at no pile or cache on its tile.
-    static Refusal? StoreRefusal(World world, Agent herd)
+    static Refusal? StoreRefusal(World world, Agent animal)
     {
-        var stores = StoresOn(world, herd, herd.Tile).ToList();
+        var stores = StoresOn(world, animal, animal.Tile).ToList();
         if (stores.Count == 0) return new("nothing here it can reach to eat");
-        var eaten = stores.Where(s => EatsFrom(StoreContents(world, herd.Tile, s.Cache), herd)).ToList();
+        var eaten = stores.Where(s => EatsFrom(StoreContents(world, animal.Tile, s.Cache), animal)).ToList();
         if (eaten.Count == 0) return new("nothing in the pile or cache it eats");
-        if (!WouldFeedAmong(world, herd, herd.Tile)) return new("people it will not come at are here");
+        if (!WouldFeedAmong(world, animal, animal.Tile)) return new("people it will not come at are here");
         Refusal? first = null;
         foreach (var s in eaten)
         {
-            var barred = Conditions.Refusal(world, herd.Id, s.Feature);
+            var barred = Conditions.Refusal(world, animal.Id, s.Feature);
             if (barred == null) return null;
             first ??= barred;
         }
@@ -508,24 +513,24 @@ public static partial class Fauna
     }
 
     /// Food on a tile with people is gone for as engagement is: its resolve toward them, fire included (Combat.WouldEnter).
-    static bool WouldFeedAmong(World world, Agent herd, TileId tile)
+    static bool WouldFeedAmong(World world, Agent animal, TileId tile)
     {
         if (!Nearby.At(world, tile).Any(a => a.Mind is PersonMind && Sim.InTheWorld(world, a))) return true;
-        return Combat.WouldEnter(world, herd, tile);
+        return Combat.WouldEnter(world, animal, tile);
     }
 
     static double MeatKcalPerKg => Items.Resources[Resource.RawMeat].KcalPerKg;
 
-    static IEnumerable<Carcass> Edible(World world, Agent herd) =>
-        (world.Tiles.GetValueOrDefault(herd.Tile)?.Carcasses ?? []).Where(c => Remains.MeatKg(world, herd.Tile, c) > 0
-            && Conditions.Refusal(world, herd.Id, new LocationFeature(LocationFeatureKind.Carcass, herd.Tile, c.Id)) == null);
+    static IEnumerable<Carcass> Edible(World world, Agent animal) =>
+        (world.Tiles.GetValueOrDefault(animal.Tile)?.Carcasses ?? []).Where(c => Remains.MeatKg(world, animal.Tile, c) > 0
+            && Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Carcass, animal.Tile, c.Id)) == null);
 
-    static IEnumerable<AgentId> PickableBodies(World world, Agent herd) =>
-        Nearby.At(world, herd.Tile).Where(d => d.Mind is PersonMind && d.Id != AgentId.Player && !Sim.IsAlive(d)
-            && Remains.StageOf(world, d) == RemainsStage.Flesh && Conditions.Refusal(world, herd.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
+    static IEnumerable<AgentId> PickableBodies(World world, Agent animal) =>
+        Nearby.At(world, animal.Tile).Where(d => d.Mind is PersonMind && d.Id != AgentId.Player && !Sim.IsAlive(d)
+            && Remains.StageOf(world, d) == RemainsStage.Flesh && Conditions.Refusal(world, animal.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
 
-    static bool CanFeed(World world, Agent herd) =>
-        Edible(world, herd).Any() || BehaviorOf(herd.Species) == HerdBehavior.Opportunist && PickableBodies(world, herd).Any();
+    static bool CanFeed(World world, Agent animal) =>
+        Edible(world, animal).Any() || BehaviorOf(animal.Species) == SpeciesBehavior.Opportunist && PickableBodies(world, animal).Any();
 
 
     /// The hunters against the quarry's lead and a few of its herd (Combat.SendSide); noticed prey start alert at range.
@@ -587,9 +592,9 @@ public static partial class Fauna
         return Math.Max(1, enc.Rounds);
     }
 
-    static bool SawItComing(World world, Agent person, Agent herd) =>
+    static bool SawItComing(World world, Agent person, Agent animal) =>
         Sim.Looks(person, Sim.ActivityOf(person))
-        && Memories.LastSeenMinute(person, herd.Id) is long seen && world.Minute - seen <= Memories.GlanceMinutes;
+        && Memories.LastSeenMinute(person, animal.Id) is long seen && world.Minute - seen <= Memories.GlanceMinutes;
 
     /// More eyes in its herd notice more; a bigger pack is harder to hide (both Combat.Side).
     public static bool PreyNotices(World world, Agent predator, Agent prey)
@@ -604,154 +609,130 @@ public static partial class Fauna
         if (hunger > 0.9) stealth += 0.15;
         stealth *= SpeciesTable.Of(predator.Species).StealthFactor;
         stealth = Math.Max(0.2, stealth);
-        var rng = world.Rng("herds", prey.Id);
+        var rng = world.Rng("animal", prey.Id);
         return rng.NextDouble() * vigilance > rng.NextDouble() * stealth;
     }
 
     /// Fear by how it went; a predator that killed feeds; prey that did not win, and anything that scattered, runs.
     internal static void AfterEncounter(World world, AgentId id, CombatResult own, bool killedOne, TileId tile)
     {
-        if (!world.Agents.TryGetValue(id, out var herd) || herd.Mind is not HerdMind mind) return;
+        if (!world.Agents.TryGetValue(id, out var animal) || animal.Mind is not AnimalMind mind) return;
         mind.LastEncounterMinute = world.Minute;
-        bool predator = IsPredator(herd.Species);
+        bool predator = IsPredator(animal.Species);
         mind.Fear = Math.Max(mind.Fear, Combat.FearAfter(own));
         bool scattered = own is CombatResult.Fled or CombatResult.AnimalDisengaged;
         if (scattered || (!predator && own != CombatResult.Victory)) StartFleeing(world, mind, tile);
-        herd.Doing = null;
+        animal.Doing = null;
     }
 
     internal const int JustRanMinutes = 30;
 
-    static void StartFleeing(World world, HerdMind mind, TileId from)
+    /// Where it ran from stands as a threat for JustRanMinutes (AnimalView flights): the flee detour takes it out of that reach.
+    internal static void StartFleeing(World world, AnimalMind mind, TileId from)
     {
-        mind.FleeFrom = from;
+        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, from, world.Minute));
         mind.FledMinute = world.Minute;
+        PlanRunner.FleeFrom(mind, from);
     }
 
     /// A wounded animal the player saw get away bolts from where it was hurt.
     internal static void Escaped(World world, AgentId id, TileId tile)
     {
-        var herd = world.Agent(id);
-        StartFleeing(world, MindOf(herd), tile);
-        herd.Doing = null;
+        var animal = world.Agent(id);
+        StartFleeing(world, MindOf(animal), tile);
+        animal.Doing = null;
     }
 
 
-    /// One mind for every animal: running, else what is due on the planner (Needs), else its kin, its role's rules, and idling.
-    /// A predator held off a tile with people (Combat.WouldEnter) waits instead.
-    public static (Activity Activity, int Minutes) Decide(World world, Agent herd)
+    /// One mind for every animal, on the shared runner (PlanRunner): the flee detour, else its company, else what is due on
+    /// the planner (Needs), else its role's rules, steps it has set out on, and idling.
+    public static (Activity Activity, int Minutes) Decide(World world, Agent animal)
     {
-        var mind = MindOf(herd);
-        bool fleeing = Fleeing(mind);
-        var choice = fleeing ? Flee(world, herd, mind)
-            : Needs(world, herd, mind) ?? Cohere(world, herd, mind) ?? ComeForPeople(world, herd, mind)
-                ?? Scavenge(world, herd, mind) ?? Idle(world, herd, mind);
-        if (choice.Item1 is Travel t && !fleeing && HeldOff(world, herd, Map.Step(herd.Tile, t.Dir))) choice = Wait(herd);
-        if (choice.Item1 is Graze or Feed or Watering && MouthRefusal(world, herd) != null) choice = Rest(herd);
+        var mind = MindOf(animal);
+        var stepper = new Stepper(world, animal, mind);
+        var runner = new PlanRunner(world, animal, new AnimalView(world, mind), stepper);
+        runner.ForgetOldFailures();
+        var now = Due(world, animal, mind);
+        var sensing = stepper.Sensing = SenseNow(world, animal, mind, now);
+        var choice = Flight(world, animal, mind, runner, now) is { } flee ? Act(flee)
+            : Together(world, animal, mind, runner, now) is { } follow ? Act(follow)
+            : Needs(world, animal, mind, runner, now, sensing) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
+                ?? (runner.FollowSteps() is { } step ? Act(step) : ((Activity, int)?)null) ?? Idle(world, animal);
+        if (choice.Item1 is Graze or Feed or Watering && MouthRefusal(world, animal) != null) choice = Rest(animal);
         mind.Choice = choice.Item1 with { };
-        mind.Grazing = choice.Item1 is Graze || choice.Item1 is Travel && mind.Grazing;
         return choice;
     }
 
-    static bool HeldOff(World world, Agent herd, TileId to)
+    /// From where it ran lately (StartFleeing) and, with nothing at Need or a Need that found nothing (a Wait), from threats it
+    /// senses: a pack from rivals it sensed this round.
+    static Move? Flight(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
     {
-        if (!IsPredator(herd.Species) || !Nearby.At(world, to).Any(a => a.Mind is PersonMind && Sim.InTheWorld(world, a))) return false;
-        return !Combat.WouldEnter(world, herd, to);
+        bool sensed = now.Worst < Priority.Need || now.Worst == Priority.Need && mind.Steps is [{ Verb: StepVerb.Wait }, ..];
+        long since = ShunsStrangers(animal.Species) ? world.Minute - SenseEveryMinutes : long.MinValue;
+        var from = new AnimalView(world, mind, since, sensed, flights: true);
+        if (CanMove(animal)) return runner.Flee(mind.Den ?? animal.Tile, from);
+        // Unable to run, it gives the flight up: its needs take over where it lies, as they would on any tile.
+        mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
+        return null;
     }
 
-    static (Activity, int) Rest(Agent herd) => (new Rest(herd.Id), 1);
-    static (Activity, int) Wait(Agent herd) => (new Wait(herd.Id), 1);
+    /// Company that cohere keep with it (PlanRunner.Follow) while nothing is at Need; feeding and hunting hold it.
+    /// Alone, on its look clock, it goes to company it makes out with nothing due, or first of all when hungry.
+    static Move? Together(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
+    {
+        bool hungryAlone = now.Food is Priority.Need && Priorities.Top(now, Priority.Need)?.Stat == Stat.Food && !WithKin(world, animal);
+        if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)
+            || now.Worst >= Priority.Need && !hungryAlone || runner.View.ThreatTo(animal.Tile) != null)
+        {
+            runner.StopFollowing();
+            return null;
+        }
+        bool look = world.Minute % KinLookEveryMinutes == 0 && (hungryAlone || mind.Plan == null);
+        // With kin on the tiles around its own it is with them (Company.CompanyAt): a herd spreads to graze, not onto one tile.
+        return runner.Follow(look, () => AsMove(Wait(animal)), spread: 1);
+    }
+
+    static bool HeldOff(World world, Agent animal, TileId to)
+    {
+        if (!IsPredator(animal.Species) || !Nearby.At(world, to).Any(a => a.Mind is PersonMind && Sim.InTheWorld(world, a))) return false;
+        return !Combat.WouldEnter(world, animal, to);
+    }
+
+    static (Activity, int) Rest(Agent animal) => (new Rest(animal.Id), 1);
+    static (Activity, int) Wait(Agent animal) => (new Wait(animal.Id), 1);
 
     /// Idle, it starts grazing above one hunger and stops below the next; meat on its tile it eats down to sated.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2, SatedHunger = 0.1;
 
-    /// Nothing due: the meat or pile on its tile while it has room, its own tile's grazing once hungry enough, else up in its hours and lying up out of them.
-    static (Activity, int) Idle(World world, Agent animal, HerdMind mind)
+    /// Nothing due: the meat or pile on its tile while it has room, else up in its hours and lying up out of them. Grazing is a
+    /// food Want (Due).
+    static (Activity, int) Idle(World world, Agent animal)
     {
         double hunger = Hunger(animal);
         if (!IsPrey(animal.Species) && hunger > SatedHunger && CanFeed(world, animal) && !HeldKill(world, animal)) return (new Feed(animal.Id), 1);
         if (hunger > SatedHunger && StoreRefusal(world, animal) == null) return (new Feed(animal.Id), 1);
-        if (hunger > (mind.Grazing ? StopsEatingHunger : StartsEatingHunger) && GrazeRefusal(world, animal) == null)
-            return GrazeOn(world, animal, mind) ?? (new Graze(animal.Id), 1);
         return ActiveNow(world, animal.Species) ? Wait(animal) : Rest(animal);
-    }
-
-    /// What grazes, grazing while food is only a Want, weighs its ground on the sensing tick as a food plan does (PlanFor at Want): a step
-    /// where it pays, no plan kept. A herd's first grazer on its tile weighs (id order), the rest follow (Cohere); a loner weighs alone.
-    static (Activity, int)? GrazeOn(World world, Agent animal, HerdMind mind)
-    {
-        if (world.Minute % SenseEveryMinutes != 0 || Grazes(animal.Species).Count == 0 || !CanMove(animal)) return null;
-        var here = Nearby.At(world, animal.Tile);
-        for (int i = 0; i < here.Count && SpeciesTable.Of(animal.Species).Cohesion > 0; i++)
-            if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Grazing) return null;
-        var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want);
-        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
     }
 
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
     const int StalkEveryMinutes = 30, StarvingStalkEveryMinutes = 5;
 
     /// A pack comes for a person it would come for on its tile; hungrier, it goes after one it senses, on its stalking clock.
-    static (Activity, int)? ComeForPeople(World world, Agent pack, HerdMind mind)
+    static (Activity, int)? ComeForPeople(World world, Agent pack, AnimalMind mind, PlanRunner runner)
     {
-        if (BehaviorOf(pack.Species) != HerdBehavior.Pack || mind.Fear > AfraidLevel) return null;
+        if (BehaviorOf(pack.Species) != SpeciesBehavior.Pack || mind.Fear > AfraidLevel) return null;
         double hunger = Hunger(pack);
         if (hunger <= ComesForPeopleHunger || !ActiveNow(world, pack.Species) && hunger <= StalksHunger) return null;
         if (!SideFoughtThisMinute(world, pack) && PersonHere(world, pack) is Agent person) return (new Hunt(pack.Id, person.Id), 1);
         if (hunger <= StalksHunger) return null;
-        return world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) == 0 ? Stalk(world, pack) : null;
+        return world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) == 0 ? Stalk(world, pack, runner) : null;
     }
 
-    /// One tile only, the way its kin are already running: fleeing every minute from the threat's tile runs a herd to the map's edge.
-    static (Activity, int) Flee(World world, Agent herd, HerdMind mind)
-    {
-        if (mind.FleeFrom is TileId from && herd.Tile == from && CanMove(herd) && (Following(world, herd)?.Way ?? FleeDirection(world, herd, from)) is Direction away)
-            return (new Travel(herd.Id, away), UntilArrived);
-        mind.FleeFrom = null;
-        return Rest(herd);
-    }
-
-    static Direction? FleeDirection(World world, Agent herd, TileId threat)
-    {
-        var options = Enum.GetValues<Direction>().Where(d => Traversal.Blocked(world, herd, herd.Tile, Map.Step(herd.Tile, d)) == null
-            && !HeldOff(world, herd, Map.Step(herd.Tile, d))).ToList();
-        if (options.Count == 0) return null;
-        int best = options.Max(d => MapGen.Manhattan(Map.Step(herd.Tile, d), threat));
-        options = options.Where(d => MapGen.Manhattan(Map.Step(herd.Tile, d), threat) == best).ToList();
-        return options[world.Rng("herds", herd.Id).NextInt(options.Count)];
-    }
-
-    static bool CanMove(Agent herd) => Mobile(herd.Body);
-
-    /// Quickest to reach (Trip.Routes), not nearest as the crow flies; ties go to the lower tile.
-    static (Activity, int)? TowardNearest(World world, Agent herd, HashSet<TileId> goals) =>
-        NearestRoute(world, herd, goals) is { } r ? (new Travel(herd.Id, r.First), UntilArrived) : null;
+    static bool CanMove(Agent animal) => Mobile(animal.Body);
 
     /// A hungry pack goes after a person it senses and would come for, weighed afresh each time.
-    static (Activity, int)? Stalk(World world, Agent herd) =>
-        NearestRoute(world, herd, PeopleSensed(world, herd)) is { } r ? (new Travel(herd.Id, r.First), UntilArrived) : null;
-
-    static (Direction First, TileId Goal)? NearestRoute(World world, Agent herd, HashSet<TileId> goals)
-    {
-        if (goals.Count == 0 || goals.Contains(herd.Tile) || !CanMove(herd)) return null;
-        TileId? reached = null;
-        var mind = MindOf(herd);
-        // A pack keeps off the ground beside rivals it senses, unless that leaves it no way at all.
-        bool wary = ShunsStrangers(herd.Species) && mind.Sightings != null;
-        var routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, refused: wary ? new AnimalView(world, mind).Avoiding(herd.Tile) : null, until: Reached);
-        if (reached == null && wary) routes = Trip.Routes(world, herd.Id, MaxRouteMinutes, until: Reached);
-        return reached is TileId goal ? (routes.FirstStep(goal)!.Value, goal) : null;
-
-        bool Reached(TileId t, int _)
-        {
-            if (!goals.Contains(t)) return false;
-            reached = t;
-            return true;
-        }
-    }
-
-    /// How far a route looks before it gives up: a goal walled off from the herd is not worth the whole map.
-    const int MaxRouteMinutes = 1440;
+    static (Activity, int)? Stalk(World world, Agent animal, PlanRunner runner) =>
+        CanMove(animal) && runner.GoToNearest(PeopleSensed(world, animal)) is { } go ? Act(go) : null;
 
     /// The person here it has the most resolve toward and would come for, the first in id order on a tie.
     static Agent? PersonHere(World world, Agent predator)
@@ -802,7 +783,7 @@ public static partial class Fauna
     public static Encounter BeginHunt(World world, AgentId hunter, AgentId animal, Gear? weapon = null, List<WorldEvent>? events = null)
     {
         var prey = world.Agent(animal);
-        if (prey.Mind is not HerdMind mind) throw new ArgumentException($"{animal} is not an animal");
+        if (prey.Mind is not AnimalMind mind) throw new ArgumentException($"{animal} is not an animal");
         var hunterAgent = world.Agent(hunter);
         if (hunterAgent.Tile != prey.Tile) throw new ArgumentException($"{animal} is on {prey.Tile}, not {hunterAgent.Tile}");
         var awareness = Fleeing(mind) ? Awareness.Alert : Awareness.Unaware;
@@ -817,7 +798,7 @@ public static partial class Fauna
     public static double SightingDetectionFactor(World world, AgentId hunter, AgentId animal)
     {
         var agent = world.Agent(animal);
-        var mind = (HerdMind)agent.Mind;
+        var mind = (AnimalMind)agent.Mind;
         var pool = Combat.WoundLevel(agent.Body) > 0.05 ? Sightings.Wounded
             : Fleeing(mind) || mind.Fear > 0.7 ? Sightings.Alert
             : Eating(mind) ? Sightings.Grazing

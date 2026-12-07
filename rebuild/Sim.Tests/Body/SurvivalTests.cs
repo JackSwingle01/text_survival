@@ -657,7 +657,7 @@ public class SurvivalTests
         Live(b, ctx, 90);
         Assert.True(Effects.Has(b, EffectKind.Hypothermia), $"Core {b.CoreTempF:F2}F");
         Live(b, ctx, 120);
-        Assert.True(b.CoreTempF < Body.SevereHypothermiaThresholdF, $"Core {b.CoreTempF:F2}F");
+        Assert.True(b.CoreTempF < TestKit.SevereHypothermiaThresholdF, $"Core {b.CoreTempF:F2}F");
     }
 
     [Fact]
@@ -724,7 +724,7 @@ public class SurvivalTests
         {
             var b = Baseline();
             b.CoreTempF = coreF;
-            double rate = Body.TemperatureChangeFPerHour(b, ctx);
+            double rate = TestKit.TemperatureChangeFPerHour(b, ctx);
             Assert.True(rate < previous, $"At {coreF}F gaining {rate:F2}F/hr; a warmer body must shed faster");
             previous = rate;
         }
@@ -789,11 +789,11 @@ public class SurvivalTests
     {
         var ctx = Room() with { AirTempF = 0, FireBonusF = 40 };
         var cool = Baseline();
-        Assert.True(Body.TemperatureChangeFPerHour(cool, ctx) > Body.TemperatureChangeFPerHour(cool, ctx with { FireBonusF = 0 }));
+        Assert.True(TestKit.TemperatureChangeFPerHour(cool, ctx) > TestKit.TemperatureChangeFPerHour(cool, ctx with { FireBonusF = 0 }));
 
         var hot = Baseline();
         hot.CoreTempF = Body.SweatingThresholdF + 0.1;
-        Assert.Equal(Body.TemperatureChangeFPerHour(hot, ctx with { FireBonusF = 0 }), Body.TemperatureChangeFPerHour(hot, ctx), 9);
+        Assert.Equal(TestKit.TemperatureChangeFPerHour(hot, ctx with { FireBonusF = 0 }), TestKit.TemperatureChangeFPerHour(hot, ctx), 9);
     }
 
     /// A sleeper shifts back from a fire before they sweat; gating at hyperthermia instead cost litres a night.

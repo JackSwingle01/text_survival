@@ -231,7 +231,7 @@ public class SpeciesBodyTests
     static (World, Encounter) PlayerAndWolf(int distanceM = 1)
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         w.Agent(AgentId.Player).Members[0] = BodyState.BaselineHuman(); // the reference man: running at exactly his kind's
         return (w, Combat.Create(w, [new Fighter(AgentId.Player)], [new Fighter(wolf)], t, distanceM, Awareness.Engaged, Awareness.Engaged));
     }
@@ -320,7 +320,7 @@ public class SpeciesBodyTests
     public void AFightRound_PaysBasalMetabolismOnce()
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         Combat.Create(w, [new Fighter(AgentId.Player)], [new Fighter(wolf)], t, 40, Awareness.Engaged, Awareness.Unaware);
         var me = w.Agent(AgentId.Player).Body;
         double kcal = me.CaloriesKcal, basal = Body.MetabolismKcalPerDay(me, 1.0) / 1440;

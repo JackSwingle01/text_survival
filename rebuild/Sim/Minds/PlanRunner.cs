@@ -1,0 +1,270 @@
+namespace Survival;
+
+/// Runs any agent's plan: the mind ranks its goals and makes the steps, this commits, walks, works, ticks off, fails and flees.
+public sealed class PlanRunner(World world, Agent agent, WorldView view, IStepper stepper)
+{
+    public const double TimeLimitFactor = 2;
+    public const int MinTimeLimitMinutes = 60, MinStepMinutes = 30, FailedSourceMinutes = 1440;
+    /// A walk beyond the routes' reach: this a tile, as the crow flies.
+    const int GuessTileMinutes = 30;
+
+    Mind Mind => agent.Mind;
+    TileId Here => agent.Tile;
+
+    RouteMap? fromHere;
+    Dictionary<TileId, RouteMap>? toSite;
+
+    public WorldView View => view;
+
+    public static int TimeLimit(double forecastMinutes) =>
+        (int)Math.Min(int.MaxValue / 2, Math.Max(MinTimeLimitMinutes, TimeLimitFactor * forecastMinutes));
+
+    public void ClearPlan()
+    {
+        Mind.Plan = null;
+        Mind.Steps.RemoveAll(s => s.Verb != StepVerb.Flee);
+    }
+
+    public void ForgetOldFailures() => Mind.FailedSources.RemoveAll(f => world.Minute - f.Minute >= FailedSourceMinutes);
+
+    public bool Failed(StepVerb verb, TileId at, int index) => Mind.FailedSources.Exists(f => f.Verb == verb && f.At == at && f.Index == index);
+
+    /// The plan's stat worse, or eased but still at Need: the plan goes on at its priority now, its steps kept.
+    public void Retier(StatPriorities now)
+    {
+        if (Mind.Plan is { } plan && now[plan.Stat] != plan.Priority && now[plan.Stat] >= Priority.Need) Mind.Plan = plan with { Priority = now[plan.Stat] };
+    }
+
+    public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done");
+
+    /// Why the plan ends here, off the way: a worse priority it can act on (actsOn), its time limit, its goal met, or the mind's own news.
+    public Interruption? Interrupt(StatPriorities now, Func<Stat, bool> actsOn)
+    {
+        if (Mind.Plan is not { } plan) return null;
+        if (Priorities.Ladder.Any(s => s != plan.Stat && now[s] > plan.Priority && actsOn(s))) return WorsePriority;
+        if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return PastTimeLimit;
+        if (now[plan.Stat] < plan.Priority) return Done;
+        return Own(onTheWay: false);
+    }
+
+    Interruption? Own(bool onTheWay)
+    {
+        var own = stepper.Interrupts;
+        for (int i = 0; i < own.Count; i++)
+            if ((own[i].OnTheWay || !onTheWay) && own[i].Fires!(stepper)) return own[i];
+        return null;
+    }
+
+    /// Each step due by its walk and work from here, times TimeLimitFactor, plus MinStepMinutes; a flee on the head stays.
+    /// The planner's route to the first step, with its minutes, is taken as found: no search again.
+    public Move? Commit(List<PlanStep> steps, IReadOnlyList<TileId>? route = null, double routeMinutes = 0)
+    {
+        double minutes = 0;
+        var from = Here;
+        if (route != null) Mind.Route = [.. route];
+        for (int i = 0; i < steps.Count; i++)
+        {
+            var s = steps[i];
+            double walk = s.At == from ? 0 : i == 0 && route is [.., var end] && end == s.At ? routeMinutes
+                : ToSite(s.At).MinutesTo(from, MapGen.Manhattan(s.At, from) * GuessTileMinutes);
+            minutes += walk + s.WorkMinutes;
+            steps[i] = s with { DueMinute = world.Minute + (long)(TimeLimitFactor * minutes) + MinStepMinutes };
+            from = s.At;
+        }
+        Mind.Steps.RemoveAll(s => s.Verb != StepVerb.Flee);
+        Mind.Steps.AddRange(steps);
+        return FollowSteps();
+    }
+
+    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan (criticalOver) and the
+    /// mind's news read on the way stop it.
+    public Move? OnTheWay(bool criticalOver)
+    {
+        if (Mind.Plan is not { } plan || Mind.Steps is not [var head, ..] || head.Verb == StepVerb.Flee || Here == head.At) return null;
+        if (view.ThreatTo(Here) != null) return null;
+        if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
+        if (criticalOver || Own(onTheWay: true) != null) return null;
+        return Along(head.At) ?? WalkTo(head.At);
+    }
+
+    Move? Along(TileId target)
+    {
+        if (Mind.Route is not [.., var last] || last != target) return null;
+        // A route leaves out its start: there (-1), or off it, the next is its first tile, taken only when a step away.
+        var next = Mind.Route[Mind.Route.IndexOf(Here) + 1];
+        if (MapGen.Manhattan(Here, next) != 1 || Map.Blocked(Map.Of(world), Here, next) != null || view.Avoids(next, Here)) return null;
+        return stepper.Cross(Map.DirectionTo(Here, next));
+    }
+
+    /// The head step walked to and done as chosen until its done test passes; a failed one ends the plan.
+    public Move? FollowSteps()
+    {
+        while (Mind.Steps is [var head, ..])
+        {
+            if (head.Verb is StepVerb.Flee or StepVerb.Follow) return null;
+            if (world.Minute > head.DueMinute) return Fail(head, stepper.IsSource(head));
+            if (stepper.HandsBack(head)) return null;
+            if (Here != head.At) return Along(head.At) ?? WalkTo(head.At) ?? Fail(head, stepper.IsSource(head));
+            var work = stepper.Work(head);
+            switch (work.Outcome)
+            {
+                case WorkOutcome.Doing: return work.Doing;
+                case WorkOutcome.Finishing:
+                    Mind.Steps.RemoveAt(0);
+                    return work.Doing;
+                case WorkOutcome.HandBack: return null;
+                case WorkOutcome.Failed: return Fail(Mind.Steps[0], work.Mark);
+            }
+            Mind.Steps.RemoveAt(0);
+        }
+        return null;
+    }
+
+    Move? Fail(PlanStep step, bool mark)
+    {
+        if (mark) Mind.FailedSources.Add(new FailedSource(step.Verb, step.At, step.Index, world.Minute));
+        ClearPlan();
+        return null;
+    }
+
+    public RouteMap FromHere() => fromHere ??= Routes(into: null);
+
+    /// The ways in to a site. Standing on it, the ways out stand for them: a forecast, near enough either way.
+    public RouteMap ToSite(TileId site)
+    {
+        if (site == Here) return FromHere();
+        toSite ??= [];
+        if (!toSite.TryGetValue(site, out var routes)) toSite[site] = routes = Routes(into: site);
+        return routes;
+    }
+
+    /// Into a threatened site, no way at all.
+    RouteMap Routes(TileId? into, Func<TileId, int, bool>? until = null)
+    {
+        var avoiding = view.Avoiding(Here);
+        return Trip.Routes(world, agent.Id, into: into, until: into is TileId site && view.Threat(site) ? (_, _) => true : until,
+            refused: n => !view.InRange(n) || avoiding(n));
+    }
+
+    public Move? WalkTo(TileId target)
+    {
+        var routes = fromHere ?? Routes(into: null, until: (t, _) => t == target);
+        if (target == Here || !routes.Reaches(target)) return null;
+        Mind.Route = [.. routes.RouteTo(target)];
+        return stepper.Cross(routes.FirstStep(target)!.Value);
+    }
+
+    /// The flee detour: on to the nearest tile out of every threat's reach (ties nearer home) by ways that never come nearer
+    /// one; none such, no step. A plan whose next target is in reach ends.
+    public Move? Flee(TileId home, WorldView? from = null)
+    {
+        var threats = from ?? view;
+        bool threatened = threats.ThreatTo(Here) != null;
+        if (Mind.Steps is [{ Verb: StepVerb.Flee } fleeing, ..])
+        {
+            if (threatened && Here != fleeing.At && !threats.Threat(fleeing.At) && WalkTo(fleeing.At) is { } on) return on;
+            Mind.Steps.RemoveAt(0);
+        }
+        if (!threatened) return null;
+        int? safeMinutes = null;
+        var routes = fromHere ?? Routes(into: null, until: (t, m) =>
+        {
+            if (safeMinutes is int first) return m > first;
+            if (t != Here && !threats.Threat(t)) safeMinutes = m;
+            return false;
+        });
+        var safe = routes.Minutes.Keys.Where(t => t != Here && !threats.Threat(t))
+            .OrderBy(t => routes.Minutes[t]).ThenBy(t => MapGen.Manhattan(t, home)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault();
+        if (safe is not TileId to || WalkTo(to) is not { } go) return null;
+        if (Mind.Steps is [{ Verb: not StepVerb.Flee } fled, ..] && threats.Threat(fled.At)) ClearPlan();
+        Mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, to));
+        return go;
+    }
+
+    /// Along a route found elsewhere (a march's way out), kept as its route; a tile it would not step onto, it crosses all the same.
+    public Move? WalkRoute(IReadOnlyList<TileId> route)
+    {
+        if (route.Count == 0) return null;
+        Mind.Route = [.. route];
+        return Along(route[^1]) ?? stepper.Cross(Map.DirectionTo(Here, route[0]));
+    }
+
+    /// The flee detour starts from this tile, a threat to it as long as the mind's view says (Flee).
+    public static void FleeFrom(Mind mind, TileId from)
+    {
+        if (mind.Steps is not [{ Verb: StepVerb.Flee }, ..]) mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, from));
+    }
+
+    // ---- company ----
+
+    public void StopFollowing()
+    {
+        if (Mind.Steps is [{ Verb: StepVerb.Follow }, ..]) Mind.Steps.RemoveAt(0);
+    }
+
+    /// Keeping with company (Company): one it keeps with setting out from its tile is followed by a Follow step to where it
+    /// is going, by that one's own way where it leaves from here. When the mind says to look: one under way within sight
+    /// while none is here is followed too; and alone (alone not null), it waits for one coming onto its tile (alone's move),
+    /// else follows the nearest it makes out. Within spread tiles of where they are going it is with them: a herd spreads to graze.
+    public Move? Follow(bool look, Func<Move>? alone, int spread = 0)
+    {
+        if (Mind.Steps is [{ Verb: StepVerb.Follow, Follows: AgentId id } step, ..])
+        {
+            var lead = world.Agents.GetValueOrDefault(id);
+            TileId? target = lead != null && Sim.IsAlive(lead) ? Company.Destination(lead) ?? lead.Tile : null;
+            if (target is TileId t && MapGen.Chebyshev(Here, t) > spread)
+            {
+                if (t != step.At) Mind.Steps[0] = step with { At = t };
+                if ((Along(t) ?? WalkTo(t)) is { } on) return on;
+            }
+            Mind.Steps.RemoveAt(0);
+        }
+        if (Company.Following(world, agent) is var (way, leader))
+        {
+            var to = Company.Destination(leader) is TileId theirs && theirs != Here ? theirs : Map.Step(Here, way);
+            if (MapGen.Chebyshev(Here, to) <= spread) return null;
+            ClearPlan();
+            if (leader.Mind.Route is [.., var end] && end == to && leader.Mind.Route.Contains(Map.Step(Here, way))) Mind.Route = [.. leader.Mind.Route];
+            Mind.Steps.Insert(0, new PlanStep(StepVerb.Follow, to, Follows: leader.Id));
+            return Along(to) ?? WalkTo(to) ?? stepper.Cross(way);
+        }
+        if (!look) return null;
+        var near = Company.CompanyNear(world, agent);
+        if (near.Count == 0) return null;
+        if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Company.Destination(k) is TileId at && MapGen.Chebyshev(Here, at) > spread) is { } going
+            && FollowTo(going, Company.Destination(going)!.Value) is { } after) return after;
+        if (alone == null || Company.CompanyAt(world, agent, Here)) return null;
+        if (near.Exists(k => Company.ComingOnto(k, Here))) return alone();
+        var nearest = near.MinBy(k => MapGen.Manhattan(k.Tile, Here))!;
+        return FollowTo(nearest, nearest.Tile);
+    }
+
+    Move? FollowTo(Agent lead, TileId to)
+    {
+        if (WalkTo(to) is not { } go) return null;
+        ClearPlan();
+        Mind.Steps.Insert(0, new PlanStep(StepVerb.Follow, to, Follows: lead.Id));
+        return go;
+    }
+
+    /// A Go step with no plan to the quickest reached of these tiles, ties to the lower: walked on by its route (FollowSteps), not sought again.
+    /// Through ground the view avoids only when no other way reaches one.
+    public Move? GoToNearest(IReadOnlySet<TileId> goals)
+    {
+        if (goals.Count == 0 || goals.Contains(Here)) return null;
+        TileId? reached = null;
+        bool Reached(TileId t, int _)
+        {
+            if (!goals.Contains(t)) return false;
+            reached = t;
+            return true;
+        }
+        var routes = Trip.Routes(world, agent.Id, Planner.MaxRouteMinutes, refused: view.Avoiding(Here), until: Reached);
+        if (reached == null) routes = Trip.Routes(world, agent.Id, Planner.MaxRouteMinutes, until: Reached);
+        if (reached is not TileId goal) return null;
+        ClearPlan();
+        Mind.Steps.Insert(0, new PlanStep(StepVerb.Go, goal));
+        Mind.Route = [.. routes.RouteTo(goal)];
+        return stepper.Cross(routes.FirstStep(goal)!.Value);
+    }
+}

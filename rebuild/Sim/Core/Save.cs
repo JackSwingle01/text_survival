@@ -19,7 +19,7 @@ public static class Save
     {
         WriteIndented = false,
         Converters = { new JsonStringEnumConverter() },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RegisterActivities } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RegisterActivities, SkipEmptyPlans } },
     };
 
     /// Each activity by its declaration's save name, in the declarations' order (Activities).
@@ -28,6 +28,15 @@ public static class Save
         if (info.Type != typeof(Activity)) return;
         info.PolymorphismOptions ??= new() { TypeDiscriminatorPropertyName = "kind" };
         foreach (var def in Activities.All) info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(def.Type, def.Save));
+    }
+
+    /// A mind with no steps, route or failed sources writes none of them: most animals at any minute, and the player always.
+    static void SkipEmptyPlans(JsonTypeInfo info)
+    {
+        if (!typeof(Mind).IsAssignableFrom(info.Type)) return;
+        foreach (var p in info.Properties)
+            if (p.Name is nameof(Mind.Steps) or nameof(Mind.Route) or nameof(Mind.FailedSources))
+                p.ShouldSerialize = (_, value) => value is System.Collections.ICollection { Count: > 0 };
     }
 
     /// A hash of the saved types (Describe) and MeaningChange: no branch picks a number, so no two clash.

@@ -70,7 +70,7 @@ public static partial class Content
         Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyList<double>>>> InjuryChances);
     sealed record SpeciesRow(BodyKind Body, double WeightKg, double FatPct, double MusclePct, Role Role,
         double AttackDamage, DamageType AttackType, double Threat, double Boldness, double Cohesion, double CompanyLine,
-        int MoveAllowanceM, double ReachM, string Temperament, HerdBehavior Behavior, Diet Diet,
+        int MoveAllowanceM, double ReachM, string Temperament, SpeciesBehavior Behavior, Diet Diet,
         double TopSpeedMps, double EnduranceSpeedMps, double SprintSeconds, double RunCostJPerKgM, double BurstPct, double GrazeKcalPerMinute,
         double StrikeBackResolve, double ChaseLimitSeconds, double SleepHoursPerDay, double TiredOnsetHours, double TiredFullHours, ActivityPattern Activity,
         double SmellFactor, double BaseScent,
@@ -865,7 +865,7 @@ public static partial class Content
             if (r.AttackDamage <= 0 || r.Threat <= 0 || r.Boldness < 0 || r.Cohesion < 0)
                 yield return $"{at}: attackDamage and threat above 0, boldness and cohesion not below 0";
             if (r.CompanyLine is < -1 or > 1) yield return $"{at}: companyLine in -1 to 1 (an opinion)";
-            if (HerdBehaviorProblem(r) is string bad) yield return $"{at}: {bad}";
+            if (SpeciesBehaviorProblem(r) is string bad) yield return $"{at}: {bad}";
             if (RunningProblem(r.TopSpeedMps, r.EnduranceSpeedMps) is string slow) yield return $"{at}: {slow}";
             if (r.StrikeBackResolve is < -1 or > 0) yield return $"{at}: strikeBackResolve in -1 to 0 (a giving-ground resolve)";
             if (r.ChaseLimitSeconds <= 0) yield return $"{at}: chaseLimitSeconds above 0";
@@ -903,22 +903,22 @@ public static partial class Content
             if (pool.Count == 0 || pool.Any(x => x <= 0)) yield return $"species.json sightings {name}: needs detection factors above 0";
     }
 
-    /// A herd lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
+    /// A species lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
     /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists. People and hares
-    /// never form herds of their own and keep the default.
-    static string? HerdBehaviorProblem(SpeciesRow r)
+    /// have no way of living of their own and keep the default.
+    static string? SpeciesBehaviorProblem(SpeciesRow r)
     {
         bool small = r.WeightKg < SpeciesStats.SmallGameKg;
-        bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == HerdBehavior.Opportunist // a raven or a fox
-            : r.Role == Role.Human || small ? r.Behavior == HerdBehavior.Prey
+        bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == SpeciesBehavior.Opportunist // a raven or a fox
+            : r.Role == Role.Human || small ? r.Behavior == SpeciesBehavior.Prey
             : r.Role switch
             {
-                Role.Prey or Role.DangerousPrey => r.Behavior == HerdBehavior.Prey,
-                Role.Predator => r.Behavior is HerdBehavior.Pack or HerdBehavior.Solitary,
-                Role.Scavenger => r.Behavior == HerdBehavior.Scavenger,
+                Role.Prey or Role.DangerousPrey => r.Behavior == SpeciesBehavior.Prey,
+                Role.Predator => r.Behavior is SpeciesBehavior.Pack or SpeciesBehavior.Solitary,
+                Role.Scavenger => r.Behavior == SpeciesBehavior.Scavenger,
                 _ => false,
             };
-        return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";
+        return agrees ? null : $"role {r.Role} does not live as {r.Behavior}";
     }
 
     static IEnumerable<string> GrowthProblems(EffectRow e)

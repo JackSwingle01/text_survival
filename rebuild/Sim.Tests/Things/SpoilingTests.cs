@@ -122,10 +122,10 @@ public class SpoilingTests
         Assert.Equal(1, minutes);
         var pile = w.Tiles[Map.Of(w).Camp].Pile!;
         Assert.Equal(0, Items.Have(pack, Resource.RawMeat));
-        double oneMinute = Effects.Grown(Effects.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 1);
+        double oneMinute = Effects.Grown(TestKit.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 1);
         Assert.Equal(oneMinute, Spoiling(pile, Resource.RawMeat), 12);
         Sim.Advance(w, 1);
-        Assert.Equal(Effects.Grown(Effects.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 2), Spoiling(pile, Resource.RawMeat), 12);
+        Assert.Equal(Effects.Grown(TestKit.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 2), Spoiling(pile, Resource.RawMeat), 12);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class SpoilingTests
         Items.AddPiece(w.Caches[cache].Contents, Resource.RawMeat, 0.3);
         Items.AddPiece(Items.PileAt(w, camp), Resource.RawMeat, 0.3);
         Sim.Advance(w, 60);
-        double expected = Effects.Grown(Effects.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 60);
+        double expected = Effects.Grown(TestKit.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 60);
         Assert.Equal(expected, Spoiling(w.Caches[cache].Contents, Resource.RawMeat), 9);
         Assert.Equal(expected, Spoiling(w.Tiles[camp].Pile!, Resource.RawMeat), 9);
     }
