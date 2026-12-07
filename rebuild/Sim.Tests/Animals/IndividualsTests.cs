@@ -15,7 +15,19 @@ public class IndividualsTests(ITestOutputHelper output)
         var taken = w.Agents.Values.Select(a => a.Tile).ToHashSet();
         return Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && MapGen.Manhattan(t, m.Camp) > 30
-                && !taken.Contains(t) && MapGen.Neighbors(t).All(n => !taken.Contains(n) && m.TerrainAt(n) == Terrain.Plain && Map.Blocked(m, t, n) == null));
+                && !taken.Contains(t) && MapGen.Neighbors(t).All(n => !taken.Contains(n) && m.TerrainAt(n) == Terrain.Plain && Map.Blocked(m, t, n) == null)
+                && Beyond(t) is var b && m.TerrainAt(b) == Terrain.Plain && !taken.Contains(b) && Map.Blocked(m, Map.Step(t, Direction.East), b) == null);
+    }
+
+    static TileId Beyond(TileId t) => Map.Step(Map.Step(t, Direction.East), Direction.East);
+
+    /// The lead sets out east for the tile beyond the next: kin within a tile of where it goes are with it (a herd spreads), so a
+    /// crossing they follow goes further than one tile.
+    static void SetsOutEast(World w, AgentId lead, TileId from)
+    {
+        w.Agent(lead).Mind.Steps.Add(new PlanStep(StepVerb.Go, Beyond(from)));
+        Sim.Start(w, new Travel(lead, Direction.East), int.MaxValue, [], out var doing);
+        w.Agent(lead).Doing = doing;
     }
 
     [Theory]
@@ -132,8 +144,7 @@ public class IndividualsTests(ITestOutputHelper output)
         var to = Map.Step(from, Direction.East);
         var ravens = Agents.SpawnGroup(w, Species.Raven, from, 4);
         Assert.Equal(1, Traversal.FlightMinutesPerTile(w.Agent(ravens[leader])));
-        Sim.Start(w, new Travel(ravens[leader], Direction.East), int.MaxValue, [], out var doing);
-        w.Agent(ravens[leader]).Doing = doing;
+        SetsOutEast(w, ravens[leader], from);
         var moved = new HashSet<AgentId>();
         for (int i = 0; i < 10 && moved.Count < ravens.Count; i++)
             foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
@@ -166,8 +177,7 @@ public class IndividualsTests(ITestOutputHelper output)
         var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12);
         var moved = new HashSet<AgentId>();
         long start = w.Minute;
-        Sim.Start(w, new Travel(herd[0], Direction.East), int.MaxValue, [], out var doing);
-        w.Agent(herd[0]).Doing = doing;
+        SetsOutEast(w, herd[0], from);
         for (int i = 0; i < 120 && moved.Count < herd.Count; i++)
             foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
         Assert.Equal(herd.Count, moved.Count); // every one followed

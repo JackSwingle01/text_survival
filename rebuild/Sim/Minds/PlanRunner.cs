@@ -205,14 +205,14 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     /// Keeping with company (Company): one it keeps with setting out from its tile is followed by a Follow step to where it
     /// is going, by that one's own way where it leaves from here. When the mind says to look: one under way within sight
     /// while none is here is followed too; and alone (alone not null), it waits for one coming onto its tile (alone's move),
-    /// else follows the nearest it makes out.
-    public Move? Follow(bool look, Func<Move>? alone)
+    /// else follows the nearest it makes out. Within spread tiles of where they are going it is with them: a herd spreads to graze.
+    public Move? Follow(bool look, Func<Move>? alone, int spread = 0)
     {
         if (Mind.Steps is [{ Verb: StepVerb.Follow, Follows: AgentId id } step, ..])
         {
             var lead = world.Agents.GetValueOrDefault(id);
             TileId? target = lead != null && Sim.IsAlive(lead) ? Company.Destination(lead) ?? lead.Tile : null;
-            if (target is TileId t && t != Here)
+            if (target is TileId t && MapGen.Chebyshev(Here, t) > spread)
             {
                 if (t != step.At) Mind.Steps[0] = step with { At = t };
                 if ((Along(t) ?? WalkTo(t)) is { } on) return on;
@@ -221,8 +221,9 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         }
         if (Company.Following(world, agent) is var (way, leader))
         {
-            ClearPlan();
             var to = Company.Destination(leader) is TileId theirs && theirs != Here ? theirs : Map.Step(Here, way);
+            if (MapGen.Chebyshev(Here, to) <= spread) return null;
+            ClearPlan();
             if (leader.Mind.Route is [.., var end] && end == to && leader.Mind.Route.Contains(Map.Step(Here, way))) Mind.Route = [.. leader.Mind.Route];
             Mind.Steps.Insert(0, new PlanStep(StepVerb.Follow, to, Follows: leader.Id));
             return Along(to) ?? WalkTo(to) ?? stepper.Cross(way);
@@ -230,7 +231,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         if (!look) return null;
         var near = Company.CompanyNear(world, agent);
         if (near.Count == 0) return null;
-        if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Company.Destination(k) is TileId at && at != Here) is { } going
+        if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Company.Destination(k) is TileId at && MapGen.Chebyshev(Here, at) > spread) is { } going
             && FollowTo(going, Company.Destination(going)!.Value) is { } after) return after;
         if (alone == null || Company.CompanyAt(world, agent, Here)) return null;
         if (near.Exists(k => Company.ComingOnto(k, Here))) return alone();

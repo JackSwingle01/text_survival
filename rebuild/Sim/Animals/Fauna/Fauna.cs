@@ -685,7 +685,8 @@ public static partial class Fauna
             return null;
         }
         bool look = world.Minute % KinLookEveryMinutes == 0 && (hungryAlone || mind.Plan == null);
-        return runner.Follow(look, () => AsMove(Wait(animal)));
+        // With kin on the tiles around its own it is with them (Company.CompanyAt): a herd spreads to graze, not onto one tile.
+        return runner.Follow(look, () => AsMove(Wait(animal)), spread: 1);
     }
 
     static bool HeldOff(World world, Agent animal, TileId to)

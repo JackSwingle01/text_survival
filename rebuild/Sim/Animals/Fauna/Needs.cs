@@ -100,6 +100,7 @@ public static partial class Fauna
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
             if (ends != null && Company.SettingOut(world, animal) != null && Company.Following(world, animal) is (var way, var lead))
                 only = Company.Destination(lead) is TileId at && at != animal.Tile ? at : Map.Step(animal.Tile, way);
+            if (only is TileId joining && MapGen.Chebyshev(joining, animal.Tile) <= 1) only = null;
             if (ends == null && mind.Plan != null && mind.Steps.Count > 0) return null;
             runner.ClearPlan();
         }
@@ -178,8 +179,8 @@ public static partial class Fauna
 
         bool KinLeaving() => Company.SettingOut(world, animal) != null;
 
-        bool BetterFoodSensed() => Head(Stat.Food) is { } head && head.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species)
-            && BetterSensed(world, animal, mind, head.PerMinute);
+        bool BetterFoodSensed() => Head(Stat.Food) is { } head && (head.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species)
+            && BetterSensed(world, animal, mind, head.PerMinute) || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside(world, animal, mind));
 
         bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && ShunsStrangers(animal.Species)
             && PackmatesTrip(world, animal) is TileId trip && trip != head.At;
@@ -493,6 +494,17 @@ public static partial class Fauna
         return false;
     }
 
+    /// Grazing, a tile beside it pays more than its own by StayFactor, its herd counted (Load); a herd's follower leaves the weighing to its lead (Led).
+    static bool BetterGroundBeside(World world, Agent animal, AnimalMind mind)
+    {
+        if (Grazes(animal.Species).Count == 0 || IsPrey(animal.Species) && Led(world, animal)) return false;
+        var map = Map.Of(world);
+        double stay = (FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0) * Planner.StayFactor;
+        foreach (var n in MapGen.Neighbors(animal.Tile))
+            if (map.InBounds(n) && (FoodAt(world, animal, mind, n)?.PerMinute ?? 0) > stay) return true;
+        return false;
+    }
+
     /// A source it failed at is passed over (PlanRunner.FailedSourceMinutes).
     static Pick PlanFor(World world, Agent animal, AnimalMind mind, PlanRunner runner, Stat stat, Priority priority, TileId? only = null)
     {
@@ -522,7 +534,7 @@ public static partial class Fauna
         if (stat == Stat.Food && row.Cohesion > 0 && PackmatesTrip(world, animal) is TileId joining
             && Planner.Toward(world, animal.Id, view, stat, priority, joining) is { } join)
             return join with { PerMinute = FoodAt(world, animal, mind, joining, hunting)?.PerMinute ?? 0 };
-        // A herd moves as one: the first of its kin on its tile in id order weighs the ground, the rest eat here or join it (above).
+        // A herd moves as one: the first of its kin on its tile in id order that is seeing to food weighs the ground; the rest eat here or join it.
         if (stat == Stat.Food && priority < Priority.Critical && IsPrey(animal.Species) && row.Cohesion > 0 && only == null && Led(world, animal))
             only = animal.Tile;
         var plan = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
@@ -533,7 +545,7 @@ public static partial class Fauna
     static bool Led(World world, Agent animal)
     {
         foreach (var k in Nearby.At(world, animal.Tile))
-            if (k.Id.CompareTo(animal.Id) < 0 && IsKin(animal, k)) return true;
+            if (k.Id.CompareTo(animal.Id) < 0 && k.Mind.Plan is { Stat: Stat.Food } && IsKin(animal, k)) return true;
         return false;
     }
 

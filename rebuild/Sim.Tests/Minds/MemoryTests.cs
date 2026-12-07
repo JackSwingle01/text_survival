@@ -427,11 +427,14 @@ public class MemoryTests
     static void HerdCrosses(World w, TileId into)
     {
         var m = Map.Of(w);
-        var dir = Enum.GetValues<Direction>().First(d => m.TerrainAt(Map.Step(into, d)).IsPassable() && Map.Blocked(m, Map.Step(into, d), into) == null);
+        bool Open(TileId a, TileId b) => m.TerrainAt(b).IsPassable() && Map.Blocked(m, a, b) == null;
+        Direction Back(Direction d) => d switch { Direction.North => Direction.South, Direction.South => Direction.North, Direction.East => Direction.West, _ => Direction.East };
+        // It sets out through the field for the tile beyond: kin within a tile of where it goes are with it, so they cross too.
+        var dir = Enum.GetValues<Direction>().First(d => Open(Map.Step(into, d), into) && Open(into, Map.Step(into, Back(d))));
         var from = Map.Step(into, dir);
-        var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12)[0]; // its herd follows it
-        var back = dir switch { Direction.North => Direction.South, Direction.South => Direction.North, Direction.East => Direction.West, _ => Direction.East };
-        var walk = Sim.Step(w, new Travel(herd, back), 120);
+        var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12)[0];
+        w.Agent(herd).Mind.Steps.Add(new PlanStep(StepVerb.Go, Map.Step(into, Back(dir))));
+        var walk = Sim.Step(w, new Travel(herd, Back(dir)), 120);
         Assert.Contains(walk.Events.OfType<Moved>(), e => e.Who == herd && e.To == into);
     }
 
