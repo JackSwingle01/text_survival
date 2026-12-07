@@ -473,7 +473,7 @@ const SCENES = [
     ['open Here', ['press?', '[data-open="here"]']], ['close it', ['press?', X]],
     ['tap the vitals', ['press?', '[data-sheet]']], ['close what they opened', ['press?', X]],
     ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
-    ['open Here to the companion', ['press', '[data-open="here"]']], ['open the companion', ['press', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']],
+    ['open Here to the companion', ['press', '[data-open="here"]']], ['open the companion', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']],
     ['give the companion something', ['press', '#sideBody [data-verb]', 'Give']],
     ['open the companion again', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']], ['ask for water', ['press', '#sideBody [data-verb]', 'Ask for water']],
     ['open the companion once more', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']], ['ask them along', ['press', '#sideBody [data-verb]', 'Come with me']],
