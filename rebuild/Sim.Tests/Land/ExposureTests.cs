@@ -176,27 +176,11 @@ public class ExposureTests
     /// shelter, with and without an open pit burning beside you. Where the tile lets the whole wind
     /// through, tile wind reaching the body changes nothing.
     [Theory]
-    // rebuild: body fix A6 (2026-11-21): a level set this minute is read before it fades, so Shivering's heat counts in
-    // full. Old → new core after 4 h: 91.5126325335029 → 91.682412006698769. The rest of the row is still the old wiring's.
-    // rebuild: wind counted once (#444): the air holds no wind chill and the wind is in the body's heat loss alone, so
-    // neither row is the old wiring's now. Old → new: no fire, air -8.243078392479587 → 11.75, rate -3.645589109217371
-    // → -3.3873275686277333, core 91.682412006698769 → 92.20938587822685; fire, air 3.6852252553580183 →
-    // 23.382425830884728, fire 58.7588826655185 → 57.30138707830516, rate -0.1882198115126862 → 0.6166080381714641,
-    // core 98.59615249999999 → 98.59556308878827. The wind and wetness are unchanged.
-    // rebuild: the drying floor (#435): wet clothing dries a little in any weather, slower the colder, so less wetness
-    // chills the core. Old → new: no fire, core 92.20938587822685 → 92.31229077918938, wet 0.3240000000000002 →
-    // 0.28981472112197693; fire, core 98.59556308878827 → 98.59599773208481, wet 0.024300000000000006 → 0.021575269026364714.
-    // rebuild: real activity factors (idle 1.3 of basal) and shivering's heat paid from metabolism. Old → new: no fire,
-    // rate -3.3873275686277333 → -3.0365243557763284, core 92.31229077918938 → 92.83139303181413; fire, rate
-    // 0.6166080381714641 → 0.9674112510228696, core 98.59599773208481 → 98.59543218437715. Air, fire and wet unchanged.
+    // Departures from the old wiring: a level set this minute is read before it fades, so Shivering's heat counts in
+    // full, paid from metabolism; the air holds no wind chill and the wind is in the body's heat loss alone; wet clothing
+    // dries a little in any weather, slower the colder; and a body at rest burns 1.3 times its basal rate.
     [InlineData(false, 11.75, 0.6, 0.6, 0, -3.0365243557763284, 92.83139303181413, 0.28981472112197693)]
-    // rebuild: shared burn (2026-11-21): the bark and kindling go first, so a little more birch burns at minute
-    // 30 and this row is no longer the old wiring's. Old → new: air 3.576741759363495 → 3.6852252553580183, fire
-    // 58.22737464236477 → 58.758882665518485, rate -0.21952233102853913 → -0.1882198115126869, core
-    // 98.58811999999998 → 98.59615249999999, wet 0.04319999999999998 → 0.024300000000000006. The no-fire row still is.
-    // rebuild: exact one-fuel mean (2026-11-21): the fire's weighted means are measured up from the lowest fuel, a
-    // rounding change. Old → new: fire 58.758882665518485 → 58.7588826655185, rate -0.1882198115126869 →
-    // -0.1882198115126862; air, core and wet unchanged.
+    // As above, and the bark and kindling burn first, so a little more birch burns at minute 30.
     [InlineData(true, 23.382425830884728, 0.6, 0.6, 57.30138707830516, 0.9674112510228696, 98.59543218437715, 0.021575269026364714)]
     public void FactorOneTile_IsBitForBitThePinnedWiring(bool fire, double airF, double wind, double dryingWind, double fireBonusF,
         double rateFPerHour, double coreAfter4hF, double wetAfter4h)

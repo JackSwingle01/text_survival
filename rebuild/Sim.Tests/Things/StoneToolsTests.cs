@@ -49,7 +49,6 @@ public class StoneToolsTests
     [InlineData("flint_knife", "flint_knife", Capability.Striking, 25, new[] { Capability.Cutting })]
     [InlineData("obsidian_knife", "obsidian_knife", Capability.Striking, 20, new[] { Capability.Cutting })]
     [InlineData("bone_knife", "bone_knife", Capability.Striking, 15, new[] { Capability.Cutting })]
-    // rebuild: wind counted once (#444): 240 → 241: the hands cool by the new wind curve, and dexterity paces the work. Real activity factors: 240 again, a working body warmer.
     [InlineData("ground_stone_axe", "ground_stone_axe", Capability.Striking, 240, new Capability[0])]
     [InlineData("flint_axe", "flint_axe", Capability.Striking, 30, new[] { Capability.Cutting })]
     [InlineData("bone_shovel", "bone_shovel", Capability.Striking, 20, new[] { Capability.Digging })]

@@ -45,8 +45,7 @@ public class ShelterTests
 
     [Theory]
     [InlineData("calm", 30.53625944553523, 19.419973477794883)]
-    // rebuild: wind counted once (#444): the snowy sky's air holds no wind chill. Old → new: idle 6.145251967907093 →
-    // 15.6853543137474, moving -22.3255645003846 → -4.7625253800729865. The calm sky had no chill: still the old step.
+    // The snowy sky's air holds no wind chill, which the old step's did. The calm sky had no chill: still the old step.
     [InlineData("snowy", 15.6853543137474, -4.7625253800729865)]
     public void ShelterStep_MatchesOld(string sky, double oldIdleF, double oldMovingF)
     {
@@ -62,12 +61,9 @@ public class ShelterTests
     /// Wind coverage cuts the wind that reaches you: the old step on a tile whose wind factor is the
     /// camp's 0.4 times what the walls let through. Moving forfeits the shelter (old IsStationary).
     [Theory]
-    // rebuild: shared burn (2026-11-21): the camp fire (bark, kindling, birch, 30 min) has a little more birch
-    // burning. Old → new effective: calm 111.43729522069367 → 112.19672113057332, snowy 90.42666263762786 → 91.17567679136559.
+    // The bark and kindling burn first, so the camp fire (bark, kindling, birch, 30 min) has a little more birch burning.
     [InlineData("calm", 30.617350893324215, 19.419973477794883, 112.19672113057332)]
-    // rebuild: wind counted once (#444): no wind chill, and the fire warms the air without it. Old → new snowy: idle
-    // 9.3047090110841 → 16.319943683555618, moving -22.3255645003846 → -4.7625253800729865, effective
-    // 91.17567679136559 → 97.46248519128963.
+    // The snowy air holds no wind chill, and the fire warms it without one.
     [InlineData("snowy", 16.319943683555618, -4.7625253800729865, 97.46248519128963)]
     public void CampOverhang_ThroughSurroundings_MatchesOldWithWindCoverageRead(string sky, double idleF, double movingF, double effectiveF)
     {
@@ -597,8 +593,8 @@ public class ShelterTests
         w.Agent(P).Body.CoreTempF = 98.6;
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 200);
         // The cold has reached the hands, and dexterity slows building.
-        // rebuild: wind counted once (#444): the wind cools the hands by the new curve: the build is done in 69 minutes,
-        // before the fingers in thin handwraps frostbite (FrostbiteTests holds frostbite in long exposure).
+        // The wind cools the hands: the build is done in 69 minutes, before the fingers in thin handwraps frostbite
+        // (FrostbiteTests holds frostbite in long exposure).
         var body = w.Agent(P).Body;
         Assert.True(Body.Share(body, Species.Human, Faculty.Dexterity) < 1);
         Assert.Equal((Shelters.BuiltReason, 69), (r.Stop, r.MinutesElapsed));

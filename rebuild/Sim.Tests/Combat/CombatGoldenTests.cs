@@ -46,22 +46,10 @@ public class CombatGoldenTests
 
     // ---- species bodies (exact) ----
 
-    // weight kg, strength, speed, fitness, combat allowance m, average blow (before luck)
-    // The blow column moved to the damage unit (decision 2026-11-21-damage-is-measured-in-tissue-condition):
-    //   Wolf 0.45 → 1.86, Bear 0.6 → 3.22, CaveBear 0.8 → 2.1, SaberTooth 0.9 → 2.4, Hyena 0.4 → 0.9, Caribou 0.25 → 0.6,
-    //   Megaloceros 0.5 → 1.2, Bison 0.55 → 1.5, Mammoth 1.2 → 3.5, Hare 0.02 → 0.05, Fox 0.12 → 0.25, Human 0.15 → 0.05.
-    // Species round (2026-11-21): realistic builds (documentation/rebuild/2026-11-21-species-stats-research.md), the 68 kg man, SaberTooth for the
-    // sabre-tooth. Old (the old game's AnimalFactory bodies) → new, weight / strength / speed / blow:
-    //   Wolf 40 / 0.950 / 1.605 / 0.439 → 45 / 0.895 / 1.210 / 0.426; Bear 250 / 1.245 / 1.395 / 0.673 → 250 / 1.082 / 1.010 / 0.625
-    //   CaveBear 350 / 1.400 / 1.392 / 0.960 → 400 / 1.249 / 0.981 / 0.900; SaberTooth 300 / 1.492 / 1.678 / 1.122 → SaberTooth 190 / 1.083 / 1.129 / 0.937
-    //   Hyena 70 / 1.028 / 1.684 / 0.406 → 85 / 0.947 / 1.183 / 0.389; Caribou 120 / 1.080 / 1.524 / 0.260 → 110 / 0.972 / 1.121 / 0.247
-    //   Megaloceros 600 / 1.864 / 1.481 / 0.716 → 550 / 1.498 / 1.092 / 0.625; Bison 800 / 2.069 / 1.336 / 0.844 → 600 / 1.559 / 1.092 / 0.704
-    //   Mammoth 6000 / 9.222 / 0.624 / 6.133 → 5000 / 6.244 / 1.227 / 4.347; Hare 2 / 0.847 / 1.415 / 0.018 → 3 / 0.848 / 1.303 / 0.018
-    //   Fox 6 / 0.873 / 1.586 / 0.112 → 6 / 0.831 / 1.232 / 0.110; Human 75 / 0.977 / 0.849 / 0.148 → 68 / 1.068 / 0.992 / 0.155
-    // A four-legged body has no hands (#200): its head no longer gives the human head's 2% of manipulation, so
-    // every animal's strength is 0.80 / 0.804 of what it was; the blows, read against a fresh member, do not move.
-    // Speed's kilogram terms are a person's (body review B11): the mammoth's doubles. Combat reads speed only as a
-    // share of a fresh body of its kind (SpeciesTable.Running), so the allowances do not move.
+    // weight kg, strength, speed, fitness, combat allowance m, average blow (before luck). The blow is in the damage unit
+    // (decision 2026-11-21-damage-is-measured-in-tissue-condition); the bodies are the realistic builds of
+    // documentation/rebuild/2026-11-21-species-stats-research.md. Combat reads speed only as a share of a fresh body of
+    // its kind (SpeciesTable.Running), so the allowances do not follow speed.
     public static readonly TheoryData<Species, double, double, double, double, int, double> SpeciesBodies = new()
     {
         { Species.Wolf, 45, 0.8903199999999999, 1.2096121549930419, 1, 6, 1.86 },
