@@ -125,6 +125,7 @@ public static class Trip
         public readonly int[] ReachedStamp = new int[width * height], SettledStamp = new int[width * height], HalfStamp = new int[width * height];
         public readonly Half[] Halves = new Half[width * height];
         public readonly List<int> Settled = [];
+        public readonly int[] Position = new int[width * height];
         public readonly PriorityQueue<int, (int Minutes, TileId Tile)> Queue = new();
 
         public bool Fits(GeneratedMap m) => Width == m.Width && Minutes.Length == m.Width * m.Height;
@@ -207,6 +208,7 @@ public static class Trip
         {
             if (scratch.SettledStamp[i] == search) continue;
             scratch.SettledStamp[i] = search;
+            scratch.Position[i] = scratch.Settled.Count;
             scratch.Settled.Add(i);
             var t = key.Tile;
             if (until?.Invoke(t, key.Minutes) == true || lame) break;
@@ -227,16 +229,19 @@ public static class Trip
             }
         }
         // The map owns a copy of what it reads, in settle order, so it stays true through later searches.
-        var minutes = new Dictionary<TileId, int>(scratch.Settled.Count);
-        var previous = new Dictionary<TileId, TileId>(scratch.Settled.Count);
-        foreach (int i in scratch.Settled)
+        int count = scratch.Settled.Count;
+        var settled = new int[count];
+        var minutes = new int[count];
+        var previous = new int[count];
+        for (int k = 0; k < count; k++)
         {
-            var t = scratch.Tile(i);
-            minutes[t] = scratch.Minutes[i];
-            if (i != start) previous[t] = scratch.Tile(scratch.Previous[i]);
+            int i = scratch.Settled[k];
+            settled[k] = i;
+            minutes[k] = scratch.Minutes[i];
+            previous[k] = i == start ? -1 : scratch.Position[scratch.Previous[i]];
         }
         world.RouteScratch = scratch;
-        return new RouteMap(origin, into != null, minutes, previous, Traversal.KcalPerMinute(world, agent));
+        return new RouteMap(origin, into != null, m.Width, settled, minutes, previous, Traversal.KcalPerMinute(world, agent));
     }
 
     /// The odds of the one roll, on the tile walked onto, that Traversal.Begin would fix now, from the ground looked at.
@@ -252,18 +257,36 @@ public static class Trip
 
 /// What Trip.Routes found: the minutes to every tile it settled, the calories the walk burns, and the way.
 /// Routes into a site (Into) run backward: each leads from a tile to the site.
-public sealed class RouteMap(TileId origin, bool into, IReadOnlyDictionary<TileId, int> minutes,
-    IReadOnlyDictionary<TileId, TileId> previous, double kcalPerMinute)
+/// Held as arrays in settle order (settled: tile indexes; previous: the position the way came from, -1 at the origin).
+public sealed class RouteMap(TileId origin, bool into, int width, int[] settled, int[] minutes, int[] previous, double kcalPerMinute)
 {
+    /// Most maps are read once for one route: scanning is cheaper than an index until a map is asked this often.
+    const int ScansBeforeIndex = 4;
+
+    Dictionary<int, int>? positions;
+    Dictionary<TileId, int>? byTile;
+    int scans;
+
     public bool Into => into;
     /// Settled tiles only: each is the least minutes there is.
-    public IReadOnlyDictionary<TileId, int> Minutes => minutes;
-    public IEnumerable<TileId> Reached => minutes.Keys;
-    public bool Reaches(TileId t) => minutes.ContainsKey(t);
+    public IReadOnlyDictionary<TileId, int> Minutes => byTile ??= Enumerable.Range(0, settled.Length).ToDictionary(k => TileOf(settled[k]), k => minutes[k]);
+    public IEnumerable<TileId> Reached => Minutes.Keys;
+    public bool Reaches(TileId t) => PositionOf(t) >= 0;
     /// Otherwise (infinite unless given) where the search did not reach.
-    public double MinutesTo(TileId t, double otherwise = double.PositiveInfinity) => minutes.TryGetValue(t, out var m) ? m : otherwise;
+    public double MinutesTo(TileId t, double otherwise = double.PositiveInfinity) => PositionOf(t) is var k and >= 0 ? minutes[k] : otherwise;
     /// The walk's burn at the body's rate now (Traversal.KcalPerMinute).
-    public double? Kcal(TileId t) => minutes.TryGetValue(t, out var m) ? m * kcalPerMinute : null;
+    public double? Kcal(TileId t) => PositionOf(t) is var k and >= 0 ? minutes[k] * kcalPerMinute : null;
+
+    TileId TileOf(int i) => new(i % width, i / width);
+
+    int PositionOf(TileId t)
+    {
+        if (t.X < 0 || t.X >= width || t.Y < 0) return -1;
+        int i = t.Y * width + t.X;
+        if (positions == null && ++scans <= ScansBeforeIndex) return Array.IndexOf(settled, i);
+        positions ??= Enumerable.Range(0, settled.Length).ToDictionary(k => settled[k]);
+        return positions.GetValueOrDefault(i, -1);
+    }
 
     /// The tiles walked onto, in order: from the origin to t, or from t into the site. Empty at the origin.
     public IReadOnlyList<TileId> RouteTo(TileId t)
@@ -276,9 +299,10 @@ public sealed class RouteMap(TileId origin, bool into, IReadOnlyDictionary<TileI
     /// back to where the routes start from, near enough on ground that costs much the same both ways.
     public IReadOnlyList<TileId> RouteBack(TileId t)
     {
-        if (!minutes.ContainsKey(t)) throw new ArgumentException($"{t} was not reached from {origin}");
+        int k = PositionOf(t);
+        if (k < 0) throw new ArgumentException($"{t} was not reached from {origin}");
         var chain = new List<TileId>();
-        for (var at = t; at != origin; at = previous[at]) chain.Add(previous[at]);
+        for (; previous[k] >= 0; k = previous[k]) chain.Add(TileOf(settled[previous[k]]));
         return chain;
     }
 
