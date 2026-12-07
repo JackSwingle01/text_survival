@@ -903,7 +903,7 @@ public static partial class Content
             if (pool.Count == 0 || pool.Any(x => x <= 0)) yield return $"species.json sightings {name}: needs detection factors above 0";
     }
 
-    /// A herd lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
+    /// A species lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
     /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists. People and hares
     /// never form herds of their own and keep the default.
     static string? SpeciesBehaviorProblem(SpeciesRow r)

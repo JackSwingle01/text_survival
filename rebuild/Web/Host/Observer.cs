@@ -7,7 +7,7 @@ namespace Survival.Web;
 /// a tile as a person standing there would find it. JSON in and out like GameHost, and apart from it:
 /// nothing here reads anyone's Memory, and nothing the player's boundary does reads this.
 ///
-/// The player is taken out of the world, so Sim.Advance runs NPCs and herds on their own minds. What
+/// The player is taken out of the world, so Sim.Advance runs NPCs and animals on their own minds. What
 /// looks the player up (Map.Outcome, Verbs.At, ViewBuilder) is never called on this world.
 public sealed class Observer
 {

@@ -10,16 +10,16 @@ public class AnimalTests(ITestOutputHelper output)
     static readonly AgentId P = AgentId.Player;
 
     static AnimalMind Mind(World w, AgentId id) => (AnimalMind)w.Agent(id).Mind;
-    static IEnumerable<Agent> Herds(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
+    static IEnumerable<Agent> AnimalsIn(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
     /// The herds standing in the world: its animals grouped by species and tile, each in id order.
-    static List<List<Agent>> DerivedHerds(World w) => [.. Herds(w).GroupBy(a => (a.Species, a.Tile)).Select(g => g.ToList())];
+    static List<List<Agent>> DerivedHerds(World w) => [.. AnimalsIn(w).GroupBy(a => (a.Species, a.Tile)).Select(g => g.ToList())];
 
     /// An open tile far from camp and a few tiles off every populated animal, so a test's own herds meet
     /// nobody else's.
     static TileId Quiet(World w, Terrain terrain = Terrain.Plain, Func<TileId, bool>? also = null)
     {
         var m = Map.Of(w);
-        var claimed = Herds(w).SelectMany(h => Enumerable.Range(-4, 9).SelectMany(dx => Enumerable.Range(-4, 9).Select(dy => new TileId(h.Tile.X + dx, h.Tile.Y + dy)))).ToHashSet();
+        var claimed = AnimalsIn(w).SelectMany(h => Enumerable.Range(-4, 9).SelectMany(dx => Enumerable.Range(-4, 9).Select(dy => new TileId(h.Tile.X + dx, h.Tile.Y + dy)))).ToHashSet();
         return Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == terrain && m.CaveAt(t) == Cave.None && !claimed.Contains(t)
                 && MapGen.Manhattan(t, m.Camp) > 30 && MapGen.Neighbors(t).All(n => Map.Blocked(m, t, n) == null && !claimed.Contains(n)) && also?.Invoke(t) != false);
@@ -306,15 +306,15 @@ public class AnimalTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(17);
         var events = Sim.Advance(w, 4 * 1440);
-        var herdIds = Herds(w).Select(h => h.Id).ToHashSet();
-        var moves = events.OfType<Moved>().Where(m => herdIds.Contains(m.Who)).ToList();
+        var animalIds = AnimalsIn(w).Select(h => h.Id).ToHashSet();
+        var moves = events.OfType<Moved>().Where(m => animalIds.Contains(m.Who)).ToList();
         output.WriteLine($"4 days: {moves.Count} animal moves by {moves.Select(m => m.Who).Distinct().Count()} animals, {w.Trails.Count} worn edges");
-        Assert.True(moves.Select(m => m.Who).Distinct().Count() >= herdIds.Count / 2, "most animals never moved");
+        Assert.True(moves.Select(m => m.Who).Distinct().Count() >= animalIds.Count / 2, "most animals never moved");
         var grazed = w.Tiles.Where(t => t.Value.Pools?.Values.OfType<ForageState>().Any(s => s.Grazed.Values.Any(g => g.Level > 0)) == true).ToList();
         Assert.NotEmpty(grazed);
         var camp = Map.Of(w).Camp;
         Assert.Contains(w.Trails.Keys, e => MapGen.Manhattan(e.A, camp) > Population.SafeZoneTiles && Tracks.TierOf(w, e.A, e.B) >= TrailTier.Trace);
-        var species = Herds(w).Select(h => h.Species).ToHashSet();
+        var species = AnimalsIn(w).Select(h => h.Species).ToHashSet();
         Assert.Contains(moves, m => Tracks.Read(w, m.To).Any(s => species.Contains(s.Maker)));
     }
 
@@ -407,7 +407,7 @@ public class AnimalTests(ITestOutputHelper output)
         var w = World.New(seed);
         var m = Map.Of(w);
         // Every animal is its own agent, and the herds are where they were put together.
-        Assert.All(Herds(w), a => Assert.Single(a.Members));
+        Assert.All(AnimalsIn(w), a => Assert.Single(a.Members));
         var groups = DerivedHerds(w);
         var animals = groups.Select(g => g[0]).ToList();
         int Count(params Species[] s) => animals.Count(h => s.Contains(h.Species));
@@ -572,7 +572,7 @@ public class AnimalTests(ITestOutputHelper output)
                 output.WriteLine($"a kill on stalk {stalk}");
                 return;
             }
-            foreach (var id in Herds(w).Select(h => h.Id).ToList()) Agents.Remove(w, id);
+            foreach (var id in AnimalsIn(w).Select(h => h.Id).ToList()) Agents.Remove(w, id);
         }
         Assert.Fail("1,000 careful stalks killed no caribou");
     }
@@ -623,7 +623,7 @@ public class AnimalTests(ITestOutputHelper output)
     public void AWorkSessionUnderWay_RoundTripsThroughASave()
     {
         var w = TestWorlds.New(1);
-        var animal = Herds(w).First();
+        var animal = AnimalsIn(w).First();
         animal.Doing = new Doing { Work = new WorkSession { Activity = new Gather(animal.Id, 0, ForageFocus.Food), Minutes = 3 }, MinutesLeft = 7 };
         TestKit.Give(animal.Doing.Work!.Got, Resource.Berries, 0.2);
         string json = Save.ToJson(w);
@@ -644,7 +644,7 @@ public class AnimalTests(ITestOutputHelper output)
         clock.Stop();
         long allocatedMB = (GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / (1024 * 1024);
         int json = Save.ToJson(w).Length;
-        output.WriteLine($"30 days, {Herds(w).Count()} herds: {clock.Elapsed.TotalSeconds:F1}s, {allocatedMB} MB allocated, {events.OfType<Moved>().Count()} moves, " +
+        output.WriteLine($"30 days, {AnimalsIn(w).Count()} herds: {clock.Elapsed.TotalSeconds:F1}s, {allocatedMB} MB allocated, {events.OfType<Moved>().Count()} moves, " +
                          $"{events.OfType<EncounterEnded>().Count()} fight sides, {events.OfType<Killed>().Count()} killed; save {json / 1024} KB");
         // Cost is budgeted in bytes allocated, not seconds: the sim is single-threaded, so this thread's
         // allocation is deterministic for a seed and blind to machine load, and it tracks the work done.
@@ -1015,7 +1015,7 @@ public class AnimalLongRunSeed42Tests(ITestOutputHelper output)
 /// Den-anchored herds (old HerdPopulator's Wolf Den, Bear Cave and Bone Hollow).
 public class DenTests
 {
-    static IEnumerable<Agent> Herds(World w, Species s) => w.Agents.Values.Where(a => a.Mind is AnimalMind && a.Species == s);
+    static IEnumerable<Agent> AnimalsIn(World w, Species s) => w.Agents.Values.Where(a => a.Mind is AnimalMind && a.Species == s);
     static List<TileId> Sites(World w, string id) => [.. Map.Of(w).Sites.Where(s => s.Value.Id == id).Select(s => s.Key)];
 
     [Theory]
@@ -1030,7 +1030,7 @@ public class DenTests
         foreach (var den in dens)
         {
             // A pack: three to eight wolves on the den, each knowing all the others.
-            var pack = Herds(w, Species.Wolf).Where(a => ((AnimalMind)a.Mind).Den == den).ToList();
+            var pack = AnimalsIn(w, Species.Wolf).Where(a => ((AnimalMind)a.Mind).Den == den).ToList();
             Assert.InRange(pack.Count, 3, 8);
             Assert.All(pack, wolf => Assert.Equal(den, wolf.Tile));
             Assert.All(pack, wolf => Assert.Equal(pack.Count, Combat.Side(w, wolf).Count));
@@ -1053,7 +1053,7 @@ public class DenTests
     {
         var w = TestWorlds.New(91237);
         var hollow = Sites(w, "bone_hollow")[0];
-        var herd = Herds(w, Species.Mammoth).ToList();
+        var herd = AnimalsIn(w, Species.Mammoth).ToList();
         Assert.All(herd, m => Assert.Equal(hollow, m.Tile));
         Assert.InRange(herd.Count, 8, 12);
 
@@ -1064,7 +1064,7 @@ public class DenTests
         Assert.All(herd, m => Assert.False(w.Agents.ContainsKey(m.Id)));
         Sim.Advance(w, 3 * 1440);
         Assert.DoesNotContain(w.Agents.Values, a => a.Species == Species.Mammoth);
-        Assert.Empty(Herds(TestWorlds.New(1), Species.Mammoth)); // and a valley with no Bone Hollow has none at all
+        Assert.Empty(AnimalsIn(TestWorlds.New(1), Species.Mammoth)); // and a valley with no Bone Hollow has none at all
     }
 
     /// old game: den land was any open tile in a square round the den bar the far side, grown by
