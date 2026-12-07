@@ -10,8 +10,7 @@ public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Low, Embers }
 public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, double MinFireTempF, double IgnitionBonusPct);
 
 /// Pit null: none yet, and NewPit is the type it would have.
-/// EnoughHours: past it, and past HoursWanted, the asker learns nothing more, so the forecast burns no further: its
-/// Hours and LeastHeatF then tell of that much of the fire.
+/// EnoughHours: past it and HoursWanted the asker learns nothing more, so the forecast's Hours and LeastHeatF stop there.
 public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0,
     double EnoughHours = double.PositiveInfinity);
 

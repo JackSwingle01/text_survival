@@ -491,7 +491,7 @@ public static class Npc
             var site = FireSite;
             bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
             double tonightHours = TonightHours() - NightSlackHours;
-            double fireHours = RememberedLeftAt(site) + SiteForecast(site, 0, WarmthFireHoursEnough(tonightHours)).Forecast.Hours;
+            double fireHours = RememberedLeftAt(site) + SiteForecast(site, 0, WarmthSettledPastHours(tonightHours)).Forecast.Hours;
             int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
             double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
             return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
