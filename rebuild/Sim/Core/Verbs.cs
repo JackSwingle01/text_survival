@@ -51,15 +51,16 @@ public sealed record Variant(string Label, Activity Activity, Refusal? Refused, 
 /// Conditions are outermost first. Action is the one shown (emergent-world-design §3.5): the outermost
 /// blocking condition's clearing verb; otherwise the only verb its body could ever do; otherwise null, which is
 /// Interact when there are several (open Menu) and nothing to do when there are none. Worked out when first read.
-public sealed class LocationFeatureVerbs(LocationFeature locationFeature, string name, Func<IReadOnlyList<Condition>> conditions, Func<IReadOnlyList<Verb>> menu)
+public sealed class LocationFeatureVerbs(LocationFeature locationFeature, Func<string> name, Func<IReadOnlyList<Condition>> conditions, Func<Offers> menu)
 {
+    readonly Lazy<string> name = new(name, LazyThreadSafetyMode.None);
     readonly Lazy<IReadOnlyList<Condition>> conditions = new(conditions, LazyThreadSafetyMode.None);
-    readonly Lazy<IReadOnlyList<Verb>> menu = new(menu, LazyThreadSafetyMode.None);
+    readonly Lazy<Offers> menu = new(menu, LazyThreadSafetyMode.None);
 
     public LocationFeature LocationFeature => locationFeature;
-    public string Name => name;
+    public string Name => name.Value;
     public IReadOnlyList<Condition> Conditions => conditions.Value;
-    public IReadOnlyList<Verb> Menu => menu.Value;
+    public Offers Menu => menu.Value;
     public Verb? Action => Conditions.FirstOrDefault(c => c.Blocking && c.Clear != null)?.Clear ?? (Possible.Count() == 1 ? Possible.First() : null);
     public bool Interact => Action == null && Possible.Count() > 1;
     public IEnumerable<Verb> Verbs => Conditions.Select(c => c.Clear).OfType<Verb>().Concat(Menu);
@@ -71,21 +72,21 @@ public sealed class LocationFeatureVerbs(LocationFeature locationFeature, string
 /// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
 /// Fight is the person's moves in the encounter they are in (Combat.Moves), empty outside one: Move is refused until its cell
 /// is chosen, one variant per cell in reach. Each section is worked out when first read, as a mind reads one.
-public sealed class Here(AgentId who, TileId at, Func<IReadOnlyList<LocationFeatureVerbs>> locationFeatures, Func<IReadOnlyList<Verb>> walk,
-    Func<IReadOnlyList<Verb>> tile, Func<IReadOnlyList<Verb>> pack, Func<IReadOnlyList<Verb>> make, Func<IReadOnlyList<Verb>> fight)
+public sealed class Here(AgentId who, TileId at, Func<IReadOnlyList<LocationFeatureVerbs>> locationFeatures, Func<Offers> walk,
+    Func<Offers> tile, Func<Offers> pack, Func<Offers> make, Func<Offers> fight)
 {
     readonly Lazy<IReadOnlyList<LocationFeatureVerbs>> locationFeatures = new(locationFeatures, LazyThreadSafetyMode.None);
-    readonly Lazy<IReadOnlyList<Verb>> walk = new(walk, LazyThreadSafetyMode.None), tile = new(tile, LazyThreadSafetyMode.None),
+    readonly Lazy<Offers> walk = new(walk, LazyThreadSafetyMode.None), tile = new(tile, LazyThreadSafetyMode.None),
         pack = new(pack, LazyThreadSafetyMode.None), make = new(make, LazyThreadSafetyMode.None), fight = new(fight, LazyThreadSafetyMode.None);
 
     public AgentId Who => who;
     public TileId At => at;
     public IReadOnlyList<LocationFeatureVerbs> LocationFeatures => locationFeatures.Value;
-    public IReadOnlyList<Verb> Walk => walk.Value;
-    public IReadOnlyList<Verb> Tile => tile.Value;
-    public IReadOnlyList<Verb> Pack => pack.Value;
-    public IReadOnlyList<Verb> Make => make.Value;
-    public IReadOnlyList<Verb> Fight => fight.Value;
+    public Offers Walk => walk.Value;
+    public Offers Tile => tile.Value;
+    public Offers Pack => pack.Value;
+    public Offers Make => make.Value;
+    public Offers Fight => fight.Value;
     public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make).Concat(Fight);
 }
 
@@ -109,14 +110,14 @@ public static class Verbs
     {
         var agent = world.Agent(who);
         var pack = Items.PackOf(agent);
-        return new Here(who, agent.Tile, Features, Walk, Tile, Carried, Made, () => FightMoves(world, who));
+        return new Here(who, agent.Tile, Features, Walk, Tile, Carried, Made, () => new Offers(FightMoves(world, who)));
 
         IReadOnlyList<LocationFeatureVerbs> Features()
         {
             var features = new List<LocationFeatureVerbs>();
             foreach (var t in LocationFeatures.At(world, agent.Tile))
                 if (Seen(world, who, t))
-                    features.Add(new LocationFeatureVerbs(t, NameOf(world, t),
+                    features.Add(new LocationFeatureVerbs(t, () => NameOf(world, t),
                         // Buried is cleared by digging out, Frozen in by breaking it free (Work's DigOut, BreakFree).
                         () => [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
                         {
@@ -124,13 +125,13 @@ public static class Verbs
                             ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
                             _ => c,
                         })],
-                        () => [.. Describe(world, agent, t, pack).Select(Ready)]));
+                        () => new Offers(world, agent, Describe(world, agent, t, pack))));
             return features;
         }
 
-        IReadOnlyList<Verb> Walk() => [.. Directions.Select(dir => Ready(($"Walk {Names.Of(dir)}", new Travel(who, dir), UntilDoneMinutes)))];
+        Offers Walk() => new(world, agent, [.. Directions.Select(dir => ($"Walk {Names.Of(dir)}", (Activity)new Travel(who, dir), UntilDoneMinutes))]);
 
-        IReadOnlyList<Verb> Tile()
+        Offers Tile()
         {
             var tile = new List<(string, Activity, int)>
             {
@@ -147,10 +148,10 @@ public static class Verbs
             if (Feeding.FindsWater(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
             if (pack != null && Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
             if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
-            return [.. tile.Select(Ready)];
+            return new(world, agent, tile);
         }
 
-        IReadOnlyList<Verb> Carried()
+        Offers Carried()
         {
             var carried = new List<(string, Activity, int)>();
             if (pack != null)
@@ -186,10 +187,10 @@ public static class Verbs
                     carried.Add(($"Put down {Names.GearWords(kind)}", new PutDownGear(who, kind), 1));
             }
             foreach (var kind in agent.Body.Worn.Select(g => g.Kind).Distinct()) carried.Add(($"Take off {Names.GearWords(kind)}", new TakeOff(who, kind), 1));
-            return [.. carried.Select(Ready)];
+            return new(world, agent, carried);
         }
 
-        IReadOnlyList<Verb> Made()
+        Offers Made()
         {
             var make = new List<(string, Activity, int)>();
             if (pack != null)
@@ -210,7 +211,7 @@ public static class Verbs
                     make.Add((p.Target is { } kind ? $"Abandon {Making.Doing(Recipes.Get(p.Recipe))} {Names.GearWords(kind)}"
                         : $"Abandon the unfinished {Names.Lower(Recipes.Get(p.Recipe).Name)}", new Abandon(who, p.Recipe, p.Target), 1));
             }
-            return [.. make.Select(Ready)];
+            return new(world, agent, make);
         }
 
         static string MakeLabel(Recipe r, bool begun) => r.Result.Camp ? (begun ? "Go on making camp" : "Make camp") : (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch

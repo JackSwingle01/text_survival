@@ -17,8 +17,7 @@ public static partial class Fauna
 
     public static bool IsPrey(Species s) => BehaviorOf(s) == SpeciesBehavior.Prey;
 
-    /// What a pack hunts: prey but not megafauna, standing in for the death risk a combat forecast would weigh
-    /// (decision "Behaviour comes from what an animal is built from").
+    /// What a pack hunts: prey but not megafauna, for the death risk a combat forecast would weigh.
     public static bool IsQuarry(Species s) => IsPrey(s) && !Population.IsMegafauna(s);
 
     public static Diet DietOf(Species s) => SpeciesTable.Of(s).Diet;
@@ -711,30 +710,31 @@ public static partial class Fauna
         return !Combat.WouldEnter(world, animal, to);
     }
 
-    // ---- what it does, taken from the verbs offered it where it stands (Verbs.At), as a person's is ----
-
+    /// What it does is taken from the verbs offered it where it stands (Verbs.At), as a person's is.
     static Here Offered(World world, Agent animal) => MindOf(animal).Offered ??= Verbs.At(world, animal.Id);
 
     /// Null where none is offered or it is refused (a failed step); refused for a faculty at zero, it lies still (Rest).
-    static (Activity, int)? Take(World world, Agent animal, IEnumerable<Verb> section, Func<Activity, bool> which)
+    static (Activity, int)? Take(World world, Agent animal, Offers section, Func<Activity, bool> which) => section.Pick(which) switch
     {
-        foreach (var v in section)
-            if (which(v.Activity))
-                return v.Refused == null ? (v.Activity, 1) : v.Refused.Missing is MissingFaculty ? Rest(world, animal) : null;
-        return null;
-    }
+        null => null,
+        { Refused: null } v => (v.Activity, 1),
+        { Refused.Missing: MissingFaculty } => Rest(world, animal),
+        _ => null,
+    };
 
-    /// Kind null: on any thing (a snared catch is offered on its snare).
+    /// Kind null: on any thing (a snared catch is offered on its snare). Going on with a meal, it asks only whether it may still.
     static (Activity, int)? TakeAt(World world, Agent animal, LocationFeatureKind? kind, Func<Activity, bool> which)
     {
+        if (MindOf(animal).Choice is Eat { From: { } at } last && at.Tile == animal.Tile && (kind == null || at.Kind == kind) && which(last)
+            && Sim.Refusal(world, last) == null) return (last, 1);
         foreach (var f in Offered(world, animal).LocationFeatures)
             if ((kind == null || f.LocationFeature.Kind == kind) && Take(world, animal, f.Menu, which) is { } act) return act;
         return null;
     }
 
-    /// Taken as offered: a refusal (in a fight) is the minute's own.
+    /// Taken as offered (a refusal in a fight is the minute's own), and kept while it goes on idling.
     static (Activity, int) Idly(World world, Agent animal, Func<Activity, bool> which) =>
-        (Offered(world, animal).Tile.FirstOrDefault(v => which(v.Activity))?.Activity
+        (MindOf(animal).Choice is { } last && which(last) ? last : Offered(world, animal).Tile.Pick(which)?.Activity
             ?? throw new InvalidOperationException($"{animal.Id} is offered no way to idle"), 1);
 
     static (Activity, int) Rest(World world, Agent animal) => Idly(world, animal, a => a is Survival.Rest);
@@ -747,16 +747,17 @@ public static partial class Fauna
 
     static (Activity, int)? GrazeOffered(World world, Agent animal) => TakeAt(world, animal, LocationFeatureKind.Pool, a => a is Eat);
 
+    /// A herd is offered as one (its first): the hunt goes at its side (Combat.SendSide) whichever is named.
     static (Activity, int)? HuntOf(World world, Agent animal, AgentId prey) =>
-        TakeAt(world, animal, LocationFeatureKind.Agent, a => a is Hunt h && h.Prey == prey);
+        TakeAt(world, animal, LocationFeatureKind.Agent, a => a is Hunt h && (h.Prey == prey || Combat.Side(world, world.Agent(prey)).Exists(s => s.Id == h.Prey)));
 
     static Move? Walk(World world, Agent animal, Direction dir) =>
-        Offered(world, animal).Walk.FirstOrDefault(v => v.Activity is Travel t && t.Dir == dir) is { Allowed: true } walk ? new Move(walk.Activity, UntilArrived, 0) : null;
+        Offered(world, animal).Walk.Pick(a => a is Travel t && t.Dir == dir) is { Refused: null } walk ? new Move(walk.Activity, UntilArrived, 0) : null;
 
-    /// A kill (unless a predator holds it: HeldKill), else a body, else the store StoreAt picks.
+    /// A kill (unless a predator holds it: HeldKill), else a body, else the store StoreAt picks; the menu read only where CanFeed or StoreAt finds food.
     static (Activity, int)? FeedHere(World world, Agent animal, bool stores = true)
     {
-        if (!HeldKill(world, animal) && (TakeAt(world, animal, null, a => a is Eat { From.Kind: LocationFeatureKind.Carcass })
+        if (!HeldKill(world, animal) && CanFeed(world, animal) && (TakeAt(world, animal, null, a => a is Eat { From.Kind: LocationFeatureKind.Carcass })
             ?? TakeAt(world, animal, LocationFeatureKind.Body, a => a is Eat)) is { } meat)
             return meat;
         if (!stores || StoreAt(world, animal, MindOf(animal), animal.Tile) is not { } store) return null;
@@ -770,8 +771,7 @@ public static partial class Fauna
     /// Idle, it starts grazing above one hunger and stops below the next; meat on its tile it eats down to sated.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2, SatedHunger = 0.1;
 
-    /// Nothing due: the meat or pile on its tile while it has room, else up in its hours and lying up out of them. Grazing is a
-    /// food Want (Due).
+    /// Nothing due: the meat or pile on its tile while it has room, else up in its hours and lying up out of them.
     static (Activity, int) Idle(World world, Agent animal)
     {
         double hunger = Hunger(animal);
