@@ -490,8 +490,7 @@ public static class Npc
         {
             var site = FireSite;
             bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
-            double tonightHours = TonightHours() - NightSlackHours;
-            double fireHours = RememberedLeftAt(site) + SiteForecast(site, 0, WarmthSettledPastHours(tonightHours)).Forecast.Hours;
+            double fireHours = RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
             int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
             double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
             return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
@@ -523,26 +522,25 @@ public static class Npc
             return Weather.MinutesUntilDaylight(world, dusk);
         }
 
-        readonly Dictionary<(TileId, double, double), (FireForecast Forecast, bool Lit)> forecasts = [];
+        readonly Dictionary<(TileId, double), (FireForecast Forecast, bool Lit)> forecasts = [];
 
         FireForecast ForecastAt(TileId site, double hoursWanted) => SiteForecast(site, hoursWanted).Forecast;
 
         /// From away, a new pit and the pile as remembered, for the hours the fire remembered there leaves wanting; lit if it outlasts the walk back.
-        (FireForecast Forecast, bool Lit) SiteForecast(TileId site, double hoursWanted, double enoughHours = double.PositiveInfinity)
+        (FireForecast Forecast, bool Lit) SiteForecast(TileId site, double hoursWanted)
         {
             hoursWanted = Math.Max(0, hoursWanted - RememberedLeftAt(site));
-            enoughHours -= RememberedLeftAt(site);
-            if (forecasts.TryGetValue((site, hoursWanted, enoughHours), out var known)) return known;
+            if (forecasts.TryGetValue((site, hoursWanted), out var known)) return known;
             FireState? pit;
             Inventory fuel;
             if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
             else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
-            var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, EnoughHours: enoughHours);
+            var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, Reckoned: true);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
             if (lit && pit == null && mind.FireForecasts.Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
                 Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
-            return forecasts[(site, hoursWanted, enoughHours)] = (mind.FireForecasts.Of(ask), lit);
+            return forecasts[(site, hoursWanted)] = (mind.FireForecasts.Of(ask), lit);
         }
 
         ToolType? starter;

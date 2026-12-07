@@ -1,4 +1,4 @@
-# Profile where CPU time goes, and take the clearest savings
+# Profile where CPU time goes, and take the clearest savings; reckon the NPC's fire
 
 **Hypothesis.** The CLI's `wait 1440` on seed 17 (14 s) is mostly the simulation stepping minutes;
 a sampled trace will show a few systems worth making cheaper without changing any result.
@@ -40,10 +40,28 @@ outside Fire) → renamed `WarmthSettledPastHours`: it is the warmth priority's 
 count of fire hours. Doc comments trimmed under the comment ratchet; the minute's margin is named
 `ForecastMinuteSlackHours`.
 
-Follow-up: the fire forecast is still about 20 % of a minute with Sura alive: it simulates up to 20 h
-of burn a decision, each minute through sorted dictionaries (`SortedSet` enumeration 4 % self,
-`pow` 2.6 %). A forecast reusable across minutes, or array-backed fuel in `FireState`, would be the
-next step; both are design changes, not exact rewrites.
+Revised: Jack asked for the fire forecast under 1 % of CPU, with an NPC's judgement of its wood allowed to be off by a
+tenth (a fuzz test holding it there): the NPCs are not meant to time a pile to the minute. Logged 713 `WarmthNow`
+decisions: a plain FuelHours sum ran 5 % high but gave the same priority band in 702 → a reckoned forecast, not a cap:
+`FireAsk.Reckoned` steps the fire's start, then reckons the rest. `EnoughHours` and `WarmthSettledPastHours` are gone.
+
+Revised: a static fuel sum missed both ways on the fuzz cases (×0.8 on short fires: the burn rate's size bands; ×14 on
+cold pits of oak or bone the sim never catches) → step until what will catch has caught, then burn the rest at the
+table rates with the pit kept full (`ReckonedHours`): within 0.95-1.0 of the stepped hours on 2755 cases of 15 min up.
+
+Revised: the random search (`SIM_PROPERTY_SEARCH=random`, 30× iterations) found misses in turn → each fixed at its cause:
+the flame a momentary 2 kg of tinder on embers reads (450 °F, then 383 °F) is not the flame the fire holds, so the
+held flame decides; a pit full of bark keeps oak off until it burns down, so `ReckonedCatch` chains what the flame
+catches, read as `CatchTemperatureF` reads it (the hottest caught fuel at all the caught mass); what is alight counts
+only its burning kg unless the flame holds its kind (a kilo of bone cannot lift itself).
+
+Revised: near a fuel's catching edge a twentieth more of the pile decides whether bone ever catches, and the stepped
+hours jump two or three times: no judgement holds a tenth there → the fuzz test passes over cases whose stepped hours
+move more than 15 % when the pile is scaled by 0.95 or 1.05 (24 of 1500 in a sweep).
+
+Revised: settling on "every fuel left is alight" cost 3 % of `Sim.Advance` (a pile's branches wait off the fire) →
+settled once every fuel left is alight or within the flame for 5 minutes running, or nothing has grown for 15:
+`Fire.Forecast` 0.6 % of `Sim.Advance` under `perf`, and the random search passes 8 runs of 9000 cases.
 
 Follow-up: `TissueReads.IsWhole` 5.5 % self and `Alive.Limit` 2.5 % (`Sim.IsAlive`, 7 % inclusive)
 remain; caching them needs a tissue to tell its body, as the 2026-11-24 log found.

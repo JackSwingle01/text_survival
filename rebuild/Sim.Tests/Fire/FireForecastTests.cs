@@ -218,6 +218,45 @@ public class FireForecastTests
         }, iter: 80);
     }
 
+    /// A person judges a pile, not a stopwatch: the reckoned hours land within a tenth of the stepped ones, or two minutes,
+    /// wherever the stepped fire is itself steady. On a fuel's catching edge a twentieth more or less of the pile decides
+    /// whether it ever catches, and the hours jump: there nobody could judge it, and the case is passed over.
+    [Fact]
+    public void ReckonedHours_StayWithinATenthOfTheSteppedHours()
+    {
+        Cases.Check(c =>
+        {
+            var ask = c.Ask();
+            double stepped = Fire.Forecast(ask).Hours;
+            if (OnACatchingEdge(c, stepped)) return;
+            double reckoned = Fire.Forecast(ask with { Reckoned = true }).Hours;
+            Assert.True(Math.Abs(reckoned - stepped) <= Math.Max(0.1 * stepped, 2 / 60.0), $"{c}: reckoned {reckoned:0.00} h, stepped {stepped:0.00} h");
+        }, iter: 150);
+    }
+
+    static bool OnACatchingEdge(Case c, double stepped) =>
+        new[] { 0.95, 1.05 }.Any(scale =>
+        {
+            var scaled = c with { Offer = [.. c.Offer.Select(o => (o.Item1, o.Item2 * scale))], PitKg = c.PitKg * scale };
+            return Math.Abs(Fire.Forecast(scaled.Ask()).Hours - stepped) > Math.Max(0.15 * stepped, 2 / 60.0);
+        });
+
+    /// What a reckoned forecast names missing, added, leaves the reckoned forecast lacking no fuel.
+    [Fact]
+    public void ReckonedMissing_IsEnough_ByTheReckoning()
+    {
+        Cases.Check(c =>
+        {
+            var ask = c.Ask() with { Reckoned = true };
+            var forecast = Fire.Forecast(ask);
+            if (forecast.Missing.Count == 0 || forecast.Missing[0].Kind == FireNeedKind.Starter) return;
+            var more = ask with { Fuel = Items.CopyResources(ask.Fuel) };
+            foreach (var need in forecast.Missing) Items.AddKg(more.Fuel, need.AnyOf[0], need.Kg);
+            var after = Fire.Forecast(more);
+            Assert.True(after.Missing.Count == 0, $"{c}: added {string.Join(", ", forecast.Missing)}, still missing {string.Join(", ", after.Missing)} at {after.Hours:0.00} h");
+        }, iter: 150);
+    }
+
     /// The forecast's own fire stepped in a bare world: struck as it assumes until it catches (the tinder of a miss
     /// given back, since the hours are those of a fire that caught), then fed NextFuel each minute. Minutes alight.
     internal static int Stepped(FireAsk ask, FireForecast forecast)
