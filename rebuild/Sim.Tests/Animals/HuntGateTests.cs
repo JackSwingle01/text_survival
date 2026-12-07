@@ -124,6 +124,6 @@ public class HuntGateTests
         Sim.Advance(w, 1);
         Assert.True(Fauna.HuntSource(w, wolf, T(17)) > 0);
         Assert.True(Fauna.HuntSource(w, wolf, T(23)) > Fauna.HuntSource(w, wolf, T(17)));
-        Assert.Equal(T(23), Fauna.MindOf(wolf).Plan?.At);
+        Assert.Equal(T(23), Fauna.MindOf(wolf).Pick?.At);
     }
 }

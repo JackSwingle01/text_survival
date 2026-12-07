@@ -180,7 +180,7 @@ public class SaveFixtureTests
         Travelling.Agree(w, npc, P); // and travels with the player
         // A plan under way: its steps (a source, the fire's site), a failed source, and where it last looked about from.
         var mind = (NpcMind)w.Agent(npc).Mind;
-        mind.Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 120);
+        mind.Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 120);
         var east = new TileId(camp.X + 1, camp.Y);
         mind.Steps.Add(new PlanStep(StepVerb.PickUp, east, w.Minute + 60, (int)Resource.Stick, ForageFocus.Fuel, 2, 1, null, [Resource.Stick], [Resource.Stick, Resource.Tinder]));
         mind.Steps.Add(new PlanStep(StepVerb.Fire, camp, w.Minute + 90));
@@ -262,7 +262,7 @@ public class SaveFixtureTests
         var hareGround = new TileId(camp.X - 1, camp.Y);
         SmallGame.Take(w, hareGround, SmallGame.GroundAt(w, hareGround)!); // the hare taken from its ground's stock (#693)
         hare.EatenBy = [Species.Fox]; // a fox's marks on it (#605)
-        ((NpcMind)w.Agent(npc).Mind).Plan = new NpcPlan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
+        ((NpcMind)w.Agent(npc).Mind).Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
         // Camp's ground grazed, noticed underfoot: a held sign with how much of the ground is used.
@@ -276,7 +276,7 @@ public class SaveFixtureTests
         var caribou = (AnimalMind)caribouAgent.Mind;
         // A third of the way across to the first tile of its plan: a crossing's progress.
         caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
-        caribou.Plan = new Plan(Stat.Water, Priority.Need, new TileId(camp.X + 17, camp.Y), [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)]);
+        caribou.Pick = new Pick(Stat.Water, Priority.Need, new TileId(camp.X + 17, camp.Y), [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)]);
         caribou.Sightings = [new Sensed(SensedKind.Threat, den, w.Minute, Who: Fauna.AnimalsAt(w, den).First().Id)];
         // The pack's wolf has the caribou in sight as quarry (Fauna.Sense): a sighting of a herd, by species and count.
         // ... and the camp's pile, smelled (Fauna.Sense): kept until it sees the pile gone.

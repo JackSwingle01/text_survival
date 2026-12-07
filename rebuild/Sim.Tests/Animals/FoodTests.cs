@@ -88,7 +88,7 @@ public class FoodTests
         {
             Sim.Advance(w, 1);
             Assert.All(herd, a => Assert.True(Priorities.AnimalFoodPriority(a.Body, a.Species, seeingTo: false) < Priority.Need, "food became a Need"));
-            Assert.All(herd, a => Assert.Null(Fauna.MindOf(a).Plan));
+            Assert.All(herd, a => Assert.Null(Fauna.MindOf(a).Pick));
             left |= herd.All(a => a.Tile != T(20));
         }
         Assert.Equal(leaves, left);
@@ -112,7 +112,7 @@ public class FoodTests
         {
             Sim.Advance(w, 1);
             Assert.True(Priorities.AnimalFoodPriority(animal.Body, species, seeingTo: false) < Priority.Need, "food became a Need");
-            Assert.Null(Fauna.MindOf(animal).Plan);
+            Assert.Null(Fauna.MindOf(animal).Pick);
             left |= animal.Tile != T(20);
         }
         Assert.Equal(leaves, left);
@@ -245,6 +245,6 @@ public class FoodTests
         foreach (var _ in Enumerable.Range(0, 2)) PlannerTests.Animal(w, Species.Caribou, T(18, 2)); // fed, on bare ground beside it
         var caribou = Hungry(w, Species.Caribou, T(10));
         Sim.Advance(w, 1);
-        Assert.Equal(T(18), Fauna.MindOf(caribou).Plan?.At);
+        Assert.Equal(T(18), Fauna.MindOf(caribou).Pick?.At);
     }
 }

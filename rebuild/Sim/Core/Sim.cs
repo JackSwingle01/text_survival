@@ -52,7 +52,7 @@ public sealed record NeedDropped(long Minute, AgentId Who, TileId Tile,
 /// impossible: a hole in the mind. It explores instead. Plan is the plan it held. Not filed, so never saved.
 public sealed record NeedStuck(long Minute, AgentId Who, TileId Tile,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, NpcPlan? Plan) : WorldEvent(Minute, Tile);
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, Plan? Plan) : WorldEvent(Minute, Tile);
 
 public static class Sim
 {

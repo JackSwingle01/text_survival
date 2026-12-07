@@ -22,7 +22,7 @@ public sealed record AnimalMind : Mind
     public long LastFedMinute { get; set; }
     /// What it is seeing to (Fauna.Needs), kept until an interrupt.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Plan? Plan { get; set; }
+    public Pick? Pick { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<Sensed>? Sightings { get; set; }
 }

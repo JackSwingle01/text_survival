@@ -1837,92 +1837,7 @@
       ],
       "Mind": {
         "kind": "npc",
-        "Plan": {
-          "Stat": "Warmth",
-          "Priority": "Need",
-          "StartedMinute": 168,
-          "TimeLimitMinutes": 90
-        },
-        "Steps": [
-          {
-            "Verb": "Gather",
-            "At": "7,43",
-            "DueMinute": 375,
-            "Index": 1,
-            "Focus": "Fuel",
-            "Kg": 11.4,
-            "WorkMinutes": 72,
-            "CarryKg": 11.65,
-            "Fetches": [
-              "Tinder",
-              "BirchBark",
-              "Amadou",
-              "Usnea",
-              "Chaga",
-              "Stick",
-              "PineBranch",
-              "BirchBranch",
-              "OakBranch",
-              "PineFirewood",
-              "BirchFirewood",
-              "OakFirewood",
-              "Bone",
-              "Peat",
-              "Charcoal",
-              "ResinTinder"
-            ],
-            "Keep": [
-              "Tinder",
-              "BirchBark",
-              "Amadou",
-              "Usnea",
-              "Chaga",
-              "Stick",
-              "PineBranch",
-              "BirchBranch",
-              "OakBranch",
-              "PineFirewood",
-              "BirchFirewood",
-              "OakFirewood",
-              "Bone",
-              "Peat",
-              "Charcoal",
-              "ResinTinder"
-            ],
-            "From": null
-          },
-          {
-            "Verb": "Fire",
-            "At": "7,42",
-            "DueMinute": 385,
-            "Index": 0,
-            "Focus": "General",
-            "Kg": 0,
-            "WorkMinutes": 0,
-            "CarryKg": null,
-            "Fetches": null,
-            "Keep": null,
-            "From": null
-          }
-        ],
-        "FailedSources": [
-          {
-            "Verb": "Gather",
-            "At": "8,42",
-            "Index": 0,
-            "Minute": 0
-          },
-          {
-            "Verb": "PickUp",
-            "At": "8,42",
-            "Index": 5,
-            "Minute": 1
-          }
-        ],
         "LookedFrom": "7,43",
-        "Route": [
-          "7,43"
-        ],
         "TargetFatKg": 8.554727280554182,
         "Pack": {
           "Amounts": {
@@ -2353,7 +2268,92 @@
         ],
         "LearnedOpinions": {
           "0": 0.6983218802960497
-        }
+        },
+        "Plan": {
+          "Stat": "Warmth",
+          "Priority": "Need",
+          "StartedMinute": 168,
+          "TimeLimitMinutes": 90
+        },
+        "Steps": [
+          {
+            "Verb": "Gather",
+            "At": "7,43",
+            "DueMinute": 375,
+            "Index": 1,
+            "Focus": "Fuel",
+            "Kg": 11.4,
+            "WorkMinutes": 72,
+            "CarryKg": 11.65,
+            "Fetches": [
+              "Tinder",
+              "BirchBark",
+              "Amadou",
+              "Usnea",
+              "Chaga",
+              "Stick",
+              "PineBranch",
+              "BirchBranch",
+              "OakBranch",
+              "PineFirewood",
+              "BirchFirewood",
+              "OakFirewood",
+              "Bone",
+              "Peat",
+              "Charcoal",
+              "ResinTinder"
+            ],
+            "Keep": [
+              "Tinder",
+              "BirchBark",
+              "Amadou",
+              "Usnea",
+              "Chaga",
+              "Stick",
+              "PineBranch",
+              "BirchBranch",
+              "OakBranch",
+              "PineFirewood",
+              "BirchFirewood",
+              "OakFirewood",
+              "Bone",
+              "Peat",
+              "Charcoal",
+              "ResinTinder"
+            ],
+            "From": null
+          },
+          {
+            "Verb": "Fire",
+            "At": "7,42",
+            "DueMinute": 385,
+            "Index": 0,
+            "Focus": "General",
+            "Kg": 0,
+            "WorkMinutes": 0,
+            "CarryKg": null,
+            "Fetches": null,
+            "Keep": null,
+            "From": null
+          }
+        ],
+        "Route": [
+          "7,43"
+        ],
+        "FailedSources": [
+          {
+            "Verb": "Gather",
+            "At": "8,42",
+            "Index": 0,
+            "Minute": 0
+          },
+          {
+            "Verb": "PickUp",
+            "At": "8,42",
+            "Index": 5,
+            "Minute": 1
+          }
+        ]
       },
       "Crossing": null
     },
@@ -3279,7 +3279,7 @@
         "LastEncounterMinute": -1000000,
         "FleeFrom": null,
         "LastFedMinute": 170,
-        "Plan": {
+        "Pick": {
           "Stat": "Water",
           "Priority": "Need",
           "At": "24,42",

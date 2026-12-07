@@ -553,7 +553,7 @@ public static partial class Fauna
     static IEnumerable<Agent> HuntingSide(World world, Agent lead) => Combat.Side(world, lead).Where(a => a == lead || Combat.Hunts(a.Species));
 
     static bool FoodDue(Agent a) => Priorities.AnimalFoodPriority(a.Body, a.Species,
-        seeingTo: MindOf(a).Plan?.Stat == Stat.Food) >= Priority.Need;
+        seeingTo: MindOf(a).Pick?.Stat == Stat.Food) >= Priority.Need;
 
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
@@ -685,7 +685,7 @@ public static partial class Fauna
         for (int i = 0; i < here.Count && SpeciesTable.Of(animal.Species).Cohesion > 0; i++)
             if (here[i].Id.CompareTo(animal.Id) < 0 && IsKin(animal, here[i]) && MindOf(here[i]).Grazing) return null;
         var plan = PlanFor(world, animal, mind, new AnimalView(world, mind), Stat.Food, Priority.Want);
-        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Way(animal.Tile, next)), UntilArrived) : null;
+        return plan.Route is [var next, ..] ? (new Travel(animal.Id, Map.DirectionTo(animal.Tile, next)), UntilArrived) : null;
     }
 
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
@@ -705,7 +705,7 @@ public static partial class Fauna
     /// One tile only, the way its kin are already running: fleeing every minute from the threat's tile runs a herd to the map's edge.
     static (Activity, int) Flee(World world, Agent animal, AnimalMind mind)
     {
-        if (mind.FleeFrom is TileId from && animal.Tile == from && CanMove(animal) && (Following(world, animal)?.Way ?? FleeDirection(world, animal, from)) is Direction away)
+        if (mind.FleeFrom is TileId from && animal.Tile == from && CanMove(animal) && (Company.Following(world, animal)?.Way ?? FleeDirection(world, animal, from)) is Direction away)
             return (new Travel(animal.Id, away), UntilArrived);
         mind.FleeFrom = null;
         return Rest(animal);

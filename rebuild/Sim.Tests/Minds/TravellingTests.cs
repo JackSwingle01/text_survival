@@ -165,10 +165,10 @@ public class TravellingTests(ITestOutputHelper output)
         var w = Strip();
         var (a, b) = (Person(w), Person(w));
         Travelling.Agree(w, a.Id, b.Id);
-        Assert.True(Fauna.KeepsWith(a, b) && Fauna.KeepsWith(b, a));
+        Assert.True(Company.KeepsWith(a, b) && Company.KeepsWith(b, a));
 
         Travelling.End(w, b.Id, a.Id);
 
-        Assert.False(Fauna.KeepsWith(a, b) || Fauna.KeepsWith(b, a));
+        Assert.False(Company.KeepsWith(a, b) || Company.KeepsWith(b, a));
     }
 }

@@ -40,7 +40,7 @@ public class LazyCatchUpTests
         ["AnimalMind.FledMinute"] = "when it fled",
         ["AnimalMind.LastEncounterMinute"] = "when it last met someone",
         ["AnimalMind.LastFedMinute"] = "when it last ate",
-        ["NpcPlan.StartedMinute"] = "when a plan started",
+        ["Plan.StartedMinute"] = "when a plan started",
         ["PlanStep.DueMinute"] = "when a step's time limit runs out",
         ["FailedSource.Minute"] = "when a step failed at the source",
         ["NpcDecision.Minute"] = "when a decision was made",

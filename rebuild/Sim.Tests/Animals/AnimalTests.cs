@@ -716,18 +716,18 @@ public class AnimalTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = Fauna.MindOf(caribou);
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && mind.Plan is not { Route.Count: >= 3 }; i++) Idle(w, 1);
-        var plan = Assert.IsType<Plan>(mind.Plan);
+        for (int i = 0; i < 60 && mind.Pick is not { Route.Count: >= 3 }; i++) Idle(w, 1);
+        var plan = Assert.IsType<Pick>(mind.Pick);
         Assert.True(plan.Route.Count >= 3, $"no walk to water: {plan}");
         var start = caribou.Tile;
         var threat = MapGen.Neighbors(plan.Route[1]).First(t => !plan.Route.Contains(t) && t != plan.At && MapGen.Manhattan(t, start) >= 3);
         (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, threat, w.Minute, Who: new AgentId(-1)));
-        for (int i = 0; i < 120 && mind.Plan?.At != caribou.Tile; i++)
+        for (int i = 0; i < 120 && mind.Pick?.At != caribou.Tile; i++)
         {
             Idle(w, 1);
             Assert.True(MapGen.Manhattan(caribou.Tile, threat) > 1, $"at {caribou.Tile}, beside the threat at {threat}, minute {w.Minute}");
         }
-        Assert.Equal(caribou.Tile, mind.Plan?.At); // and it still got to water
+        Assert.Equal(caribou.Tile, mind.Pick?.At); // and it still got to water
     }
 
     [Fact]
@@ -949,7 +949,7 @@ public class AnimalTests(ITestOutputHelper output)
         for (int minute = 0; minute < 180; minute++)
         {
             Sim.Advance(w, 1);
-            Assert.NotEqual(tile, Fauna.MindOf(hyena).Plan?.At);
+            Assert.NotEqual(tile, Fauna.MindOf(hyena).Pick?.At);
             Assert.NotEqual(tile, hyena.Tile);
         }
         Assert.Equal(1, MapGen.Manhattan(hyena.Tile, tile));

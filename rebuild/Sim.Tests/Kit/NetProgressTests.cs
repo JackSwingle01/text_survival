@@ -21,7 +21,7 @@ public class NetProgressTests
         for (int minute = 0; minute < minutes; minute++)
         {
             wolf.Tile = tileAt(minute);
-            if (wanting && Fauna.MindOf(wolf).Plan == null) Fauna.MindOf(wolf).FleeFrom = wolf.Tile;
+            if (wanting && Fauna.MindOf(wolf).Pick == null) Fauna.MindOf(wolf).FleeFrom = wolf.Tile;
             progress.Sample(w);
         }
         return progress;
@@ -68,7 +68,7 @@ public class NetProgressTests
     public void AnAnimalGrazingWhereItStands_IsNotCounted()
     {
         var (w, wolf, a) = OneWolf();
-        Fauna.MindOf(wolf).Plan = new Plan(Stat.Food, Priority.Need, a, []);
+        Fauna.MindOf(wolf).Pick = new Pick(Stat.Food, Priority.Need, a, []);
         Assert.Equal(0, Walk(wolf, w, 1440, _ => a, wanting: false).Worst.Minutes);
     }
 
@@ -78,7 +78,7 @@ public class NetProgressTests
     {
         var (w, wolf, a) = OneWolf();
         var there = Map.Step(Map.Step(a, Direction.North), Direction.North);
-        Fauna.MindOf(wolf).Plan = new Plan(Stat.Food, Priority.Need, there, [Map.Step(a, Direction.North), there]);
+        Fauna.MindOf(wolf).Pick = new Pick(Stat.Food, Priority.Need, there, [Map.Step(a, Direction.North), there]);
         Assert.Equal(1440, Walk(wolf, w, 1440, _ => a, wanting: false).Worst.Minutes);
     }
 

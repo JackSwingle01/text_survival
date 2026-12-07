@@ -105,7 +105,7 @@ public sealed class Observer
             if (h.LastFedMinute > AnimalMind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Den is { } den) lines.Add($"Den: {den.X},{den.Y}");
             // A roam: a food plan to a tile that pays nothing there (Needs.Roam).
-            if (h.Plan is { Stat: Stat.Food, At: { } f, PerMinute: <= 0 }) lines.Add($"Ranging to {f.X},{f.Y}");
+            if (h.Pick is { Stat: Stat.Food, At: { } f, PerMinute: <= 0 }) lines.Add($"Ranging to {f.X},{f.Y}");
             return lines;
         }
         var b = a.Body;

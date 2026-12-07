@@ -55,8 +55,8 @@ public readonly record struct Source(double PerMinute, double KcalPerUnit = 0, i
 public sealed record Asking(Stat Stat, Priority Priority, double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> KinAt,
     double BestPerMinute = double.PositiveInfinity, double Noise = Planner.Noise);
 
-/// The source's tile, the tiles walked onto to it (none: here), and what it pays; none: nothing pays, so it stays put until it plans again.
-public sealed record Plan(
+/// The planner's answer: the source's tile, the tiles walked onto to it (none: here), and what it pays; none: nothing pays, so it stays put until it plans again.
+public sealed record Pick(
     [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     TileId? At, List<TileId> Route, double PerMinute = 0);
@@ -73,7 +73,7 @@ public static class Planner
 
     /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats (but here: leaving is the
     /// flee's) and ground out of range refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
-    public static Plan Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
+    public static Pick Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
         var agent = world.Agent(who);
@@ -90,7 +90,7 @@ public static class Planner
         }
         double stay = Total(here, 0);
         if (accept != null && !double.IsInfinity(stay) && !accept(here)) stay = double.PositiveInfinity;
-        Plan Stay() => double.IsInfinity(stay) ? new Plan(ask.Stat, ask.Priority, null, []) : new Plan(ask.Stat, ask.Priority, here, [], sourceAt(here)!.Value.PerMinute);
+        Pick Stay() => double.IsInfinity(stay) ? new Pick(ask.Stat, ask.Priority, null, []) : new Pick(ask.Stat, ask.Priority, here, [], sourceAt(here)!.Value.PerMinute);
         if (!routeAway) return Stay();
         double best = double.PositiveInfinity;
         TileId? bestTile = null;
@@ -103,18 +103,18 @@ public static class Planner
             return only != null;
         });
         if (bestTile is TileId source && best * StayFactor < stay)
-            return new Plan(ask.Stat, ask.Priority, source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute);
+            return new Pick(ask.Stat, ask.Priority, source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute);
         return Stay();
     }
 
-    public static Plan? Toward(World world, AgentId who, WorldView view, Stat stat, Priority priority, TileId to)
+    public static Pick? Toward(World world, AgentId who, WorldView view, Stat stat, Priority priority, TileId to)
     {
         var here = world.Agent(who).Tile;
         if (here == to) return null;
         bool reached = false;
         var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, here),
             until: (t, _) => reached = t == to);
-        return reached ? new Plan(stat, priority, to, [.. routes.RouteTo(to)]) : null;
+        return reached ? new Pick(stat, priority, to, [.. routes.RouteTo(to)]) : null;
     }
 
     static Func<TileId, bool> Closed(WorldView view, TileId here)
