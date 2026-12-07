@@ -296,9 +296,13 @@ public class ScentTests
         Assert.False(Noticing.Of(w, pack).Sees(person.Tile));
         var (activity, _) = Fauna.Decide(w, pack);
         var toward = downwind ? Direction.West : Direction.East;
-        Assert.Equal(downwind, activity is Travel t && t.Dir == toward);
+        Assert.Equal(downwind, MakesFor(pack, person.Tile));
+        if (downwind) Assert.True(activity is Travel t && t.Dir == toward, $"it chose {activity}");
         Assert.Equal(downwind, Noticing.Of(w, pack).Notices(person));
     }
+
+    /// Its first step makes for the tile: a hungry pack with nothing sensed roams, whichever way that lies.
+    static bool MakesFor(Agent pack, TileId tile) => pack.Mind.Steps is [{ At: var at }, ..] && at == tile;
 
     /// In calm air the same bleeding person is smelled fourteen tiles off from either side (15 tiles).
     [Theory]
@@ -330,7 +334,8 @@ public class ScentTests
         Assert.False(Noticing.Of(w, pack).Sees(caribou.Tile));
         Assert.Equal(bleeding, Noticing.Of(w, pack).Notices(caribou));
         var (activity, _) = Fauna.Decide(w, pack);
-        Assert.Equal(bleeding, activity is Travel t && t.Dir == Direction.East);
+        Assert.Equal(bleeding, MakesFor(pack, caribou.Tile));
+        if (bleeding) Assert.True(activity is Travel t && t.Dir == Direction.East, $"it chose {activity}");
     }
 
     /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding at 1 and
@@ -437,7 +442,8 @@ public class ScentTests
         bool herd = n > 1;
         var sighting = ((AnimalMind)pack.Mind).Sightings?.Find(s => s.Quarry == Species.Caribou && s.Tile == T(20));
         Assert.Equal(herd ? n : null, sighting?.Count);
-        Assert.Equal(herd, activity is Travel t && t.Dir == Direction.East);
+        Assert.Equal(herd, MakesFor(pack, T(20)));
+        if (herd) Assert.True(activity is Travel t && t.Dir == Direction.East, $"it chose {activity}");
     }
 
     /// In the whiteout below, by day, a caribou smells one person upwind 6.5 tiles off (6 x 0.36 x 1.5 x 2); two on one

@@ -168,10 +168,9 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     // ---- company ----
 
     /// Keeping with company (Company): one it keeps with setting out from its tile, or under way within sight while none is
-    /// here, is followed by a Follow step to where it is going, by that one's own way where it leaves from here. Alone, with
-    /// no plan and nothing at Need: it waits for one coming onto its tile (wait), else follows the nearest it makes out. Look
-    /// false: no search for company out of sight of its tile.
-    public Move? Follow(StatPriorities now, Func<Move> wait, bool look = true)
+    /// here, is followed by a Follow step to where it is going, by that one's own way where it leaves from here. Alone, when
+    /// the mind says to look: it waits for one coming onto its tile (wait), else follows the nearest it makes out.
+    public Move? Follow(Func<Move> wait, bool look)
     {
         if (Mind.Steps is [{ Verb: StepVerb.Follow, Follows: AgentId id } step, ..])
         {
@@ -200,7 +199,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
             ClearPlan();
             return FollowTo(going, Company.Destination(going)!.Value);
         }
-        if (Mind.Plan != null || now.Worst >= Priority.Need || Company.KinAt(world, agent, Here)) return null;
+        if (Company.KinAt(world, agent, Here)) return null;
         if (near.Exists(k => Company.ComingOnto(k, Here))) return wait();
         var nearest = near.MinBy(k => MapGen.Manhattan(k.Tile, Here))!;
         return FollowTo(nearest, nearest.Tile);
@@ -209,6 +208,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     Move? FollowTo(Agent lead, TileId to)
     {
         if (WalkTo(to) is not { } go) return null;
+        ClearPlan();
         Mind.Steps.Insert(0, new PlanStep(StepVerb.Follow, to, Follows: lead.Id));
         return go;
     }

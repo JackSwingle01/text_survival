@@ -55,7 +55,6 @@ public class EnumCatchAllTests
         ["Narration.cs:EncounterResult"] = (1, "CombatResult"),
         ["Narration.cs:Of"] = (1, "WashedIn"),
         ["Narration.cs:Reading"] = (1, "TrafficPattern"),
-        ["Needs.cs:Needs"] = (1, "Stat"),
         ["Needs.cs:PlanFor"] = (3, "Stat"),
         ["Npc.cs:CookMinutes"] = (1, "Via"),
         ["Npc.cs:HoldFor"] = (1, "Via"),

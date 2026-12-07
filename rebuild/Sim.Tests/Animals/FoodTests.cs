@@ -140,7 +140,8 @@ public class FoodTests
         Assert.Equal(["starvation", "starvation"], causes);
     }
 
-    /// A hungry wolf goes to a carcass it can see; thirsty at it, it goes to drink and comes back to its kill.
+    /// A hungry wolf goes to a carcass it can see; parched at it (Critical cuts into the meal), it goes to drink and comes back
+    /// to its kill.
     [Fact]
     public void AWolf_GoesToACarcassItSees_AndComesBackToItAfterDrinking()
     {
@@ -154,7 +155,7 @@ public class FoodTests
             double kcal = wolf.Body.CaloriesKcal;
             Sim.Advance(w, 1);
             if (wolf.Body.CaloriesKcal > kcal && wolf.Tile == T(12)) { fed = true; back |= drank; }
-            if (fed && !thirsty) (thirsty, wolf.Body.HydrationMl) = (true, 0.3 * Body.MaxHydrationMlOf(wolf.Body));
+            if (fed && !thirsty) (thirsty, wolf.Body.HydrationMl) = (true, (Priorities.WaterCriticalPct - 0.01) * Body.MaxHydrationMlOf(wolf.Body));
             if (fed && wolf.Tile.X <= 5) drank = true;
         }
         Assert.True(fed, "it never fed at the carcass");

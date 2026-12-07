@@ -51,7 +51,6 @@ public static partial class Fauna
     static (Activity, int)? GoToNearest(Agent animal, PlanRunner runner, HashSet<TileId> goals) =>
         CanMove(animal) && runner.GoToNearest(goals) is { } go ? Act(go) : null;
 
-    /// A walker runs from the kill (the flee detour); a flyer waits it out.
     static (Activity, int) KeepOff(World world, Agent animal, AnimalMind mind, PlanRunner runner)
     {
         if (Flies(animal.Species) || !CanMove(animal)) return Wait(animal);

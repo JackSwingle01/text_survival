@@ -647,34 +647,39 @@ public static partial class Fauna
         var runner = new PlanRunner(world, animal, new AnimalView(world, mind), new Stepper(world, animal, mind));
         runner.ForgetOldFailures();
         var now = Due(world, animal, mind);
+        var sensing = SenseNow(world, animal, mind, now);
         var choice = Flight(world, animal, mind, runner, now) is { } flee ? Act(flee)
             : Together(world, animal, mind, runner, now) is { } follow ? Act(follow)
-            : Needs(world, animal, mind, runner, now) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
+            : Needs(world, animal, mind, runner, now, sensing) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
                 ?? (runner.FollowSteps() is { } step ? Act(step) : ((Activity, int)?)null) ?? Idle(world, animal);
         if (choice.Item1 is Graze or Feed or Watering && MouthRefusal(world, animal) != null) choice = Rest(animal);
         mind.Choice = choice.Item1 with { };
         return choice;
     }
 
-    /// From where it ran lately (StartFleeing) and, with nothing at Need under way, from threats it sensed this sensing round.
+    /// From where it ran lately (StartFleeing) and, with nothing at Need or a Need that found nothing (a Wait), from threats it
+    /// senses: a pack from rivals it sensed this round.
     static Move? Flight(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
     {
-        bool sensed = mind.Plan is not { Priority: >= Priority.Need } && now.Worst < Priority.Critical;
-        var from = new AnimalView(world, mind, since: world.Minute - SenseEveryMinutes, sensed: sensed, flights: true);
+        bool sensed = now.Worst < Priority.Need || now.Worst == Priority.Need && mind.Steps is [{ Verb: StepVerb.Wait }, ..];
+        long since = ShunsStrangers(animal.Species) ? world.Minute - SenseEveryMinutes : long.MinValue;
+        var from = new AnimalView(world, mind, since, sensed, flights: true);
         return CanMove(animal) ? runner.Flee(mind.Den ?? animal.Tile, from) : null;
     }
 
-    /// Company that cohere keep with it (PlanRunner.Follow) while nothing at Need is under way; feeding and hunting hold it.
-    /// Alone, it looks for company on its look clock.
+    /// Company that cohere keep with it (PlanRunner.Follow) while nothing is at Need; feeding and hunting hold it.
+    /// Alone, on its look clock, it goes to company it makes out with nothing due, or first of all when hungry.
     static Move? Together(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
     {
+        bool hungryAlone = now.Food is Priority.Need && Priorities.Top(now, Priority.Need)?.Stat == Stat.Food && !WithKin(world, animal);
         if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)
-            || mind.Plan is { Priority: >= Priority.Need } || now.Worst == Priority.Critical || runner.View.ThreatTo(animal.Tile) != null)
+            || now.Worst >= Priority.Need && !hungryAlone || runner.View.ThreatTo(animal.Tile) != null)
         {
             if (mind.Steps is [{ Verb: StepVerb.Follow }, ..]) mind.Steps.RemoveAt(0);
             return null;
         }
-        return runner.Follow(now, () => AsMove(Wait(animal)), look: world.Minute % KinLookEveryMinutes == 0);
+        bool look = world.Minute % KinLookEveryMinutes == 0 && (hungryAlone || mind.Plan == null);
+        return runner.Follow(() => AsMove(Wait(animal)), look);
     }
 
     static bool HeldOff(World world, Agent animal, TileId to)

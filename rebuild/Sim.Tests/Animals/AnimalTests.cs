@@ -357,18 +357,19 @@ public class AnimalTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void AFleeingPack_RunsOneTileTogether_ThenSettles()
+    public void AFleeingPack_RunsOutOfReachTogether_ThenSettles()
     {
         // old game: a fleeing pack fled from the player's tile every minute until the map stopped it (bug, fixed).
-        // Each wolf flees on its own mind; the pack runs one way because each follows the ones already going.
+        // Each wolf flees on its own mind, to the nearest tile out of the fight's reach, and stops there.
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var pack = Animals.Spawn(w, Species.Wolf, tile, 4);
         foreach (var id in pack.Ids) Fauna.AfterEncounter(w, id, CombatResult.Fled, killedOne: false, tile);
         Assert.True(Fauna.Fleeing(Mind(w, pack)));
         var events = Sim.Advance(w, 120);
-        Assert.All(pack.Ids, id => Assert.Single(events.OfType<Moved>(), m => m.Who == id));
+        Assert.All(pack.Ids, id => Assert.InRange(events.OfType<Moved>().Count(m => m.Who == id), 2, 3));
         Assert.Single(pack.In(w).Select(a => a.Tile).Distinct());
+        Assert.Equal(2, MapGen.Manhattan(w.Agent(pack).Tile, tile));
         Assert.All(pack.In(w), a => Assert.False(Fauna.Fleeing(Fauna.MindOf(a))));
     }
 

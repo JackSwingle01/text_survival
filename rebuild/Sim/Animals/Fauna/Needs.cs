@@ -66,19 +66,18 @@ public static partial class Fauna
     {
         var body = animal.Body;
         var water = Priorities.WaterPriority(body.HydrationPct, mind.Plan?.Stat == Stat.Water, lightLeftHours: 0);
-        bool resting = mind.Plan?.Stat == Stat.Rest, eating = mind.Plan?.Stat == Stat.Food;
+        bool resting = mind.Plan?.Stat == Stat.Rest, eating = mind.Plan?.Stat == Stat.Food, seeingTo = mind.Plan is { Stat: Stat.Food, Priority: >= Priority.Need };
         var row = SpeciesTable.Of(animal.Species);
         var rest = Priorities.RestPriority(row, body.SleepDebtMinutes, resting);
         if (!ActiveNow(world, animal.Species) && body.SleepDebtMinutes > (resting ? 0 : OffHoursRestWakingDayPct * SleepDebt.WakingDayMinutes(row))
             && rest < Priority.Need) rest = Priority.Need;
-        var food = Priorities.AnimalFoodPriority(body, animal.Species, seeingTo: eating);
+        var food = Priorities.AnimalFoodPriority(body, animal.Species, seeingTo);
         if (food == Priority.Want && (Grazes(animal.Species).Count == 0 || Hunger(animal) <= (eating ? StopsEatingHunger : StartsEatingHunger))) food = Priority.None;
         return new StatPriorities(Priority.None, water == Priority.Want ? Priority.None : water, food, rest == Priority.Want ? Priority.None : rest);
     }
 
-    /// The top stat with something due gets a plan (PlanFor), run by the shared runner; its own interrupts are read on arrival
-    /// and on its sensing clock, the runner's on the way and at the step.
-    static (Activity, int)? Needs(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
+    /// The top stat due gets a plan (PlanFor) on the shared runner; its own interrupts are read on arrival and on its sensing clock.
+    static (Activity, int)? Needs(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now, Sensing sensing)
     {
         if (Priorities.Top(now, Priority.Want) is not var (stat, priority))
         {
@@ -91,15 +90,16 @@ public static partial class Fauna
             return KeepOff(world, animal, mind, runner);
         if (stat == Stat.Food && WouldComeForSomeone(world, animal)) return null;
         runner.Retier(now);
-        bool arrived = mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == animal.Tile;
-        bool sensed = mind.Plan == null || arrived || world.Minute % SenseEveryMinutes == 0;
-        bool foodSeen = sensed && Sense(world, animal, mind);
+        var (sensed, foodSeen) = sensing;
         TileId? only = null;
         if (mind.Plan is { } plan)
         {
-            string? why = Interrupt(world, animal, mind, stat, sensed, foodSeen);
+            string? why = Interrupt(world, animal, mind, plan.Stat, sensed, foodSeen);
             if (why == null && runner.OnTheWay(plan.Priority < Priority.Critical && now.Worst == Priority.Critical) is { } walk) return Act(walk);
-            why ??= runner.Interrupt(now, _ => true);
+            // News of its own (kin leaving, food sensed) remakes the plan for the same goal; the runner's end it.
+            string? ends = runner.Interrupt(now, _ => true);
+            if (why != null && ends == null) (stat, priority) = (plan.Stat, plan.Priority);
+            why ??= ends;
             if (why == null && runner.FollowSteps() is { } doing) return Act(doing);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
             if (why == KinLeaving && Company.Following(world, animal) is (var way, var lead))
@@ -113,13 +113,27 @@ public static partial class Fauna
         var steps = StepsFor(animal, pick);
         double work = steps[0].WorkMinutes;
         mind.Plan = new Plan(stat, priority, world.Minute, PlanRunner.TimeLimit(pick.Minutes + work));
-        return runner.Commit(steps, pick.Route, pick.Minutes) is { } first ? Act(first) : null;
+        var first = runner.Commit(steps, pick.Route, pick.Minutes);
+        if (steps[0].Verb == StepVerb.Wait && Flight(world, animal, mind, runner, now) is { } run) return Act(run);
+        return first is { } go ? Act(go) : null;
+    }
+
+    static InvalidOperationException NoPlanFor(Stat stat) => new($"An animal makes no plan for {stat}");
+
+    readonly record struct Sensing(bool Sensed, bool FoodSeen);
+
+    /// With something due: with no plan, on arrival, and on its sensing clock; with nothing due, a pack on its clock (rivals).
+    static Sensing SenseNow(World world, Agent animal, AnimalMind mind, StatPriorities now)
+    {
+        bool arrived = mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == animal.Tile;
+        bool clock = world.Minute % SenseEveryMinutes == 0;
+        bool sense = Priorities.Top(now, Priority.Want) != null ? mind.Plan == null || arrived || clock : ShunsStrangers(animal.Species) && clock;
+        return sense ? new Sensing(true, Sense(world, animal, mind)) : default;
     }
 
     static (Activity, int) Act(Move move) => (move.Activity, move.Minutes);
     static Move AsMove((Activity Activity, int Minutes) act) => new(act.Activity, act.Minutes, act.Minutes);
 
-    /// A Wait step lasts this before it plans again: nothing paid within reach.
     const int WaitStepMinutes = 45;
 
     /// The pick as steps: its source's verb there for the minutes it takes to fill (a forecast), a walk where it pays nothing
@@ -132,14 +146,20 @@ public static partial class Fauna
         {
             Stat.Water => (Priorities.WaterAgainPct - animal.Body.HydrationPct) * Body.MaxHydrationMlOf(animal.Body),
             Stat.Food => RoomKcal(animal, animal.Body),
-            _ => animal.Body.SleepDebtMinutes,
+            Stat.Rest => animal.Body.SleepDebtMinutes,
+            Stat.Warmth or Stat.Dirty or Stat.Health => throw NoPlanFor(pick.Stat),
         };
-        var verb = pick.Stat switch { Stat.Water => StepVerb.Drink, Stat.Food => StepVerb.Eat, _ => StepVerb.Rest };
+        var verb = pick.Stat switch
+        {
+            Stat.Water => StepVerb.Drink,
+            Stat.Food => StepVerb.Eat,
+            Stat.Rest => StepVerb.Rest,
+            Stat.Warmth or Stat.Dirty or Stat.Health => throw NoPlanFor(pick.Stat),
+        };
         return [new PlanStep(verb, at, WorkMinutes: (int)Math.Min(int.MaxValue / 4, Math.Max(1, amount) / pick.PerMinute), PerMinute: pick.PerMinute)];
     }
 
-    /// An animal's steps on arrival (the runner's IStepper): eat, drink or rest there until the plan's goal is met, the
-    /// source gone (a failed source, marked unless it is quarry that moves on) or thinned past its forecast (the plan ends).
+    /// Eat, drink or rest until the plan's goal is met, the source gone (marked unless it is quarry) or thinned past its forecast.
     sealed class Stepper(World world, Agent animal, AnimalMind mind) : IStepper
     {
         /// It crosses where its body may; onto a tile with people a predator would not enter, it waits there (HeldOff).
@@ -488,7 +508,6 @@ public static partial class Fauna
             Stat.Food => t => runner.Failed(StepVerb.Eat, t, 0) ? null : FoodAt(world, animal, mind, t, hunting, smallGame: priority >= Priority.Need),
             _ => t => t == animal.Tile || t == den ? new Source(RestPerMinute(animal, t)) : null,
         };
-        // Rest is here or at a den; food elsewhere is grazing, or a carcass, pile or quarry sensed (else a meat-eater roams).
         bool routeAway = CanMove(animal) && stat switch
         {
             Stat.Water => true,

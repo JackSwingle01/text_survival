@@ -1,7 +1,6 @@
 namespace Survival;
 
-/// Who an agent keeps with, and where they are going: kin for an animal, those it travels with for a person (Travelling),
-/// read the same way by every mind (PlanRunner.Follow) and by the planner's weighing of ground with company (KinAt).
+/// Who an agent keeps with (kin, or those it travels with) and where they are going, read the same way by every mind.
 public static class Company
 {
     const int SenseTiles = 8;

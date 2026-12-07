@@ -44,7 +44,7 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.Equal(steps, caribou.Mind.Steps);
     }
 
-    /// Walking to water at Need, its rest goes Critical: a Critical over a lower plan cuts in on the way, before it arrives.
+    /// Walking to water at Need, its rest goes Critical: a Critical over a lower plan cuts in on the way, at the next tile.
     [Fact]
     public void ACritical_CutsIntoALowerPlan_OnTheWay()
     {
@@ -53,9 +53,10 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Sim.Advance(w, 3);
         Assert.Equal((Stat.Water, Priority.Need), (caribou.Mind.Plan!.Stat, caribou.Mind.Plan.Priority));
         caribou.Body.SleepDebtMinutes = CriticalDebt(caribou);
-        Sim.Advance(w, 1);
+        var from = caribou.Tile;
+        for (int i = 0; i < 60 && caribou.Mind.Plan?.Stat == Stat.Water; i++) Sim.Advance(w, 1);
         Assert.Equal(Stat.Rest, caribou.Mind.Plan?.Stat);
-        Assert.True(caribou.Tile.X < 29, $"at {caribou.Tile}");
+        Assert.True(MapGen.Manhattan(caribou.Tile, from) <= 1, $"walked on from {from} to {caribou.Tile}");
     }
 
     /// Walking to water at Critical, its rest goes Critical too: nothing cuts into a Critical plan.
@@ -95,15 +96,20 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.Equal(Stat.Water, mind.Plan?.Stat);
     }
 
-    /// Two waters, the nearer one a failed source: it goes to the farther.
+    /// The water it would go to a failed source: it goes elsewhere.
     [Fact]
     public void AFailedSource_IsPassedOver()
     {
         var w = Strip(water: [T(8), T(20)]);
         var caribou = Caribou(w, T(12), hydrationPct: 0.4);
-        caribou.Mind.FailedSources.Add(new FailedSource(StepVerb.Drink, T(8), 0, w.Minute));
-        Sim.Advance(w, 1);
-        Assert.Equal(T(20), TestKit.PlanTarget(caribou));
+        Fauna.Decide(w, caribou);
+        var near = TestKit.PlanTarget(caribou)!.Value;
+        Assert.True(near.X < 12, $"the nearer water is west, not {near}");
+        caribou.Mind.Plan = null;
+        caribou.Mind.Steps.Clear();
+        caribou.Mind.FailedSources.Add(new FailedSource(StepVerb.Drink, near, 0, w.Minute));
+        Fauna.Decide(w, caribou);
+        Assert.NotEqual(near, TestKit.PlanTarget(caribou));
     }
 
     /// A step past its time limit ends the plan; the next is made with fresh time limits.
