@@ -59,7 +59,7 @@ node rebuild/Web/tools/serve.mjs /tmp/replay 8190    # http://127.0.0.1:8190/?ru
 
 ## What the colours mean
 
-From `SimReplayRecorder.Doing`, read off the animal's `HerdMind`: fleeing when it has a `FleeFrom`; otherwise
-its last `Choice`. A `Travel` with a planned route is coloured by the plan's stat (food, water, rest); a `Travel`
-in a grazing bout is a grazing step, the leader's idle-weighing step or kin following it. A frame is every 10
+From `SimReplayRecorder.Doing`, read off the animal's `AnimalMind`: fleeing when its head step is a Flee; otherwise
+its last `Choice`. A `Travel` with a plan is coloured by the plan's stat (food, water, rest); a `Travel` on a
+food plan at Want is a grazing step, the lead's or kin following it. A frame is every 10
 minutes, so it can hide several steps; the moves table counts the sim's `Moved` events, every step.
