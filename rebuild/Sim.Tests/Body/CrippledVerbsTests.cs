@@ -241,14 +241,14 @@ public class CrippledVerbsTests
         foreach (var tile in near)
         {
             caribou = Agents.Spawn(w, Species.Caribou, tile);
-            if (Fauna.Refusal(w, new Graze(caribou)) == null && Fauna.Refusal(w, new Watering(caribou)) == null) break;
+            if (Verbs.At(w, caribou).All.Any(v => v.Activity is Eat { From.Kind: LocationFeatureKind.Pool } && v.Allowed) && Verbs.At(w, caribou).Tile.Any(v => v.Activity is Drink && v.Allowed)) break;
             Agents.Remove(w, caribou);
         }
         var animal = w.Agent(caribou);
         KnockedOut(animal.Body);
-        foreach (var a in new Activity[] { new Graze(caribou), new Watering(caribou), new Feed(caribou) })
+        foreach (var a in new Activity[] { TestKit.Graze(w, caribou), TestKit.Drink(w, caribou) })
         {
-            var refused = Fauna.Refusal(w, a);
+            var refused = Sim.Refusal(w, a);
             Assert.True(refused?.Missing is MissingFaculty { Faculty: Faculty.Speed }, $"{a}: {refused}");
             Assert.Contains("unconscious", refused!.Reason);
         }

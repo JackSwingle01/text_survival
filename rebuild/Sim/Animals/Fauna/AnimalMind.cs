@@ -20,4 +20,7 @@ public sealed record AnimalMind : Mind
     public long LastFedMinute { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<Sensed>? Sightings { get; set; }
+    /// The verbs offered it while it decides (Fauna.Offered), never kept past the decision.
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Here? Offered { get; set; }
 }

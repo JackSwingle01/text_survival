@@ -122,6 +122,8 @@ public static class Memories
     public static Memory Of(Agent agent) =>
         (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and remembers nothing", nameof(agent))).Memory;
 
+    public static Memory? Kept(Agent agent) => (agent.Mind as PersonMind)?.Memory;
+
     /// The camp a person reports back to: where allies tell everything they did.
     public static TileId? CampOf(World world, Agent agent) =>
         (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent))).Camp;

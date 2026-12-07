@@ -471,7 +471,7 @@ public class MemoryTests
         var m = Map.Of(w);
         var near = Sight.InView(w, me).First(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null);
         var lead = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
-        Fauna.MindOf(w.Agent(lead)).Choice = new Graze(lead);
+        Fauna.MindOf(w.Agent(lead)).Choice = TestKit.Grazing(lead, near);
         Assert.Equal(SeenActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
         Memories.Glance(w, me);
 

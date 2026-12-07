@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-07
 
 # Codebase review after two blind runs (seeds 7 and 11)
 
@@ -77,7 +77,7 @@ Read-only look at `rebuild/` after playing blind. Findings are appended as they 
 ## What Hesk and Ubik do
 
 - They are tribe members who "made it to the camp with you" (`rebuild/Web/Host/GameHost.cs:48-49`; names from `Sim/Content/names.json`). Each runs a full survival mind (`Sim/Minds/Npc.cs`, `Planner.cs`). It ranks its own stats (health, warmth, water, rest, food, dirty) into want/need/critical priorities (`Sim/Minds/Priorities.cs`) and commits to a plan: build and feed its own fire, fetch water, forage, sleep. It plans from forecasts of its own core and of trip yields, which the player never gets.
-- By decision record (`documentation/decisions/2026-11-21-npc-ai-uses-the-sims-public-interface.md`) it acts **only through the same verbs and refusals the player has**. Piles have no owner, so an NPC can take from the camp pile like anyone.
+- By decision record (`documentation/decisions/2026-11-21-every-agent-uses-the-sims-public-interface.md`) it acts **only through the same verbs and refusals the player has**. Piles have no owner, so an NPC can take from the camp pile like anyone.
 - That explains the "vanished pine pile" in run 1. Hesk most likely took that firewood for its own fire, which `map` later showed at 6,42. The player isn't told: `Sim/Text/Narration.cs:43` narrates `PickedUp` only when `Who == me`, and the same goes for fires lit, fuel added, gathering and building. NPCs are visible only as `map` sightings and tracks.
 - There is **no verb to interact** with them: no talk, give, trade, follow or share fire. Grepping `Sim/Core/Verbs.cs` finds only the NPC-only `Rest` (line 119-120). So "we never interacted" is accurate. Living world is real in the code; for the player the companion is a rumour that occasionally steals your wood.
 - Why I didn't see it: shown only as `map` sightings, and unnarrated by design.

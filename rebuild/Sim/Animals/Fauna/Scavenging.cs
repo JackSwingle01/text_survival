@@ -21,11 +21,11 @@ public static partial class Fauna
         var behavior = BehaviorOf(animal.Species);
         if (behavior is not (SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger)) return null;
         bool opportunist = behavior == SpeciesBehavior.Opportunist;
-        if (opportunist && CanFeed(world, animal)) return (new Feed(animal.Id), 1);
+        if (opportunist && FeedHere(world, animal, stores: false) is { } feed) return feed;
         if (world.Minute % CarrionLookEveryMinutes != 0 || Attractor(world, animal) is not TileId goal) return null;
-        if (goal == animal.Tile) return opportunist ? Wait(animal) : null;
+        if (goal == animal.Tile) return opportunist ? Wait(world, animal) : null;
         if (!opportunist && PredatorAt(world, goal, animal.Species))
-            return BesideShadowed(world, animal, goal) is { } beside ? GoToNearest(animal, runner, beside) : Wait(animal);
+            return BesideShadowed(world, animal, goal) is { } beside ? GoToNearest(animal, runner, beside) : Wait(world, animal);
         return GoToNearest(animal, runner, [goal]);
     }
 
@@ -53,9 +53,9 @@ public static partial class Fauna
 
     static (Activity, int) KeepOff(World world, Agent animal, AnimalMind mind, PlanRunner runner)
     {
-        if (Flies(animal.Species) || !CanMove(animal)) return Wait(animal);
+        if (Flies(animal.Species) || !CanMove(animal)) return Wait(world, animal);
         StartFleeing(world, mind, animal.Tile);
-        return Flight(world, animal, mind, runner, Due(world, animal, mind)) is { } run ? Act(run) : Wait(animal);
+        return Flight(world, animal, mind, runner, Due(world, animal, mind)) is { } run ? Act(run) : Wait(world, animal);
     }
 
     /// A scavenger (an opportunist, a hyena) gives the meat here up to a predator of another kind, occupied or not.
@@ -71,7 +71,7 @@ public static partial class Fauna
         if (world.Tiles.GetValueOrDefault(animal.Tile)?.Carcasses != null && MeatHere(world, animal.Tile) > 0) flesh.Add(animal.Tile);
         var near = Nearby.Within(world, animal.Tile, CarrionRangeTiles);
         foreach (var a in near)
-            if (a.Mind is PersonMind && a.Id != AgentId.Player && !Sim.IsAlive(a) && Remains.StageOf(world, a) == RemainsStage.Flesh) flesh.Add(a.Tile);
+            if (Pickable(world, a, a.Id)) flesh.Add(a.Tile);
         flesh.RemoveWhere(t => WalkerKeepsOff(world, animal, t));
         if (Nearest(animal.Tile, flesh) is TileId food) return food;
         if (!flies) return BehaviorOf(animal.Species) == SpeciesBehavior.Scavenger ? Shadowed(world, animal) : null;

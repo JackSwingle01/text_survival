@@ -32,7 +32,7 @@ public class OccupiedTests
         var (w, kill, _) = AKillWithAPackOnIt();
         var menu = MenuOf(w, P, kill);
         Assert.Contains(menu.Conditions, c => c is { Kind: ConditionKind.Occupied, Name: "occupied", Blocking: true, Reason: PackHoldsIt });
-        Assert.All(menu.Menu, v => Assert.Equal(PackHoldsIt, v.Refused?.Reason));
+        Assert.All(menu.Menu.Where(v => v.Refused?.Never != true), v => Assert.Equal(PackHoldsIt, v.Refused?.Reason)); // eating it raw is never a person's
         var mine = Sim.Step(w, ButcherOf(P, kill), 30);
         Assert.Equal((0, PackHoldsIt), (mine.MinutesElapsed, mine.InterruptedReason));
 

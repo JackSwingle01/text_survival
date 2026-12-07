@@ -82,14 +82,14 @@ public static class Work
             Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? v with { Durations = Verbs.ForageDurations } : v,
             (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
         Worked<Butcher>("butcher", "butcher", Hold.Labouring, Chunking.HeldInChunks),
-        Worked<Eat>("eat", "eat", Hold.Busy, offer: (world, agent, e, v) => v with
+        Feeding.EatDef(offer: (world, agent, e, v) => e.From == null && Items.PackOf(agent) is { } pack ? v with
         {
             Resource = e.Food,
-            Variants = Verbs.Ways(world, Verbs.PieceWays(Items.PackOf(agent)!, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
-                a => EatMinutesFor(Items.PackOf(agent)!, (Eat)a)),
-        }),
+            Variants = Verbs.Ways(world, Verbs.PieceWays(pack, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
+                a => EatMinutesFor(pack, (Eat)a)),
+        } : v with { Resource = e.Food }),
         Worked<UseRemedy>("useremedy", "remedy", Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
-        Worked<Drink>("drink", "drink", Hold.Busy),
+        Feeding.DrinkDef(),
         Worked<Wash>("wash", "wash", Hold.Busy),
         Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, Chunking.HeldInChunks),
         Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
@@ -636,8 +636,8 @@ public static class Work
             case Eat e:
                 {
                     var eaten = new Inventory();
-                    // A cut of meat is eaten whole; the player's pieces are theirs to choose, an NPC's follow the eating order.
-                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Mind is NpcMind ? Nausea.EatingOrder : null, chosen: e.Pieces);
+                    // A cut of meat is eaten whole; the player's pieces are theirs to choose (their input), anyone else's follow the eating order.
+                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
                     var def = Items.Resources[e.Food];
                     double kcal = kg * def.KcalPerKg;
                     Body.Eat(body, kcal);
@@ -788,7 +788,7 @@ public static class Work
                                 }
                                 Keep(world, agent, s, got, events);
                                 Pools.Search(world, agent, perception / 60.0, events);
-                                if (agent.Mind is PersonMind mind && mind.Memory.Places.TryGetValue(agent.Tile, out var place)) place.Foraged = true;
+                                if (Memories.Kept(agent)?.Places.TryGetValue(agent.Tile, out var place) == true) place.Foraged = true;
                                 Skills.Award(world, agent, Skill.Foraging, Skills.ForageXpPerHour / 60, events);
                                 return null;
                             }

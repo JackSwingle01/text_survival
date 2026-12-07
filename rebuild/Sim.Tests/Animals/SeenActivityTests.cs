@@ -9,9 +9,9 @@ public class SeenActivityTests
     {
         { new Rest(A), SeenActivity.Resting },
         { new Wait(A), SeenActivity.Resting },
-        { new Graze(A), SeenActivity.Grazing },
-        { new Feed(A), SeenActivity.Grazing },
-        { new Watering(A), SeenActivity.Grazing },
+        { TestKit.Grazing(A, new TileId(1, 1)), SeenActivity.Grazing },
+        { TestKit.Feeding(A, new TileId(1, 1)), SeenActivity.Grazing },
+        { new Drink(A), SeenActivity.Grazing },
         { new Hunt(A, new AgentId(8)), SeenActivity.Hunting },
         { new Travel(A, Direction.North), SeenActivity.Traveling },
     };

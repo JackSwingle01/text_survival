@@ -1179,7 +1179,7 @@ public static class Npc
 
         Next? Eat(Resource food)
         {
-            if (Offer<Eat>(e => e.Food == food)?.Activity is not Eat offered) return null;
+            if (Offer<Eat>(e => e.Food == food && e.From == null)?.Activity is not Eat offered) return null;
             var eat = offered with { Kg = Math.Min(Items.Have(pack, food), MealKcal() / Items.Resources[food].KcalPerKg) };
             int minutes = Work.EatMinutesFor(pack, eat);
             return new(eat, minutes, minutes);

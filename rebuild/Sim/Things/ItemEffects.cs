@@ -24,11 +24,11 @@ public static class ItemEffects
     internal static void Minute(World world)
     {
         foreach (var agent in world.Agents.Values)
-            if (agent.Mind is PersonMind person)
+            if (Items.PackOf(agent) is { } pack)
             {
                 Func<StandingExposure> packed = () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed;
-                Step(person.Pack, packed, packed: true);
-                foreach (var project in person.Pack.Projects ?? [])
+                Step(pack, packed, packed: true);
+                foreach (var project in pack.Projects ?? [])
                     Step(project.Materials, packed, packed: true);
             }
         foreach (var tile in Items.PileTilesOf(world))
