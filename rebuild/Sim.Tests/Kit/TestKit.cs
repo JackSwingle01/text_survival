@@ -43,6 +43,18 @@ static class TestKit
     public static bool IsTreacherous(World world, TileId tile) =>
         Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)) > Content.Tables.Footing.TreacherousAbovePct;
 
+    /// Below it a body is in severe hypothermia (89.6 F): the cold tests' line, which no rule in the Sim reads.
+    public const double SevereHypothermiaThresholdF = 89.6;
+
+    public static double TemperatureChangeFPerHour(BodyState body, SurvivalContext ctx) => Body.CalculateHeatBalance(body, ctx).DegreesFPerHour;
+
+    /// The effect's growth, from its effects.json row.
+    public static GrowthDef GrowthOf(EffectKind kind) => Content.Tables.Effects[kind].Growth!;
+
+    /// The trail between two neighbouring tiles as remembered; None where none is.
+    public static TrailTier TrailTierAt(GroundMemory memory, TileId a, TileId b) =>
+        memory.Trails().Where(t => t.A == a && t.B == b || t.A == b && t.B == a).Select(t => t.Tier).FirstOrDefault();
+
     public static Rng TestRng() => Rng.ForSystem(1, "test");
 
     /// A bare seed-17 world (TestWorlds.Bare) and its camp tile.
