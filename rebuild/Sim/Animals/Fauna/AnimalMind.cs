@@ -4,6 +4,8 @@ namespace Survival;
 public sealed record AnimalMind : Mind
 {
     public const long Never = -1_000_000;
+
+    public override bool KeepsWith(Agent me, Agent other) => Fauna.IsKin(me, other);
     /// Where a denning animal (a predator) sleeps best: its rest source, and what people remember as its den. Null for the rest.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TileId? Den { get; set; }

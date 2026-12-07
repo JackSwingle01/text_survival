@@ -186,7 +186,7 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.Equal(Tracks.TroddenAt(once, from, to), trodden, 2);
     }
 
-    /// A hungry grazer with kin within one tile is with them (as KinAt): it grazes where it stands rather than walk
+    /// A hungry grazer with kin within one tile is with them (as Company.CompanyAt): it grazes where it stands rather than walk
     /// onto their tile, so a herd spread over a few tiles stays spread. Kin farther off, it still goes to them.
     /// A valley emptied of animals; the kin are fed, so only the one is hungry.
     [Theory]

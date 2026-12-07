@@ -12,6 +12,8 @@ public abstract record PersonMind : Mind
     /// Those it has agreed to travel with (Travelling); null: no one.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedSet<AgentId>? TravellingWith { get; set; }
+
+    public override bool KeepsWith(Agent me, Agent other) => Travelling.Holds(me, other);
 }
 
 public sealed record PlayerMind : PersonMind;

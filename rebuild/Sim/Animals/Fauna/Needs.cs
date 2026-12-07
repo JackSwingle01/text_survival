@@ -20,7 +20,6 @@ public sealed record Sensed(
 /// Water, rest and food on the shared planner: the top stat at Need or above gets a plan.
 public static partial class Fauna
 {
-    const string KinLeaving = "its kin are leaving";
     const int SenseEveryMinutes = 5, KeepSightingMinutes = 180;
     /// Asleep away from its den, a denning animal sleeps lighter (D).
     const double OpenSleepFactor = 0.75;
@@ -90,24 +89,21 @@ public static partial class Fauna
             return KeepOff(world, animal, mind, runner);
         if (stat == Stat.Food && WouldComeForSomeone(world, animal)) return null;
         runner.Retier(now);
-        var (sensed, foodSeen) = sensing;
         TileId? only = null;
         if (mind.Plan is { } plan)
         {
-            string? why = Interrupt(world, animal, mind, plan.Stat, sensed, foodSeen);
-            if (why == null && runner.OnTheWay(plan.Priority < Priority.Critical && now.Worst == Priority.Critical) is { } walk) return Act(walk);
-            // News of its own (kin leaving, food sensed) remakes the plan for the same goal; the runner's end it.
-            string? ends = runner.Interrupt(now, _ => true);
-            if (why != null && ends == null) (stat, priority) = (plan.Stat, plan.Priority);
-            why ??= ends;
-            if (why == null && runner.FollowSteps() is { } doing) return Act(doing);
+            if (runner.OnTheWay(plan.Priority < Priority.Critical && now.Worst == Priority.Critical) is { } walk) return Act(walk);
+            var ends = runner.Interrupt(now, _ => true);
+            if (ends == null && runner.FollowSteps() is { } doing) return Act(doing);
+            // News of its own (kin leaving, food sensed) remakes the plan for the same goal; the runner's own rules end it.
+            if (ends is { Fires: not null }) (stat, priority) = (plan.Stat, plan.Priority);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
-            if (why == KinLeaving && Company.Following(world, animal) is (var way, var lead))
+            if (ends != null && Company.SettingOut(world, animal) != null && Company.Following(world, animal) is (var way, var lead))
                 only = Company.Destination(lead) is TileId at && at != animal.Tile ? at : Map.Step(animal.Tile, way);
-            if (why == null && mind.Plan != null && mind.Steps.Count > 0) return null;
+            if (ends == null && mind.Plan != null && mind.Steps.Count > 0) return null;
             runner.ClearPlan();
         }
-        if (!sensed) Sense(world, animal, mind);
+        if (!sensing.Sensed) Sense(world, animal, mind);
         if (stat == Stat.Food) Disperse(world, animal, mind);
         var pick = PlanFor(world, animal, mind, runner, stat, priority, only);
         var steps = StepsFor(animal, pick);
@@ -136,19 +132,21 @@ public static partial class Fauna
 
     const int WaitStepMinutes = 45;
 
+    static double Amount(Agent animal, Stat stat) => stat switch
+    {
+        Stat.Water => (Priorities.WaterAgainPct - animal.Body.HydrationPct) * Body.MaxHydrationMlOf(animal.Body),
+        Stat.Food => RoomKcal(animal, animal.Body),
+        Stat.Rest => animal.Body.SleepDebtMinutes,
+        Stat.Warmth or Stat.Dirty or Stat.Health => throw NoPlanFor(stat),
+    };
+
     /// The pick as steps: its source's verb there for the minutes it takes to fill (a forecast), a walk where it pays nothing
     /// there (a roam, a join), or a wait where nothing pays.
     static List<PlanStep> StepsFor(Agent animal, Pick pick)
     {
         if (pick.At is not TileId at) return [new PlanStep(StepVerb.Wait, animal.Tile, WorkMinutes: WaitStepMinutes)];
         if (pick.PerMinute <= 0) return [new PlanStep(StepVerb.Go, at)];
-        double amount = pick.Stat switch
-        {
-            Stat.Water => (Priorities.WaterAgainPct - animal.Body.HydrationPct) * Body.MaxHydrationMlOf(animal.Body),
-            Stat.Food => RoomKcal(animal, animal.Body),
-            Stat.Rest => animal.Body.SleepDebtMinutes,
-            Stat.Warmth or Stat.Dirty or Stat.Health => throw NoPlanFor(pick.Stat),
-        };
+        double amount = Amount(animal, pick.Stat);
         var verb = pick.Stat switch
         {
             Stat.Water => StepVerb.Drink,
@@ -162,6 +160,33 @@ public static partial class Fauna
     /// Eat, drink or rest until the plan's goal is met, the source gone (marked unless it is quarry) or thinned past its forecast.
     sealed class Stepper(World world, Agent animal, AnimalMind mind) : IStepper
     {
+        public Sensing Sensing { get; set; }
+
+        static readonly Interruption[] Own =
+        [
+            new("its kin are leaving", s => ((Stepper)s).KinLeaving(), OnTheWay: true),
+            new("food sensed", s => ((Stepper)s).Head(Stat.Food) is { PerMinute: <= 0 } && ((Stepper)s).Sensing.FoodSeen, OnTheWay: true),
+            new("better food sensed", s => ((Stepper)s).BetterFoodSensed(), OnTheWay: true),
+            new("a packmate set out", s => ((Stepper)s).PackmateSetOut(), OnTheWay: true),
+            new("a threat on the way", s => ((Stepper)s).ThreatOnItsWay(), OnTheWay: true),
+        ];
+
+        public IReadOnlyList<Interruption> Interrupts => Own;
+
+        PlanStep? Head(Stat? stat = null) => Sensing.Sensed && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
+            && (stat == null || mind.Plan?.Stat == stat) ? head : null;
+
+        bool KinLeaving() => Company.SettingOut(world, animal) != null;
+
+        bool BetterFoodSensed() => Head(Stat.Food) is { } head && head.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species)
+            && BetterSensed(world, animal, mind, head.PerMinute);
+
+        bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && ShunsStrangers(animal.Species)
+            && PackmatesTrip(world, animal) is TileId trip && trip != head.At;
+
+        bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical && mind.Sightings != null
+            && ThreatOnTheWay(new AnimalView(world, mind), mind.Route, head.At, animal.Tile);
+
         /// It crosses where its body may; onto a tile with people a predator would not enter, it waits there (HeldOff).
         public Move? Cross(Direction dir)
         {
@@ -385,7 +410,7 @@ public static partial class Fauna
         return !KinComing(world, animal);
     }
 
-    /// Its kin standing on its tile or the 8 around it, in id order: a pack spread over a few tiles is together (as KinAt).
+    /// Its kin standing on its tile or the 8 around it, in id order: a pack spread over a few tiles is together (as Company.CompanyAt).
     static List<Agent> KinBeside(World world, Agent animal)
     {
         var kin = new List<Agent>();
@@ -458,22 +483,6 @@ public static partial class Fauna
         }
     }
 
-
-    /// Its own interrupts, read on arrival and on its sensing clock (sensed), but kin setting out, read every minute.
-    static string? Interrupt(World world, Agent animal, AnimalMind mind, Stat stat, bool sensed, bool foodSeen)
-    {
-        if (Company.SettingOut(world, animal) != null) return KinLeaving;
-        if (!sensed || mind.Steps is not [var head, ..] || head.Verb is StepVerb.Flee or StepVerb.Follow) return null;
-        if (foodSeen && stat == Stat.Food && head.PerMinute <= 0) return "food sensed";
-        if (stat == Stat.Food && head.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species) && BetterSensed(world, animal, mind, head.PerMinute))
-            return "better food sensed";
-        if (stat == Stat.Food && head.PerMinute <= 0 && ShunsStrangers(animal.Species) && PackmatesTrip(world, animal) is TileId trip && trip != head.At)
-            return "a packmate set out";
-        if (mind.Plan!.Priority < Priority.Critical && mind.Sightings != null && ThreatOnTheWay(new AnimalView(world, mind), mind.Route, head.At, animal.Tile))
-            return "a threat on the way";
-        return null;
-    }
-
     /// Food sensed off its tile that pays more than its plan: a carcass its holders have left, a herd come near, while it takes small game.
     static bool BetterSensed(World world, Agent animal, AnimalMind mind, double perMinute)
     {
@@ -491,16 +500,11 @@ public static partial class Fauna
         var body = animal.Body;
         var row = SpeciesTable.Of(animal.Species);
         double earn = row.GrazeKcalPerMinute > 0 ? row.GrazeKcalPerMinute : BurnKcalPerMinute(body);
-        double amount = Math.Max(1, stat switch
-        {
-            Stat.Water => (Priorities.WaterAgainPct - body.HydrationPct) * Body.MaxHydrationMlOf(body),
-            Stat.Food => RoomKcal(animal, body),
-            _ => body.SleepDebtMinutes,
-        });
+        double amount = Math.Max(1, Amount(animal, stat));
         double best = stat == Stat.Food ? Math.Max(Math.Max(row.GrazeKcalPerMinute, IsPrey(animal.Species) ? 0 : FeedKcalPerMinute), RichestBiteKcal(animal.Species))
             : double.PositiveInfinity;
         var hunting = stat == Stat.Food && Combat.Hunts(animal.Species) ? Hunting(world, animal) with { Together = PackReady(world, animal, priority) } : default;
-        var ask = new Asking(stat, priority, amount, earn, row.Cohesion, t => Company.KinAt(world, animal, t), best);
+        var ask = new Asking(stat, priority, amount, earn, row.Cohesion, t => Company.CompanyAt(world, animal, t), best);
         var den = mind.Den;
         Func<TileId, Source?> sourceAt = stat switch
         {

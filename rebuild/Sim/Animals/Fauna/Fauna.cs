@@ -632,7 +632,7 @@ public static partial class Fauna
     {
         (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, from, world.Minute));
         mind.FledMinute = world.Minute;
-        if (!Fleeing(mind)) mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, from));
+        PlanRunner.FleeFrom(mind, from);
     }
 
     /// A wounded animal the player saw get away bolts from where it was hurt.
@@ -649,10 +649,11 @@ public static partial class Fauna
     public static (Activity Activity, int Minutes) Decide(World world, Agent animal)
     {
         var mind = MindOf(animal);
-        var runner = new PlanRunner(world, animal, new AnimalView(world, mind), new Stepper(world, animal, mind));
+        var stepper = new Stepper(world, animal, mind);
+        var runner = new PlanRunner(world, animal, new AnimalView(world, mind), stepper);
         runner.ForgetOldFailures();
         var now = Due(world, animal, mind);
-        var sensing = SenseNow(world, animal, mind, now);
+        var sensing = stepper.Sensing = SenseNow(world, animal, mind, now);
         var choice = Flight(world, animal, mind, runner, now) is { } flee ? Act(flee)
             : Together(world, animal, mind, runner, now) is { } follow ? Act(follow)
             : Needs(world, animal, mind, runner, now, sensing) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
@@ -680,11 +681,11 @@ public static partial class Fauna
         if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)
             || now.Worst >= Priority.Need && !hungryAlone || runner.View.ThreatTo(animal.Tile) != null)
         {
-            if (mind.Steps is [{ Verb: StepVerb.Follow }, ..]) mind.Steps.RemoveAt(0);
+            runner.StopFollowing();
             return null;
         }
         bool look = world.Minute % KinLookEveryMinutes == 0 && (hungryAlone || mind.Plan == null);
-        return runner.Follow(() => AsMove(Wait(animal)), look);
+        return runner.Follow(look, () => AsMove(Wait(animal)));
     }
 
     static bool HeldOff(World world, Agent animal, TileId to)

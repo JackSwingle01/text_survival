@@ -97,9 +97,9 @@ same folder under `Sim.Tests/`.
 | `Land` | The map and what is on it: `Map`, `MapGen`, `Ground`, `GroundMemory`, `Surface`, `Weather`, `Exposure`, `Shelter`, `Caches`, `Tracks`, `Signs`, `Scent`, `Travel`, `Trip`, `LocationFeatures`, `Conditions`, `Clues`, `Report` |
 | `Fire` | `Fire` and the work fires and racks do (`Stations`) |
 | `Things` | Items and the work done with them: `Items`, `ItemEffects`, `Make`, `Work`, `Pools`, `Carcass`, `Remains` |
-| `Animals` | The animal mind and its populations: `Fauna` and its partials (`Needs`, `Kin`, `Scavenging`), `Species`, `Population` |
+| `Animals` | The animal mind and its populations: `Fauna` and its partials (`Needs`: its goals and steps; `Kin`: who its kin are and when a pack splits; `Scavenging`), `AnimalMind`, `Species`, `Population` |
 | `Combat` | `Combat` and its `CombatAI`, `CombatFlight`, `CombatAftermath`, `CombatObserver` |
-| `Minds` | What people decide from: `Npc`, `Planner`, `Priorities`, `Memory`, `Sight`, `Noticing`, `Skills`, and the settling pass that sends a band of them across the valley before the game (`Settling`) |
+| `Minds` | What every agent decides from: the plan runner every mind runs its plans on (`PlanRunner`, `IStepper`, `Plan`, `StepWork`, `Interruption`), the shared planner (`Planner`), the company it keeps (`Company`, `Travelling`), and the NPC's own mind (`Npc`), `Priorities`, `Memory`, `Sight`, `Noticing`, `Skills`, and the settling pass that sends a band of people across the valley before the game (`Settling`) |
 | `Text` | Words for the player: `Names`, `Narration`, `Tutorials` |
 
 `Sim.Tests/` adds `Architecture` (the rules over the code), `Verification` (properties and

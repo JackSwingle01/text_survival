@@ -162,6 +162,48 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.Empty(mind.FailedSources);
     }
 
+    /// Walking to berries at Need, its rest goes Critical: a Critical over a lower plan cuts in on the way, at the next tile.
+    [Fact]
+    public void ACritical_CutsIntoALowerPlan_OnTheWay()
+    {
+        var w = Strip();
+        var (camp, berries) = (new TileId(5, 2), new TileId(25, 2));
+        var npc = Person(w, camp, camp);
+        npc.Body.CaloriesKcal = 0;
+        Pile(w, npc, berries, Resource.Berries, 2);
+        Live(w, npc, 6 * 60, until: () => npc.Tile.X >= 8);
+        var mind = MindOf(npc);
+        Assert.Equal(Stat.Food, mind.Plan?.Stat);
+        npc.Body.SleepDebtMinutes = SleepDebt.CollapseOnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
+        var from = npc.Tile;
+        Live(w, npc, 60, until: () => mind.Plan?.Stat != Stat.Food);
+        output.WriteLine($"{mind.Plan}; at {npc.Tile} from {from}");
+        Assert.NotEqual(Stat.Food, mind.Plan?.Stat);
+        Assert.True(MapGen.Manhattan(npc.Tile, from) <= 1, $"walked on from {from} to {npc.Tile}");
+    }
+
+    /// A plan at Want walking on, its water goes Need: a Need waits for the step's end, then the worse priority ends the plan.
+    [Fact]
+    public void ANeed_WaitsForTheStepsEnd()
+    {
+        var (camp, to, water) = (new TileId(5, 2), new TileId(9, 2), new TileId(20, 2));
+        var w = Strip(water: [water]);
+        var npc = Person(w, camp, camp);
+        Memories.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        var mind = MindOf(npc);
+        mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
+        mind.Steps.Add(new PlanStep(StepVerb.Go, to, w.Minute + 600));
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        Live(w, npc, 6 * 60, until: () =>
+        {
+            if (npc.Tile != to && npc.Tile != camp) Assert.Equal(Stat.Food, mind.Plan?.Stat);
+            return npc.Tile == to;
+        });
+        Assert.Equal(to, npc.Tile);
+        Live(w, npc, 2);
+        Assert.Equal(Stat.Water, mind.Plan?.Stat);
+    }
+
     /// A step past its time limit fails: its source is marked and the plan is made again, with fresh time limits.
     [Fact]
     public void AStepPastItsTimeLimit_EndsThePlan()

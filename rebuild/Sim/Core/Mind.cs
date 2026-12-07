@@ -22,4 +22,6 @@ public abstract record Mind
     public List<TileId> Route { get; set; } = [];
 
     public List<FailedSource> FailedSources { get; set; } = [];
+
+    public virtual bool KeepsWith(Agent me, Agent other) => false;
 }

@@ -5,7 +5,7 @@ public static class Company
 {
     const int SenseTiles = 8;
 
-    public static bool KeepsWith(Agent me, Agent other) => me.Mind is AnimalMind ? Fauna.IsKin(me, other) : Travelling.Holds(me, other);
+    public static bool KeepsWith(Agent me, Agent other) => me.Mind.KeepsWith(me, other);
 
     public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => KeepsWith(me, k)).ToList();
 
@@ -17,7 +17,7 @@ public static class Company
     public static Agent? SettingOut(World world, Agent me) =>
         Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
 
-    /// Run every minute by every animal, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
+    /// Run each decision by every agent with company, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
     public static (Direction Way, Agent Lead)? Following(World world, Agent me)
     {
         Span<int> going = stackalloc int[4];
@@ -48,7 +48,7 @@ public static class Company
     static bool Leaving(Agent me, TileId tile) => me.Crossing is { } c && c.From == tile && me.Tile == tile;
 
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
-    public static bool KinAt(World world, Agent me, TileId tile)
+    public static bool CompanyAt(World world, Agent me, TileId tile)
     {
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)

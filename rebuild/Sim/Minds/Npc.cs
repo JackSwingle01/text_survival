@@ -200,10 +200,8 @@ public static class Npc
             ranked = [.. Ranked()];
             if (Flee() is { } flee) return Chose(flee, null, "a predator close by");
             if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
-            // The goal's stat worse, or eased but still at Need: the plan goes on at its priority now, its steps kept.
-            if (mind.Plan is { } moved && PrioritiesNow[moved.Stat] != moved.Priority && PrioritiesNow[moved.Stat] >= Priority.Need)
-                mind.Plan = moved with { Priority = PrioritiesNow[moved.Stat] };
-            if (mind.Plan is { } held && Interrupt(held) != null)
+            Runner.Retier(PrioritiesNow);
+            if (Runner.Interrupt(PrioritiesNow, ActsOn) != null)
             {
                 ClearPlan();
                 (priorities, bodyWants) = (null, null);
@@ -342,7 +340,7 @@ public static class Npc
                 case StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt:
                     if (head.CarryKg == null) mind.Steps[0] = head = head with { CarryKg = Carried(head) + head.Kg };
                     if (Carried(head) >= head.CarryKg - DustKg) break;
-                    if (head.WorkMinutes > 0) return DoStep(head) is { } doing ? StepWork.Do(AsMove(doing)) : StepWork.Failed(mark: true);
+                    if (head.WorkMinutes > 0) return DoStep(head);
                     if (Carried(head) > head.CarryKg - head.Kg + DustKg) break;
                     return StepWork.Failed(mark: true);
             }
@@ -351,20 +349,19 @@ public static class Npc
 
         static Move AsMove(Next next) => new(next.Activity, next.Minutes, next.ForecastMinutes);
 
-        Next? DoStep(PlanStep step)
+        StepWork DoStep(PlanStep step)
         {
-            if (Do(LeafOf(step), step.Keep ?? []) is not { } next) return null;
+            if (Do(LeafOf(step), step.Keep ?? []) is not { } next) return StepWork.Failed(mark: true);
             switch (next.Activity)
             {
                 case PickUp when step.Verb == StepVerb.PickUp:
                 case Butcher:
-                    mind.Steps.RemoveAt(0);
-                    break;
+                    return StepWork.Finish(AsMove(next));
                 case Gather or HuntSmallGame:
                     mind.Steps[0] = step with { WorkMinutes = Math.Max(0, step.WorkMinutes - next.Minutes) };
                     break;
             }
-            return next;
+            return StepWork.Do(AsMove(next));
         }
 
         bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
@@ -386,13 +383,13 @@ public static class Npc
             return next;
         }
 
-        public string? Interrupt(Plan plan)
-        {
-            if (Ladder.Any(s => s != plan.Stat && PrioritiesNow[s] > plan.Priority && ActsOn(s))) return "a worse priority";
-            if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return "the time limit";
-            if (!AtCamp && plan.Stat != Stat.Warmth && CorePriority(CoreAtCampF(), false) == Priority.Critical) return "the way to camp";
-            return PrioritiesNow[plan.Stat] < plan.Priority ? "done" : null;
-        }
+        /// Its own news: out of camp on any but a warmth plan, its core at camp Critical by the time it would get there.
+        static readonly Interruption[] Own =
+            [new("the way to camp", s => ((Mind)s).ColdByCamp())];
+
+        IReadOnlyList<Interruption> IStepper.Interrupts => Own;
+
+        bool ColdByCamp() => !AtCamp && mind.Plan?.Stat != Stat.Warmth && CorePriority(CoreAtCampF(), false) == Priority.Critical;
 
         /// A worse stat with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
         bool ActsOn(Stat stat) => Pursue(stat, PrioritiesNow[stat]).Step != null;
@@ -424,29 +421,19 @@ public static class Npc
 
         // ---- travelling together (Travelling): the animals' cohesion rules, its own needs first ----
 
-        /// Below Critical, with no plan at Need held: one it travels with setting out from here, or under way within sight
-        /// while none of them is here, is followed to where it is going. Alone (none within a tile) with nothing at Need and no plan: it waits for one under
-        /// way onto its tile, else walks to the nearest it makes out.
+        /// Below Critical, with no plan at Need held and no threat here: it keeps with those it travels with (PlanRunner.Follow),
+        /// looking for them alone only with nothing at Need and no plan.
         Next? Follow()
         {
             if (mind.TravellingWith == null || march != null || mind.Plan is { Priority: >= Priority.Need } || PrioritiesNow.Worst == Priority.Critical
-                || View.ThreatTo(Here) != null) return null;
-            if (Company.Following(world, agent) is var (way, lead))
+                || View.ThreatTo(Here) != null)
             {
-                ClearPlan();
-                return (Company.Destination(lead) is TileId theirs && theirs != Here ? WalkTo(theirs) : null) ?? StepTo(way);
+                Runner.StopFollowing();
+                return null;
             }
-            var near = Company.CompanyNear(world, agent);
-            if (near.Count == 0) return null;
-            if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Company.Destination(k) is TileId at && at != Here) is { } going
-                && WalkTo(Company.Destination(going)!.Value) is { } after)
-            {
-                ClearPlan();
-                return after;
-            }
-            if (mind.Plan != null || PrioritiesNow.Worst >= Priority.Need || Company.KinAt(world, agent, Here)) return null;
-            if (near.Exists(k => Company.ComingOnto(k, Here))) return RestHere() with { Minutes = MinStintMinutes, ForecastMinutes = MinStintMinutes };
-            return WalkTo(near.MinBy(k => MapGen.Manhattan(k.Tile, Here))!.Tile);
+            Func<Move>? alone = mind.Plan == null && PrioritiesNow.Worst < Priority.Need
+                ? () => AsMove(RestHere() with { Minutes = MinStintMinutes, ForecastMinutes = MinStintMinutes }) : null;
+            return ToNext(Runner.Follow(look: true, alone));
         }
 
         // ---- the march (SettlingPass): by day toward the crossing, its camp wherever it stops ----
@@ -472,10 +459,11 @@ public static class Npc
                     : PrioritiesNow[s] >= Priority.Need && !(s == Stat.Food && PrioritiesNow[s] == Priority.Need);
                 if (Ladder.Any(holds)) return null;
             }
-            if (!routes.Reaches(Here) || routes.RouteBack(Here) is not [var to, ..]) return null;
+            IReadOnlyList<TileId> way = routes.Reaches(Here) ? routes.RouteBack(Here) : [];
+            if (way is not [var to, ..]) return null;
             if (!committed && map.OnPass(to) && (!march.MayEnterThePass || Body.CoreTempF < WarmAgainCoreF || Body.HydrationPct < WaterAgainPct - PassWaterSlackPct))
                 return null;
-            return StepTo(Map.DirectionTo(Here, to));
+            return ToNext(Runner.WalkRoute(way));
         }
 
         List<Agent>? kinNear;
@@ -939,10 +927,10 @@ public static class Npc
         Asking Ask(Stat stat, Priority priority, double amount)
         {
             if (march == null && Travelling.Companions(world, agent).Count > 0)
-                return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Travelling.Cohesion, KinAt: t => Company.KinAt(world, agent, t), Noise: 0);
+                return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Travelling.Cohesion, CompanyAt: t => Company.CompanyAt(world, agent, t), Noise: 0);
             var kin = KinNear();
             return new(stat, priority, Math.Max(1, amount), double.PositiveInfinity, Cohesion: kin.Count > 0 ? Travelling.Cohesion : 0,
-                KinAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
+                CompanyAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1), Noise: 0);
         }
 
         // ---- rest: sleep at camp, by its fire where there is one ----
@@ -1619,7 +1607,6 @@ public static class Npc
 
         Next? WalkTo(TileId target) => ToNext(Runner.WalkTo(target));
 
-        Next? StepTo(Direction dir) => ToNext(((IStepper)this).Cross(dir));
 
         /// Toward a far edge of explored ground: the most unseen ground near it (within UnseenTiles) for the walk there and
         /// back, back before dark where any edge allows, on the last hop's heading where any edge is, and not back onto the

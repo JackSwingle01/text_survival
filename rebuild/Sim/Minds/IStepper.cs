@@ -11,4 +11,7 @@ public interface IStepper
 
     /// One whose failing, out of time or with no way there, marks its source.
     bool IsSource(PlanStep step);
+
+    /// The mind's own news that ends its plan, read in order after the runner's own rules (PlanRunner.Interrupt).
+    IReadOnlyList<Interruption> Interrupts => [];
 }

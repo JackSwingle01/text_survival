@@ -52,7 +52,7 @@ public readonly record struct GroundSeen(double SnowDepthM, double PondLiquidM);
 /// A forecast of what a source pays: units a minute (ml of water, sleep debt minutes repaid), kcal a unit, and minutes of work before it pays (a break-in), charged as travel.
 public readonly record struct Source(double PerMinute, double KcalPerUnit = 0, int SetupMinutes = 0);
 
-public sealed record Asking(Stat Stat, Priority Priority, double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> KinAt,
+public sealed record Asking(Stat Stat, Priority Priority, double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> CompanyAt,
     double BestPerMinute = double.PositiveInfinity, double Noise = Planner.Noise);
 
 /// The planner's answer: the source's tile, the tiles walked onto to it (none: here), the minutes walking there and what it pays; none: nothing pays.
@@ -86,7 +86,7 @@ public static class Planner
             int working = minutes + s.SetupMinutes;
             double total = working + ask.Amount / s.PerMinute + (working * kcalPerMinute + ask.Amount * s.KcalPerUnit) / ask.EarnKcalPerMinute;
             if (ask.Noise > 0) total *= 1 + ask.Noise * (2 * rng.NextDouble() - 1);
-            return ask.KinAt(t) ? total : total * (1 + ask.Cohesion);
+            return ask.CompanyAt(t) ? total : total * (1 + ask.Cohesion);
         }
         double stay = Total(here, 0);
         if (accept != null && !double.IsInfinity(stay) && !accept(here)) stay = double.PositiveInfinity;

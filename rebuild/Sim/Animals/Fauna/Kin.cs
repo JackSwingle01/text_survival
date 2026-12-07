@@ -46,7 +46,7 @@ public static partial class Fauna
     static bool SideFoughtThisMinute(World world, Agent animal) =>
         Combat.Side(world, animal).Any(a => MindOf(a).LastEncounterMinute == world.Minute);
 
-    static bool WithKin(World world, Agent animal) => IsPrey(animal.Species) ? Company.KinAt(world, animal, animal.Tile) : SideCount(world, animal) > 1;
+    static bool WithKin(World world, Agent animal) => IsPrey(animal.Species) ? Company.CompanyAt(world, animal, animal.Tile) : SideCount(world, animal) > 1;
 
     static int SideCount(World world, Agent animal)
     {
