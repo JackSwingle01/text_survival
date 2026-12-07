@@ -50,8 +50,13 @@ public sealed record ViewDto(
 public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, IReadOnlyList<SheetGroupDto> Groups);
 /// Open: shown open; a closed group is an expander.
 public sealed record SheetGroupDto(string Title, bool Open, IReadOnlyList<SheetEntryDto> Entries);
-/// One thing on the sheet: its own fact, and its facts beneath it (a pile's resources, prints' count and heading).
-public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines);
+/// One thing on the sheet: its own fact, and its facts beneath it (a pile's resources, prints' count and heading). Opinion:
+/// a person's, of the player, only while they stand on the player's tile.
+public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines, OpinionDto? Opinion = null);
+/// What a person thinks of the player, -1 to 1 (Opinion.Of), to two places: the survivor's own read of how they are regarded
+/// (decision "The UI shows what a competent survivor would perceive"). Causes: what moved it, the latest first, each a line with
+/// its minute; none once they have faded or before anything has.
+public sealed record OpinionDto(double Value, IReadOnlyList<SheetFactDto> Causes);
 /// One fact, one line: an icon under icons/, a label, its value in words with units. Minute: when it was so, for a fact
 /// older than the sheet (seen when last stood on the tile, a sighting's minute, prints' making).
 public sealed record SheetFactDto(string Icon, string Label, string? Value = null, long? Minute = null);

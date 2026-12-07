@@ -350,6 +350,9 @@ public class CliTests
         string text = output.ToString();
         Assert.Contains($"{sheet.Title} at {sheet.X},{sheet.Y}, in sight", text);
         foreach (var g in sheet.Groups.Where(g => g.Entries.Count > 0)) Assert.Contains($"[{g.Title}]", text);
+        foreach (var e in sheet.Groups.SelectMany(g => g.Entries).Where(e => e.Opinion != null))
+            Assert.Contains($"Opinion of you: {(e.Opinion!.Value > 0 ? "+" : "")}{e.Opinion.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}", text);
+        Assert.Contains(sheet.Groups.SelectMany(g => g.Entries), e => e.Opinion != null);
         output.GetStringBuilder().Clear();
         cli.Run("look 0 0");
         Assert.Contains("0,0: never seen", output.ToString());
