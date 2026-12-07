@@ -8,23 +8,10 @@ public class GoldenTests
 
     // Old HeatSourceFeature(Stone): 0.05 kg birch bark + 1 kg kindling lit, 3 kg pine at minute 8,
     // 4 kg birch at 40, 3 kg oak at 90. (minute, temp °F, burning kg, unburned kg, charcoal kg, phase)
-    // rebuild: shared burn (2026-11-21). The fire burns at the old total rate, but shares it by table
-    // rate times mass, so the bark and kindling go first and the logs after (old game: every fuel lost
-    // the same fraction of itself, bug, fixed). Old → new:
-    //   5:   416.66666666666663, 0.9490683229813667, 0 → 416.87113450156596, 0.9491438760539646, 0
-    //   30:  756.0231788394849, 3.27360739715723, 0.1958767244131627 → 757.5941471958663, 3.2821297603885746, 0.18912503347923437
-    //   60:  886.2632512310101, 6.281187668023725, 0.6445010260952623 → 888.0666394361875, 6.294850290814674, 0.6347994162345516
-    //   120: 940.6311507693083, 8.924865237309938, 0 → 943.5819087525198, 8.935254359678337, 0
-    //   300: 940.6311507693083, 6.1430269918750895, 0 → 953.0003797064531, 6.216577564083412, 0
-    //   600: 726.8513437762837, 1.9768867460954702, 0 → 887.3577484492382, 2.342137603911451, 0 (charcoal 0, phases unchanged)
-    // rebuild: band-edge burn (2026-11-21). A minute that takes the fire past a size band burns at the
-    // bigger band's rate only until the edge (old game: the whole minute, bug, fixed). Old → new:
-    //   5:   unchanged
-    //   30:  757.5941471958663, 3.2821297603885746, 0.18912503347923437 → 757.5815096435953, 3.282887785144797, 0.1889991716284747
-    //   60:  888.0666394361875, 6.294850290814674, 0.6347994162345516 → 888.0540851111089, 6.295997606837286, 0.6345753917175222
-    //   120: 943.5819087525198, 8.935254359678337, 0 → 943.5683102419817, 8.93614248807991, 0
-    //   300: 953.0003797064531, 6.216577564083412, 0 → 952.9843436857757, 6.218203347864815, 0
-    //   600: 887.3577484492382, 2.342137603911451, 0 → 887.3372468675285, 2.343926721274938, 0 (charcoal 0, phases unchanged)
+    // Two departures from the old capture, both old bugs: the fire burns at the old total rate but shares it by table
+    // rate times mass, so the bark and kindling go first and the logs after (old game: every fuel lost the same fraction
+    // of itself); and a minute that takes the fire past a size band burns at the bigger band's rate only until the edge
+    // (old game: the whole minute).
     public static readonly TheoryData<int, double, double, double, double, string> FireTrajectory = new()
     {
         { 5, 416.87113450156596, 0.9491438760539646, 0, 0, "Low" },
@@ -62,14 +49,9 @@ public class GoldenTests
     public static readonly TheoryData<string, double[], bool, double[]> ProcessCases = new()
     {
         // inputs: air °F, wind level, fire bonus °F, clo, clothing kg, core °F, wetness, buffer, activity
-        // rebuild: wind counted once (#444): with no wind chill in the air, the wind's convection and its push
-        // through clothing are re-fitted (WindTests), so each case in wind loses more through the skin than the old
-        // body did. Old → new: cold still buffer -0.002842431173303718 → -0.0037304187803896944; cold windy wet core
-        // -0.08163594656564706 → -0.10595655616856976; fire core 0.006476081815057685 → 0.004363822618970226, buffer
-        // 0.05716905191153173 → 0.0571758982369591; asleep by fire buffer 0.05537288381732882 → 0.05513098534061815;
-        // hypothermic core -0.10163625859982049 → -0.13463513754967263. Still air (sweating) is the old body's.
-        // rebuild: the drying floor (#435): wet clothing dries a little in any weather, slower the colder. Old → new
-        // wetness: cold windy wet 0.6 → 0.5998198947535582; hypothermic 0.2 → 0.19991705679440186.
+        // Departures from the old capture: with no wind chill in the air, the wind's convection and its push through
+        // clothing are re-fitted (WindTests), so each case in wind loses more through the skin than the old body did; and
+        // wet clothing dries a little in any weather, slower the colder. Still air (sweating) is the old body's.
         { "cold still", [14, 0.15, 0, 2.0, 3.0, 98.6, 0, 0.3, 1.0], false,
             [0, -1.7361111111111112, -1.2131944444444445, -0.0037304187803896944, 0] },
         { "cold windy wet", [0, 0.6, 0, 1.0, 3.0, 97.5, 0.6, 0.0, 1.0], false,
@@ -117,12 +99,8 @@ public class GoldenTests
     [Fact]
     public void EffectiveHeatOnAnExposedTile_MatchesOld()
     {
-        // rebuild: shared burn (2026-11-21): the bark and kindling go first, so a little more birch is left
-        // at minute 30. Old → new: warmed 23.338787015679152 → 23.446292304447, effective 80.10868677678457
-        // → 80.74295357905072 (the exposed air does not involve the fire).
-        // rebuild: wind counted once (#444): the exposed air holds no wind chill, and the fire warms it from there (its
-        // constants unchanged). Old → new: exposed 11.814825831857966 → 21.742819253992693, warmed 23.446292304447 →
-        // 33.22736122787278, effective 80.74295357905072 → 89.80027169639317.
+        // Departures from the old capture: the bark and kindling burn first, so a little more birch is left at minute 30;
+        // and the exposed air holds no wind chill, and the fire warms it from there (its constants unchanged).
         const double ExposedF = 21.742819253992693, WarmedAirF = 33.22736122787278, EffectiveF = 89.80027169639317;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);
@@ -151,11 +129,9 @@ public class GoldenTests
     [Fact]
     public void EffectiveHeatAtTheCampTile_MatchesOld()
     {
-        // rebuild: wind counted once (#444): the Pass Proper's air holds no wind chill. Old → new: -11.959482811492297 →
-        // 6.7428192539926934. Camp's wind (under 3 mph) was below the old chill's, so camp is still the old air.
+        // The Pass Proper's air holds no wind chill. Camp's wind (under 3 mph) was below the old chill's, so camp is still the old air.
         const double OldCampAirF = 19.419973477794883, PassProperAirF = 6.7428192539926934;
-        // rebuild: shared burn (2026-11-21), as above. Old → new: warmed 30.831756883269172 → 30.93889127534193,
-        // effective 87.04904100027493 → 87.68113722097718 (the open air does not involve the fire).
+        // The bark and kindling burn first, as above.
         const double CampWarmedAirF = 30.93889127534193, CampEffectiveF = 87.68113722097718;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);

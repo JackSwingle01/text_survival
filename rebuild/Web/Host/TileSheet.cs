@@ -133,8 +133,36 @@ static class TileSheet
         [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
         {
             var name = MapView.PersonSeen(world, s.Key, s.Value);
-            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, herd: name == null)]);
+            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, herd: name == null)],
+                OpinionOfYou(world, person, s.Key, t));
         })];
+
+    /// A person standing with the player now: what they think of the player, and what moved it, the latest first.
+    static OpinionDto? OpinionOfYou(World world, Agent person, AgentId id, TileId t)
+    {
+        if (t != person.Tile || id == person.Id || !world.Agents.TryGetValue(id, out var them)) return null;
+        bool withYou = them.Tile == person.Tile && Sim.InTheWorld(world, them);
+        if (!withYou || them.Species != Species.Human) return null;
+        var pronoun = them.Body.Sex == Sex.Female ? ("her", "her") : ("his", "him");
+        double value = Math.Round(Opinion.Of(them, person), 2);
+        return new(value == 0 ? 0 : value, [.. Opinion.CausesOf(them, person).Reverse().Select(c => Cause(c, pronoun))]);
+    }
+
+    /// What the player did, as the one who saw it took it; time together is never kept as a cause.
+    static SheetFactDto Cause(OpinionCauseSeen c, (string Their, string Them) p)
+    {
+        var (icon, line) = c.What switch
+        {
+            OpinionCause.Attacked => ("ui/spear", $"You fought {p.Them}"),
+            OpinionCause.FoughtTogether => ("ui/spear", $"You fought beside {p.Them}"),
+            OpinionCause.FedTheFire => ("ui/fuel", $"You fed the fire at {p.Their} camp"),
+            OpinionCause.GaveToThePile => ("ui/give", $"You added to {p.Their} pile"),
+            OpinionCause.TookFromThePile => ("ui/storage", $"You took from {p.Their} pile"),
+            OpinionCause.TimeTogether => throw new ArgumentOutOfRangeException(nameof(c), c.What, "time together is never kept as a cause"),
+            _ => throw new ArgumentOutOfRangeException(nameof(c), c.What, null),
+        };
+        return new(icon, line, null, c.Minute);
+    }
 
     /// A herd's count and what it was doing; a person's only when.
     static IEnumerable<SheetFactDto> SightingLines(Sighting s, bool herd)

@@ -398,4 +398,83 @@ public class TileSheetTests
         Assert.Equal((Names.Cap(word), (long?)seen.Minute), (fact.Value, fact.Minute));
         Assert.Equal((word, (long?)seen.Minute), (Mark()!.SmallGame, Mark()!.SmallGameMinute));
     }
+
+    // ---- a person's opinion of you (#759) ----
+
+    /// A new game: the companion with the player at camp, having seen them feed the fire and, a minute later, take from the pile.
+    static (GameHost Host, World World, Agent Player, Agent Companion) Fed()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var her = w.Agents.Values.Single(a => a.Mind is NpcMind);
+        Assert.Equal(p.Tile, her.Tile);
+        Opinion.Write(her, p, OpinionWriters.FedTheFire, w.Minute - 30);
+        Opinion.Write(her, p, OpinionWriters.TookFromThePile, w.Minute - 29);
+        return (h, w, p, her);
+    }
+
+    static SheetEntryDto Entry(TileSheetDto s, World w, Agent who) => Group(s, "Animals").Entries.Single(e => e.Fact.Label == Names.Person(w, who.Id));
+
+    [Fact]
+    public void A_person_on_your_tile_carries_their_opinion_of_you_and_what_moved_it_latest_first()
+    {
+        var (h, w, p, her) = Fed();
+        var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
+        Assert.Equal(Math.Round(Opinion.Of(her, p), 2), opinion.Value);
+        var (their, them) = her.Body.Sex == Sex.Female ? ("her", "her") : ("his", "him");
+        Assert.Equal([($"You took from {their} pile", (long?)w.Minute - 29), ($"You fed the fire at {their} camp", w.Minute - 30)],
+            opinion.Causes.Select(c => (c.Label, c.Minute)));
+        Assert.Contains("\"opinion\":{\"value\":", Json(Look(h, p.Tile)));
+    }
+
+    /// The other side of the scale: a fight leaves the opinion below zero, said as the fight.
+    [Fact]
+    public void A_person_you_fought_carries_a_bad_opinion()
+    {
+        var (h, w, p, her) = Fed();
+        Opinion.Write(her, p, OpinionWriters.Attacked, w.Minute);
+        var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
+        Assert.True(opinion.Value < 0, $"{opinion.Value}");
+        Assert.StartsWith("You fought ", opinion.Causes[0].Label);
+    }
+
+    [Fact]
+    public void A_person_who_has_seen_nothing_of_you_carries_their_opinion_and_no_causes()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var stranger = w.Agent(Npc.Spawn(w, p.Tile));
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        var opinion = Entry(Look(h, p.Tile), w, stranger).Opinion!;
+        Assert.Equal(Math.Round(Opinion.Of(stranger, p), 2), opinion.Value);
+        Assert.Empty(opinion.Causes);
+    }
+
+    /// Only one standing with you: a person seen on another tile carries none, nor does a herd.
+    [Fact]
+    public void A_person_on_another_tile_and_a_herd_carry_no_opinion()
+    {
+        var (h, w, p, her) = Fed();
+        var near = Sight.InView(w, p).First(t => t != p.Tile && Map.Of(w).TerrainAt(t).IsPassable());
+        her.Tile = near;
+        Agents.SpawnGroup(w, Species.Caribou, near, 3);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        var animals = Group(Look(h, near), "Animals").Entries;
+        Assert.Contains(animals, e => e.Fact.Label == Names.Person(w, her.Id));
+        Assert.Contains(animals, e => e.Fact.Label == "Caribou");
+        Assert.All(animals, e => Assert.Null(e.Opinion));
+    }
+
+    [Fact]
+    public void The_opinion_scenario_shows_the_companion_s_two_causes()
+    {
+        var (h, w, p) = Scenario("opinion");
+        var her = w.Agents.Values.Single(a => a.Mind is NpcMind);
+        var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
+        Assert.Equal(2, opinion.Causes.Count);
+    }
 }

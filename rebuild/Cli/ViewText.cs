@@ -257,6 +257,9 @@ static class ViewText
             {
                 yield return $"    {Fact(v, e.Fact)}";
                 foreach (var line in e.Lines) yield return $"      {Fact(v, line)}";
+                if (e.Opinion is not { } o) continue;
+                yield return $"      Opinion of you: {(o.Value > 0 ? "+" : "")}{o.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}";
+                foreach (var cause in o.Causes) yield return $"      {Fact(v, cause)}";
             }
         }
     }

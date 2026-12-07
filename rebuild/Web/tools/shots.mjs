@@ -261,6 +261,9 @@ const STATES = {
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
   // The old camp's snare on the map, as last checked (#698).
   'sheet-map': { scenario: 'sheet', steps: [] },
+  // The companion's opinion of you on the camp's sheet (#759): the number, the bar and the two things she saw you do.
+  'sheet-opinion': { scenario: 'opinion', steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`,
+    `(document.querySelector('#drawer .opbar').scrollIntoView({ block: 'center' }), true)`] },
   'sheet-open': { scenario: 'sheet', steps: [SHEET_CAMP, `(document.querySelectorAll('#drawer details').forEach(d => d.open = true), true)`] },
   'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },

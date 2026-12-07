@@ -1,4 +1,4 @@
-Last modified: 2026-12-06
+Last modified: 2026-12-07
 
 # Plans and steps
 
@@ -99,6 +99,9 @@ flowchart TD
   memory and counts next time. Animals keep their own opportunistic interrupts (below).
 
 ## Shared with animals
+
+Superseded by `2026-12-07-one-mind-for-every-agent.md`: animals share the whole loop, memory and verbs
+included, with no stage that keeps behaviour unchanged.
 
 One plan record and one way of carrying it out live in `Sim/Minds/`. Each mind supplies its own parts.
 
