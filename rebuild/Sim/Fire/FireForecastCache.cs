@@ -49,6 +49,7 @@ sealed class FireForecastCache
         key.Add((long)ask.NewPit);
         key.Add(ask.Starter is ToolType starter ? (long)starter : End);
         Write(ask.HoursWanted);
+        Write(ask.EnoughHours);
         key.Add(ask.FirecraftLevel);
         Write(ask.DexterityPct);
         foreach (var (held, kg) in ask.Fuel.Amounts)

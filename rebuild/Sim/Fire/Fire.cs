@@ -10,7 +10,10 @@ public enum FirePhase { Cold, Igniting, Building, Roaring, Steady, Low, Embers }
 public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, double MinFireTempF, double IgnitionBonusPct);
 
 /// Pit null: none yet, and NewPit is the type it would have.
-public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0);
+/// EnoughHours: past it, and past HoursWanted, the asker learns nothing more, so the forecast burns no further: its
+/// Hours and LeastHeatF then tell of that much of the fire.
+public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0,
+    double EnoughHours = double.PositiveInfinity);
 
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
 public enum FireNeedKind { Starter, Tinder, Bridge, Hours }
@@ -828,7 +831,7 @@ public static class Fire
         double roomKg = ask.Pit != null ? RoomKg(ask.Pit) : MaxFuelKg(ask.NewPit);
         var struck = burns ? null : StrikeFrom(ask.Fuel, roomKg);
         var strike = struck;
-        var burned = burns || strike != null ? Burn(ask.Pit, ask.NewPit, ask.Fuel, strike) : Burned.None;
+        var burned = burns || strike != null ? Burn(ask.Pit, ask.NewPit, ask.Fuel, strike, Math.Max(ask.EnoughHours, ask.HoursWanted)) : Burned.None;
         double strikePct = burns ? 1 : strike != null ? StartOdds(ask.Starter!.Value, strike.Tinder, ask.FirecraftLevel, ask.DexterityPct).TotalPct : 0;
         var missing = new List<FireNeed>();
         if (burned.Hours < ask.HoursWanted - HoursSlack)
@@ -927,15 +930,18 @@ public static class Fire
         return next;
     }
 
+    static readonly Resource[] HottestFirst =
+        [.. Props.Keys.OrderByDescending(r => Props[r].PeakTempF).ThenBy(r => Props[r].BurnRateKgPerHour).ThenBy(r => r)];
+
     /// The tending a forecast assumes, and its Next: of the fuel on offer that the fire takes now and has room for, the
     /// hottest (then the slowest burning), as much as fits. Null for a cold pit.
     internal static FuelToAdd? NextFuel(FireState f, Inventory fuel)
     {
         if (!IsActive(f) && !f.HasEmbers) return null;
-        var order = Items.Totals(fuel).Where(x => IsFuel(x.Resource) && x.Kg > DustKg)
-            .OrderByDescending(x => Props[x.Resource].PeakTempF).ThenBy(x => Props[x.Resource].BurnRateKgPerHour).ThenBy(x => x.Resource);
-        foreach (var (r, kg) in order)
+        foreach (var r in HottestFirst)
         {
+            double kg = Items.Have(fuel, r);
+            if (kg <= DustKg) continue;
             if (!CanAddFuel(f, r)) continue;
             double room = RoomKg(f);
             if (Items.IsDiscrete(r) ? Items.LightestKg(fuel, r) > room + 1e-9 : IsSliver(f, kg)) continue;

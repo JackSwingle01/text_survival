@@ -53,6 +53,10 @@ public static class Priorities
         return usableFireHours < tonightHours + SpareFireHours ? Priority.Want : Priority.None;
     }
 
+    /// Fire hours past which WarmthPriority reads the same, whatever the fire's true hours: a minute over its last
+    /// threshold, so the whole minutes a forecast burns cannot round across it.
+    public static double WarmthFireHoursEnough(double tonightHours) => tonightHours + SpareFireHours + 1.0 / 60;
+
     public const double HealthCriticalBloodPct = 0.6, HealthNeedBloodPct = 0.8, HealthCriticalVitalityPct = 0.3, HealthNeedVitalityPct = 0.6;
 
     /// Bleeding by where it will leave the blood (Body.LowestBloodPct): a deep cut is Critical while the blood is still full.
