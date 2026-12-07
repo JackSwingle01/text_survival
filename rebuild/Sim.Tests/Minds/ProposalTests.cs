@@ -47,6 +47,17 @@ public class ProposalTests
         Assert.Contains("give", LineOf(w, gave));
     }
 
+    /// A whole piece that would not fit in its pack is refused before it is offered, so no gift goes without its line.
+    [Fact]
+    public void Give_APieceTooBigForTheirPack_IsRefused()
+    {
+        var (w, person) = Met();
+        Items.AddPiece(Items.Pack(w, P), Resource.Stone, 1.5);
+        Give(MindOf(person).Pack, Resource.Stick, Items.PackRoomKg(MindOf(person).Pack) - 1);
+
+        Assert.NotNull(Sim.Refusal(w, new Give(P, person.Id, Resource.Stone, 1.5)));
+    }
+
     /// Water to one at Need for water closes a tenth of the gap to 0.8; to one who is not thirsty, a twentieth of the gap to 0.3.
     [Fact]
     public void ANeededGift_MovesOpinionMoreThanATokenOne()

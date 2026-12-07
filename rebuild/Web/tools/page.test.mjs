@@ -415,7 +415,7 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
 });
 
 // A verb's kind is its activity's page kind in the Sim (an ActivityDef's Page): each one declared plainly has its own icon,
-// so a new verb (give, ask, come with me, go your own way: #760) does not fall back to the inspect glass. A fight move takes its icon by label.
+// so a new verb does not fall back to the inspect glass. A fight move takes its icon by label.
 test('each page kind the Sim declares has its own verb icon, with a glyph', () => {
   const sim = new URL('../../Sim/', import.meta.url);
   const files = readdirSync(sim, { recursive: true }).filter(f => f.endsWith('.cs') && !/(^|\/)(obj|bin)\//.test(f));

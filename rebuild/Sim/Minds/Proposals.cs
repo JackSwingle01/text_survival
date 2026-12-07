@@ -75,7 +75,8 @@ public static class Proposals
                 var pack = Items.PackOf(me)!;
                 if (Items.Have(pack, g.Resource) <= 0) return new($"no {Names.Of(g.Resource)} to give", new MissingResource(g.Resource, g.Kg));
                 if (!Items.Holds(pack, g.Resource, g.Pieces)) return new($"that {Names.PieceWord(g.Resource)} is no longer in your pack");
-                return Items.PackRoomKg(Items.PackOf(other)!) <= 0 ? new($"{name}'s pack is full") : null;
+                double room = Items.PackRoomKg(Items.PackOf(other)!);
+                return room <= 0 || Items.LightestKg(pack, g.Resource, g.Pieces) > room ? new($"no room in {name}'s pack for it") : null;
             case AskFor a:
                 if (a.For is not (Stat.Water or Stat.Food)) throw new ArgumentOutOfRangeException(nameof(activity), a.For, "Only water and food are asked for");
                 if (a.Amount <= 0) throw new ArgumentOutOfRangeException(nameof(activity), a.Amount, "Ask for a positive amount");

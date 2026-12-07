@@ -38,7 +38,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
-    /// The companion at camp offers the proposals (#760): each, taken, ends at once with its answer as a line in the log.
+    /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
     [Fact]
     public void The_companion_offers_give_ask_and_come_with_me_and_answers_each_in_the_log()
     {
