@@ -92,4 +92,5 @@ test('a second press that undid the first, or pressed what the first brought up,
 test('the clock is compared by the minutes a step took, from wherever a stop timed by the wall clock left it', () => {
   assert.deepEqual(twiceDiff(snap({ minute: 60 }), snap({ minute: 32 }), { once: 30, twice: 2 }), []);
   assert.deepEqual(twiceDiff(snap({ minute: 60 }), snap({ minute: 62 }), { once: 30, twice: 2 }), ['took 60 minutes where once took 30']);
+  assert.deepEqual(twiceDiff(snap({ minute: 60 }), snap({ minute: 61 }), null), [], 'a step ended by a stop the wall clock timed');
 });

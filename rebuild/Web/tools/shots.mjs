@@ -454,7 +454,8 @@ const X = '#sideHead .xbtn';
  *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
  *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
  *  the map (a finger's swipe on a phone); ['zoom', ±1] steps its zoom (the wheel, or a pinch); ['pause', ms]; ['set', js] a page setting that is
- *  not play. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
+ *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
+ *  differ within a scene. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
 const SCENES = [
   { scene: 'start', steps: [
     ['tap the tile beside', ['tile', 1]], ['put its trip card away', ['press', '#tcard [data-act="closetrip"]']],
@@ -484,7 +485,7 @@ const SCENES = [
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['choose a length', ['press?', '#sideBody [data-mins]']],
     ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
-    ['hunt and stop it', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['press', '#sideBody [data-act="stop"]']],
+    ['hunt and stop it', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['press', '#sideBody [data-act="stop"]'], ['timed']],
     ['close the stopped hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
     ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close what you know', ['press', X]],
@@ -502,7 +503,7 @@ const SCENES = [
     ['G opens Forage', ['key', 'g']], ['K keeps walking', ['key', 'k']], ['Escape goes back to the choice', ['key', 'Escape']],
     ['Escape closes Forage', ['key', 'Escape']],
     ['W waits', ['key', 'w']], ['Escape closes the wait', ['key', 'Escape']], ['Space waits', ['key', ' ']], ['Escape closes that wait', ['key', 'Escape']],
-    ['Escape stops a hunt', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['key', 'Escape']], ['Escape closes the hunt', ['key', 'Escape']],
+    ['Escape stops a hunt', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['key', 'Escape'], ['timed']], ['Escape closes the hunt', ['key', 'Escape']],
     ['an arrow walks', ['key', 'ArrowRight']],
     ['Enter walks the trip shown', ['tile', 1], ['key', 'Enter']],
   ] },
@@ -528,7 +529,7 @@ const SCENES = [
     // Last, as it ends the run: a new game, its confirm awake only after a moment.
     ['open Save', ['press', '[data-open="save"]']], ['ask for a new game', ['press', '#sideBody [data-act="new"]']],
     // The new game's seed is random: the same one each time, so a double press is compared with a single one.
-    ['start it', ['pause', 800], ['set', 'Math.random = () => 0.5'], ['press', '#veil [data-act="newsure"]']],
+    ['start it', ['pause', 800], ['set', 'Math.random = () => 0.5'], ['press', '#veil [data-act="newsure"]'], ['until', 'window.ui.S.view.minute === 0']],
   ] },
   { scene: 'nightfire', steps: [
     ['open the fire', ['press', '[data-open="fire"]']], ['add fuel', ['press', '#fpLeft .fp-fuel:not(.cold)']], ['melt snow', ['press?', '#firepop [data-verb]', 'Melt']],
@@ -646,6 +647,10 @@ async function move(cdp, m, touch, twice = false) {
     return new Promise(r => setTimeout(r, 600));
   }
   if (kind === 'pause') return new Promise(r => setTimeout(r, a));
+  // Until the page shows what the step waits for, such as a new game, which keeps the page no busier while it comes.
+  if (kind === 'until') { for (let i = 0; i < 600; i++) { if (await cdp.evaluate(`!!(${a})`)) return; await new Promise(r => setTimeout(r, 100)); } throw new Error(`never: ${a}`); }
+  // The step ends where the wall clock had got to when its stop landed: --twice does not compare the minutes it took.
+  if (kind === 'timed') return;
   if (kind === 'set') return cdp.evaluate(`(${a}, true)`);
   throw new Error(`no move ${kind}`);
 }
@@ -704,7 +709,7 @@ async function steady(cdp) {
           await label(l);
           let diff;
           const from = (await cdp.evaluate(SNAPSHOT)).minute, onceFrom = after[i ? played[i - 1][0] : 'load'].minute;
-          try { for (const mv of moves) await move(cdp, mv, touch, doubled); await quiet(); diff = doubled ? twiceDiff(after[l], await cdp.evaluate(SNAPSHOT), { once: onceFrom, twice: from }) : []; }
+          try { for (const mv of moves) await move(cdp, mv, touch, doubled); await quiet(); diff = doubled ? twiceDiff(after[l], await cdp.evaluate(SNAPSHOT), moves.some(([k]) => k === 'timed') ? null : { once: onceFrom, twice: from }) : []; }
           catch (e) { diff = [`could not play: ${e.message}`]; }
           if (st && doubled) st.twice = true;
           if (!diff.length) continue;
