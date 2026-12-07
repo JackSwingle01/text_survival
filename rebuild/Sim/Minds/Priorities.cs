@@ -55,14 +55,6 @@ public static class Priorities
 
     public const double HealthCriticalBloodPct = 0.6, HealthNeedBloodPct = 0.8, HealthCriticalVitalityPct = 0.3, HealthNeedVitalityPct = 0.6;
 
-    /// Vitality alone, by the health lines: how near death the body is now, whatever is bleeding or festering.
-    public static Priority VitalityPriority(BodyState body) => Body.Vitality(body) switch
-    {
-        <= HealthCriticalVitalityPct => Priority.Critical,
-        < HealthNeedVitalityPct => Priority.Need,
-        _ => Priority.None,
-    };
-
     /// Bleeding by where it will leave the blood (Body.LowestBloodPct): a deep cut is Critical while the blood is still full.
     public static Priority HealthPriority(BodyState body)
     {
