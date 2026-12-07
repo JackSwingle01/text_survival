@@ -300,6 +300,22 @@ const roundShares = f => {
 export const feelsShares = f => roundShares(f).map((n, i) => [f.terms[i], n]).map(([t, n], i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
   <span class="v">${i === 0 ? `${n}°F` : signed(n, '°')}</span></div>`).join('');
 
+/** A second press this soon after the first, at the same point or of the same key, is the same press doubled: a double
+ *  click, a double tap, a bounced key. */
+export const DOUBLE_MS = 400, DOUBLE_PX = 24;
+/** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key (`at`
+ *  in ms). A press that doubles the last one that counted does not count, so pressing twice does what pressing once
+ *  does: the second never undoes the first, nor presses what the first brought up under the same point. */
+export function pressGate() {
+  let last = null;
+  return p => {
+    const doubled = last && p.at - last.at < DOUBLE_MS
+      && (p.key != null ? p.key === last.key : last.key == null && Math.hypot(p.x - last.x, p.y - last.y) <= DOUBLE_PX);
+    if (!doubled) last = p;
+    return !doubled;
+  };
+}
+
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };
 
