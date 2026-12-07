@@ -13,6 +13,8 @@ public static class Company
 
     public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;
 
+    public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
+
     /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.StopsForCompany).
     public static Agent? SettingOut(World world, Agent me) =>
         Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;

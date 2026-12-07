@@ -19,7 +19,6 @@ public abstract record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Plan? Plan { get; set; }
 
-    /// Head first, a detour (a flee) on the head; the route walked to it, and the sources it failed at (PlanRunner).
     public List<PlanStep> Steps { get; set; } = [];
 
     public List<TileId> Route { get; set; } = [];

@@ -98,9 +98,7 @@ public static partial class Fauna
             // News of its own (kin leaving, food sensed) remakes the plan for the same goal; the runner's own rules end it.
             if (ends is { Fires: not null }) (stat, priority) = (plan.Stat, plan.Priority);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
-            if (ends != null && Company.SettingOut(world, animal) != null && Company.Following(world, animal) is (var way, var lead))
-                only = Company.Destination(lead) is TileId at && at != animal.Tile ? at : Map.Step(animal.Tile, way);
-            if (only is TileId joining && MapGen.Chebyshev(joining, animal.Tile) <= 1) only = null;
+            if (ends != null && LeavingFar(world, animal) is { } lead) only = Company.Headed(lead);
             if (ends == null && mind.Plan != null && mind.Steps.Count > 0) return null;
             runner.ClearPlan();
         }
@@ -177,7 +175,7 @@ public static partial class Fauna
         PlanStep? Head(Stat? stat = null) => Sensing.Sensed && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
             && (stat == null || mind.Plan?.Stat == stat) ? head : null;
 
-        bool KinLeaving() => Company.SettingOut(world, animal) != null;
+        bool KinLeaving() => LeavingFar(world, animal) != null;
 
         bool BetterFoodSensed() => Head(Stat.Food) is { } head && (head.PerMinute < FeedKcalPerMinute && EatsMeat(animal.Species)
             && BetterSensed(world, animal, mind, head.PerMinute) || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside(world, animal, mind));
@@ -493,6 +491,10 @@ public static partial class Fauna
                 && (FoodAt(world, animal, mind, seen[i].Tile)?.PerMinute ?? 0) > perMinute * Planner.StayFactor) return true;
         return false;
     }
+
+    /// Kin setting out for further than the tiles around its own: a step beside it keeps them together (Company.CompanyAt).
+    static Agent? LeavingFar(World world, Agent animal) =>
+        Company.SettingOut(world, animal) is { } lead && MapGen.Chebyshev(Company.Headed(lead), animal.Tile) > 1 ? lead : null;
 
     /// Grazing, a tile beside it pays more than its own by StayFactor, its herd counted (Load); a herd's follower leaves the weighing to its lead (Led).
     static bool BetterGroundBeside(World world, Agent animal, AnimalMind mind)
