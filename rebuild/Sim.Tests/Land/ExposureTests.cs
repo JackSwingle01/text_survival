@@ -73,7 +73,7 @@ public class ExposureTests
         var forest = Waiting(w, Ordinary(w, Terrain.Forest));
         var gap = Waiting(w, WindGap(w)) with { AirTempF = forest.AirTempF };
         Assert.True(Body.TotalThermalResistance(body, forest) > Body.TotalThermalResistance(body, gap) + 0.01);
-        Assert.True(Body.TemperatureChangeFPerHour(body, gap) < Body.TemperatureChangeFPerHour(body, forest) - 0.1);
+        Assert.True(TestKit.TemperatureChangeFPerHour(body, gap) < TestKit.TemperatureChangeFPerHour(body, forest) - 0.1);
     }
 
     /// Wind is counted once: the body's air holds none of it, whatever the tile's wind: the air is no wind chill,
@@ -206,7 +206,7 @@ public class ExposureTests
         Assert.Equal(wind, ctx.WindLevel);
         Assert.Equal(dryingWind, ctx.FireDryingWindLevel);
         Assert.Equal(fireBonusF, ctx.FireBonusF);
-        Assert.Equal(rateFPerHour, Body.TemperatureChangeFPerHour(w.Agent(P).Body, ctx));
+        Assert.Equal(rateFPerHour, TestKit.TemperatureChangeFPerHour(w.Agent(P).Body, ctx));
         Sim.Step(w, new Wait(P), 240);
         Assert.Equal(coreAfter4hF, w.Agent(P).Body.CoreTempF);
         Assert.Equal(wetAfter4h, Effects.Severity(w.Agent(P).Body, EffectKind.Wet));

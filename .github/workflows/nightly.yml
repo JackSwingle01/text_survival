@@ -7,6 +7,8 @@ name: Nightly
 #   the iterations, where CI walks one fixed seed so a push fails only when the code changes.
 # - web: the web page in headless Chrome (shots.mjs) against its AOT build: the scripted run with its
 #   log replayed, and every state on desktop and phones. Its checks join the run's issue as tests do.
+# - steady: the same build played step by step by real input on each screen, each press also doubled
+#   (shots.mjs --steady --twice): what moved, what a double press did. Its checks join the issue too.
 # - quick-durations: no quick test over 5 s (a PR only warns). A breach goes into the run's issue like a failing test.
 # A run on main with failures opens one issue for all of them (the report job,
 # .github/scripts/nightly_report.py), each test with its message (and seed, for a property) and the
@@ -200,6 +202,12 @@ jobs:
       # Installs the SDK and wasm-tools into its own folder, as Render does: setup-dotnet's is root's.
       - name: Publish
         run: bash rebuild/Web/tools/render-build.sh
+      # For the steady job, which plays the same build.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-build
+          path: web-out/wwwroot
+          retention-days: 1
       # Each check writes a .check file the report job reads (.github/scripts/nightly_report.py):
       # passed or failed, the command that replays it from a clean checkout, and what it printed.
       - name: Checks
@@ -250,6 +258,60 @@ jobs:
         run: |
           echo "::error::The nightly web checks found failures; the report job files them as one issue."
           exit 1
+
+  # The page held steady under real input (shots.mjs --steady --twice, documentation/ui-rules.md): every step of the
+  # scripted scenes, each press also doubled, on each screen the rules name. A screen to a job, since one plays for
+  # several minutes and more while a step is red; it plays the web job's build.
+  steady:
+    name: steady page (${{ matrix.viewport }})
+    needs: web
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [1280x860, 390x664, 402x714, 844x390, 932x430, 820x1180, 1180x820, 640x430]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-build
+          path: web-out/wwwroot
+      # One .check file, as the web job's checks write them (.github/scripts/nightly_report.py).
+      - name: Check
+        shell: bash
+        run: |
+          set -uo pipefail
+          results="$RUNNER_TEMP/results" vp=${{ matrix.viewport }} code=0
+          mkdir -p "$results"
+          args=(rebuild/Web/tools/shots.mjs web-out/wwwroot --steady --twice --viewport "$vp" --chrome /usr/bin/google-chrome)
+          cmd="node ${args[*]}"
+          timeout 40m node "${args[@]}" --report "$RUNNER_TEMP/report" --out "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/steady.log" 2>&1 || code=$?
+          [ $code = 124 ] && echo "Timed out after 40 minutes." >> "$RUNNER_TEMP/steady.log"
+          cat "$RUNNER_TEMP/steady.log"
+          { [ $code = 0 ] && echo passed || echo failed
+            echo "bash rebuild/Web/tools/render-build.sh && $cmd"
+            tail -n 80 "$RUNNER_TEMP/steady.log"; } > "$results/steady-$vp.check"
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nightly-results-steady-${{ matrix.viewport }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+          retention-days: 7
+      # Each step's screenshot beside its verdicts (index.html), to see what went red.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: steady-report-${{ matrix.viewport }}
+          path: ${{ runner.temp }}/report
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The valley's food chain over many seeds: a seed's 60 days cost minutes, so the seeds run side by side
   # and the report is one text, written when they have all finished.
@@ -312,7 +374,7 @@ jobs:
 
   report:
     name: one issue for the run's failures
-    needs: [test, quick-durations, web]
+    needs: [test, quick-durations, web, steady]
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

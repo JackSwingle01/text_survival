@@ -313,8 +313,8 @@ public class MemoryTests
         var b = NeighbourInView(w, a);
         Tread(w, a, b, Tracks.PathAt + 0.05);
         Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
-        Assert.Equal(TrailTier.Path, Explored(w, P).TrailTierAt(a, b));
-        Assert.Equal(TrailTier.Path, Explored(w, P).TrailTierAt(b, a));
+        Assert.Equal(TrailTier.Path, TestKit.TrailTierAt(Explored(w, P), a, b));
+        Assert.Equal(TrailTier.Path, TestKit.TrailTierAt(Explored(w, P), b, a));
 
         Put(w, P, OutOfView(w, camp));
         Sim.Step(w, new Wait(P), 1);
@@ -322,11 +322,11 @@ public class MemoryTests
         Tread(w, a, b, Tracks.TrailAt + 0.05); // trodden in while nobody looked
         Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(TrailTier.Path, Explored(loaded, P).TrailTierAt(a, b));
+        Assert.Equal(TrailTier.Path, TestKit.TrailTierAt(Explored(loaded, P), a, b));
 
         Put(loaded, P, camp);
         Sim.Step(loaded, new Wait(P), 1);
-        Assert.Equal(TrailTier.Trail, Explored(loaded, P).TrailTierAt(a, b));
+        Assert.Equal(TrailTier.Trail, TestKit.TrailTierAt(Explored(loaded, P), a, b));
     }
 
     /// A route seen gone is forgotten; one never trodden is none.
@@ -338,10 +338,10 @@ public class MemoryTests
         var b = NeighbourInView(w, a);
         Tread(w, a, b, Tracks.TraceAt + 0.05);
         Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
-        Assert.Equal(TrailTier.Trace, Explored(w, P).TrailTierAt(a, b));
+        Assert.Equal(TrailTier.Trace, TestKit.TrailTierAt(Explored(w, P), a, b));
         w.Trails.Remove(new EdgeId(a, b));
         Sim.Step(w, new Wait(P), Memories.GlanceMinutes);
-        Assert.Equal(TrailTier.None, Explored(w, P).TrailTierAt(a, b));
+        Assert.Equal(TrailTier.None, TestKit.TrailTierAt(Explored(w, P), a, b));
         Assert.Empty(Explored(w, P).Trails());
     }
 
@@ -357,11 +357,11 @@ public class MemoryTests
         g.RememberTrailTier(east, a, TrailTier.Trail);
         g.RememberTrailTier(a, south, TrailTier.Trace);
         g.Remember(a, new SeenSurface(0.2, true, 0.5, 0, true), 6);
-        Assert.Equal(TrailTier.Trail, g.TrailTierAt(a, east));
-        Assert.Equal(TrailTier.Trace, g.TrailTierAt(south, a));
+        Assert.Equal(TrailTier.Trail, TestKit.TrailTierAt(g, a, east));
+        Assert.Equal(TrailTier.Trace, TestKit.TrailTierAt(g, south, a));
         var loaded = GroundMemory.Parse(g.Format());
-        Assert.Equal(TrailTier.Trail, loaded.TrailTierAt(a, east));
-        Assert.Equal(TrailTier.Trace, loaded.TrailTierAt(a, south));
+        Assert.Equal(TrailTier.Trail, TestKit.TrailTierAt(loaded, a, east));
+        Assert.Equal(TrailTier.Trace, TestKit.TrailTierAt(loaded, a, south));
         Assert.Equal(new[] { (a, east, TrailTier.Trail), (a, south, TrailTier.Trace) }, loaded.Trails());
         Assert.Throws<ArgumentException>(() => g.RememberTrailTier(a, new TileId(0, 1), TrailTier.Path)); // never seen
         Assert.Throws<ArgumentException>(() => g.RememberTrailTier(a, new TileId(3, 1), TrailTier.Path)); // not a neighbour

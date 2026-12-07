@@ -85,5 +85,12 @@ test('a second press that undid the first, or pressed what the first brought up,
   assert.deepEqual(twiceDiff(snap({ drawer: 'pack', row: 'g:5:boots' }), snap({ drawer: 'pack' })), ['left no row where once left g:5:boots']);
   assert.deepEqual(twiceDiff(snap({ trip: 'east' }), snap({ trip: 'east', sent: ['verb:walk', 'verb:walk'], at: '11,10' })),
     ['sent verb:walk again', 'stood at 11,10 where once stood at 10,10']);
-  assert.deepEqual(twiceDiff(snap(), snap({ sent: ['verb:walk', 'verb:wait'], minute: 550 })), ['sent verb:wait again', 'reached minute 550 where once reached 540']);
+  assert.deepEqual(twiceDiff(snap(), snap({ sent: ['verb:walk', 'verb:wait'], minute: 550 }), { once: 530, twice: 530 }),
+    ['sent verb:wait again', 'took 20 minutes where once took 10']);
+});
+
+test('the clock is compared by the minutes a step took, from wherever a stop timed by the wall clock left it', () => {
+  assert.deepEqual(twiceDiff(snap({ minute: 60 }), snap({ minute: 32 }), { once: 30, twice: 2 }), []);
+  assert.deepEqual(twiceDiff(snap({ minute: 60 }), snap({ minute: 62 }), { once: 30, twice: 2 }), ['took 60 minutes where once took 30']);
+  assert.deepEqual(twiceDiff(snap({ minute: 60 }), snap({ minute: 61 }), null), [], 'a step ended by a stop the wall clock timed');
 });

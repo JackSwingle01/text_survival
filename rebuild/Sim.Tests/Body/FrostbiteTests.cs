@@ -142,7 +142,7 @@ public class FrostbiteTests
     {
         var b = BodyState.BaselineHuman();
         var ctx = new SurvivalContext { AirTempF = 30, ActivityFactor = 1.0, HandsClo = 4, FeetClo = 4 };
-        b.CoreTempF = Body.SevereHypothermiaThresholdF - 2;
+        b.CoreTempF = TestKit.SevereHypothermiaThresholdF - 2;
         Body.Update(b, ctx, TestRng());
         Assert.All(b.Regions, r => Assert.Null(r.FrostbiteInjury));
     }

@@ -355,11 +355,11 @@ async function launch() {
   const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run',
     '--window-size=1280,860', '--hide-scrollbars', ...(still ? ['--force-prefers-reduced-motion'] : []), ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   let target;
-  for (let i = 0; i < 60 && !target; i++) {
+  for (let i = 0; i < 300 && !target; i++) { // up to a minute: a fresh CI runner's first Chrome has taken more than 12 s
     await new Promise(r => setTimeout(r, 200));
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch {}
   }
-  if (!target) throw new Error('Chrome did not start');
+  if (!target) throw new Error('Chrome did not start in a minute');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener('open', r));
   let id = 0; const pending = new Map(); const problems = []; const notes = [];
@@ -467,7 +467,8 @@ const X = '#sideHead .xbtn';
  *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
  *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
  *  the map (a finger's swipe on a phone); ['zoom', ±1] steps its zoom (the wheel, or a pinch); ['pause', ms]; ['set', js] a page setting that is
- *  not play. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
+ *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
+ *  differ within a scene. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
 const SCENES = [
   { scene: 'start', steps: [
     ['tap the tile beside', ['tile', 1]], ['put its trip card away', ['press', '#tcard [data-act="closetrip"]']],
@@ -503,10 +504,10 @@ const SCENES = [
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
     ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['choose a length', ['press?', '#sideBody [data-mins]']],
     ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
-    ['hunt and stop it', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['press', '#sideBody [data-act="stop"]']],
+    ['hunt and stop it', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['press', '#sideBody [data-act="stop"]'], ['timed']],
     ['close the stopped hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
-    ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close its sheet', ['press', X]],
+    ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close what you know', ['press', X]],
     ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
     ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the|Make camp']], ['close the build', ['press?', X]],
     ['drag the map', ['drag', -150, 60]], ['zoom in', ['zoom', 1]], ['zoom out', ['zoom', -1]],
@@ -521,7 +522,7 @@ const SCENES = [
     ['G opens Forage', ['key', 'g']], ['K keeps walking', ['key', 'k']], ['Escape goes back to the choice', ['key', 'Escape']],
     ['Escape closes Forage', ['key', 'Escape']],
     ['W waits', ['key', 'w']], ['Escape closes the wait', ['key', 'Escape']], ['Space waits', ['key', ' ']], ['Escape closes that wait', ['key', 'Escape']],
-    ['Escape stops a hunt', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['key', 'Escape']], ['Escape closes the hunt', ['key', 'Escape']],
+    ['Escape stops a hunt', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['key', 'Escape'], ['timed']], ['Escape closes the hunt', ['key', 'Escape']],
     ['an arrow walks', ['key', 'ArrowRight']],
     ['Enter walks the trip shown', ['tile', 1], ['key', 'Enter']],
   ] },
@@ -546,7 +547,8 @@ const SCENES = [
     ['close Pack', ['press?', X]], ['drink', ['press', '.dock .verb', 'Drink']],
     // Last, as it ends the run: a new game, its confirm awake only after a moment.
     ['open Save', ['press', '[data-open="save"]']], ['ask for a new game', ['press', '#sideBody [data-act="new"]']],
-    ['start it', ['pause', 800], ['press', '#veil [data-act="newsure"]']],
+    // The new game's seed is random: the same one each time, so a double press is compared with a single one.
+    ['start it', ['pause', 800], ['set', 'Math.random = () => 0.5'], ['press', '#veil [data-act="newsure"]'], ['until', 'window.ui.S.view.minute === 0']],
   ] },
   { scene: 'nightfire', steps: [
     ['open the fire', ['press', '[data-open="fire"]']], ['add fuel', ['press', '#fpLeft .fp-fuel:not(.cold)']], ['melt snow', ['press?', '#firepop [data-verb]', 'Melt']],
@@ -592,16 +594,22 @@ const OFFERED = `(() => { const S = window.ui.S, v = S.view, shown = e => e && e
   }
   return out; })()`;
 
+/** A press's input stamped with the time it happened, in CDP's seconds: the second of a double press 120 ms after the
+ *  first, as a mouse or a touch screen stamps it, however long a busy page takes to handle either. */
+const DOUBLE_GAP_MS = 120;
+const stamps = () => { const t0 = Date.now(); return n => ({ timestamp: (n === 1 ? Date.now() : t0 + DOUBLE_GAP_MS) / 1000 }); };
+
 /** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the layout shift standard needs.
  *  `twice` presses again at the same point 120 ms later, as a double click or a double tap does. */
 async function press(cdp, x, y, touch, twice = false) {
+  const at = stamps();
   for (let n = 1; n <= (twice ? 2 : 1); n++) {
-    if (n === 2) await new Promise(r => setTimeout(r, 120));
+    if (n === 2) await new Promise(r => setTimeout(r, DOUBLE_GAP_MS));
     if (touch) {
-      const at = [{ x, y, radiusX: 4, radiusY: 4, force: 1, id: 1 }];
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } else for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: n });
+      const pt = [{ x, y, radiusX: 4, radiusY: 4, force: 1, id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt, ...at(n) });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], ...at(n) });
+    } else for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: n, ...at(n) });
   }
   await new Promise(r => setTimeout(r, 400));
 }
@@ -626,7 +634,11 @@ async function move(cdp, m, touch, twice = false) {
     return tap(cdp, x, y);
   }
   if (kind === 'key') {
-    for (const type of twice ? ['keyDown', 'keyUp', 'keyDown', 'keyUp'] : ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: a, code: a === ' ' ? 'Space' : /^[0-9]$/.test(a) ? `Digit${a}` : a.length === 1 ? `Key${a.toUpperCase()}` : a, ...(a.length === 1 ? { text: a } : {}) });
+    const at = stamps(), code = a === ' ' ? 'Space' : /^[0-9]$/.test(a) ? `Digit${a}` : a.length === 1 ? `Key${a.toUpperCase()}` : a;
+    for (let n = 1; n <= (twice ? 2 : 1); n++) {
+      if (n === 2) await new Promise(r => setTimeout(r, DOUBLE_GAP_MS));
+      for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: a, code, ...(a.length === 1 ? { text: a } : {}), ...at(n) });
+    }
     return new Promise(r => setTimeout(r, 400));
   }
   if (kind === 'grid') { // a cell of the fight grid, a little above the middle of what the grid canvas shows, or else nearest it uncovered
@@ -654,6 +666,10 @@ async function move(cdp, m, touch, twice = false) {
     return new Promise(r => setTimeout(r, 600));
   }
   if (kind === 'pause') return new Promise(r => setTimeout(r, a));
+  // Until the page shows what the step waits for, such as a new game, which keeps the page no busier while it comes.
+  if (kind === 'until') { for (let i = 0; i < 600; i++) { if (await cdp.evaluate(`!!(${a})`)) return; await new Promise(r => setTimeout(r, 100)); } throw new Error(`never: ${a}`); }
+  // The step ends where the wall clock had got to when its stop landed: --twice does not compare the minutes it took.
+  if (kind === 'timed') return;
   if (kind === 'set') return cdp.evaluate(`(${a}, true)`);
   throw new Error(`no move ${kind}`);
 }
@@ -662,6 +678,8 @@ async function move(cdp, m, touch, twice = false) {
 async function steady(cdp) {
   const report = opt('--report', null), only = opt('--viewport', null), scene = opt('--scene', null), twice = args.includes('--twice');
   const problems = [], runs = [], offered = [], presses = [];
+  // A step's measures and what it left the page in are kept by its name.
+  for (const sc of SCENES) { const named = sc.steps.map(([l]) => l), twin = named.find((l, i) => named.indexOf(l) !== i); if (twin) throw new Error(`${sc.scene}: two steps named "${twin}"`); }
   if (report) fs.mkdirSync(report, { recursive: true });
   const { identifier } = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })).result;
   // The save drawer's buttons are pressed too: a download goes nowhere, and a file chooser is not opened.
@@ -709,7 +727,8 @@ async function steady(cdp) {
           const [l, ...moves] = played[i], doubled = pressing(moves), st = m.steps.find(x => x.step === l);
           await label(l);
           let diff;
-          try { for (const mv of moves) await move(cdp, mv, touch, doubled); await quiet(); diff = doubled ? twiceDiff(after[l], await cdp.evaluate(SNAPSHOT)) : []; }
+          const from = (await cdp.evaluate(SNAPSHOT)).minute, onceFrom = after[i ? played[i - 1][0] : 'load'].minute;
+          try { for (const mv of moves) await move(cdp, mv, touch, doubled); await quiet(); diff = doubled ? twiceDiff(after[l], await cdp.evaluate(SNAPSHOT), moves.some(([k]) => k === 'timed') ? null : { once: onceFrom, twice: from }) : []; }
           catch (e) { diff = [`could not play: ${e.message}`]; }
           if (st && doubled) st.twice = true;
           if (!diff.length) continue;
