@@ -500,7 +500,9 @@ What one agent thinks of another particular agent, -1 to 1: zero a stranger, bel
 wronged it. Every agent may hold one of any other, people and animals alike, each side its own. It
 starts a little above zero for one of its own species and at zero otherwise; time on the same tile
 raises it (only from zero up, and only so far), apart it fades back toward the start, and an attack
-leaves both sides below zero. One counts as **company** when the holder's opinion of it is at or above
+leaves both sides below zero. What it witnesses (on the tile and awake) moves it too, by one table of rows
+(`OpinionWriters`): a kindness closes a share of the gap to its row's ceiling, a wrong subtracts, and the
+last few causes are kept beside it for the telling. One counts as **company** when the holder's opinion of it is at or above
 its species' company line and the holder would not run from it: an animal's herd, its side in a fight
 and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
 threshold, among those who came before it (the player first), and makes none of its own while that camp stands; a companion starts thinking well of the player.

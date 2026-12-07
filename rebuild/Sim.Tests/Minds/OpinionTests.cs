@@ -67,8 +67,8 @@ public class OpinionTests(ITestOutputHelper output)
 
         Opinion.Attacked(w, [wolf.Id], [caribou.Id]);
         double wolfOf = Opinion.Of(wolf, caribou), caribouOf = Opinion.Of(caribou, wolf);
-        Assert.Equal(-Opinion.AttackedDelta, wolfOf, 9);
-        Assert.Equal(-Opinion.AttackedDelta, caribouOf, 9);
+        Assert.Equal(-OpinionWriters.Attacked.Drop, wolfOf, 9);
+        Assert.Equal(-OpinionWriters.Attacked.Drop, caribouOf, 9);
 
         caribou.Tile = T(40);
         Looks(w, 30 * LooksADay);
@@ -84,7 +84,7 @@ public class OpinionTests(ITestOutputHelper output)
         var w = PlannerTests.Strip();
         var a = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
         var b = w.Agent(Agents.Spawn(w, Species.Wolf, T(10)));
-        for (int i = 0; i < 3; i++) Opinion.Attacked(w, [a.Id], [b.Id]);
+        for (int i = 0; i < 3; i++, w.Minute++) Opinion.Attacked(w, [a.Id], [b.Id]); // fights a minute apart: one minute writes a row once
         Assert.Equal(-1, Opinion.Of(a, b), 9);
         Assert.Equal(-1, Opinion.Of(b, a), 9);
     }
