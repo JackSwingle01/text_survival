@@ -35,6 +35,12 @@ mechanic, or a case inside the rule, is a second source. Which system owns what 
 Merge concepts until there is a concrete reason to separate them. The player, NPCs and animals are
 one agent model, and a herd is derived from the animals on a tile; anything at a place is a location feature, told apart by the verbs it offers.
 
+One agent model means one copy, not two that follow the same idea: one mind, one memory, one set of
+verbs, one runner, one way of walking a route (decision 2026-12-07-one-mind-for-every-agent). Agents
+differ in their bodies and what they want, never in which code decides for them. Two minds that each
+have their own version of a step (a walker, a flee, a sensing clock, an interrupt list) are a bug to
+merge, and the merge is allowed to change behaviour.
+
 **Systems first; balance is a separate pass**
 
 System design is decided on realism and how the systems fit together, never on how a run or a bench
@@ -123,8 +129,10 @@ For a feature or a fix:
 Each of these in a diff is a smell; take the move, or say in the PR why the thing can't be derived:
 
 - **An outcome flag or category** → store the cause it names, and read the outcome from it.
-- **A kind check in a rule** (`species == ...`, `agent is Player`) → read the property that makes
-  the kind behave that way.
+- **A kind check in a rule** (`species == ...`, `agent is Player`, `Mind is NpcMind`) → read the
+  property that makes the kind behave that way.
+- **A second copy for another kind of agent** (an animal's walker beside the person's, a person-only
+  verb path) → share the one copy, and judge the change on the benches.
 - **A threshold, floor or guard added to turn a run or test green** → find the missing pressure;
   balance is a separate pass.
 - **A stand-in** (`?? default`, an empty `catch`, a placeholder value) → let the failure surface
