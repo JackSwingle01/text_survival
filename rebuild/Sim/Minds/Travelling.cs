@@ -36,7 +36,7 @@ public static class Travelling
     }
 
     /// Run with each opinion look: an agreement that no longer holds ends.
-    public static void Keep(World world)
+    public static void EndWhereBroken(World world)
     {
         List<(AgentId, AgentId)>? ended = null;
         foreach (var me in world.Agents.Values)

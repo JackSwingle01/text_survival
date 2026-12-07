@@ -73,7 +73,7 @@ public static partial class Fauna
         _ => null,
     };
 
-    /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.CompanySettingOut).
+    /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.StopsForCompany).
     public static Agent? SettingOut(World world, Agent me) =>
         Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
 

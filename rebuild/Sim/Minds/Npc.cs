@@ -124,7 +124,7 @@ public static class Npc
 
     /// The interrupt (Sim.CompanySettingOut): one it travels with set out from its tile, and it is not under way itself, on a plan
     /// at Need or worse, nor asleep where it dropped. It stops what it does, a sleep too, and decides (Follow).
-    public static bool CompanySettingOut(World world, Agent agent, Activity doing) =>
+    public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
         agent.Mind is NpcMind { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
         && !Body.IsAsleep(agent.Body) && Fauna.SettingOut(world, agent) != null;
 
@@ -487,8 +487,8 @@ public static class Npc
 
         // ---- travelling together (Travelling): the animals' cohesion rules, its own needs first ----
 
-        /// Below Critical, with no plan at Need held: one it travels with setting out from here, or under way within sight,
-        /// is followed to where it is going. Alone (none within a tile) with nothing at Need and no plan: it waits for one under
+        /// Below Critical, with no plan at Need held: one it travels with setting out from here, or under way within sight
+        /// while none of them is here, is followed to where it is going. Alone (none within a tile) with nothing at Need and no plan: it waits for one under
         /// way onto its tile, else walks to the nearest it makes out.
         Next? Follow()
         {
@@ -501,7 +501,8 @@ public static class Npc
             }
             var near = Fauna.CompanyNear(world, agent);
             if (near.Count == 0) return null;
-            if (near.Find(k => k.Crossing != null && Fauna.Destination(k) is TileId at && at != Here) is { } going && WalkTo(Fauna.Destination(going)!.Value) is { } after)
+            if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Fauna.Destination(k) is TileId at && at != Here) is { } going
+                && WalkTo(Fauna.Destination(going)!.Value) is { } after)
             {
                 ClearPlan();
                 return after;

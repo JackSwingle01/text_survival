@@ -153,7 +153,7 @@ public class TravellingTests(ITestOutputHelper output)
         Agents.Remove(w, c.Id);
         Assert.Equal([b.Id], MindOf(a).TravellingWith!);
 
-        Travelling.Keep(w);
+        Travelling.EndWhereBroken(w);
 
         Assert.Null(MindOf(a).TravellingWith);
         Assert.Null(MindOf(b).TravellingWith);
