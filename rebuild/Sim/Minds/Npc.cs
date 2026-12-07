@@ -10,6 +10,7 @@ public sealed partial record NpcMind
     public TileId? LookedFrom { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
+    public override double FatUsedToKg(BodyState body) => TargetFatKg;
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     internal readonly FireForecastCache FireForecasts = new();
 }
@@ -89,9 +90,8 @@ public static class Npc
         agent.Mind is NpcMind { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
         && !Body.IsAsleep(agent.Body) && Company.SettingOut(world, agent) != null;
 
-    /// What it hands over when asked for water (litres) or food (kcal): what its pack holds beyond its camp stock, counted as its
-    /// mind counts that stock; of food the least dense first, as its kit keeps the densest. A piece larger than was asked goes
-    /// when it is within what it can spare.
+    /// What it hands over when asked for water (litres) or food (kcal): its pack beyond its camp stock, the least dense food first
+    /// (its kit keeps the densest). A piece larger than was asked goes when it is within what it can spare.
     public static List<(Resource Resource, double Kg)> Spares(World world, Agent agent, Stat stat, double amount)
     {
         var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
