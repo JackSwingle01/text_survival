@@ -319,6 +319,11 @@ public static partial class Fauna
         Span<bool?> sharesBySpecies = stackalloc bool?[SpeciesCount];
         double load = Intake(animal) + LoadOn(world, animal, tile, tile, eats, pool, sharesBySpecies);
         foreach (var d in Map.Directions) load += LoadOn(world, animal, Map.Step(tile, d), tile, eats, pool, sharesBySpecies);
+        if (tile == animal.Tile || SpeciesTable.Of(animal.Species).Cohesion <= 0) return load;
+        // Its herd goes where it goes: on a tile it weighs going to, their intake is there too.
+        var with = Nearby.At(world, animal.Tile);
+        for (int i = 0; i < with.Count; i++)
+            if (with[i].Id != animal.Id && with[i].Tile == animal.Tile && with[i].Crossing == null && IsKin(animal, with[i])) load += Intake(with[i]);
         return load;
     }
 

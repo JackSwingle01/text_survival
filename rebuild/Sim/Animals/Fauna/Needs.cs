@@ -436,13 +436,13 @@ public static partial class Fauna
     }
 
     /// A young wolf (its side's highest id) leaves a big hungry pack when the kill chance alone for the whole kill ÷ (1 + cohesion)
-    /// beats its pack's for its share (GatedKillChance); it and they are strangers from then on.
+    /// beats its pack's for its share (GatedKillChance); it and they are strangers from then on. A pair stays a pack.
     static void Disperse(World world, Agent animal, AnimalMind mind)
     {
         if (!ShunsStrangers(animal.Species) || mind.Sightings == null || !Combat.Hunts(animal.Species)) return;
         double roomKcal = Math.Max(1, RoomKcal(animal, animal.Body));
         var side = Combat.Side(world, animal);
-        if (side.Count < 2 || side.MaxBy(a => a.Id)!.Id != animal.Id || !side.TrueForAll(FoodDue)) return;
+        if (side.Count < 3 || side.MaxBy(a => a.Id)!.Id != animal.Id || !side.TrueForAll(FoodDue)) return;
         int pack = Math.Min(MaxHunters, side.Count);
         double cohesion = SpeciesTable.Of(animal.Species).Cohesion;
         foreach (var s in mind.Sightings)
@@ -518,9 +518,19 @@ public static partial class Fauna
         if (stat == Stat.Food && row.Cohesion > 0 && PackmatesTrip(world, animal) is TileId joining
             && Planner.Toward(world, animal.Id, view, stat, priority, joining) is { } join)
             return join with { PerMinute = FoodAt(world, animal, mind, joining, hunting)?.PerMinute ?? 0 };
+        // A herd moves as one: the first of its kin on its tile in id order weighs the ground, the rest eat here or join it (above).
+        if (stat == Stat.Food && priority < Priority.Critical && IsPrey(animal.Species) && row.Cohesion > 0 && only == null && Led(world, animal))
+            only = animal.Tile;
         var plan = Planner.Choose(world, animal.Id, view, ask, sourceAt, routeAway, only);
         return (plan.At == null || !KeepsIt(animal, plan.PerMinute)) && stat == Stat.Food && CanMove(animal) && Roams(animal) && hunting.Together
             ? Roam(world, animal, view, priority) ?? plan : plan;
+    }
+
+    static bool Led(World world, Agent animal)
+    {
+        foreach (var k in Nearby.At(world, animal.Tile))
+            if (k.Id.CompareTo(animal.Id) < 0 && IsKin(animal, k)) return true;
+        return false;
     }
 
     /// Prey sense predators and people, a pack its rivals, hunters quarry, meat-eaters carcasses and piles (Noticing); true: food anew.
