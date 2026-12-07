@@ -201,9 +201,9 @@ public class ContentStrictTests
     [InlineData("locations.json", "{ \"animal\": \"Hare\", \"weight\": 0.6 }", "{ \"animal\": \"Fox\", \"weight\": 0.6 }", "Fox is not small game")]
     [InlineData("terrain.json", "{ \"animal\": \"Hare\", \"weight\": 1 }", "{ \"animal\": \"Hare\", \"weight\": 0 }", "terrain.json terrains Forest: small game needs a density, and animals of weight above 0")]
     [InlineData("terrain.json", "\n   \"smallGame\": { \"density\": 0.7, \"animals\": [ { \"animal\": \"Hare\", \"weight\": 1 } ] },", "", "terrain.json terrains Forest: land needs its small game")]
-    // Role and herd life agree: a caribou herd does not hunt as a pack.
-    [InlineData("species.json", "\"temperament\": \"never\", \"behavior\": \"Prey\", \"diet\": \"Herbivore\"", "\"temperament\": \"never\", \"behavior\": \"Pack\", \"diet\": \"Herbivore\"", "species.json Caribou: role Prey does not live as a Pack herd")]
-    [InlineData("species.json", "\"role\": \"Predator\"", "\"role\": \"Scavenger\"", "species.json Wolf: role Scavenger does not live as a Pack herd")]
+    // Role and way of living agree: a caribou herd does not hunt as a pack.
+    [InlineData("species.json", "\"temperament\": \"never\", \"behavior\": \"Prey\", \"diet\": \"Herbivore\"", "\"temperament\": \"never\", \"behavior\": \"Pack\", \"diet\": \"Herbivore\"", "species.json Caribou: role Prey does not live as Pack")]
+    [InlineData("species.json", "\"role\": \"Predator\"", "\"role\": \"Scavenger\"", "species.json Wolf: role Scavenger does not live as Pack")]
     public void Loader_RefusesAValueOutOfRange_OrRowsThatDisagree(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 

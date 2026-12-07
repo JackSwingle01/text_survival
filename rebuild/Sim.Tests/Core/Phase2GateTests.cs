@@ -449,11 +449,11 @@ public class Phase2GateTests(ITestOutputHelper output)
         string json = Save.ToJson(w);
         output.WriteLine($"save {json.Length} bytes");
         Assert.True(json.Length < 1_000_000, $"save is {json.Length} bytes");
-        // Cost is budgeted in bytes allocated, as in HerdTests.ThirtyPopulatedDays_StayCheap: deterministic for the
+        // Cost is budgeted in bytes allocated, as in AnimalTests.ThirtyPopulatedDays_StayCheap: deterministic for the
         // seed and blind to machine load (about 3.4 GB in 4 s on an idle machine, 70 s beside the rest of the suite).
         // The wall clock is only a backstop for a blow-up that does not allocate. Both budgets here are
-        // tripwires, not limits; see HerdTests.ThirtyPopulatedDays_StayCheap.
-        // Re-baselined on purpose 2026-11-23 with HerdTests.ThirtyPopulatedDays_StayCheap (#82, animals drink and sleep):
+        // tripwires, not limits; see AnimalTests.ThirtyPopulatedDays_StayCheap.
+        // Re-baselined on purpose 2026-11-23 with AnimalTests.ThirtyPopulatedDays_StayCheap (#82, animals drink and sleep):
         // 9,112 MB, Release, beside the slow suite. Lowered 2026-11-24 for the pooled route search (#133): 5,216 MB
         // (main 7,697 MB on the same probe).
         // Raised 2026-11-26 (#294) from 7,181 MB on the nightly at d5188a77.

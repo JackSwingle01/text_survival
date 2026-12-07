@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 /// "Animals are individuals; a herd is derived"). Driven through the world: spawn, advance, read.
 public class IndividualsTests(ITestOutputHelper output)
 {
-    static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => a.Mind is HerdMind);
+    static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
 
     /// An open plain far from camp with nobody on it or next to it.
     static TileId Quiet(World w)
@@ -15,7 +15,19 @@ public class IndividualsTests(ITestOutputHelper output)
         var taken = w.Agents.Values.Select(a => a.Tile).ToHashSet();
         return Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && MapGen.Manhattan(t, m.Camp) > 30
-                && !taken.Contains(t) && MapGen.Neighbors(t).All(n => !taken.Contains(n) && m.TerrainAt(n) == Terrain.Plain && Map.Blocked(m, t, n) == null));
+                && !taken.Contains(t) && MapGen.Neighbors(t).All(n => !taken.Contains(n) && m.TerrainAt(n) == Terrain.Plain && Map.Blocked(m, t, n) == null)
+                && Beyond(t) is var b && m.TerrainAt(b) == Terrain.Plain && !taken.Contains(b) && Map.Blocked(m, Map.Step(t, Direction.East), b) == null);
+    }
+
+    static TileId Beyond(TileId t) => Map.Step(Map.Step(t, Direction.East), Direction.East);
+
+    /// The lead sets out east for the tile beyond the next: kin within a tile of where it goes are with it (a herd spreads), so a
+    /// crossing they follow goes further than one tile.
+    static void SetsOutEast(World w, AgentId lead, TileId from)
+    {
+        w.Agent(lead).Mind.Steps.Add(new PlanStep(StepVerb.Go, Beyond(from)));
+        Sim.Start(w, new Travel(lead, Direction.East), int.MaxValue, [], out var doing);
+        w.Agent(lead).Doing = doing;
     }
 
     [Theory]
@@ -132,8 +144,7 @@ public class IndividualsTests(ITestOutputHelper output)
         var to = Map.Step(from, Direction.East);
         var ravens = Agents.SpawnGroup(w, Species.Raven, from, 4);
         Assert.Equal(1, Traversal.FlightMinutesPerTile(w.Agent(ravens[leader])));
-        Sim.Start(w, new Travel(ravens[leader], Direction.East), int.MaxValue, [], out var doing);
-        w.Agent(ravens[leader]).Doing = doing;
+        SetsOutEast(w, ravens[leader], from);
         var moved = new HashSet<AgentId>();
         for (int i = 0; i < 10 && moved.Count < ravens.Count; i++)
             foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
@@ -166,8 +177,7 @@ public class IndividualsTests(ITestOutputHelper output)
         var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12);
         var moved = new HashSet<AgentId>();
         long start = w.Minute;
-        Sim.Start(w, new Travel(herd[0], Direction.East), int.MaxValue, [], out var doing);
-        w.Agent(herd[0]).Doing = doing;
+        SetsOutEast(w, herd[0], from);
         for (int i = 0; i < 120 && moved.Count < herd.Count; i++)
             foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
         Assert.Equal(herd.Count, moved.Count); // every one followed
@@ -186,7 +196,7 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.Equal(Tracks.TroddenAt(once, from, to), trodden, 2);
     }
 
-    /// A hungry grazer with kin within one tile is with them (as KinAt): it grazes where it stands rather than walk
+    /// A hungry grazer with kin within one tile is with them (as Company.CompanyAt): it grazes where it stands rather than walk
     /// onto their tile, so a herd spread over a few tiles stays spread. Kin farther off, it still goes to them.
     /// A valley emptied of animals; the kin are fed, so only the one is hungry.
     [Theory]
@@ -309,7 +319,7 @@ public class IndividualsTests(ITestOutputHelper output)
 /// warm-up must neither merge nor dissolve unless killed off, and rival packs should keep apart. One class per seed, so they run side by side. A look every
 /// seven minutes, which no cycle fitting the hour can keep landing on the same phase of, as a look every hour could (#96).
 /// It measures after a warm-up, so the populated start isn't counted. It fails only on what means something is broken
-/// (allocation past twice the ceiling, a herding species mostly alone); every other limit is reported, and one
+/// (allocation past twice the ceiling, a gregarious species mostly alone); every other limit is reported, and one
 /// outside its band is a follow-up to tune, not a failure (#83, Jack 2026-11-24).
 public static class CohesionGate
 {
@@ -317,7 +327,7 @@ public static class CohesionGate
     const double MaxAlonePct = 0.10, MaxHerdPct = 0.60;
     /// A herd over MaxHerdPct in more than this share of the looks is a blob that never splits.
     const double MaxBlobLooksPct = 0.5;
-    /// What fails the gate: allocation past twice its ceiling, or a herding species alone this much.
+    /// What fails the gate: allocation past twice its ceiling, or a gregarious species alone this much.
     const double BrokenAllocationFactor = 2, BrokenAlonePct = 0.25;
     /// No species' hunger is a stand-in now (the hunt is #84, the ravens' food #85), so the deaths band skips none.
     static readonly Species[] StandIns = [];
@@ -341,13 +351,13 @@ public static class CohesionGate
     /// Deaths of hunger and thirst (bodies, and renewal's thinning over capacity) per head living on average, over the 60 days.
     const double MaxHungerAndThirstDeathsPerHead = 0.5;
     /// Allocation a day: 3x the herd baseline (#81: 4,064 MB for 30 populated days on seed 17), kept after #133 (Jack).
-    /// Rebased 2026-12-03 on Jack's #415 cap for that month (HerdTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
+    /// Rebased 2026-12-03 on Jack's #415 cap for that month (AnimalTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
     /// went past the old ceiling on purpose: main allocated 926 to 1,160 MB a day here (#441), over twice the old 406.
     const double MaxAllocatedMbPerDay = 26_300.0 / 30;
-    static readonly Species[] HerdSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
-    /// The herding species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
+    static readonly Species[] GregariousSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
+    /// The gregarious species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
     /// megaloceros are left out; their alone share is still printed, as for bears and foxes.
-    static readonly Species[] AloneLimited = [.. HerdSpecies.Except([Species.Megaloceros])];
+    static readonly Species[] AloneLimited = [.. GregariousSpecies.Except([Species.Megaloceros])];
 
     sealed class Tally
     {
@@ -388,7 +398,7 @@ public static class CohesionGate
         {
             bool due = Priorities.AnimalFoodPriority(p.Body, p.Species, seeingTo: false) >= Priority.Need;
             int reach = (int)(Sight.OpenGroundTiles * SpeciesTable.Of(p.Species).PerceptionFactor);
-            bool prey = Nearby.Within(w, p.Tile, reach).Any(a => a.Mind is HerdMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a));
+            bool prey = Nearby.Within(w, p.Tile, reach).Any(a => a.Mind is AnimalMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a));
             if (!due || prey) { withoutPrey.Remove(p.Id); continue; }
             t.HungryLooks++;
             int looks = withoutPrey[p.Id] = withoutPrey.GetValueOrDefault(p.Id) + 1;
@@ -444,13 +454,13 @@ public static class CohesionGate
             if (minute < WarmUpDays * 1440) continue;
             foreach (var e in events)
             {
-                if (e is Moved m && w.Agents.TryGetValue(m.Who, out var mover) && mover.Mind is HerdMind) Of(mover.Species).Moves++;
-                if (e is Killed { By: AgentId by } kill && w.Agents.TryGetValue(by, out var killer) && killer.Mind is HerdMind && Fauna.IsPredator(killer.Species)
+                if (e is Moved m && w.Agents.TryGetValue(m.Who, out var mover) && mover.Mind is AnimalMind) Of(mover.Species).Moves++;
+                if (e is Killed { By: AgentId by } kill && w.Agents.TryGetValue(by, out var killer) && killer.Mind is AnimalMind && Fauna.IsPredator(killer.Species)
                     && Fauna.IsQuarry(kill.Species)) Of(killer.Species).Kills++;
                 if (e is Killed { By: null } k && w.Tiles.GetValueOrDefault(k.Tile)?.Carcasses?.Find(c => c.DiedMinute == k.Minute)?.Cause?.What is "starvation" or "thirst")
                     Of(k.Species).Deaths++;
             }
-            var animals = w.Agents.Values.Where(a => a.Mind is HerdMind && Sim.IsAlive(a)).ToList();
+            var animals = w.Agents.Values.Where(a => a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
             foreach (var group in animals.GroupBy(a => a.Species))
             {
                 var t = Of(group.Key);
@@ -524,7 +534,7 @@ public static class CohesionGate
             Band(t.WaterTilePctSum / t.Looks < MaxWaterTilePct, $"{s} {t.WaterTilePctSum / t.Looks:P1} on its busiest water tile");
             double moves = t.Moves / animalDays;
             Band(moves >= MinMovesPerAnimalDay && moves <= MaxMovesPerAnimalDay, $"{s} moved {moves:F1} tiles an animal-day");
-            if (!HerdSpecies.Contains(s)) continue;
+            if (!GregariousSpecies.Contains(s)) continue;
             if (AloneLimited.Contains(s)) Band(t.Alone / (double)t.AnimalLooks < MaxAlonePct, $"{s} alone {t.Alone / (double)t.AnimalLooks:P1} of the time");
             double blobLooks = t.BlobLooks / (double)Math.Max(1, t.CountedLooks);
             Band(blobLooks <= MaxBlobLooksPct, $"one {s} herd held over {MaxHerdPct:P0} of its species at {blobLooks:P1} of looks");
@@ -533,7 +543,7 @@ public static class CohesionGate
         var dissolved = new List<string>();
         foreach (var (s, first) in firstPacks)
         {
-            var living = w.Agents.Values.Where(a => a.Species == s && a.Mind is HerdMind && Sim.IsAlive(a)).ToList();
+            var living = w.Agents.Values.Where(a => a.Species == s && a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
             var now = Packs(living);
             foreach (var pack in first)
             {

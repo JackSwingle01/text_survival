@@ -198,7 +198,7 @@ public sealed class Noticing
     /// A person attends while they look and notices nothing asleep; an animal by what it is doing and the hour.
     static double Attention(World world, Agent watcher)
     {
-        if (watcher.Mind is not HerdMind mind) return Sim.Looks(watcher, Sim.ActivityOf(watcher)) ? 1 : 0;
+        if (watcher.Mind is not AnimalMind mind) return Sim.Looks(watcher, Sim.ActivityOf(watcher)) ? 1 : 0;
         bool fleeing = Fauna.Fleeing(mind), lyingUp = !fleeing && Fauna.LyingUp(mind);
         double a = fleeing ? FleeingAttentionFactor : lyingUp ? LyingUpAttentionFactor : 1;
         if (lyingUp && world.Minute - mind.FledMinute < Fauna.JustRanMinutes) a *= JustRanAttentionFactor;

@@ -148,6 +148,10 @@ static class MapGen
         return around;
     }
     public static int Manhattan(TileId a, TileId b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+
+    /// Steps apart counting a diagonal as one: within 1, the tile or one of the 8 around it.
+    public static int Chebyshev(TileId a, TileId b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
     /// Centre to centre, as every sense measures reach (Noticing).
     public static double StraightLine(TileId a, TileId b) { double dx = a.X - b.X, dy = a.Y - b.Y; return Math.Sqrt(dx * dx + dy * dy); }
     /// Single precision, as the legacy distance was computed.

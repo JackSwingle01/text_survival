@@ -42,7 +42,7 @@ public class ReportTests
             Assert.Contains(kind, kinds);
         // One row a herd (the animals of one species on one tile), one a person, one a body.
         int rows = w.Agents.Values.Where(a => a.Id != AgentId.Player)
-            .Select(a => a.Mind is HerdMind ? $"{a.Species} {a.Tile}" : a.Id.ToString()).Distinct().Count();
+            .Select(a => a.Mind is AnimalMind ? $"{a.Species} {a.Tile}" : a.Id.ToString()).Distinct().Count();
         Assert.Equal(rows, finds.Count(f => f.Category == FindCategory.Agent || f.Kind == "body"));
 
         var d = Report.Distribution(w, finds);

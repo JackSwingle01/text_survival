@@ -107,7 +107,7 @@ public static class Conditions
     public static Condition? Occupied(World world, AgentId who, LocationFeature t)
     {
         LocationFeatures.Require(world, t);
-        if (world.Agent(who) is { Mind: HerdMind } animal && Fauna.IsPredator(animal.Species)) return null;
+        if (world.Agent(who) is { Mind: AnimalMind } animal && Fauna.IsPredator(animal.Species)) return null;
         var occupants = Fauna.Occupants(world, t, who);
         return occupants.Count == 0 ? null
             : new Condition(ConditionKind.Occupied, "occupied", Blocking: true, $"{Cause.Describe(world, occupants.Min())} occupies it");

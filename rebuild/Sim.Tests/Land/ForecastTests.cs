@@ -471,8 +471,8 @@ public class ForecastTests
     public void Routes_ForAnAnimal_AgreeWithTheWalkMade()
     {
         var w = Bare(-5);
-        var herd = Agents.SpawnGroup(w, Species.Caribou, Map.Step(Camp(w), Direction.South), 3)[0];
-        RouteAgrees(w, herd, 0.001);
+        var lead = Agents.SpawnGroup(w, Species.Caribou, Map.Step(Camp(w), Direction.South), 3)[0];
+        RouteAgrees(w, lead, 0.001);
     }
 
     [Fact]
@@ -489,19 +489,19 @@ public class ForecastTests
     public void Routes_StopAtTheCutoff()
     {
         var w = Bare(-5);
-        var herd = Agents.Spawn(w, Species.Caribou, Camp(w));
-        var routes = Trip.Routes(w, herd, maxMinutes: 30);
+        var caribou = Agents.Spawn(w, Species.Caribou, Camp(w));
+        var routes = Trip.Routes(w, caribou, maxMinutes: 30);
         Assert.All(routes.Reached, t => Assert.InRange(routes.Minutes[t], 0, 30));
-        Assert.True(Trip.Routes(w, herd, maxMinutes: 120).Minutes.Count > routes.Minutes.Count);
+        Assert.True(Trip.Routes(w, caribou, maxMinutes: 120).Minutes.Count > routes.Minutes.Count);
     }
 
     [Fact]
     public void Routes_UntilStopsAtTheFirstTileItAccepts_InMinutesThenTileOrder()
     {
         var w = Bare(-5);
-        var herd = Agents.Spawn(w, Species.Caribou, Camp(w));
+        var caribou = Agents.Spawn(w, Species.Caribou, Camp(w));
         var settled = new List<(int Minutes, TileId Tile)>();
-        var routes = Trip.Routes(w, herd, until: (t, minutes) => { settled.Add((minutes, t)); return settled.Count == 20; });
+        var routes = Trip.Routes(w, caribou, until: (t, minutes) => { settled.Add((minutes, t)); return settled.Count == 20; });
         Assert.Equal(20, settled.Count);
         Assert.Equal(settled.OrderBy(s => s.Minutes).ThenBy(s => s.Tile), settled);
         Assert.Equal(20, routes.Minutes.Count);
@@ -534,8 +534,8 @@ public class ForecastTests
         Assert.DoesNotContain(routes.Reached, t => m.TerrainAt(t) == Terrain.Mountain);
         Assert.Contains(routes.Reached, t => MapGen.Neighbors(t).Any(n => m.InBounds(n) && m.TerrainAt(n) == Terrain.Mountain));
 
-        var herd = Agents.SpawnGroup(w, Species.Caribou, west, 3)[0];
-        var walking = Trip.Routes(w, herd);
+        var lead = Agents.SpawnGroup(w, Species.Caribou, west, 3)[0];
+        var walking = Trip.Routes(w, lead);
         Assert.True(!walking.Reaches(east) || walking.Minutes[east] > routes.Minutes[east]);
     }
 

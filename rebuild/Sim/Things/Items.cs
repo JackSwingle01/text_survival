@@ -607,7 +607,7 @@ public static class Items
     public static double WeightKg(Inventory inv) =>
         Totals(inv).Sum(x => x.Kg) + inv.Gear.Sum(WeightKg) + (inv.Projects?.Sum(p => WeightKg(p.Materials)) ?? 0);
 
-    /// Null for an agent that carries nothing (a herd).
+    /// Null for an agent that carries nothing (an animal).
     public static Inventory? PackOf(Agent agent) => (agent.Mind as PersonMind)?.Pack;
 
     public static Inventory Pack(World world, AgentId who) =>

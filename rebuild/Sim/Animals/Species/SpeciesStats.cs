@@ -20,7 +20,7 @@ public sealed record SpeciesStats(
     int MoveAllowanceM,
     double ReachM,
     Temperament Temperament,
-    HerdBehavior Behavior,
+    SpeciesBehavior Behavior,
     Diet Diet,
     IReadOnlyList<Resource> Grazes,
     Motion Motion,

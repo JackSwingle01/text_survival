@@ -256,7 +256,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Water, 2);
         Items.AddPiece(pack, Resource.RawMeat, 0.4, frozen ? [new(EffectKind.Frozen, 1, false)] : []);
         npc.Body.CaloriesKcal = 0;
-        MindOf(npc).Plan = new NpcPlan(Stat.Food, Priority.Need, w.Minute, 600);
+        MindOf(npc).Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine(a.ToString());
         Assert.Equal(putsOn, a is PutOn);

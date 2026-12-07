@@ -19,7 +19,7 @@ public class CombatTests
     }
 
     /// Animals spawned together on a tile (Agents.SpawnGroup), in id order: one agent each.
-    internal static Animals Herd(World world, Species species, int count, TileId tile) => new(Agents.SpawnGroup(world, species, tile, count));
+    internal static Animals Group(World world, Species species, int count, TileId tile) => new(Agents.SpawnGroup(world, species, tile, count));
 
     /// Average-sized animals, every one of them.
     internal static void Normalize(World world, Animals animals)
@@ -60,7 +60,7 @@ public class CombatTests
 
     static Encounter PlayerVs(World world, TileId tile, Species species, int distance, Awareness b = Awareness.Engaged, int count = 1, Gear? weapon = null)
     {
-        var herd = Herd(world, species, count, tile);
+        var herd = Group(world, species, count, tile);
         return Combat.Create(world, [Player(weapon)], [.. Enumerable.Range(0, count).Select(i => new Fighter(herd[i]))], tile,
             distance, Awareness.Engaged, b);
     }
@@ -71,8 +71,8 @@ public class CombatTests
     public void Create_PutsTeamsAtRequestedDistance()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
-        var caribou = Herd(w, Species.Caribou, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
+        var caribou = Group(w, Species.Caribou, 1, t);
         var e = Combat.Create(w, [new(wolf)], [new(caribou)], t, 12, Awareness.Engaged, Awareness.Unaware);
         Assert.Equal(12, e.Units[0].Position.DistanceTo(e.Units[1].Position), 2);
         Assert.Equal(Awareness.Engaged, e.Units[0].Awareness);
@@ -84,8 +84,8 @@ public class CombatTests
     public void Create_RefusesBadRosters()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 2, t);
-        var elsewhere = Herd(w, Species.Wolf, 1, new TileId(t.X + 1, t.Y));
+        var wolf = Group(w, Species.Wolf, 2, t);
+        var elsewhere = Group(w, Species.Wolf, 1, new TileId(t.X + 1, t.Y));
         Assert.Throws<ArgumentException>(() => Combat.Create(w, [new(wolf)], [Player()], t, 5, Awareness.Engaged, Awareness.Engaged));
         Assert.Throws<ArgumentException>(() => Combat.Create(w, [Player()], [new(wolf[0]), new(wolf[0])], t, 5, Awareness.Engaged, Awareness.Engaged));
         Assert.Throws<ArgumentException>(() => Combat.Create(w, [Player()], [new(elsewhere)], t, 5, Awareness.Engaged, Awareness.Engaged));
@@ -99,11 +99,11 @@ public class CombatTests
     public void AnAgentFightsOneFightAtATime()
     {
         var (w, t) = Field();
-        var wolves = Herd(w, Species.Wolf, 4, t);
-        var caribou = Herd(w, Species.Caribou, 1, t);
+        var wolves = Group(w, Species.Wolf, 4, t);
+        var caribou = Group(w, Species.Caribou, 1, t);
         var hunt = Combat.Create(w, [new(caribou)], [new(wolves[0])], t, 10, Awareness.Engaged, Awareness.Engaged);
         Assert.Throws<InvalidOperationException>(() => Combat.Create(w, [Player()], [new(wolves[0])], t, 10, Awareness.Engaged, Awareness.Engaged));
-        var other = Combat.Create(w, [Player()], [new(Herd(w, Species.Wolf, 1, t))], t, 10, Awareness.Engaged, Awareness.Engaged);
+        var other = Combat.Create(w, [Player()], [new(Group(w, Species.Wolf, 1, t))], t, 10, Awareness.Engaged, Awareness.Engaged);
         Assert.Throws<InvalidOperationException>(() => Combat.Join(w, other, new Fighter(wolves[0]), 1));
         Combat.Join(w, hunt, new Fighter(wolves[2]), 1); // its own fight it may join
         Assert.Equal(2, w.Encounters.Count);
@@ -115,14 +115,14 @@ public class CombatTests
     public void AWeaponComesOutOfTheWieldersPack()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
         Assert.Throws<ArgumentException>(() => Combat.Create(w, [Player(Items.Make("wooden_spear"))], [new(wolf)], t, 5, Awareness.Engaged, Awareness.Engaged));
         Assert.Throws<ArgumentException>(() => Combat.Create(w, [Player()], [new(wolf) { Weapon = Items.Make("wooden_spear") }], t, 5, Awareness.Engaged, Awareness.Engaged));
         var spear = Spear(w);
-        Assert.Throws<ArgumentException>(() => Combat.Create(w, [Player(spear), new(Herd(w, Species.Human, 1, t)) { Weapon = spear }], [new(wolf)], t, 5, Awareness.Engaged, Awareness.Engaged));
+        Assert.Throws<ArgumentException>(() => Combat.Create(w, [Player(spear), new(Group(w, Species.Human, 1, t)) { Weapon = spear }], [new(wolf)], t, 5, Awareness.Engaged, Awareness.Engaged));
         Assert.Empty(w.Encounters);
         var e = Combat.Create(w, [Player()], [new(wolf)], t, 5, Awareness.Engaged, Awareness.Engaged);
-        var friend = Herd(w, Species.Human, 1, t);
+        var friend = Group(w, Species.Human, 1, t);
         Assert.Throws<ArgumentException>(() => Combat.Join(w, e, new Fighter(friend) { Weapon = Items.Make("wooden_spear") }, 0));
         var striker = Items.Make("fire_striker");
         Items.Pack(w, AgentId.Player).Gear.Add(striker);
@@ -135,8 +135,8 @@ public class CombatTests
     public void AWoundedAnimalBleedsOutInAHeadlessFight()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
-        var caribou = Herd(w, Species.Caribou, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
+        var caribou = Group(w, Species.Caribou, 1, t);
         var e = Combat.Create(w, [new(wolf)], [new(caribou)], t, 30, Awareness.Engaged, Awareness.Unaware);
         var body = Combat.BodyOf(w, B(e));
         body.BloodPct = 0.5005;
@@ -161,8 +161,8 @@ public class CombatTests
         for (int seed = 1; seed <= 20; seed++)
         {
             var (w, t) = Field(World.New(seed));
-            var wolves = Herd(w, Species.Wolf, 4, t);
-            var caribou = Herd(w, Species.Caribou, 2, t);
+            var wolves = Group(w, Species.Wolf, 4, t);
+            var caribou = Group(w, Species.Caribou, 2, t);
             var events = new List<WorldEvent>();
             var e = Combat.Create(w, [.. Enumerable.Range(0, 4).Select(i => new Fighter(wolves[i]))], [new(caribou[0]), new(caribou[1])], t,
                 5, Awareness.Engaged, Awareness.Unaware);
@@ -227,7 +227,7 @@ public class CombatTests
     static double StalkSuccess(double detectionFactor)
     {
         var (w, t) = Field();
-        var hare = Herd(w, Species.Hare, 1, t);
+        var hare = Group(w, Species.Hare, 1, t);
         int successes = 0, trials = 2000;
         for (int i = 0; i < trials; i++)
         {
@@ -270,8 +270,8 @@ public class CombatTests
     static (World W, Encounter E) Tactics(int wolves = 1, int allies = 0)
     {
         var (w, t) = Field();
-        var pack = Herd(w, Species.Wolf, wolves, t);
-        var friends = allies > 0 ? Herd(w, Species.Human, allies, t) : default;
+        var pack = Group(w, Species.Wolf, wolves, t);
+        var friends = allies > 0 ? Group(w, Species.Human, allies, t) : default;
         var team = new List<Fighter> { Player() };
         team.AddRange(Enumerable.Range(0, allies).Select(i => new Fighter(friends[i])));
         return (w, Combat.Create(w, team, [.. Enumerable.Range(0, wolves).Select(i => new Fighter(pack[i]))], t, 20, Awareness.Engaged, Awareness.Engaged));
@@ -340,7 +340,7 @@ public class CombatTests
     {
         var (w, e) = Tactics();
         Me(e).Position = new Cell(44, 24);
-        var friends = Herd(w, Species.Human, 2, e.Tile);
+        var friends = Group(w, Species.Human, 2, e.Tile);
         Combat.Join(w, e, new Fighter(friends[0]), 0);
         Combat.Join(w, e, new Fighter(friends[1]), 0);
         Assert.All(e.Units.Where(u => u.Agent == friends), u => Assert.Equal(48, u.Position.X));
@@ -373,7 +373,7 @@ public class CombatTests
         var wolf = B(e);
         Me(e).Position = new Cell(25, 25);
         wolf.Position = new Cell(25, 30);
-        var wall = Herd(w, Species.Human, Combat.MapSize, e.Tile);
+        var wall = Group(w, Species.Human, Combat.MapSize, e.Tile);
         for (int x = 0; x < Combat.MapSize; x++)
             e.Units.Add(new CombatUnit { Agent = wall[x], Member = 0, Team = 0, Position = new Cell(x, 28) });
         var destination = Combat.Pursue(w, e, wolf, Me(e));
@@ -592,8 +592,8 @@ public class CombatTests
     static Encounter PlayerVsAt(World w, TileId tile)
     {
         w.Encounters.Clear();
-        var herd = Herd(w, Species.Caribou, 1, tile);
-        return Combat.Create(w, [Player()], [new(herd)], tile, 30, Awareness.Engaged, Awareness.Unaware);
+        var caribou = Group(w, Species.Caribou, 1, tile);
+        return Combat.Create(w, [Player()], [new(caribou)], tile, 30, Awareness.Engaged, Awareness.Unaware);
     }
 
     /// The side drawn into a fight is the lead and up to three of its kin on the tile: a rival pack there
@@ -602,8 +602,8 @@ public class CombatTests
     public void AnAnimalSendsItselfAndUpToThreeOfItsSide()
     {
         var (w, t) = Field();
-        var pack = Herd(w, Species.Wolf, 8, t);
-        var rivals = Herd(w, Species.Wolf, 3, t);
+        var pack = Group(w, Species.Wolf, 8, t);
+        var rivals = Group(w, Species.Wolf, 3, t);
         var sizes = new HashSet<int>();
         for (int i = 0; i < 200; i++)
         {
@@ -615,14 +615,14 @@ public class CombatTests
         }
         Assert.Equal([1, 2, 3, 4], sizes.Order());
         Assert.All(Combat.SendSide(w, rivals[0]), f => Assert.Contains(f.Agent, rivals.Ids));
-        Assert.Single(Combat.SendSide(w, Herd(w, Species.Bear, 1, t)));
+        Assert.Single(Combat.SendSide(w, Group(w, Species.Bear, 1, t)));
     }
 
     [Fact]
     public void OpeningMoraleAndTheFearAFightLeaves()
     {
         var (w, t) = Field();
-        var wolf = Herd(w, Species.Wolf, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [Player()], [new(wolf) { BoldnessDelta = 0.25 - 0.5 }], t, 20, Awareness.Engaged, Awareness.Engaged);
         Assert.Equal(-0.25, B(e).BoldnessModifier, 9);
         Assert.Equal([0.9, 0.7, 0.2, 0.0, 0.4],
@@ -637,7 +637,7 @@ public class CombatTests
     public void ThreeOfEightFight_AndTheFiveThatStayedLiveOn()
     {
         var (w, t) = Field();
-        var pack = Herd(w, Species.Wolf, 8, t);
+        var pack = Group(w, Species.Wolf, 8, t);
         var e = Combat.Create(w, [Player(Spear(w))], [new(pack[0]), new(pack[1]), new(pack[2])], t, 5, Awareness.Engaged, Awareness.Engaged);
         // Two of the three fall; the fight ends when the last runs.
         Combat.BodyOf(w, B(e, 0)).BloodPct = 0;
@@ -653,7 +653,7 @@ public class CombatTests
     }
 
     [Fact]
-    public void AHerdWithNobodyLeftIsGone()
+    public void AnAgentWithNobodyLeftIsGone()
     {
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.Wolf, 1, count: 1);
@@ -669,7 +669,7 @@ public class CombatTests
     public void AWoundedAnimalThatGetsAway_IsItsOwnAgent_AndItsHerdStays()
     {
         var (w, t) = Field();
-        var herd = Herd(w, Species.Caribou, 5, t);
+        var herd = Group(w, Species.Caribou, 5, t);
         var e = Combat.Create(w, [Player()], [new(herd[1])], t, 5, Awareness.Engaged, Awareness.Engaged);
         var wounded = Combat.BodyOf(w, B(e));
         Body.SetCondition(wounded, wounded.Regions[2].Muscle, 0.6);
@@ -694,8 +694,8 @@ public class CombatTests
         string Run()
         {
             var (w, t) = Field(9);
-            var wolves = Herd(w, Species.Wolf, 4, t);
-            var caribou = Herd(w, Species.Caribou, 3, t);
+            var wolves = Group(w, Species.Wolf, 4, t);
+            var caribou = Group(w, Species.Caribou, 3, t);
             var events = new List<WorldEvent>();
             var e = Combat.Create(w, [.. Enumerable.Range(0, 4).Select(i => new Fighter(wolves[i]))], [new(caribou[0]), new(caribou[2])], t,
                 15, Awareness.Engaged, Awareness.Alert);
@@ -764,8 +764,8 @@ public class CombatTests
     {
         // Old game indexed into a list that shrank as a unit fled, so the next one lost its turn.
         var (w, t) = Field();
-        var caribou = Herd(w, Species.Caribou, 1, t);
-        var wolf = Herd(w, Species.Wolf, 1, t);
+        var caribou = Group(w, Species.Caribou, 1, t);
+        var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [Player()], [new(caribou), new(wolf)], t, 20, Awareness.Engaged, Awareness.Engaged);
         var runner = e.Units.Single(u => u.Agent == caribou);
         var hunter = e.Units.Single(u => u.Agent == wolf);
@@ -808,14 +808,14 @@ public class CombatTests
         Assert.Single(events.OfType<EncounterEnded>(), f => f.Agent == AgentId.Player);
     }
 
-    /// A herd whose last member bleeds out off the field, before it is out of the fight, stays that
+    /// An animal that bleeds out off the field, before it is out of the fight, stays that
     /// fight's to clear: it is not asked to plan, and the aftermath takes it and leaves its carcass.
     [Fact]
-    public void AHerdThatDiesOffTheField_IsLeftToTheFightsAftermath()
+    public void AnAnimalThatDiesOffTheField_IsLeftToTheFightsAftermath()
     {
         var (w, tile) = Field();
-        var ran = Herd(w, Species.Wolf, 1, tile);
-        var stays = Herd(w, Species.Wolf, 1, tile);
+        var ran = Group(w, Species.Wolf, 1, tile);
+        var stays = Group(w, Species.Wolf, 1, tile);
         var enc = Combat.Create(w, [new Fighter(AgentId.Player)], [new Fighter(ran[0]), new Fighter(stays[0])], tile, 20, Awareness.Engaged, Awareness.Engaged);
         enc.Units.Single(u => u.Agent == ran).InField = false; // it ran, speared; the other fights on
         w.Agent(ran).Body.HydrationMl = 0; // it was after water
@@ -838,11 +838,11 @@ public class CombatTests
         var npc = Npc.Spawn(w, tile);
         var spear = Items.Make("wooden_spear");
         Items.Pack(w, npc).Gear.Add(spear);
-        var wolves = Herd(w, Species.Wolf, 2, tile);
+        var wolves = Group(w, Species.Wolf, 2, tile);
         var old = Combat.Create(w, [new Fighter(AgentId.Player), new Fighter(npc) { Weapon = spear }], [new Fighter(wolves[0])], tile, 20, Awareness.Engaged, Awareness.Engaged);
         var fled = old.Units.Single(u => u.Agent == npc);
         // Still in the field: held, and refused elsewhere.
-        var bear = Herd(w, Species.Bear, 1, tile);
+        var bear = Group(w, Species.Bear, 1, tile);
         Assert.Throws<InvalidOperationException>(() => Combat.Create(w, [new Fighter(npc)], [new Fighter(bear[0])], tile, 20, Awareness.Engaged, Awareness.Engaged));
         fled.InField = false;
         var other = Combat.Create(w, [new Fighter(npc) { Weapon = spear }], [new Fighter(bear[0])], tile, 20, Awareness.Engaged, Awareness.Engaged);

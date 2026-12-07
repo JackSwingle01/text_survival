@@ -61,7 +61,7 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
         void Snap(int f)
         {
             frameIndex.Add((int)frames.Position);
-            var shown = w.Agents.Values.Where(a => a.Mind is HerdMind && Sim.IsAlive(a) || people.Contains(a.Id) && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
+            var shown = w.Agents.Values.Where(a => a.Mind is AnimalMind && Sim.IsAlive(a) || people.Contains(a.Id) && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
             frames.Write(BitConverter.GetBytes((ushort)shown.Count));
             foreach (var a in shown)
             {

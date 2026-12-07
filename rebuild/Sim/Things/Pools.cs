@@ -93,7 +93,7 @@ public sealed class ForageState : PoolState
     public long LastForagedMinute { get; set; }
     /// Which draw of clues the ground shows now (Clues.At): a search or a walk about moves it on.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ClueDraw { get; set; }
-    /// Herd grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as records are dropped (DropRegrown).
+    /// Grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as records are dropped (DropRegrown).
     public SortedList<Resource, Grazing> Grazed { get; init; } = [];
 }
 public readonly record struct Grazing(double Level, long Minute);

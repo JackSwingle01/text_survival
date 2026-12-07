@@ -124,18 +124,18 @@ public class CrossingPaceTests
         });
     }
 
-    /// A herd walks at its slowest living member's pace each minute: a calf mended part way across brings the herd in
+    /// An agent walks at its slowest living member's pace each minute: a calf mended part way across brings the agent in
     /// sooner than one left lame.
     [Fact]
-    public void AHerdMendedPartWayAcross_ArrivesSooner_ThanOneLeftLame()
+    public void AnAgentMendedPartWayAcross_ArrivesSooner_ThanOneLeftLame()
     {
         int Crossing(bool mended)
         {
             var w = Row(Terrain.Hills, Terrain.Hills, Calm);
-            var herd = w.Agent(Agents.SpawnGroup(w, Species.Caribou, West, 2)[0]);
-            var lame = herd.Members[^1];
+            var animal = w.Agent(Agents.SpawnGroup(w, Species.Caribou, West, 2)[0]);
+            var lame = animal.Members[^1];
             foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg"))) TestKit.SetLayers(lame, leg.Name, 0.01);
-            return Walk(w, herd.Id, minute =>
+            return Walk(w, animal.Id, minute =>
             {
                 if (minute == 2 && mended) foreach (var leg in lame.Regions.Where(r => r.Name.EndsWith("Leg"))) TestKit.SetLayers(lame, leg.Name, 1);
             });

@@ -13,8 +13,8 @@ public class CombatObserverTests
     static (string Save, string Events, int Rounds, Recorder? Seen) Headless(bool watch)
     {
         var (w, t) = CombatTests.Field(7);
-        var pack = CombatTests.Herd(w, Species.Wolf, 3, t);
-        var prey = CombatTests.Herd(w, Species.Caribou, 2, t);
+        var pack = CombatTests.Group(w, Species.Wolf, 3, t);
+        var prey = CombatTests.Group(w, Species.Caribou, 2, t);
         var enc = Combat.Create(w, [new Fighter(pack[0]), new Fighter(pack[1]), new Fighter(pack[2])], [new Fighter(prey[0])], t, 15,
             Awareness.Engaged, Awareness.Alert);
         var seen = watch ? new Recorder() : null;
@@ -27,7 +27,7 @@ public class CombatObserverTests
     static (string Save, string Events, int Rounds, Recorder? Seen) Stepped(bool watch)
     {
         var (w, t) = CombatTests.Field(7);
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var enc = Combat.Create(w, [new Fighter(AgentId.Player) { Weapon = CombatTests.Spear(w) }], [new Fighter(wolf)], t, 6,
             Awareness.Engaged, Awareness.Engaged);
         var seen = watch ? new Recorder() : null;

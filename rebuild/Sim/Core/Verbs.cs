@@ -300,7 +300,7 @@ public static class Verbs
         var have = pack != null ? Items.KgByResource(pack) : [];
         return (NameOf(world, t), t.Kind switch
         {
-            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is HerdMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)] : [],
+            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is AnimalMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)] : [],
             LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, who, t),
             LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),

@@ -12,7 +12,7 @@ public class CombatStateTests
     static (World W, Encounter E) PlayerVs(Species species, int distanceM, Awareness b = Awareness.Engaged, int count = 1, bool spear = false)
     {
         var (w, t) = CombatTests.Field();
-        var herd = CombatTests.Herd(w, species, count, t);
+        var herd = CombatTests.Group(w, species, count, t);
         CombatTests.Normalize(w, herd);
         Gear? weapon = spear ? CombatTests.Spear(w) : null;
         var e = Combat.Create(w, [new Fighter(P) { Weapon = weapon }], [.. Enumerable.Range(0, count).Select(i => new Fighter(herd[i]))],
@@ -210,7 +210,7 @@ public class CombatStateTests
     public void APerson_ThrowsOnlyAtFiftyPercentOrBetter()
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var npc = Npc.Spawn(w, t);
         var spear = Items.Make("wooden_spear");
         Items.Pack(w, npc).Gear.Add(spear);
@@ -289,8 +289,8 @@ public class CombatStateTests
     public void APredator_GoesForTheMostVulnerable()
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
-        var hurt = CombatTests.Herd(w, Species.Human, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
+        var hurt = CombatTests.Group(w, Species.Human, 1, t);
         w.Agents[hurt] = new Agent { Id = hurt, Tile = t, Members = [BodyState.BaselineHuman()], Mind = new PlayerMind() };
         w.Agent(hurt).Body.BloodPct = 0.6;
         var e = Combat.Create(w, [new Fighter(P), new Fighter(hurt)], [new Fighter(wolf)], t, 10, Awareness.Engaged, Awareness.Engaged);
@@ -441,13 +441,13 @@ public class CombatStateTests
             w.Encounters.Clear();
             w.Agent(P).Members[0] = BodyState.BaselineHuman();
             if (weapon != null) Items.Pack(w, P).Gear.Add(weapon);
-            var herd = CombatTests.Herd(w, Species.Bear, 1, t);
-            var e = Combat.Create(w, [new Fighter(P) { Weapon = weapon }], [new Fighter(herd)], t, 1, Awareness.Engaged, Awareness.Engaged);
+            var animal = CombatTests.Group(w, Species.Bear, 1, t);
+            var e = Combat.Create(w, [new Fighter(P) { Weapon = weapon }], [new Fighter(animal)], t, 1, Awareness.Engaged, Awareness.Engaged);
             var me = Me(e);
             var bear = B(e);
             double before = me.Position.DistanceTo(bear.Position);
             var r = Combat.Apply(w, e, bear, CombatAction.Attack, []);
-            w.Agents.Remove(herd);
+            w.Agents.Remove(animal);
             if (!r.Dodged && !r.Blocked) continue;
             turned++;
             Assert.Equal(spear, r.Blocked);
@@ -465,7 +465,7 @@ public class CombatStateTests
     {
         var (w, t) = CombatTests.Field();
         Assert.Equal("No such herd here.", Sim.Refusal(w, new Hunt(P, new AgentId(999_999)))?.Reason);
-        var herd = CombatTests.Herd(w, Species.Caribou, 4, t);
+        var herd = CombatTests.Group(w, Species.Caribou, 4, t);
         Items.Pack(w, P).Gear.Add(Items.Make("wooden_spear"));
         Assert.Null(Sim.Refusal(w, new Hunt(P, herd)));
         var r = Sim.Step(w, new Hunt(P, herd), 1);
@@ -482,7 +482,7 @@ public class CombatStateTests
     public void AnAnimalKilledMidWalk_InThePlayersRound_WalksNoFurther()
     {
         var (w, t) = CombatTests.Field();
-        var caribou = CombatTests.Herd(w, Species.Caribou, 1, t);
+        var caribou = CombatTests.Group(w, Species.Caribou, 1, t);
         var m = Map.Of(w);
         var dir = new[] { Direction.North, Direction.East, Direction.South, Direction.West }
             .First(d => m.InBounds(Map.Step(t, d)) && Map.Blocked(m, t, Map.Step(t, d)) == null);
@@ -512,7 +512,7 @@ public class CombatStateTests
     public void AnAmbushedPlayer_WhoActs_IsInTheFight_AndOneWhoKeepsStill_IsNot()
     {
         var (w, t) = CombatTests.Field();
-        var wolf = CombatTests.Herd(w, Species.Wolf, 1, t);
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], t, 20, Awareness.Unaware, Awareness.Engaged);
         B(e).BoldnessModifier = -1.2; // it stands off at 20 m, short of running
         Sim.Step(w, new Fight(P, CombatAction.Wait), 1);

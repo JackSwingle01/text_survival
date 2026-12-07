@@ -51,7 +51,7 @@ public class StationFeedingTests
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
-        Assert.Equal(downwind, Fauna.MindOf(wolf).Plan?.At == tile);
+        Assert.Equal(downwind, TestKit.PlanTarget(wolf) == tile);
         Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
         if (!downwind) return;
         Sim.Advance(w, 240);
@@ -115,7 +115,7 @@ public class StationFeedingTests
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
-        Assert.Equal(tile, Fauna.MindOf(wolf).Plan?.At);
+        Assert.Equal(tile, TestKit.PlanTarget(wolf));
         Sim.Advance(w, 240);
         Assert.True(Items.Have(w.Stations[pit].Ready, Resource.CookedMeat) < 1, "the wolf found the cooked meat and did not eat it");
     }
