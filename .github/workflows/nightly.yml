@@ -259,8 +259,6 @@ jobs:
           echo "::error::The nightly web checks found failures; the report job files them as one issue."
           exit 1
 
-  # The valley's food chain over many seeds: a seed's 60 days cost minutes, so the seeds run side by side
-  # and the report is one text, written when they have all finished.
   # The page held steady under real input (shots.mjs --steady --twice, documentation/ui-rules.md): every step of the
   # scripted scenes, each press also doubled, on each screen the rules name. A screen to a job, since one plays for
   # several minutes and more while a step is red; it plays the web job's build.
@@ -315,6 +313,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The valley's food chain over many seeds: a seed's 60 days cost minutes, so the seeds run side by side
+  # and the report is one text, written when they have all finished.
   food-bench:
     name: Food chain bench
     runs-on: ubuntu-latest
