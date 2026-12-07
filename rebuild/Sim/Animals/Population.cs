@@ -116,7 +116,7 @@ public static class Population
     static void PopulateOpportunists(World world, GeneratedMap m, List<TileId> interior)
     {
         var rng = world.Rng("populate carrion");
-        foreach (var species in Enum.GetValues<Species>().Where(s => s != Species.Human && Fauna.BehaviorOf(s) == HerdBehavior.Opportunist).OrderBy(s => !Fauna.Flies(s)))
+        foreach (var species in Enum.GetValues<Species>().Where(s => s != Species.Human && Fauna.BehaviorOf(s) == SpeciesBehavior.Opportunist).OrderBy(s => !Fauna.Flies(s)))
         {
             if (RenewalOf(species)?.Arrival is not ArrivalRow arrival) continue;
             for (int i = 0, groups = Math.Max(2, interior.Count / 1500); i < groups && interior.Count > 0; i++)
@@ -221,21 +221,21 @@ public static class Population
         var capacities = new Dictionary<Species, double>();
         var counts = new Dictionary<Species, int>();
         foreach (var a in world.Agents.Values)
-            if (a.Mind is HerdMind && Sim.IsAlive(a)) counts[a.Species] = counts.GetValueOrDefault(a.Species) + 1;
-        foreach (var herd in world.Agents.Values.Where(a => a.Mind is HerdMind).ToList())
+            if (a.Mind is AnimalMind && Sim.IsAlive(a)) counts[a.Species] = counts.GetValueOrDefault(a.Species) + 1;
+        foreach (var animal in world.Agents.Values.Where(a => a.Mind is AnimalMind).ToList())
         {
-            if (!world.Agents.ContainsKey(herd.Id) || Combat.EncounterOf(world, herd.Id) != null || RenewalOf(herd.Species) is not RenewalRow row) continue;
-            var rng = world.Rng("renewal", herd.Id);
-            if (!capacities.TryGetValue(herd.Species, out double capacity)) capacities[herd.Species] = capacity = Capacity(world, herd.Species);
-            double current = counts.GetValueOrDefault(herd.Species);
-            if (current > capacity && Thins(herd.Species))
+            if (!world.Agents.ContainsKey(animal.Id) || Combat.EncounterOf(world, animal.Id) != null || RenewalOf(animal.Species) is not RenewalRow row) continue;
+            var rng = world.Rng("renewal", animal.Id);
+            if (!capacities.TryGetValue(animal.Species, out double capacity)) capacities[animal.Species] = capacity = Capacity(world, animal.Species);
+            double current = counts.GetValueOrDefault(animal.Species);
+            if (current > capacity && Thins(animal.Species))
             {
-                Thin(world, herd, row.BirthsPerHeadPerDay * (current - capacity) / current, rng, events);
+                Thin(world, animal, row.BirthsPerHeadPerDay * (current - capacity) / current, rng, events);
                 continue;
             }
             if (day < row.SeasonStartDay || day > row.SeasonEndDay || capacity <= 0) continue;
             double p = row.BirthsPerHeadPerDay * Deficit(capacity, current);
-            if (capacity - current >= 1 && rng.NextDouble() < p) Born(world, herd);
+            if (capacity - current >= 1 && rng.NextDouble() < p) Born(world, animal);
         }
         Arrive(world);
     }
@@ -243,12 +243,12 @@ public static class Population
     static double Deficit(double capacity, double current) => capacity <= 0 ? 0 : Math.Max(0, (capacity - current) / capacity);
 
     /// What lives on kills follows them down; the rest only stop giving birth when full.
-    static bool Thins(Species s) => Fauna.BehaviorOf(s) is HerdBehavior.Pack or HerdBehavior.Scavenger or HerdBehavior.Opportunist;
+    static bool Thins(Species s) => Fauna.BehaviorOf(s) is SpeciesBehavior.Pack or SpeciesBehavior.Scavenger or SpeciesBehavior.Opportunist;
 
     /// The birth rate run backwards, so a species falls toward capacity as fast as it would grow toward it.
-    static void Thin(World world, Agent herd, double p, Rng rng, List<WorldEvent> events)
+    static void Thin(World world, Agent animal, double p, Rng rng, List<WorldEvent> events)
     {
-        if (rng.NextDouble() < p) Lose(world, herd, events);
+        if (rng.NextDouble() < p) Lose(world, animal, events);
     }
 
     static void Lose(World world, Agent animal, List<WorldEvent> events)
@@ -276,7 +276,7 @@ public static class Population
         {
             if (RenewalOf(species)?.Arrival is not ArrivalRow a) continue;
             double capacity = ValleyCapacity(world, species);
-            double current = world.Agents.Values.Count(x => x.Species == species && x.Mind is HerdMind && Sim.IsAlive(x));
+            double current = world.Agents.Values.Count(x => x.Species == species && x.Mind is AnimalMind && Sim.IsAlive(x));
             if (rng.NextDouble() >= ArrivalsPerDay * Deficit(capacity, current)) continue;
             var land = ArrivalLand(world, species);
             if (land.Count == 0) continue;
@@ -294,7 +294,7 @@ public static class Population
     {
         var people = world.Agents.Values.Where(a => a.Mind is PersonMind && Sim.IsAlive(a)).Select(a => a.Tile).ToList();
         var dens = Fauna.IsPredator(species)
-            ? world.Agents.Values.Where(a => a.Mind is HerdMind { Den: not null } && Fauna.BehaviorOf(a.Species) == HerdBehavior.Pack && Sim.IsAlive(a))
+            ? world.Agents.Values.Where(a => a.Mind is AnimalMind { Den: not null } && Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Pack && Sim.IsAlive(a))
                 .Select(a => Fauna.MindOf(a).Den!.Value).Distinct().ToList()
             : [];
         return [.. OpenLand(world).Where(t => dens.All(d => MapGen.Manhattan(d, t) > SpacingTiles) && people.All(p => MapGen.Manhattan(p, t) > ArrivalClearanceTiles))];
@@ -307,7 +307,7 @@ public static class Population
     static double ValleyScore(World world, Species species)
     {
         if (Fauna.DietOf(species) == Diet.Carnivore)
-            return world.Agents.Values.Where(a => a.Mind is HerdMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a)).Sum(a => a.Body.WeightKg);
+            return world.Agents.Values.Where(a => a.Mind is AnimalMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a)).Sum(a => a.Body.WeightKg);
         var cache = world.ValleyForageCache ??= [];
         if (!cache.TryGetValue(species, out double score)) cache[species] = score = OpenLand(world).Sum(t => ForageScore(world, t, species));
         return score;

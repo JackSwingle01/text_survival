@@ -24,9 +24,9 @@ public class PlanBenchReport(ITestOutputHelper output)
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 var events = Sim.Advance(w, days * 1440);
                 long mb = (GC.GetAllocatedBytesForCurrentThread() - before) >> 20;
-                int moves = events.OfType<Moved>().Count(m => !w.Agents.TryGetValue(m.Who, out var a) || a.Mind is HerdMind);
+                int moves = events.OfType<Moved>().Count(m => !w.Agents.TryGetValue(m.Who, out var a) || a.Mind is AnimalMind);
                 output.WriteLine($"seed {seed}, {days} days, {(replan ? "planning every decision" : "stored plans")}: " +
-                    $"{clock.Elapsed.TotalSeconds:F1} s, {mb} MB, {moves} animal moves, {w.Agents.Values.Count(a => a.Mind is HerdMind)} animals left");
+                    $"{clock.Elapsed.TotalSeconds:F1} s, {mb} MB, {moves} animal moves, {w.Agents.Values.Count(a => a.Mind is AnimalMind)} animals left");
             }
     }
 }

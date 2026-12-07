@@ -118,9 +118,9 @@ static class TestKit
     }
 
     /// Sets a herd's hunger (Fauna.Hunger) by emptying each member's calorie store that far.
-    public static void SetHunger(Agent herd, double hunger)
+    public static void SetHunger(Agent animal, double hunger)
     {
-        foreach (var b in herd.Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b) * (1 - hunger);
+        foreach (var b in animal.Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b) * (1 - hunger);
     }
 
     /// The old game's baseline adult (75 kg, 15% fat, 30% muscle) in the starting clothes: the body

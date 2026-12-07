@@ -46,10 +46,10 @@ public class ForageFollowupTests
     static World WithHerdsOnly(params Species[] kinds)
     {
         var w = WithPools(Forage);
-        foreach (var herd in w.Agents.Values.Where(a => a.Mind is HerdMind).ToList())
+        foreach (var animal in w.Agents.Values.Where(a => a.Mind is AnimalMind).ToList())
         {
-            if (!kinds.Contains(herd.Species)) { w.Agents.Remove(herd.Id); continue; }
-            herd.Tile = Camp(w);
+            if (!kinds.Contains(animal.Species)) { w.Agents.Remove(animal.Id); continue; }
+            animal.Tile = Camp(w);
         }
         return w;
     }

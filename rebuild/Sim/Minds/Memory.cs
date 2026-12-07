@@ -87,7 +87,7 @@ public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, 
 /// A herd or a person seen on Tile at Minute, kept under its first animal's id; Others are the rest of the herd.
 public sealed record Sighting(TileId Tile, Species Species, int Count, long Minute)
 {
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public HerdActivity? Activity { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SeenActivity? Activity { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<AgentId>? Others { get; init; }
 }
 
@@ -225,7 +225,7 @@ public static class Memories
     static Sighting SightingOf(List<Agent> group, long minute) =>
         new(group[0].Tile, group[0].Species, group.Count, minute)
         {
-            Activity = group[0].Mind is HerdMind herd ? Fauna.ActivityOf(herd) : null,
+            Activity = group[0].Mind is AnimalMind animal ? Fauna.ActivityOf(animal) : null,
             Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null,
         };
 
@@ -277,7 +277,7 @@ public static class Memories
             var was = seen.Where(s => group.Any(a => Holds(s, a.Id))).ToList();
             foreach (var (id, _) in was) seen.Remove(id);
             // Both measured from where the person stands now: walking up to a pack is not the pack coming on.
-            if (first.Mind is HerdMind && Fauna.IsPredator(first.Species)
+            if (first.Mind is AnimalMind && Fauna.IsPredator(first.Species)
                 && (was.Count == 0 || MapGen.Manhattan(first.Tile, agent.Tile) < was.Min(s => MapGen.Manhattan(s.Value.Tile, agent.Tile))))
                 nearer = true;
             seen[first.Id] = SightingOf(group, now);
@@ -444,8 +444,8 @@ public static class Memories
             Shelters.At(world, t)?.Name, dens.Contains(t));
 
     static HashSet<TileId> Dens(World world) =>
-        world.Agents.Values.Where(a => a.Mind is HerdMind { Den: not null } && Fauna.IsPredator(a.Species))
-            .Select(a => ((HerdMind)a.Mind).Den!.Value).ToHashSet();
+        world.Agents.Values.Where(a => a.Mind is AnimalMind { Den: not null } && Fauna.IsPredator(a.Species))
+            .Select(a => ((AnimalMind)a.Mind).Den!.Value).ToHashSet();
 
     static string Kg(double kg) => kg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -472,7 +472,7 @@ public static class Journal
             if (!world.Journal.TryGetValue(e.Tile, out var list)) world.Journal[e.Tile] = list = [];
             // An animal feeding takes a little each minute: its run of takes of one thing is one entry, kept from its first minute.
             if (e is PickedUp u && list is [.., PickedUp last] && last.Who == u.Who && last.Resource == u.Resource && last.From == u.From
-                && world.Agents.GetValueOrDefault(u.Who)?.Mind is HerdMind)
+                && world.Agents.GetValueOrDefault(u.Who)?.Mind is AnimalMind)
             {
                 list[^1] = last with { Kg = last.Kg + u.Kg, Pieces = last.Pieces + u.Pieces };
                 continue;

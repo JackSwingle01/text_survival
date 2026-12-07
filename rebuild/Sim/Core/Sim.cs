@@ -18,7 +18,7 @@ public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, Ste
     public string? InterruptedReason => Reason;
 }
 
-/// An activity under way: what an NPC or herd is doing between its mind's decisions. Saved on the
+/// An activity under way: what an NPC or animal is doing between its mind's decisions. Saved on the
 /// agent, so a load resumes it mid-way. The player's lives inside one Sim.Step, or across the steps of one
 /// job when it is held between them (Sim.Step with more).
 public sealed class Doing
@@ -203,7 +203,7 @@ public static class Sim
     /// nothing can walk them back or let them die after the win.
     static bool Crossed(World world) => Map.Outcome(world) == RunOutcome.Crossed;
 
-    /// Lets the world's clock run with nobody acting for the player: NPCs and herds live these
+    /// Lets the world's clock run with nobody acting for the player: NPCs and animals live these
     /// minutes on their own minds, and a living player lives them waiting where they stand (a
     /// headless simulation, or a player who has stepped away). The world lives either way. A player
     /// in a fight waits it out round by round (Fight Wait): the fight goes on around them. A fight
@@ -305,7 +305,7 @@ public static class Sim
     {
         var activity = d.Activity;
         StopReason? interrupt;
-        if (agent.Mind is HerdMind)
+        if (agent.Mind is AnimalMind)
         {
             // Animals live outside the human survival model: Fauna ticks their wounds and hunger.
             interrupt = LiveBodies(world, agent, activity, events);
@@ -361,7 +361,7 @@ public static class Sim
     /// A fight holds its fighters' activities, never their bodies.
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
-        if (agent.Mind is HerdMind) return Fauna.Tick(world, agent, events, activity);
+        if (agent.Mind is AnimalMind) return Fauna.Tick(world, agent, events, activity);
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
         TellDeprivations(world, agent, feltBefore, events);
@@ -529,7 +529,7 @@ public static class Sim
 /// moves it; they add up to FeltF.
 public sealed record Feeling(double FeltF, IReadOnlyList<(string Factor, double DeltaF)> Terms, Exposure Exposure);
 
-/// Moves every agent that has a mind of its own (NPCs, herds) through the world's minutes. Runs once
+/// Moves every agent that has a mind of its own (NPCs, animals) through the world's minutes. Runs once
 /// for each minute the world lives, after the clock moves, whoever's step is living it, so one long
 /// player step and many short ones, or a save and load between them, give the same world.
 /// Each agent runs its current activity through the same Start/Live/Stop the player's step uses.
@@ -560,13 +560,13 @@ public static class Scheduler
         foreach (var id in world.Agents.Keys.ToList())
         {
             if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind is PlayerMind) continue;
-            // A herd's dead leave it as they fall (Fauna.Tick, the fight's aftermath): no body to examine.
-            if (agent.Mind is not HerdMind && !Sim.IsAlive(agent)) continue;
+            // An animal's dead leave it as they fall (Fauna.Tick, the fight's aftermath): no body to examine.
+            if (agent.Mind is not AnimalMind && !Sim.IsAlive(agent)) continue;
             // A fight holds its fighters' activities (the player's rounds move them), not their bodies:
             // they live the minute where they stand. A fled fighter is out of it and lives on its own mind.
             // Dead to the last, off the field of a fight it has not left: Fauna.Tick keeps its dead for
             // that fight's aftermath (the units name members by index), so until then it plans nothing.
-            if (agent.Mind is HerdMind && !Sim.IsAlive(agent) && Combat.EncounterOf(world, id) != null) continue;
+            if (agent.Mind is AnimalMind && !Sim.IsAlive(agent) && Combat.EncounterOf(world, id) != null) continue;
             if (Sim.Held(world, id)) { Sim.LiveBodies(world, agent, new Fight(id, CombatAction.Wait), events); continue; }
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
@@ -583,7 +583,7 @@ public static class Scheduler
     }
 
     /// The mind's next activity, started now. A person whose choice is refused waits out this
-    /// minute and chooses again; a herd's mind is ours and must not ask for the impossible.
+    /// minute and chooses again; an animal's mind is ours and must not ask for the impossible.
     static bool Plan(World world, Agent agent, List<WorldEvent> events)
     {
         // A person asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
@@ -592,16 +592,16 @@ public static class Scheduler
             ? (new Sleep(agent.Id), 1)
             : Minds.Decide(world, agent, events);
         // Deciding may have been a fight the agent started (an NPC's hunt): it may not have survived it.
-        if (!world.Agents.ContainsKey(agent.Id) || (agent.Mind is HerdMind ? agent.Members.Count == 0 : !Sim.IsAlive(agent))) return false;
+        if (!world.Agents.ContainsKey(agent.Id) || (agent.Mind is AnimalMind ? agent.Members.Count == 0 : !Sim.IsAlive(agent))) return false;
         if (activity.Who != agent.Id) throw new InvalidOperationException($"{agent.Id}'s mind chose an activity for {activity.Who}");
         if (Sim.Start(world, activity, minutes, events, out var doing) is { } refused)
         {
-            if (agent.Mind is HerdMind) throw new InvalidOperationException($"Herd {agent.Id} chose a refused {activity}: {refused}");
+            if (agent.Mind is AnimalMind) throw new InvalidOperationException($"Animal {agent.Id} chose a refused {activity}: {refused}");
             events.Add(new PlanRefused(world.Minute, agent.Id, agent.Tile, activity.GetType().Name, refused.Reason));
             Sim.Start(world, new Wait(agent.Id), 1, events, out doing);
         }
         // Starting may have ended it: a hunt that killed every hunter.
-        if (!world.Agents.ContainsKey(agent.Id) || (agent.Mind is HerdMind ? agent.Members.Count == 0 : !Sim.IsAlive(agent))) return false;
+        if (!world.Agents.ContainsKey(agent.Id) || (agent.Mind is AnimalMind ? agent.Members.Count == 0 : !Sim.IsAlive(agent))) return false;
         agent.Doing ??= doing;
         return true;
     }
@@ -614,7 +614,7 @@ public static class Minds
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events) => agent.Mind switch
     {
         NpcMind => Npc.Decide(world, agent, events),
-        HerdMind => Fauna.Decide(world, agent),
+        AnimalMind => Fauna.Decide(world, agent),
         PlayerMind => throw new InvalidOperationException("The player's activities come from the UI, not a mind"),
         _ => throw new NotSupportedException($"No decider for {agent.Mind.GetType().Name}"),
     };

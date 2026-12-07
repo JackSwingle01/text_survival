@@ -14,9 +14,9 @@ internal static class FoodBenchText
         text.AppendLine("Hunted: carcasses killed by its own species (not told apart from another pack's); Scavenged: any other kill, or none.");
 
         var species = seeds.SelectMany(s => s.AnimalDays.Keys).Select(k => k.Species).Distinct().Order().ToList();
-        var killers = species.Where(sp => Fauna.BehaviorOf(sp) != HerdBehavior.Prey).Select(sp => sp.ToString())
+        var killers = species.Where(sp => Fauna.BehaviorOf(sp) != SpeciesBehavior.Prey).Select(sp => sp.ToString())
             .Union(seeds.SelectMany(s => s.Kills.Keys).Select(k => k.Killer)).Order().ToList();
-        var victims = species.Where(sp => Fauna.BehaviorOf(sp) == HerdBehavior.Prey).Union(seeds.SelectMany(s => s.Kills.Keys).Select(k => k.Victim)).Order().ToList();
+        var victims = species.Where(sp => Fauna.BehaviorOf(sp) == SpeciesBehavior.Prey).Union(seeds.SelectMany(s => s.Kills.Keys).Select(k => k.Victim)).Order().ToList();
         text.AppendLine().AppendLine("== Kills per day, killer -> victim; a killer's encounters ended per animal-day above its row ==");
         foreach (var killer in killers)
         {

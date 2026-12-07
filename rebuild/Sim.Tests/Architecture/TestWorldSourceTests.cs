@@ -17,7 +17,7 @@ public class TestWorldSourceTests
         ["SaveTests.cs"] = (7, "the save format and loading are the subject"),
         ["ContentTests.cs"] = (1, "a search over seeds"),
         ["PoolsTests.cs"] = (5, "searches over seeds 1-40"),
-        ["HerdTests.cs"] = (4, "searches over 24 and 200 seeds, and the valley's population is the subject"),
+        ["AnimalTests.cs"] = (4, "searches over 24 and 200 seeds, and the valley's population is the subject"),
         ["WeatherTests.cs"] = (1, "a search over 20 seeds"),
         ["HaulReport.cs"] = (2, "the herds placed at generation, on the old forage and on today's, are the subject"),
         ["CombatTests.cs"] = (1, "a search over 20 seeds"),

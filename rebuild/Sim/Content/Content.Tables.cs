@@ -70,7 +70,7 @@ public static partial class Content
         Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyList<double>>>> InjuryChances);
     sealed record SpeciesRow(BodyKind Body, double WeightKg, double FatPct, double MusclePct, Role Role,
         double AttackDamage, DamageType AttackType, double Threat, double Boldness, double Cohesion, double CompanyLine,
-        int MoveAllowanceM, double ReachM, string Temperament, HerdBehavior Behavior, Diet Diet,
+        int MoveAllowanceM, double ReachM, string Temperament, SpeciesBehavior Behavior, Diet Diet,
         double TopSpeedMps, double EnduranceSpeedMps, double SprintSeconds, double RunCostJPerKgM, double BurstPct, double GrazeKcalPerMinute,
         double StrikeBackResolve, double ChaseLimitSeconds, double SleepHoursPerDay, double TiredOnsetHours, double TiredFullHours, ActivityPattern Activity,
         double SmellFactor, double BaseScent,
@@ -909,13 +909,13 @@ public static partial class Content
     static string? HerdBehaviorProblem(SpeciesRow r)
     {
         bool small = r.WeightKg < SpeciesStats.SmallGameKg;
-        bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == HerdBehavior.Opportunist // a raven or a fox
-            : r.Role == Role.Human || small ? r.Behavior == HerdBehavior.Prey
+        bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == SpeciesBehavior.Opportunist // a raven or a fox
+            : r.Role == Role.Human || small ? r.Behavior == SpeciesBehavior.Prey
             : r.Role switch
             {
-                Role.Prey or Role.DangerousPrey => r.Behavior == HerdBehavior.Prey,
-                Role.Predator => r.Behavior is HerdBehavior.Pack or HerdBehavior.Solitary,
-                Role.Scavenger => r.Behavior == HerdBehavior.Scavenger,
+                Role.Prey or Role.DangerousPrey => r.Behavior == SpeciesBehavior.Prey,
+                Role.Predator => r.Behavior is SpeciesBehavior.Pack or SpeciesBehavior.Solitary,
+                Role.Scavenger => r.Behavior == SpeciesBehavior.Scavenger,
                 _ => false,
             };
         return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";

@@ -144,10 +144,10 @@ public static class Clues
     public const int RangesNearTiles = 10;
 
     static IEnumerable<Agent> AnimalsNear(World world, TileId tile) =>
-        Nearby.Within(world, tile, RangesNearTiles).Where(a => a.Mind is HerdMind && Sim.IsAlive(a));
+        Nearby.Within(world, tile, RangesNearTiles).Where(a => a.Mind is AnimalMind && Sim.IsAlive(a));
 
     /// A bear, by what it is rather than its name: a lone hunter that eats anything.
-    static bool IsBear(Species s) => Fauna.BehaviorOf(s) == HerdBehavior.Solitary && SpeciesTable.Of(s).Diet == Diet.Omnivore;
+    static bool IsBear(Species s) => Fauna.BehaviorOf(s) == SpeciesBehavior.Solitary && SpeciesTable.Of(s).Diet == Diet.Omnivore;
 
     const double RockyHazardLevel = 0.4, WindyLevel = 0.5, RainyPct = 0.3, SaturatedPct = 0.6, FrozenBelowF = 10, NearlyDepletedDensity = 1.2;
     /// Lying snow, rather than air below freezing, is what holds a track or shows scat.

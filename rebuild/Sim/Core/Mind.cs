@@ -6,7 +6,7 @@ namespace Survival;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(PlayerMind), "player")]
 [JsonDerivedType(typeof(NpcMind), "npc")]
-[JsonDerivedType(typeof(HerdMind), "herd")]
+[JsonDerivedType(typeof(AnimalMind), "animal")]
 public abstract record Mind
 {
     /// What it has learned of each other agent: Opinion.Of adds the start. Null while it has learned of nobody.

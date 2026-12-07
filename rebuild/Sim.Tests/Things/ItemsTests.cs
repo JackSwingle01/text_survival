@@ -243,11 +243,11 @@ public class ItemsTests
     public void AHerd_CarriesNothing_AndCannotWork()
     {
         var w = New();
-        var herd = new Agent { Id = new AgentId(7), Tile = Map.Of(w).Camp, Mind = new HerdMind(), Members = [BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6)] };
-        w.Agents[herd.Id] = herd;
-        Assert.Null(Items.PackOf(herd));
-        Assert.Equal(0, Items.EncumbrancePct(herd));
-        Assert.Equal("carries nothing to work with", Sim.Step(w, new Gather(herd.Id, 0), 10).InterruptedReason);
+        var animal = new Agent { Id = new AgentId(7), Tile = Map.Of(w).Camp, Mind = new AnimalMind(), Members = [BodyState.Create(BodyKind.Quadruped, 120, 0.15, 0.6)] };
+        w.Agents[animal.Id] = animal;
+        Assert.Null(Items.PackOf(animal));
+        Assert.Equal(0, Items.EncumbrancePct(animal));
+        Assert.Equal("carries nothing to work with", Sim.Step(w, new Gather(animal.Id, 0), 10).InterruptedReason);
     }
 
     // ---- fire takes from the pack ----

@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// Its hunger is its body's calorie store (Fauna.Hunger), never stored apart from it.
-public sealed record HerdMind : Mind
+public sealed record AnimalMind : Mind
 {
     public const long Never = -1_000_000;
     /// Where a denning animal (a predator) sleeps best: its rest source, and what people remember as its den. Null for the rest.

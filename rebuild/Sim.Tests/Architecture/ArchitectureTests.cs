@@ -342,7 +342,7 @@ public class ArchitectureTests
             }
         }
         Assert.Contains(typeof(Carcass), seen); // the walk reached the tiles' contents
-        Assert.Contains(typeof(HerdMind), seen); // and through the polymorphic mind
+        Assert.Contains(typeof(AnimalMind), seen); // and through the polymorphic mind
         Assert.Contains(typeof(NpcMind), seen);
         Assert.Contains(typeof(Doing), seen); // and what an agent is doing, work in hand and all
         Assert.Contains(typeof(WorkSession), seen);

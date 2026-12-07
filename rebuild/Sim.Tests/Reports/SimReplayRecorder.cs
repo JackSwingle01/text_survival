@@ -38,7 +38,7 @@ public class SimReplayRecorder
         void Snap()
         {
             frameIndex.Add((int)frames.Position);
-            var living = w.Agents.Values.Where(a => a.Mind is HerdMind && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
+            var living = w.Agents.Values.Where(a => a.Mind is AnimalMind && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
             frames.Write(BitConverter.GetBytes((ushort)living.Count));
             foreach (var a in living)
             {
@@ -46,7 +46,7 @@ public class SimReplayRecorder
                 frames.Write(BitConverter.GetBytes((ushort)slot));
                 frames.WriteByte((byte)a.Tile.X);
                 frames.WriteByte((byte)a.Tile.Y);
-                frames.WriteByte(Doing((HerdMind)a.Mind));
+                frames.WriteByte(Doing((AnimalMind)a.Mind));
                 frames.WriteByte((byte)Math.Clamp(Math.Round(Fauna.Hunger(a) * 255), 0, 255));
             }
         }
@@ -73,7 +73,7 @@ public class SimReplayRecorder
             var perSpecies = new int[speciesCount];
             foreach (var e in Sim.Advance(w, frameMinutes))
             {
-                if (e is Moved mv && w.Agents.TryGetValue(mv.Who, out var mover) && mover.Mind is HerdMind) perSpecies[(int)mover.Species]++;
+                if (e is Moved mv && w.Agents.TryGetValue(mv.Who, out var mover) && mover.Mind is AnimalMind) perSpecies[(int)mover.Species]++;
                 if (e is Killed k && k.Species != Species.Human)
                     kills.Add(new { f, x = k.Tile.X, y = k.Tile.Y, s = (int)k.Species, by = k.By is AgentId by && w.Agents.TryGetValue(by, out var killer) ? (int)killer.Species : -1 });
             }
@@ -105,7 +105,7 @@ public class SimReplayRecorder
 
     /// What an animal is doing, as the page colours it: 0 grazing, 1 a step taken while grazing (Grazing bout), 2 to food,
     /// 3 to water or drinking, 4 resting, 5 to rest, 6 fleeing, 7 hunting, 8 feeding, 9 other travel, 10 other.
-    static byte Doing(HerdMind m)
+    static byte Doing(AnimalMind m)
     {
         if (m.FleeFrom != null) return 6;
         return m.Choice switch

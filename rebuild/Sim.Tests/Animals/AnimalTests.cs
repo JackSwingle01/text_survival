@@ -5,12 +5,12 @@ using Xunit.Abstractions;
 
 /// Phase 3b: the scheduler, animal minds, the populated valley and the player's hunt. Every animal is
 /// its own agent; a herd is the animals of one species on one tile.
-public class HerdTests(ITestOutputHelper output)
+public class AnimalTests(ITestOutputHelper output)
 {
     static readonly AgentId P = AgentId.Player;
 
-    static HerdMind Mind(World w, AgentId id) => (HerdMind)w.Agent(id).Mind;
-    static IEnumerable<Agent> Herds(World w) => w.Agents.Values.Where(a => a.Mind is HerdMind);
+    static AnimalMind Mind(World w, AgentId id) => (AnimalMind)w.Agent(id).Mind;
+    static IEnumerable<Agent> Herds(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
     /// The herds standing in the world: its animals grouped by species and tile, each in id order.
     static List<List<Agent>> DerivedHerds(World w) => [.. Herds(w).GroupBy(a => (a.Species, a.Tile)).Select(g => g.ToList())];
 
@@ -408,27 +408,27 @@ public class HerdTests(ITestOutputHelper output)
         // Every animal is its own agent, and the herds are where they were put together.
         Assert.All(Herds(w), a => Assert.Single(a.Members));
         var groups = DerivedHerds(w);
-        var herds = groups.Select(g => g[0]).ToList();
-        int Count(params Species[] s) => herds.Count(h => s.Contains(h.Species));
+        var animals = groups.Select(g => g[0]).ToList();
+        int Count(params Species[] s) => animals.Count(h => s.Contains(h.Species));
         output.WriteLine(string.Join(", ", groups.GroupBy(g => g[0].Species).Select(g => $"{g.Key} {g.Count()}x{string.Join("/", g.Select(h => h.Count))}")));
         Assert.InRange(Count(Species.Wolf), 1, 2);
         Assert.InRange(Count(Species.Caribou), 2, 3);
         Assert.InRange(Count(Species.Megaloceros) + Count(Species.Bison), 8, 15);
         Assert.InRange(Count(Species.SaberTooth), 1, 2);
         Assert.InRange(Count(Species.Hyena), 1, 2 + m.Width * m.Height); // the old 1-2 packs, plus cave clans
-        Assert.InRange(herds.Count(h => h.Species is Species.Bear or Species.CaveBear && m.CaveAt(h.Tile) == Cave.None), 3, 5);
+        Assert.InRange(animals.Count(h => h.Species is Species.Bear or Species.CaveBear && m.CaveAt(h.Tile) == Cave.None), 3, 5);
         var wolfDens = SitesOf(m, "wolf_den");
-        foreach (var h in herds)
+        foreach (var h in animals)
         {
             Assert.True(m.TerrainAt(h.Tile).IsPassable());
             // A predator dens where it was put; nothing else has a den.
-            Assert.Equal(Fauna.IsPredator(h.Species) ? h.Tile : null, ((HerdMind)h.Mind).Den);
+            Assert.Equal(Fauna.IsPredator(h.Species) ? h.Tile : null, ((AnimalMind)h.Mind).Den);
             if (m.CaveAt(h.Tile) != Cave.None || wolfDens.Contains(h.Tile)) continue;
             Assert.True(MapGen.Manhattan(h.Tile, m.Camp) > Population.SafeZoneTiles, $"{h.Species} starts {MapGen.Manhattan(h.Tile, m.Camp)} tiles from camp");
         }
         Assert.All(groups, g => Assert.InRange(g.Count, 1, 15));
         // Packs are put apart: one put off a den keeps clear of every other's.
-        var packDens = herds.Where(h => h.Species == Species.Wolf).Select(h => h.Tile).ToList();
+        var packDens = animals.Where(h => h.Species == Species.Wolf).Select(h => h.Tile).ToList();
         Assert.Equal(packDens.Count, packDens.Distinct().Count());
         Assert.All(packDens.Where(d => !wolfDens.Contains(d)), d => Assert.All(packDens.Where(o => o != d),
             o => Assert.True(MapGen.Manhattan(d, o) > Population.SpacingTiles, $"packs denned at {d} and {o}")));
@@ -622,12 +622,12 @@ public class HerdTests(ITestOutputHelper output)
     public void AWorkSessionUnderWay_RoundTripsThroughASave()
     {
         var w = TestWorlds.New(1);
-        var herd = Herds(w).First();
-        herd.Doing = new Doing { Work = new WorkSession { Activity = new Gather(herd.Id, 0, ForageFocus.Food), Minutes = 3 }, MinutesLeft = 7 };
-        TestKit.Give(herd.Doing.Work!.Got, Resource.Berries, 0.2);
+        var animal = Herds(w).First();
+        animal.Doing = new Doing { Work = new WorkSession { Activity = new Gather(animal.Id, 0, ForageFocus.Food), Minutes = 3 }, MinutesLeft = 7 };
+        TestKit.Give(animal.Doing.Work!.Got, Resource.Berries, 0.2);
         string json = Save.ToJson(w);
-        var back = TestWorlds.Load(json).Agent(herd.Id).Doing!;
-        Assert.Equal(new Gather(herd.Id, 0, ForageFocus.Food), back.Activity);
+        var back = TestWorlds.Load(json).Agent(animal.Id).Doing!;
+        Assert.Equal(new Gather(animal.Id, 0, ForageFocus.Food), back.Activity);
         Assert.Equal(0.2, Items.Have(back.Work!.Got, Resource.Berries));
         Assert.Equal(json, Save.ToJson(TestWorlds.Load(json)));
     }
@@ -923,7 +923,7 @@ public class HerdTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
-        foreach (var id in w.Agents.Values.Where(x => x.Mind is HerdMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
+        foreach (var id in w.Agents.Values.Where(x => x.Mind is AnimalMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
         Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
         foreach (var wolf in wolves.In(w)) TestKit.SetHunger(wolf, 0.95);
@@ -934,14 +934,14 @@ public class HerdTests(ITestOutputHelper output)
     }
 
     /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it never plans to that kill: it bounced off the
-    /// wolves' tile and planned straight back, every eleven minutes for days (nightly #441, HerdLongRun seed 42).
+    /// wolves' tile and planned straight back, every eleven minutes for days (nightly #441, AnimalLongRun seed 42).
     /// It shadows the pack instead: it waits a tile off and never sets foot on the kill.
     [Fact]
     public void AHungryHyena_WaitsBesideAKillAPackHolds()
     {
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
-        foreach (var id in w.Agents.Values.Where(x => x.Mind is HerdMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
+        foreach (var id in w.Agents.Values.Where(x => x.Mind is AnimalMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
         Animals.Spawn(w, Species.Wolf, tile, 3);
         Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
         var hyena = w.Agent(Agents.Spawn(w, Species.Hyena, Map.Step(Map.Step(tile, Direction.East), Direction.East)));
@@ -960,7 +960,7 @@ public class HerdTests(ITestOutputHelper output)
 /// Months of the populated valley: nothing in it gets stuck, and every pack hunts (#96). Each seed is
 /// its own class, so they run side by side; three seeds, because any change to behaviour reshuffles a
 /// whole run, and a bug one valley happens to miss another finds.
-public static class HerdLongRun
+public static class AnimalLongRun
 {
     /// Review 3: a herd that chased meat off its land stood behind a mountain for forty days. No animal
     /// that can walk spends more than two days wanting to move (fleeing, or with a way planned) without
@@ -993,27 +993,27 @@ public static class HerdLongRun
 }
 
 [Trait("Category", TestCategories.Slow)]
-public class HerdLongRunSeed5Tests(ITestOutputHelper output)
+public class AnimalLongRunSeed5Tests(ITestOutputHelper output)
 {
-    [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => HerdLongRun.Run(5, output);
+    [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => AnimalLongRun.Run(5, output);
 }
 
 [Trait("Category", TestCategories.Slow)]
-public class HerdLongRunSeed17Tests(ITestOutputHelper output)
+public class AnimalLongRunSeed17Tests(ITestOutputHelper output)
 {
-    [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => HerdLongRun.Run(17, output);
+    [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => AnimalLongRun.Run(17, output);
 }
 
 [Trait("Category", TestCategories.Slow)]
-public class HerdLongRunSeed42Tests(ITestOutputHelper output)
+public class AnimalLongRunSeed42Tests(ITestOutputHelper output)
 {
-    [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => HerdLongRun.Run(42, output);
+    [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => AnimalLongRun.Run(42, output);
 }
 
 /// Den-anchored herds (old HerdPopulator's Wolf Den, Bear Cave and Bone Hollow).
 public class DenTests
 {
-    static IEnumerable<Agent> Herds(World w, Species s) => w.Agents.Values.Where(a => a.Mind is HerdMind && a.Species == s);
+    static IEnumerable<Agent> Herds(World w, Species s) => w.Agents.Values.Where(a => a.Mind is AnimalMind && a.Species == s);
     static List<TileId> Sites(World w, string id) => [.. Map.Of(w).Sites.Where(s => s.Value.Id == id).Select(s => s.Key)];
 
     [Theory]
@@ -1028,7 +1028,7 @@ public class DenTests
         foreach (var den in dens)
         {
             // A pack: three to eight wolves on the den, each knowing all the others.
-            var pack = Herds(w, Species.Wolf).Where(a => ((HerdMind)a.Mind).Den == den).ToList();
+            var pack = Herds(w, Species.Wolf).Where(a => ((AnimalMind)a.Mind).Den == den).ToList();
             Assert.InRange(pack.Count, 3, 8);
             Assert.All(pack, wolf => Assert.Equal(den, wolf.Tile));
             Assert.All(pack, wolf => Assert.Equal(pack.Count, Combat.Side(w, wolf).Count));
@@ -1040,7 +1040,7 @@ public class DenTests
     {
         var w = TestWorlds.New(53); // the first seed whose valley has a Bear Cave (elite: far east only)
         var cave = Assert.Single(Sites(w, "bear_cave"));
-        var bear = Assert.Single(w.Agents.Values, a => a.Mind is HerdMind m && m.Den == cave);
+        var bear = Assert.Single(w.Agents.Values, a => a.Mind is AnimalMind m && m.Den == cave);
         Assert.Contains(bear.Species, new[] { Species.Bear, Species.CaveBear });
         Assert.Single(bear.Members);
     }
@@ -1090,7 +1090,7 @@ public class DenTests
                 if (m.InBounds(n) && n.X >= approachX && m.TerrainAt(n).IsPassable() && Open(n) <= 2 && corridor.Add(n)) walk.Enqueue(n);
         Assert.True(corridor.Count >= 12, $"corridor of only {corridor.Count} tiles");
         Assert.All(corridor, t => Assert.True(m.OnPass(t), $"{t} is in the corridor but not on the map's pass"));
-        foreach (var h in w.Agents.Values.Where(a => a.Mind is HerdMind))
+        foreach (var h in w.Agents.Values.Where(a => a.Mind is AnimalMind))
         {
             Assert.Null(m.StageAt(h.Tile));
             Assert.False(m.OnPass(h.Tile), $"{h.Species} {h.Id} starts on the pass at {h.Tile}");

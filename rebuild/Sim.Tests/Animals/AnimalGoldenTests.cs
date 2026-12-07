@@ -3,8 +3,8 @@ using Xunit;
 
 /// Herd behaviour pinned to the old game's output. The populator draws from System.Random and
 /// placed herds on named dens the rebuild does not have yet, so its counts are checked against the
-/// old ranges (HerdTests), not pinned; vigilance is a pure formula, so it is pinned here.
-public class HerdGoldenTests
+/// old ranges (AnimalTests), not pinned; vigilance is a pure formula, so it is pinned here.
+public class AnimalGoldenTests
 {
     // Old HerdVigilance.PreyNoticesPredator over 200,000 trials each (harness: tmp/p3b/golden-herd). The old herd's state
     // is what the animal last chose (grazing, lying up) or its running; its minutes in that state are the minutes since it ran.
@@ -25,7 +25,7 @@ public class HerdGoldenTests
         // The old formula knew no hours: it is the prey's in its active hours, when it watches as it always did.
         w.Minute = 1000;
         while (!Fauna.ActiveNow(w, preySpecies)) w.Minute += 60;
-        var mind = (HerdMind)prey.Mind;
+        var mind = (AnimalMind)prey.Mind;
         mind.Choice = doing == "grazing" ? new Graze(prey.Id) : new Rest(prey.Id);
         if (doing == "running") mind.FleeFrom = tile;
         mind.FledMinute = w.Minute - minutesSinceItRan;

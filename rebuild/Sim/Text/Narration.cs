@@ -140,7 +140,7 @@ public static class Narration
             // The map shows where you are: only a named place, reached for the first time, is told.
             Moved { FirstArrival: true } x when IsNamed(Map.Of(world), x.To) => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
             Injured x => (Me(x.Who) ? InjuredLine(x)
-                : world.Agents.TryGetValue(x.Who, out var hurt) && hurt.Mind is HerdMind ? $"A {Names.Of(hurt.Species)} is hurt." // one of the herd, not the herd
+                : world.Agents.TryGetValue(x.Who, out var hurt) && hurt.Mind is AnimalMind ? $"A {Names.Of(hurt.Species)} is hurt." // one of the herd, not the herd
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
             CrossedThePass x => ($"{Does(x.Who, "cross")} the pass.", Tone.Rare),
             Gathered x => x.What.Length > 0 ? ($"{Does(x.Who, "gather")} {Haul(x.What)}.", Tone.Good)

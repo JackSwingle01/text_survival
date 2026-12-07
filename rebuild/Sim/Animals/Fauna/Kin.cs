@@ -10,15 +10,15 @@ public static partial class Fauna
     public static bool ShunsStrangers(Species s) => SpeciesTable.Of(s).CompanyLine > Opinion.SameKindOpinion;
 
     public static bool Flees(Agent me, Agent other) =>
-        me.Mind is HerdMind && IsPrey(me.Species) && (other.Mind is PersonMind || other.Mind is HerdMind && IsPredator(other.Species) && other.Species != me.Species);
+        me.Mind is AnimalMind && IsPrey(me.Species) && (other.Mind is PersonMind || other.Mind is AnimalMind && IsPredator(other.Species) && other.Species != me.Species);
 
     public static bool IsCompany(Agent me, Agent other) =>
         other.Id != me.Id && !Flees(me, other) && Opinion.Of(me, other) >= SpeciesTable.Of(me.Species).CompanyLine && Sim.IsAlive(other);
 
-    public static bool IsKin(Agent animal, Agent other) => animal.Mind is HerdMind && other.Mind is HerdMind && IsCompany(animal, other);
+    public static bool IsKin(Agent animal, Agent other) => animal.Mind is AnimalMind && other.Mind is AnimalMind && IsCompany(animal, other);
 
     /// Whom the cohesion rules (Cohere, Following, KinComing, KinAt) keep it with: an animal its kin, a person those it travels with.
-    public static bool KeepsWith(Agent me, Agent other) => me.Mind is HerdMind ? IsKin(me, other) : Travelling.Holds(me, other);
+    public static bool KeepsWith(Agent me, Agent other) => me.Mind is AnimalMind ? IsKin(me, other) : Travelling.Holds(me, other);
 
     /// Its herd: it, then its kin on its tile in id order, whether or not a fight holds them (Combat.Side leaves those out).
     public static List<Agent> HerdOf(World world, Agent animal)
@@ -39,7 +39,7 @@ public static partial class Fauna
         foreach (var a in Nearby.At(world, tile))
         {
             if (placed.Contains(a.Id)) continue;
-            var group = a.Mind is HerdMind && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
+            var group = a.Mind is AnimalMind && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
             placed.UnionWith(group.Select(k => k.Id));
             groups.Add(group);
         }
@@ -50,7 +50,7 @@ public static partial class Fauna
         Combat.Side(world, animal).Any(a => MindOf(a).LastEncounterMinute == world.Minute);
 
     /// Kin leaving its tile take it along; alone, it waits for kin coming or goes to the nearest. Feeding and hunting hold it.
-    static (Activity, int)? Cohere(World world, Agent animal, HerdMind mind)
+    static (Activity, int)? Cohere(World world, Agent animal, AnimalMind mind)
     {
         if (SpeciesTable.Of(animal.Species).Cohesion <= 0 || mind.Choice is Feed or Hunt or HuntSmallGame || !CanMove(animal)) return null;
         if (Following(world, animal) is ({ } going, _)) return (new Travel(animal.Id, going), UntilArrived);
@@ -68,7 +68,7 @@ public static partial class Fauna
     /// Where it is making for: an animal its plan's tile, a person the first of its steps off its tile; null: nowhere it holds to.
     public static TileId? Destination(Agent agent) => agent.Mind switch
     {
-        HerdMind herd => herd.Plan?.At,
+        AnimalMind animal => animal.Plan?.At,
         NpcMind person => person.Steps.Find(s => s.At != agent.Tile)?.At,
         _ => null,
     };

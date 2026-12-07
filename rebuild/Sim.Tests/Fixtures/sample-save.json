@@ -2644,7 +2644,7 @@
         }
       ],
       "Mind": {
-        "kind": "herd",
+        "kind": "animal",
         "Den": "19,42",
         "Choice": {
           "kind": "rest",
@@ -2970,7 +2970,7 @@
         }
       ],
       "Mind": {
-        "kind": "herd",
+        "kind": "animal",
         "Den": "19,42",
         "Choice": {
           "kind": "rest",
@@ -3273,7 +3273,7 @@
         }
       ],
       "Mind": {
-        "kind": "herd",
+        "kind": "animal",
         "FledMinute": -1000000,
         "Fear": 0,
         "LastEncounterMinute": -1000000,

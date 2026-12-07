@@ -241,7 +241,7 @@ static class ActionGen
             case Act.GatherCharcoal: return new GatherCharcoal(P);
             case Act.Hunt:
                 {
-                    var herds = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is HerdMind).Select(a => a.Id).ToList();
+                    var herds = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is AnimalMind).Select(a => a.Id).ToList();
                     return new Hunt(P, PickOf(herds, pick, P)); // no herd here: refused
                 }
             case Act.HuntSmallGame: return new HuntSmallGame(P); // on water, underground or in the dark: refused
@@ -363,7 +363,7 @@ static class ActionGen
         {
             // Every agent is one body (decision record "Animals are individuals"), and a dead animal leaves the world.
             if (a.Members.Count != 1) throw new InvalidOperationException($"after step {step}: {id} has {a.Members.Count} bodies");
-            if (a.Mind is HerdMind && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
+            if (a.Mind is AnimalMind && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
             foreach (var b in a.Members) Finite(b, $"after step {step}: {id}");
         }
     }

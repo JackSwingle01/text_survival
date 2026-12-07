@@ -273,7 +273,7 @@ public class SaveFixtureTests
         // A caribou on its way to water, the wolf it sensed kept in mind (Fauna.Needs): a stored plan and a sighting.
         var den = new TileId(camp.X + 12, camp.Y);
         var caribouAgent = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(camp.X + 15, camp.Y)));
-        var caribou = (HerdMind)caribouAgent.Mind;
+        var caribou = (AnimalMind)caribouAgent.Mind;
         // A third of the way across to the first tile of its plan: a crossing's progress.
         caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
         caribou.Plan = new Plan(Stat.Water, Priority.Need, new TileId(camp.X + 17, camp.Y), [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)]);
@@ -327,7 +327,7 @@ public class SaveFixtureTests
         };
         // The pack remembered as last seen, hunting: a sighting's activity (#604).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
-        Memories.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Activity = HerdActivity.Hunting, Others = [.. pack.Skip(1)] };
+        Memories.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Activity = SeenActivity.Hunting, Others = [.. pack.Skip(1)] };
         return w;
     }
 

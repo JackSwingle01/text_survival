@@ -4,13 +4,13 @@ using Xunit;
 /// The landscape of fear (species round, decided 2026-11-21): a herd's hunger is its members' calorie
 /// stores. Grazing earns its species' intake; fleeing and fighting earn nothing; every minute lived
 /// burns its field metabolism.
-public class HerdBudgetTests
+public class AnimalBudgetTests
 {
     static TileId Open(World w)
     {
         var m = Map.Of(w);
         // Off where any animal stands now or within a few tiles, so none graze it down.
-        var claimed = w.Agents.Values.Where(a => a.Mind is HerdMind).SelectMany(h => Around(h.Tile, 4)).ToHashSet();
+        var claimed = w.Agents.Values.Where(a => a.Mind is AnimalMind).SelectMany(h => Around(h.Tile, 4)).ToHashSet();
         return Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && !claimed.Contains(t) && Pools.At(w, t) is [ForagePool, ..]
                 && MapGen.Manhattan(t, m.Camp) > 30 && MapGen.Neighbors(t).All(n => Map.Blocked(m, t, n) == null && !claimed.Contains(n)));
@@ -22,38 +22,38 @@ public class HerdBudgetTests
     static (World, Agent) Caribou(double hunger)
     {
         var w = TestWorlds.New(3);
-        var herd = w.Agent(Agents.Spawn(w, Species.Caribou, Open(w)));
-        TestKit.SetHunger(herd, hunger);
-        return (w, herd);
+        var animal = w.Agent(Agents.Spawn(w, Species.Caribou, Open(w)));
+        TestKit.SetHunger(animal, hunger);
+        return (w, animal);
     }
 
-    static void Minutes(World w, Agent herd, Activity a, int n)
+    static void Minutes(World w, Agent animal, Activity a, int n)
     {
         for (int i = 0; i < n; i++)
         {
             w.Minute++;
-            Fauna.Tick(w, herd, []);
+            Fauna.Tick(w, animal, []);
             Assert.True(Sim.Start(w, a, 1, [], out var doing) == null);
-            Sim.Live(w, herd, doing, []);
+            Sim.Live(w, animal, doing, []);
         }
     }
 
     [Fact]
     public void Grazing_FillsTheStores()
     {
-        var (w, herd) = Caribou(0.6);
-        Minutes(w, herd, new Graze(herd.Id), 30);
-        Assert.True(Fauna.Hunger(herd) < 0.6, $"thirty minutes of grazing left it at {Fauna.Hunger(herd):0.000}");
+        var (w, animal) = Caribou(0.6);
+        Minutes(w, animal, new Graze(animal.Id), 30);
+        Assert.True(Fauna.Hunger(animal) < 0.6, $"thirty minutes of grazing left it at {Fauna.Hunger(animal):0.000}");
     }
 
     [Fact]
     public void Standing_ForgoesTheIntake_AndBurns()
     {
-        var (w, herd) = Caribou(0.6);
-        double held = herd.Members.Sum(b => b.CaloriesKcal), burn = herd.Members.Sum(Fauna.BurnKcalPerMinute);
-        Minutes(w, herd, new Wait(herd.Id), 30);
-        Assert.Equal(held - 30 * burn, herd.Members.Sum(b => b.CaloriesKcal), 6);
-        Assert.True(Fauna.Hunger(herd) > 0.6);
+        var (w, animal) = Caribou(0.6);
+        double held = animal.Members.Sum(b => b.CaloriesKcal), burn = animal.Members.Sum(Fauna.BurnKcalPerMinute);
+        Minutes(w, animal, new Wait(animal.Id), 30);
+        Assert.Equal(held - 30 * burn, animal.Members.Sum(b => b.CaloriesKcal), 6);
+        Assert.True(Fauna.Hunger(animal) > 0.6);
     }
 
     /// Field metabolism, 1.6 x Kleiber's 70 M^0.75 a day: a 110 kg caribou burns about 2.64 kcal a minute,

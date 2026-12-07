@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 /// "Animals are individuals; a herd is derived"). Driven through the world: spawn, advance, read.
 public class IndividualsTests(ITestOutputHelper output)
 {
-    static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => a.Mind is HerdMind);
+    static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
 
     /// An open plain far from camp with nobody on it or next to it.
     static TileId Quiet(World w)
@@ -341,7 +341,7 @@ public static class CohesionGate
     /// Deaths of hunger and thirst (bodies, and renewal's thinning over capacity) per head living on average, over the 60 days.
     const double MaxHungerAndThirstDeathsPerHead = 0.5;
     /// Allocation a day: 3x the herd baseline (#81: 4,064 MB for 30 populated days on seed 17), kept after #133 (Jack).
-    /// Rebased 2026-12-03 on Jack's #415 cap for that month (HerdTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
+    /// Rebased 2026-12-03 on Jack's #415 cap for that month (AnimalTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
     /// went past the old ceiling on purpose: main allocated 926 to 1,160 MB a day here (#441), over twice the old 406.
     const double MaxAllocatedMbPerDay = 26_300.0 / 30;
     static readonly Species[] HerdSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
@@ -388,7 +388,7 @@ public static class CohesionGate
         {
             bool due = Priorities.AnimalFoodPriority(p.Body, p.Species, seeingTo: false) >= Priority.Need;
             int reach = (int)(Sight.OpenGroundTiles * SpeciesTable.Of(p.Species).PerceptionFactor);
-            bool prey = Nearby.Within(w, p.Tile, reach).Any(a => a.Mind is HerdMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a));
+            bool prey = Nearby.Within(w, p.Tile, reach).Any(a => a.Mind is AnimalMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a));
             if (!due || prey) { withoutPrey.Remove(p.Id); continue; }
             t.HungryLooks++;
             int looks = withoutPrey[p.Id] = withoutPrey.GetValueOrDefault(p.Id) + 1;
@@ -444,13 +444,13 @@ public static class CohesionGate
             if (minute < WarmUpDays * 1440) continue;
             foreach (var e in events)
             {
-                if (e is Moved m && w.Agents.TryGetValue(m.Who, out var mover) && mover.Mind is HerdMind) Of(mover.Species).Moves++;
-                if (e is Killed { By: AgentId by } kill && w.Agents.TryGetValue(by, out var killer) && killer.Mind is HerdMind && Fauna.IsPredator(killer.Species)
+                if (e is Moved m && w.Agents.TryGetValue(m.Who, out var mover) && mover.Mind is AnimalMind) Of(mover.Species).Moves++;
+                if (e is Killed { By: AgentId by } kill && w.Agents.TryGetValue(by, out var killer) && killer.Mind is AnimalMind && Fauna.IsPredator(killer.Species)
                     && Fauna.IsQuarry(kill.Species)) Of(killer.Species).Kills++;
                 if (e is Killed { By: null } k && w.Tiles.GetValueOrDefault(k.Tile)?.Carcasses?.Find(c => c.DiedMinute == k.Minute)?.Cause?.What is "starvation" or "thirst")
                     Of(k.Species).Deaths++;
             }
-            var animals = w.Agents.Values.Where(a => a.Mind is HerdMind && Sim.IsAlive(a)).ToList();
+            var animals = w.Agents.Values.Where(a => a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
             foreach (var group in animals.GroupBy(a => a.Species))
             {
                 var t = Of(group.Key);
@@ -533,7 +533,7 @@ public static class CohesionGate
         var dissolved = new List<string>();
         foreach (var (s, first) in firstPacks)
         {
-            var living = w.Agents.Values.Where(a => a.Species == s && a.Mind is HerdMind && Sim.IsAlive(a)).ToList();
+            var living = w.Agents.Values.Where(a => a.Species == s && a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
             var now = Packs(living);
             foreach (var pack in first)
             {

@@ -127,11 +127,11 @@ public class SoreAndStiffTests
     public void AnAnimalsMinute_LeavesNoSoreOrStiff()
     {
         var w = TestWorlds.New(1);
-        var herds = w.Agents.Values.Where(a => a.Mind is HerdMind).ToList();
-        Assert.NotEmpty(herds);
+        var animals = w.Agents.Values.Where(a => a.Mind is AnimalMind).ToList();
+        Assert.NotEmpty(animals);
         Sim.Step(w, new Sleep(AgentId.Player), 60);
-        foreach (var herd in herds)
-            Assert.DoesNotContain(herd.Body.Effects, e => e.Kind is EffectKind.Sore or EffectKind.Stiff);
+        foreach (var animal in animals)
+            Assert.DoesNotContain(animal.Body.Effects, e => e.Kind is EffectKind.Sore or EffectKind.Stiff);
         Assert.True(Effects.Severity(w.Agent(AgentId.Player).Body, EffectKind.Stiff) > 0, "the sleeper beside them stiffens");
     }
 

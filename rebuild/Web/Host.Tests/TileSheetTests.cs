@@ -116,12 +116,12 @@ public class TileSheetTests
             .Where(e => e.Fact.Label == "Prints" && e.Fact.Value == "Wolf").Select(e => e.Lines.ToDictionary(l => l.Label)).ToList();
         // Four walked in from the tile south of it, a minute before the player looked: count as a number, heading and age.
         Assert.Contains(wolves, l => l["Count"].Value == "4" && l["Heading"].Value == "North" && l["Made"].Minute is long made && w.Minute - made <= 2);
-        var herd = w.Agents.Values.First(a => a.Species == Species.Caribou && Sight.InSight(w, p, a.Tile));
-        var animals = Group(Look(h, herd.Tile), "Animals").Entries.Single();
+        var animal = w.Agents.Values.First(a => a.Species == Species.Caribou && Sight.InSight(w, p, a.Tile));
+        var animals = Group(Look(h, animal.Tile), "Animals").Entries.Single();
         Assert.Equal("Caribou", animals.Fact.Label);
         Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
         Assert.Equal("6", animals.Lines[0].Value);
-        Assert.Equal(Names.Title(Fauna.ActivityOf(Fauna.MindOf(herd))!.Value), animals.Lines[1].Value);
+        Assert.Equal(Names.Title(Fauna.ActivityOf(Fauna.MindOf(animal))!.Value), animals.Lines[1].Value);
         Assert.Equal(w.Minute, animals.Lines[2].Minute);
     }
 

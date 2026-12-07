@@ -367,11 +367,11 @@ public class MapTests
         Assert.Null(typeof(Agent).GetProperty("ClothingClo"));
         Assert.Null(typeof(Agent).GetProperty("ClothingWeightKg"));
         // Clothing is what each body wears, and its clo is derived from that, never stored.
-        var herd = new Agent { Id = new AgentId(9), Tile = world.Agent(AgentId.Player).Tile, Members = [BodyState.BaselineHuman(), BodyState.BaselineHuman()] };
-        herd.Members[1].Worn.RemoveAll(g => Items.Def(g).Slot != EquipSlot.Chest);
-        Assert.Equal([1.15, 0.8], herd.Members.Select(b => Math.Round(b.ClothingClo, 2)));
-        world.Agents[herd.Id] = herd;
-        Assert.Equal(0.8, Save.FromJson(Save.ToJson(world)).Agent(herd.Id).Members[1].ClothingClo, 9);
+        var animal = new Agent { Id = new AgentId(9), Tile = world.Agent(AgentId.Player).Tile, Members = [BodyState.BaselineHuman(), BodyState.BaselineHuman()] };
+        animal.Members[1].Worn.RemoveAll(g => Items.Def(g).Slot != EquipSlot.Chest);
+        Assert.Equal([1.15, 0.8], animal.Members.Select(b => Math.Round(b.ClothingClo, 2)));
+        world.Agents[animal.Id] = animal;
+        Assert.Equal(0.8, Save.FromJson(Save.ToJson(world)).Agent(animal.Id).Members[1].ClothingClo, 9);
         Assert.DoesNotContain("ClothingClo", Save.ToJson(world));
     }
 
@@ -401,8 +401,8 @@ public class MapTests
         Assert.DoesNotContain("\"Body\":", json); // derived, never saved twice
         Assert.IsType<PlayerMind>(TestWorlds.Load(json).Agent(AgentId.Player).Mind);
 
-        var herd = new Agent { Id = new AgentId(5), Tile = Map.Of(world).Camp, Members = [BodyState.BaselineHuman(), BodyState.BaselineHuman()] };
-        Assert.Throws<InvalidOperationException>(() => herd.Body);
+        var animal = new Agent { Id = new AgentId(5), Tile = Map.Of(world).Camp, Members = [BodyState.BaselineHuman(), BodyState.BaselineHuman()] };
+        Assert.Throws<InvalidOperationException>(() => animal.Body);
     }
 
     static List<TileId> Outcrops(GeneratedMap m) => [.. m.Sites.Where(s => s.Value.Id == "obsidian_outcrop").Select(s => s.Key)];

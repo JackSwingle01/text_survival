@@ -21,14 +21,14 @@ public class AnimalMindTests
     {
         // No herd-mind state type, and nothing on the mind that names a state or a territory.
         Assert.Null(Sim.GetType("Survival.HerdState"));
-        var fields = typeof(HerdMind).GetProperties().Select(p => p.Name).ToList();
+        var fields = typeof(AnimalMind).GetProperties().Select(p => p.Name).ToList();
         Assert.DoesNotContain(fields, f => f is "State" or "StateSinceMinute" || f.Contains("Territory"));
 
         // One decide function, the one the minds' seam calls.
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var decides = typeof(Fauna).GetMethods(all).Where(m => m.Name.StartsWith("Decide", StringComparison.Ordinal)).Select(m => m.Name).ToList();
         Assert.Equal(["Decide"], decides);
-        Assert.Matches(@"HerdMind\s*=>\s*Fauna\.Decide\(", Code("Sim.cs"));
+        Assert.Matches(@"AnimalMind\s*=>\s*Fauna\.Decide\(", Code("Sim.cs"));
 
         // Fauna.Decide sees to what is due through Needs, and Needs plans through the shared planner.
         var fauna = Code("Fauna.cs");
@@ -39,7 +39,7 @@ public class AnimalMindTests
 
         // No branching on a behaviour to pick a way of deciding: roles gate rules, they do not switch minds.
         foreach (var file in MindFiles)
-            Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|HerdBehavior\.\w+\s*=>"), Code(file));
+            Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|SpeciesBehavior\.\w+\s*=>"), Code(file));
     }
 
     /// Population (births, renewal, world placement) is its own module, outside the mind's files (#464): the mind's

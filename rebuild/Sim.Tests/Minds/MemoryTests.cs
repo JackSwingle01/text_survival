@@ -469,7 +469,7 @@ public class MemoryTests
         var near = Sight.InView(w, me).First(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null);
         var herd = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
         Fauna.MindOf(w.Agent(herd)).Choice = new Graze(herd);
-        Assert.Equal(HerdActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
+        Assert.Equal(SeenActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
         Memories.Glance(w, me);
 
         Put(w, P, OutOfView(w, near));
@@ -481,9 +481,9 @@ public class MemoryTests
         w.Minute += 60;
         Memories.Glance(w, me);
         var last = Assert.Single(Memories.Seen(w, me)).Value;
-        Assert.Equal((near, HerdActivity.Grazing), (last.Tile, last.Activity));
+        Assert.Equal((near, SeenActivity.Grazing), (last.Tile, last.Activity));
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(HerdActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[herd].Activity);
+        Assert.Equal(SeenActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[herd].Activity);
     }
 
     /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line (decision
