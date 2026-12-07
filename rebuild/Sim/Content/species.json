@@ -5,8 +5,8 @@
 //   body, weightKg, fatPct, musclePct: the body plan and its average build (members vary around it).
 //   role: how it meets a threat. Under SpeciesStats.SmallGameKg it runs where a big one of its role would not;
 //     Prey that small is small game (GLOSSARY), never an agent.
-//   attackDamage, attackType: its unarmed attack. threat, boldness, cohesion: the numbers
-//   combat reads resolve from; cohesion is also how strongly an animal sticks with its kin (Fauna).
+//   attackDamage, attackType: its unarmed attack. threat, boldness, cohesion: the morale
+//   numbers combat runs on; cohesion is also how strongly an animal sticks with its kin (Fauna).
 //   companyLine: how well it must think of another (Opinion.Of, -1 to 1) to count it as company: its herd, side and cohesion.
 //   moveAllowanceM: metres covered in one combat action at full Moving.
 //   reachM: how far from its body it strikes unarmed (research §2: jaws 0.3, a bear's paw 1.0, tusks 2.5; D
