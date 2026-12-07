@@ -25,3 +25,8 @@ stop landing a beat later on the wall clock (a step a stop ends is marked `timed
 With the check fixed: the gate's build has 0 red steps and 0 actions never pressed on all eight screens; main's build
 has 413 red, on every screen, so the fixes to the check hid nothing.
 Revised: wired `--steady --twice` into the nightly run, one job a screen on the web job's AOT build.
+Revised: on the branch's nightly run (47723421609) seven screens passed in about 11 min a job; the desktop's failed
+before its first step, "Chrome did not start", within shots.mjs's 12 s wait. It now waits up to a minute.
+
+Follow-up: the rule's other half, a control that has just appeared takes no input until the player could have seen it,
+is enforced only within the gate's 400 ms at the same point; a press that lands on a new control after that counts.
