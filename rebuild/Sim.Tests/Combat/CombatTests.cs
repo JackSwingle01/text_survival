@@ -249,8 +249,8 @@ public class CombatTests
     public void StalkingAFeedingAnimalUsuallyWorksAndAnAlertOneRarelyDoes()
     {
         double feeding = StalkSuccess(0.7), alert = StalkSuccess(2.0);
-        // Alertness that fades between notices (round 2) lets more stalks through than the old one-way escalation
-        // (feeding about 0.70 → 0.91, alert 0.10 → 0.34); the outcome bands are the tuner's to meet.
+        // Alertness fades between notices, so more stalks get through than a one-way escalation would let;
+        // the outcome bands are the tuner's to meet.
         Assert.InRange(feeding, 0.8, 0.97);
         Assert.InRange(alert, 0.0, 0.45);
         Assert.True(feeding > alert + 0.3);
