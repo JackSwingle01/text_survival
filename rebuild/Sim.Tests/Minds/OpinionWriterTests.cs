@@ -86,6 +86,7 @@ public class OpinionWriterTests
     /// The player and a companion beat off a wolf together: each thinks better of the other, a fifth of the way to 0.9.
     [Theory]
     [InlineData(Witness.There, 0.26)] // 0.1 + (0.9 - 0.1) / 5
+    [InlineData(Witness.Away, 0.1)]
     [InlineData(Witness.Asleep, 0.1)]
     public void FightingOnOneSide_MovesEachOfTheSideOfTheOthers_AFifthOfTheWayTo09(Witness how, double after)
     {
@@ -134,6 +135,21 @@ public class OpinionWriterTests
         Happen(w, new PutOnPile(w.Minute, giver.Id, T(10), Resource.Stick, 0.5, 1), new PutOnPile(w.Minute, giver.Id, T(10), Resource.Tinder, 0.1, 1));
 
         Assert.Equal(0.13, Opinion.Of(camper, giver), 9);
+    }
+
+    /// A gift, a theft and a gift again in one minute: each cause writes once.
+    [Fact]
+    public void ACauseRepeatedInOneMinute_AfterAnother_WritesOnce()
+    {
+        var w = PlannerTests.Strip();
+        var camper = w.Agent(Npc.Spawn(w, T(10)));
+        var visitor = w.Agent(Npc.Spawn(w, T(10), camp: T(30)));
+        var give = new PutOnPile(w.Minute, visitor.Id, T(10), Resource.Stick, 0.5, 1);
+
+        Happen(w, give, new PickedUp(w.Minute, visitor.Id, T(10), Resource.Stick, 0.5, Taken: true, 1), give);
+
+        Assert.Equal(0.03, Opinion.Of(camper, visitor), 9); // 0.1 + 0.6 / 20, less 0.1
+        Assert.Equal(2, Opinion.CausesOf(camper, visitor).Count);
     }
 
     /// A companion takes from the camp it shares: PickedUp says it was not taken, and nobody thinks less of it.

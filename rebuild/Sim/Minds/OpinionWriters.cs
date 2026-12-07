@@ -4,7 +4,7 @@ public enum OpinionCause { TimeTogether, Attacked, FoughtTogether, FedTheFire, G
 
 public readonly record struct OpinionCauseSeen(OpinionCause What, long Minute);
 
-/// The one table of what moves one agent's opinion of another: the rows, then in Read whose opinion of whom each event moves.
+/// The one table of what moves one agent's opinion of another: the rows, then in RowOf whose opinion of whom each event moves.
 /// An event moves those who witnessed it (Sim.Witnesses) as Journal.File reads it, a pair at most once a minute a row. The camp's rows are people's
 /// only: animals have no camp. Time together (Opinion.Look) and an attack (Combat.Aftermath) are written where they happen.
 public static class OpinionWriters
@@ -16,7 +16,7 @@ public static class OpinionWriters
     public static readonly OpinionRow GaveToThePile = new(OpinionCause.GaveToThePile, Ceiling: 0.7, Share: 1 / 20.0);
     public static readonly OpinionRow TookFromThePile = new(OpinionCause.TookFromThePile, Drop: 0.1);
 
-    static (OpinionRow Row, AgentId Of, Func<Agent, bool> Holds)? Read(WorldEvent e) => e switch
+    static (OpinionRow Row, AgentId Of, Func<Agent, bool> Moves)? RowOf(WorldEvent e) => e switch
     {
         EncounterEnded x => (FoughtTogether, x.Agent, a => x.Allies.Contains(a.Id)),
         FuelAdded { Kg: > 0 } x => (FedTheFire, x.By, a => CampIs(a, x.Tile)),
@@ -29,8 +29,8 @@ public static class OpinionWriters
 
     internal static void Witnessed(World world, WorldEvent e)
     {
-        if (Read(e) is not { } read || !world.Agents.TryGetValue(read.Of, out var doer)) return;
+        if (RowOf(e) is not { } read || !world.Agents.TryGetValue(read.Of, out var doer)) return;
         foreach (var a in Nearby.At(world, e.Tile))
-            if (a.Id != read.Of && read.Holds(a) && Sim.Witnesses(world, a, e)) Opinion.Write(a, doer, read.Row, e.Minute);
+            if (a.Id != read.Of && read.Moves(a) && Sim.Witnesses(world, a, e)) Opinion.Write(a, doer, read.Row, e.Minute);
     }
 }

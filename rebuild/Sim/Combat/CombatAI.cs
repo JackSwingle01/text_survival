@@ -37,7 +37,6 @@ public static partial class Combat
 
     public static double HealthPenalty(BodyState body, Species species) => (1 - Body.Fitness(body, species)) + 0.5 * (1 - body.BloodPct);
 
-    // Could scale by its opinion of each ally.
     static double Cohesion(World world, CombatUnit u) => StatsOf(world, u).Cohesion;
 
     public static double PerceivedThreat(World world, CombatUnit u, CombatUnit other) =>

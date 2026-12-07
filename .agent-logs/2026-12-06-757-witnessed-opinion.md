@@ -19,3 +19,8 @@ Revised: the comment ratchet leaves Memory.cs no room for a comment on Journal.F
 Revised: OneTypePerFile allows one type with a body a file → OpinionRow (its formula) has its own file; the rows' prose shrank to fit the comment ratchet, the table being the code.
 Revised: OpinionCauseSeen.Minute is a stored minute → listed in LazyCatchUpTests.NotCatchUps (when something happened).
 Revised: a kindness at or above its ceiling moves nothing but is still kept as a cause (the sample's companion, at 0.8, keeps "fed the fire") → kept: the cause tells what happened, not how far it moved.
+Revised: time together is a row but kept among no pair's causes (Kept false) → a look every ten minutes would push every witnessed cause out of the four.
+Revised (review): the once-a-minute rule checked only the latest cause, so a gift, a theft and a gift in one minute wrote the gift twice → any cause already kept for that minute writes nothing.
+Revised (review): the fight row's test had no "away" case → added; `Read`/`Holds` renamed `RowOf`/`Moves` (Holds already names an activity's hold); CombatAI's comment on a possible opinion weighting deleted; the aftermath's team lookup made once.
+Revised (review): OpinionRow's Floor, Cap and Kept are each set by one row (time together, attack) → kept: they carry today's two rules into the one formula without changing a number.
+Follow-up: no screen or CLI command shows an opinion or its causes yet (#759), so the acceptance was checked by the tests and the save fixture (the companion keeps "fed the fire" and "gave to the pile" from the player's real Sim.Step), not by an agent-driven run.

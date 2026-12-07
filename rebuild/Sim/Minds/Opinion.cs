@@ -29,11 +29,11 @@ public static class Opinion
     public static IReadOnlyList<OpinionCauseSeen> CausesOf(Agent me, Agent other) =>
         me.Mind.OpinionCauses?.GetValueOrDefault(other.Id) ?? [];
 
-    /// One row of OpinionWriters, once a minute for a pair: a repeat of its latest cause that minute writes nothing.
+    /// One row of OpinionWriters, once a minute for a pair: a cause already kept for that minute writes nothing.
     internal static void Write(Agent me, Agent other, OpinionRow row, long minute)
     {
         var seen = new OpinionCauseSeen(row.Cause, minute);
-        if (CausesOf(me, other) is [.., var last] && last == seen) return;
+        if (CausesOf(me, other).Contains(seen)) return;
         double now = Of(me, other), next = row.After(now);
         if (next != now) Set(me, other, next);
         if (!row.Kept || me.Mind.LearnedOpinions?.ContainsKey(other.Id) != true) return;

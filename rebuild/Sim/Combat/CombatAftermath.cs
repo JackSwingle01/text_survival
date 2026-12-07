@@ -63,11 +63,12 @@ public static partial class Combat
             Fauna.Escaped(world, id, world.Agent(id).Tile);
         }
 
+        var teamOf = fought.ToDictionary(id => id, id => units.First(u => u.Agent == id).Team);
         foreach (var id in fought)
         {
-            var side = units.First(u => u.Agent == id).Team;
+            var side = teamOf[id];
             var own = side == 0 ? result : Mirror(result);
-            var allies = fought.Where(o => o != id && units.First(u => u.Agent == o).Team == side).ToList();
+            var allies = fought.Where(o => o != id && teamOf[o] == side).ToList();
             events.Add(new EncounterEnded(world.Minute, id, enc.Tile, own, enc.Rounds, allies));
             Fauna.AfterEncounter(world, id, own, killedOne: fell.Contains(1 - side), enc.Tile);
             // Whatever a person was at when the fight found them is over.
