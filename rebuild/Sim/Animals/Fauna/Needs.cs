@@ -221,7 +221,7 @@ public static partial class Fauna
             }
         }
 
-            }
+    }
 
     /// At its source: the hunt if the quarry here pays best, else feeding if it fills it soonest (FillMinutes), else grazing or small game.
     static (Activity, int) Eat(World world, Agent animal, AnimalMind mind)
