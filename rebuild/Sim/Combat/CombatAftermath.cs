@@ -34,7 +34,7 @@ public static partial class Combat
             .Select(a => (a.Id, Far: a.Living.OrderByDescending(u => u.FledTiles).First()))
             .ToList();
 
-        Fauna.Fought(world, units.Where(u => u.Team == 0).Select(u => u.Agent), units.Where(u => u.Team == 1).Select(u => u.Agent));
+        Opinion.Attacked(world, units.Where(u => u.Team == 0).Select(u => u.Agent), units.Where(u => u.Team == 1).Select(u => u.Agent));
         var fell = units.Where(u => !Alive(world, u)).Select(u => u.Team).ToHashSet();
         var fought = units.Select(u => u.Agent).Distinct().ToList();
         // Kin not drawn in saw the fight and take its side's outcome: read while the dead still stand among them.

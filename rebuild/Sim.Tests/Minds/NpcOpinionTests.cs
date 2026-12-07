@@ -1,9 +1,9 @@
 using Survival;
 using Survival.Tests.Verification;
 
-/// A person familiar with another keeps that one's camp as its own (#674, #748): the companion lives from the player's
+/// A person who thinks well of another keeps that one's camp as its own (#674, #748): the companion lives from the player's
 /// camp, its fire and its pile, instead of carrying the pile off to a fire of its own.
-public class NpcFamiliarityTests
+public class NpcOpinionTests
 {
     static readonly Resource[] StartingFirewood = [.. Content.Tables.StartingCamp.Keys];
 

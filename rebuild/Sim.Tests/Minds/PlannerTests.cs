@@ -12,13 +12,19 @@ public class PlannerTests
 
     /// A plain Width tiles long and `rows` deep (a corridor between mountains when rows is 1), with the camp and the
     /// pass's exit in the top corners, these tiles open water, and nothing growing anywhere.
-    internal static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water)
+    internal static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water) => Build(sky, rows, water, []);
+
+    /// The strip with these tiles deep water: no walker crosses them, a flier does.
+    internal static World StripWithDeepWater(params TileId[] deep) => Build(null, 3, [], deep);
+
+    static World Build(WeatherSample? sky, int rows, TileId[] water, TileId[] deep)
     {
         int height = rows + 2;
         var terrain = new Terrain[Width, height];
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < height; y++) terrain[x, y] = y == 0 || y == height - 1 ? Terrain.Mountain : Terrain.Plain;
         foreach (var t in water) terrain[t.X, t.Y] = Terrain.Water;
+        foreach (var t in deep) terrain[t.X, t.Y] = Terrain.DeepWater;
         var map = new GeneratedMap(Width, height, terrain, new Cave[Width, height], new int?[Width, height], [], [], new(0, 0),
             new() { [new(Width - 1, 0)] = 5 });
         var w = new World { Seed = 1, GeneratedMap = map, FixedWeather = sky ?? Mild };
@@ -77,21 +83,6 @@ public class PlannerTests
             Assert.True(caribou.Tile.X >= 3, $"minute {i}: at {caribou.Tile}, beside the wolf");
         }
         Assert.True(caribou.Body.HydrationPct < before);
-    }
-
-    [Fact]
-    public void ACriticallyThirstyAnimal_DrinksPastTheWolf()
-    {
-        var (w, caribou) = WolfAtTheWater(0.1);
-        double before = caribou.Body.HydrationPct;
-        bool drank = false;
-        for (int i = 0; i < 6 * 60 && !drank && w.Agents.ContainsKey(caribou.Id); i++)
-        {
-            Sim.Advance(w, 1);
-            drank = caribou.Body.HydrationPct > before;
-        }
-        Assert.True(drank, "it never drank");
-        Assert.True(caribou.Tile.X <= 1);
     }
 
     [Fact]

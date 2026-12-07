@@ -112,7 +112,7 @@ public sealed record Receipt(AgentId Who, TileId Tile, long? SinceMinute, bool F
 }
 
 /// The one set of rules every person's memory is kept by. The player looks every minute awake (Witness), an NPC whenever it
-/// decides (Observe); asleep the player only hears (Hear). Away, memory stands still.
+/// arrives on a tile and between (Watch); asleep the player only hears (Hear). Away, memory stands still.
 public static class Memories
 {
     public const int GlanceMinutes = 15;
@@ -185,8 +185,30 @@ public static class Memories
         }
     }
 
-    public static bool Watch(World world, Agent agent) =>
-        world.Minute % GlanceMinutes == 0 && Glance(world, agent);
+    /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes.
+    /// True when a predator came into sight, or nearer.
+    public static bool Watch(World world, Agent agent)
+    {
+        var mind = (NpcMind)agent.Mind;
+        bool arrived = mind.LookedFrom != agent.Tile;
+        if (!arrived && world.Minute % GlanceMinutes != 0) return false;
+        mind.LookedFrom = agent.Tile;
+        bool nearer = Glance(world, agent);
+        if (arrived) Receipt(world, agent, agent.Tile);
+        return nearer;
+    }
+
+    /// Before an NPC decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
+    public static void BeforeDeciding(World world, Agent agent)
+    {
+        var mind = (NpcMind)agent.Mind;
+        if (mind.LookedFrom != agent.Tile)
+        {
+            mind.LookedFrom = agent.Tile;
+            Glance(world, agent);
+        }
+        if (Of(agent).Places.GetValueOrDefault(agent.Tile)?.VisitedMinute is not long v || v < world.Minute - 1) Receipt(world, agent, agent.Tile);
+    }
 
     public static long? LastSeenMinute(Agent person, AgentId other) =>
         Of(person).Sightings.Where(s => Holds(s, other)).Select(s => (long?)s.Value.Minute).FirstOrDefault();
@@ -208,12 +230,6 @@ public static class Memories
         };
 
     static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
-
-    public static void Observe(World world, Agent agent)
-    {
-        Glance(world, agent);
-        Receipt(world, agent, agent.Tile);
-    }
 
     /// Looks at every tile in sight but the one underfoot. True when a predator came into sight, or nearer than last seen.
     public static bool Glance(World world, Agent agent)

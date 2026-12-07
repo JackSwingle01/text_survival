@@ -345,7 +345,7 @@ public static partial class Body
         Faculty.Dexterity => Faculties.DexterityCrippledBy(body),
         Faculty.Perception => Faculties.PerceptionCrippledBy(body, context),
         Faculty.Vision => Faculties.VisionCrippledBy(body),
-        _ => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, "no verb needs strength above zero"),
+        Faculty.Strength => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, "no verb needs strength above zero"),
     };
     public static IReadOnlyList<string> DexterityCosts(BodyState body, AbilityContext context = default) => Faculties.DexterityCosts(body, context);
     public static IReadOnlyList<string> PerceptionCosts(BodyState body, AbilityContext context = default) => Faculties.PerceptionCosts(body, context);
@@ -534,7 +534,7 @@ public static partial class Body
             DamageType.Blunt => cushioning,
             DamageType.Sharp => toughness,
             DamageType.Pierce => toughness * 0.7,
-            _ => (cushioning + toughness) / 2,
+            DamageType.Poison or DamageType.Bleed or DamageType.Internal or DamageType.Burn => (cushioning + toughness) / 2,
         };
         return Math.Clamp(reduction, 0, 0.8);
     }
@@ -545,7 +545,6 @@ public static partial class Body
         EquipSlot.Chest => region.Name is "Chest" or "Abdomen",
         EquipSlot.Legs or EquipSlot.Feet => region.Name.Contains("Leg"),
         EquipSlot.Hands => region.Name.Contains("Arm"),
-        _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
     };
 
     /// What passes all three layers reaches an organ, if the region has one, or goes out the far side.
@@ -639,7 +638,7 @@ public static partial class Body
             DamageType.Blunt => threshold,
             DamageType.Sharp => threshold * 0.4,
             DamageType.Pierce => threshold * 0.2,
-            _ => threshold * 0.6,
+            DamageType.Poison or DamageType.Bleed or DamageType.Internal or DamageType.Burn => threshold * 0.6,
         };
     }
 
@@ -659,7 +658,9 @@ public static partial class Body
             BodyTarget.RightEye => "Right Eye",
             BodyTarget.LeftEar => "Left Ear",
             BodyTarget.RightEar => "Right Ear",
-            _ => null,
+            BodyTarget.Random or BodyTarget.Head or BodyTarget.Chest or BodyTarget.Abdomen or BodyTarget.LeftArm
+                or BodyTarget.RightArm or BodyTarget.LeftLeg or BodyTarget.RightLeg or BodyTarget.AnyLeg
+                or BodyTarget.AnyArm or BodyTarget.Blood => null,
         };
         return name == null ? null : organs.FirstOrDefault(o => o.Name == name);
     }

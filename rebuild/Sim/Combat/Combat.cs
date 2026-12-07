@@ -994,10 +994,7 @@ public static partial class Combat
     /// the cube root). 1 at a person's mass; a hare's about 0.13, a mammoth's about 17 (the throw's 95% holds it there).
     public static double TargetSizeFactor(double targetKg) => Math.Pow(targetKg / Body.BaselineWeightKg, 2.0 / 3);
 
-    public static double DetectionRisk(World world, Encounter enc, CombatUnit mover, CombatUnit detector, int huntingSkill = 0) =>
-        ExposedDetectionChance(world, enc, mover, detector, huntingSkill, StalkStepMeters);
-
-    static double ExposedDetectionChance(World world, Encounter enc, CombatUnit mover, CombatUnit detector, int huntingSkill, double exposureMeters)
+    internal static double ExposedDetectionChance(World world, Encounter enc, CombatUnit mover, CombatUnit detector, int huntingSkill, double exposureMeters)
     {
         double chance = DetectionChance(mover.Position.DistanceTo(detector.Position), detector.Awareness, huntingSkill) * detector.DetectionFactor;
         // Cover: up to 30% less on ground with nowhere to see far (visibility 0) than on open ground (2).

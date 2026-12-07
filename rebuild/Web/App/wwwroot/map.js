@@ -9,7 +9,7 @@ import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom} (cameraTarget), selected: {x,y}|null }. */
+/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }. */
 export function createMap(canvas, state, { onHover, onClick }) {
   const ctx = canvas.getContext('2d');
   const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
@@ -41,6 +41,10 @@ export function createMap(canvas, state, { onHover, onClick }) {
     ctx.fillStyle = 'rgba(22,17,13,.88)'; ctx.fillRect(Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20);
     ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, Math.round(px), Math.round(py));
   }
+  /** Labels stacked a fact to a line, the last centred at py. */
+  function labels(texts, px, py, color) {
+    texts.forEach((t, i) => label(t, px, py - (texts.length - 1 - i) * 20, color));
+  }
   function brackets(px, py, color) {
     ctx.fillStyle = color; const L = 9, k = 2;
     for (const [a, b, sx, sy] of [[px, py, 1, 1], [px + TS, py, -1, 1], [px, py + TS, 1, -1], [px + TS, py + TS, -1, -1]]) {
@@ -64,13 +68,15 @@ export function createMap(canvas, state, { onHover, onClick }) {
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
     const z = ZOOMS[zoomIndex], vw = w / z, vh = h / z;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
-    const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z };
+    const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z, left: S.coverPx.left / z,
+      rects: (S.coverPx.rects ?? []).map(r => r.map(v => v / z)) };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
-    if (panFor !== standing) { pan = { x: 0, y: 0 }; panFor = standing; }
+    const moved = panFor !== standing;
+    if (moved) { pan = { x: 0, y: 0 }; panFor = standing; }
     // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
-    // A walk is the exception, which it follows.
+    // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
     const view = { w: vw, h: vh };
-    rest = !rest || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
+    rest = !rest || moved || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
     const tx = rest.x + pan.x, ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
     cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
@@ -126,14 +132,14 @@ export function createMap(canvas, state, { onHover, onClick }) {
       // the camp's shelter is drawn above
       const mark = p.x === m.campX && p.y === m.campY ? { ...p, shelter: null } : p;
       for (const i of placeIcons(mark, { cell: TS, sp, vis })) sprite(i.name, px + i.x, py + i.y, i.size, i.alpha);
-      if (lit && !vis) label(`${p.fire} · ${ago(age)}`, px + TS / 2, py - 8, '#b3a68e');
+      if (lit && !vis) labels([p.fire, ago(age)], px + TS / 2, py - 8, '#b3a68e');
     }
     // what was seen, where it was seen
     for (const s of m.sightings) {
       if (!onScreen(s.x, s.y)) continue;
       const [px, py] = at(s.x, s.y), now_ = s.minute === v.minute && inSight(s.x, s.y);
       sprite(s.species, px + TS / 2 - sp / 2, py + TS / 2 - sp / 2, sp, now_ ? 1 : 0.55);
-      if (!now_) label(`${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''} · ${ago(v.minute - s.minute)}`, px + TS / 2, py - 6, '#cf6f4c');
+      if (!now_) labels([`${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''}`, ago(v.minute - s.minute)], px + TS / 2, py - 6, '#cf6f4c');
       else if (s.name) label(s.name, px + TS / 2, py - 6);
       else if (s.count > 1) label(`×${s.count}`, px + TS - 10, py + 10);
     }

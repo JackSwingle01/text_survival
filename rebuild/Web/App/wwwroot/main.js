@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -45,15 +45,13 @@ const S = {
   strikeMs: 20000,       // how long a strike's bar takes to fill on the page; the sim's strike is one minute either way
   held: null,            // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
-  run: null,             // the job under way, for the progress bar: { label, startMinute, total }
+  run: null,             // the job under way, which Esc stops: { label, startMinute, total }
   pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
   hurt: null,            // hurtNews's marks: the latest blow the Body tab has shown and the latest flashed; null until a run's first view
 };
-// The phone layouts (style.css's media query): a drawer is a sheet and a job its own drawer. Elsewhere the old web
-// game's layout: panels down the left, menus as modals over the map, a job as the bar along the map's foot.
-const PHONE = '(max-width: 860px) and (min-height: 501px), (max-height: 500px) and (max-width: 1000px)';
-const onPhone = () => matchMedia(PHONE).matches;
+// Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
+// page and takes all input until it is put away; only where it sits depends on the room (style.css).
 window.ui = { S, ready: null, client, log }; // for the headless checks (tools/shots.mjs)
 
 // Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
@@ -67,10 +65,12 @@ document.addEventListener('click', e => { if (e.target.closest('button,[data-ver
 const allVerbs = v => [...v.locationFeatures.flatMap(t => t.menu), ...v.walk, ...v.tile, ...v.packVerbs, ...v.make];
 const byId = id => allVerbs(S.view).find(x => x.id === id) ?? S.view.combat?.actions.find(x => x.id === id);
 const fireFeature = v => v.locationFeatures.find(t => t.kind === 'fire');
-const CAMP_KINDS = new Set(['pile', 'shelter', 'rack', 'cache']), BODY_KINDS = new Set(['sleep', 'wash']);
+const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']), BODY_KINDS = new Set(['sleep', 'wash']);
 /** The camp's location features beside the fire, each a section of the camp drawer. */
 const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) && t.menu.length);
 /** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
+/** A fire that is burning or has embers to feed: it is tended, not started. */
+const fireLit = v => !!v.fire?.burning || v.fire?.phase === 'Embers';
 const lightVerb = v => v.tile.find(x => x.kind === 'fire') ?? fireFeature(v)?.menu.find(x => x.kind === 'fire');
 /** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
 const fuelVerbs = v => fireFeature(v)?.menu.filter(x => x.kind === 'fuel') ?? [];
@@ -113,7 +113,7 @@ async function playClock(from, to, ms, job, doneFrom) {
     S.displayMinute = from + (to - from) * k;
     const at = job && walkerAt(job, k, doneFrom, S.view.place);
     if (at) S.drawPos = at;
-    renderTop(); renderProgress();
+    renderTop();
     if (S.drawer?.kind === 'job') { renderDrawer(); markPressed(); } // the bar moves with the clock, even in a job one chunk long
     if (k >= 1) break;
     await frameP();
@@ -146,11 +146,9 @@ async function run(id, extra = {}) {
       const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
       if (!quiet) S.run = { label: v.job.label ?? verb.label, startMinute, total };
-      // On a phone the job is a drawer; elsewhere the bar along the map's foot, with the menu it came from put away.
-      if (!quiet && S.drawer?.kind !== 'forage') {
-        if (onPhone()) openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
-        else if (S.drawer?.kind !== 'fire') { S.drawer = null; render(); }
-      }
+      // The job is a drawer of its own, with Stop and then what came of it, in place of the menu it came from. The forage
+      // drawer and the fire popup show their own work.
+      if (!quiet && S.drawer?.kind !== 'forage' && S.drawer?.kind !== 'fire') openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
       let rate = rateOf(total, v.job.kind), pacing = v.job.label;
       S.walking = v.job.kind === 'walk'; hear();
@@ -258,6 +256,7 @@ const trendMark = stat => { const d = trendDir(stat); return d ? `<span class="t
 
 function apply(v, { keepDrawer = false } = {}) {
   if (S.held) { S.held = v; return; } // a strike's bar is running: its answer waits for it
+  if (S.view && (S.view.place.x !== v.place.x || S.view.place.y !== v.place.y)) S.openFeature = null; // a menu index is the tile's own
   S.view = v;
   sampleTrend(v);
   const hurt = hurtNews(S.hurt, v);
@@ -280,15 +279,15 @@ function renderTop() {
   const dim = c.dimLevel; // Weather.DimLevel: the light eyes and hands work by
   const f = v.feels;
   const weather = [`Air ${deg(c.airF)}`, `Wind ${Math.round(c.windMph)} mph${c.windDirection !== 'calm' ? ` from the ${c.windDirection}` : ''}`, c.sky, c.front,
-    `m:Light at ${clock(c.lightAtMinute)} · dark at ${clock(c.darkAtMinute)}`];
+    `m:Light at ${clock(c.lightAtMinute)}`, `m:Dark at ${clock(c.darkAtMinute)}`];
   setHtml($('top'), `
-    <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)} · ${c.season}`, weather)}>
+    <div class="t-clock" ${tip(`Day ${dayOf(shownMinute)}`, [c.season, ...weather])}>
       ${sym('schedule')}<span class="clock-time">${hm}<span class="clock-ampm">${ap}</span></span><span class="clock-day">Day ${dayOf(shownMinute)}</span></div>
     <div class="t-light ${left && (left <= 60 || dim > 0) ? 'warn' : ''}" ${tip(LIGHT_WORD[c.light] ?? 'Daylight', [
       ...(dim > 0 && left ? ['b:Dim light: you see less and your hands fumble without a flame'] : []),
-      left ? `Dusk from ${clock(c.duskFromMinute)} · dark at ${clock(c.darkAtMinute)}` : `Light at ${clock(c.lightAtMinute)}`])}>
+      ...(left ? [`Dusk from ${clock(c.duskFromMinute)}`, `Dark at ${clock(c.darkAtMinute)}`] : [`Light at ${clock(c.lightAtMinute)}`])])}>
       ${img(left ? 'ui/sun' : 'ui/moon')}<span class="lbar"><i style="width:${Math.min(1, c.daylightLevel) * 100}%"></i></span>
-      <span class="num">${!left ? 'Night' : dim > 0 ? `${LIGHT_WORD[c.light]} · ${dur(left)}` : `${dur(left)} light`}</span></div>
+      ${!left ? '<span class="num">Night</span>' : dim > 0 ? `<span class="num">${LIGHT_WORD[c.light]}</span><span class="num">${dur(left)}</span>` : `<span class="num">${dur(left)} light</span>`}</div>
     <div class="t-feels">${feltButton(f)}</div>
     <div class="t-weather" ${tip(c.sky, [c.front, ...weather.slice(0, 2)])}><span class="weather-item weather-condition-primary">${sym(skySymbol(c.sky))}${esc(c.sky)}</span>
       <span class="weather-item">${sym(frontSymbol(c.front))}${esc(c.front)}</span>
@@ -334,7 +333,7 @@ function renderPanels() {
   const heat = v.feels.terms.find(t => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}${f.burning ? ` · ${dur(f.fuelHours * 60)}` : ''}</span></button>
+      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span></button>
       ${statRow('layers', 'Fuel', f.burning ? dur(f.fuelHours * 60) : '–')}
       ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
     : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
@@ -361,19 +360,7 @@ function renderPanels() {
     ${panel('accessibility_new', 'Capacities', `<div class="injuries-list">${list(b.impaired.map(x => `<div class="injury-item ${x.pct < 0.7 ? 'moderate' : ''}"><span>${esc(x.name)}</span><span>${pct(x.pct)}</span></div>`), 'All systems normal', 'injury-item')}</div>`)}`);
 }
 
-// ---------------------------------------------------------------- the progress bar and the narrative pane
-
-/** The bar along the map's foot while a job runs, gone when nothing is under way (the old ProgressMode's bar). */
-function renderProgress() {
-  const el = $('progress'), r = S.run;
-  el.hidden = !r || !S.busy || onPhone();
-  if (el.hidden) return;
-  const done = Math.max(0, Math.round((S.displayMinute ?? S.view.minute) - r.startMinute));
-  setHtml(el, `${sym('hourglass_top', '')}<span class="progress-label">${px(cap(r.label))}</span>
-    <div class="bar bar--progress"><div class="bar__fill" style="width:${Math.min(1, done / (r.total || 1)) * 100}%"></div></div>
-    <span class="progress-text active">${dur(Math.min(done, r.total))} of ${dur(r.total)}</span>
-    <button class="btn btn--sm" data-act="stop" ${tip('Stop', ['m:Press Esc'])}>Stop</button>`);
-}
+// ---------------------------------------------------------------- the narrative pane
 
 /** What happened lately, newest first, in a fixed pane below the actions: the log's lines and the page's own notes
  *  (a refusal, an interruption), so nothing is said over the map. A phone shows the newest line. */
@@ -402,15 +389,19 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
 function dockVerbs(v) {
   const out = [];
   const fire = fireFeature(v), light = lightVerb(v), camp = campFeatures(v);
-  // The fire is its own popup; the pile, the shelter and the rack beside it are the camp drawer.
-  if (fire || light) out.push(verbButton({ id: 'fire', kind: 'fire', label: 'Fire' }, { name: v.fire?.burning ? 'Fire' : 'Start fire',
-    sub: v.fire?.burning ? `${dur(v.fire.fuelHours * 60)} fuel` : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
+  if (fire || light) out.push(verbButton({ id: 'fire', kind: 'fire', label: 'Fire' }, { name: fireLit(v) ? 'Fire' : 'Start fire',
+    sub: fireLit(v) ? v.fire.fuelHours > 0 ? `${dur(v.fire.fuelHours * 60)} fuel` : v.fire.phase.toLowerCase() : light?.odds ? `${pct(light.odds.totalPct)} chance` : v.fire ? v.fire.phase.toLowerCase() : verbTime(light), key: 'F', open: 'fire' }));
   if (camp.length) out.push(verbButton({ id: 'camp', kind: 'improve', label: 'Camp' }, { name: v.place.camp ? 'Camp' : cap(camp[0].name), sub: `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`, open: 'camp' }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
     if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched', key: 'G', open: 'forage' })); continue; }
     if (t.action) { const a = t.menu.find(x => x.id === t.action); out.push(verbButton(a, { sub: a.refused ? '' : verbTime(a), key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '' })); }
-    else if (t.interact) out.push(verbButton({ ...t.menu[0], label: cap(t.name), refused: null }, { name: cap(t.name), sub: `${t.menu.length} things to do`, open: `feature:${v.locationFeatures.indexOf(t)}` }));
+    else if (t.interact) {
+      // A menu is the Here drawer's, opened at this feature; the pile's is its Items.
+      const can = t.menu.filter(x => !x.refused).length, pile = t.kind === 'pile', name = pile ? 'Items' : cap(t.name);
+      out.push(verbButton({ ...t.menu[0], kind: pile ? 'take' : t.menu[0].kind, label: name, refused: can ? null : t.menu[0].refused },
+        { name, sub: pile ? `${can} to take` : `${can} things to do`, open: pile ? 'here' : `feature:${v.locationFeatures.indexOf(t)}` }));
+    }
   }
   for (const vb of v.tile) {
     if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
@@ -467,12 +458,13 @@ function renderDock() {
   }
   const verbs = dockVerbs(v);
   const changed = setHtml($('dock'), `<div class="panel__header dock-h">${sym('explore')}Actions</div><div class="verbs">${verbs}</div>${dockDots(verbs.split('<button class="verb').length - 1)}
-    <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}${v.fire ? ` · fire ${v.fire.phase.toLowerCase()}` : ''}</small></button>
+    <button class="where-btn" data-open="here" ${tip('Where you are', ['Press X'])}><b>${px(v.place.name)}</b><small>${esc(v.place.terrain)}</small>${v.fire ? `<small>Fire ${esc(v.fire.phase.toLowerCase())}</small>` : ''}</button>
     <div class="sheets">${SHEETS.map(([id, ic, k, name]) => `<button class="sbtn${id === 'body' ? bodyFresh() : ''}" data-open="${id}" aria-pressed="${S.drawer?.kind === id}" ${tip(name, [`Press ${k}`])}>${img(ic, 'si')}<span class="key">${k}</span></button>`).join('')}</div>`);
   if (changed) fitDockLabels();
 }
 
 document.addEventListener('click', e => {
+  if (e.target.id === 'app' && S.drawer) { if (!S.busy) closeDrawer(); return; } // the backdrop beside the drawer
   if (e.target.id === 'firepop') { if (S.drawer?.striking) fireFx().skip(); else if (!S.busy) closeDrawer(); return; } // a click beside the popup
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
   if (b?.dataset.act === 'sound') { setMuted(!isMuted()); return render(); }
@@ -520,14 +512,16 @@ function head(ic, title, extra = '') {
 const section = (label, body, aside = '', icon = '') => `<div class="sec"><div class="sec-h"><span class="label">${icon ? img(icon) : ''}${esc(label)}</span>${aside ? `<span class="aside">${aside}</span>` : ''}</div>${body}</div>`;
 const costChip = c => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 
-/** How a piece at a station is going: its forecast finish, and why it is slow. */
-const progressLine = p => [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean).join(' · ');
+/** How a piece at a station is going, a line each: its forecast finish, and why it is slow. */
+const progressLines = p => [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = m => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
 const stationWords = s => s === 'ready' ? 'Ready at the fire' : 'Working at the fire';
 
-/** A row for a verb in a list: its label, its time or its refusal. */
-function menuItem(vb, { name = vb.label, sub = verbTime(vb), pressed = false, open = null } = {}) {
-  const button = menuButton(vb, { name, sub, pressed, open });
+/** Lines under a label, a <small> each. */
+const smalls = lines => lines.map(l => `<small>${esc(l)}</small>`).join('');
+/** A row for a verb in a list: its label, its time or its refusal, and any lines under the label. */
+function menuItem(vb, { name = vb.label, sub = verbTime(vb), lines = [], pressed = false, open = null } = {}) {
+  const button = menuButton(vb, { name, sub, lines, pressed, open });
   return vb.variants && !open ? `<div class="mi-wrap">${button}${variantChips(vb)}</div>` : button;
 }
 /** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
@@ -535,9 +529,9 @@ const variantChips = vb => {
   const timed = new Set(vb.variants.map(w => w.minutes)).size > 1; // a time worth saying only where the ways differ in it
   return `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}${timed && w.minutes != null ? ` <span class="muted">${dur(w.minutes)}</span>` : ''}</button>`).join('')}</div>`;
 };
-function menuButton(vb, { name, sub, pressed, open, choice = null }) {
+function menuButton(vb, { name, sub, lines = [], pressed, open, choice = null }) {
   return `<button class="mi" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"${choice != null ? ` data-choice="${choice}"` : ''}`} ${vb.refused && !open ? 'disabled' : ''} aria-pressed="${pressed}">
-    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? `<small>${esc(progressLine(vb.progress))}</small>` : ''}${vb.does && !vb.refused ? vb.does.map(d => `<small>${esc(cap(d))}</small>`).join('') : ''}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
+    ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? smalls(progressLines(vb.progress)) : ''}${vb.does && !vb.refused ? smalls(vb.does.map(cap)) : ''}${smalls(lines)}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
 /** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
@@ -577,55 +571,66 @@ function campSection(t) {
     ${rest.length ? `<div class="menu">${rest.map(x => menuItem(x)).join('')}</div>` : ''}`;
 }
 
-function fireBlock(v) {
-  if (!v.fire) return '';
-  const f = v.fire, hrs = f.fuelHours;
-  // Two columns, as the old fire panel: how it burns on the left, what is in it on the right.
-  const stats = [['Burning', f.burning ? `${dur(hrs * 60)} left` : 'out'], ['Heat', f.burning ? `${Math.round(f.temperatureF)}°F` : '–'],
-    ['Embers after', f.emberHours > 0 ? dur(f.emberHours * 60) : '–'], ...(f.charcoalKg > 0 ? [['Charcoal', `${f.charcoalKg} kg`]] : [])];
-  return `<div class="fire2"><div class="factors">${stats.map(([k, x]) => `<div class="kv"><span></span><span>${esc(k)}</span><span class="v">${esc(x)}</span></div>`).join('')}</div>
-    <div class="factors">${f.fuel.length ? f.fuel.map(x => `<div class="kv ${x.burning ? 'plus' : ''}">${img(x.burning ? 'ui/fire' : 'ui/fuel')}<span>${esc(x.name)} <span class="muted">${x.kg} kg</span></span><span class="v">${dur(x.hours * 60)}</span></div>`).join('') : '<p class="note">No fuel in it.</p>'}</div></div>
-    ${firePit(v)}`;
-}
-function firePit(v) {
-  const hrs = v.fire.fuelHours;
-  return `<div class="firestate"><span class="pit">${img(v.fire.burning ? 'fire' : 'embers', '')}</span><span>
-    <span class="phase">${px(v.fire.phase)}</span> <span class="muted">${v.fire.burning ? `${Math.round(v.fire.temperatureF)}°F` : ''}</span>
-    <span class="fuelbar" ${tip('Fuel', [`${dur(hrs * 60)} of burning on the fire`])}><span class="brn" style="width:${Math.min(1, hrs / 8) * 100}%"></span></span>
-    <span class="fuelleg"><span>${hrs > 0 ? `${dur(hrs * 60)} of fuel` : 'No fuel on it'}</span>${v.fire.charcoalKg > 0 ? `<span>${v.fire.charcoalKg} kg charcoal</span>` : ''}</span></span></div>`;
+/** The fire's state in one row that opens the fire popup, the one home of what is done at the fire. */
+function fireLine(v) {
+  const f = v.fire, light = lightVerb(v), lit = fireLit(v);
+  if (!fireFeature(v) && !light) return '';
+  const says = lit ? [f.phase, f.fuelHours > 0 ? `${dur(f.fuelHours * 60)} of fuel` : null] : [light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire'];
+  return `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${lit ? 'Fire' : 'Start fire'}${says.filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}</span><span class="m">F</span></button></div>`;
 }
 
+/** Why the verbs that cannot be done now can't, as words, never a button: a line a reason, named by its verb where only one
+ *  verb has it (a buried bone's "Dig it out"), bare where several share it (a carcass a pack occupies). */
+function refusals(verbs) {
+  const why = new Map();
+  for (const x of verbs) if (x.refused) why.set(cap(x.refused), [...why.get(cap(x.refused)) ?? [], x]);
+  return [...why].map(([reason, vs]) => `<div class="refusal note">${vs.length === 1 ? `<span>${esc(vs[0].label)}</span>` : ''}<span class="no">${esc(reason)}</span></div>`).join('');
+}
+const condChips = t => t.conditions.map(c => `<span class="cond">${esc(c.name)}</span>`).join('');
+
+/** A thing on the tile. The camp's shelter, rack and cache are named only: their verbs are the camp drawer's. */
+function hereFeature(v, t, i) {
+  const forage = isForage(v, t); // its foci are the forage drawer's
+  const camp = CAMP_KINDS.has(t.kind);
+  if (forage && !t.menu[0].refused) return menuItem(t.menu[0], { name: 'Forage', sub: v.forage.quality ?? '', open: 'forage' });
+  const conds = condChips(t);
+  const action = forage ? t.menu[0] : t.action ? t.menu.find(x => x.id === t.action) : null;
+  const verbs = camp ? [] : action ? [action] : t.interact ? t.menu : [];
+  const can = verbs.filter(x => !x.refused);
+  if (!camp && action && !action.refused && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
+  // A feature with a menu is a disclosure: the whole row opens it, a chevron says so.
+  const menu = !action && can.length > 0, open = menu && S.openFeature === i;
+  const title = `${img(forage ? 'ui/foraging' : FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(cap(t.name))}</b>${conds}`;
+  const row = menu ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
+    : `<div class="feature-h">${title}</div>`;
+  const body = menu && !open ? '' : can.map(x => menuItem(x)).join('') + refusals(verbs);
+  return `<div class="feature${menu ? ' disclosure' : can.length ? '' : ' info'}${open ? ' open' : ''}">${row}${body ? `<div class="menu">${body}</div>` : ''}</div>`;
+}
+
+function itemsSection(pile) {
+  if (!pile?.menu.length) return '';
+  const body = pile.menu.filter(x => !x.refused).map(x => menuItem(x)).join('') + refusals(pile.menu);
+  return section('Items', body ? `<div class="menu">${body}</div>` : '', condChips(pile));
+}
+
+/** What is here, as information, with a button only for what can be done on this tile from here: each action has one
+ *  home, so the fire is a row that opens its popup, and the shelter's work and sleep are the dock's. */
 function renderHere(d, v) {
   const p = v.place;
   head(p.camp ? 'shelter' : 'ui/location', p.name, `${p.name !== p.terrain ? `<span class="terrain-chip">${esc(p.terrain)}</span>` : ''}
     <button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`);
-  const features = v.locationFeatures.map((t, i) => {
-    const conds = t.conditions.map(c => `<span class="cond">${esc(c.name)}</span>`).join('');
-    const action = t.action ? t.menu.find(x => x.id === t.action) : null;
-    const open = S.openFeature === i;
-    if (isForage(v, t)) return menuItem(t.menu[0], { name: 'Forage', sub: v.forage.quality ?? '', open: 'forage' });
-    if (action && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
-    // A feature with a menu is a disclosure: the whole row opens it, a chevron says so.
-    const title = `${img(FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(cap(t.name))}</b>${conds}`;
-    const row = !action && t.interact
-      ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
-      : `<div class="feature-h">${title}${!action && t.menu.length === 0 ? '<span class="muted">nothing to do</span>' : ''}</div>`;
-    return `<div class="feature${!action && t.interact ? ' disclosure' : ''}${open ? ' open' : ''}">${row}
-      ${action ? `<div class="menu">${menuItem(action)}</div>` : ''}
-      ${open ? `<div class="menu">${t.menu.map(x => menuItem(x)).join('')}</div>` : ''}</div>`;
-  }).join('');
+  const pile = v.locationFeatures.find(t => t.kind === 'pile');
+  const features = v.locationFeatures.map((t, i) => t.kind === 'fire' || t === pile ? '' : hereFeature(v, t, i)).join('');
   setHtml($('sideBody'), `
+    ${fireLine(v)}
     ${features ? section('Here', `<div class="menu">${features}</div>`) : ''}
-    ${v.fire ? section('Fire', fireBlock(v)) : ''}
+    ${itemsSection(pile)}
     ${p.story ? `<p class="story">${esc(p.story)}</p>` : ''}`);
 }
 
 function renderCamp(d, v) {
   head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
-  const f = v.fire, light = lightVerb(v);
-  const fireRow = fireFeature(v) || light ? `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${f?.burning ? 'Fire' : 'Start fire'}
-    ${f?.burning ? `<small>${esc(f.phase)}</small><small>${dur(f.fuelHours * 60)} of fuel</small>` : `<small>${esc(light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire')}</small>`}</span><span class="m">F</span></button></div>` : '';
-  setHtml($('sideBody'), `${fireRow}${campFeatures(v).map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}`);
+  setHtml($('sideBody'), `${fireLine(v)}${campFeatures(v).map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}`);
 }
 
 // ---------------------------------------------------------------- the fire popup
@@ -793,7 +798,7 @@ function renderMake(d, v) {
       ${sel.variants && !sel.refused ? `<p class="note">Or choose what goes in:</p>${variantChips(sel)}` : ''}`;
   }
   let lastCat = '';
-  const row = x => menuItem(x, { name: x.make.name, sub: x.refused ? '' : `${dur(x.make.workMinutes)} · ${pct(x.make.plainPct)}`, pressed: key(x) === S.makeSel, open: `recipe:${key(x)}` });
+  const row = x => menuItem(x, { name: x.make.name, sub: x.refused ? '' : dur(x.make.workMinutes), lines: x.refused ? [] : [`${pct(x.make.plainPct)} goes to plan`], pressed: key(x) === S.makeSel, open: `recipe:${key(x)}` });
   const can = makes.filter(x => !x.refused);
   const list = makes.filter(x => x.refused).map(x => {
     const cat = x.make.category !== lastCat ? `<div class="cat">${esc(x.make.category)}</div>` : ''; lastCat = x.make.category;
@@ -833,7 +838,7 @@ function renderBody(d, v) {
       ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), 'rest')}
       ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), null, b.bloodPct < 0.7 ? 'low' : '') : ''}
     </div>
-    ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}<span class="why"> ${esc(a.lines.join(' · '))}</span></span><span class="v"></span></div>`).join('')}</div>`) : ''}
+    ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map(a => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${smalls(a.lines)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
     ${b.effects.length ? section('Effects', `<div class="effects">${b.effects.map(e => `<span class="eff">${esc(e.name)} <span class="muted num">${pct(e.severity)}</span></span>`).join('')}</div>`) : ''}
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map(c => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
     ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map(i => `<div class="kv minus${freshCls(i, d.seen)}">${img('ui/blood')}${injuryText(i)}<span class="v"></span></div>`).join('')}</div>`) : ''}
@@ -887,7 +892,7 @@ async function renderSave(d) {
   head('ui/storage', 'Save', '');
   const slot = d.slot === undefined ? (d.slot = null, getSave().then(s => { d.slot = s ?? false; if (S.drawer === d) renderDrawer(); }).catch(() => { d.slot = false; }), null) : d.slot;
   setHtml($('sideBody'), `
-    ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)} · ${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
+    ${section('In this browser', `${slot ? `<div class="slot-meta">Day ${slot.meta.day}, ${esc(slot.meta.time)}<br>${esc(slot.meta.place)}<br><span class="muted">saved ${new Date(slot.savedAt).toLocaleString()}</span></div>` : `<p class="note">${slot === null ? 'Looking…' : 'No save yet.'}</p>`}
       <div class="row"><button class="act" data-act="save">${sym('save')}Save here</button><button class="act quiet" data-act="load" ${slot ? '' : 'disabled'}>${sym('restore')}Load</button></div>`)}
     ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">${sym('download')}Download</button><button class="act quiet" data-act="upload">${sym('upload')}Upload</button></div>`)}
     ${section('Sound', `<div class="row"><button class="act quiet" data-act="sound" aria-pressed="${isMuted()}">${sym(isMuted() ? 'volume_off' : 'volume_up')}${isMuted() ? 'Sound off' : 'Sound on'}</button></div>`)}
@@ -941,7 +946,7 @@ function forageSearch(d, v, f) {
     ${walked ? '' : `<div class="found">${finds.length || rare.length ? '' : `<span class="empty">${told.length ? esc(told[told.length - 1].text) : ended ? 'Nothing found this time.' : 'Finds appear here as you search.'}</span>`}
       ${rare.map(l => `<div class="item rare">${img(l.icon)}<span>${esc(l.text)}</span></div>`).join('')}
       ${finds.map(x => `<div class="item cat-${x.category}">${img(stackIcon(x.category, x.resource))}${esc(cap(x.name))}<span class="n">${esc(x.quantity)}</span></div>`).join('')}</div>`}
-    ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b> · ${esc(oddsWhy(f.yield, { base: false }).join(' · '))}</p>` : ''}
+    ${oddsWhy(f.yield, { base: false }).length ? `<p class="note odds-line">Search speed <b class="${f.yield.totalPct < 1 ? 'minus' : 'plus'}">×${f.yield.totalPct.toFixed(2)}</b>${oddsWhy(f.yield, { base: false }).map(w => `<br>${esc(w)}`).join('')}</p>` : ''}
     ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : 'You haven\'t foraged here yet.'}</p></div>`;
@@ -1003,11 +1008,12 @@ function renderCombat() {
   $('world').hidden = !!c; $('grid').hidden = !c; $('combatside').hidden = !c;
   if (!c) return;
   const units = c.units.map(u => `<div class="unit ${u.inField ? '' : 'out'} ${u.index === c.target ? 'target' : ''}"><img src="${src(u.isPlayer ? 'player' : u.species)}" alt="">
-    <span><b>${esc(u.name)}</b><small>${esc(u.condition)}${u.isPlayer ? '' : ` · ${esc(u.state)}`}${u.weapon ? ` · ${esc(u.weapon)}` : ''}${u.inField ? '' : ' · out of the fight'}</small></span>
+    <span><b>${esc(u.name)}</b><small>${esc(u.condition)}</small>${u.isPlayer ? '' : `<small>${esc(u.state)}</small>`}${u.weapon ? `<small>${esc(u.weapon)}</small>` : ''}${u.inField ? '' : '<small>Out of the fight</small>'}</span>
     <span class="c">${u.team === 0 ? '' : u.index === c.target ? 'target' : ''}</span></div>`).join('');
   const recent = c.lines.slice(-5).reverse();
   setHtml($('combatside'), `<div class="side-head">${img('ui/target', 'ico x2')}<h2>Fight</h2><span class="cost num">round ${c.round}</span></div>
-    <div class="side-body"><div class="sec"><div class="sec-h"><span class="label">Range</span><span class="zone">${esc(c.zone)} · ${c.targetM} m</span></div>
+    <div class="side-body"><div class="sec"><div class="sec-h"><span class="label">Range</span><span class="zone">${esc(c.zone)}</span></div>
+      <p class="note">${c.targetM} m to the target.</p>
       <p class="note">Click the ground to move, up to ${c.moveM} m a round.</p></div>
       ${section('On the ground', `<div class="place-feats">${units}</div>`)}
       ${recent.length ? section('Just now', `<div class="factors">${recent.map(l => `<div class="kv ${l.kind === 'bad' ? 'minus' : ''}">${img(l.icon)}<span>${esc(l.text)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}</div>`);
@@ -1018,7 +1024,7 @@ function renderCombat() {
 function showReceipt(r) {
   const lines = r.lines.map(l => `<div class="line ${l.kind === 'bad' ? 'bad' : l.kind === 'rare' ? 'rare' : ''}"><span class="t">${clock(minuteOfDay(l.minute))}</span>${img(l.icon, 'who')}<span>${esc(l.text)}</span><span class="amt"></span></div>`).join('');
   $('veil').innerHTML = `<div class="plate receipt" role="dialog" aria-label="${esc(r.title)}"><header><h3>${px(r.title)}</h3>
-    <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}${r.full ? '' : ' · what you can see for yourself'}</div></header>
+    <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}</div>${r.full ? '' : '<div class="span">What you can see for yourself</div>'}</header>
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
     <footer><button class="act" data-act="continue">Continue <span class="key">Space</span></button></footer></div>`;
   $('veil').hidden = false; $('veil').dataset.kind = 'receipt';
@@ -1029,7 +1035,7 @@ const SURE_MS = 600;
 async function confirmNew() {
   const v = S.view, kept = await getSave().catch(() => null);
   $('veil').innerHTML = `<div class="plate end confirm" role="alertdialog" aria-label="Start a new game?"><header>${img('ui/warning', 'ico x2')}<h3>Start a new game?</h3>
-    <div class="span muted">Day ${v.clock.day} · ${clock(v.clock.minuteOfDay)} · ${esc(v.place.name)}</div></header>
+    <div class="span muted">Day ${v.clock.day}, ${clock(v.clock.minuteOfDay)}<br>${esc(v.place.name)}</div></header>
     <div class="lines"><div class="line bad"><span class="t"></span>${img('ui/storage', 'who')}<span>${kept
       ? `This run ends here. Your save from day ${kept.meta.day}, ${esc(kept.meta.time)} stays in this browser: Load brings it back.`
       : 'This run ends here, and nothing of it is saved.'}</span><span></span></div></div>
@@ -1050,7 +1056,7 @@ function renderEnd() {
   const body = died
     ? `</header><div class="death">${deathFacts(v.death).map(([head, rs]) =>
         `${head ? `<div class="facts-head">${esc(head)}</div>` : ''}<div class="facts striped">${rows(rs)}</div>`).join('')}</div>`
-    : `<div class="span muted">Day ${days} · ${clock(v.clock.minuteOfDay)} · ${esc(v.clock.season)}</div></header>
+    : `<div class="span muted">Day ${days}, ${clock(v.clock.minuteOfDay)}<br>${esc(v.clock.season)}</div></header>
     <div class="lines"><div class="line rare"><span class="t"></span>${img('ui/sun', 'who')}<span>Over the mountains, with ${days} ${days === 1 ? "day" : "days"} behind you. The run is won.</span><span></span></div>
       <div class="line"><span class="t"></span>${img('ui/location', 'who')}<span>${esc(v.place.name)}</span><span></span></div></div>`;
   $('veil').innerHTML = `<div class="plate end ${v.outcome}" role="dialog"><header>${img(died ? 'body' : 'overlook', 'ico x2')}<h3>${died ? 'You died' : 'You crossed the pass'}</h3>
@@ -1088,8 +1094,9 @@ function showTip(el) {
   ftip.innerHTML = `<div class="t">${px(title)}</div>${lines.map(l => { const m = /^([gbm]):(.*)$/.exec(l); return `<div class="${m ? m[1] : ''}">${esc(m ? m[2] : l)}</div>`; }).join('')}`;
   ftip.hidden = false;
   const r = el.getBoundingClientRect(), w = ftip.offsetWidth, h = ftip.offsetHeight;
-  ftip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-  ftip.style.top = `${Math.min(innerHeight - h - 8, r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8)}px`;
+  // Placed by a transform, so a tip moving from one thing to the next is not a layout shift.
+  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = Math.min(innerHeight - h - 8, r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8);
+  ftip.style.transform = `translate(${x}px, ${y}px)`;
 }
 function hideTip() { ftip.hidden = true; pinned = false; }
 document.addEventListener('pointerover', e => {
@@ -1127,7 +1134,8 @@ function hoverTile(t, e) {
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter(s => s.x === t.x && s.y === t.y)) {
-      rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`} · ${ago(S.view.minute - s.minute)}`);
+      rows.push(`${img(s.species)}${s.name ? esc(s.name) : `${s.count > 1 ? `${s.count} × ` : ''}${esc(s.species.split('/').pop())}`}`);
+      rows.push(`${img('ui/clock')}Seen ${ago(S.view.minute - s.minute)}`);
       if (s.activity) rows.push(`${img(s.activityIcon)}${esc(s.activity)}`);
     }
     const dir = dirTo(S.view.place, t), w = dir && walkVerb(S.view, dir);
@@ -1143,7 +1151,6 @@ function hoverTile(t, e) {
 function clickTile(t) {
   if (S.busy || !S.view) return;
   cue('tick');
-  if (S.drawer && !onPhone()) return closeDrawer(); // a click beside a modal puts it away
   const here = S.view.place;
   S.trip = null;
   if (t.x === here.x && t.y === here.y) return openDrawer({ kind: 'here' });
@@ -1151,20 +1158,15 @@ function clickTile(t) {
   if (dir) return openTrip(dir);
   openSheet(t.x, t.y);
 }
-/** How far in from the map's edges the drawer (with the margin it keeps from the edge, so it is centred in
- *  what is left) and a status strip along its top reach, in CSS px (cameraTarget). */
+/** How far in from each of the map's edges what covers it reaches, in CSS px (cameraTarget, lazyCamera): a status strip
+ *  along its top, and an open drawer, wherever the layout put it, as the largest part of the map it leaves clear. */
 function mapCoverPx() {
-  const m = $('mapArea').getBoundingClientRect(), c = { top: 0, right: 0, bottom: 0 };
-  const d = $('drawer');
-  if (!d.hidden && onPhone()) { // elsewhere the drawer is a modal over the map's middle, and the map stays put
-    const r = d.getBoundingClientRect();
-    // What it covers, and the margin it keeps from the edge where it stops short of it; on a phone it runs on over the dock.
-    if (r.width > m.width * 0.9) c.bottom = m.bottom - r.top + Math.max(0, m.bottom - r.bottom);
-    else c.right = m.right - r.left + Math.max(0, m.right - r.right);
-  }
-  const st = $('status').getBoundingClientRect();
-  if (st.width > m.width / 2 && st.top - m.top < 24) c.top = st.bottom - m.top;
-  return c;
+  const m = $('mapArea').getBoundingClientRect(), st = $('status').getBoundingClientRect(), d = $('drawer');
+  const top = st.width > m.width / 2 && st.top - m.top < 24 ? Math.max(0, st.bottom - m.top) : 0;
+  const strip = top ? [[0, 0, m.width, top]] : [];
+  if (d.hidden) return { top, right: 0, bottom: 0, left: 0, rects: strip };
+  const r = d.getBoundingClientRect();
+  return { ...clearOf(m, r, top), rects: [...strip, [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]] };
 }
 const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile });
 createGrid($('grid'), () => S, {
@@ -1268,8 +1270,8 @@ function renderLogChip() {
     chip = Object.assign(document.createElement('div'), { id: 'logChip', className: 'plate logchip' });
     $('mapArea').append(chip);
   }
-  const s = log.sink, posting = logging.endpoint ? ` · ${s.failures && s.sent < log.entries.length ? 'not posting' : 'posted'} ${s.sent}` : '';
-  chip.innerHTML = `<span class="rec${markedAt ? ' marked' : ''}" ${tip('Playtest log', [`${log.entries.length} entries${posting}`, s.lastError ?? 'N marks the moment'])}>${markedAt ? `Marked ${markedAt}` : `REC ${log.entries.length}`}</span>
+  const s = log.sink, posting = logging.endpoint ? [`${s.failures && s.sent < log.entries.length ? 'Not posting' : 'Posted'} ${s.sent}`] : [];
+  chip.innerHTML = `<span class="rec${markedAt ? ' marked' : ''}" ${tip('Playtest log', [`${log.entries.length} entries`, ...posting, s.lastError ?? 'N marks the moment'])}>${markedAt ? `Marked ${markedAt}` : `REC ${log.entries.length}`}</span>
     <button class="act quiet" data-act="mark">Mark <span class="key">N</span></button><button class="act quiet" data-act="logfile">Log file</button>`;
 }
 
@@ -1278,7 +1280,7 @@ function renderLogChip() {
 function render() {
   if (!S.view) return;
   hear();
-  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderProgress(); renderNarrative(); renderEnd(); renderLogChip();
+  renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderNarrative(); renderEnd(); renderLogChip();
   markPressed();
 }
 
@@ -1339,7 +1341,7 @@ async function showStart(note = '') {
   $('loading').hidden = true;
   $('veil').innerHTML = `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
     <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
-    <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)} · ${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
+    <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)}<br>${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>
       ${note && s ? '<button class="act quiet" data-act="downloadsave">Download the save</button>' : ''}</footer></div>`;

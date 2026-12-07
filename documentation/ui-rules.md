@@ -25,7 +25,7 @@ something in the world; on a row that only expands, it promises an action that i
 
 **Siblings share a form.** Rows side by side in one list, and headings side by side in one drawer,
 each carry an icon of what they are, or none do: an icon on one and not its neighbour reads as a
-difference that isn't there. A thing has the same icon wherever it shows (the pile in the Here list
+difference that isn't there. A thing has the same icon wherever it shows (the shelter in the Here list
 and in the camp drawer).
 
 **An icon means one thing.** Never borrow a glyph from another meaning because it is close: hunting
@@ -59,6 +59,12 @@ camera follows the walker, gliding with it a frame at a time.
 the player did not ask for spends their attention. An action may start one movement, the one it asked
 for. Two at once, such as the map jumping down and then gliding back up, read as the screen breaking.
 
+**A panel holds the page (modality).** A menu, a sheet, a running job or a dialog, once open, is the only thing on the
+page that takes input: everything else dims, and a press anywhere outside the panel puts it away and does nothing else,
+unless the panel is waiting on the player, as a running job or the end of a game is. A dialog sits above any panel it
+was asked from. This works the same on every screen, whatever its size or zoom; the room only decides where a panel
+sits. It sits along an edge of the map, never over its middle, so the tile it describes can stay in view beside it.
+
 **A press means what the player saw (error prevention).** Input is aimed at what was on screen when the
 player chose it, not at what has appeared or moved since. A control that has just appeared takes no
 input until the player could have seen it, and pressing twice does what pressing once does: the second
@@ -66,7 +72,8 @@ press never undoes the first, nor presses what the first brought up. The harder 
 back, the longer its control waits before it accepts input. Starting a new game over a run in progress
 is the hardest to take back, so its confirm button waits the longest.
 
-`rebuild/Web/tools/shots.mjs --steady` checks these rules on the desktop and each phone, at every step
+`rebuild/Web/tools/shots.mjs --steady` checks these rules on every screen it knows: the desktop, the desktop at
+double zoom, a tablet and two phones, each upright and on its side, at every step
 of a scripted run through the game's actions by real input. Each step fails if the main boxes change,
 if the page's layout shift goes over the web's standard, if the camera moves while the player was in
 view without it, or if the control it presses is covered where it would be pressed. With `--twice`,
@@ -75,6 +82,7 @@ from a single press. The run also fails on any action the page offered that no s
 verb or drawer needs a step in `SCENES`. `--report <dir>` writes each step's screenshot and verdicts
 as a page.
 
-**It fits a phone.** Check every screen at phone width (390 px). Nothing is clipped at an edge, and
+**It fits every screen.** Check every screen on each size `shots.mjs --phone` shoots, down to a phone's 390 px.
+Nothing is clipped at an edge, and nothing scrolls the page sideways, and
 no label is cut short until it says nothing ("choose how …"). When a line doesn't fit, cut words,
 stack it, or let it scroll where the scrolling shows; a control that is half off the screen looks broken.

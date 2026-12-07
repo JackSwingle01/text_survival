@@ -1,4 +1,4 @@
-Last modified: 2026-11-30
+Last modified: 2026-12-06
 
 # Animal behaviour from the body
 
@@ -24,13 +24,13 @@ A replay of two valleys, the probes behind these numbers and a dependency board 
 ## Decided
 
 - Decision "Content holds what things are built from, not forecasts".
-- Decision "Behaviour comes from what an animal is built from": roles and flags go; one contest forecast in
+- Decision "Behaviour comes from what an animal is built from": roles and flags go; one combat forecast in
   Combat drives hunting, fear, flight, pressing and yielding, before and during a fight.
 - Decision "One noticing model for every agent": sight, smell and later hearing, with scent and stealth read
   the same way for people and animals.
 - Decision "Animals move for reasons the world gives them": no migration force.
 - Decision "The valley may swing, but must recover".
-- Combat owns the contest forecast and they change together, as every forecast is owned by its system
+- Combat owns the combat forecast and they change together, as every forecast is owned by its system
   ("Where things go", Forecast).
 
 ## Directions (wanted, not designed)
@@ -70,7 +70,7 @@ A replay of two valleys, the probes behind these numbers and a dependency board 
    "Self-documenting" (principles-code.md), and the species row of "Where things go".
 2. Faculties from the body plan, with the person's numbers held.
 3. One noticing model.
-4. The contest forecast in Combat, cached on the animal.
+4. The combat forecast in Combat, cached on the animal.
 5. Combat's own choices read the forecast.
 6. Roles, flags and the hunt tables removed.
 7. Forage depletion and slow regrowth; then births from food.
@@ -84,6 +84,6 @@ Modelled on the body refactor's `BodyTierTests` and `CapacityReadTests`:
 - Decisions don't read species classifications: outside reads of `Role`, `HerdBehavior`, `IsSmall` and similar,
   listed by member, shrinking to none.
 - One noticing model: only it reads line of sight, scent reach and sound reach.
-- Combat owns the contest forecast: no other system works out fight outcomes; `ForecastTests` checks it
+- Combat owns the combat forecast: no other system works out fight outcomes; `ForecastTests` checks it
   against real fights across varied bodies (lame, starving, big, small).
 - A person's faculties stay at today's values through the body-plan change.

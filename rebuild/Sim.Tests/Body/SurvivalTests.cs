@@ -9,6 +9,14 @@ public class SurvivalTests
     static BodyState Baseline() => BodyState.BaselineHuman();
     static SurvivalContext StillAir(double clo) => new() { ClothingClo = clo, AirTempF = 60, ActivityFactor = 1.0 };
 
+    /// The air a body at rest is comfortable in: the neutral skin less the heat it sheds through this much resistance.
+    static double ComfortTemperatureF(BodyState body, SurvivalContext ctx)
+    {
+        double neutralSkinF = Body.SkinTemperatureF(Body.BaseCoreTempF);
+        double sensibleLossW = Body.MetabolismKcalPerDay(body, 1.0) / 24 / 0.86 * 0.75;
+        return neutralSkinF - sensibleLossW / 1.8 * Body.TotalThermalResistance(body, ctx) * 9.0 / 5.0;
+    }
+
     static void Live(BodyState b, SurvivalContext ctx, int minutes)
     {
         var rng = TestRng();
@@ -671,7 +679,7 @@ public class SurvivalTests
     [InlineData(4.0, 34.0)]
     public void ComfortTemperature_MatchesTheDefinitionOfClo(double clo, double expectedF)
     {
-        double comfort = Body.ComfortTemperatureF(Baseline(), StillAir(clo));
+        double comfort = ComfortTemperatureF(Baseline(), StillAir(clo));
         Assert.True(Math.Abs(comfort - expectedF) <= 8.0, $"{clo} clo comfortable at {comfort:F1}F, expected ~{expectedF}F");
     }
 
@@ -679,7 +687,7 @@ public class SurvivalTests
     [Fact]
     public void NoCraftableClothing_MakesRestingComfortableBelowZeroF()
     {
-        Assert.True(Body.ComfortTemperatureF(Baseline(), StillAir(4.5)) > 0);
+        Assert.True(ComfortTemperatureF(Baseline(), StillAir(4.5)) > 0);
     }
 
     [Fact]

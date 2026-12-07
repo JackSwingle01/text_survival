@@ -7,10 +7,10 @@
 //   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on (?log), then
 //                                                   its log replayed on a fresh page: the same world, or fail
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
-//                                                   each phone, each step measured for layout shift, the main boxes, the
+//                                                   every other screen, each step measured for layout shift, the main boxes, the
 //                                                   camera and (--twice) what a double press does
-// --phone also shoots each state on phones (portrait 390×664 and 402×714, landscape 844×390 and 932×430, touch on) and
-// fails when the layout does not fit the screen there (PHONE_LAYOUT).
+// --phone also shoots each state on every other screen (SCREENS: phones and a tablet upright and on their side, the
+// desktop at 200% zoom) and fails when the layout does not fit the screen there (PHONE_LAYOUT).
 // Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -62,8 +62,9 @@ const PHONE_LAYOUT = `(() => {
   const inside = r => r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1;
   const name = b => b.querySelector('.vn')?.textContent.trim() || b.dataset.open || b.textContent.trim().slice(0, 20);
   const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY)) return p; } return null; };
-  // An open sheet covers the dock (its buttons are there again when it closes), so a button under it is not covered by mistake.
-  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.closest('#drawer, #veil')) ? null : 'covered'; };
+  // An open panel holds the page: the drawer, its backdrop (over #app), a dialog or the fire popup covers the dock until
+  // it is put away, so a button under one is not covered by mistake.
+  const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.id === 'app' || hit.closest('#drawer, #veil, #firepop')) ? null : 'covered'; };
   const doc = document.scrollingElement;
   if (doc.scrollHeight > H || doc.scrollWidth > W) out.push('the page is ' + doc.scrollWidth + '×' + doc.scrollHeight + ' in a ' + W + '×' + H + ' window');
   for (const sel of ['.app', '.top', '.map', '.dock']) { const e = document.querySelector(sel); if (e && shown(e) && !inside(e.getBoundingClientRect())) out.push(sel + ' runs past the window'); }
@@ -96,8 +97,12 @@ const PHONE_LAYOUT = `(() => {
   return out;
 })()`;
 
-// An iPhone 13 and an iPhone 18 (402 × 714: Safari's page between its bars) upright, and phones on their side.
-const PHONES = [[390, 664, '-phone'], [402, 714, '-iphone18'], [844, 390, '-land'], [932, 430, '-land-max']];
+// The screens besides the desktop's 1280 × 860, as [width, height, suffix, touch]: an iPhone 13 and an iPhone 18
+// (402 × 714: Safari's page between its bars) upright, phones on their side, an iPad Air upright and on its side, and
+// the desktop at 200% zoom (its window seen as 640 × 430 CSS px, with a mouse). The page behaves alike on each.
+const DESKTOP = [1280, 860, '', false];
+const SCREENS = [[390, 664, '-phone', true], [402, 714, '-iphone18', true], [844, 390, '-land', true], [932, 430, '-land-max', true],
+  [820, 1180, '-tablet', true], [1180, 820, '-tablet-land', true], [640, 430, '-zoom200', false]];
 
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
@@ -164,7 +169,10 @@ const FUEL_STEADY = `(async () => {
 
 const STATES = {
   start: { steps: [] },
+  // The Here drawer (#776): on the camp tile (Items, the shelter named); with the fire lit, a row that opens it; one tile into the wild.
   here: { steps: [page.open('here')] },
+  'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
+  'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
   trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
   'trip-south': { steps: [`(window.ui.openTrip('south'), true)`] },
@@ -454,39 +462,72 @@ const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
  *  (west where east is shut; a tile north lies under its own trip card), n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
- *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['pause', ms]; ['set', js] a
- *  page setting that is not play. `desktop: true` steps have no phone equivalent (keys). */
+ *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
+ *  the map (a finger's swipe on a phone); ['zoom', ±1] steps its zoom (the wheel, or a pinch); ['pause', ms]; ['set', js] a page setting that is
+ *  not play. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
 const SCENES = [
   { scene: 'start', steps: [
-    ['tap the tile beside', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
+    ['tap the tile beside', ['tile', 1]], ['put its trip card away', ['press', '#tcard [data-act="closetrip"]']],
+    ['tap it again', ['tile', 1]], ['look at that tile', ['press', '#tcard [data-act="tileinfo"]']], ['close its sheet', ['press', X]],
+    ['tap the tile beside once more', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
+    ['open Here', ['press?', '[data-open="here"]']], ['close it', ['press?', X]],
+    ['tap the vitals', ['press?', '[data-sheet]']], ['close what they opened', ['press?', X]],
     ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
-    ['open Body', ['press', '[data-open="body"]']], ['open how you feel', ['press', '[data-open="feels"]']], ['close Body', ['press', X]],
+    ['open Body', ['press', '[data-open="body"]']], ['close Body', ['press', X]], ['open how you feel', ['press', '[data-open="feels"]']], ['close how you feel', ['press', X]],
     ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']],
-    ['open the boots', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']], ['close Pack', ['press?', X]],
+    ['open the boots', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']],
+    ['open the boots again', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['put them back on', ['press', '#sideBody .item-open [data-verb]', 'Wear|Put on']],
+    ['close Pack', ['press?', X]],
     ['open Journal', ['press', '[data-open="log"]']], ['close Journal', ['press', X]],
-    ['open Save', ['press', '[data-open="save"]']], ['close Save', ['press', X]],
+    ['open Save', ['press', '[data-open="save"]']], ['save the game', ['press', '#sideBody [data-act="save"]']], ['load it', ['press?', '#sideBody [data-act="load"]']],
+    ['download the save', ['press?', '#sideBody [data-act="downloadsave"]']], ['download the log', ['press?', '#sideBody [data-act="download"]']],
+    ['choose a save to upload', ['press?', '#sideBody [data-act="upload"]']],
+    ['mute', ['press?', '#sideBody [data-act="sound"]']], ['unmute', ['press?', '#sideBody [data-act="sound"]']],
+    ['ask for a new game', ['press', '#sideBody [data-act="new"]']], ['keep playing', ['press', '#veil [data-act="continue"]']],
+    ['close Save', ['press', X]],
+    ['mute from the top strip', ['press?', '.top [data-act="sound"]']], ['unmute from the top strip', ['press?', '.top [data-act="sound"]']],
     ['open Make', ['press', '[data-open="make"]']], ['close Make', ['press', X]],
-    ['open Forage', ['press', '[data-open="forage"]']], ['search', ['press', '#sideBody [data-forage]']], ['back to the choice', ['press', '#sideBody [data-act="foragedone"]']],
+    ['open Forage', ['press', '[data-open="forage"]']], ['choose what to look for', ['press?', '#sideBody [data-focus]']],
+    ['choose how long', ['press?', '#sideBody [data-mins]']], ['search', ['press', '#sideBody [data-forage]']],
+    ['follow a clue', ['press?', '#sideBody [data-focusname]:not([disabled])']], ['back to the choice', ['press?', '#sideBody [data-act="foragedone"]']],
     ['keep walking', ['press', '#sideBody .act', 'Keep walking']], ['done walking', ['press', '#sideBody [data-act="foragedone"]']], ['close Forage', ['press', X]],
-    ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press?', '#sideBody [data-verb]', 'Build']], ['close the build', ['press?', X]],
     ['wait', ['press', '.dock .verb', 'Wait']], ['close the job', ['press?', X]],
-    ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
+    ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']], ['choose a length', ['press?', '#sideBody [data-mins]']],
+    ['hunt', ['press', '#sideBody [data-run-mins]']], ['close the hunt', ['press?', X]],
+    ['hunt and stop it', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['press', '#sideBody [data-act="stop"]']],
+    ['close the stopped hunt', ['press?', X]],
     ['look at the clock', ['tip', '.t-clock']], ['put the tip away', ['untip']],
     ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']], ['close its sheet', ['press', X]],
     ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
+    ['open Make to build', ['press', '[data-open="make"]']], ['build', ['press', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the|Make camp']], ['close the build', ['press?', X]],
+    ['drag the map', ['drag', -150, 60]], ['zoom in', ['zoom', 1]], ['zoom out', ['zoom', -1]],
     ['sit still', ['pause', 5000]],
   ] },
   { scene: 'keys', desktop: true, steps: [
     ['B opens Body', ['key', 'b']], ['Escape closes it', ['key', 'Escape']],
+    ['I opens Pack', ['key', 'i']], ['I closes it', ['key', 'i']], ['M opens Make', ['key', 'm']], ['M closes it', ['key', 'm']],
+    ['J opens the Journal', ['key', 'j']], ['J closes it', ['key', 'j']], ['S opens Save', ['key', 's']], ['S closes it', ['key', 's']],
+    ['X opens Here', ['key', 'x']], ['X closes it', ['key', 'x']], ['F opens the fire', ['key', 'f']], ['Escape closes the fire', ['key', 'Escape']],
+    ['Z chooses a sleep', ['key', 'z']], ['Escape closes that', ['key', 'Escape']],
+    ['G opens Forage', ['key', 'g']], ['K keeps walking', ['key', 'k']], ['Escape goes back to the choice', ['key', 'Escape']],
+    ['Escape closes Forage', ['key', 'Escape']],
+    ['W waits', ['key', 'w']], ['Escape closes the wait', ['key', 'Escape']], ['Space waits', ['key', ' ']], ['Escape closes that wait', ['key', 'Escape']],
+    ['Escape stops a hunt', ['press', '.dock .verb', 'Hunt small game'], ['press', '#sideBody [data-run-mins]'], ['key', 'Escape']], ['Escape closes the hunt', ['key', 'Escape']],
     ['an arrow walks', ['key', 'ArrowRight']],
+    ['Enter walks the trip shown', ['tile', 1], ['key', 'Enter']],
+  ] },
+  { scene: 'firekeys', scenario: 'nightfire', desktop: true, steps: [
+    ['F opens the fire', ['key', 'f']], ['1 adds the first fuel', ['key', '1']], ['Escape closes the fire', ['key', 'Escape']],
   ] },
   { scene: 'supplied', steps: [
-    ['open Camp', ['press', '[data-open="camp"]']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']],
+    ['open Items', ['press', '.dock .verb', 'Items']], ['take firewood', ['press', '#sideBody [data-verb]', 'Take']], ['close Items', ['press?', X]],
+    ['open Camp', ['press', '[data-open="camp"]']],
+    ['choose what to improve with', ['press?', '#sideBody [data-act="improvewith"]']],
     ['improve the shelter', ['press', '#sideBody [data-verb]', 'Improve']], ['close Camp', ['press?', X]],
     ['open the fire', ['press', '[data-open="fire"]']], ['strike', ['set', 'window.ui.S.strikeMs = 0'], ['press', '#fpActs .fp-strike']],
     ['close the fire', ['press', '#firepop [data-act="close"]']],
     ['open Make', ['press', '[data-open="make"]']], ['pick the staff', ['press', '[data-open="recipe:staff"]']],
-    ['make it', ['press', '#sideBody .row .act[data-verb]']], ['close the work', ['press?', X]],
+    ['make it', ['press', '#sideBody .row .act[data-verb]']], ['back to making', ['press?', '#sideBody [data-act="back"]']], ['close the work', ['press?', X]],
     ['close Make', ['press?', X]],
   ] },
   { scene: 'fed', steps: [
@@ -494,15 +535,21 @@ const SCENES = [
     ['eat', ['press', '#sideBody .item-open [data-verb]']], ['close the meal', ['press?', X]],
     ['open Pack again', ['press', '[data-open="pack"]']], ['open the tinder', ['press', '#sideBody [data-act="item"]', '[Tt]inder']], ['put it down', ['press', '#sideBody .item-open [data-verb]', 'Put down']],
     ['close Pack', ['press?', X]], ['drink', ['press', '.dock .verb', 'Drink']],
+    // Last, as it ends the run: a new game, its confirm awake only after a moment.
+    ['open Save', ['press', '[data-open="save"]']], ['ask for a new game', ['press', '#sideBody [data-act="new"]']],
+    ['start it', ['pause', 800], ['press', '#veil [data-act="newsure"]']],
   ] },
   { scene: 'nightfire', steps: [
     ['open the fire', ['press', '[data-open="fire"]']], ['add fuel', ['press', '#fpLeft .fp-fuel:not(.cold)']], ['melt snow', ['press?', '#firepop [data-verb]', 'Melt']],
-    ['close the fire', ['press', '#firepop [data-act="close"]']], ['stop work', ['press?', '[data-verb]', 'Stop']],
+    ['stop the melting', ['press?', '#firepop [data-verb]', '[Ss]top']], ['close the fire', ['press', '#firepop [data-act="close"]']],
     ['open Body', ['press', '[data-open="body"]']], ['open Sleep', ['press', '[data-open="time:sleep"]']],
-    ['sleep', ['press', '#sideBody [data-run-mins]']], ['close the sleep', ['press?', X]],
-    ['open Body again', ['press', '[data-open="body"]']], ['wash', ['press?', '#sideBody [data-verb]', 'Wash']], ['close the wash', ['press?', X]],
+    // What changed while you slept or washed is a dialog over the job's panel: answered first, then the panel put away.
+    ['sleep', ['press', '#sideBody [data-run-mins]']], ['see what changed', ['press?', '#veil [data-act="continue"]']], ['close the sleep', ['press?', X]],
+    ['open Body again', ['press', '[data-open="body"]']], ['wash', ['press?', '#sideBody [data-verb]', 'Wash']],
+    ['see what changed after', ['press?', '#veil [data-act="continue"]']], ['close the wash', ['press?', X]],
   ] },
-  { scene: 'fight', steps: [['advance', ['press', '.dock .verb', 'Advance']], ['advance again', ['press', '.dock .verb', 'Advance']], ['step on the grid', ['grid']]] },
+  { scene: 'fight', steps: [['advance', ['press', '.dock .verb', 'Advance']], ['advance again', ['press', '.dock .verb', 'Advance']], ['step on the grid', ['grid']],
+    ['tap the vitals', ['press?', '[data-sheet]']], ['close what they opened', ['press?', X]]] },
 ];
 
 /** The first shown element `sel` finds whose text matches `text`, scrolled into its scroller's view: its centre and what
@@ -515,9 +562,26 @@ const findAt = (sel, text) => `(() => { const re = ${JSON.stringify(text ?? '')}
 const TILE = n => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && w.dir === d), w = open('east') ?? open('west');
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
-/** What the page offers now, as unpress() counts it: each verb kind not refused, each drawer a button opens. */
-const OFFERED = `[...window.ui.allVerbs().filter(v => !v.refused).map(v => 'verb:' + v.kind), ...(window.ui.S.view.combat?.actions ?? []).filter(v => !v.refused).map(v => 'verb:' + v.kind),
-  ...[...document.querySelectorAll('[data-open]')].filter(e => e.getClientRects().length).map(e => 'open:' + e.dataset.open.replace(/:.*/, ''))]`;
+/** What the page offers now, as unpressed() counts it and RECORDER names a press: each verb kind not refused, each drawer
+ *  a button opens, each other control shown and enabled (an act, a choice of minutes or focus, the vitals, a tip), a tap,
+ *  a drag and a zoom of the map while nothing holds the page, and with a keyboard each key that does something now. */
+const OFFERED = `(() => { const S = window.ui.S, v = S.view, shown = e => e && e.getClientRects().length > 0 && !e.disabled && !e.hidden;
+  const all = sel => [...document.querySelectorAll(sel)].filter(shown), some = (sel, what) => all(sel).length ? [what] : [];
+  const out = [...window.ui.allVerbs().filter(x => !x.refused).map(x => 'verb:' + x.kind), ...(v.combat?.actions ?? []).filter(x => !x.refused).map(x => 'verb:' + x.kind),
+    ...all('[data-open]').map(e => 'open:' + e.dataset.open.replace(/:.*/, '')), ...all('[data-act]').map(e => 'act:' + e.dataset.act),
+    ...some('[data-mins]', 'pick:minutes'), ...some('[data-focus]', 'pick:focus'), ...some('[data-focusname]:not([disabled])', 'pick:clue'), ...some('[data-sheet]', 'act:vitals'), ...some('[data-tip]', 'tip')];
+  const veil = document.getElementById('veil').hidden ? null : 'veil', pop = !document.getElementById('firepop').hidden;
+  if (!S.busy && !veil && !pop && !S.drawer && !v.combat && shown(document.getElementById('world'))) out.push('map:tap', 'gesture:drag', 'gesture:zoom');
+  if (navigator.maxTouchPoints <= 1 && !veil) {
+    if (!S.busy && !v.combat) out.push('key:b', 'key:i', 'key:m', 'key:j', 'key:s', 'key:x', 'key:f', 'key:w', 'key:space', 'key:arrow');
+    if (S.drawer || S.trip || S.busy) out.push('key:escape');
+    if (!S.busy && !v.combat && v.forage) out.push('key:g');
+    if (!S.busy && S.drawer?.kind === 'forage') out.push('key:k');
+    if (!S.busy && S.trip) out.push('key:enter');
+    if (!S.busy && pop && v.fire?.burning) out.push('key:digit');
+    if (!S.busy && !v.combat && v.tile.some(x => x.kind === 'sleep')) out.push('key:z');
+  }
+  return out; })()`;
 
 /** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the layout shift standard needs.
  *  `twice` presses again at the same point 120 ms later, as a double click or a double tap does. */
@@ -553,12 +617,32 @@ async function move(cdp, m, touch, twice = false) {
     return tap(cdp, x, y);
   }
   if (kind === 'key') {
-    for (const type of twice ? ['keyDown', 'keyUp', 'keyDown', 'keyUp'] : ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: a, code: a.length === 1 ? `Key${a.toUpperCase()}` : a, ...(a.length === 1 ? { text: a } : {}) });
+    for (const type of twice ? ['keyDown', 'keyUp', 'keyDown', 'keyUp'] : ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: a, code: a === ' ' ? 'Space' : /^[0-9]$/.test(a) ? `Digit${a}` : a.length === 1 ? `Key${a.toUpperCase()}` : a, ...(a.length === 1 ? { text: a } : {}) });
     return new Promise(r => setTimeout(r, 400));
   }
-  if (kind === 'grid') { // a cell of the fight grid, a little above the middle of what the grid canvas shows
-    const [x, y] = await cdp.evaluate(`(() => { const r = document.getElementById('grid').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; })()`);
+  if (kind === 'grid') { // a cell of the fight grid, a little above the middle of what the grid canvas shows, or else nearest it uncovered
+    const [x, y] = await cdp.evaluate(`(() => { const g = document.getElementById('grid'), r = g.getBoundingClientRect(), at = [];
+      for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) at.push([r.left + r.width * i / 10, r.top + r.height * j / 10]);
+      at.sort(([a, b], [c, d]) => Math.hypot(a - r.left - r.width / 2, b - r.top - r.height * 0.4) - Math.hypot(c - r.left - r.width / 2, d - r.top - r.height * 0.4));
+      return at.find(([x, y]) => document.elementFromPoint(x, y) === g) ?? at[0]; })()`);
     return press(cdp, x, y, touch, twice);
+  }
+  if (kind === 'drag' || kind === 'zoom') {
+    const [cx, cy] = await cdp.evaluate(`(() => { const r = document.getElementById('world').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 3]; })()`);
+    const steps = 8, wait = () => new Promise(r => setTimeout(r, 16));
+    if (kind === 'zoom' && !touch) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: cx, y: cy, deltaX: 0, deltaY: -120 * a });
+    else if (kind === 'drag' && !touch) {
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', buttons: 1, clickCount: 1 });
+      for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cx + a * i / steps, y: cy + b * i / steps, button: 'left', buttons: 1 }); await wait(); }
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx + a, y: cy + b, button: 'left', buttons: 0, clickCount: 1 });
+    } else { // a finger, or two apart and moving apart (in) or together (out)
+      const at = i => kind === 'drag' ? [{ x: cx + a * i / steps, y: cy + b * i / steps, id: 1 }]
+        : [-1, 1].map((s, id) => ({ x: cx + s * (40 + (a > 0 ? 40 * i / steps : 40 * (1 - i / steps))), y: cy, id }));
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+      for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) }); await wait(); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    return new Promise(r => setTimeout(r, 600));
   }
   if (kind === 'pause') return new Promise(r => setTimeout(r, a));
   if (kind === 'set') return cdp.evaluate(`(${a}, true)`);
@@ -571,12 +655,16 @@ async function steady(cdp) {
   const problems = [], runs = [], offered = [], presses = [];
   if (report) fs.mkdirSync(report, { recursive: true });
   const { identifier } = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })).result;
-  for (const [w, h, suffix] of [[1280, 860, ''], ...PHONES]) {
-    const viewport = `${w}x${h}`, touch = suffix !== '';
+  // The save drawer's buttons are pressed too: a download goes nowhere, and a file chooser is not opened.
+  await cdp.send('Page.setDownloadBehavior', { behavior: 'deny' });
+  await cdp.send('Page.setInterceptFileChooserDialog', { enabled: true });
+  for (const [w, h, , touch] of [DESKTOP, ...SCREENS]) {
+    const viewport = `${w}x${h}`;
     if (only && only !== viewport) continue;
     const run = { viewport: `${w}×${h}${touch ? ' (touch)' : ''}`, scenes: [] };
     for (const sc of SCENES.filter(s => !(s.desktop && touch) && (!scene || s.scene === scene))) {
-      const load = async () => { await size(cdp, w, h, touch); await goto(cdp, `${url}?seed=${seed}${sc.scene === 'start' || sc.scene === 'keys' ? '' : `&scenario=${sc.scene}`}`); };
+      const load = async () => { await size(cdp, w, h, touch); const scenario = sc.scenario ?? (sc.scene === 'start' || sc.scene === 'keys' ? null : sc.scene);
+        await goto(cdp, `${url}?seed=${seed}${scenario ? `&scenario=${scenario}` : ''}`); };
       const quiet = async () => { await cdp.evaluate(page.idle); await new Promise(r => setTimeout(r, 1200)); };
       const label = l => cdp.evaluate(`(window.__steady.step = ${JSON.stringify(l)}, true)`);
       // Once: every step measured, with what it left the page in.
@@ -584,7 +672,7 @@ async function steady(cdp) {
       const shots = {}, broke = {}, after = {};
       const settle = async name => {
         await quiet();
-        offered.push(...(await cdp.evaluate(OFFERED)).map(what => ({ what, where: sc.scene })));
+        offered.push(...(await cdp.evaluate(OFFERED)).map(what => ({ what, where: sc.scene, step: name })));
         after[name] = await cdp.evaluate(SNAPSHOT);
         if (!report) return;
         const file = `${viewport}-${sc.scene}-${Object.keys(shots).length}.png`;
@@ -797,8 +885,8 @@ try {
   for (const name of wanted) {
     const st = STATES[name];
     if (!st) throw new Error(`No state '${name}': ${Object.keys(STATES).join(', ')}`);
-    for (const [w, h, suffix] of phone ? [[1280, 860, ''], ...PHONES] : [[1280, 860, '']]) {
-      await size(cdp, w, h, suffix !== '');
+    for (const [w, h, suffix, touch] of phone ? [DESKTOP, ...SCREENS] : [DESKTOP]) {
+      await size(cdp, w, h, touch);
       await goto(cdp, `${url}?seed=${seed}${st.scenario ? `&scenario=${st.scenario}` : ''}`);
       for (const s of st.steps) await step(cdp, s);
       await shot(cdp, `${name}${suffix}`);

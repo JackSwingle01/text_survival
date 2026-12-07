@@ -83,7 +83,7 @@ public class NpcHealthTests
     {
         var (w, npc) = Alone(5);
         npc.Tile = AwayFromCamp(w);
-        Memories.Observe(w, npc);
+        TestKit.Observe(w, npc);
         Cut(npc, extraBleeding: 0.6);
 
         var (act, _) = Npc.Decide(w, npc, []);
