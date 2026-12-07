@@ -34,7 +34,7 @@ public static partial class Body
 
     static void Frostbite(Region region, InjurySite site, double level)
     {
-        var injury = region.FrostbiteInjury ?? new Injury { Kind = InjuryKind.Frostbite, Site = site };
+        var injury = region.FrostbiteInjury ?? new Injury { Kind = InjuryKind.Frostbite, Site = site, By = TheCold };
         double skin = Deepen(region, injury, region.Skin, level, FrostbiteSkinMaxLevel);
         Deepen(region, injury, region.Muscle, (level - skin) * FrostbiteMuscleRatePct, FrostbiteMuscleMaxLevel);
     }

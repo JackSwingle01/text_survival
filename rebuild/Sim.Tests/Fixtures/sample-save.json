@@ -544,6 +544,11 @@
                     "Species": "Human",
                     "Weapon": "Knife"
                   },
+                  "By": {
+                    "Who": 1,
+                    "What": "a knife"
+                  },
+                  "Dealt": 168,
                   "Damage": {
                     "Skin": 0.6,
                     "Muscle": 0.11124790986615873
