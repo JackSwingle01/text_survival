@@ -13,7 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
-import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast } from './util.js';
+import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, KIND_ICON } from './util.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -78,12 +78,6 @@ const walkVerb = (v, dir) => v.walk.find(w => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find(d => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
 
-const KIND_ICON = {
-  wait: 'ui/clock', rest: 'ui/energy', sleep: 'ui/moon', fire: 'ui/fire', fuel: 'ui/fuel', torch: 'ui/torch', charcoal: 'ui/charcoal',
-  gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', remedy: 'ui/medicine', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
-  take: 'ui/storage', wear: 'ui/equip', takeoff: 'ui/equip', walk: 'ui/follow', build: 'construction', improve: 'ui/shelter', pack: 'ui/backpack',
-  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/target', huntsmallgame: 'ui/target', setsnare: 'trap', checksnare: 'ui/inspect', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction', other: 'ui/inspect',
-};
 const FIGHT_ICON = {
   Wait: 'ui/clock', Advance: 'ui/follow', Retreat: 'ui/back', Attack: 'ui/spear', Throw: 'ui/throw', 'Throw stone': 'ui/throw', Dodge: 'ui/dodge',
   Block: 'ui/block', Shove: 'ui/shove', Intimidate: 'ui/intimidate', Flee: 'ui/flee', 'Call help': 'ui/call-help', 'Call retreat': 'ui/call-retreat', Move: 'ui/target',

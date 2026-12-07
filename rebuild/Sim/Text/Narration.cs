@@ -95,6 +95,8 @@ public static class Narration
             SkillLeveledUp x => x.Who == me,
             Made x => x.Who == me,
             ProjectAbandoned x => x.Who == me,
+            Gave x => x.Who == me || x.To == me,
+            Answered x => x.Who == me || x.To == me,
             _ => false,
         };
         return mine ? Of(world, e) : null;
@@ -109,6 +111,7 @@ public static class Narration
         // "You light", "A person lights": the verb agrees with who did it.
         string Does(AgentId id, string verb) => $"{Who(id)} {(Me(id) ? verb : Third(verb))}";
         string Is(AgentId id) => Me(id) ? "You are" : $"{Who(id)} is";
+        string Obj(AgentId id) => Me(id) ? "you" : Who(id);
         (string Text, Tone Tone)? line = e switch
         {
             // Grime builds from the first minute and comes back the minute after a wash: the wash is told instead.
@@ -158,6 +161,8 @@ public static class Narration
             UsedRemedy x when Remedies.DraughtOf(x.Remedy) != null => ($"{Does(x.Who, Remedies.IsDrunk(x.Remedy) ? "drink" : "chew")} {Names.Dose(x.Remedy)}.", Tone.Good),
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
+            Gave x => ($"{Does(x.Who, "give")} {Obj(x.To)} {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
+            Answered x => AnswerLine(x, Who(x.Who), Obj(x.To)),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
@@ -288,6 +293,20 @@ public static class Narration
             Items.GearKinds.Values.Any(g => g.Name == part) ? part.ToLowerInvariant() : part));
 
     /// The player's injury as it lands: "A bruise on your left hand, from a fall on rock."
+    /// The answer to a proposal, and when it is no, which reason it was.
+    static (string, Tone) AnswerLine(Answered x, string who, string to) => (x.Proposal, x.Answer) switch
+    {
+        (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
+        (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
+        (Proposal.ComeWithMe, Answer.ThinksTooLittle) => ($"{who} will not come with {to}: they do not think enough of {to}.", Tone.Bad),
+        (Proposal.ComeWithMe, Answer.SeeingToItself) => ($"{who} will not come with {to}: they have themselves to see to first.", Tone.Bad),
+        (_, Answer.ThinksTooLittle) => ($"{who} will not give {to} {Asked(x.Proposal)}: they do not think enough of {to}.", Tone.Bad),
+        (_, Answer.NoneToSpare) => ($"{who} has no {Asked(x.Proposal)} to spare.", Tone.Bad),
+        _ => throw new NotSupportedException($"No line for {x.Answer} to {x.Proposal}"),
+    };
+
+    static string Asked(Proposal p) => p == Proposal.AskForWater ? "water" : "food";
+
     static string InjuredLine(Injured x)
     {
         string from = x.By is { } by ? $", from {by.What}" : "";

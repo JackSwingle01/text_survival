@@ -1,0 +1,194 @@
+using Survival;
+using static TestKit;
+
+/// The player's proposals to a person on its tile (issue #760): give, ask for, come with me and go your own way. The
+/// person decides from its own needs and its opinion of the player; each answer is a line in the log.
+public class ProposalTests
+{
+    static readonly AgentId P = AgentId.Player;
+
+    /// The player and a person on a tile beside camp, where the person keeps nothing on a pile: what it carries is all it holds.
+    static (World World, Agent Person) Met(double opinion = 0.5)
+    {
+        var w = Camp(out var camp);
+        var here = Map.Step(camp, Direction.East);
+        w.Agent(P).Tile = here;
+        var person = w.Agent(Npc.Spawn(w, here, camp));
+        ClearResources(MindOf(person).Pack);
+        Opinion.Set(person, w.Agent(P), opinion);
+        return (w, person);
+    }
+
+    static StepResult Propose(World w, Activity a)
+    {
+        Assert.Null(Sim.Refusal(w, a));
+        return Sim.Step(w, a, 1);
+    }
+
+    static Answered AnswerIn(StepResult r) => Assert.Single(r.Events.OfType<Answered>());
+
+    static string LineOf(World w, WorldEvent e) => Narration.Of(w, e)!.Text;
+
+    [Fact]
+    public void Give_MovesTheItem_AndWritesTheRow()
+    {
+        var (w, person) = Met();
+        var pack = Items.Pack(w, P);
+        ClearResources(pack);
+        Give(pack, Resource.Stick, 2);
+
+        var r = Propose(w, new Give(P, person.Id, Resource.Stick, 2));
+
+        Assert.Equal(0, Items.Have(pack, Resource.Stick), 6);
+        Assert.Equal(2, Items.Have(MindOf(person).Pack, Resource.Stick), 6);
+        var gave = Assert.Single(r.Events.OfType<Gave>());
+        Assert.False(gave.Needed);
+        Assert.Contains(Opinion.CausesOf(person, w.Agent(P)), c => c.What == OpinionCause.GaveMe);
+        Assert.Contains("give", LineOf(w, gave));
+    }
+
+    /// Water to one at Need for water closes a tenth of the gap to 0.8; to one who is not thirsty, a twentieth of the gap to 0.3.
+    [Fact]
+    public void ANeededGift_MovesOpinionMoreThanATokenOne()
+    {
+        double RiseAfterGivingWater(bool thirsty)
+        {
+            var (w, person) = Met(opinion: 0.2);
+            if (thirsty) person.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+            Give(Items.Pack(w, P), Resource.Water, 1);
+            double before = Opinion.Of(person, w.Agent(P));
+            var r = Propose(w, new Give(P, person.Id, Resource.Water, 1));
+            Assert.Equal(thirsty, Assert.Single(r.Events.OfType<Gave>()).Needed);
+            Assert.Contains(Opinion.CausesOf(person, w.Agent(P)), c => c.What == (thirsty ? OpinionCause.GaveWhatINeeded : OpinionCause.GaveMe));
+            return Opinion.Of(person, w.Agent(P)) - before;
+        }
+
+        double needed = RiseAfterGivingWater(thirsty: true), token = RiseAfterGivingWater(thirsty: false);
+
+        Assert.True(needed > token, $"needed {needed}, token {token}");
+        Assert.Equal((0.8 - 0.2) / 10, needed, 3);
+    }
+
+    [Fact]
+    public void AskFor_WithSpareAndGoodOpinion_HandsItOver()
+    {
+        var (w, person) = Met();
+        Give(MindOf(person).Pack, Resource.Water, Npc.WaterStockL + 2);
+        double had = Items.Have(Items.Pack(w, P), Resource.Water);
+
+        var r = Propose(w, new AskFor(P, person.Id, Stat.Water, 1));
+
+        Assert.Empty(r.Events.OfType<Answered>());
+        var gave = Assert.Single(r.Events.OfType<Gave>());
+        Assert.Equal((person.Id, P), (gave.Who, gave.To));
+        Assert.Equal(had + 1, Items.Have(Items.Pack(w, P), Resource.Water), 6);
+    }
+
+    /// It hands over no more than it holds beyond its camp stock.
+    [Fact]
+    public void AskFor_MoreThanItsSpare_HandsOverOnlyTheSpare()
+    {
+        var (w, person) = Met();
+        Give(MindOf(person).Pack, Resource.Water, Npc.WaterStockL + 0.5);
+
+        var r = Propose(w, new AskFor(P, person.Id, Stat.Water, 2));
+
+        Assert.Equal(0.5, Assert.Single(r.Events.OfType<Gave>()).Kg, 6);
+    }
+
+    [Fact]
+    public void AskFor_IsRefused_ForEachReason_WithItsOwnLine()
+    {
+        var (w, cold) = Met(opinion: 0.1);
+        Give(MindOf(cold).Pack, Resource.Water, Npc.WaterStockL + 2);
+        var tooLittle = AnswerIn(Propose(w, new AskFor(P, cold.Id, Stat.Water, 1)));
+        Assert.Equal(Answer.ThinksTooLittle, tooLittle.Answer);
+
+        var (w2, short_) = Met();
+        Give(MindOf(short_).Pack, Resource.Water, Npc.WaterStockL - 1);
+        var none = AnswerIn(Propose(w2, new AskFor(P, short_.Id, Stat.Water, 1)));
+        Assert.Equal(Answer.NoneToSpare, none.Answer);
+
+        Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, none));
+        Assert.Equal(Npc.WaterStockL - 1, Items.Have(MindOf(short_).Pack, Resource.Water), 1);
+    }
+
+    /// Food is asked for in kcal, beyond its camp stock of food, the least dense first: a whole piece goes when it is within the spare.
+    [Fact]
+    public void AskForFood_HandsOverAWholePiece_WithinItsSpare()
+    {
+        var (w, person) = Met();
+        Give(MindOf(person).Pack, Resource.Nuts, Npc.FoodStockKcal / Items.Resources[Resource.Nuts].KcalPerKg);
+        Items.AddPiece(MindOf(person).Pack, Resource.DriedMeat, 0.2);
+
+        var r = Propose(w, new AskFor(P, person.Id, Stat.Food, 500));
+
+        var gave = Assert.Single(r.Events.OfType<Gave>());
+        Assert.Equal((Resource.DriedMeat, 0.2, 1), (gave.Resource, gave.Kg, gave.Pieces));
+    }
+
+    [Fact]
+    public void ComeWithMe_IsAgreed_AtGoodOpinion_AndGoYourOwnWay_EndsIt()
+    {
+        var (w, person) = Met();
+
+        var agreed = AnswerIn(Propose(w, new ComeWithMe(P, person.Id)));
+
+        Assert.Equal(Answer.Agreed, agreed.Answer);
+        Assert.True(Travelling.With(person, P) && Travelling.With(w.Agent(P), person.Id));
+        Assert.NotNull(Sim.Refusal(w, new ComeWithMe(P, person.Id)));
+
+        var parted = AnswerIn(Propose(w, new GoYourOwnWay(P, person.Id)));
+
+        Assert.Equal(Proposal.GoYourOwnWay, parted.Proposal);
+        Assert.False(Travelling.With(person, P) || Travelling.With(w.Agent(P), person.Id));
+        Assert.NotNull(Sim.Refusal(w, new GoYourOwnWay(P, person.Id)));
+    }
+
+    [Fact]
+    public void ComeWithMe_IsRefused_AtLowOpinion_AndAtCritical_EachWithItsOwnLine()
+    {
+        var (w, cold) = Met(opinion: 0.1);
+        var tooLittle = AnswerIn(Propose(w, new ComeWithMe(P, cold.Id)));
+        Assert.Equal(Answer.ThinksTooLittle, tooLittle.Answer);
+        Assert.False(Travelling.With(cold, P));
+
+        var (w2, parched) = Met();
+        parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
+        Assert.Equal(Priority.Critical, Priorities.Of(w2, parched.Id).Worst);
+        var critical = AnswerIn(Propose(w2, new ComeWithMe(P, parched.Id)));
+        Assert.Equal(Answer.SeeingToItself, critical.Answer);
+        Assert.False(Travelling.With(parched, P));
+
+        Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, critical));
+    }
+
+    [Fact]
+    public void ASleepingPerson_IsNotProposedTo()
+    {
+        var (w, person) = Met();
+        Assert.Null(Sim.Start(w, new Sleep(person.Id), 240, [], out var doing));
+        person.Doing = doing;
+
+        Assert.NotNull(Sim.Refusal(w, new ComeWithMe(P, person.Id)));
+        Assert.NotNull(Sim.Refusal(w, new AskFor(P, person.Id, Stat.Water, 1)));
+    }
+
+    [Fact]
+    public void APersonHere_OffersTheProposals_AndOneElsewhereDoesNot()
+    {
+        var (w, person) = Met();
+        Give(Items.Pack(w, P), Resource.Stick, 1);
+
+        var menu = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu;
+
+        Assert.Contains(menu, v => v.Activity is Give { Resource: Resource.Stick });
+        Assert.Contains(menu, v => v.Activity is AskFor { For: Stat.Water });
+        Assert.Contains(menu, v => v.Activity is AskFor { For: Stat.Food });
+        Assert.Contains(menu, v => v.Activity is ComeWithMe);
+        Assert.All(menu, v => Assert.Equal(v.Refused, Sim.Refusal(w, v.Activity)));
+
+        person.Tile = Map.Step(person.Tile, Direction.East);
+        Assert.NotNull(Sim.Refusal(w, new ComeWithMe(P, person.Id)));
+    }
+}

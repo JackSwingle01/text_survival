@@ -148,6 +148,6 @@ public static class Priorities
     public static StatPriorities Of(World world, AgentId who)
     {
         var agent = world.Agent(who);
-        return OfBody(agent.Body, SpeciesTable.Of(agent.Species), Body.BaselineFatPct * agent.Body.WeightKg, world);
+        return OfBody(agent.Body, SpeciesTable.Of(agent.Species), agent.Mind is NpcMind n ? n.TargetFatKg : Body.BaselineFatPct * agent.Body.WeightKg, world);
     }
 }

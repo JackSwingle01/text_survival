@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -72,7 +72,8 @@ static class ActionGen
             (1, Gen.Const(Act.Improve)), (1, Gen.Const(Act.Fight)), (2, Gen.Const(Act.Make)), (1, Gen.Const(Act.Abandon)),
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)),
             (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)), (1, Gen.Const(Act.HuntSmallGame)), (1, Gen.Const(Act.SetSnare)), (1, Gen.Const(Act.CheckSnare)), (1, Gen.Const(Act.TakeUpSnare)), (1, Gen.Const(Act.PutDownGear)), (1, Gen.Const(Act.PickUpGear)),
-            (1, Gen.Const(Act.PackTent)), (1, Gen.Const(Act.TakeOff)), (1, Gen.Const(Act.Wear)))
+            (1, Gen.Const(Act.PackTent)), (1, Gen.Const(Act.TakeOff)), (1, Gen.Const(Act.Wear)),
+            (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -255,9 +256,17 @@ static class ActionGen
             case Act.PackTent: return new PackTent(P); // no tent pitched here: refused
             case Act.TakeOff: return new TakeOff(P, PickOf(me.Body.Worn.Select(g => g.Kind).Distinct().ToList(), pick, "worn_fur_chest_wrap")); // nothing worn: refused
             case Act.Wear: return new Wear(P, PickOf(Items.Pack(w, P).Gear.Where(g => Items.Def(g).Slot != null).Select(g => g.Kind).Distinct().ToList(), pick, "worn_fur_chest_wrap")); // nothing to wear: refused
+            case Act.Give: return new Give(P, PersonHere(w, pick), PickOf(Held(_ => true), pick, Resource.Stick), 0.1 + pick % 5 * 0.2);
+            case Act.AskFor: return new AskFor(P, PersonHere(w, pick), pick % 2 == 0 ? Stat.Water : Stat.Food, pick % 2 == 0 ? Proposals.WaterAsks[pick % 3] : Proposals.FoodAsks[pick % 3]);
+            case Act.ComeWithMe: return new ComeWithMe(P, PersonHere(w, pick));
+            case Act.GoYourOwnWay: return new GoYourOwnWay(P, PersonHere(w, pick));
             default: throw new NotSupportedException(i.Act.ToString());
         }
     }
+
+    /// No one here: an id no agent holds, so the proposal is refused.
+    static AgentId PersonHere(World w, int pick) =>
+        PickOf(w.Agents.Values.Where(a => a.Tile == w.Agent(P).Tile && a.Mind is NpcMind).Select(a => a.Id).ToList(), pick, new AgentId(int.MaxValue));
 
     static readonly CombatAction[] Rounds =
     [

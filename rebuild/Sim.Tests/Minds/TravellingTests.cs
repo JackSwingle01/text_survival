@@ -171,4 +171,23 @@ public class TravellingTests(ITestOutputHelper output)
 
         Assert.False(Fauna.KeepsWith(a, b) || Fauna.KeepsWith(b, a));
     }
+
+    /// Asked to come along (Proposals), a person follows the player, who has no plan to read its way from, as it follows anyone.
+    [Fact]
+    public void APersonWhoAgreedToCome_FollowsThePlayer()
+    {
+        var w = Strip();
+        var player = PlayerAt(w, CampTile);
+        var person = Person(w);
+        Opinion.Set(person, player, 0.5);
+        Assert.Equal(Answer.Agreed, Sim.Step(w, new ComeWithMe(player.Id, person.Id), 1).Events.OfType<Answered>().Single().Answer);
+
+        var goal = new TileId(CampTile.X + 3, CampTile.Y);
+        for (int i = 0; i < 600 && player.Tile != goal; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
+        Assert.Equal(goal, player.Tile);
+        for (int i = 0; i < 120 && person.Tile != goal; i++) Sim.Step(w, new Wait(player.Id), 1);
+
+        output.WriteLine($"person {person.Tile} doing {person.Doing?.Activity}; minute {w.Minute}");
+        Assert.Equal(goal, person.Tile);
+    }
 }

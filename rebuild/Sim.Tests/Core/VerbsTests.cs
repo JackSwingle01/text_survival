@@ -262,7 +262,7 @@ public class VerbsTests
     }
 
     /// A herd on the tile is something to hunt: its one verb is the stalk, and taking it opens the fight
-    /// with the best weapon in the pack. A person on the tile offers nothing.
+    /// with the best weapon in the pack. A person on the tile is no hunt.
     [Fact]
     public void AHerdHere_OffersAHunt_ThatOpensTheStalk()
     {
@@ -277,7 +277,7 @@ public class VerbsTests
         var caribou = here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, herd));
         Assert.Equal(new Hunt(P, herd), caribou.Action!.Activity);
         Assert.True(caribou.Action.Allowed);
-        Assert.Empty(here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, npc)).Menu);
+        Assert.All(here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, npc)).Menu, v => Assert.IsNotType<Hunt>(v.Activity));
         AssertEveryVerbIsTrue(w, P);
 
         Sim.Step(w, caribou.Action.Activity, caribou.Action.Minutes);

@@ -61,6 +61,8 @@ namespace Survival;
 [JsonDerivedType(typeof(SnareCaught), "snarecaught")]
 [JsonDerivedType(typeof(SnareChecked), "snarechecked")]
 [JsonDerivedType(typeof(SnareBroken), "snarebroken")]
+[JsonDerivedType(typeof(Gave), "gave")]
+[JsonDerivedType(typeof(Answered), "answered")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
@@ -141,3 +143,5 @@ public sealed record SkillLeveledUp(long Minute, AgentId Who, TileId Tile, Skill
 public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Receipt) : WorldEvent(Minute, Tile);
 /// What others did where the player stood, awake, this minute (Memories.Witness). Neither this nor Noticed is filed in a journal: each is a reading of one.
 public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);
+public sealed record Gave(long Minute, AgentId Who, AgentId To, TileId Tile, Resource Resource, double Kg, int Pieces, bool Needed) : WorldEvent(Minute, Tile);
+public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer) : WorldEvent(Minute, Tile);
