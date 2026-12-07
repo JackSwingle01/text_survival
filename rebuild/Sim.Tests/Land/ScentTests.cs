@@ -407,7 +407,7 @@ public class ScentTests
     /// In a whiteout among trees a caribou cannot see the next tile (11 x 0.1 = 1.1 tiles of budget, the half of its own
     /// forest tile a ray crosses to leave it costs 2), so it has only its nose: a person upwind it smells 6.4 tiles off
     /// (6 x 0.36 x 1.5 x 2), one downwind only 1.6 (x 0.5). With nothing to eat anywhere it has no plan holding it, so it
-    /// gives way from a threat it senses beside it (Fauna.GiveWay), from either side.
+    /// gives way from a threat it senses beside it (Fauna.Flight), from either side.
     [Theory]
     [InlineData(true, 3, true)]
     [InlineData(false, 2, false)]

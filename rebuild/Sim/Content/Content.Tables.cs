@@ -865,7 +865,7 @@ public static partial class Content
             if (r.AttackDamage <= 0 || r.Threat <= 0 || r.Boldness < 0 || r.Cohesion < 0)
                 yield return $"{at}: attackDamage and threat above 0, boldness and cohesion not below 0";
             if (r.CompanyLine is < -1 or > 1) yield return $"{at}: companyLine in -1 to 1 (an opinion)";
-            if (HerdBehaviorProblem(r) is string bad) yield return $"{at}: {bad}";
+            if (SpeciesBehaviorProblem(r) is string bad) yield return $"{at}: {bad}";
             if (RunningProblem(r.TopSpeedMps, r.EnduranceSpeedMps) is string slow) yield return $"{at}: {slow}";
             if (r.StrikeBackResolve is < -1 or > 0) yield return $"{at}: strikeBackResolve in -1 to 0 (a giving-ground resolve)";
             if (r.ChaseLimitSeconds <= 0) yield return $"{at}: chaseLimitSeconds above 0";
@@ -906,7 +906,7 @@ public static partial class Content
     /// A herd lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
     /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists. People and hares
     /// never form herds of their own and keep the default.
-    static string? HerdBehaviorProblem(SpeciesRow r)
+    static string? SpeciesBehaviorProblem(SpeciesRow r)
     {
         bool small = r.WeightKg < SpeciesStats.SmallGameKg;
         bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == SpeciesBehavior.Opportunist // a raven or a fox
@@ -918,7 +918,7 @@ public static partial class Content
                 Role.Scavenger => r.Behavior == SpeciesBehavior.Scavenger,
                 _ => false,
             };
-        return agrees ? null : $"role {r.Role} does not live as a {r.Behavior} herd";
+        return agrees ? null : $"role {r.Role} does not live as {r.Behavior}";
     }
 
     static IEnumerable<string> GrowthProblems(EffectRow e)
