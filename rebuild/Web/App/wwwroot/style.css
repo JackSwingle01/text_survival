@@ -205,6 +205,12 @@ button { font: inherit; color: inherit; }
 .sf .v { font: 600 13px/1 var(--f-num); color: var(--bone-2); font-variant-numeric: tabular-nums; text-align: right; }
 .sf .when { margin-left: 8px; font-weight: 400; color: var(--bone-3); }
 .sf .ms { color: var(--text-faint); }
+/* A person's opinion of the player under their entry: a bar from its middle, the middle marked. */
+.opbar { position: relative; height: 6px; margin: 2px 0 4px 44px; background: var(--ink-3); }
+.opbar::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--bone-3); }
+.opbar i { position: absolute; top: 0; bottom: 0; }
+.opbar.plus i { background: var(--lichen); }
+.opbar.minus i { background: var(--minus); }
 .res { display: flex; flex-wrap: wrap; gap: 4px; }
 .res span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 6px 2px 4px; background: var(--ink-2); clip-path: var(--notch-s); color: var(--bone-2); }
 .trk { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; font-size: 13px; }

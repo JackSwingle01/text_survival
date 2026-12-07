@@ -291,6 +291,32 @@ test('out of sight the sheet says it is as last seen, and when; in sight it does
   assert.match(old, /Seen 8h ago/);
 });
 
+// A person's opinion of you on their entry (#759): the number, a bar from the middle, then what moved it, the latest first.
+const withPerson = opinion => ({ ...SHEET, groups: SHEET.groups.map(g => g.title !== 'Animals' ? g
+  : { ...g, entries: [{ fact: fact('Aki', null, null, 'animals/human'), lines: [fact('Seen', null, 600)], opinion }] }) });
+
+test('a person on your tile shows their opinion of you as a number, a bar right of the middle, and its causes newest first', () => {
+  const html = sheetHtml(withPerson({ value: 0.42, causes: [fact('You took from her pile', null, 590, 'ui/storage'), fact('You fed the fire at her camp', null, 420, 'ui/fuel')] }), 600);
+  assert.match(html, /Opinion of you<\/span><span class="v">\+0\.42</);
+  assert.match(html, /<div class="opbar plus"><i style="left:50%;width:21%"><\/i><\/div>/);
+  const order = ['Aki', 'Seen', 'Opinion of you', 'opbar', 'You took from her pile', 'You fed the fire at her camp'].map(s => html.indexOf(s));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), order.join());
+  assert.match(html, /You took from her pile<\/span><span class="v"><span class="when">10m ago/);
+  assert.match(html, /You fed the fire at her camp<\/span><span class="v"><span class="when">3h ago/);
+  assert.equal((html.match(/<div class="se">/g) ?? []).length, 8, 'the opinion and its causes share the person\'s band');
+});
+
+test('a bad opinion reads negative with its bar left of the middle; with no causes only the number and the bar show', () => {
+  const html = sheetHtml(withPerson({ value: -0.3, causes: [] }), 600);
+  assert.match(html, /Opinion of you<\/span><span class="v">−0\.30</);
+  assert.match(html, /<div class="opbar minus"><i style="left:35%;width:15%"><\/i><\/div>/);
+  assert.match(html, /<div class="opbar minus"><i style="[^"]*"><\/i><\/div><\/div>/, 'the bar ends the entry: no cause lines');
+});
+
+test('an entry with no opinion (a herd, a person elsewhere) has no bar', () => {
+  assert.doesNotMatch(sheetHtml(withPerson(undefined), 600), /opbar|Opinion of you/);
+});
+
 test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {
   const death = {
     cause: 'Blood loss', by: 'a wolf', place: 'Pine forest', day: 3, minuteOfDay: 1085,

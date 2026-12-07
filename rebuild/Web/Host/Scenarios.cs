@@ -5,7 +5,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -371,6 +371,21 @@ public static class Scenarios
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(prints, Direction.South), prints, Species.Wolf);
                     Agents.SpawnGroup(w, Species.Caribou, herd, 6);
                     Memories.Glance(w, p); // the player looks about and notices the prints
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The companion beside the player at camp has seen them lay a stick in a cold pit there and, an hour on, put one on
+            // the pile (#759): her opinion of them and its two causes on the camp's sheet.
+            case "opinion":
+                {
+                    var pack = Items.Pack(w, AgentId.Player);
+                    Items.AddPieces(pack, Resource.Stick, [0.5, 0.5]);
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile }; // a cold pit at camp
+                    foreach (var act in new Activity[] { new AddFuel(AgentId.Player, Resource.Stick, 0.5), new Wait(AgentId.Player), new PutDown(AgentId.Player, Resource.Stick, 0.5) })
+                    {
+                        if (Sim.Refusal(w, act) is { } refused) throw new InvalidOperationException($"The opinion scenario's {act} is refused on seed {w.Seed}: {refused.Reason}");
+                        Sim.Step(w, act, act is Wait ? 60 : 1);
+                    }
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
