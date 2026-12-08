@@ -72,12 +72,13 @@ internal sealed partial class Deciding
 
     Next? FollowSteps() => ToNext(Runner.FollowSteps());
 
-    /// It crosses where its body may; onto a tile with people a predator would not come at, it waits where it is (HeldOff).
+    /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes);
+    /// onto a tile with people a predator would not come at, it waits where it is (HeldOff).
     Move? IStepper.Cross(Direction dir)
     {
         if (!Fauna.Fleeing(mind) && HeldOff(Map.Step(Here, dir))) return new Move(WaitHere, 1, 1);
-        return Offered.Walk.FirstOrDefault(v => v.Allowed && v.Activity is Travel t && t.Dir == dir) is { } go
-            ? new Move(go.Activity, Verbs.UntilDoneMinutes, go.Trip?.TotalMinutes ?? 0) : null;
+        if (Offered.Walk.Pick(a => a is Travel t && t.Dir == dir) is not { Refused: null } go) return null;
+        return new Move(go.Activity, Verbs.UntilDoneMinutes, Hands ? Trip.Time(world, Id, dir).TotalMinutes : 0);
     }
 
     bool HeldOff(TileId to) => Fauna.IsPredator(agent.Species) && Nearby.At(world, to).Any(a => Fauna.HasHands(a) && Sim.InTheWorld(world, a))

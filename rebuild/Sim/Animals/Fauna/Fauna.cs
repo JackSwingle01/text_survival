@@ -36,8 +36,6 @@ public static partial class Fauna
     const double FieldMetabolismFactor = 1.6;
     /// Grazed level a kcal eaten takes off a resource (0.0001 a kg-hour at 110 kg and 13 kcal a minute): by intake, not bulk.
     const double GrazedLevelPerKcal = 0.0001 / 60 * 110 / 13;
-    /// Long enough for any crossing: a crossing ends itself on arrival.
-    const int UntilArrived = int.MaxValue;
 
     /// A predator dens (its camp) where it is put unless given a den; nothing else has one. It knows the land (NativeMemory).
     public static Mind NewMind(World world, Species species, TileId tile, TileId? den = null) =>
