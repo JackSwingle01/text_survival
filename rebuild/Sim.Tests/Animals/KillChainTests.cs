@@ -90,7 +90,7 @@ public class KillChainTests
             return (e, caribou, Combat.UnitOf(e, P), CombatAction.Throw);
         });
         Assert.Null(Combat.UnitOf(enc, P).Weapon); // thrown: it is on the ground
-        w.Agent(prey).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(prey).Body);
         Combat.Finish(w, enc, []);
         var c = w.Tiles[enc.Tile].Carcasses!.Single();
         Assert.Equal(new Cause(P, "the player's wooden spear"), c.Cause);
@@ -110,7 +110,7 @@ public class KillChainTests
             ally.Position = new Cell(at.X + 1, at.Y); // in reach of bare hands
             return (e, caribou, ally, CombatAction.Attack);
         });
-        w.Agent(prey).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(prey).Body);
         Combat.Finish(w, enc, []);
         var c = w.Tiles[enc.Tile].Carcasses!.Single();
         Assert.NotEqual(P, c.Cause!.Value.Who);
@@ -131,7 +131,7 @@ public class KillChainTests
             biter.Position = new Cell(at.X + 1, at.Y);
             return (e, caribou, biter, CombatAction.Attack);
         });
-        w.Agent(prey).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(prey).Body);
         Combat.Finish(w, enc, []);
         var c = w.Tiles[enc.Tile].Carcasses!.Single();
         Assert.Equal([new WoundMaker(Species.Wolf)], c.Wounds!);
@@ -149,7 +149,7 @@ public class KillChainTests
             var e = Combat.Create(w, [new Fighter(P) { Weapon = spear }], [new Fighter(caribou)], tile, 10, Awareness.Engaged, Awareness.Unaware);
             return (e, caribou, Combat.UnitOf(e, P), CombatAction.Throw);
         });
-        w.Agent(prey).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(prey).Body);
         Combat.Finish(w, enc, []);
         Assert.Equal([new WoundMaker(Species.Human, ToolType.Spear)], w.Tiles[enc.Tile].Carcasses!.Single().Wounds!);
     }
@@ -183,7 +183,7 @@ public class KillChainTests
         w.Encounters.Remove(enc); // the fight is over and the caribou walked away from it
         var body = w.Agent(prey).Body;
         Assert.Equal(new Cause(P, "the player's wooden spear"), body.WoundedBy);
-        body.BloodPct = 0;
+        TestKit.BleedTo(body);
         Sim.Advance(w, 1);
         var c = w.Tiles.Values.SelectMany(t => t.Carcasses ?? []).Single();
         Assert.Equal(new Cause(P, "wounds from the player's wooden spear"), c.Cause);
@@ -373,7 +373,7 @@ public class KillChainTests
         var npc = Npc.Spawn(w, camp);
         var dead = w.Agent(npc);
         var cause = new Cause(null, "the cold");
-        dead.Body.BloodPct = 0;
+        TestKit.BleedTo(dead.Body, by: cause);
         Body.MarkDead(dead.Body, w.Minute, cause);
         double skeletal = Remains.SkeletalHours(dead.Body.WeightKg);
         Assert.Equal(RemainsStage.Flesh, Remains.StageOf(w, dead));
@@ -408,7 +408,7 @@ public class KillChainTests
     {
         var w = Bare();
         var player = w.Agent(P);
-        player.Body.BloodPct = 0;
+        TestKit.BleedTo(player.Body, by: new Cause(null, "the cold"));
         Body.MarkDead(player.Body, w.Minute, new Cause(null, "the cold"));
         Sim.Advance(w, 40 * 1440);
         Assert.True(w.Agents.ContainsKey(P));
@@ -426,7 +426,7 @@ public class KillChainTests
             var camp = Map.Of(w).Camp;
             Caribou(w, camp);
             var npc = Npc.Spawn(w, Map.Step(camp, Direction.East));
-            w.Agent(npc).Body.BloodPct = 0;
+            TestKit.BleedTo(w.Agent(npc).Body, by: new Cause(null, "the cold"));
             Body.MarkDead(w.Agent(npc).Body, w.Minute, new Cause(null, "the cold"));
             Animals.Spawn(w, Species.Raven, Map.Step(Map.Step(camp, Direction.North), Direction.North), 4);
             return w;

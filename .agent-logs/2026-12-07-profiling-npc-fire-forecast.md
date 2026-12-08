@@ -76,3 +76,12 @@ Follow-up: `Trip.Routes` is about 19 % inclusive (animals' `Fauna.Needs` 11 %, S
 - After: `IsWhole` 1.75%, `Alive.Limit` 4.3%. Save hash after the week unchanged (`DD1AE06E1D779896`).
 - Tried and dropped: reading the injury list directly instead of through `IReadOnlyList`: no measurable gain.
 - Follow-up: what is left is call volume (sensing animals ask each nearby agent `IsAlive`, recomputing vitality each time). Cutting it means storing death the moment it happens (animals have no `DiedMinute`), a behaviour question.
+
+## IsAlive reads the named death (2026-12-08)
+
+- Jack: NPCs and animals should be consistent unless there is a good reason otherwise. Animals kept no record of their death; `IsAlive` recomputed vitality from tissue and blood on every call (O(n²) from sensing).
+- Vitality reads only tissue condition and `BloodPct`. Lowered only by `Body.Wound` (behind `Body.Damage`, which already named the death at the crossing), `Body.SetCondition` (tests and the tuner) and frostbite, which reaches limb skin and muscle only and so cannot kill (vital functions are organs). Nothing heals a dead body: a person's tick throws, a dead animal becomes a carcass on its next tick.
+- Change: `Body.IsAlive` is `DeathCause == null`. `Body.NameDeathIfDead` is the one place a death is named, called by `Damage` and `SetCondition`. `Fauna.Tick` marks an animal's death (`DiedMinute`) as people's are, and its unreachable "its wounds" fallback is gone.
+- Revision: ~35 tests killed bodies with `BloodPct = 0`, a state no game path writes. They now bleed through `Damage` (`TestKit.BleedTo`), passing the cause they then name. Two assertions read the test-only unnamed death and now read `Body.UnnamedInjuries`.
+- `BodyRecordTests.IsAlive_ReadsWhatVitalityReads` holds the record to the recomputed vitality through random hits, bleeds, heals, clotting and `SetCondition`; it fails when `SetCondition` stops naming.
+- Result: week save unchanged (`DD1AE06E1D779896`); `Alive.Limit` + `IsAlive` 7.7 % → under 1 %; the week 25.6 s → 23.4 s.

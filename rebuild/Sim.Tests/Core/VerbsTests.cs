@@ -150,7 +150,7 @@ public class VerbsTests
         var spear = Items.Make("wooden_spear");
         Items.Pack(w, P).Gear.Add(spear);
         var enc = Combat.Create(w, [new Fighter(P) { Weapon = spear }], [new Fighter(caribou)], tile, 2, Awareness.Engaged, Awareness.Unaware);
-        w.Agent(caribou).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(caribou).Body);
         Combat.Finish(w, enc, []);
         return w.Tiles[tile].Carcasses!.MaxBy(c => c.Id)!;
     }

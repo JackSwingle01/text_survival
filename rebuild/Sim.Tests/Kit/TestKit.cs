@@ -9,6 +9,14 @@ static class TestKit
         Fire.Minute(w, []);
     }
 
+    /// Bled to bloodPct the way the game bleeds a body (Body.Damage), so a death it brings is named as the game names one.
+    public static void BleedTo(BodyState body, double bloodPct = 0, Cause? by = null)
+    {
+        Body.Damage(body, new DamageInfo((body.BloodPct - bloodPct) * Body.BloodVolumeMl(body), DamageType.Bleed, BodyTarget.Blood, By: by), Rng.ForSystem(1, "bleed"));
+        body.BloodPct = bloodPct; // the ml back to a share can miss by a rounding
+        Body.NameDeathIfDead(body, by ?? Body.UnnamedInjuries);
+    }
+
     /// Sleep, food and water full, for tests about something other than the days between.
     public static void TopUp(BodyState body)
     {

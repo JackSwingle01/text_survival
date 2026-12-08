@@ -137,7 +137,8 @@ public static partial class Fauna
         {
             foreach (var body in animal.Members.Where(b => !Body.IsAlive(b)).ToList())
             {
-                var cause = body.WoundedBy is Cause w ? new Cause(w.Who, $"wounds from {w.What}") : body.DeathCause ?? new Cause(null, "its wounds");
+                var cause = body.WoundedBy is Cause w ? new Cause(w.Who, $"wounds from {w.What}") : Body.CauseOfDeath(body);
+                Body.MarkDead(body, world.Minute, cause);
                 Combat.LeaveCarcass(world, animal.Tile, animal.Species, body, cause);
                 events.Add(new Killed(world.Minute, animal.Id, animal.Species, body.WeightKg, animal.Tile, By: cause.Who));
                 animal.Members.Remove(body);
