@@ -20,3 +20,9 @@ Revised: freezing the camera outright left the dead scenario's map off screen (t
 Revised: under the end plate's 80% veil the wash hardly showed → a death's facts sit on a lighter veil (.veil.washed, 35%).
 Revised: shots needs the other washes to judge the colours, and the Host has only the bled-out death → shot states dead-cold and dead-starved swap the cause on the page before the wash comes.
 Follow-up: the sound (the world's fade and the last heartbeats) is checked only through the DEATH table's node tests; nobody has listened to it in a browser. A person should play `?scenario=dead` with sound on.
+Revised (review): a second render within SURE_MS rebuilt the end plate's buttons awake → whether they are asleep is read from the death's clock on every render, and the page renders again when they wake.
+Revised (review): fadeWorld(1) ran every frame, and only on the next frame after a new run (the log's "apply() restores" never held) → followDeath restores the world at once when the death ends; no per-frame call.
+Revised (review): numeric names lacked units (from, ms, dying, world, wash) → atMs, forMs, dyingMs, worldPct, washLevel.
+Revised (review): washOf's `?? ''` was a stand-in → removed: a died view always carries its cause. Matching on the cause's text stays, as the ticket asks ("read from the view's death cause"); the test that reads the Sim's sources catches a new cause.
+Revised (review): the dead walker still twitched and blinked → neither while dying.
+Follow-up: the empty veil during the hold does not trap focus, so Tab and Enter can reach controls behind it; the end plate already had this before the change.

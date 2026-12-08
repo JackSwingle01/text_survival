@@ -5,39 +5,39 @@
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
-/** The sequence, in ms from the death. fade: the world's sound, 1 to 0. beat: one heartbeat, each fainter and further
- *  apart, the last one after the world has gone. wash: the cause's colour over the picture, 0 to 1. facts: the end
- *  screen. */
+/** The sequence: each step atMs after the death, lasting forMs. fade: the world's sound, 1 to 0. beat: one
+ *  heartbeat, each fainter and further apart, the last one after the world has gone. wash: the cause's colour over the
+ *  picture, 0 to 1. facts: the end screen. */
 export const DEATH = Object.freeze([
-  { step: 'fade', from: 0, ms: 3600 },
-  { step: 'beat', from: 300, gain: 0.8 },
-  { step: 'beat', from: 1300, gain: 0.65 },
-  { step: 'beat', from: 2600, gain: 0.5 },
-  { step: 'beat', from: 4300, gain: 0.38 },
-  { step: 'wash', from: 4900, ms: 2400 },
-  { step: 'facts', from: 7600 },
+  { step: 'fade', atMs: 0, forMs: 3600 },
+  { step: 'beat', atMs: 300, gain: 0.8 },
+  { step: 'beat', atMs: 1300, gain: 0.65 },
+  { step: 'beat', atMs: 2600, gain: 0.5 },
+  { step: 'beat', atMs: 4300, gain: 0.38 },
+  { step: 'wash', atMs: 4900, forMs: 2400 },
+  { step: 'facts', atMs: 7600 },
 ]);
 const only = name => DEATH.find(s => s.step === name);
 const FADE = only('fade'), WASH = only('wash'), FACTS = only('facts');
 const BEATS = DEATH.filter(s => s.step === 'beat');
 /** When the sequence is over: the facts show, and nothing more is heard. */
-export const deathEndsMs = FACTS.from;
+export const deathEndsMs = FACTS.atMs;
 
-const progress = (s, ms) => s.ms ? clamp((ms - s.from) / s.ms) : ms >= s.from ? 1 : 0;
+const progress = (s, ms) => clamp((ms - s.atMs) / s.forMs);
 const ease = u => u * u * (3 - 2 * u);
 
-/** Where the sequence is, ms after the death: world, how loud the world still is (0 to 1); wash, how far the picture
- *  is washed (0 to 1); facts, whether the end screen shows. Reduced motion: the wash is whole the moment it starts. */
+/** Where the sequence is, ms after the death: worldPct, how loud the world still is; washLevel, how far the picture
+ *  is washed; facts, whether the end screen shows. Reduced motion: the wash is whole the moment it starts. */
 export function deathAt(ms, reduce = false) {
   return {
-    world: 1 - ease(progress(FADE, ms)),
-    wash: reduce ? (ms >= WASH.from ? 1 : 0) : ease(progress(WASH, ms)),
-    facts: ms >= FACTS.from,
+    worldPct: 1 - ease(progress(FADE, ms)),
+    washLevel: reduce ? (ms >= WASH.atMs ? 1 : 0) : ease(progress(WASH, ms)),
+    facts: ms >= FACTS.atMs,
   };
 }
 
-/** The beats that land in [t0, t1) ms after the death, each { from, gain }. */
-export const beatsIn = (t0, t1) => BEATS.filter(b => b.from >= t0 && b.from < t1);
+/** The beats that land in [t0Ms, t1Ms) after the death, each { atMs, gain }. */
+export const beatsIn = (t0Ms, t1Ms) => BEATS.filter(b => b.atMs >= t0Ms && b.atMs < t1Ms);
 
 /** The washes: cold white-blue, blood red, hunger and thirst grey. paint(ctx, w, h, k) lays one over the picture. */
 const WASHES = {
@@ -59,8 +59,8 @@ function blend(ctx, op, fill, w, h) {
 }
 
 /** The wash for a death's cause, as the view names it (ViewBuilder.DeathOf): cold for the cold; grey for thirst and
- *  starvation; red for blood loss, wounds and every accident, and for a cause the page does not know. */
+ *  starvation; red for the rest, every one of them the body broken (blood loss, wounds, a fall, a fight). */
 export function washOf(cause) {
-  const c = String(cause ?? '').toLowerCase();
+  const c = cause.toLowerCase();
   return c === 'the cold' ? WASHES.cold : c === 'thirst' || c === 'starvation' ? WASHES.grey : WASHES.blood;
 }

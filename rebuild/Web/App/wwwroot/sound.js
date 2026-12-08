@@ -1,7 +1,6 @@
 // The page's one sound engine: a single AudioContext, three buses of the world (ambient, actions, fire) through one
 // muffle (a lowpass the body's state closes: cold, exhaustion, blood loss dull what you hear) and the world's level (a
-// death fades it), and a fourth, the body's
-// own (breath, heart), which nothing muffles, all under one master,
+// death fades it), and a fourth, the body's own (breath, heart), which nothing muffles, all under one master,
 // the noise buffers every sound is filtered from (made by noise.js), the building blocks they are made of, and the one mute.
 // Nothing here knows the game: cues.js names the one-shots, ambience.js the loops, fire-fx.js the fire popup.
 // Browsers start audio only from a gesture, so the context is made on the first press (unlock).
