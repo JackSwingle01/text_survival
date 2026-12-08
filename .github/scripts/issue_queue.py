@@ -63,9 +63,7 @@ def gh_api(path, sleep=time.sleep):
     """`gh api --paginate` output, tried again while GitHub itself is failing."""
     for wait in (*RETRY_WAITS, None):
         try:
-            return subprocess.run(
-                ["gh", "api", "--paginate", path], check=True, capture_output=True, text=True
-            ).stdout
+            return subprocess.run(["gh", "api", "--paginate", path], check=True, capture_output=True, text=True).stdout
         except subprocess.CalledProcessError as e:
             if wait is None or not TRANSIENT.search(e.stderr or ""):
                 raise
@@ -98,8 +96,11 @@ def open_blockers(issue):
     """Open issues linked to this one with GitHub's native "blocked by". Blocking written only in
     the issue's text is triage's to read, not this script's."""
     try:
-        return [b["number"] for b in api(f"repos/{REPO}/issues/{issue['number']}/dependencies/blocked_by")
-                if b.get("state") == "open"]
+        return [
+            b["number"]
+            for b in api(f"repos/{REPO}/issues/{issue['number']}/dependencies/blocked_by")
+            if b.get("state") == "open"
+        ]
     except subprocess.CalledProcessError as e:
         print(f"#{issue['number']}: native blocked-by lookup failed: {e.stderr.strip()}", file=sys.stderr)
         return []
@@ -271,8 +272,10 @@ def job_log(job_id):
     escape sequences, and a log has its colour codes (#250's first triage was parked for this). The
     API answers with a redirect to a signed URL, which is fetched without the token."""
     api_url = os.environ.get("GITHUB_API_URL", "https://api.github.com")
-    ask = urllib.request.Request(f"{api_url}/repos/{REPO}/actions/jobs/{job_id}/logs",
-                                 headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
+    ask = urllib.request.Request(
+        f"{api_url}/repos/{REPO}/actions/jobs/{job_id}/logs",
+        headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"},
+    )
     try:
         answer = urllib.request.build_opener(NoRedirect).open(ask, timeout=60)
     except urllib.error.HTTPError as e:
@@ -287,8 +290,9 @@ def failed_run_logs(text):
     excerpt. The issue itself only names the checks, and triage has no GitHub access to read the run."""
     # Only the runs main_red.sh reported: the text also links triage's own runs (the footer of a comment
     # that parked the issue), and #250's second triage read one of those as the failing run.
-    runs = re.findall(rf"CI failed on main at [^\n]*?github\.com/{re.escape(REPO)}/actions/runs/(\d+)", text,
-                      re.IGNORECASE)
+    runs = re.findall(
+        rf"CI failed on main at [^\n]*?github\.com/{re.escape(REPO)}/actions/runs/(\d+)", text, re.IGNORECASE
+    )
     if not runs:
         return "No failing CI run is linked."
     run = runs[-1]
@@ -311,8 +315,11 @@ def failed_run_logs(text):
 
 def brief(number):
     issue = api(f"repos/{REPO}/issues/{number}")
-    out = [f"# #{number}: {issue['title']}\n", f"Opened by {issue['user']['login']} on {issue['created_at']}.\n",
-           issue["body"] or "(no description)"]
+    out = [
+        f"# #{number}: {issue['title']}\n",
+        f"Opened by {issue['user']['login']} on {issue['created_at']}.\n",
+        issue["body"] or "(no description)",
+    ]
     trusted_text = [issue["body"] or ""]
     comments = api(f"repos/{REPO}/issues/{number}/comments?per_page=100")
     untrusted = 0
@@ -329,9 +336,11 @@ def brief(number):
 
     out.append("\n---\n\n# Fetched for you (current state, not part of the issue)")
     links = []
-    for path, label in [(f"issues/{number}/dependencies/blocked_by", "Blocked by"),
-                        (f"issues/{number}/dependencies/blocking", "Blocking"),
-                        (f"issues/{number}/sub_issues", "Sub-issues")]:
+    for path, label in [
+        (f"issues/{number}/dependencies/blocked_by", "Blocked by"),
+        (f"issues/{number}/dependencies/blocking", "Blocking"),
+        (f"issues/{number}/sub_issues", "Sub-issues"),
+    ]:
         items, note = try_api(f"repos/{REPO}/{path}", label)
         if note:
             links.append(f"- {label}: {note}")
@@ -361,8 +370,10 @@ def brief(number):
         # the same rule as this issue's: only what people with write access wrote.
         if kind == "issue":
             texts.append(mentioned_text(item))
-    out.append("\n## Issues and PRs it mentions\n\n" +
-               ("| # | Title | Kind | State |\n|---|---|---|---|\n" + "\n".join(rows) if rows else "None."))
+    out.append(
+        "\n## Issues and PRs it mentions\n\n"
+        + ("| # | Title | Kind | State |\n|---|---|---|---|\n" + "\n".join(rows) if rows else "None.")
+    )
     if texts:
         out.append("\n## Text of the issues it mentions\n\n" + "\n\n".join(texts))
 
@@ -370,15 +381,25 @@ def brief(number):
     if note:
         out.append(f"\n## Open pull requests\n\n{note}")
     else:
-        out.append("\n## Open pull requests\n\n" + ("\n".join(
-            f"- #{p['number']} {p['title']} (`{p['head']['ref']}`{', draft' if p['draft'] else ''})" for p in prs)
-            if prs else "None."))
+        out.append(
+            "\n## Open pull requests\n\n"
+            + (
+                "\n".join(
+                    f"- #{p['number']} {p['title']} (`{p['head']['ref']}`{', draft' if p['draft'] else ''})"
+                    for p in prs
+                )
+                if prs
+                else "None."
+            )
+        )
 
     root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
     paths = mentioned_paths("\n".join(trusted_text))
     if root and paths:
-        out.append("\n## Repo paths it names (checked in this checkout)\n\n" + "\n".join(
-            f"- `{p}`: {'exists' if os.path.exists(os.path.join(root, p)) else 'MISSING'}" for p in paths))
+        out.append(
+            "\n## Repo paths it names (checked in this checkout)\n\n"
+            + "\n".join(f"- `{p}`: {'exists' if os.path.exists(os.path.join(root, p)) else 'MISSING'}" for p in paths)
+        )
     if from_workflow(issue) and MAIN_RED in labels_of(issue):
         out.append("\n## The failing CI run (log excerpts)\n\n" + failed_run_logs("\n".join(trusted_text)))
     return "\n".join(out)
@@ -409,8 +430,11 @@ def main(argv):
             (stale if reason else eligible).append(issue["number"])
         print(json.dumps({"eligible": eligible, "stale": stale}))
     elif command == "built":
-        numbers = [number] if number is not None else [
-            i["number"] for i in api(f"repos/{REPO}/issues?state=all&labels={WORKING}&per_page=100")]
+        numbers = (
+            [number]
+            if number is not None
+            else [i["number"] for i in api(f"repos/{REPO}/issues?state=all&labels={WORKING}&per_page=100")]
+        )
         for n in numbers:
             if working_labeller(n) == WORKFLOW_BOT:
                 print(n)

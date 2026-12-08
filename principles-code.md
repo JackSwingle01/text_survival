@@ -99,6 +99,14 @@ Write down only what was decided. A comment, content note or doc states a decisi
 a species note like "it never comes at anyone for food" is written only if someone decided it. A
 decision that holds for now, or under a condition, is written with its condition.
 
+Copy no fact into a comment or doc. Members of a set that will grow, a value a constant holds, a name
+or number from another file, a measurement: each has one home, and a copy goes stale silently when
+that home changes. Name the home, or say nothing. A rules doc states the rule and names where its
+cases live; it does not catalogue them. A comment never answers a review point; that goes in the
+commit message. Asides in parentheses are where these copies hide, so comments and the evergreen docs
+hold none: `./run lint` fails on a new one. Fix one by deciding whether it should exist, not by
+moving it behind a colon or a dash.
+
 At the comment limit (`CommentHygieneTests`), make room by deleting comments that restate the code,
 narrate it or record history, and keep every needed why.
 

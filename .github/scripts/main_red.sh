@@ -13,8 +13,8 @@
 # "Red main"). Triage marks it ready without a call. An issue opened with GITHUB_TOKEN starts no
 # workflows, so this dispatches triage for it; the hourly triage covers a dispatch that fails.
 set -euo pipefail
-failed=$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<< "$NEEDS")
-green=$(jq -r 'all(.[]; .result == "success")' <<< "$NEEDS")
+failed=$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")
+green=$(jq -r 'all(.[]; .result == "success")' <<<"$NEEDS")
 open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label main-red --limit 1 --json number --jq '.[0].number // empty')
 sha=${GITHUB_SHA:0:7}
 if [ -n "$failed" ]; then

@@ -2,3 +2,9 @@
 
 # IDE0090: Use 'new(...)'
 dotnet_diagnostic.IDE0090.severity = silent
+
+# Shell scripts, found by extension or shebang: shfmt reads this. Two spaces, and case arms indented.
+[[shell]]
+indent_style = space
+indent_size = 2
+switch_case_indent = true

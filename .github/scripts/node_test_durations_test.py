@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for node_test_durations.py: python3 .github/scripts/node_test_durations_test.py"""
+
 import os
 import subprocess
 import sys
@@ -13,8 +14,9 @@ def run(log: str):
     with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False, encoding="utf-8") as f:
         f.write(log)
     try:
-        return subprocess.run([sys.executable, os.path.join(HERE, "node_test_durations.py"), f.name],
-                              capture_output=True, text=True)
+        return subprocess.run(
+            [sys.executable, os.path.join(HERE, "node_test_durations.py"), f.name], capture_output=True, text=True
+        )
     finally:
         os.unlink(f.name)
 

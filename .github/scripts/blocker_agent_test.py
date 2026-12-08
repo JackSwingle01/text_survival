@@ -6,6 +6,7 @@ Oracle: the cases that sat stuck in this repo (named on each test) and the promi
 blocker-agent.yml's header: what counts as stuck, when it counts, and that each item is mentioned when
 it first shows and once more past 48 hours.
 """
+
 import datetime as dt
 import os
 import sys
@@ -15,7 +16,7 @@ os.environ.setdefault("GITHUB_REPOSITORY", "o/r")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blocker_agent as sw  # noqa: E402
 
-NOW = dt.datetime(2026, 12, 3, 12, 0, tzinfo=dt.timezone.utc)
+NOW = dt.datetime(2026, 12, 3, 12, 0, tzinfo=dt.UTC)
 BOT = "github-actions[bot]"
 
 
@@ -65,7 +66,9 @@ class Parked(unittest.TestCase):
 class Answered(unittest.TestCase):
     # #387: "Decided with Jack (2026-11-29)" is its newest comment, and it is still parked.
     def test_decision_a_day_old(self):
-        a = sw.answered(issue(387, ["needs-user"]), [comment("Decided with Jack (2026-11-29): x", "jack", 30, assoc="OWNER")], NOW)
+        a = sw.answered(
+            issue(387, ["needs-user"]), [comment("Decided with Jack (2026-11-29): x", "jack", 30, assoc="OWNER")], NOW
+        )
         self.assertEqual(a["key"], "answered:387")
 
     def test_too_fresh_a_note_or_a_bot_is_not(self):
@@ -111,26 +114,44 @@ class RedMain(unittest.TestCase):
     def test_it_comes_first_in_the_body(self):
         items, done, _, state = sw.plan_report(
             {"report": [{"key": "nightly-red", "text": "n"}], "red_main": {"key": "main-red:705:open", "text": "r"}},
-            [], [], {}, NOW)
+            [],
+            [],
+            {},
+            NOW,
+        )
         self.assertEqual([i["key"] for i in items], ["main-red:705:open", "nightly-red"])
 
     def test_a_dispatch_is_told(self):
-        _, done, _, _ = sw.plan_report({"report": [], "red_dispatch": {"issue": 705, "workflow": "build"}}, [], [], {}, NOW)
+        _, done, _, _ = sw.plan_report(
+            {"report": [], "red_dispatch": {"issue": 705, "workflow": "build"}}, [], [], {}, NOW
+        )
         self.assertEqual(len(done), 1)
         self.assertIn("#705", done[0])
 
 
 def pr(n=435, draft=False, labels=(), repo=sw.REPO):
-    return {"number": n, "draft": draft, "labels": [{"name": x} for x in labels], "updated_at": ago(1),
-            "title": f"PR {n}", "head": {"ref": f"{n}-x", "sha": "abc", "repo": {"full_name": repo}}}
+    return {
+        "number": n,
+        "draft": draft,
+        "labels": [{"name": x} for x in labels],
+        "updated_at": ago(1),
+        "title": f"PR {n}",
+        "head": {"ref": f"{n}-x", "sha": "abc", "repo": {"full_name": repo}},
+    }
 
 
 MERGE = {"parents": [1, 2], "commit": {"message": "Merge remote-tracking branch 'origin/main' into 435-x"}}
 
 
 def ci(conclusion="failure", hours=3, name="CI", status="completed"):
-    return {"id": 9, "name": name, "status": status, "conclusion": conclusion, "created_at": ago(hours + 0.2),
-            "updated_at": ago(hours)}
+    return {
+        "id": 9,
+        "name": name,
+        "status": status,
+        "conclusion": conclusion,
+        "created_at": ago(hours + 0.2),
+        "updated_at": ago(hours),
+    }
 
 
 class RedFromMerge(unittest.TestCase):
@@ -159,8 +180,15 @@ class RedFromMerge(unittest.TestCase):
 
 
 def run(conclusion, hours, status="completed"):
-    return {"id": 1, "name": "Nightly", "status": status, "conclusion": conclusion, "created_at": ago(hours),
-            "html_url": "u", "head_branch": "main"}
+    return {
+        "id": 1,
+        "name": "Nightly",
+        "status": status,
+        "conclusion": conclusion,
+        "created_at": ago(hours),
+        "html_url": "u",
+        "head_branch": "main",
+    }
 
 
 class Nightly(unittest.TestCase):
@@ -237,8 +265,11 @@ class Report(unittest.TestCase):
         self.assertEqual(list(state["items"]), ["other"])
 
     def test_judged_and_fixed_are_remembered(self):
-        _, done, _, state = self.plan({}, judged=[{"number": 78, "verdict": "done", "note": "all closed"}],
-                                      fixed=[{"number": 435, "sha": "abc", "outcome": "fixed", "note": "n"}])
+        _, done, _, state = self.plan(
+            {},
+            judged=[{"number": 78, "verdict": "done", "note": "all closed"}],
+            fixed=[{"number": 435, "sha": "abc", "outcome": "fixed", "note": "n"}],
+        )
         self.assertEqual((state["judged"], state["fixed"]), ({"78": "map:17"}, {"435": "abc"}))
         self.assertEqual(len(done), 2)
 
