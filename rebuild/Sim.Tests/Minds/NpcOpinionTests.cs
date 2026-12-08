@@ -7,7 +7,7 @@ public class NpcOpinionTests
 {
     static readonly Resource[] StartingFirewood = [.. Content.Tables.StartingCamp.Keys];
 
-    static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+    static Mind MindOf(Agent a) => a.Mind;
 
     /// The first day of a run: the companion's camp stays the player's, every fire is lit there, and it never walks off with firewood
     /// taken from the camp's pile that it has not put back or burned there. Firewood it chops elsewhere is its own to carry.
@@ -23,7 +23,7 @@ public class NpcOpinionTests
     {
         var w = World.Start(seed);
         var camp = Map.Of(w).Camp;
-        var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
+        var companion = Assert.Single(w.Agents.Values, a => TestKit.IsNpc(a));
         double takenFromCampKg = 0;
         for (int m = 0; m < 24 * 60 && Sim.IsAlive(companion); m++)
         {

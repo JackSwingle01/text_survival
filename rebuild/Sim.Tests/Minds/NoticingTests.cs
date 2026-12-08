@@ -41,7 +41,7 @@ public class NoticingTests
         var w = Plain();
         var caribou = PlannerTests.Animal(w, Species.Caribou, Centre);
         Assert.True(Fauna.ActiveNow(w, Species.Caribou));
-        if (lyingUp) Fauna.MindOf(caribou).Choice = new Rest(caribou.Id);
+        if (lyingUp) caribou.Mind.Choice = new Rest(caribou.Id);
         var wolf = PlannerTests.Animal(w, Species.Wolf, East(tiles));
         Assert.Equal(notices, Noticing.Of(w, caribou).Notices(wolf));
     }

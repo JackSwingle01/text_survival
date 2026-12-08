@@ -164,10 +164,10 @@ public class CacheTests
         var wolf = Hungry(w, Species.Wolf, T(20), hunger: 0.9);
         Assert.False(Conditions.Blocked(w, wolf.Id, Feature(w, id)));
         PlayerAt(w, T(20));
-        Fauna.MindOf(wolf).Fear = 0.9; // held back, or it would occupy the cache against the player
+        wolf.Mind.Fear = 0.9; // held back, or it would occupy the cache against the player
         var repair = Assert.Single(Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == Feature(w, id)).Menu, v => v.Activity is RepairCache);
         Sim.Step(w, repair.Activity, 1);
-        Fauna.MindOf(wolf).Fear = 0;
+        wolf.Mind.Fear = 0;
         Assert.False(w.Caches[id].TornOpen);
         Assert.True(Conditions.Blocked(w, wolf.Id, Feature(w, id)));
         w.Agents.Remove(P);

@@ -21,7 +21,7 @@ public class AnimalMindTests
     {
         // No herd-mind state type, and nothing on the mind that names a state or a territory.
         Assert.Null(Sim.GetType("Survival.HerdState"));
-        var fields = typeof(AnimalMind).GetProperties().Select(p => p.Name).ToList();
+        var fields = typeof(Mind).GetProperties().Select(p => p.Name).ToList();
         Assert.DoesNotContain(fields, f => f is "State" or "StateSinceMinute" || f.Contains("Territory"));
 
         // One decide function, the one the minds' seam calls.

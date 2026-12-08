@@ -614,7 +614,7 @@ public class MakeTests
         {
             KeepTheFireUp(w, pack);
             TestKit.TopUp(agent.Body);
-            ((PersonMind)agent.Mind).Skills.Clear();
+            (agent.Mind).Skills.Clear();
             agent.Body.Effects.Clear();
             pack.Gear[0].Durability = Items.Def(pack.Gear[0]).MaxDurability;
             pack.Pieces.Remove(Resource.HideStrip);
@@ -941,7 +941,7 @@ public class MakeTests
     {
         var w = Noon(out _);
         var me = w.Agent(P);
-        ((PersonMind)me.Mind).Skills[Skill.Crafting] = new SkillProgress { Level = 10 };
+        (me.Mind).Skills[Skill.Crafting] = new SkillProgress { Level = 10 };
         var odds = Making.Odds(w, me, Recipes.Get("hand_drill"));
         Assert.Equal(0.05 * 0.6, Assert.Single(odds.Outcomes).Odds.TotalPct, 9);
     }

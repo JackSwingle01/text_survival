@@ -2,23 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Shared by the player and NPCs so work, memory and skills run the same code for both.
-public abstract record PersonMind : Mind
-{
-    public Inventory Pack { get; init; } = Items.StartingPack();
-    public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
-    public TileId? Camp { get; set; }
-    /// Those it has agreed to travel with (Travelling); null: no one.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SortedSet<AgentId>? TravellingWith { get; set; }
-
-    public override bool KeepsWith(Agent me, Agent other) => Travelling.Holds(me, other);
-}
-
-public sealed record PlayerMind : PersonMind;
-
-public sealed partial record NpcMind : PersonMind;
-
 public sealed class Agent
 {
     public required AgentId Id { get; init; }
@@ -37,7 +20,7 @@ public sealed class Agent
     public Species Species { get; init; } = Species.Human;
     /// A list because a fight names a unit's body by index (Fighter.Member, always 0).
     public List<BodyState> Members { get; init; } = [BodyState.BaselineHuman()];
-    public Mind Mind { get; init; } = new PlayerMind { Memory = new Memory() };
+    public Mind Mind { get; init; } = new() { FromInput = true, Pack = Items.StartingPack(), Memory = new Memory() };
     [JsonIgnore] public BodyState Body => Members.Single();
     /// The agent stays on Tile until the crossing completes (Travel).
     public Crossing? Crossing { get; set; }

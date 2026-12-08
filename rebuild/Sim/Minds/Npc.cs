@@ -3,25 +3,14 @@ using static Survival.Priorities;
 
 namespace Survival;
 
-/// Beyond the pack and memory every person has.
-public sealed partial record NpcMind
-{
-    /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
-    public double TargetFatKg { get; set; }
-    public override double FatUsedToKg(BodyState body) => TargetFatKg;
-    [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
-    internal readonly FireForecastCache FireForecasts = new();
-}
-
-/// The decision in force (not saved): its minute, the stat its activity serves (null: none), and the stats as ranked then.
-public sealed record NpcDecision(long Minute, Stat? Serves, IReadOnlyList<(Stat Stat, Priority Priority)> Ranked);
-
 /// Worst priority first; within a priority, health, warmth, water, rest, food, dirty. The top stat becomes a committed plan: water, food
 /// and rest from the shared planner over its memory (NpcView), a fire's makings from a requirement tree built fresh
 /// every decision ("all of", each child a "one of" its sources). The survival forecast filters both. It reads the world
 /// only through verbs, refusals, forecasts and its own memory.
 public static class Npc
 {
+    /// Each mind's fire forecasts, kept while the mind lives and never saved.
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mind, FireForecastCache> FireForecasts = new();
 
     // A source is planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
     const int SearchTiles = 10;
@@ -68,7 +57,7 @@ public static class Npc
         var pack = Items.StartingPack();
         pack.Gear.Add(Items.Make("ground_stone_axe"));
         pack.Gear.Add(Items.Make("flint_knife"));
-        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile, Memory = new Memory() };
+        var mind = new Mind { Pack = pack, Camp = camp ?? tile, Memory = new Memory() };
         var body = SpeciesTable.NewBody(Species.Human, world.Birth("person", id));
         world.Agents[id] = new Agent { Id = id, Tile = tile, Mind = mind, Members = [body] };
         mind.TargetFatKg = Math.Clamp(body.FatKg, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
@@ -76,7 +65,7 @@ public static class Npc
     }
 
     /// An average of the body's fat over TargetFatHalfLifeDays, between the floor and the baseline: one minute's step.
-    public static void AdaptTargetFat(NpcMind mind, BodyState body)
+    public static void AdaptTargetFat(Mind mind, BodyState body)
     {
         double keep = Math.Pow(0.5, 1 / (TargetFatHalfLifeDays * 1440));
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
@@ -85,21 +74,21 @@ public static class Npc
     /// The interrupt (Sim.CompanySettingOut): one it travels with set out from its tile, and it is not under way itself, on a plan
     /// at Need or worse, nor asleep where it dropped. It stops what it does, a sleep too, and decides (Follow).
     public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
-        agent.Mind is NpcMind { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
+        agent.Mind is { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
         && !Body.IsAsleep(agent.Body) && Company.SettingOut(world, agent) != null;
 
     /// What it hands over when asked for water (litres) or food (kcal): its pack beyond its camp stock, the least dense food first
     /// (its kit keeps the densest). A piece larger than was asked goes when it is within what it can spare.
     public static List<(Resource Resource, double Kg)> Spares(World world, Agent agent, Stat stat, double amount)
     {
-        var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
+        var mind = agent.Mind;
         var stock = stat switch
         {
             Stat.Water => WaterStock,
             Stat.Food => FoodStock,
             Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
         };
-        double spare = -new Mind(world, agent, mind, []).StockShort(stock), asked = Math.Min(amount, spare);
+        double spare = -new Deciding(world, agent, mind, []).StockShort(stock), asked = Math.Min(amount, spare);
         var spares = new List<(Resource, double)>();
         foreach (var r in stock.AnyOf.Where(r => stock.PerKg(r) > 0).OrderBy(stock.PerKg).ThenBy(r => r))
         {
@@ -128,10 +117,10 @@ public static class Npc
 
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
-        var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
+        var mind = agent.Mind;
         if (!Sim.IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot decide");
         Memories.BeforeDeciding(world, agent);
-        var next = new Mind(world, agent, mind, events).Decide();
+        var next = new Deciding(world, agent, mind, events).Decide();
         return (next.Activity, next.Minutes);
     }
 
@@ -194,7 +183,7 @@ public static class Npc
     static Req Of(MissingResource m) => new(string.Join("/", m.AnyOf), m.AnyOf, _ => 1, m.Kg,
         Items.Resources[m.AnyOf[0]].Category switch { ResourceCategory.Fuel => ForageFocus.Fuel, ResourceCategory.Food => ForageFocus.Food, _ => ForageFocus.Materials });
 
-    sealed class Mind(World world, Agent agent, NpcMind mind, List<WorldEvent> events) : IStepper
+    sealed class Deciding(World world, Agent agent, Mind mind, List<WorldEvent> events) : IStepper
     {
         readonly IMemory memory = Memories.Of(agent);
         readonly Inventory pack = mind.Pack;
@@ -416,13 +405,13 @@ public static class Npc
         {
             foreach (var (stat, priority) in ranked.TakeWhile(x => x.Stat != serves).Where(x => x.Priority >= Priority.Need && !dropped.Contains(x.Stat)))
                 Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
-            mind.LastDecision = new NpcDecision(world.Minute, serves, ranked);
+            mind.LastDecision = new Decision(world.Minute, serves, ranked);
             return next;
         }
 
         /// Its own news: out of camp on any but a warmth plan, its core at camp Critical by the time it would get there.
         static readonly Interruption[] Own =
-            [new("the way to camp", s => ((Mind)s).ColdByCamp())];
+            [new("the way to camp", s => ((Deciding)s).ColdByCamp())];
 
         IReadOnlyList<Interruption> IStepper.Interrupts => Own;
 
@@ -575,9 +564,9 @@ public static class Npc
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
             var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, Reckoned: true);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
-            if (lit && pit == null && mind.FireForecasts.Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
+            if (lit && pit == null && FireForecasts.GetValue(mind, _ => new()).Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
                 Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
-            return forecasts[(site, hoursWanted)] = (mind.FireForecasts.Of(ask), lit);
+            return forecasts[(site, hoursWanted)] = (FireForecasts.GetValue(mind, _ => new()).Of(ask), lit);
         }
 
         ToolType? starter;
@@ -690,7 +679,7 @@ public static class Npc
         TileId? KeptCamp()
         {
             if (mind.LearnedOpinions is not { } learned) return null;
-            var best = learned.Keys.Where(k => k.CompareTo(Id) < 0).Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => a.Mind is PersonMind && Sim.IsAlive(a))
+            var best = learned.Keys.Where(k => k.CompareTo(Id) < 0).Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => Fauna.HasHands(a) && Sim.IsAlive(a))
                 .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > KeepCampOpinion)
                 .OrderByDescending(x => x.Opinion).ThenBy(x => x.Who.Id).FirstOrDefault();
             return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
@@ -1699,7 +1688,7 @@ public static class Npc
         NpcView View => view ??= new(this, world);
 
         /// Its memory as the planner and its routes read it, near here or camp; here, as it is. A fire burning here holds threats off it.
-        sealed class NpcView(Mind m, World world) : WorldView(world, m.memory)
+        sealed class NpcView(Deciding m, World world) : WorldView(world, m.memory)
         {
             protected override int ThreatReachTiles => ThreatTiles;
             protected override bool Deterred(TileId tile) => tile == m.Here && m.BurningHere;

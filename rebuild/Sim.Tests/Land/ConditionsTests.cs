@@ -71,7 +71,7 @@ public class ConditionsTests
         w.Agents.Remove(P);
         var npc = w.Agent(Npc.Spawn(w, pool.Tile));
         Memory.Of(npc).Discovered.Add(new PoolId(pool.Tile, pool.Index));
-        TestKit.Remove(((NpcMind)npc.Mind).Pack, Resource.Stick);
+        TestKit.Remove((npc.Mind).Pack, Resource.Stick);
         Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == pool).Conditions, c => c.Kind == ConditionKind.Buried);
         var events = new List<WorldEvent>();
         var (chosen, _) = Npc.Decide(w, npc, events);
@@ -284,7 +284,7 @@ public class ConditionsTests
         var (w, carcass) = AFrozenCarcass();
         w.Agents.Remove(P);
         var npc = w.Agent(Npc.Spawn(w, carcass.Tile));
-        var pack = ((NpcMind)npc.Mind).Pack;
+        var pack = (npc.Mind).Pack;
         TestKit.ClearResources(pack);
         pack.Gear.Clear();
         npc.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(npc.Body);
@@ -297,7 +297,7 @@ public class ConditionsTests
         Assert.IsNotType<Butcher>(Npc.Decide(w, npc, []).Item1);
 
         pack.Gear.Add(Items.Make("flint_knife"));
-        ((NpcMind)npc.Mind).Plan = null;
+        (npc.Mind).Plan = null;
         var (free, _) = Npc.Decide(w, npc, []);
         Assert.Equal(new BreakFree(npc.Id, carcass.Index), free);
         Assert.Equal(Work.BrokeFree.Words, Sim.Step(w, free, Verbs.UntilDoneMinutes).InterruptedReason);

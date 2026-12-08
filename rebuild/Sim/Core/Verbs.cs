@@ -356,7 +356,7 @@ public static class Verbs
 
     static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>
         world.Agent(other).Species != agent.Species ? [("Hunt", new Hunt(agent.Id, other), 1)]
-        : world.Agent(other).Mind is AnimalMind ? []
+        : !Fauna.HasHands(world.Agent(other)) ? []
         : Proposals.To(world, agent.Id, other, pack);
 
     /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take (breaking the snare: Snares.Taken).

@@ -137,7 +137,7 @@ public class WhereThingsGoTests
     {
         var problems = new List<string>();
         var roots = SimTypes.Where(t => t.GetCustomAttribute<JsonPolymorphicAttribute>() != null).ToList();
-        Assert.Contains(typeof(Mind), roots);
+        Assert.Contains(typeof(IMemory), roots);
         Assert.Contains(typeof(Activity), roots);
         Assert.Contains(typeof(WorldEvent), roots);
         foreach (var root in roots)

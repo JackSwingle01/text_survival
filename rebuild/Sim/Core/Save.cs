@@ -30,13 +30,20 @@ public static class Save
         foreach (var def in Activities.All) info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(def.Type, def.Save));
     }
 
-    /// A mind with no steps, route or failed sources writes none of them: most animals at any minute, and the player always.
+    /// A mind writes no empty plan (steps, route, failed sources), no empty pack or skills, and no clock never started: most
+    /// animals at any minute, and the player's plan always.
     static void SkipEmptyPlans(JsonTypeInfo info)
     {
-        if (!typeof(Mind).IsAssignableFrom(info.Type)) return;
+        if (info.Type != typeof(Mind)) return;
         foreach (var p in info.Properties)
-            if (p.Name is nameof(Mind.Steps) or nameof(Mind.Route) or nameof(Mind.FailedSources))
-                p.ShouldSerialize = (_, value) => value is System.Collections.ICollection { Count: > 0 };
+            p.ShouldSerialize = p.Name switch
+            {
+                nameof(Mind.Steps) or nameof(Mind.Route) or nameof(Mind.FailedSources) or nameof(Mind.Skills)
+                    => (_, value) => value is System.Collections.ICollection { Count: > 0 },
+                nameof(Mind.Pack) => (_, value) => value is Inventory pack && (!Items.IsEmpty(pack) || pack.Projects != null),
+                nameof(Mind.FledMinute) or nameof(Mind.LastEncounterMinute) => (_, value) => value is long minute && minute != Mind.Never,
+                _ => p.ShouldSerialize,
+            };
     }
 
     /// A hash of the saved types (Describe) and MeaningChange: no branch picks a number, so no two clash.

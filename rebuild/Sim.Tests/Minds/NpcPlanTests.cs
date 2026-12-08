@@ -40,9 +40,9 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// Lives the world on a minute at a time; each decision made, once.
-    static List<NpcDecision> Live(World w, Agent npc, int minutes, Func<bool>? until = null)
+    static List<Decision> Live(World w, Agent npc, int minutes, Func<bool>? until = null)
     {
-        var decisions = new List<NpcDecision>();
+        var decisions = new List<Decision>();
         for (int i = 0; i < minutes && Sim.IsAlive(npc) && until?.Invoke() != true; i++)
         {
             Sim.Advance(w, 1);
@@ -62,7 +62,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.CaloriesKcal = 0;
         Pile(w, npc, berries, Resource.Berries, 2);
         var onTheWay = new List<(long Minute, TileId At)>();
-        NpcDecision? last = null;
+        Decision? last = null;
         for (int i = 0; i < 6 * 60 && npc.Tile != berries; i++)
         {
             Sim.Advance(w, 1);

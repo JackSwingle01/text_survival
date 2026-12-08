@@ -49,7 +49,7 @@ public static class Traversal
             ?? throw new InvalidOperationException($"{agent.Id} has no living member to walk");
 
     /// A minute on the move, all members: a person walking, an animal at the field metabolism it always burns.
-    public static double KcalPerMinute(World world, Agent agent) => agent.Mind is AnimalMind
+    public static double KcalPerMinute(World world, Agent agent) => !Sim.LivesTheFullBody(agent.Species)
         ? agent.Members.Where(Body.IsAlive).Sum(Fauna.BurnKcalPerMinute)
         : Body.BurnKcalPerMinute(agent.Body, Sim.ActivityFactor(world, agent.Tile, new Travel(agent.Id, Direction.North)));
 
@@ -84,7 +84,7 @@ public static class Traversal
         var from = agent.Tile;
         var to = Map.Step(from, t.Dir);
         var sky = Weather.At(world, world.Minute);
-        bool stumbles = agent.Mind is PersonMind && FlightMinutesPerTile(agent) == null;
+        bool stumbles = Sim.LivesTheFullBody(agent.Species) && FlightMinutesPerTile(agent) == null;
         return agent.Crossing = new Crossing
         {
             From = from,
@@ -99,7 +99,7 @@ public static class Traversal
     {
         var c = agent.Crossing ?? throw new InvalidOperationException($"{agent.Id} is not crossing");
         if (CannotWalk(agent) is { } lame) return StopReason.Interrupted(lame.Reason);
-        if (agent.Mind is PersonMind && agent.Members.Count == 1)
+        if (Fauna.HasHands(agent) && agent.Members.Count == 1)
         {
             // A crossing walks out of one tile and into the next: half its searching is of each.
             double hours = TravelSearchPct * Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent)) / 60.0;
@@ -116,12 +116,13 @@ public static class Traversal
         bool first = agent.Mind.Memory is Memory memory && memory.Places.GetValueOrDefault(to)?.Visited != true;
         agent.Tile = to;
         agent.Crossing = null;
-        if (agent.Mind is AnimalMind) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
+        // For kin to follow a crossing too short to see under way (Company.Following): a herd's, not a person's hours-long walk.
+        if (Fauna.FormsHerds(agent.Species)) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
         events.Add(new Moved(world.Minute, agent.Id, from, to, first));
         Tracks.RecordMove(world, agent, from, to);
 
         if (c.RiskPct > 0 && world.Rng("travel", agent.Id).NextDouble() < c.RiskPct && Injure(world, agent, to, events) is { } stop) return stop;
-        if (to == Map.Of(world).Exit && agent.Mind is PersonMind)
+        if (to == Map.Of(world).Exit && Fauna.HasHands(agent))
         {
             events.Add(new CrossedThePass(world.Minute, agent.Id, to));
             return CrossedThePassReason;

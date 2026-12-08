@@ -52,7 +52,7 @@ public static class Scent
         sum += Square(OfBleeding(agent.Body));
         sum += Square(BloodyLevel * Effects.Severity(agent.Body, EffectKind.Bloody));
         sum += Square(DirtyLevel * Effects.Severity(agent.Body, EffectKind.Dirty));
-        if (agent.Mind is PersonMind person) sum += Square(OfFoodIn(person.Pack));
+        sum += Square(OfFoodIn(agent.Mind.Pack));
         return Math.Sqrt(sum);
     }
 

@@ -49,7 +49,7 @@ public readonly record struct Cause(
     {
         if (who == AgentId.Player) return "the player";
         if (!world.Agents.TryGetValue(who, out var a)) return "someone";
-        if (a.Mind is PersonMind) return Names.Person(world, who);
+        if (Fauna.HasHands(a)) return Names.Person(world, who);
         string species = a.Species.ToString().ToLowerInvariant();
         if (Fauna.HerdOfKind(world, a).Count <= 1) return $"a {species}";
         return Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Prey ? $"a {species} herd" : $"a {species} pack";

@@ -1,11 +1,11 @@
 namespace Survival;
 
-/// Who an agent keeps with (kin, or those it travels with) and where they are going, read the same way by every mind.
+/// Who an agent keeps with (those it agreed to travel with, and its kin by opinion) and where they are going, read the same way by every mind.
 public static class Company
 {
     const int SenseTiles = 8;
 
-    public static bool KeepsWith(Agent me, Agent other) => me.Mind.KeepsWith(me, other);
+    public static bool KeepsWith(Agent me, Agent other) => Travelling.Holds(me, other) || Fauna.IsKin(me, other);
 
     public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => KeepsWith(me, k)).ToList();
 

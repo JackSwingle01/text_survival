@@ -42,14 +42,14 @@ public class NpcTests(ITestOutputHelper output)
     public void ARunStartsWithACompanionAtTheCamp_NamedTheSameAfterASave()
     {
         var w = World.Start(17);
-        var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
+        var companion = Assert.Single(w.Agents.Values, a => TestKit.IsNpc(a));
         Assert.Equal(Map.Of(w).Camp, companion.Tile);
         string name = Names.Person(w, companion.Id);
         Assert.Contains(name, Content.Tables.PersonNames);
         Assert.Equal(name, Names.Person(TestWorlds.Load(Save.ToJson(w)), companion.Id));
         Assert.Equal(name, Cause.Describe(w, companion.Id));
         Assert.Contains(companion.Id, Memory.Of(w.Agent(AgentId.Player)).Sightings.Keys); // seen from the first minute
-        Assert.DoesNotContain(TestWorlds.New(17).Agents.Values, a => a.Mind is NpcMind);
+        Assert.DoesNotContain(TestWorlds.New(17).Agents.Values, a => TestKit.IsNpc(a));
     }
 
     /// Freezing beside a fire that is burning low, and parched with nothing to drink: warmth comes first, so it feeds
@@ -496,7 +496,7 @@ public class NpcTests(ITestOutputHelper output)
     public void TargetFat_AdaptsDownOverALeanWeek_NeverBelowTheFloor()
     {
         var body = BodyState.BaselineHuman();
-        var mind = new NpcMind { Memory = new Memory(), TargetFatKg = body.FatKg };
+        var mind = new Mind { Memory = new Memory(), TargetFatKg = body.FatKg };
         body.FatKg = 7.0;
         for (int m = 0; m < 7 * 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.InRange(mind.TargetFatKg, 7.0, 7.3);
@@ -510,7 +510,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var body = BodyState.BaselineHuman();
         body.FatKg = 7.5;
-        var mind = new NpcMind { Memory = new Memory(), TargetFatKg = 8.0 };
+        var mind = new Mind { Memory = new Memory(), TargetFatKg = 8.0 };
         for (int m = 0; m < 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.Equal(7.5 + 0.5 * Math.Pow(0.5, 1 / Npc.TargetFatHalfLifeDays), mind.TargetFatKg, 9);
     }

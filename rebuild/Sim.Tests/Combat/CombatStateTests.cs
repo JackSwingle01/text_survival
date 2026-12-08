@@ -291,7 +291,7 @@ public class CombatStateTests
         var (w, t) = CombatTests.Field();
         var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var hurt = CombatTests.Group(w, Species.Human, 1, t);
-        w.Agents[hurt] = new Agent { Id = hurt, Tile = t, Members = [BodyState.BaselineHuman()], Mind = new PlayerMind { Memory = new Memory() } };
+        w.Agents[hurt] = new Agent { Id = hurt, Tile = t, Members = [BodyState.BaselineHuman()], Mind = new Mind { FromInput = true, Memory = new Memory() } };
         w.Agent(hurt).Body.BloodPct = 0.6;
         var e = Combat.Create(w, [new Fighter(P), new Fighter(hurt)], [new Fighter(wolf)], t, 10, Awareness.Engaged, Awareness.Engaged);
         Assert.Equal(hurt, Combat.BestTarget(w, e, B(e))!.Agent);

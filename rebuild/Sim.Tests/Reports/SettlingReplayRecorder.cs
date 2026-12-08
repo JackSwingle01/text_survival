@@ -26,7 +26,7 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
         var pass = passDays > 0 ? SettlingPass.Begin(w, count, passDays * 1440) : null;
         if (pass == null)
             for (int i = 0; i < count; i++) Npc.Spawn(w, map.Camp, map.Camp);
-        var people = w.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList();
+        var people = w.Agents.Values.Where(a => TestKit.IsNpc(a)).Select(a => a.Id).ToList();
         // A household is those who think well of each other when they set out.
         var households = people.Select(p => (First: p, All: people.Where(o => o == p || w.Agent(p).Mind.LearnedOpinions?.ContainsKey(o) == true).ToList()))
             .Where(h => h.All.Count > 1 && h.First == h.All[0]).Select(h => h.All).ToList();
@@ -61,14 +61,14 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
         void Snap(int f)
         {
             frameIndex.Add((int)frames.Position);
-            var shown = w.Agents.Values.Where(a => a.Mind is AnimalMind && Sim.IsAlive(a) || people.Contains(a.Id) && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
+            var shown = w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a) || people.Contains(a.Id) && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
             frames.Write(BitConverter.GetBytes((ushort)shown.Count));
             foreach (var a in shown)
             {
                 frames.Write(BitConverter.GetBytes((ushort)Slot(a)));
                 frames.WriteByte((byte)a.Tile.X);
                 frames.WriteByte((byte)a.Tile.Y);
-                if (a.Mind is NpcMind mind)
+                if (a.Mind is Mind mind)
                 {
                     byte doing = Doing(w, a, mind);
                     frames.WriteByte(doing);
@@ -172,13 +172,13 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
         var kept = households.Select(h => h.Where(p => left.Exists(a => a.Id == p)).Select(w.Agent).ToList()).Where(h => h.Count >= 2).ToList();
         if (households.Count > 0)
             text.AppendLine($"households with two or more left: {kept.Count}; all within 3 tiles of each other: {kept.Count(h => h.TrueForAll(a => h.TrueForAll(b => MapGen.Manhattan(a.Tile, b.Tile) <= 3)))}; " +
-                $"sharing one camp: {kept.Count(h => h.Select(a => ((NpcMind)a.Mind).Camp).Distinct().Count() == 1)}");
+                $"sharing one camp: {kept.Count(h => h.Select(a => (a.Mind).Camp).Distinct().Count() == 1)}");
         foreach (var id in people)
         {
             string name = Names.Person(w, id);
             string fate = arrived.TryGetValue(id, out int af) ? $"crossed {Clock(af)}"
                 : died.TryGetValue(id, out var dd) ? $"died {Clock(dd.Frame)} at {dd.Tile.X},{dd.Tile.Y} of {dd.Cause}{(settled.ContainsKey(id) ? " (had settled)" : "")}"
-                : settled.TryGetValue(id, out var ss) ? $"settled {Clock(ss.Frame)}; alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}, camp {((NpcMind)w.Agent(id).Mind).Camp!.Value.X},{((NpcMind)w.Agent(id).Mind).Camp!.Value.Y}, fat {w.Agent(id).Body.FatKg:0.0} kg"
+                : settled.TryGetValue(id, out var ss) ? $"settled {Clock(ss.Frame)}; alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}, camp {(w.Agent(id).Mind).Camp!.Value.X},{(w.Agent(id).Mind).Camp!.Value.Y}, fat {w.Agent(id).Body.FatKg:0.0} kg"
                 : $"alive at {w.Agent(id).Tile.X},{w.Agent(id).Tile.Y}";
             int house = households.FindIndex(h => h.Contains(id));
             text.AppendLine($"  {(house < 0 ? "" : $"h{house + 1} "),-4}{name,-8} furthest x {furthest[id],3}  {fate}");
@@ -190,7 +190,7 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
             Sign("pile", t, string.Join(", ", Enum.GetValues<Resource>().Select(r => (R: r, Kg: Items.Have(w.Tiles[t].Pile!, r))).Where(r => r.Kg > 0.005).OrderByDescending(r => r.Kg).Take(4).Select(r => $"{r.Kg:0.0#} kg {r.R}")));
         foreach (var t in w.Shelters.Keys.Where(t => !sheltersBefore.Contains(t))) Sign("shelter", t, "a shelter");
         foreach (var (_, dd) in died) Sign("body", dd.Tile, dd.Cause);
-        foreach (var id in settled.Keys.Where(p => !died.ContainsKey(p))) Sign("camp", ((NpcMind)w.Agent(id).Mind).Camp!.Value, $"{Names.Person(w, id)}'s camp");
+        foreach (var id in settled.Keys.Where(p => !died.ContainsKey(p))) Sign("camp", (w.Agent(id).Mind).Camp!.Value, $"{Names.Person(w, id)}'s camp");
         int fresh = 0;
         foreach (var t in walked.Keys)
             if (Tracks.Read(w, t).FirstOrDefault(x => x.Maker == Species.Human) is { } track) { fresh++; Sign("track", t, $"human tracks, {track.FreshnessPct:0%} fresh"); }
@@ -234,7 +234,7 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
 
     /// 11 marching, 12 warmth (fuel, fire), 13 water, 14 food, 15 asleep, 16 health, 17 rest (awake), 18 washing, 19 idle.
     /// Marching is read as a decision that serves no stat while the pass has them on the march.
-    static byte Doing(World w, Agent a, NpcMind mind)
+    static byte Doing(World w, Agent a, Mind mind)
     {
         if (a.Doing?.Activity is Sleep) return 15;
         return mind.LastDecision?.Serves switch

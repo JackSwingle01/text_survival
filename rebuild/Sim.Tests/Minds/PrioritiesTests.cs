@@ -98,10 +98,10 @@ public class PrioritiesTests
         (b.HydrationMl, b.CaloriesKcal, b.SleepDebtMinutes, b.FatKg) =
             (hydrationPct * Body.MaxHydrationMl, kcalPct * Body.CaloriesCapacityKcal(b), debtHours * 60, Body.BaselineFatPct * b.WeightKg);
         npc.Members[0] = b;
-        ((NpcMind)npc.Mind).TargetFatKg = b.FatKg;
+        (npc.Mind).TargetFatKg = b.FatKg;
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, Npc.WaterStockL);
         Npc.Decide(w, npc, []);
-        var decided = ((NpcMind)npc.Mind).LastDecision!.Ranked;
+        var decided = (npc.Mind).LastDecision!.Ranked;
         var read = Priorities.Of(w, AgentId.Player);
         foreach (var stat in Priorities.Ladder.Where(s => s != Stat.Warmth))
             Assert.Equal((stat, read[stat]), (stat, decided.FirstOrDefault(x => x.Stat == stat).Priority));

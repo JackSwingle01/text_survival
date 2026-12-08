@@ -213,8 +213,8 @@ public static class Population
         var capacities = new Dictionary<Species, double>();
         var counts = new Dictionary<Species, int>();
         foreach (var a in world.Agents.Values)
-            if (a.Mind is AnimalMind && Sim.IsAlive(a)) counts[a.Species] = counts.GetValueOrDefault(a.Species) + 1;
-        foreach (var animal in world.Agents.Values.Where(a => a.Mind is AnimalMind).ToList())
+            if (SpeciesTable.Of(a.Species).IsAnimal && Sim.IsAlive(a)) counts[a.Species] = counts.GetValueOrDefault(a.Species) + 1;
+        foreach (var animal in world.Agents.Values.Where(a => SpeciesTable.Of(a.Species).IsAnimal).ToList())
         {
             if (!world.Agents.ContainsKey(animal.Id) || Combat.EncounterOf(world, animal.Id) != null || RenewalOf(animal.Species) is not RenewalRow row) continue;
             var rng = world.Rng("renewal", animal.Id);
@@ -253,7 +253,7 @@ public static class Population
 
     static void Born(World world, Agent mother)
     {
-        var young = world.Agent(Agents.Spawn(world, mother.Species, mother.Tile, Fauna.MindOf(mother).Den));
+        var young = world.Agent(Agents.Spawn(world, mother.Species, mother.Tile, mother.Mind.Camp));
         Opinion.Inherit(world, mother, young);
     }
 
@@ -268,7 +268,7 @@ public static class Population
         {
             if (RenewalOf(species)?.Arrival is not ArrivalRow a) continue;
             double capacity = ValleyCapacity(world, species);
-            double current = world.Agents.Values.Count(x => x.Species == species && x.Mind is AnimalMind && Sim.IsAlive(x));
+            double current = world.Agents.Values.Count(x => x.Species == species && Sim.IsAlive(x));
             if (rng.NextDouble() >= ArrivalsPerDay * Deficit(capacity, current)) continue;
             var land = ArrivalLand(world, species);
             if (land.Count == 0) continue;
@@ -283,10 +283,10 @@ public static class Population
 
     static List<TileId> ArrivalLand(World world, Species species)
     {
-        var people = world.Agents.Values.Where(a => a.Mind is PersonMind && Sim.IsAlive(a)).Select(a => a.Tile).ToList();
+        var people = world.Agents.Values.Where(a => Fauna.HasHands(a) && Sim.IsAlive(a)).Select(a => a.Tile).ToList();
         var dens = Fauna.IsPredator(species)
-            ? world.Agents.Values.Where(a => a.Mind is AnimalMind { Den: not null } && Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Pack && Sim.IsAlive(a))
-                .Select(a => Fauna.MindOf(a).Den!.Value).Distinct().ToList()
+            ? world.Agents.Values.Where(a => a.Mind.Camp != null && Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Pack && Sim.IsAlive(a))
+                .Select(a => a.Mind.Camp!.Value).Distinct().ToList()
             : [];
         return [.. OpenLand(world).Where(t => dens.All(d => MapGen.Manhattan(d, t) > SpacingTiles) && people.All(p => MapGen.Manhattan(p, t) > ArrivalClearanceTiles))];
     }
@@ -298,7 +298,7 @@ public static class Population
     static double ValleyScore(World world, Species species)
     {
         if (Fauna.DietOf(species) == Diet.Carnivore)
-            return world.Agents.Values.Where(a => a.Mind is AnimalMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a)).Sum(a => a.Body.WeightKg);
+            return world.Agents.Values.Where(a => Fauna.IsQuarry(a.Species) && Sim.IsAlive(a)).Sum(a => a.Body.WeightKg);
         var cache = world.ValleyForageCache ??= [];
         if (!cache.TryGetValue(species, out double score)) cache[species] = score = OpenLand(world).Sum(t => ForageScore(world, t, species));
         return score;

@@ -15,7 +15,7 @@ public static partial class Fauna
         BehaviorOf(animal.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger && !Flies(animal.Species) && PredatorAt(world, tile, animal.Species);
 
     /// A scavenger's rules: off a held kill; an opportunist's carrion; on the look clock to an attractor, a hyena waiting a tile off one it shadows.
-    static (Activity, int)? Scavenge(World world, Agent animal, AnimalMind mind, PlanRunner runner)
+    static (Activity, int)? Scavenge(World world, Agent animal, Mind mind, PlanRunner runner)
     {
         if (HeldKill(world, animal)) return KeepOff(world, animal, mind, runner);
         var behavior = BehaviorOf(animal.Species);
@@ -35,7 +35,7 @@ public static partial class Fauna
     static TileId? Shadowed(World world, Agent animal)
     {
         var near = Nearby.Within(world, animal.Tile, CarrionRangeTiles)
-            .Where(a => a.Species != animal.Species && a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
+            .Where(a => a.Species != animal.Species && !HasHands(a) && Sim.IsAlive(a)).ToList();
         return Nearest(animal.Tile, near.Where(a => HoldsAKill(world, a)).Select(a => a.Tile).ToHashSet())
             ?? Nearest(animal.Tile, near.Where(a => BehaviorOf(a.Species) == SpeciesBehavior.Pack).Select(a => a.Tile).ToHashSet());
     }
@@ -51,7 +51,7 @@ public static partial class Fauna
     static (Activity, int)? GoToNearest(Agent animal, PlanRunner runner, HashSet<TileId> goals) =>
         CanMove(animal) && runner.GoToNearest(goals) is { } go ? Act(go) : null;
 
-    static (Activity, int) KeepOff(World world, Agent animal, AnimalMind mind, PlanRunner runner)
+    static (Activity, int) KeepOff(World world, Agent animal, Mind mind, PlanRunner runner)
     {
         if (Flies(animal.Species) || !CanMove(animal)) return Wait(world, animal);
         StartFleeing(world, mind, animal.Tile);
@@ -75,7 +75,7 @@ public static partial class Fauna
         flesh.RemoveWhere(t => WalkerKeepsOff(world, animal, t));
         if (Nearest(animal.Tile, flesh) is TileId food) return food;
         if (!flies) return BehaviorOf(animal.Species) == SpeciesBehavior.Scavenger ? Shadowed(world, animal) : null;
-        var predators = near.Where(a => a.Mind is AnimalMind && IsPredator(a.Species) && Sim.IsAlive(a)).Select(a => a.Tile).ToHashSet();
+        var predators = near.Where(a => IsPredator(a.Species) && Sim.IsAlive(a)).Select(a => a.Tile).ToHashSet();
         if (Nearest(animal.Tile, predators) is TileId predator) return predator;
         var fires = world.Fires.Values.Where(f => f.CarriedBy == null && Fire.Burns(Fire.Phase(f)) && MapGen.Manhattan(f.Tile, animal.Tile) <= CarrionRangeTiles)
             .Select(f => f.Tile).ToHashSet();

@@ -49,12 +49,12 @@ public class MindsBuildNoActivityTests
 
     [Fact]
     public void TheNpcMind_BuildsNoActivity() =>
-        Assert.Empty(Constructions(WithNested(typeof(Npc)).Concat(WithNested(typeof(Planner))).Append(typeof(NpcMind))));
+        Assert.Empty(Constructions(WithNested(typeof(Npc)).Concat(WithNested(typeof(Planner))).Append(typeof(Mind))));
 
     /// Fauna is the animal's mind and the hunt it begins: neither builds an act, the animal's every act is offered it.
     [Fact]
     public void TheAnimalMind_BuildsNoActivity() =>
-        Assert.Empty(Constructions(WithNested(typeof(Fauna)).Append(typeof(AnimalMind))));
+        Assert.Empty(Constructions(WithNested(typeof(Fauna)).Append(typeof(Mind))));
 
     /// The scan sees what it looks for: the verbs build every act they offer, in closures among them.
     [Fact]

@@ -99,7 +99,7 @@ public class OddsTests
             for (int seed = 0; seed < 200; seed++)
             {
                 var w = TestWorlds.Bare(3);
-                ((PersonMind)w.Agent(P).Mind).Skills[Skill.Firecraft] = new SkillProgress { Level = level };
+                (w.Agent(P).Mind).Skills[Skill.Firecraft] = new SkillProgress { Level = level };
                 if (wet) Effects.Set(w.Agent(P).Body, EffectKind.Wet, 1.0);
                 TestKit.Give(Items.Pack(w, P), Resource.Tinder, 1);
                 w.Rngs[StreamName.Of("fire", P)] = Rng.ForSystem(seed, "ignition trial");

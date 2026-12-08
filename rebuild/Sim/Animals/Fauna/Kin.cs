@@ -10,12 +10,15 @@ public static partial class Fauna
     public static bool ShunsStrangers(Species s) => SpeciesTable.Of(s).CompanyLine > Opinion.SameKindOpinion;
 
     public static bool Flees(Agent me, Agent other) =>
-        me.Mind is AnimalMind && IsPrey(me.Species) && (other.Mind is PersonMind || other.Mind is AnimalMind && IsPredator(other.Species) && other.Species != me.Species);
+        !HasHands(me) && IsPrey(me.Species) && (HasHands(other) || IsPredator(other.Species) && other.Species != me.Species);
 
     public static bool IsCompany(Agent me, Agent other) =>
         other.Id != me.Id && !Flees(me, other) && Opinion.Of(me, other) >= SpeciesTable.Of(me.Species).CompanyLine && Sim.IsAlive(other);
 
-    public static bool IsKin(Agent animal, Agent other) => animal.Mind is AnimalMind && other.Mind is AnimalMind && IsCompany(animal, other);
+    public static bool IsKin(Agent animal, Agent other) => FormsHerds(animal.Species) && FormsHerds(other.Species) && IsCompany(animal, other);
+
+    /// People never form herds of their own (species.json): a person keeps company by agreement (Travelling).
+    public static bool FormsHerds(Species s) => !HasHands(s);
 
     /// Its herd: it, then its kin on its tile in id order, whether or not a fight holds them (Combat.Side leaves those out).
     public static List<Agent> HerdOf(World world, Agent animal)
@@ -36,7 +39,7 @@ public static partial class Fauna
         foreach (var a in Nearby.At(world, tile))
         {
             if (placed.Contains(a.Id)) continue;
-            var group = a.Mind is AnimalMind && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
+            var group = FormsHerds(a.Species) && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
             placed.UnionWith(group.Select(k => k.Id));
             groups.Add(group);
         }
@@ -44,7 +47,7 @@ public static partial class Fauna
     }
 
     static bool SideFoughtThisMinute(World world, Agent animal) =>
-        Combat.Side(world, animal).Any(a => MindOf(a).LastEncounterMinute == world.Minute);
+        Combat.Side(world, animal).Any(a => a.Mind.LastEncounterMinute == world.Minute);
 
     static bool WithKin(World world, Agent animal) => IsPrey(animal.Species) ? Company.CompanyAt(world, animal, animal.Tile) : SideCount(world, animal) > 1;
 

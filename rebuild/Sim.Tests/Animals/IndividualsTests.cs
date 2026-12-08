@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 /// "Animals are individuals; a herd is derived"). Driven through the world: spawn, advance, read.
 public class IndividualsTests(ITestOutputHelper output)
 {
-    static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
+    static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => TestKit.IsAnimal(a));
 
     /// An open plain far from camp with nobody on it or next to it.
     static TileId Quiet(World w)
@@ -95,8 +95,8 @@ public class IndividualsTests(ITestOutputHelper output)
                 hunts++;
                 Assert.All(bystanders, c =>
                 {
-                    Assert.True(Fauna.Fleeing(Fauna.MindOf(c)), $"caribou {c.Id} saw its herd attacked and does not run");
-                    Assert.True(Fauna.MindOf(c).Fear > 0, $"caribou {c.Id} saw its herd attacked and is not afraid");
+                    Assert.True(Fauna.Fleeing(c.Mind), $"caribou {c.Id} saw its herd attacked and does not run");
+                    Assert.True(c.Mind.Fear > 0, $"caribou {c.Id} saw its herd attacked and is not afraid");
                 });
                 break;
             }
@@ -277,14 +277,14 @@ public class IndividualsTests(ITestOutputHelper output)
             foreach (var wolf in wolves.Where(w.Agents.ContainsKey).Select(w.Agent))
             {
                 TestKit.SetHunger(wolf, 0);
-                Fauna.MindOf(wolf).LastFedMinute = w.Minute;
+                wolf.Mind.LastFedMinute = w.Minute;
             }
             // Births are rolled at midnight and nothing in the fed packs' day bears on them: the clock goes
             // straight to the minute before, and lives through midnight.
             w.Minute += 1440 - Weather.MinuteOfDay(w.Minute) - 1;
             Sim.Advance(w, 2);
             // A pup dens at its mother's den; a pack that arrives dens where it came in, off the packs' dens.
-            pup = w.Agents.Values.FirstOrDefault(a => a.Species == Species.Wolf && !wolves.Contains(a.Id) && Fauna.MindOf(a).Den == den);
+            pup = w.Agents.Values.FirstOrDefault(a => a.Species == Species.Wolf && !wolves.Contains(a.Id) && a.Mind.Camp == den);
         }
         output.WriteLine($"a pup on day {day} of the season, in a valley carrying {capacity:0.0} wolves");
         Assert.NotNull(pup);
@@ -398,7 +398,7 @@ public static class CohesionGate
         {
             bool due = Priorities.AnimalFoodPriority(p.Body, p.Species, seeingTo: false) >= Priority.Need;
             int reach = (int)(Sight.OpenGroundTiles * SpeciesTable.Of(p.Species).PerceptionFactor);
-            bool prey = Nearby.Within(w, p.Tile, reach).Any(a => a.Mind is AnimalMind && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a));
+            bool prey = Nearby.Within(w, p.Tile, reach).Any(a => TestKit.IsAnimal(a) && Fauna.IsQuarry(a.Species) && Sim.IsAlive(a));
             if (!due || prey) { withoutPrey.Remove(p.Id); continue; }
             t.HungryLooks++;
             int looks = withoutPrey[p.Id] = withoutPrey.GetValueOrDefault(p.Id) + 1;
@@ -454,13 +454,13 @@ public static class CohesionGate
             if (minute < WarmUpDays * 1440) continue;
             foreach (var e in events)
             {
-                if (e is Moved m && w.Agents.TryGetValue(m.Who, out var mover) && mover.Mind is AnimalMind) Of(mover.Species).Moves++;
-                if (e is Killed { By: AgentId by } kill && w.Agents.TryGetValue(by, out var killer) && killer.Mind is AnimalMind && Fauna.IsPredator(killer.Species)
+                if (e is Moved m && w.Agents.TryGetValue(m.Who, out var mover) && TestKit.IsAnimal(mover)) Of(mover.Species).Moves++;
+                if (e is Killed { By: AgentId by } kill && w.Agents.TryGetValue(by, out var killer) && TestKit.IsAnimal(killer) && Fauna.IsPredator(killer.Species)
                     && Fauna.IsQuarry(kill.Species)) Of(killer.Species).Kills++;
                 if (e is Killed { By: null } k && w.Tiles.GetValueOrDefault(k.Tile)?.Carcasses?.Find(c => c.DiedMinute == k.Minute)?.Cause?.What is "starvation" or "thirst")
                     Of(k.Species).Deaths++;
             }
-            var animals = w.Agents.Values.Where(a => a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
+            var animals = w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a)).ToList();
             foreach (var group in animals.GroupBy(a => a.Species))
             {
                 var t = Of(group.Key);
@@ -543,7 +543,7 @@ public static class CohesionGate
         var dissolved = new List<string>();
         foreach (var (s, first) in firstPacks)
         {
-            var living = w.Agents.Values.Where(a => a.Species == s && a.Mind is AnimalMind && Sim.IsAlive(a)).ToList();
+            var living = w.Agents.Values.Where(a => a.Species == s && TestKit.IsAnimal(a) && Sim.IsAlive(a)).ToList();
             var now = Packs(living);
             foreach (var pack in first)
             {

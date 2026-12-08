@@ -101,7 +101,7 @@ public class ObserverTests
         var t = Tile(o.Inspect(camp.X, camp.Y));
         Assert.Equal(Survival.Map.Describe(Survival.Map.Of(o.World), camp), t.Place);
         Assert.Contains(t.Features, f => f.Kind == "shelter"); // the camp overhang World.New places
-        var npc = o.World.Agents.Values.Single(x => x.Mind is Survival.NpcMind);
+        var npc = o.World.Agents.Values.Single(x => (!x.Mind.FromInput && x.Species == Species.Human));
         Assert.Contains(t.Features, f => f.Kind == "agent" && f.Name == Survival.Names.Person(o.World, npc.Id));
         var person = Assert.Single(t.Actors);
         Assert.Contains(person.Lines, l => l.StartsWith("Warmth"));
@@ -116,9 +116,9 @@ public class ObserverTests
         o.New(Seed);
         var camp = Survival.Map.Of(o.World).Camp;
         o.Spawn("npc", camp.X, camp.Y);
-        var npc = o.World.Agents.Values.Single(a => a.Mind is NpcMind);
+        var npc = o.World.Agents.Values.Single(a => (!a.Mind.FromInput && a.Species == Species.Human));
         Survival.Sim.Advance(o.World, 1);
-        var decided = ((NpcMind)npc.Mind).LastDecision!;
+        var decided = (npc.Mind).LastDecision!;
         var person = Tile(o.Inspect(npc.Tile.X, npc.Tile.Y)).Actors.Single(a => a.Id == npc.Id.Value);
         foreach (var stat in new[] { Stat.Warmth, Stat.Food, Stat.Water, Stat.Rest })
         {

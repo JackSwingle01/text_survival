@@ -421,7 +421,7 @@ public class SubstrateTests
         Assert.True(Occupied(pile, P), "what someone else made");
 
         // Every wolf of the pack: each one attends on its own.
-        var minds = pack.Select(id => Fauna.MindOf(w.Agent(id))).ToList();
+        var minds = pack.Select(id => w.Agent(id).Mind).ToList();
         foreach (var mind in minds) mind.Fear = 0.9;
         Assert.False(Occupied(t, P), "an afraid pack");
         foreach (var mind in minds) mind.Fear = 0;

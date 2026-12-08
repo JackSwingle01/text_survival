@@ -5,8 +5,8 @@ public enum OpinionCause { TimeTogether, Attacked, FoughtTogether, FedTheFire, G
 public readonly record struct OpinionCauseSeen(OpinionCause What, long Minute);
 
 /// The one table of what moves one agent's opinion of another: the rows, then in RowOf whose opinion of whom each event moves.
-/// An event moves those who witnessed it (Sim.Witnesses) as Journal.File reads it, a pair at most once a minute a row. The camp's rows are people's
-/// only: animals have no camp. Time together (Opinion.Look) and an attack (Combat.Aftermath) are written where they happen.
+/// An event moves those who witnessed it (Sim.Witnesses) as Journal.File reads it, a pair at most once a minute a row. The camp's rows move those
+/// who live from its fire and pile, which a denning animal does not. Time together (Opinion.Look) and an attack (Combat.Aftermath) are written where they happen.
 public static class OpinionWriters
 {
     public static readonly OpinionRow TimeTogether = new(OpinionCause.TimeTogether, Ceiling: 0.5, Share: 0.002, Floor: 0, Kept: false);
@@ -28,7 +28,7 @@ public static class OpinionWriters
         _ => null,
     };
 
-    static bool CampIs(Agent a, TileId tile) => a.Mind is PersonMind { Camp: { } camp } && camp == tile;
+    static bool CampIs(Agent a, TileId tile) => a.Mind.Camp == tile && Items.PackOf(a) != null;
 
     internal static void Witnessed(World world, WorldEvent e)
     {

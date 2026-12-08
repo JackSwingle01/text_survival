@@ -20,7 +20,7 @@ public static class Travelling
         if (world.Agents.TryGetValue(other, out var b)) Remove(b, one);
     }
 
-    public static bool With(Agent me, AgentId other) => me.Mind is PersonMind { TravellingWith: { } with } && with.Contains(other);
+    public static bool With(Agent me, AgentId other) => me.Mind.TravellingWith?.Contains(other) == true;
 
     /// The agreement holds: alive, and neither thinks less than nothing of the other.
     public static bool Holds(Agent me, Agent other) =>
@@ -29,7 +29,7 @@ public static class Travelling
     public static List<Agent> Companions(World world, Agent me)
     {
         var them = new List<Agent>();
-        if (me.Mind is not PersonMind { TravellingWith: { } with }) return them;
+        if (me.Mind.TravellingWith is not { } with) return them;
         foreach (var id in with)
             if (world.Agents.TryGetValue(id, out var other) && Holds(me, other) && Sim.InTheWorld(world, other)) them.Add(other);
         return them;
@@ -41,7 +41,7 @@ public static class Travelling
         List<(AgentId, AgentId)>? ended = null;
         foreach (var me in world.Agents.Values)
         {
-            if (me.Mind is not PersonMind { TravellingWith: { } with }) continue;
+            if (me.Mind.TravellingWith is not { } with) continue;
             foreach (var id in with)
                 if (!world.Agents.TryGetValue(id, out var other) || !Holds(me, other) || !Sim.InTheWorld(world, other) || !Sim.InTheWorld(world, me))
                     (ended ??= []).Add((me.Id, id));
@@ -56,14 +56,13 @@ public static class Travelling
 
     static void Add(Agent me, AgentId other)
     {
-        var person = me.Mind as PersonMind ?? throw new ArgumentException($"{me.Id} is not a person");
-        (person.TravellingWith ??= []).Add(other);
+        (me.Mind.TravellingWith ??= []).Add(other);
     }
 
     static void Remove(Agent me, AgentId other)
     {
-        if (me.Mind is not PersonMind { TravellingWith: { } with }) return;
+        if (me.Mind.TravellingWith is not { } with) return;
         with.Remove(other);
-        if (with.Count == 0) ((PersonMind)me.Mind).TravellingWith = null;
+        if (with.Count == 0) me.Mind.TravellingWith = null;
     }
 }

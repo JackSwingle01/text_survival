@@ -297,7 +297,7 @@ public class ArchitectureTests
         // Its own live build, never Phase3GateTests.BusyDay: a save/load copy would split a shared object in two.
         var (world, _) = Phase3GateTests.Run(160);
         // The NPC is in it, caught with work in hand: its mind and its work session are walked too.
-        var npc = world.Agents.Values.Single(a => a.Mind is NpcMind);
+        var npc = world.Agents.Values.Single(a => TestKit.IsNpc(a));
         // Revived (as Play revives the player) and watered, so the save is walked with a living NPC whatever
         // the busy day made of it: on seed 17 a wolf pack lies up on its kill beside the NPC's camp.
         if (!Sim.IsAlive(npc)) npc.Members[0] = BodyState.BaselineHuman();
@@ -342,8 +342,8 @@ public class ArchitectureTests
             }
         }
         Assert.Contains(typeof(Carcass), seen); // the walk reached the tiles' contents
-        Assert.Contains(typeof(AnimalMind), seen); // and through the polymorphic mind
-        Assert.Contains(typeof(NpcMind), seen);
+        Assert.Contains(typeof(Mind), seen); // and through the mind to its polymorphic memory
+        Assert.Contains(typeof(NativeMemory), seen);
         Assert.Contains(typeof(Doing), seen); // and what an agent is doing, work in hand and all
         Assert.Contains(typeof(WorkSession), seen);
         Assert.True(violations.Count == 0, string.Join("\n", violations));

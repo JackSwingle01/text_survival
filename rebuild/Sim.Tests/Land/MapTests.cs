@@ -393,13 +393,13 @@ public class MapTests
         var world = TestWorlds.New(1);
         var player = world.Agent(AgentId.Player);
         Assert.Same(player.Members.Single(), player.Body);
-        Assert.IsType<PlayerMind>(player.Mind);
+        Assert.True(player.Mind.FromInput);
         Assert.Equal(Map.Of(world).Camp, player.Tile);
 
         string json = Save.ToJson(world);
-        Assert.Contains("\"Mind\":{\"kind\":\"player\",\"Pack\":", json);
+        Assert.Contains("\"Mind\":{\"FromInput\":true,", json);
         Assert.DoesNotContain("\"Body\":", json); // derived, never saved twice
-        Assert.IsType<PlayerMind>(TestWorlds.Load(json).Agent(AgentId.Player).Mind);
+        Assert.True(TestWorlds.Load(json).Agent(AgentId.Player).Mind.FromInput);
 
         var animal = new Agent { Id = new AgentId(5), Tile = Map.Of(world).Camp, Members = [BodyState.BaselineHuman(), BodyState.BaselineHuman()] };
         Assert.Throws<InvalidOperationException>(() => animal.Body);

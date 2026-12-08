@@ -23,7 +23,7 @@ static class TestKit
     {
         var agent = world.Agent(npc);
         agent.Members[0] = BodyState.BaselineHuman();
-        ((NpcMind)agent.Mind).TargetFatKg = agent.Body.FatKg;
+        (agent.Mind).TargetFatKg = agent.Body.FatKg;
     }
 
     /// Changes the ground a tile reads from now on. Ground is kept per class, so this changes its whole ground
@@ -67,7 +67,13 @@ static class TestKit
 
     public static Agent PlayerAt(World w, TileId tile) => w.Agents[AgentId.Player] = new Agent { Id = AgentId.Player, Tile = tile };
 
-    public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+    public static Mind MindOf(Agent a) => a.Mind;
+
+    /// An animal of the valley, not a person: the tests' own sorting, never a rule's.
+    public static bool IsAnimal(Agent a) => SpeciesTable.Of(a.Species).IsAnimal;
+
+    /// A person the Sim decides for.
+    public static bool IsNpc(Agent a) => !a.Mind.FromInput && a.Species == Species.Human;
 
     /// A look about and the tile underfoot taken in, as the minute loop does on arriving (Memories.Watch).
     public static void Observe(World world, Agent agent)
@@ -150,7 +156,7 @@ static class TestKit
     /// Running from a tile (Fauna.StartFleeing), or, from null, no longer.
     public static void SetFleeing(World w, Agent animal, TileId? from)
     {
-        var mind = Fauna.MindOf(animal);
+        var mind = animal.Mind;
         if (from is TileId tile) { if (!Fauna.Fleeing(mind)) Fauna.StartFleeing(w, mind, tile); }
         else mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
     }

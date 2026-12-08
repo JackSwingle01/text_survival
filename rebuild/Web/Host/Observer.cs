@@ -83,7 +83,7 @@ public sealed class Observer
         var t = new TileId(x, y);
         if (!m.InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
         var features = LocationFeatures.At(w, t).Select(f => new TileFeatureDto(f.Kind.ToString().ToLowerInvariant(), Verbs.NameOf(w, f),
-            f.Kind == LocationFeatureKind.Pool && !w.Agents.Values.Any(a => a.Mind is PersonMind && Pools.Knows(w, a.Id, new PoolId(t, f.Index))))).ToList();
+            f.Kind == LocationFeatureKind.Pool && !w.Agents.Values.Any(a => Fauna.HasHands(a) && Pools.Knows(w, a.Id, new PoolId(t, f.Index))))).ToList();
         var actors = w.Agents.Values.Where(a => a.Tile == t && Shown(a))
             .Select(a => new ActorDetailDto(a.Id.Value, Names.Cap(Cause.Describe(w, a.Id)), Doing(a), Insides(a))).ToList();
         var fire = Fire.PitAt(w, t) is FireId id ? ViewBuilder.FireOf(w.Fires[id]) : null;
@@ -96,14 +96,15 @@ public sealed class Observer
     {
         var w = W;
         var lines = new List<string>();
-        if (a.Mind is AnimalMind h)
+        if (!Fauna.HasHands(a))
         {
+            var h = a.Mind;
             if (h.Choice is { } chose) lines.Add($"Chose: {chose.GetType().Name}");
             if (Fauna.Fleeing(h)) lines.Add("Running");
             lines.Add($"Herd: {Fauna.HerdOf(w, a).Count} here");
             lines.Add($"Fear: {Names.Pct(h.Fear)}");
-            if (h.LastFedMinute > AnimalMind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
-            if (h.Den is { } den) lines.Add($"Den: {den.X},{den.Y}");
+            if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
+            if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
             // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
             if (h.Plan is { Stat: Stat.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
             return lines;
@@ -122,15 +123,15 @@ public sealed class Observer
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");
         lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Names.Pct(Items.EncumbrancePct(a))}");
-        if (a.Mind is NpcMind n) lines.Add(n.Camp is TileId c ? $"Camp: {c.X},{c.Y}" : "Camp: none");
+        if (!a.Mind.FromInput) lines.Add(a.Mind.Camp is TileId c ? $"Camp: {c.X},{c.Y}" : "Camp: none");
         return lines;
     }
 
     /// An NPC's as its mind last decided (unranked: none; not yet decided, as after a load: "undecided"); the player's as the page reads them.
     string PriorityOf(Agent a, Stat stat)
     {
-        if (a.Mind is not NpcMind n) return Words.Of(Priorities.Of(W, a.Id)[stat]);
-        return n.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "undecided";
+        if (a.Mind.FromInput) return Words.Of(Priorities.Of(W, a.Id)[stat]);
+        return a.Mind.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "undecided";
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";
@@ -147,9 +148,9 @@ public sealed class Observer
             var (a, id, count) = (group[0], group[0].Id, group.Count);
             if (!Shown(a)) continue;
             var to = a.Crossing is { } c ? Map.Step(c.From, c.Dir) : (TileId?)null;
-            list.Add(new ActorDto(id.Value, a.Mind is AnimalMind ? "herd" : "npc", Words.SpeciesIcon(a.Species), Names.Cap(Cause.Describe(w, id)),
-                a.Tile.X, a.Tile.Y, count, Doing(a), (a.Mind as AnimalMind)?.Choice?.GetType().Name,
-                a.Mind is AnimalMind && Fauna.IsPredator(a.Species), to?.X, to?.Y, a.Crossing is { } cr ? Math.Round(Traversal.CoveredPct(cr), 3) : null));
+            list.Add(new ActorDto(id.Value, Fauna.HasHands(a) ? "npc" : "herd", Words.SpeciesIcon(a.Species), Names.Cap(Cause.Describe(w, id)),
+                a.Tile.X, a.Tile.Y, count, Doing(a), Fauna.HasHands(a) ? null : a.Mind.Choice?.GetType().Name,
+                Fauna.IsPredator(a.Species), to?.X, to?.Y, a.Crossing is { } cr ? Math.Round(Traversal.CoveredPct(cr), 3) : null));
         }
         return list;
     }

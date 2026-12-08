@@ -150,7 +150,7 @@ public class PackTests(ITestOutputHelper output)
                 for (int skip = 0; skip < seed; skip++) Agents.Remove(w, Agents.Spawn(w, Species.Hare, tile));
                 Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 110, 0.08, 0.47), new Cause(null, "a test"));
                 var pack = Wolves(w, tile, wolves, hunger: 0.3);
-                foreach (var wolf in pack) Fauna.MindOf(wolf).Choice = TestKit.Feed(w, wolf.Id);
+                foreach (var wolf in pack) wolf.Mind.Choice = TestKit.Feed(w, wolf.Id);
                 Assert.True(Fauna.HoldsAKill(w, pack[0]));
                 var hunter = Npc.Spawn(w, tile);
                 var spear = Items.Make("wooden_spear");

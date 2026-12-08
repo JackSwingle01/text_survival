@@ -36,7 +36,7 @@ public static class Proposals
 
     /// A person's menu, offered by Verbs: what the proposer carries to give, water and food to ask for, and travelling together.
     internal static List<(string Label, Activity Activity, int Minutes)> To(World world, AgentId who, AgentId person, Inventory? pack) =>
-        pack == null || world.Agent(person).Mind is not NpcMind ? [] :
+        pack == null || Answers(world.Agent(person)) is false ? [] :
         [
             .. Items.Totals(pack).Select(x => ($"Give {Names.Held(pack, x.Resource)}", (Activity)new Give(who, person, x.Resource, x.Kg), 1)),
             ("Ask for water", new AskFor(who, person, Stat.Water, WaterAsks[1]), 1),
@@ -65,7 +65,7 @@ public static class Proposals
         string name = Names.Cap(Cause.Describe(world, id));
         // Parting needs no one's consent, nor anyone there.
         if (activity is GoYourOwnWay) return Travelling.With(me, id) ? null : new($"{name} is not travelling with you");
-        if (!world.Agents.TryGetValue(id, out var other) || other.Mind is not NpcMind || other.Tile != me.Tile || !Sim.InTheWorld(world, other))
+        if (!world.Agents.TryGetValue(id, out var other) || !Answers(other) || other.Tile != me.Tile || !Sim.InTheWorld(world, other))
             return new($"{name} is not here");
         if (!Sim.Looks(other, Sim.ActivityOf(other))) return new($"{name} is asleep");
         switch (activity)
@@ -137,4 +137,7 @@ public static class Proposals
         if (moved > 0) events.Add(new Gave(world.Minute, from.Id, to.Id, from.Tile, r, moved, had - Items.Count(give, r), needed));
         return moved;
     }
+
+    /// One with hands the Sim answers for: the player's answers are their own.
+    static bool Answers(Agent other) => Fauna.HasHands(other) && !other.Mind.FromInput;
 }

@@ -119,7 +119,7 @@ public static class Sim
                     ? LiveBodies(world, agent, new Fight(agent.Id, CombatAction.Wait), events) ?? SetUpon
                     : Live(world, agent, doing, events);
                 if (EndMinute(world, agent, activity, events, ref filed) && interrupt == null && !def.IsRound) interrupt = PredatorInSight;
-                if (interrupt is { Kind: StopKind.Done } && more && doing.Work != null && agent.Mind is PlayerMind)
+                if (interrupt is { Kind: StopKind.Done } && more && doing.Work != null && agent.Mind.FromInput)
                 {
                     (doing.Held, agent.Doing) = (true, doing);
                     return Stopped(elapsed, interrupt);
@@ -160,16 +160,22 @@ public static class Sim
         {
             // An animal is not stopped: it decides again at its step's end and reads what it saw then (Fauna.Looked).
             if (Looks(person, activity))
-                nearer = (person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person))
-                    && person.Mind is PersonMind;
-            else if (person.Mind is PlayerMind && IsAlive(person)) Memories.Hear(world, person, events, filed);
+                nearer = (person.Mind.FromInput ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person))
+                    && !KeepsWatchLyingUp(person.Species);
+            else if (person.Mind.FromInput && IsAlive(person)) Memories.Hear(world, person, events, filed);
         }
         Journal.File(world, events, ref filed);
         return nearer;
     }
 
     /// A person looks while awake; an animal keeps watch lying up too, its attention by what it does (Noticing).
-    public static bool Looks(Agent agent, Activity? activity) => agent.Mind is AnimalMind || Awake(agent, activity);
+    public static bool Looks(Agent agent, Activity? activity) => KeepsWatchLyingUp(agent.Species) || Awake(agent, activity);
+
+    /// A wild animal lies up with an eye open, its attention by what it does (Noticing); a person asleep sees nothing.
+    public static bool KeepsWatchLyingUp(Species species) => SpeciesTable.Of(species).IsAnimal;
+
+    /// The full survival model (cold, thirst, wounds by organ, sleep) runs on a human body; any other lives by Fauna.Tick.
+    public static bool LivesTheFullBody(Species species) => SpeciesTable.Of(species).Body == BodyKind.Human;
 
     /// Not sleeping, by its activity or its body: an agent is awake while any of its living is.
     static bool Awake(Agent agent, Activity? activity) =>
@@ -306,7 +312,7 @@ public static class Sim
     static Refusal? ActivityRefusal(World world, Activity activity)
     {
         var def = Activities.Of(activity);
-        if (!def.MayAsleep(activity) && world.Agent(activity.Who) is { Mind: PersonMind } person && Body.IsAsleep(person.Body)) return new(Asleep);
+        if (!def.MayAsleep(activity) && world.Agent(activity.Who) is { } person && Body.IsAsleep(person.Body)) return new(Asleep);
         return def.Refuses(world, activity);
     }
 
@@ -316,7 +322,7 @@ public static class Sim
     {
         var activity = d.Activity;
         StopReason? interrupt;
-        if (agent.Mind is AnimalMind)
+        if (!LivesTheFullBody(agent.Species))
         {
             // Animals live outside the human survival model: Fauna ticks their wounds and hunger.
             interrupt = LiveBodies(world, agent, activity, events);
@@ -372,7 +378,7 @@ public static class Sim
     /// A fight holds its fighters' activities, never their bodies.
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
-        if (agent.Mind is AnimalMind) return Fauna.Tick(world, agent, events, activity);
+        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity);
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
         TellDeprivations(world, agent, feltBefore, events);
@@ -384,7 +390,7 @@ public static class Sim
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
-        if (agent.Mind is NpcMind mind && Body.IsAlive(body)) Npc.AdaptTargetFat(mind, body);
+        if (agent.Mind.TargetFatKg > 0 && Body.IsAlive(body)) Npc.AdaptTargetFat(agent.Mind, body);
         return interrupt;
     }
 
@@ -570,14 +576,14 @@ public static class Scheduler
         }
         foreach (var id in world.Agents.Keys.ToList())
         {
-            if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind is PlayerMind) continue;
+            if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind.FromInput) continue;
             // An animal's dead leave it as they fall (Fauna.Tick, the fight's aftermath): no body to examine.
-            if (agent.Mind is not AnimalMind && !Sim.IsAlive(agent)) continue;
+            if (Sim.LivesTheFullBody(agent.Species) && !Sim.IsAlive(agent)) continue;
             // A fight holds its fighters' activities (the player's rounds move them), not their bodies:
             // they live the minute where they stand. A fled fighter is out of it and lives on its own mind.
             // Dead to the last, off the field of a fight it has not left: Fauna.Tick keeps its dead for
             // that fight's aftermath (the units name members by index), so until then it plans nothing.
-            if (agent.Mind is AnimalMind && !Sim.IsAlive(agent) && Combat.EncounterOf(world, id) != null) continue;
+            if (!Sim.LivesTheFullBody(agent.Species) && !Sim.IsAlive(agent) && Combat.EncounterOf(world, id) != null) continue;
             if (Sim.Held(world, id)) { Sim.LiveBodies(world, agent, new Fight(id, CombatAction.Wait), events); continue; }
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
@@ -585,8 +591,8 @@ public static class Scheduler
             // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about. An animal
             // decides again at each step's end and reads what it saw then (Fauna.Looked); a person stops for a predator.
             bool nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent);
-            if (stop == null && nearer && agent.Mind is NpcMind) stop = Sim.PredatorInSight;
-            if (stop == null && agent.Mind is NpcMind && Sim.IsAlive(agent) && Npc.StopsForCompany(world, agent, doing.Activity)) stop = Sim.CompanySettingOut;
+            if (stop == null && nearer && !Sim.KeepsWatchLyingUp(agent.Species)) stop = Sim.PredatorInSight;
+            if (stop == null && Sim.IsAlive(agent) && Npc.StopsForCompany(world, agent, doing.Activity)) stop = Sim.CompanySettingOut;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             // A fight's aftermath may already have given it something new to do.
@@ -594,26 +600,28 @@ public static class Scheduler
         }
     }
 
+    /// A whole body dies at once; the members of any other leave the agent as they die (Fauna.Tick), so it is gone when none are left.
+    static bool Gone(Agent agent) => Sim.LivesTheFullBody(agent.Species) ? !Sim.IsAlive(agent) : agent.Members.Count == 0;
+
     /// The mind's next activity, started now. A person whose choice is refused waits out this
     /// minute and chooses again; an animal's mind is ours and must not ask for the impossible.
     static bool Plan(World world, Agent agent, List<WorldEvent> events)
     {
         // A person asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
         // hunt in deciding); once awake, slept out or woken by a blow, the mind decides again.
-        var (activity, minutes) = agent.Mind is PersonMind && Body.IsAsleep(agent.Body)
+        var (activity, minutes) = Body.IsAsleep(agent.Body)
             ? (new Sleep(agent.Id), 1)
             : Minds.Decide(world, agent, events);
         // Deciding may have been a fight the agent started (an NPC's hunt): it may not have survived it.
-        if (!world.Agents.ContainsKey(agent.Id) || (agent.Mind is AnimalMind ? agent.Members.Count == 0 : !Sim.IsAlive(agent))) return false;
+        if (!world.Agents.ContainsKey(agent.Id) || Gone(agent)) return false;
         if (activity.Who != agent.Id) throw new InvalidOperationException($"{agent.Id}'s mind chose an activity for {activity.Who}");
         if (Sim.Start(world, activity, minutes, events, out var doing) is { } refused)
         {
-            if (agent.Mind is AnimalMind) throw new InvalidOperationException($"Animal {agent.Id} chose a refused {activity}: {refused}");
             events.Add(new PlanRefused(world.Minute, agent.Id, agent.Tile, activity.GetType().Name, refused.Reason));
             Sim.Start(world, new Wait(agent.Id), 1, events, out doing);
         }
         // Starting may have ended it: a hunt that killed every hunter.
-        if (!world.Agents.ContainsKey(agent.Id) || (agent.Mind is AnimalMind ? agent.Members.Count == 0 : !Sim.IsAlive(agent))) return false;
+        if (!world.Agents.ContainsKey(agent.Id) || Gone(agent)) return false;
         agent.Doing ??= doing;
         return true;
     }
@@ -623,12 +631,10 @@ public static class Scheduler
 public static class Minds
 {
     /// Events are for what deciding itself did: a fight an NPC chose to start is fought here.
-    public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events) => agent.Mind switch
+    public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
-        NpcMind => Npc.Decide(world, agent, events),
-        AnimalMind => Fauna.Decide(world, agent),
-        PlayerMind => throw new InvalidOperationException("The player's activities come from the UI, not a mind"),
-        _ => throw new NotSupportedException($"No decider for {agent.Mind.GetType().Name}"),
-    };
+        if (agent.Mind.FromInput) throw new InvalidOperationException("The player's activities come from the UI, not a mind");
+        return Fauna.HasHands(agent) ? Npc.Decide(world, agent, events) : Fauna.Decide(world, agent);
+    }
 }
 

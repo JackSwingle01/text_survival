@@ -72,7 +72,7 @@ public class ConservationButcheringTests
         var pack = Items.Pack(w, P);
         if (Tools[s.Tool] is string tool) pack.Gear.Add(Items.Make(tool));
         if (s.FillKg > 0) TestKit.Give(pack, Resource.Stone, s.FillKg);
-        ((PersonMind)w.Agent(P).Mind).Skills[Skill.Butchering] = new SkillProgress { Level = s.Skill };
+        (w.Agent(P).Mind).Skills[Skill.Butchering] = new SkillProgress { Level = s.Skill };
         if (s.WetPct > 0) Effects.Set(w.Agent(P).Body, EffectKind.Wet, s.WetPct);
         // Light to work by however long it takes: a stone pit of oak, topped up between chunks.
         w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = camp, Pit = PitType.Stone, BurningKg = { [Resource.OakBranch] = 10 } };

@@ -430,7 +430,7 @@ public class PoolsTests
         Assert.True(Pools.Knows(w, P, Camp(w, 1)));
         Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
 
-        var other = new Agent { Id = new AgentId(3), Tile = Map.Of(w).Camp, Mind = new PlayerMind { Memory = new Memory() } };
+        var other = new Agent { Id = new AgentId(3), Tile = Map.Of(w).Camp, Mind = new Mind { FromInput = true, Memory = new Memory() } };
         w.Agents[other.Id] = other;
         Assert.False(Pools.Knows(w, other.Id, Camp(w, 1)));
         Assert.Contains("\"Discovered\":[\"", Save.ToJson(w));
