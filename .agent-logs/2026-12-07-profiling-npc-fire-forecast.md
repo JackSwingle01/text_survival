@@ -68,3 +68,11 @@ remain; caching them needs a tissue to tell its body, as the 2026-11-24 log foun
 
 Follow-up: `Trip.Routes` is about 19 % inclusive (animals' `Fauna.Needs` 11 %, Sura's `GatherSite`
 8 %), measured before #853's route-map arrays landed; re-measure on main before acting.
+
+## IsWhole (2026-12-08)
+
+- Profile of the branch, seed 17, a week: `Alive.Limit` 7.7% of CPU, 6.6% of it through `Sim.IsAlive`; `TissueReads.IsWhole` 4.7% self, walking every tissue of every region of ~100 bodies, several times a minute each.
+- Exact change: a region with no injuries is skipped. A tissue's damage is only ever set by `Region.Recount`, the sum of the region's injuries, so no injuries means every tissue whole. `Body.IsWhole` (a LINQ copy of the same rule) now calls it. `WholeBodyTests` holds it to the full walk through random hits, heals and clotting, and fails with the skip inverted.
+- After: `IsWhole` 1.75%, `Alive.Limit` 4.3%. Save hash after the week unchanged (`DD1AE06E1D779896`).
+- Tried and dropped: reading the injury list directly instead of through `IReadOnlyList`: no measurable gain.
+- Follow-up: what is left is call volume (sensing animals ask each nearby agent `IsAlive`, recomputing vitality each time). Cutting it means storing death the moment it happens (animals have no `DiedMinute`), a behaviour question.
