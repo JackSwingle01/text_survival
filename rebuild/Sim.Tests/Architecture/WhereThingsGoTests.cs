@@ -71,10 +71,6 @@ public class WhereThingsGoTests
     static IReadOnlyList<Type> ActivityTypes() =>
         [.. typeof(Activity).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Activity)) && !t.IsAbstract).OrderBy(t => t.Name, StringComparer.Ordinal)];
 
-    static readonly Dictionary<string, string> NotInActionGenYet = new()
-    {
-    };
-
     [Fact]
     public void EveryActivity_HasEveryFacet()
     {
@@ -91,9 +87,8 @@ public class WhereThingsGoTests
             .Select(n => $"{n} has no UI kind: the page gives it \"other\". Give its declaration (its owner's Activities) a Page, and its icon on the page"));
 
         string actionGen = CodeOf(Path.Combine(RebuildDir, "Sim.Tests", "Verification", "ActionGen.cs"));
-        problems.AddRange(SetRatchet(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\(")).Select(n => (n, $"{n} is never made by ActionGen.Resolve")),
-            NotInActionGenYet, nameof(NotInActionGenYet),
-            "Add an Act for it and resolve it in ActionGen (Sim.Tests/Verification/ActionGen.cs), and in Splittable if its minutes split, so the action-sequence law drives it"));
+        problems.AddRange(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\("))
+            .Select(n => $"{n} is never made by ActionGen.Resolve. Add an Act for it and resolve it in ActionGen (Sim.Tests/Verification/ActionGen.cs), and in Splittable if its minutes split, so the action-sequence law drives it"));
         AssertNone(problems);
     }
 

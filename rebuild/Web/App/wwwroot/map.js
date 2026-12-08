@@ -8,10 +8,14 @@ import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
+import { feelOf } from './body-feel.js';
+import { drawBody, createPulse, createTwitch, createShake, createBlink } from './body-fx.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }. */
-export function createMap(canvas, state, { onHover, onClick }) {
+/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }.
+ * onBody({ feel, dtS, beat }): each frame, how the body feels and whether its heart beat (body-sound.js hears it; the
+ * map's red pulses with it). */
+export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }) {
   const ctx = canvas.getContext('2d');
   const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
   // `rest` is where the camera means to look (cells), `cam` where it looks this frame, easing toward it.
@@ -23,6 +27,9 @@ export function createMap(canvas, state, { onHover, onClick }) {
   const ZOOMS = [0.5, 0.75, 1, 1.5, 2];
   let zoomIndex = ZOOMS.indexOf(1), pinch = null;
   const touches = new Map();
+  // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
+  let feel = null, feelFor = null, feelWalking = null;
+  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink();
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -64,6 +71,9 @@ export function createMap(canvas, state, { onHover, onClick }) {
     if (visibleFor !== m.visible) { visible = new Set(m.visible); visibleFor = m.visible; }
     const known = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m.known.charCodeAt(y * W + x) !== 46; // '.'
     const inSight = (x, y) => visible.has(y * W + x);
+    if (feelFor !== v || feelWalking !== S.walking) { feel = feelOf(v, { walking: S.walking }); feelFor = v; feelWalking = S.walking; }
+    const beat = pulse.step(feel, dt);
+    onBody({ feel, dtS: dt, beat: beat.beat });
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
@@ -86,6 +96,8 @@ export function createMap(canvas, state, { onHover, onClick }) {
     const x1 = Math.min(W - 1, Math.ceil((vw - ox) / TS)), y1 = Math.min(H - 1, Math.ceil((vh - oy) / TS));
     const at = (x, y) => [ox + x * TS, oy + y * TS];
     frame.ox = ox * z; frame.oy = oy * z; frame.TS = TS * z;
+    // A blow shakes the world's drawing only: the camera, and what a tap picks, stay where they are.
+    const jolt = shake.at(now, reduce); ctx.translate(jolt.x / z, jolt.y / z);
 
     // ground: only what is known is drawn at all
     ground.see(m);
@@ -149,7 +161,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
     for (const n of m.named) if (onScreen(n.x, n.y)) { const [px, py] = at(n.x, n.y); label(n.name, px + TS / 2, py + TS + 8); }
 
     // the player, walking or standing
-    { const px = ox + S.drawPos.x * TS, py = oy + S.drawPos.y * TS, bob = S.walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
+    { const px = ox + S.drawPos.x * TS + twitch.at(feel, now, reduce), py = oy + S.drawPos.y * TS, bob = S.walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
       ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(px + TS / 2 - 10, py + TS - 7, 20, 4);
       sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - bob), sp); }
 
@@ -177,6 +189,10 @@ export function createMap(canvas, state, { onHover, onClick }) {
       const heavy = /heavy|blizzard|whiteout/i.test(v.clock.sky);
       for (const f of flakes) { f.y += f.v * dt * (heavy ? 2 : 1); f.x -= f.v * 0.35 * dt * (heavy ? 3 : 1); if (f.y > h) { f.y = -4; f.x = Math.random() * (w + 60); } if (f.x < -4) f.x = w; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
     }
+    // the body, felt at the edges of the picture (body-fx.js)
+    drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
+    const shut = blink.at(feel, now, reduce);
+    if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${0.85 * shut})`; ctx.fillRect(0, 0, w, h); }
     const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
     vg.addColorStop(0, 'rgba(13,18,22,0)'); vg.addColorStop(1, 'rgba(13,18,22,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   }
@@ -229,6 +245,8 @@ export function createMap(canvas, state, { onHover, onClick }) {
 
   return {
     /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
+    /** A blow: the map shakes for a moment (reduced motion: it doesn't). */
+    shake: () => shake.start(performance.now()),
     screenOf: (x, y) => frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
     known: (x, y) => { const m = state().view.map; return m.known.charCodeAt(y * m.width + x) !== 46; },
     inSight: (x, y) => visible.has(y * state().view.map.width + x),

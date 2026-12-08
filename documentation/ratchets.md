@@ -1,4 +1,4 @@
-Last modified: 2026-12-08
+Last modified: 2026-12-07
 
 # Ratchets
 
@@ -54,25 +54,26 @@ the list entries. `CommentHygieneTests` passes.
 When empty: delete `OverCommentLimit` and its branch in `SimComments_StayUnderTheRatchet`, so every
 Sim file is held to the 10% limit.
 
-## not-in-actiongen
+## middle-dot-facts
 
-- **batch:** 2
+- **batch:** 3
 
 ```bash
-awk '/NotInActionGenYet = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
-  { grep -oP '\["\K[^"]+' || true; }
+awk '/MiddleDotLines = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/PlayerTextTests.cs |
+  { grep -P '\] = [1-9]' || true; } | { grep -oP '\["\K[^"]+' || true; }
 ```
 
-Each item is an Activity named on `NotInActionGenYet` in
-`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, with no Act that makes it. Add the Act for it
-and resolve it in `ActionGen.Resolve` (`rebuild/Sim.Tests/Verification/ActionGen.cs`), and in
-`Splittable` there if its minutes split, so the action-sequence law drives it. Then take its entry
-off `NotInActionGenYet`. `EveryActivity_HasEveryFacet` passes, and the action-sequence law's tests
-(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~ActionSequence"`) stay green.
+Each item is a file on `MiddleDotLines` in `rebuild/Sim.Tests/Architecture/PlayerTextTests.cs`, with
+player-facing lines that join facts with `·` (find them with `grep -n '·' <file>`, skipping
+comments). Give each fact its own line, row or element, as "one fact to a line" says
+(`documentation/ui-rules.md`); where `·` only separates a label from a value, use the row's own
+layout. Keep every fact the line gave. Then lower the file's count on `MiddleDotLines` to what is
+left, or remove it at 0. `PlayerText_JoinsNoFactsWithMiddleDots` passes, the web page's node suites
+(`node --test rebuild/Web/tools/*.test.mjs`) stay green, and the fast suite
+(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`) stays green.
 
-When empty: delete `NotInActionGenYet` and the `SetRatchet` call that reads it in
-`EveryActivity_HasEveryFacet`, and assert there that no Activity is missing from `ActionGen` with no
-exception list.
+When empty: delete `MiddleDotLines`, so `PlayerText_JoinsNoFactsWithMiddleDots` fails on any `·` in
+player-facing text.
 
 ## enum-catch-all
 
