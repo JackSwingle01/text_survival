@@ -1,0 +1,11 @@
+# loose-ends (#738, #589, #767, #901, #857): ten small fixes
+
+Hypothesis:
+- Changes: CombatAftermath/Carcass (bird yields), Shelter.Minute and Make.Minute (crippled stop), EnumCatchAllTests, docs, Forecasts/Pools (test-only members), WorkSession, Fauna boldness/signal names, BodySurvival WoundedBy, Cli PlaytestLog, Web view icon facet and main.js
+- Affects: a bird's carcass yields Feather instead of Hide; a make or shelter job stops the minute hands or legs are lost; WoundedBy cleared when the attacker's wounds heal; save format (DoneKg dropped, renames)
+- Stays green: fast suite, SaveFixtureTests after regeneration, web node suites
+- First red: a new CombatAftermath test fails on a raven's carcass yielding no Feather
+
+Revised: species data has no bird body plan or covering; the content model already lets specialYieldsKg replace the plain hide → feathers go in the raven's and ptarmigan's specialYieldsKg, Yields treats any named covering (hide, mammoth hide, feather) as the hide's replacement, and the isBird parameter is gone
+Revised: CarcassTests' golden helper passed isBird → it passes the old 8% feather share as a special yield, same goldens
+Revised: WorkSlowingTests passed isBird=false positionally → dropped the argument

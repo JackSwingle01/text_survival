@@ -77,24 +77,25 @@ public static class Carcasses
     public static int ButcherMinutesOf(Species s, ButcherMode mode)
     {
         var body = SpeciesTable.Average(s);
-        double kg = Yields(body, isBird: false, body.WeightKg > MegafaunaKg, 0, SpeciesTable.Of(s).SpecialYieldsKg).Values.Sum();
+        double kg = Yields(body, body.WeightKg > MegafaunaKg, 0, SpeciesTable.Of(s).SpecialYieldsKg).Values.Sum();
         return ButcherMinutes(0, kg, mode);
     }
 
     static int ButcherMinutes(double setupDoneMinutes, double workKg, ButcherMode mode) =>
         (int)Math.Ceiling((Math.Max(0, BaseButcheringMinutes - setupDoneMinutes) + workKg * MinutesPerKgYield) * ModeProps(mode).TimeFactor);
 
-    static Dictionary<Resource, double> Yields(BodyState body, bool isBird, bool isMegafauna, double harvestedPct, IReadOnlyDictionary<Resource, double>? special)
+    static readonly Resource[] Coverings = [Resource.Hide, Resource.MammothHide, Resource.Feather];
+
+    static Dictionary<Resource, double> Yields(BodyState body, bool isMegafauna, double harvestedPct, IReadOnlyDictionary<Resource, double>? special)
     {
         var y = new Dictionary<Resource, double>();
-        bool specialHide = special?.ContainsKey(Resource.MammothHide) == true;
+        bool coveringNamed = special?.Keys.Any(Coverings.Contains) == true;
         foreach (var (r, kg) in special ?? new Dictionary<Resource, double>()) y[r] = kg;
         y[Resource.RawMeat] = MeatKgOf(body.MuscleKg);
         y[Resource.RawFat] = body.FatKg * 0.6;
         y[Resource.Bone] = (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25;
         y[Resource.Sinew] = body.WeightKg * 0.05;
-        if (isBird) y[Resource.Feather] = body.WeightKg * 0.08;
-        else if (!specialHide) y[Resource.Hide] = body.WeightKg * 0.10;
+        if (!coveringNamed) y[Resource.Hide] = body.WeightKg * 0.10;
         if (isMegafauna)
         {
             y[Resource.RawMeat] = Math.Min(y[Resource.RawMeat], 80);
@@ -115,10 +116,10 @@ public static class Carcasses
     }
 
     public static Carcass Create(World world, TileId tile, string animal, BodyState body, long diedMinute,
-        bool isBird = false, bool isMegafauna = false, double harvestedPct = 0, IReadOnlyDictionary<Resource, double>? special = null,
+        bool isMegafauna = false, double harvestedPct = 0, IReadOnlyDictionary<Resource, double>? special = null,
         Cause? cause = null)
     {
-        var y = Yields(body, isBird, isMegafauna, harvestedPct, special);
+        var y = Yields(body, isMegafauna, harvestedPct, special);
         foreach (var r in y.Keys.ToList()) y[r] *= ThoroughFactor(r);
         var c = new Carcass
         {

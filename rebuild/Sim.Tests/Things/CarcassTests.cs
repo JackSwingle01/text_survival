@@ -20,14 +20,18 @@ public class CarcassTests
         ["Ptarmigan"] = (0.5513861826959172, 0.3308317096175503, 0.08270792740438758, true, false),
     };
 
+    /// The old game gave a bird 8% of its weight in feathers; a species row now names them as a special yield.
+    const double OldFeatherShare = 0.08;
+
     static (World, Carcass) Make(string animal, double effectiveHours = 0)
     {
         var w = TestWorlds.Bare(17);
         w.FixedWeather = Mild;
         var (kg, muscle, fat, bird, mega) = Animals[animal];
         var body = BodyState.Create(BodyKind.Quadruped, kg, fat / kg, muscle / kg);
-        var special = animal == "Mammoth" ? new Dictionary<Resource, double> { [Resource.Ivory] = 4, [Resource.MammothHide] = 15 } : null;
-        var c = Carcasses.Create(w, Map.Of(w).Camp, animal, body, 0, bird, mega, special: special);
+        var special = animal == "Mammoth" ? new Dictionary<Resource, double> { [Resource.Ivory] = 4, [Resource.MammothHide] = 15 }
+            : bird ? new Dictionary<Resource, double> { [Resource.Feather] = kg * OldFeatherShare } : null;
+        var c = Carcasses.Create(w, Map.Of(w).Camp, animal, body, 0, mega, special: special);
         CarcassRot.Age(c, effectiveHours);
         return (w, c);
     }
@@ -66,6 +70,18 @@ public class CarcassTests
         var c = Combat.LeaveCarcass(w, Map.Of(w).Camp, s, SpeciesTable.Average(s), new Cause(null, "a test"));
         foreach (var mode in Enum.GetValues<ButcherMode>())
             Assert.Equal(Carcasses.RemainingMinutes(c, mode), Carcasses.ButcherMinutesOf(s, mode));
+    }
+
+    /// A bird's kill gives feathers where a beast's gives hide.
+    [Theory]
+    [InlineData(Species.Raven)]
+    [InlineData(Species.Ptarmigan)]
+    public void ABirdsCarcass_GivesFeathers_NotHide(Species s)
+    {
+        var w = TestWorlds.Bare(17);
+        var c = Combat.LeaveCarcass(w, Map.Of(w).Camp, s, SpeciesTable.Average(s), new Cause(null, "a test"));
+        Assert.True(c.Remaining.GetValueOrDefault(Resource.Feather) > 0);
+        Assert.Equal(0, c.Remaining.GetValueOrDefault(Resource.Hide));
     }
 
     /// Old CarcassFeature.Harvest had no setup in it: the cut alone, all of it in one go, read off the
