@@ -314,11 +314,13 @@ public static class Shelters
     public static readonly StopReason BuiltReason = StopReason.Finished("built"), Packed = StopReason.Finished("packed"),
         AsGoodAsItGets = StopReason.Finished("as good as it gets");
 
+    /// Building something placed, as Make's placed recipes: on the legs and with the hands.
+    static Refusal? BodyRefusal(World world, Agent agent) => Crippled.Refusal(world, agent, Faculty.Speed, Faculty.Dexterity);
+
     public static Refusal? Refusal(World world, Activity activity)
     {
         var agent = world.Agent(activity.Who);
-        // Building something placed, as Make's placed recipes: on the legs and with the hands.
-        if (activity is ImproveShelter && Crippled.Refusal(world, agent, Faculty.Speed, Faculty.Dexterity) is { } crippled) return crippled;
+        if (activity is ImproveShelter && BodyRefusal(world, agent) is { } crippled) return crippled;
         var pack = Items.Pack(world, agent.Id);
         var tile = agent.Tile;
         switch (activity)
@@ -368,6 +370,7 @@ public static class Shelters
             case ImproveShelter i:
                 {
                     if (Work.TooDarkToWork(world, agent)) return Work.TooDarkStop;
+                    if (BodyRefusal(world, agent) is { } crippled) return StopReason.Interrupted(crippled.Reason);
                     if (At(world, tile) is not { } s) return StopReason.Interrupted("the shelter is gone");
                     var pack = Items.Pack(world, agent.Id);
                     double pieces = 1.0 / 10 / Work.BodyTimeFactor(world, agent, tile, i) / Work.LightTimeFactor(world, tile);

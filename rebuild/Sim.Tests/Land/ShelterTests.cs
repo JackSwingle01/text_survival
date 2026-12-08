@@ -420,6 +420,30 @@ public class ShelterTests
         Assert.Equal(whole, BuildAndImprove(7, reload: true));
     }
 
+    /// Building and improving stop the minute the body can no longer do them, as gathering does, not only at the start.
+    [Fact]
+    public void ABuildOrImprovementUnderWay_StopsTheMinuteTheArmsAreLost()
+    {
+        var build = Builder(out _);
+        TestKit.GivePieces(Items.Pack(build, P), Resource.PineBranch, 6);
+        Activity lean = new Make(P, "lean_to");
+        Sim.Step(build, lean, 5);
+        CrippledVerbsTests.Armless(build.Agent(P).Body);
+        var built = Making.Minute(build, build.Agent(P), lean, []);
+        Assert.Equal(StopKind.Interrupted, built?.Kind);
+        Assert.Contains("arm", built!.Words);
+
+        var improve = Builder(out var tile);
+        Shelters.Place(improve, tile, new ShelterDef("Frame", ShelterKind.LeanTo));
+        TestKit.Give(Items.Pack(improve, P), Resource.Hide, 5);
+        Activity hide = new ImproveShelter(P, ShelterStat.Insulation, Resource.Hide);
+        Sim.Step(improve, hide, 5);
+        CrippledVerbsTests.Armless(improve.Agent(P).Body);
+        var improved = Shelters.Minute(improve, improve.Agent(P), hide, []);
+        Assert.Equal(StopKind.Interrupted, improved?.Kind);
+        Assert.Contains("arm", improved!.Words);
+    }
+
     /// Old Improve: 0.05 x effectiveness x the room under the cap, per piece, ten minutes a piece.
     [Fact]
     public void Improve_UsesAPieceInTenMinutes_WithDiminishingReturns()
