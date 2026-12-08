@@ -216,5 +216,5 @@ tablet both ways, and the desktop at 200% zoom), and fails when the page scrolls
 map; it also taps the clock, the map and a verb (`PHONE_LAYOUT`, `phoneTaps`). On Linux pass
 `--chrome <path>` (as root, Chrome gets `--no-sandbox`).
 
-States: `start here trip walk fire lit forage forage-open forage-done fed fed-pack fed-pack-use fed-berries make made body pack log save receipt sleep fight
+States: `start here trip walk fire lit forage forage-open forage-done fed cold spent fed-pack fed-pack-use fed-berries make made body pack log save receipt sleep fight
 fight-round dead won winter trails used used-winter used-close used-winter-close remembered`. Look at the screenshots, not only the exit code.
