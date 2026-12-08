@@ -35,7 +35,9 @@ For the clean-room rebuild (`rebuild/`):
 - `./run lint` runs every formatter and lint CI runs; `./run lint --fix` formats first. The pre-commit
   hook runs it on the staged files, formatting them and failing the commit on what no formatter fixes.
   Claude Code sessions turn the hook on at start; anywhere else run `git config core.hooksPath .githooks`
-  once per clone. Never commit with `--no-verify` to get past it.
+  once per clone. Never commit with `--no-verify` to get past it. JS, JSON and CSS go through Biome,
+  pinned in `package.json`: run `npm ci` once per container, or the hook skips that step. Which files
+  Biome reads, and which of its rules are off, is in `biome.json`.
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
   files a batch at a time for the issue agent. When you add one, add its section to `documentation/ratchets.md`.
 - SonarAnalyzer runs in `rebuild/Sim`'s build, at suggestion level: it fails nothing and costs a normal

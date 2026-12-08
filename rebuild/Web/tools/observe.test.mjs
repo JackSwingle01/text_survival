@@ -2,17 +2,30 @@
 //   node --test tools/observe.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCamera, zoomAt, panBy, cellAt, createPacer, MIN_SCALE, MAX_SCALE, FLAT } from '../App/wwwroot/observe-core.js';
+import {
+  createCamera,
+  zoomAt,
+  panBy,
+  cellAt,
+  createPacer,
+  MIN_SCALE,
+  MAX_SCALE,
+  FLAT,
+} from '../App/wwwroot/observe-core.js';
 import { TERRAIN } from '../App/wwwroot/terrain.js';
 
-const view = { w: 1000, h: 600 }, map = { width: 224, height: 82 };
+const view = { w: 1000, h: 600 },
+  map = { width: 224, height: 82 };
 
 test('zooming keeps the cell under the cursor under the cursor', () => {
   const cam = createCamera(map, view);
   const before = cellAt(cam, 700, 150, view);
   const z = zoomAt(cam, 2.5, 700, 150, view, map);
   const after = cellAt(z, 700, 150, view);
-  assert.ok(Math.abs(after.x - before.x) < 1e-9 && Math.abs(after.y - before.y) < 1e-9, `${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+  assert.ok(
+    Math.abs(after.x - before.x) < 1e-9 && Math.abs(after.y - before.y) < 1e-9,
+    `${JSON.stringify(before)} -> ${JSON.stringify(after)}`,
+  );
   assert.equal(z.scale, cam.scale * 2.5);
 });
 
@@ -58,16 +71,25 @@ test('the pacer sizes each call from what the last ones cost, to keep the page a
 test('the pacer reports the rate it actually achieved over the last few seconds', () => {
   const p = createPacer();
   let t = 0;
-  for (let i = 0; i < 10; i++) { t += 500; p.ran(30, 5, t); }
+  for (let i = 0; i < 10; i++) {
+    t += 500;
+    p.ran(30, 5, t);
+  }
   assert.equal(Math.round(p.achieved(t)), 60);
 });
 
 test('after a pause the achieved rate counts only from the restart', () => {
   const p = createPacer();
   let t = 0;
-  for (let i = 0; i < 10; i++) { t += 500; p.ran(30, 5, t); }
+  for (let i = 0; i < 10; i++) {
+    t += 500;
+    p.ran(30, 5, t);
+  }
   p.reset(); // paused, then played again
-  t += 10000; p.ran(30, 5, t); t += 500; p.ran(30, 5, t);
+  t += 10000;
+  p.ran(30, 5, t);
+  t += 500;
+  p.ran(30, 5, t);
   assert.equal(Math.round(p.achieved(t)), 120); // 60 minutes over the half second since the restart
 });
 

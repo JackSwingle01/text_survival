@@ -6,30 +6,68 @@ import { logOptions, withLog, replay } from '../App/wwwroot/playtest.js';
 
 /** A game of a few rules: a verb starts a job, advance runs it, the world is the minute and a counter. */
 function fakeGame() {
-  let w = null, job = null;
-  const view = () => ({ minute: w.minute, place: { name: `tile ${w.x}` }, outcome: 'surviving',
-    job: job && { label: 'Wait', kind: 'wait', doneMinutes: job.done, totalMinutes: job.total, finished: job.done >= job.total },
-    log: w.log.slice(-40) });
-  const line = text => w.log.push({ minute: w.minute, text });
+  let w = null,
+    job = null;
+  const view = () => ({
+    minute: w.minute,
+    place: { name: `tile ${w.x}` },
+    outcome: 'surviving',
+    job: job && {
+      label: 'Wait',
+      kind: 'wait',
+      doneMinutes: job.done,
+      totalMinutes: job.total,
+      finished: job.done >= job.total,
+    },
+    log: w.log.slice(-40),
+  });
+  const line = (text) => w.log.push({ minute: w.minute, text });
   return {
-    newGame: async seed => { w = { seed, minute: 0, x: seed, log: [] }; job = null; return view(); },
-    newSettledGame: async (seed, onProgress = () => {}) => { w = { seed, minute: 14400, x: seed, log: [] }; job = null; onProgress({ done: true }); return view(); },
-    act: async a => {
+    newGame: async (seed) => {
+      w = { seed, minute: 0, x: seed, log: [] };
+      job = null;
+      return view();
+    },
+    newSettledGame: async (seed, onProgress = () => {}) => {
+      w = { seed, minute: 14400, x: seed, log: [] };
+      job = null;
+      onProgress({ done: true });
+      return view();
+    },
+    act: async (a) => {
       if (a.verb === 'bad') throw new Error('No verb bad');
-      if (a.verb) { job = { done: 0, total: a.minutes ?? 30 }; line('You wait.'); }
-      if (a.advance) { const m = Math.min(a.advance, job.total - job.done); job.done += m; w.minute += m; if (job.done >= job.total) line('Done waiting.'); }
+      if (a.verb) {
+        job = { done: 0, total: a.minutes ?? 30 };
+        line('You wait.');
+      }
+      if (a.advance) {
+        const m = Math.min(a.advance, job.total - job.done);
+        job.done += m;
+        w.minute += m;
+        if (job.done >= job.total) line('Done waiting.');
+      }
       if (a.stop) job.done = job.total;
       return view();
     },
     view: async () => view(),
-    save: async () => { if (job && job.done < job.total) throw new Error('Finish or stop the job'); return new TextEncoder().encode(JSON.stringify(w)); },
-    load: async bytes => { w = JSON.parse(new TextDecoder().decode(bytes)); job = null; return view(); },
+    save: async () => {
+      if (job && job.done < job.total) throw new Error('Finish or stop the job');
+      return new TextEncoder().encode(JSON.stringify(w));
+    },
+    load: async (bytes) => {
+      w = JSON.parse(new TextDecoder().decode(bytes));
+      job = null;
+      return view();
+    },
     scenario: async () => view(),
     observe: { marker: true },
   };
 }
 
-const clock = (t = 1_000_000) => () => (t += 1000);
+const clock =
+  (t = 1_000_000) =>
+  () =>
+    (t += 1000);
 
 test('the log is on only with ?log, and posts only to a URL it names', () => {
   assert.equal(logOptions(new URLSearchParams('seed=3')), null);
@@ -60,7 +98,7 @@ test('each call is logged with its time, its minute and place, the job, and only
 test('a game begun with a settling pass is logged as one call, hears its progress, and replays', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
   const heard = [];
-  await client.newSettledGame(7, p => heard.push(p));
+  await client.newSettledGame(7, (p) => heard.push(p));
   await client.act({ verb: '1.2', minutes: 20 });
   assert.deepEqual(heard, [{ done: true }]);
   assert.deepEqual([log.entries[0].op, log.entries[0].arg, log.entries[0].minute], ['newSettledGame', 7, 14400]);
@@ -79,35 +117,54 @@ test('a save is kept at the start and every six game hours, never while a job is
   const { client, log } = withLog(fakeGame(), { now: clock() });
   await client.newGame(1);
   assert.ok(log.entries[0].save, 'the first view');
-  for (let h = 0; h < 7; h++) { await client.act({ verb: 'w', minutes: 60 }); await client.act({ advance: 30 }); await client.act({ advance: 30 }); }
-  const saves = log.entries.filter(e => e.save);
-  assert.deepEqual(saves.map(e => e.minute), [0, 360]);
-  assert.ok(saves.every(e => !e.job || e.job.finished));
+  for (let h = 0; h < 7; h++) {
+    await client.act({ verb: 'w', minutes: 60 });
+    await client.act({ advance: 30 });
+    await client.act({ advance: 30 });
+  }
+  const saves = log.entries.filter((e) => e.save);
+  assert.deepEqual(
+    saves.map((e) => e.minute),
+    [0, 360],
+  );
+  assert.ok(saves.every((e) => !e.job || e.job.finished));
 });
 
 test('marks and drawers are logged at the minute last seen', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
   await client.newGame(1);
-  await client.act({ verb: 'w', minutes: 15 }); await client.act({ advance: 15 });
+  await client.act({ verb: 'w', minutes: 15 });
+  await client.act({ advance: 15 });
   const shown = log.mark();
   log.ui({ drawer: 'fire' });
   assert.match(shown, /^\d\d:\d\d:\d\d$/);
   assert.equal(log.entries.at(-2).shown, shown, 'the mark keeps the time the chip showed');
-  assert.deepEqual(log.entries.slice(-2).map(e => [e.op, e.minute]), [['mark', 15], ['ui', 15]]);
+  assert.deepEqual(
+    log.entries.slice(-2).map((e) => [e.op, e.minute]),
+    [
+      ['mark', 15],
+      ['ui', 15],
+    ],
+  );
   assert.equal(JSON.parse(JSON.stringify(log)).entries.length, log.entries.length, 'the download is the whole log');
 });
 
 test('a replay on a fresh game reaches the same world, loads included', async () => {
-  const game = fakeGame(), { client, log } = withLog(game, { now: clock() });
+  const game = fakeGame(),
+    { client, log } = withLog(game, { now: clock() });
   await client.newGame(4);
-  await client.act({ verb: 'w', minutes: 30 }); await client.act({ advance: 30 });
+  await client.act({ verb: 'w', minutes: 30 });
+  await client.act({ advance: 30 });
   const bytes = await client.save();
-  await client.act({ verb: 'w', minutes: 90 }); await client.act({ advance: 90 });
+  await client.act({ verb: 'w', minutes: 90 });
+  await client.act({ advance: 90 });
   await client.load(bytes);
-  await client.act({ verb: 'w', minutes: 10 }); await client.act({ advance: 10 });
+  await client.act({ verb: 'w', minutes: 10 });
+  await client.act({ advance: 10 });
   log.mark();
   await assert.rejects(client.act({ verb: 'bad' }));
-  const fresh = fakeGame(), record = JSON.parse(JSON.stringify(log));
+  const fresh = fakeGame(),
+    record = JSON.parse(JSON.stringify(log));
   const last = await replay(record, fresh);
   assert.equal(last.minute, 40);
   assert.deepEqual(await fresh.save(), await game.save());
@@ -116,16 +173,23 @@ test('a replay on a fresh game reaches the same world, loads included', async ()
 test('a replay says where the game has changed under the log', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
   await client.newGame(4);
-  await client.act({ verb: 'w', minutes: 30 }); await client.act({ advance: 30 });
+  await client.act({ verb: 'w', minutes: 30 });
+  await client.act({ advance: 30 });
   const record = JSON.parse(JSON.stringify(log));
   record.entries[2].minute = 25;
   await assert.rejects(replay(record, fakeGame()), /entry 2 \(act\): minute 30 now, 25 then/);
 });
 
 test('with an endpoint, entries go out in batches; a failed post keeps them for the next', async () => {
-  const posts = []; let up = false;
-  const post = async (url, init) => { if (!up) throw new Error('offline'); posts.push({ url, body: JSON.parse(init.body) }); return { ok: true }; };
-  const warn = console.warn; console.warn = () => {};
+  const posts = [];
+  let up = false;
+  const post = async (url, init) => {
+    if (!up) throw new Error('offline');
+    posts.push({ url, body: JSON.parse(init.body) });
+    return { ok: true };
+  };
+  const warn = console.warn;
+  console.warn = () => {};
   try {
     const { client, log } = withLog(fakeGame(), { endpoint: '/p', post, now: clock(), build: 'b1' });
     await client.newGame(1);
@@ -136,11 +200,17 @@ test('with an endpoint, entries go out in batches; a failed post keeps them for 
     await client.act({ verb: 'w', minutes: 5 });
     await log.flush();
     assert.equal(posts.length, 1);
-    assert.deepEqual(posts[0].body.entries.map(e => e.op), ['newGame', 'act']);
+    assert.deepEqual(
+      posts[0].body.entries.map((e) => e.op),
+      ['newGame', 'act'],
+    );
     assert.equal(posts[0].body.session.build, 'b1', 'the first batch carries the session');
-    log.mark(); await log.flush();
+    log.mark();
+    await log.flush();
     assert.deepEqual(Object.keys(posts[1].body.session), ['id'], 'later ones only its id');
     assert.equal(log.sink.sent, 3);
     assert.equal(log.entries.length, 3);
-  } finally { console.warn = warn; }
+  } finally {
+    console.warn = warn;
+  }
 });

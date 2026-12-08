@@ -59,6 +59,23 @@ def python(*commands):
     return command
 
 
+BIOME = str(ROOT / "node_modules" / ".bin" / "biome")
+
+
+def biome(write):
+    def command(files):
+        return [
+            BIOME,
+            "check",
+            *(["--write"] if write else []),
+            "--no-errors-on-unmatched",
+            "--files-ignore-unknown=true",
+            *(files if files is not None else ["."]),
+        ]
+
+    return command
+
+
 def is_doc(path):
     return path.startswith("documentation/")
 
@@ -93,6 +110,13 @@ STEPS = [
         lambda p: p.endswith(".cs"),
         check=dotnet_whitespace(verify=True),
         fix=dotnet_whitespace(verify=False),
+    ),
+    Step(
+        "JS, JSON and CSS",
+        BIOME,
+        lambda p: p.endswith((".js", ".mjs", ".json", ".css")),
+        check=biome(write=False),
+        fix=biome(write=True),
     ),
     Step(
         "Python",
