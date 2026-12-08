@@ -11,6 +11,7 @@ An uncommitted change counts as today.
   doc_dates.py check            names and the opening line are well formed (CI)
   doc_dates.py fix [--since REF]   set each opening line from git: every doc, or those changed since REF
 """
+
 import datetime
 import re
 import subprocess
@@ -20,7 +21,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = "documentation"
 EVERGREEN = {
-    "clean-room-architecture.md", "porting.md", "ratchets.md", "save-format.md", "ui-rules.md",
+    "clean-room-architecture.md",
+    "porting.md",
+    "ratchets.md",
+    "save-format.md",
+    "ui-rules.md",
     "verification.md",
 }
 FOLDERS = {"decisions", "specs", "old", "rebuild", "review"}
@@ -44,8 +49,10 @@ def name_problem(path):
     if len(parts) == 1:
         if parts[0] in EVERGREEN:
             return None
-        return ("not evergreen: date it (yyyy-mm-dd-name) and move it into old/, rebuild/ or review/, "
-                "or add it to EVERGREEN in .github/scripts/doc_dates.py once Jack approves")
+        return (
+            "not evergreen: date it (yyyy-mm-dd-name) and move it into old/, rebuild/ or review/, "
+            "or add it to EVERGREEN in .github/scripts/doc_dates.py once Jack approves"
+        )
     if parts[0] not in FOLDERS:
         return f"documentation/{parts[0]}/ is not one of {', '.join(sorted(FOLDERS))}"
     if not DATED.match(parts[1]):

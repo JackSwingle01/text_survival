@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """doc_dates.py on throwaway git repos: python3 .github/scripts/doc_dates_test.py"""
+
 import os
 import shutil
 import subprocess
@@ -44,8 +45,9 @@ class DocDatesTests(unittest.TestCase):
         self.git("commit", "-q", "-m", message, date=date)
 
     def run_script(self, *args):
-        return subprocess.run([sys.executable, ".github/scripts/doc_dates.py", *args], cwd=self.repo,
-                              capture_output=True, text=True)
+        return subprocess.run(
+            [sys.executable, ".github/scripts/doc_dates.py", *args], cwd=self.repo, capture_output=True, text=True
+        )
 
     def test_the_line_takes_the_last_change_and_ignores_itself_and_skipped_commits(self):
         doc = "documentation/rebuild/2026-01-01-plan.md"

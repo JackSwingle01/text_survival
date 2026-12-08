@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """parentheticals.py's reading of comments and docs: python3 .github/scripts/parentheticals_test.py"""
+
 import os
 import sys
 import unittest
@@ -22,7 +23,7 @@ class Opens(unittest.TestCase):
 
 class CSharp(unittest.TestCase):
     def test_line_doc_and_block_comments(self):
-        source = 'int a = 1; // one (1)\n/// <summary>doc</summary>\n/* a\n   b */ int c;'
+        source = "int a = 1; // one (1)\n/// <summary>doc</summary>\n/* a\n   b */ int c;"
         self.assertEqual(comments(source), ["one (1)", "/ <summary>doc</summary>", "a", "b"])
 
     def test_slashes_in_strings_are_not_comments(self):
@@ -52,13 +53,23 @@ class Docs(unittest.TestCase):
 
 class Scope(unittest.TestCase):
     def test_evergreen_docs_and_rebuild_code(self):
-        for path in ["AGENTS.md", "documentation/ui-rules.md", "rebuild/Web/README.md", "rebuild/Sim/Sim.cs",
-                     "rebuild/Web/App/wwwroot/map.js", "rebuild/Web/tools/shots.mjs"]:
+        for path in [
+            "AGENTS.md",
+            "documentation/ui-rules.md",
+            "rebuild/Web/README.md",
+            "rebuild/Sim/Sim.cs",
+            "rebuild/Web/App/wwwroot/map.js",
+            "rebuild/Web/tools/shots.mjs",
+        ]:
             self.assertTrue(p.in_scope(path), path)
 
     def test_dated_docs_build_output_and_the_old_game_are_out(self):
-        for path in ["documentation/decisions/2026-01-01-x.md", "rebuild/Sim/obj/x.cs", "Actors/Player.cs",
-                     "tools/GameCli/README.md"]:
+        for path in [
+            "documentation/decisions/2026-01-01-x.md",
+            "rebuild/Sim/obj/x.cs",
+            "Actors/Player.cs",
+            "tools/GameCli/README.md",
+        ]:
             self.assertFalse(p.in_scope(path), path)
 
 

@@ -13,6 +13,7 @@ at most its allowance in ALLOWED, a ratchet that only shrinks; a file not listed
   parentheticals.py remaining docs|code   the docs or the code files with an allowance, most first
   parentheticals.py show PATH...      every parenthetical in the files
 """
+
 import re
 import subprocess
 import sys
@@ -47,8 +48,13 @@ def in_scope(path):
 
 
 def scope():
-    listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
-                            capture_output=True, text=True, check=True).stdout.splitlines()
+    listed = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
     return sorted(p for p in listed if in_scope(p) and (ROOT / p).is_file())
 
 
@@ -76,7 +82,7 @@ def skip_template(source, i):
             continue
         if c == "`":
             return k + 1
-        if source[k:k + 2] == "${":
+        if source[k : k + 2] == "${":
             k, depth = k + 2, 1
             while k < n and depth:
                 c = source[k]
@@ -108,7 +114,7 @@ def comment_lines(source, js):
 
     while i < n:
         c = source[i]
-        two = source[i:i + 2]
+        two = source[i : i + 2]
         if c == "\n":
             line += 1
             i += 1
@@ -128,12 +134,16 @@ def comment_lines(source, js):
             line += source.count("\n", i, end)
             i = end
             last = "`"
-        elif c in "\"'`" or (not js and c == "@" and source[i + 1:i + 2] == '"') or (not js and c == "$" and source[i + 1:i + 2] in ('"', "@")):
+        elif (
+            c in "\"'`"
+            or (not js and c == "@" and source[i + 1 : i + 2] == '"')
+            or (not js and c == "$" and source[i + 1 : i + 2] in ('"', "@"))
+        ):
             j = i
             while source[j] in "$@":
                 j += 1
             quote = source[j]
-            if not js and source[j:j + 3] == '"""':
+            if not js and source[j : j + 3] == '"""':
                 k = j
                 while k < n and source[k] == '"':
                     k += 1
@@ -146,7 +156,7 @@ def comment_lines(source, js):
                 while k < n and source[k] != quote:
                     if source[k] == "\\" and not verbatim:
                         k += 1
-                    elif verbatim and source[k:k + 2] == '""':
+                    elif verbatim and source[k : k + 2] == '""':
                         k += 1
                     elif source[k] == "\n" and quote != "`" and not verbatim:
                         break
@@ -229,9 +239,14 @@ def check(paths):
 
 def lower(paths):
     allowed = read_allowed()
-    lowered = {path: count if paths and path not in paths
-               else min(count, len(findings(path))) if (ROOT / path).is_file() else 0
-               for path, count in allowed.items()}
+    lowered = {
+        path: count
+        if paths and path not in paths
+        else min(count, len(findings(path)))
+        if (ROOT / path).is_file()
+        else 0
+        for path, count in allowed.items()
+    }
     if lowered != allowed:
         write_allowed(lowered)
         for path in sorted(allowed):
