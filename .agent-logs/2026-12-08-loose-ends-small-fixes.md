@@ -9,3 +9,5 @@ Hypothesis:
 Revised: species data has no bird body plan or covering; the content model already lets specialYieldsKg replace the plain hide → feathers go in the raven's and ptarmigan's specialYieldsKg, Yields treats any named covering (hide, mammoth hide, feather) as the hide's replacement, and the isBird parameter is gone
 Revised: CarcassTests' golden helper passed isBird → it passes the old 8% feather share as a special yield, same goldens
 Revised: WorkSlowingTests passed isBird=false positionally → dropped the argument
+Revised: verification.md no longer names BleedMlPerHour on main (fixed by #909) → only the backlog's two pointers changed
+Follow-up: the backlog's Fauna idle entry names `Rest` and `Wait`, which are activities run by the shared mind now, not Fauna members; whether every herd idle is still one minute needs a recheck against Minds/Deciding

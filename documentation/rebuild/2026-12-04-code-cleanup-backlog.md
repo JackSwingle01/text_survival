@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-08
 
 # Code cleanup backlog
 
@@ -23,7 +23,7 @@ names a file and a member, never a line.
   site's forage lists its items inline rather than naming a `forage.json` table, so the every-row-is-used check
   does not reach them and two sites with the same forage repeat it. Upgrade: let a site's forage name a table (and
   a density), inline items only for a site whose forage is its own.
-- `Content/species.json`, `Content/Content.Tables.cs` (`HerdBehaviorProblem`) - people have the old defaults, herd
+- `Content/species.json`, `Content/Content.Tables.cs` (`SpeciesBehaviorProblem`) - people have the old defaults, herd
   behaviour Prey and diet Carnivore (they never form herds), and the role-and-behaviour check exempts them for it.
   Upgrade: make `behavior` and `diet` optional (null for a species that never forms a herd, refused for one that does).
 - `Core/Agent.cs` (`Agent.Members`), `Combat/Combat.cs` (`Fighter.Member`) - `Agent.Members` is a list that always
@@ -46,7 +46,7 @@ names a file and a member, never a line.
   the floor, since the floor is about surviving and nobody starts with an axe. About a quarter to a third of regions
   fail it (seed 17: 26 of 115; 22 if trees counted), open steppe, rock and fringe squares with little deadfall.
   Upgrade: tune against playtests, or weigh a region by its passable tiles if fringe squares should not count.
-- `Animals/Fauna.cs` (`Rest`, `Wait`) - every herd idle is still one minute, so every herd re-decides every minute.
+- `Animals/Fauna/Fauna.cs` (`Rest`, `Wait`) - every herd idle is still one minute, so every herd re-decides every minute.
   Multi-minute idles that end on a hunger threshold are exact in the world they make, but a herd's long `Doing` is
   saved where the one-minute one is not, so saves would differ from today's mid-idle. Not needed for the year's
   budget (seed 17 12.7 s after the pristine-capacity and carcass-index changes, 22.6 s at 9cbe8cc on the same
