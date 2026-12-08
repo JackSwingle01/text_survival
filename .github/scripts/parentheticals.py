@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Parentheticals in code comments and the evergreen docs.
+"""Parentheticals in the rebuild's code comments and the active docs.
+
+Only the rebuild: its code under rebuild/, the root docs, documentation/'s top level and the rebuild's
+READMEs. The old game's code and docs, and dated docs, are left alone.
 
 A parenthetical there is nearly always a copy of something that lives elsewhere, and it goes stale
 silently when that changes. MESSAGE says which kinds, and what to do instead. Each file may hold
@@ -7,7 +10,7 @@ at most its allowance in ALLOWED, a ratchet that only shrinks; a file not listed
 
   parentheticals.py check [PATH...]   fail where a file holds more than its allowance
   parentheticals.py lower [PATH...]   lower each allowance, or those of PATHs, to what its file holds now
-  parentheticals.py remaining         the files with an allowance, docs first, the ratchet's order
+  parentheticals.py remaining docs|code   the docs or the code files with an allowance, most first
   parentheticals.py show PATH...      every parenthetical in the files
 """
 import re
@@ -23,7 +26,7 @@ ROOT_DOCS = {"AGENTS.md", "CLAUDE.md", "README.md", "GLOSSARY.md", "principles.m
 DOCS = re.compile(r"^documentation/[^/]+\.md$|^rebuild/(.*/)?README\.md$")
 
 MESSAGE = """\
-A parenthetical in a comment or an evergreen doc is nearly always a copy of something that lives
+A parenthetical in a comment or an active doc is nearly always a copy of something that lives
 elsewhere: members of a set that will grow, a value a constant holds, a name or number from another
 file, a measurement, or an answer to a review point. Each goes stale silently when its source changes.
 
@@ -200,10 +203,11 @@ def lower(paths):
     return 0
 
 
-def remaining():
+def remaining(kind):
     allowed = read_allowed()
-    for path in sorted(allowed, key=lambda p: (not p.endswith(".md"), -allowed[p], p)):
-        print(path)
+    for path in sorted(allowed, key=lambda p: (-allowed[p], p)):
+        if path.endswith(".md") == (kind == "docs"):
+            print(path)
     return 0
 
 
@@ -213,8 +217,8 @@ def main(args):
         return check(paths)
     if args[:1] == ["lower"]:
         return lower(set(args[1:]))
-    if args == ["remaining"]:
-        return remaining()
+    if args[:1] == ["remaining"] and args[1:] in (["docs"], ["code"]):
+        return remaining(args[1])
     if args[:1] == ["show"] and args[1:]:
         for path in args[1:]:
             for number, line in dict(findings(path)).items():
