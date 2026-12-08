@@ -61,8 +61,10 @@ public static partial class Fauna
     public static TileId? Nearest(TileId from, HashSet<TileId> tiles) =>
         tiles.Count == 0 ? null : tiles.OrderBy(t => MapGen.Manhattan(t, from)).ThenBy(t => t).First();
 
-    public static bool PredatorAt(World world, TileId tile, Species? other = null) =>
-        AnimalsAt(world, tile).Any(h => IsPredator(h.Species) && h.Species != other && Sim.IsAlive(h));
+    public static bool PredatorAt(World world, TileId tile, Species? other = null) => PredatorsAt(world, tile, other).Count > 0;
+
+    public static List<Agent> PredatorsAt(World world, TileId tile, Species? other = null) =>
+        [.. AnimalsAt(world, tile).Where(h => IsPredator(h.Species) && h.Species != other && Sim.IsAlive(h))];
 
     public static Agent? RavensAt(World world, TileId tile) =>
         AnimalsAt(world, tile).FirstOrDefault(h => IsRaven(h.Species) && Sim.IsAlive(h));

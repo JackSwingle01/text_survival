@@ -358,6 +358,16 @@ public static class Carcasses
     static double MinimumKg(Resource r) => Items.Resources[r].Discrete ? Items.Resources[r].MinPieceKg : r switch
     {
         Resource.Feather => 0.02 + 1e-12,
-        _ => 1e-12,
+        Resource.Tinder or Resource.BirchBark or Resource.Amadou or Resource.Usnea or Resource.Chaga or Resource.Stick or Resource.PineBranch or
+            Resource.BirchBranch or Resource.OakBranch or Resource.PineFirewood or Resource.BirchFirewood or Resource.OakFirewood or Resource.Bone or
+            Resource.Peat or Resource.RawMeat or Resource.CookedMeat or Resource.DriedMeat or Resource.RawFish or Resource.CookedFish or
+            Resource.DriedFish or Resource.Berries or Resource.DriedBerries or Resource.Nuts or Resource.Roots or Resource.Honey or Resource.Water or
+            Resource.Stone or Resource.Hide or Resource.PlantFiber or Resource.Sinew or Resource.Obsidian or Resource.Flint or Resource.Pyrite or
+            Resource.ScrapedHide or Resource.CuredHide or Resource.RawFat or Resource.Tallow or Resource.Charcoal or Resource.Rope or
+            Resource.Ivory or Resource.MammothHide or Resource.BirchPolypore or Resource.RoseHip or Resource.JuniperBerry or Resource.WillowBark or
+            Resource.PineNeedles or Resource.PineResin or Resource.SphagnumMoss or Resource.ResinTinder or Resource.HideStrip or
+            Resource.ScrapedMammothHide or Resource.CuredMammothHide or Resource.FibreWrap or Resource.PolyporePoultice or Resource.MossBandage or
+            Resource.SealedBandage or Resource.UsneaPoultice or Resource.ResinSeal or Resource.WillowBarkTea or Resource.ChagaTea or
+            Resource.PineNeedleTea => 1e-12,
     };
 }
