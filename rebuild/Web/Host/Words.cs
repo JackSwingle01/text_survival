@@ -21,7 +21,7 @@ static class Words
     {
         SeenActivity.Resting => "ui/moon",
         SeenActivity.Grazing => "ui/foraging",
-        SeenActivity.Hunting => "ui/spear",
+        SeenActivity.Hunting => "ui/target",
         SeenActivity.Traveling => "ui/follow",
         SeenActivity.Sleeping => "ui/moon",
         SeenActivity.Foraging => "ui/foraging",
@@ -37,6 +37,7 @@ static class Words
         SeenActivity.Building => "construction",
         SeenActivity.Digging => "construction",
         SeenActivity.Packing => "ui/backpack",
+        SeenActivity.Stowing => "ui/storage",
         SeenActivity.Dressing => "ui/equip",
         SeenActivity.Washing => "ui/water",
         SeenActivity.Healing => "ui/medicine",

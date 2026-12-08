@@ -87,7 +87,7 @@ public static class Fire
 
     public static bool IsFuel(Resource r) => Props.ContainsKey(r);
 
-    /// Catches only from a fire already burning (branches, firewood, peat, bone): what a fire is kept going on, not what lights it.
+    /// Catches only from a fire already burning: what a fire is kept going on, not what lights it.
     public static bool NeedsAFireGoing(Resource r) => Props.TryGetValue(r, out var p) && p.MinFireTempF > 0;
 
     const double BaseCatchRateKgPerMinute = 0.05;
@@ -743,7 +743,7 @@ public static class Fire
     {
         static bool LogBurning(FireState x) => x.BurningKg.Keys.Any(NeedsAFireGoing);
         if (LogBurning(f)) return true;
-        if (!f.UnburnedKg.Keys.Any(r => Props[r].MinFireTempF > 0)) return false;
+        if (!f.UnburnedKg.Keys.Any(NeedsAFireGoing)) return false;
         var copy = BurnCopy(f);
         while (BurningKg(copy) > 0)
             if (BurningMinute(copy, LogBurning)) return true;

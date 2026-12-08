@@ -10,6 +10,7 @@ public sealed record AnimalMind : Mind
     public TileId? Den { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Activity? Choice { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public override Activity? LastChoice => Choice;
     public long FledMinute { get; set; } = Never;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TileId? FledFrom { get; set; }

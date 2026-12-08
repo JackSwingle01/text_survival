@@ -13,3 +13,9 @@ Revised (review): carrying fuel by the pack alone would show leftover branches �
 Revised (review): a default "Working" word would hide an undeclared activity → every ActivityDef declares Seen, held by WhereThingsGoTests.EveryActivity_HasEveryFacet.
 Revised (review): CLI and hover print the host's activity string → one phrase (Names) serves MapView, TileSheet and the CLI; main.js unchanged.
 Revised: seams decided without a person (unattended): Memories.Seen for a seen person's Activity and Toward (Sim); the host's map sightings and tile sheet lines (GameHost); the facet law in WhereThingsGoTests.
+Revised: the sample save's own NPC sighting read "Sleeping", and the NPC's sighting of the player "Cooking" → fixture regenerated with the companion remembered carrying fuel home (Toward), save-format.md's sample list says so.
+Revised: Slow gates Phase3Gate.MixedRun and Phase2Gate.ThirtyDays fail on origin/main too ("no tree felled", strings differ) → left alone, not this ticket's.
+Revised (review): the person/animal split in SightingOf was a mind-kind check (decision 2026-12-07-one-mind-for-every-agent) → one reader for every agent through ActivityDef.SeenAs; Fauna.ActivityOf goes; an animal's kept Choice is read through Mind.LastChoice; Eat reads Grazing from forage and Eating elsewhere, Drink reads Drinking (herds drinking or at a kill no longer read "grazing"); a herd on the move now reads where it is headed too.
+Revised (review): ui-rules "an icon means one thing" (hunting is not the fight's crossed swords) → Hunting takes ui/target, as the hunt verb's; Fighting keeps ui/spear.
+Revised (review): putting down and burying read "packing" → a Stowing word ("stowing things"); taking up a snare reads Packing, as its page kind.
+Revised (review): Fire's UnburnedKg check restated NeedsAFireGoing → it calls it.

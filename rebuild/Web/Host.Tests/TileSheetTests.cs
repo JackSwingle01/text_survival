@@ -121,7 +121,8 @@ public class TileSheetTests
         Assert.Equal("Caribou", animals.Fact.Label);
         Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
         Assert.Equal("6", animals.Lines[0].Value);
-        Assert.Equal(Names.Title(Fauna.ActivityOf(Fauna.MindOf(animal))!.Value), animals.Lines[1].Value);
+        var choice = (Sim.ActivityOf(animal) ?? Fauna.MindOf(animal).Choice)!;
+        Assert.StartsWith(Names.Title(Activities.Of(choice).SeenAs(w, choice)), animals.Lines[1].Value, StringComparison.Ordinal);
         Assert.Equal(w.Minute, animals.Lines[2].Minute);
     }
 

@@ -52,17 +52,6 @@ public static partial class Fauna
     /// Eating anything but forage: at a kill, a body or a store, where company does not draw it off (Together).
     static bool Feeding(AnimalMind mind) => mind.Choice is Eat { From.Kind: not LocationFeatureKind.Pool };
 
-    /// Every choice Decide makes, as the word a watcher reads it by; a flight is a Travel. Null before its first choice.
-    public static SeenActivity? ActivityOf(AnimalMind mind) => mind.Choice switch
-    {
-        null => null,
-        Survival.Rest or Survival.Wait => SeenActivity.Resting,
-        Eat or Drink => SeenActivity.Grazing,
-        Hunt or HuntSmallGame => SeenActivity.Hunting,
-        Travel => SeenActivity.Traveling,
-        var c => throw new InvalidOperationException($"No word for an animal's {c.GetType().Name}"),
-    };
-
     /// 0 fed to 1 starving: how far its calorie stores are from full, derived, so every minute lived costs it food.
     public static double Hunger(Agent animal)
     {

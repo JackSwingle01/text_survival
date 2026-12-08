@@ -94,7 +94,7 @@ public abstract class ActivityDef
     public Chunking Chunking { get; init; }
     internal bool Crosses { get; init; }
     internal Hold? Holds { get; init; }
-    /// How a watcher reads a person doing it: the same wherever it is done; SeenWhere in ActivityDef<T>, where the place decides it.
+    /// How a watcher reads an agent doing it: SeenWhere in ActivityDef<T> where the activity's particulars decide it.
     internal SeenActivity? Seen { get; init; }
 
     internal abstract Refusal? Refuses(World world, Activity a);

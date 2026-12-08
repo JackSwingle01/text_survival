@@ -57,7 +57,7 @@ public static class Snares
             Begin = (world, t, events) => new Begun(Minutes: TakeUp(world, t, events)),
             Holds = Hold.Busy,
             Page = _ => "pack",
-            Seen = SeenActivity.Hunting,
+            Seen = SeenActivity.Packing,
         },
     ];
 

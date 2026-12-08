@@ -103,7 +103,7 @@ public static class Memories
     static Sighting SightingOf(World world, List<Agent> group)
     {
         var first = group[0];
-        var activity = first.Mind is AnimalMind animal ? Fauna.ActivityOf(animal) : PersonActivityOf(world, first);
+        var activity = ActivityOf(world, first);
         return new(first.Tile, first.Species, group.Count, world.Minute)
         {
             Activity = activity,
@@ -112,15 +112,15 @@ public static class Memories
         };
     }
 
-    /// A person's activity as its declaration words it. Between two activities (the minute one ends, the next is not yet
-    /// begun) one with somewhere to go reads as on the way there, and one without as nothing yet.
-    static SeenActivity? PersonActivityOf(World world, Agent person)
+    /// An agent's activity as its declaration words it. Between two activities (the minute one ends, the next is not yet
+    /// begun) a mind that keeps its last choice reads by it; one with somewhere to go reads as on the way there; else nothing yet.
+    static SeenActivity? ActivityOf(World world, Agent agent)
     {
-        var activity = Sim.ActivityOf(person);
-        if (!Sim.Looks(person, activity)) return SeenActivity.Sleeping;
+        var activity = Sim.ActivityOf(agent) ?? agent.Mind.LastChoice;
+        if (!Sim.Looks(agent, activity)) return SeenActivity.Sleeping;
         var seen = activity != null ? Activities.Of(activity).SeenAs(world, activity)
-            : Company.Destination(person) != null ? SeenActivity.Traveling : (SeenActivity?)null;
-        return seen == SeenActivity.Traveling && BringingFuel(person) ? SeenActivity.CarryingFuel : seen;
+            : Company.Destination(agent) != null ? SeenActivity.Traveling : (SeenActivity?)null;
+        return seen == SeenActivity.Traveling && BringingFuel(agent) ? SeenActivity.CarryingFuel : seen;
     }
 
     /// On the way back with fuel: nothing left to fetch, and wood (or the like) in the pack. Kindling alone, every pack's, is not.

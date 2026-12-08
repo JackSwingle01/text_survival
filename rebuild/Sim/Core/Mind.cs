@@ -29,5 +29,7 @@ public abstract record Mind
 
     public virtual bool KeepsWith(Agent me, Agent other) => false;
 
+    [JsonIgnore] public virtual Activity? LastChoice => null;
+
     public virtual double FatUsedToKg(BodyState body) => Body.BaselineFatPct * body.WeightKg;
 }

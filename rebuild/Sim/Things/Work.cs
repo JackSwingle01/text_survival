@@ -92,7 +92,7 @@ public static class Work
         Feeding.DrinkDef(),
         Worked<Wash>("wash", "wash", Hold.Busy, SeenActivity.Washing),
         Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, SeenActivity.Searching, Chunking.HeldInChunks),
-        Worked<PutDown>("putdown", "putdown", Hold.Busy, SeenActivity.Packing, offer: (world, agent, p, v) => v with
+        Worked<PutDown>("putdown", "putdown", Hold.Busy, SeenActivity.Stowing, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
@@ -103,7 +103,7 @@ public static class Work
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
                 kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<Bury>("bury", "putdown", Hold.Busy, SeenActivity.Packing, offer: (world, agent, b, v) => v with
+        Worked<Bury>("bury", "putdown", Hold.Busy, SeenActivity.Stowing, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
@@ -113,7 +113,7 @@ public static class Work
         Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring, SeenActivity.Digging),
         Worked<Wear>("wear", "wear", Hold.Busy, SeenActivity.Dressing, offer: (_, _, w, v) => v with { Gear = w.Gear }),
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, SeenActivity.Dressing, offer: (_, _, t, v) => v with { Gear = t.Gear }),
-        Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, SeenActivity.Packing, offer: (_, _, p, v) => v with { Gear = p.Gear }),
+        Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, SeenActivity.Stowing, offer: (_, _, p, v) => v with { Gear = p.Gear }),
         Worked<PickUpGear>("pickupgear", "take", Hold.Busy, SeenActivity.Packing, offer: (_, _, u, v) => v with { Gear = u.Gear }),
     ];
 
