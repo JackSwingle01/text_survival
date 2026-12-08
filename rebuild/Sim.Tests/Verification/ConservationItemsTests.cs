@@ -282,7 +282,7 @@ public class ConservationItemsTests
             _ => new StockPool("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], RevealAtHours: 0),
         };
         w.PoolCache = new() { [camp] = [pool] };
-        ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(camp, 0));
+        Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(camp, 0));
         var pack = Items.Pack(w, P);
         pack.Gear.Add(Items.Make("ground_stone_axe"));
         if (s.FillKg > 0) TestKit.Give(pack, Resource.Stone, s.FillKg);

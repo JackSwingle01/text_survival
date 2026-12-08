@@ -152,7 +152,7 @@ public class ForageFollowupTests
     {
         var w = WithPools(Forage);
         var r = Sim.Step(w, new WalkAbout(P), Work.WalkAboutMinutes);
-        double searched = Memories.Of(w.Agent(P)).Places[Camp(w)].SearchedHours;
+        double searched = Memory.Of(w.Agent(P)).Places[Camp(w)].SearchedHours;
         Assert.True(searched > 0);
         Assert.True(searched <= r.MinutesElapsed * Body.Perception(w.Agent(P).Body) / 60.0 * Traversal.TravelSearchPct + 1e-9);
     }
@@ -167,7 +167,7 @@ public class ForageFollowupTests
         var r = Sim.Step(w, go.Activity, go.Minutes);
         var to = w.Agent(P).Tile;
         Assert.NotEqual(from, to);
-        var places = Memories.Of(w.Agent(P)).Places;
+        var places = Memory.Of(w.Agent(P)).Places;
         double left = places[from].SearchedHours, entered = places[to].SearchedHours;
         Assert.True(left > 0 && entered > 0, $"left {left}, entered {entered}");
         Assert.Equal(left, entered, 6);

@@ -52,7 +52,7 @@ public class StationFeedingTests
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(downwind, TestKit.PlanTarget(wolf) == tile);
-        Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
+        Assert.Equal(downwind, wolf.Mind.Memory.KnowsPile(tile));
         if (!downwind) return;
         Sim.Advance(w, 240);
         Assert.True(Working(w, rack, Resource.RawMeat) < 3, "the wolf smelled the meat on the rack and did not eat it");
@@ -79,7 +79,7 @@ public class StationFeedingTests
         Assert.Equal(!fire, wolf.Tile == tile);
         if (!fire) return;
         Assert.Equal(3, Working(w, rack, Resource.RawMeat));
-        Assert.Contains(Fauna.MindOf(wolf).Sightings ?? [], s => s.Kind == SensedKind.Pile && s.Tile == tile);
+        Assert.True(wolf.Mind.Memory.KnowsPile(tile));
         Assert.Null(Combat.EncounterOf(w, P));
     }
 
@@ -137,7 +137,7 @@ public class StationFeedingTests
         }
         var wolf = Hungry(w, Species.Wolf, T(30), hunger: 0.85);
         Fauna.Decide(w, wolf);
-        Assert.Equal(!dried, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
+        Assert.Equal(!dried, wolf.Mind.Memory.KnowsPile(tile));
     }
 
     /// A bare world's camp, with nothing in the player's pack, which the player has stood on and remembers.

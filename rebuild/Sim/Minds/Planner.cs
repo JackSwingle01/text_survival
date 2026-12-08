@@ -2,13 +2,25 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// The world as an agent knows it, read by every source listing and the planner: the slow world plus sensing for animals.
-public abstract class WorldView
+/// The world as an agent knows it, read by every source listing and the planner: its memory (IMemory), through the rules of its
+/// mind (how near a threat it keeps off, what it reads where it stands).
+public class WorldView(World world, IMemory memory)
 {
-    /// How near a known threat its reflex flees: the planner, the routes and the reflex all read threats at this reach.
-    protected abstract int ThreatReachTiles { get; }
+    IReadOnlyList<TileId>? threats;
 
-    protected abstract IReadOnlyList<TileId> Threats { get; }
+    protected World World => world;
+
+    /// How near a known threat its reflex flees: the planner, the routes and the reflex all read threats at this reach.
+    protected virtual int ThreatReachTiles => 1;
+
+    protected virtual IReadOnlyList<TileId> Threats => threats ??= TilesOf(memory.Threats(world.Minute));
+
+    protected static IReadOnlyList<TileId> TilesOf(IEnumerable<Sighting> threats)
+    {
+        List<TileId>? tiles = null;
+        foreach (var s in threats) (tiles ??= []).Add(s.Tile);
+        return tiles ?? (IReadOnlyList<TileId>)[];
+    }
 
     /// A tile a threat within reach keeps off (an NPC's fire where it stands).
     protected virtual bool Deterred(TileId tile) => false;
@@ -33,16 +45,16 @@ public abstract class WorldView
     (TileId At, int Tiles)? Nearest(TileId tile)
     {
         (TileId At, int Tiles)? nearest = null;
-        var threats = Threats;
-        for (int i = 0; i < threats.Count; i++)
-            if (MapGen.Manhattan(threats[i], tile) is var d && d <= ThreatReachTiles
-                && (nearest is not { } n || d < n.Tiles || d == n.Tiles && threats[i].CompareTo(n.At) < 0)) nearest = (threats[i], d);
+        var known = Threats;
+        for (int i = 0; i < known.Count; i++)
+            if (MapGen.Manhattan(known[i], tile) is var d && d <= ThreatReachTiles
+                && (nearest is not { } n || d < n.Tiles || d == n.Tiles && known[i].CompareTo(n.At) < 0)) nearest = (known[i], d);
         return nearest == null || Deterred(tile) ? null : nearest;
     }
 
-    public abstract bool OpenWater(TileId tile);
+    public virtual bool OpenWater(TileId tile) => memory.OpenWater(world, tile);
 
-    public abstract GroundSeen Ground(TileId tile);
+    public virtual GroundSeen Ground(TileId tile) => memory.Ground(world, tile);
 
     public virtual bool InRange(TileId tile) => true;
 }

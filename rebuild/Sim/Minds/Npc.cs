@@ -6,8 +6,6 @@ namespace Survival;
 /// Beyond the pack and memory every person has.
 public sealed partial record NpcMind
 {
-    /// The tile it last looked about from (Memories.Watch): a new tile underfoot is an arrival.
-    public TileId? LookedFrom { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
     public override double FatUsedToKg(BodyState body) => TargetFatKg;
@@ -19,7 +17,7 @@ public sealed partial record NpcMind
 public sealed record NpcDecision(long Minute, Stat? Serves, IReadOnlyList<(Stat Stat, Priority Priority)> Ranked);
 
 /// Worst priority first; within a priority, health, warmth, water, rest, food, dirty. The top stat becomes a committed plan: water, food
-/// and rest from the shared planner over its memory (MemoryView), a fire's makings from a requirement tree built fresh
+/// and rest from the shared planner over its memory (NpcView), a fire's makings from a requirement tree built fresh
 /// every decision ("all of", each child a "one of" its sources). The survival forecast filters both. It reads the world
 /// only through verbs, refusals, forecasts and its own memory.
 public static class Npc
@@ -40,7 +38,7 @@ public static class Npc
     const double ColdSleepBufferF = 0.9;
     /// A core forecast at or below this on the walk home: the body cannot make it back warm.
     const double ColdLineF = HypothermiaCoreF + ColdSleepBufferF;
-    const int ThreatMemoryMinutes = 60, ThreatTiles = 2;
+    const int ThreatTiles = 2;
     const double DustKg = 0.01;
     /// Closer than the walk to camp plus this to the collapse onset, it sleeps where it is.
     const double WalkReserveMinutes = 30;
@@ -70,7 +68,7 @@ public static class Npc
         var pack = Items.StartingPack();
         pack.Gear.Add(Items.Make("ground_stone_axe"));
         pack.Gear.Add(Items.Make("flint_knife"));
-        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile };
+        var mind = new NpcMind { Pack = pack, Camp = camp ?? tile, Memory = new Memory() };
         var body = SpeciesTable.NewBody(Species.Human, world.Birth("person", id));
         world.Agents[id] = new Agent { Id = id, Tile = tile, Mind = mind, Members = [body] };
         mind.TargetFatKg = Math.Clamp(body.FatKg, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
@@ -198,7 +196,7 @@ public static class Npc
 
     sealed class Mind(World world, Agent agent, NpcMind mind, List<WorldEvent> events) : IStepper
     {
-        readonly Memory memory = Memories.Of(agent);
+        readonly IMemory memory = Memories.Of(agent);
         readonly Inventory pack = mind.Pack;
         readonly GeneratedMap map = Map.Of(world);
         AgentId Id => agent.Id;
@@ -311,7 +309,7 @@ public static class Npc
             if (AtCamp && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
             if (steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && PrioritiesNow.Worst < Priority.Need)
                 steps.InsertRange(0, FromHere().RouteTo(Camp).Prepend(Here)
-                    .Where(t => t != Camp && (t == Here ? PileHere != null : memory.Places.GetValueOrDefault(t)?.Pile is { Count: > 0 }))
+                    .Where(t => t != Camp && (t == Here ? PileHere != null : memory.Place(world, t)?.Pile is { Count: > 0 }))
                     .Select(t => new PlanStep(StepVerb.TopUp, t)));
             return ToNext(Runner.Commit(steps)) ?? step;
         }
@@ -544,7 +542,7 @@ public static class Npc
 
         bool StockWanted(Req stock) => StockShort(stock) > 1e-6 && !Weather.IsDarkOut(world, world.Minute);
 
-        IReadOnlyDictionary<Resource, double>? CampPile => AtCamp ? (PileHere is { } p ? Items.KgByResource(p) : null) : memory.Places.GetValueOrDefault(Camp)?.Pile;
+        IReadOnlyDictionary<Resource, double>? CampPile => AtCamp ? (PileHere is { } p ? Items.KgByResource(p) : null) : memory.Place(world, Camp)?.Pile;
 
         static double Units(Req req, IReadOnlyDictionary<Resource, double>? kg) => kg == null ? 0 : req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r));
 
@@ -573,7 +571,7 @@ public static class Npc
             FireState? pit;
             Inventory fuel;
             if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
-            else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)));
+            else (pit, fuel) = (null, PackWithRemembered(memory.Place(world, site)));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
             var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, Reckoned: true);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
@@ -748,7 +746,7 @@ public static class Npc
             return Take(next.Fuel, Math.Min(Items.Have(pile, next.Fuel), Math.Max(next.Kg, Math.Min(RoomKg, PickUpFuelKg))), []);
         }
 
-        double RememberedLitHours(TileId site) => memory.Places.GetValueOrDefault(site)?.LitHoursLeftAt(world.Minute) ?? 0;
+        double RememberedLitHours(TileId site) => memory.Place(world, site)?.LitHoursLeftAt(world.Minute) ?? 0;
 
         bool OutlastsTheWalk(TileId site) => RememberedLitHours(site) * 60 > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
 
@@ -855,7 +853,7 @@ public static class Npc
             var fire = FirePlan(Camp, MeltFireHours);
             double meltMinutes = MeltTripMinutes(fire);
             var water = priority == Priority.Want ? null : WaterSource(priority);
-            double pileMinutes = priority > Priority.Want && !AtCamp && memory.Places.GetValueOrDefault(Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
+            double pileMinutes = priority > Priority.Want && !AtCamp && memory.Place(world, Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
                 ? FromHere().MinutesTo(Camp, double.PositiveInfinity) : double.PositiveInfinity;
             if (water is TileId w && RoundTripMinutes(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = RoundTripMinutes(w), At = w } : null;
             if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
@@ -951,7 +949,7 @@ public static class Npc
         /// For a plan away from water: its time limit's water, at least a draught, from camp or a fire already burning.
         Next? WaterForTrip()
         {
-            if (mind.Plan is not { } plan || plan.Stat == Stat.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Places.GetValueOrDefault(to.At)?.Water == true) return null;
+            if (mind.Plan is not { } plan || plan.Stat == Stat.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Place(world, to.At)?.Water == true) return null;
             double shortL = TripWaterL(plan) - Items.Have(pack, Resource.Water);
             if (shortL <= DustKg) return null;
             if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);
@@ -1309,7 +1307,7 @@ public static class Npc
         {
             var plan = new Tree(site);
             var packLeft = new Dictionary<Resource, double>(Items.KgByResource(pack));
-            var pileLeft = new Dictionary<Resource, double>((Here == site ? (PileHere is { } p0 ? Items.KgByResource(p0) : null) : memory.Places.GetValueOrDefault(site)?.Pile) ?? new SortedDictionary<Resource, double>());
+            var pileLeft = new Dictionary<Resource, double>((Here == site ? (PileHere is { } p0 ? Items.KgByResource(p0) : null) : memory.Place(world, site)?.Pile) ?? new SortedDictionary<Resource, double>());
             // The forecast counts every fuel carried, so making room keeps them all.
             plan.Wants.UnionWith(reqs.SelectMany(r => r.AnyOf).Concat(Items.KgByResource(pack).Keys.Where(Fire.IsFuel)));
             // What lies above the kit is room: put down at the site before a trip, but for what the plan takes from the pack;
@@ -1396,7 +1394,7 @@ public static class Npc
         static bool Fits(Leaf leaf, double roomKg) => leaf.PieceKg <= roomKg + 1e-9;
 
         double? PileLightestKg(TileId t, Resource r) =>
-            t == Here ? (PileHere is { } pile ? Items.LightestKg(pile, r) : null) : memory.Places.GetValueOrDefault(t)?.PileLightestKg?.GetValueOrDefault(r) is double kg and > 0 ? kg : null;
+            t == Here ? (PileHere is { } pile ? Items.LightestKg(pile, r) : null) : memory.Place(world, t)?.PileLightestKg?.GetValueOrDefault(r) is double kg and > 0 ? kg : null;
 
         static double LightestPieceKg(Resource r) => Items.IsDiscrete(r) ? Items.Resources[r].MinPieceKg : DustKg;
 
@@ -1422,7 +1420,7 @@ public static class Npc
 
         IEnumerable<Leaf> Offers(TileId t, Req req, double want, int startIn, TileId? site)
         {
-            var seen = memory.Places.GetValueOrDefault(t);
+            var seen = memory.Place(world, t);
             double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
             var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
             bool Soaked(Resource r) => req.Dry && Wetness.TooWetToLight(t == Here ? Wetness.Of(PileHere!, r) : seen?.PileWet?.GetValueOrDefault(r) ?? 0);
@@ -1676,44 +1674,37 @@ public static class Npc
         const int UnseenTiles = 3;
 
         /// The tile it stepped off to stand here, as its memory has it: the neighbour visited last, within a turnaround's minutes.
-        TileId? JustLeft() => justLeft ??= MapGen.Neighbors(Here).Where(n => memory.Places.GetValueOrDefault(n)?.VisitedMinute is long v && world.Minute - v <= TurnaroundMinutes)
-            .OrderByDescending(n => memory.Places[n].VisitedMinute).ThenBy(n => n).Cast<TileId?>().FirstOrDefault();
+        TileId? JustLeft() => justLeft ??= MapGen.Neighbors(Here).Where(n => memory.Place(world, n)?.VisitedMinute is long v && world.Minute - v <= TurnaroundMinutes)
+            .OrderByDescending(n => memory.Place(world, n)!.VisitedMinute).ThenBy(n => n).Cast<TileId?>().FirstOrDefault();
 
         const int TurnaroundMinutes = 30;
         TileId? justLeft;
 
         /// A tile never stood on with a neighbour unknown and open to it: one stood on shows nothing more from there.
-        bool IsEdge(TileId t) => memory.Places.GetValueOrDefault(t)?.Visited != true
-            && MapGen.Neighbors(t).Any(n => map.InBounds(n) && !(memory.Explored?.Contains(n) ?? false) && Map.Blocked(map, t, n) == null);
+        bool IsEdge(TileId t) => memory.Place(world, t)?.Visited != true
+            && MapGen.Neighbors(t).Any(n => map.InBounds(n) && !memory.KnowsGround(n) && Map.Blocked(map, t, n) == null);
 
         int Unseen(TileId t)
         {
             int unseen = 0;
             for (int dx = -UnseenTiles; dx <= UnseenTiles; dx++)
                 for (int dy = Math.Abs(dx) - UnseenTiles; dy <= UnseenTiles - Math.Abs(dx); dy++)
-                    if (new TileId(t.X + dx, t.Y + dy) is var n && map.InBounds(n) && !(memory.Explored?.Contains(n) ?? false)) unseen++;
+                    if (new TileId(t.X + dx, t.Y + dy) is var n && map.InBounds(n) && !memory.KnowsGround(n)) unseen++;
             return unseen;
         }
 
         // ---- what it knows ----
 
-        MemoryView? view;
-        MemoryView View => view ??= new(this, world);
+        NpcView? view;
+        NpcView View => view ??= new(this, world);
 
-        /// Memory as the planner and its routes read it, near here or camp; here, as it is. A fire burning here holds threats off it.
-        sealed class MemoryView(Mind m, World world) : WorldView
+        /// Its memory as the planner and its routes read it, near here or camp; here, as it is. A fire burning here holds threats off it.
+        sealed class NpcView(Mind m, World world) : WorldView(world, m.memory)
         {
-            List<TileId>? threats;
             protected override int ThreatReachTiles => ThreatTiles;
-            protected override IReadOnlyList<TileId> Threats => threats ??= [.. m.memory.Sightings.Values
-                .Where(s => world.Minute - s.Minute <= ThreatMemoryMinutes && Fauna.IsPredator(s.Species)).Select(s => s.Tile)];
             protected override bool Deterred(TileId tile) => tile == m.Here && m.BurningHere;
-            public override bool OpenWater(TileId tile) => tile == m.Here ? Work.CanDrinkHere(world, tile) : m.memory.Places.GetValueOrDefault(tile)?.Water == true;
-            public override GroundSeen Ground(TileId tile)
-            {
-                if (tile == m.Here) return default;
-                return m.memory.Explored?.At(tile) is { Surface: var s } ? new GroundSeen(s.SnowDepthM, s.Iced ? 0 : s.WaterDepthM) : default;
-            }
+            public override bool OpenWater(TileId tile) => tile == m.Here ? Work.CanDrinkHere(World, tile) : base.OpenWater(tile);
+            public override GroundSeen Ground(TileId tile) => tile == m.Here ? default : base.Ground(tile);
             public override bool InRange(TileId tile) => MapGen.Manhattan(tile, m.Here) <= SearchTiles || MapGen.Manhattan(tile, m.Camp) <= SearchTiles;
         }
 

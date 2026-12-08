@@ -188,7 +188,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
         Assert.Equal("Hare", c.Animal);
         Assert.DoesNotContain(Verbs.At(w, P).LocationFeatures, f => f.LocationFeature.Kind == LocationFeatureKind.Pool && f.LocationFeature.Index == 1);
         // A finder who comes after (here, the same person with the find forgotten) finds what is left, not a second carcass.
-        Memories.Of(w.Agent(P)).Discovered.Clear();
+        Memory.Of(w.Agent(P)).Discovered.Clear();
         int before = w.Tiles[Camp(w)].Carcasses!.Count;
         scavenged = Sim.Step(w, new Gather(P, 0), 30).Events.OfType<Scavenged>().Count(e => e.Animal != null);
         Assert.Equal(before + scavenged, w.Tiles[Camp(w)].Carcasses!.Count);
@@ -247,7 +247,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
         var from = walker.Agent(P).Tile;
         var go = Verbs.At(walker, P).Walk.First(v => v.Allowed);
         var r = Sim.Step(walker, go.Activity, go.Minutes);
-        double walked = Memories.Of(walker.Agent(P)).Places[from].SearchedHours;
+        double walked = Memory.Of(walker.Agent(P)).Places[from].SearchedHours;
         Assert.True(walked > 0);
         double perMinute = Body.Perception(walker.Agent(P).Body) / 60.0;
         Assert.True(walked <= r.MinutesElapsed * perMinute * Traversal.TravelSearchPct + 1e-9);

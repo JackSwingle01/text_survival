@@ -596,7 +596,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
-        var memory = Memories.Of(w.Agent(AgentId.Player));
+        var memory = Memory.Of(w.Agent(AgentId.Player));
         var camp = Map.Of(w).Camp;
         TileId Off(int dx) => new(camp.X + dx, camp.Y);
         memory.Places[Off(1)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(1, "Caribou", w.Minute, Bones: true)], Bodies = [new SeenBody(w.Minute)] };
@@ -1174,7 +1174,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - a.X) + Math.Abs(f.Y - a.Y) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
-        var far = Enumerable.Range(0, m.Width).Select(x => new TileId(x, m.Height - 1)).First(t => !Memories.Of(p).Explored!.Contains(t));
+        var far = Enumerable.Range(0, m.Width).Select(x => new TileId(x, m.Height - 1)).First(t => !Memory.Of(p).Explored!.Contains(t));
         Tread(w, far, Map.Step(far, Direction.North), Tracks.TrailAt + 0.05); // never seen
 
         var v = Parse(new GameHost().Load(h.Save()));
@@ -1369,7 +1369,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var t = InSightOfPlayer(w);
         Sim.Step(w, new Wait(AgentId.Player), Memories.GlanceMinutes);
-        var remembered = Memories.Of(w.Agent(AgentId.Player)).Explored!.At(t)!.Value;
+        var remembered = Memory.Of(w.Agent(AgentId.Player)).Explored!.At(t)!.Value;
         Assert.Equal(w.Minute, remembered.SeenMinute);
         Snow(w, t, 0.4); // after the look: memory says otherwise
         Assert.True(remembered.Surface.SnowDepthM < 0.1);

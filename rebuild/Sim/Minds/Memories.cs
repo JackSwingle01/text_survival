@@ -1,0 +1,185 @@
+namespace Survival;
+
+/// How every agent takes the world in, written through its IMemory. The player looks every minute awake (Witness), anyone
+/// else on arriving on a tile and every GlanceMinutes (Watch); asleep the player only hears (Hear).
+public static class Memories
+{
+    public const int GlanceMinutes = 15;
+    public const long SightingMemoryMinutes = 3 * 1440;
+    public const double PilePrecisionKg = 0.1;
+
+    public static IMemory Of(Agent agent) => agent.Mind.Memory;
+
+    /// The camp a person reports back to: where allies tell everything they did.
+    public static TileId? CampOf(World world, Agent agent) =>
+        (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent))).Camp;
+
+    /// The player's minute of looking: a look around when due, events filed, the tile underfoot taken in. Coming back to a tile with something to tell adds a Noticed event.
+    public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
+    {
+        var mem = Of(agent).Place(world, agent.Tile);
+        bool back = mem?.VisitedMinute != world.Minute - 1;
+        bool knew = mem?.VisitedMinute != null;
+        bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent);
+        var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && Sim.Witnesses(world, agent, e) && Onlooked(e)).ToList();
+        Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
+        var receipt = Receipt(world, agent, agent.Tile);
+        if (back && knew && !receipt.IsEmpty) events.Add(new Noticed(world.Minute, agent.Id, agent.Tile, receipt));
+        if (seen.Count > 0) events.Add(new Witnessed(world.Minute, agent.Id, agent.Tile, seen));
+        return nearer;
+    }
+
+    public static bool Onlooked(WorldEvent e) => e switch
+    {
+        FireLit x => Other(x.By),
+        FuelAdded x => Other(x.By),
+        Gathered x => Other(x.Who) && x.What.Length > 0,
+        PutOnPile x => Other(x.Who),
+        PickedUp x => Other(x.Who),
+        Ate x => Other(x.Who),
+        Drank x => Other(x.Who),
+        Washed x => Other(x.Who),
+        UsedRemedy x => Other(x.Who),
+        Butchered x => Other(x.Who) && x.Finished,
+        Built x => Other(x.Who),
+        Made x => Other(x.Who),
+        ProjectAbandoned x => Other(x.Who),
+        TreeFelled x => Other(x.Who),
+        Scavenged x => Other(x.Who),
+        _ => false,
+    };
+
+    static bool Other(AgentId who) => who != AgentId.Player;
+
+    public static bool Audible(WorldEvent e) =>
+        e is FireBurnedToEmbers or FireDied or ShelterCollapsed or TransformationFinished or TransformationStopped or Died or WoundedEscaped;
+
+    /// The player's minute asleep: what they hear where they lie is taken in, so waking does not tell it again.
+    public static void Hear(World world, Agent agent, List<WorldEvent> events, int from)
+    {
+        var memory = Of(agent);
+        for (int i = from; i < events.Count; i++)
+            if (events[i].Tile == agent.Tile && Audible(events[i])) memory.Heard(world, agent.Tile, events[i]);
+    }
+
+    /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes.
+    public static bool Watch(World world, Agent agent)
+    {
+        var memory = Of(agent);
+        bool arrived = memory.LookedFrom != agent.Tile;
+        if (!arrived && world.Minute % GlanceMinutes != 0) return false;
+        memory.LookedFrom = agent.Tile;
+        bool nearer = Glance(world, agent);
+        if (arrived) Receipt(world, agent, agent.Tile);
+        return nearer;
+    }
+
+    /// Before a mind decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
+    public static void BeforeDeciding(World world, Agent agent)
+    {
+        var memory = Of(agent);
+        if (memory.LookedFrom != agent.Tile)
+        {
+            memory.LookedFrom = agent.Tile;
+            Glance(world, agent);
+        }
+        if (memory.Place(world, agent.Tile)?.VisitedMinute is not long v || v < world.Minute - 1) Receipt(world, agent, agent.Tile);
+    }
+
+    public static long? LastSeenMinute(Agent person, AgentId other) =>
+        Of(person).Sightings.Where(s => Holds(s, other)).Select(s => (long?)s.Value.Minute).FirstOrDefault();
+
+    /// The herds and people this person knows of: those in view as they are now, the rest as last seen. Memory looks only every
+    /// GlanceMinutes, so drawn from memory alone, someone in plain sight would read as seen minutes ago.
+    public static List<KeyValuePair<AgentId, Sighting>> Seen(World world, Agent person)
+    {
+        var now = Noticed(world, person, Noticing.Of(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList();
+        var inView = now.SelectMany(s => s.Value.Others is { } others ? others.Prepend(s.Key) : [s.Key]).ToHashSet();
+        return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
+    }
+
+    static Sighting SightingOf(List<Agent> group, long minute) =>
+        new(group[0].Tile, group[0].Species, group.Count, minute)
+        {
+            Activity = group[0].Mind is AnimalMind animal ? Fauna.ActivityOf(animal) : null,
+            Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null,
+        };
+
+    internal static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
+
+    /// True when a threat (Fauna.Threatens) came into sight, or nearer than last seen.
+    public static bool Glance(World world, Agent agent)
+    {
+        var memory = Of(agent);
+        var noticing = Noticing.Of(world, agent);
+        memory.SawLand(world, agent, noticing);
+        SawFood(world, agent, memory, noticing);
+        return SawAgents(world, agent, memory, noticing);
+    }
+
+    static void SawFood(World world, Agent agent, IMemory memory, Noticing noticing)
+    {
+        // The tile underfoot is taken in standing on it (IMemory.Visit).
+        foreach (var (t, c) in noticing.Carcasses())
+            if (t != agent.Tile) memory.SawCarcass(world, t, c);
+        foreach (var t in noticing.FoodTiles())
+            if (Fauna.EatsFrom(Stations.ExposedFood(world, t), agent)) memory.SawPile(t, world.Minute);
+        foreach (var (id, c) in noticing.Caches())
+            if (Fauna.EatsFrom(c.Contents, agent) && !Conditions.Blocked(world, agent.Id, new LocationFeature(LocationFeatureKind.Cache, c.Tile, id.Value)))
+                memory.SawCache(id, c.Tile, world.Minute);
+    }
+
+    static bool SawAgents(World world, Agent agent, IMemory memory, Noticing noticing)
+    {
+        bool nearer = false;
+        var herds = new HashSet<(TileId, Species)>();
+        foreach (var group in Noticed(world, agent, noticing))
+        {
+            var first = group[0];
+            herds.Add((first.Tile, first.Species));
+            bool threat = Fauna.Threatens(world, agent, first);
+            var was = memory.Sighted([.. group.Select(a => a.Id)], SightingOf(group, world.Minute) with { Threat = threat },
+                threat || Fauna.Hunts(agent, first));
+            // Both measured from where it stands now: walking up to a pack is not the pack coming on.
+            if (threat && (was.Count == 0 || MapGen.Manhattan(first.Tile, agent.Tile) < was.Min(s => MapGen.Manhattan(s.Tile, agent.Tile))))
+                nearer = true;
+        }
+        memory.SawGone(world, agent, noticing, herds);
+        memory.Forget(world.Minute);
+        return nearer;
+    }
+
+    public static Receipt Receipt(World world, Agent agent, TileId tile)
+    {
+        if (tile != agent.Tile) throw new ArgumentException($"{agent.Id} stands on {agent.Tile}, not {tile}: a receipt is for where you stand", nameof(tile));
+        return Of(agent).Visit(world, agent, Noticing.Of(world, agent));
+    }
+
+    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing) =>
+        noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
+            .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+
+    /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays unless its trace is gone.
+    internal static List<SeenSign>? Look(World world, Noticing noticing, TileId tile, List<SeenSign>? held)
+    {
+        if (!noticing.Attends) return held;
+        var there = Signs.At(world, tile).ToList();
+        var signs = there.Where(noticing.Notices).Select(SeenSign.Of).ToList();
+        foreach (var h in held ?? [])
+            if (!signs.Any(s => s.IsOf(h.LocationFeature, h.Kind)) && there.Any(s => h.IsOf(s.LocationFeature, s.Kind))) signs.Add(h);
+        signs.Sort((a, b) => a.LocationFeature.CompareTo(b.LocationFeature) is int c and not 0 ? c : a.Kind.CompareTo(b.Kind));
+        return signs.Count > 0 ? signs : null;
+    }
+
+    public static Glimpsed Glimpse(World world, TileId t, bool knowsPit) => Glimpse(world, t, Fire.PitAt(world, t), Dens(world), knowsPit);
+
+    /// A pit gone cold is seen from afar only by someone who knew of it (knowsPit).
+    internal static Glimpsed Glimpse(World world, TileId t, FireId? pit, HashSet<TileId> dens, bool knowsPit) =>
+        new(Pools.HasStandingTrees(world, t), Map.Of(world).TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t),
+            pit is FireId p && Fire.Phase(world.Fires[p]) is var phase && (phase != FirePhase.Cold || knowsPit) ? phase : null,
+            Shelters.At(world, t)?.Name, dens.Contains(t));
+
+    internal static HashSet<TileId> Dens(World world) =>
+        world.Agents.Values.Where(a => a.Mind is AnimalMind { Den: not null } && Fauna.IsPredator(a.Species))
+            .Select(a => ((AnimalMind)a.Mind).Den!.Value).ToHashSet();
+}

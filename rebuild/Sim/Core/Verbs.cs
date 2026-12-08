@@ -271,8 +271,8 @@ public static class Verbs
         LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
         LocationFeatureKind.Snare => true,
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
-        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind is PersonMind p
-            && p.Memory.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
+        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind.Memory is Memory p
+            && p.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
     /// What a thing on a tile is called, the same whoever looks (and with no one there to look).
@@ -355,7 +355,7 @@ public static class Verbs
     /// A general search (worded by the ground once foraged here), one per focus that grows here, and Keep Walking.
     static List<(string, Activity, int)> ForageVerbs(World world, AgentId who, LocationFeature t, ForagePool def)
     {
-        var place = (world.Agent(who).Mind as PersonMind)?.Memory.Places.GetValueOrDefault(t.Tile);
+        var place = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(t.Tile);
         string general = place?.Foraged == true ? $"Forage ({Pools.QualityWord(Pools.ForageDensity(world, new PoolId(t.Tile, t.Index)))})" : "Forage";
         var menu = new List<(string, Activity, int)>();
         foreach (var (focus, _) in Pools.Foci(def))
