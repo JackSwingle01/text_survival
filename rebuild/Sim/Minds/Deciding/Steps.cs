@@ -142,19 +142,27 @@ internal sealed partial class Deciding
 
     bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
 
-    List<(Stat Stat, Priority Priority)> ranked = [];
-    readonly HashSet<Stat> dropped = [];
+    IReadOnlyList<(Stat Stat, Priority Priority)> ranked = [];
+    HashSet<Stat>? dropped;
 
     void Drop(Stat stat, Priority priority, string reason)
     {
-        if (dropped.Add(stat)) events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
+        if ((dropped ??= []).Add(stat)) events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
     }
 
     /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
+    /// The reasons a stat passed over is given, made once.
+    static readonly IReadOnlyDictionary<Stat, string> HeldTo = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
+        MetFirst = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
+
     Next Chose(Next next, Stat? serves, string? reason)
     {
-        foreach (var (stat, priority) in ranked.TakeWhile(x => x.Stat != serves).Where(x => x.Priority >= Priority.Need && !dropped.Contains(x.Stat)))
-            Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
+        foreach (var (stat, priority) in ranked)
+        {
+            if (stat == serves) break;
+            if (priority >= Priority.Need && dropped?.Contains(stat) != true)
+                Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
+        }
         mind.LastDecision = new Decision(world.Minute, serves, ranked);
         return next;
     }
@@ -205,15 +213,27 @@ internal sealed partial class Deciding
     /// Ranked once for the priorities it holds: they are kept until news ends a plan.
     List<(Stat Stat, Priority Priority)> Ranking()
     {
-        if (rankedFor != PrioritiesNow) (rankedFor, rankedNow) = (PrioritiesNow, [.. Ranked()]);
+        if (rankedNow == null || rankedFor != PrioritiesNow) (rankedFor, rankedNow) = (PrioritiesNow, Ranked(PrioritiesNow));
         return rankedNow;
     }
 
     StatPriorities? rankedFor;
-    List<(Stat Stat, Priority Priority)> rankedNow = [];
+    List<(Stat Stat, Priority Priority)>? rankedNow;
 
-    IEnumerable<(Stat Stat, Priority Priority)> Ranked() =>
-        Ladder.Select(s => (Stat: s, Priority: PrioritiesNow[s])).Where(x => x.Priority > Priority.None).OrderByDescending(x => x.Priority).ThenBy(x => Array.IndexOf(Ladder, x.Stat));
+    /// Highest priority first, ties in the ladder's order (a stable insertion: it runs every decision).
+    static List<(Stat Stat, Priority Priority)> Ranked(StatPriorities now)
+    {
+        var ranked = new List<(Stat Stat, Priority Priority)>(Ladder.Length);
+        foreach (var stat in Ladder)
+        {
+            var p = now[stat];
+            if (p <= Priority.None) continue;
+            int at = ranked.Count;
+            while (at > 0 && ranked[at - 1].Priority < p) at--;
+            ranked.Insert(at, (stat, p));
+        }
+        return ranked;
+    }
 
     /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, and food to hand. A mouth's water
     /// here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).

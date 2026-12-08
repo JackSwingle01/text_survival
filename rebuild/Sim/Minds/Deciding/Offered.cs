@@ -4,11 +4,9 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    /// Kept on the mind for the minute: the forecasts read what it is offered here too (Fauna.SmallGameHere).
     Here Offered => mind.Offered ??= Verbs.At(world, Id);
 
-    /// The first offered act that matches, in Here.All's order, built alone: a verb passed over is never built, its
-    /// refusal and forecasts unread (a walk's trip, a fire's pack, which a body without one is never asked).
+    /// The first match in Here.All's order, built alone: a verb passed over (a walk's trip, a fire's pack) is never asked.
     Verb? Offer<T>(Func<T, bool>? match = null) where T : Activity
     {
         bool Is(Activity a) => a is T t && (match == null || match(t));

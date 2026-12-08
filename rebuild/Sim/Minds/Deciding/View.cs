@@ -22,9 +22,11 @@ internal sealed partial class Deciding
         IReadOnlyList<(TileId At, int Reach)> Read()
         {
             long since = Fauna.ShunsStrangers(d.Kind) ? World.Minute - Memories.GlanceMinutes : long.MinValue;
-            var tiles = Reaches(d.memory.Threats(World.Minute).Where(s => s.Minute >= since)).Where(t => remembered || t.Reach > 1).ToList();
-            if (d.mind.FledFrom is not TileId from || World.Minute - d.mind.FledMinute > Fauna.JustRanMinutes) return tiles;
-            return [.. tiles, (from, 1)];
+            List<(TileId At, int Reach)>? tiles = null;
+            foreach (var s in d.memory.Threats(World.Minute))
+                if (s.Minute >= since && ReachOf(s) is var reach && (remembered || reach > 1)) (tiles ??= []).Add((s.Tile, reach));
+            if (d.mind.FledFrom is TileId from && World.Minute - d.mind.FledMinute <= Fauna.JustRanMinutes) (tiles ??= []).Add((from, 1));
+            return tiles ?? (IReadOnlyList<(TileId At, int Reach)>)[];
         }
 
         protected override bool Deterred(TileId tile) => tile == d.Here && d.BurningHere;

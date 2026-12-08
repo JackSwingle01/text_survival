@@ -100,7 +100,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool Cold => CorePriority(Body.CoreTempF, mind.Plan?.Stat == Stat.Warmth) >= Priority.Need;
 
     PlanRunner? runner;
-    readonly Dictionary<(PoolId, ForageFocus, int), IReadOnlyDictionary<Resource, double>> expected = [];
+    Dictionary<(PoolId, ForageFocus, int), IReadOnlyDictionary<Resource, double>>? expected;
     StatPriorities? priorities;
     StatPriorities PrioritiesNow => priorities ??= Priorities();
 
@@ -157,7 +157,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         ranked = Ranking();
         if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
         foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
-            if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
+            if (InHand(stat) is { } quick) return Chose(quick, stat, MetFirst[stat]);
         if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
         if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
             return Chose(edge, null, "nothing at Need");
@@ -169,12 +169,11 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         }
         if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkOfItsOwn(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
-        string heldTo = $"held to its {kept?.Stat.ToString().ToLowerInvariant()} plan";
-        if (kept != null && FollowSteps() is { } onward) return Chose(onward, kept.Stat, heldTo);
+        if (kept != null && FollowSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
         // A wait in force (WaitOn): what else it does, its plan kept.
-        if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(Idling(), kept.Stat, heldTo);
+        if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(Idling(), kept.Stat, HeldTo[kept.Stat]);
         if (mind.Plan is { } still && Pursue(still.Stat, still.Priority).Step is { } step)
-            return Chose(Commit(step), still.Stat, heldTo);
+            return Chose(Commit(step), still.Stat, HeldTo[still.Stat]);
         if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
         if (ranked is [(Stat.Food, >= Priority.Need), ..]) Disperse();
         foreach (var (stat, priority) in remake is { } again ? ranked.Where(r => r.Stat != again.Stat).Prepend(again) : ranked)

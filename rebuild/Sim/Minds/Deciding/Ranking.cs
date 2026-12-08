@@ -72,7 +72,7 @@ internal sealed partial class Deciding
         return Weather.MinutesUntilDaylight(world, dusk);
     }
 
-    readonly Dictionary<(TileId, double), (FireForecast Forecast, bool Lit)> forecasts = [];
+    Dictionary<(TileId, double), (FireForecast Forecast, bool Lit)>? forecasts;
 
     FireForecast ForecastAt(TileId site, double hoursWanted) => SiteForecast(site, hoursWanted).Forecast;
 
@@ -80,7 +80,7 @@ internal sealed partial class Deciding
     (FireForecast Forecast, bool Lit) SiteForecast(TileId site, double hoursWanted)
     {
         hoursWanted = Math.Max(0, hoursWanted - RememberedLeftAt(site));
-        if (forecasts.TryGetValue((site, hoursWanted), out var known)) return known;
+        if ((forecasts ??= []).TryGetValue((site, hoursWanted), out var known)) return known;
         FireState? pit;
         Inventory fuel;
         if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));

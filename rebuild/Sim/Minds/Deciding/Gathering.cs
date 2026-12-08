@@ -188,7 +188,7 @@ internal sealed partial class Deciding
 
     IReadOnlyDictionary<Resource, double> Expected(PoolId id, ForageFocus focus, int minutes, int startIn, TileMemory? seen)
     {
-        if (expected.TryGetValue((id, focus, minutes), out var kept)) return kept;
+        if ((expected ??= []).TryGetValue((id, focus, minutes), out var kept)) return kept;
         double? density = Pools.Def(world, id) is ForagePool def ? seen?.ForageDensity ?? def.Density : null;
         return expected[(id, focus, minutes)] = id.Tile == Here
             ? Work.ExpectedGather(world, agent, id, focus, minutes)
