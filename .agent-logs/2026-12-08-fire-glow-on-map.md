@@ -24,3 +24,10 @@ temperature to `PlaceMarkDto` would show the player a remembered fire's exact he
 model as known.
 Revised: the glow is drawn after the night overlay, in world space again, so it lights rather than tints; it
 is drawn over the sprites on and around the fire's tile, which reads as their being lit.
+Revised: the first numbers (alpha `k * (0.2 + 0.45 d)`) left the nightfire shot's Building fire (k about 0.3) barely
+visible, fainter than main's; raised to `(0.3 + 0.7 k)(0.3 + 0.6 d)`, radius `reach (0.45 + 0.55 k)`.
+Revised: the review was a read of the diff in this session, not sub-agents: one draw call and a pure
+function; it found nothing to change, so there is no review commit.
+
+Follow-up: the glow, drawn after the night, tints the labels near a fire ("Sura", the camp's name) a little.
+Follow-up: when #659 gives a lit radius, pass it to `fireGlow` as `reach` (map.js's places loop).
