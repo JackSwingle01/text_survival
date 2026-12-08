@@ -20,8 +20,12 @@ internal sealed partial class Deciding
         if (water is TileId w && RoundTripMinutes(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = RoundTripMinutes(w), At = w } : null;
         if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
         if (fire != null && meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
+        if (Allowed<Drink>() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes);
         return LookFor("water", priority);
     }
+
+    /// Where it drinks where water lies, the water here is snow: eaten slowly, at a cost.
+    bool SnowHereOnly => WhereItLies && Fauna.WaterHere(world, agent) is { KcalPerUnit: > 0 };
 
     double MeltTripMinutes(Tree fire) => fire.Missing.Count > 0 || !SnowAt(Camp) ? double.PositiveInfinity
         : FromHere().MinutesTo(Camp, double.PositiveInfinity) + fire.ForecastMinutes + MeltMinutes();

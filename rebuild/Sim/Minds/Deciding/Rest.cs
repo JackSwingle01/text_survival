@@ -20,7 +20,7 @@ internal sealed partial class Deciding
             FromHere();
             Source Rest(TileId t) => new(Fauna.RestPerMinute(agent, t) * Survival.Body.CoughSleepPct(Body));
             var ask = Ask(Stat.Rest, priority, Body.SleepDebtMinutes);
-            var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && hereServes ? Rest(t) : null, routeAway: CanMove, only: Camp);
+            var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && hereServes ? Rest(t) : null, routeAway: CanMove && Camp != Here, only: Camp);
             if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = walk, At = Camp };
             return SleepHere() is { } there ? there : Pursuit.Cannot("sleep here, too cold with no fire");
         }
@@ -32,7 +32,7 @@ internal sealed partial class Deciding
     /// sleeps until it decides again.
     Next? SleepHere()
     {
-        if (Allowed<Sleep>() is not { } sleep) return null;
+        if ((mind.Choice as Sleep ?? Allowed<Sleep>()) is not { } sleep) return null;
         if (!Sim.LivesTheFullBody(agent.Species)) return new(sleep, 1, Body.SleepDebtMinutes / Math.Max(1e-6, Fauna.RestPerMinute(agent, Here)));
         if (BurningHere)
         {

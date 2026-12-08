@@ -19,8 +19,8 @@ internal sealed partial class Deciding
     TileId? fireSite;
 
     /// The warmth plan's Fire step. Making the plan: camp, or here when the body cannot make it back warm (Critical, no
-    /// way there, the walk's core forecast at or below ColdLineF). A fire lit here never makes this camp.
-    TileId FireSite => fireSite ??= mind.Plan?.Stat == Stat.Warmth && mind.Steps.LastOrDefault(s => s.Verb == StepVerb.Fire) is { } fire ? fire.At
+    /// way there, the walk's core forecast at or below ColdLineF). A fire lit here never makes this camp. A body whose warmth is not lived has its camp (a den) for one.
+    TileId FireSite => fireSite ??= !Sim.LivesTheFullBody(Kind) ? Camp : mind.Plan?.Stat == Stat.Warmth && mind.Steps.LastOrDefault(s => s.Verb == StepVerb.Fire) is { } fire ? fire.At
         : !AtCamp && (CorePriority(Body.CoreTempF, false) == Priority.Critical || !ToSite(Camp).Reaches(Here) || CoreAtCampF() <= ColdLineF) ? Here : Camp;
 
     bool AtFireSite => Here == FireSite;
@@ -77,8 +77,9 @@ internal sealed partial class Deciding
     /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march.
     Next? MakeCamp()
     {
-        if (march != null || PrioritiesNow.Worst >= Priority.Need || mind.Camp != null && !CampOutOfReachTonight()) return null;
-        return Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is { } make ? new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes) : null;
+        // Hands make a camp: a body without them weighs no night out.
+        if (!Hands || march != null || PrioritiesNow.Worst >= Priority.Need || Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is not { } make) return null;
+        return mind.Camp != null && !CampOutOfReachTonight() ? null : new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes);
     }
 
     bool CampOutOfReachTonight()

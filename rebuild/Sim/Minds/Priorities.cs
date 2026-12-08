@@ -82,13 +82,13 @@ public static class Priorities
     public const double FedPct = 0.8;
 
     /// By its own build (targetFatKg: the fat it is used to), the shortfall lines a person's scaled to its weight: under its floor,
-    /// short of its build or hungry is Need, and a meal is seen to until FedPct full and its fat back. Fat under the floor is
+    /// short of its build or past the hunger pang's line (Deprivations.HungerOnsetPct, read off the body: an animal feels no deprivation) is Need, and a meal is seen to until FedPct full and its fat back. Fat under the floor is
     /// Need, not Critical: at the floor a person holds weeks of reserve.
     public static Priority FoodPriority(BodyState body, Species species, double targetFatKg, bool seeingTo)
     {
         if (Starving(body, species)) return Priority.Critical;
         double scale = body.WeightKg / Body.BaselineWeightKg, shortfallKg = targetFatKg - body.FatKg;
-        if (body.FatKg < FatFloorKg(body, species) || shortfallKg >= WantedShortfallKg * scale || Deprivations.Has(body, Deprivation.Hungry))
+        if (body.FatKg < FatFloorKg(body, species) || shortfallKg >= WantedShortfallKg * scale || body.CaloriesPct < Deprivations.HungerOnsetPct)
             return Priority.Need;
         return seeingTo && (shortfallKg > SatisfiedShortfallKg * scale || body.CaloriesPct < FedPct) ? Priority.Need : Priority.Want;
     }

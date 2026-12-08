@@ -12,7 +12,7 @@ internal sealed partial class Deciding
     /// Its memory as the planner, its routes and its flee read it. A threat that outruns it is kept two tiles off, one it
     /// outruns one; where it just ran from stands as a threat for a while (Fauna.StartFleeing); one that shuns strangers of
     /// its own kind fears only the rivals it saw at its last look. Here it reads as it is, and a fire burning here holds threats
-    /// off it. A body with a camp plans near here or near camp. Not remembered: only the threats that outrun it, and where it just ran from.
+    /// off it. Hands that keep a camp plan near here or near camp; a body living off the land ranges as far as it knows. Not remembered: only the threats that outrun it, and where it just ran from.
     sealed class AgentView(Deciding d, World world, bool remembered) : WorldView(world, d.memory)
     {
         IReadOnlyList<(TileId At, int Reach)>? threats;
@@ -35,6 +35,6 @@ internal sealed partial class Deciding
         public override bool OpenWater(TileId tile) => tile == d.Here && d.Hands ? Work.CanDrinkHere(World, tile) : base.OpenWater(tile);
         public override GroundSeen Ground(TileId tile) => tile == d.Here && d.Hands ? default : base.Ground(tile);
         public override bool InRange(TileId tile) =>
-            d.mind.Camp is not TileId camp || MapGen.Manhattan(tile, d.Here) <= SearchTiles || MapGen.Manhattan(tile, camp) <= SearchTiles;
+            !d.Hands || d.mind.Camp is not TileId camp || MapGen.Manhattan(tile, d.Here) <= SearchTiles || MapGen.Manhattan(tile, camp) <= SearchTiles;
     }
 }

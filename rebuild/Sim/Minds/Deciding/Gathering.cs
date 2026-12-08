@@ -206,9 +206,11 @@ internal sealed partial class Deciding
         _ => Activities.HoldOf<Wait>(),
     };
 
-    /// The survival filter: the trip ends above the Critical line, or no colder than staying here as long would.
+    /// The survival filter: the trip ends above the Critical line, or no colder than staying here as long would. A body whose
+    /// warmth is not lived (Sim.LivesTheFullBody) passes.
     bool Survives(TileId t, int workMinutes, Hold work, TileId site)
     {
+        if (!Sim.LivesTheFullBody(agent.Species)) return true;
         var legs = WalkLegs(Here, t).Append((work, t, workMinutes)).Concat(WalkLegs(t, site)).ToList();
         double tripF = CoreAfterF(legs);
         return tripF > HypothermiaCoreF || tripF >= CoreAfterF([(Activities.HoldOf<Rest>(), Here, legs.Sum(l => l.Item3))]);
@@ -332,6 +334,7 @@ internal sealed partial class Deciding
         return WashBeforeIdling();
     }
 
-    /// Up in its hours; out of them asleep where it is warm enough, else lying up (Fauna.ActiveNow).
-    Next Idle() => Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
+    /// Up in its hours; out of them asleep where it is warm enough, else lying up (Fauna.ActiveNow). A body that cannot move
+    /// (knocked out, its legs gone) lies still.
+    Next Idle() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
 }

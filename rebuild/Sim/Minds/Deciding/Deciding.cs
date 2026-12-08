@@ -164,6 +164,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         Runner.Retier(PrioritiesNow);
         if (Runner.Interrupt(PrioritiesNow, ActsOn) is { } ends)
         {
+            // News of its own (company leaving, better food sensed) remakes the plan for the same goal first.
+            if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
             ClearPlan(ends);
             (priorities, bodyWants) = (null, null);
             // Its company setting out: following them is weighed against staying, not a search of everywhere.
@@ -196,13 +198,18 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             return Chose(Commit(step), still.Stat, heldTo);
         if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
         if (ranked is [(Stat.Food, >= Priority.Need), ..]) Disperse();
-        foreach (var (stat, priority) in ranked)
+        foreach (var (stat, priority) in remake is { } again ? ranked.Where(r => r.Stat != again.Stat).Prepend(again) : ranked)
         {
             var pursuit = Pursue(stat, priority);
             if (pursuit.Step is { } next)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
-                return Chose(Commit(next), stat, null);
+                var first = Commit(next);
+                // A Need that found nothing (a wait in force) runs from the threats it held its ground against (FlightView).
+                flightView = null;
+                string? remade = remake?.Stat == stat ? "its plan remade on news of its own" : null;
+                if (mind.Steps is [{ Verb: StepVerb.Wait }, ..] && FleeThreats() is { } run) return Chose(run, stat, remade);
+                return Chose(first, stat, remade);
             }
             if (priority < Priority.Need) continue;
             if (pursuit.Reason is { } why)
@@ -226,6 +233,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
 
     /// Where its company has set out for (KinLeaving): the one tile a goal's planner weighs against staying.
     TileId? only;
+
+    (Stat Stat, Priority Priority)? remake;
 
     static int TimeLimit(double forecastMinutes) => PlanRunner.TimeLimit(forecastMinutes);
 }

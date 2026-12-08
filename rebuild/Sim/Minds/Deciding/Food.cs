@@ -112,7 +112,7 @@ internal sealed partial class Deciding
     const int WaitStepMinutes = 45;
 
     /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute (Decide's tail runs).
-    Next WaitOn() => new(WaitHere, 1, WaitStepMinutes, Steps: [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)]);
+    Next WaitOn() => Idle() with { Minutes = 1, ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
     /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead (Led); else the
     /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps (KeepsIt).

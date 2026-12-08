@@ -204,11 +204,11 @@ internal sealed partial class Deciding
     IEnumerable<(Stat Stat, Priority Priority)> Ranked() =>
         Ladder.Select(s => (Stat: s, Priority: PrioritiesNow[s])).Where(x => x.Priority > Priority.None).OrderByDescending(x => x.Priority).ThenBy(x => Array.IndexOf(Ladder, x.Stat));
 
-    /// Water where it stands, for any body; with hands, a fire's warmth, water off the pile or melted, and food to hand.
+    /// Water where it stands, for any body (snow, slow to eat, is weighed against water elsewhere: ForWater); with hands, a fire's warmth, water off the pile or melted, and food to hand.
     Next? InHand(Stat stat) => stat switch
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
-        Stat.Water => Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
+        Stat.Water => Allowed<Drink>() is { } drink && !SnowHereOnly ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : !Hands ? null
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
