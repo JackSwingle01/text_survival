@@ -7,7 +7,7 @@
 26 documentation/ratchets.md
 14 documentation/save-format.md
 23 documentation/ui-rules.md
-43 documentation/verification.md
+42 documentation/verification.md
 9 principles-code.md
 10 principles.md
 2 rebuild/Cli/CommandLine.cs
