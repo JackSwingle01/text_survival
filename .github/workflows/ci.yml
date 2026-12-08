@@ -28,6 +28,9 @@ jobs:
       DOTNET_TieredPGO: 0
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -77,6 +80,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -127,6 +133,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - run: python3 .github/scripts/nightly_report_test.py
       - run: python3 .github/scripts/blocker_agent_test.py
       - run: python3 .github/scripts/node_test_durations_test.py
@@ -156,6 +165,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           token: ${{ secrets.FORMAT_PUSH_TOKEN || github.token }}
           fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -167,6 +179,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # Same version locally, from ruff.toml's required-version.
+      - name: Install ruff
+        run: pipx install ruff==0.16.9
       - name: Check main
         if: github.event_name != 'pull_request'
         run: ./run lint

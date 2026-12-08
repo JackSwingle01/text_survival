@@ -72,6 +72,9 @@ jobs:
       fix: ${{ steps.scan.outputs.fix }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - name: Scan
         id: scan
         run: |
@@ -126,6 +129,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/download-artifact@v8
         with:
           name: stuck-scan
@@ -257,6 +263,9 @@ jobs:
           # As in resolve-conflicts.yml: with GITHUB_TOKEN left in git's config the push goes out as
           # github-actions, and CI on it waits for approval. With none kept, the push is the app's.
           persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - name: Main's scripts
         run: |
           git show origin/main:.github/scripts/plan_limits.py > "$RUNNER_TEMP/plan_limits.py"
@@ -374,6 +383,9 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/download-artifact@v8
         with:
           pattern: stuck-*

@@ -11,13 +11,14 @@ except under CI outside the hook, where it fails: the CI job is the gate, and an
 runner without the tool must not be stuck behind it. A staged file with unstaged changes as well is checked but not
 formatted, so the hook never stages work you left out.
 """
+
 import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ".github/scripts"
@@ -30,14 +31,31 @@ class Step:
     name: str
     tool: str
     applies: Callable[[str], bool]
-    check: Callable[[Optional[list]], list]
-    fix: Optional[Callable[[Optional[list]], list]] = None
+    check: Callable[[list | None], list]
+    fix: Callable[[list | None], list] | None = None
 
 
 def dotnet_whitespace(verify):
     def command(files):
         include = ["--include", *files] if files is not None else []
-        return ["dotnet", "format", "whitespace", ".", "--folder", *(["--verify-no-changes"] if verify else []), *include]
+        return [
+            "dotnet",
+            "format",
+            "whitespace",
+            ".",
+            "--folder",
+            *(["--verify-no-changes"] if verify else []),
+            *include,
+        ]
+
+    return command
+
+
+def python(*commands):
+    def command(files):
+        paths = files if files is not None else git("ls-files", "*.py")
+        return [[*c, *paths] for c in commands]
+
     return command
 
 
@@ -50,16 +68,35 @@ def is_workflow(path):
 
 
 STEPS = [
-    Step("C# whitespace", "dotnet", lambda p: p.endswith(".cs"),
-         check=dotnet_whitespace(verify=True), fix=dotnet_whitespace(verify=False)),
-    Step("docs' dates", "python3", is_doc,
-         check=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "check", *(files or [])],
-         fix=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "fix", "--since", SINCE, *(files or [])]),
-    Step("workflows", "actionlint", is_workflow,
-         check=lambda files: ["actionlint", "-color", *(files or [])]),
-    Step("parentheticals", "python3", lambda p: True,
-         check=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "check", *(files or [])],
-         fix=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "lower", *(files or [])]),
+    Step(
+        "C# whitespace",
+        "dotnet",
+        lambda p: p.endswith(".cs"),
+        check=dotnet_whitespace(verify=True),
+        fix=dotnet_whitespace(verify=False),
+    ),
+    Step(
+        "Python",
+        "ruff",
+        lambda p: p.endswith(".py"),
+        check=python(["ruff", "format", "--check"], ["ruff", "check"]),
+        fix=python(["ruff", "format"], ["ruff", "check", "--fix"]),
+    ),
+    Step(
+        "docs' dates",
+        "python3",
+        is_doc,
+        check=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "check", *(files or [])],
+        fix=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "fix", "--since", SINCE, *(files or [])],
+    ),
+    Step("workflows", "actionlint", is_workflow, check=lambda files: ["actionlint", "-color", *(files or [])]),
+    Step(
+        "parentheticals",
+        "python3",
+        lambda p: True,
+        check=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "check", *(files or [])],
+        fix=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "lower", *(files or [])],
+    ),
 ]
 SINCE = "HEAD"
 
@@ -69,6 +106,9 @@ def git(*args):
 
 
 def run(command):
+    """A command, or a list of commands run in turn: nonzero when any of them fails."""
+    if command and isinstance(command[0], list):
+        return max(run(c) for c in command)
     return subprocess.run(command, cwd=ROOT).returncode
 
 
@@ -109,8 +149,10 @@ def main(args):
     if staged and whole:
         git("add", "--", *whole)
     if failed:
-        print(f"\nlint: failed: {', '.join(failed)}. ./run lint --fix formats what a formatter can; "
-              "the rest is yours to fix.")
+        print(
+            f"\nlint: failed: {', '.join(failed)}. ./run lint --fix formats what a formatter can; "
+            "the rest is yours to fix."
+        )
         return 1
     print("lint: all clean")
     return 0

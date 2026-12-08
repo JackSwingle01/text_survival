@@ -21,7 +21,6 @@ Exits 0 when the proof holds, 1 when it does not, 2 on a usage or setup error.
 
 import argparse
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -47,9 +46,18 @@ WEB_SYNTAX = {".js", ".mjs", ".css", ".html"}
 # The projects whose assemblies the comments proof compares: the fast suite's solution and the CLI. The
 # commit hash would otherwise be stamped into each assembly's version, so no two commits could match.
 BUILDS = ["rebuild/tests.slnf", "rebuild/Cli/Cli.csproj"]
-BUILD_FLAGS = ["--no-incremental", "-c", "Release", "-p:DebugType=none", "-p:Deterministic=true",
-               "-p:ContinuousIntegrationBuild=true", "-p:IncludeSourceRevisionInInformationalVersion=false",
-               "-v", "quiet", "-nologo"]
+BUILD_FLAGS = [
+    "--no-incremental",
+    "-c",
+    "Release",
+    "-p:DebugType=none",
+    "-p:Deterministic=true",
+    "-p:ContinuousIntegrationBuild=true",
+    "-p:IncludeSourceRevisionInInformationalVersion=false",
+    "-v",
+    "quiet",
+    "-nologo",
+]
 
 
 def run(cmd, cwd=REPO, check=True, **kw):
@@ -135,8 +143,8 @@ def comments_proof(base_tree, files, acorn, reasons):
 def state_names(tree):
     """The states shots.mjs knows, read from its STATES table."""
     text = (tree / "rebuild/Web/tools/shots.mjs").read_text()
-    table = text[text.index("const STATES = {"):]
-    table = table[:table.index("\n};")]
+    table = text[text.index("const STATES = {") :]
+    table = table[: table.index("\n};")]
     return re.findall(r"^  '?([\w-]+)'?: \{", table, re.M)
 
 
@@ -156,15 +164,29 @@ def shots(tree, wwwroot, chrome, out, parallel=4):
     for group in (names[i::parallel] for i in range(parallel)):
         if not group:
             continue
-        cmd = ["node", "rebuild/Web/tools/shots.mjs", str(wwwroot), "--phone", "--still",
-               "--chrome", chrome, "--out", str(out)]
+        cmd = [
+            "node",
+            "rebuild/Web/tools/shots.mjs",
+            str(wwwroot),
+            "--phone",
+            "--still",
+            "--chrome",
+            chrome,
+            "--out",
+            str(out),
+        ]
         for name in group:
             cmd += ["--shot", name]
         procs.append(subprocess.Popen(cmd, cwd=tree, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))
     logs = [(p.wait(), p.stdout.read()) for p in procs]
     # Without the progress lines (each shot's path, each page's load time).
-    return sorted(l.strip() for code, log in logs if code for l in log.splitlines()
-                  if l.strip() and "ready in" not in l and not l.strip().endswith(".png"))
+    return sorted(
+        line.strip()
+        for code, log in logs
+        if code
+        for line in log.splitlines()
+        if line.strip() and "ready in" not in line and not line.strip().endswith(".png")
+    )
 
 
 def refactor_proof(base, base_tree, files, chrome, work, reasons):
@@ -203,8 +225,10 @@ def refactor_proof(base, base_tree, files, chrome, work, reasons):
             reasons.append("shots.mjs complains about the head where it doesn't about main:\n" + "\n".join(new))
             ok = False
         else:
-            reasons.append(f"shots.mjs ran every state on desktop and phones and found nothing new on the head "
-                           f"({len(complaints['base'])} complaint(s) about main, unchanged)")
+            reasons.append(
+                f"shots.mjs ran every state on desktop and phones and found nothing new on the head "
+                f"({len(complaints['base'])} complaint(s) about main, unchanged)"
+            )
 
     tests = [p for s, p in files if "/Sim.Tests/" in p or p.endswith("Tests.cs") or p.endswith(".test.mjs")]
     if tests:
@@ -251,8 +275,10 @@ def main():
 
     (out / "result.json").write_text(json.dumps({"class": cls, "passed": passed, "reasons": reasons}, indent=2))
     lines = [f"**No-behaviour proof: {cls}, {'passed' if passed else 'failed'}** (against `{args.base}`)", ""]
-    lines += [f"- {r}" if "\n" not in r else f"- {r.splitlines()[0]}\n\n```\n" + "\n".join(r.splitlines()[1:]) + "\n```"
-              for r in reasons]
+    lines += [
+        f"- {r}" if "\n" not in r else f"- {r.splitlines()[0]}\n\n```\n" + "\n".join(r.splitlines()[1:]) + "\n```"
+        for r in reasons
+    ]
     (out / "proof.md").write_text("\n".join(lines) + "\n")
     print((out / "proof.md").read_text())
     return 0 if passed else 1

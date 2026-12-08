@@ -5,6 +5,7 @@ Oracle: the formats nightly.yml writes (dotnet test's trx; the web job's .check 
 report's promises in its docstring: each failure named with its replay command, a job folder with
 no results reported as failed before any check ran, exit 3 when nothing failed.
 """
+
 import contextlib
 import io
 import os
@@ -43,8 +44,11 @@ class NightlyReport(unittest.TestCase):
         self.root = tempfile.mkdtemp()
 
     def test_a_failed_web_check_is_named_with_its_replay_and_output(self):
-        write(self.root, "web/shots-all-phone.check",
-              "failed\nnode shots.mjs web-out/wwwroot --all --phone\n  fire-390x664: the page scrolls\n")
+        write(
+            self.root,
+            "web/shots-all-phone.check",
+            "failed\nnode shots.mjs web-out/wwwroot --all --phone\n  fire-390x664: the page scrolls\n",
+        )
         write(self.root, "web/shots-run-replay.check", "passed\nnode shots.mjs web-out/wwwroot --run --replay\n")
         code, body = report(self.root)
         self.assertEqual(code, 0)
@@ -58,8 +62,11 @@ class NightlyReport(unittest.TestCase):
         write(self.root, "slow/nightly.trx", TRX.format(outcome="Failed"))
         code, body = report(self.root)
         self.assertEqual(code, 0)
-        self.assertIn('CsCheck_Seed=abc123 dotnet test text_survival.sln -c Release '
-                      '--filter "FullyQualifiedName~Survival.Tests.Foo.Bar"', body)
+        self.assertIn(
+            "CsCheck_Seed=abc123 dotnet test text_survival.sln -c Release "
+            '--filter "FullyQualifiedName~Survival.Tests.Foo.Bar"',
+            body,
+        )
         self.assertIn("at Foo.Bar", body)
 
     def test_a_job_that_wrote_nothing_failed_before_any_check_ran(self):
@@ -73,12 +80,26 @@ class NightlyReport(unittest.TestCase):
     def test_a_clean_quick_durations_night_is_no_section(self):
         # The quick-durations job's breaches file, written by test_durations.py, on a night with none.
         trx = os.path.join(self.root, "run.trx")
-        write(self.root, "run.trx", TRX.format(outcome="Passed").replace(
-            'outcome="Passed"', 'outcome="Passed" duration="00:00:01.0000000"'))
+        write(
+            self.root,
+            "run.trx",
+            TRX.format(outcome="Passed").replace('outcome="Passed"', 'outcome="Passed" duration="00:00:01.0000000"'),
+        )
         breaches = os.path.join(self.root, "quick-durations", "breaches.trx")
         os.makedirs(os.path.dirname(breaches))  # the report job makes every job's folder, results or none
-        subprocess.run([sys.executable, os.path.join(HERE, "test_durations.py"), "--max-seconds", "5",
-                        "--failed-trx", breaches, trx], check=True, capture_output=True)
+        subprocess.run(
+            [
+                sys.executable,
+                os.path.join(HERE, "test_durations.py"),
+                "--max-seconds",
+                "5",
+                "--failed-trx",
+                breaches,
+                trx,
+            ],
+            check=True,
+            capture_output=True,
+        )
         os.remove(trx)
         write(self.root, "slow/nightly.trx", TRX.format(outcome="Failed"))
         code, body = report(self.root)

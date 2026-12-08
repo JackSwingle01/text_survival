@@ -5,6 +5,7 @@
 
 The nightly run reads the cohesion gate's lines this way, to publish them as main's baseline.
 """
+
 import glob
 import sys
 import xml.etree.ElementTree as ET
