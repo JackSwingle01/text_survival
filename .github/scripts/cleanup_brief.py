@@ -36,37 +36,52 @@ def gh(path):
 def main(repo, out):
     open_prs = gh(f"repos/{repo}/pulls?state=open")
     # Every open PR's files count as busy, but only trusted PRs' bodies are read for fingerprints.
-    trusted_prs = [p for p in open_prs if p["author_association"] in TRUSTED or p["user"]["login"] in ("claude[bot]", "github-actions[bot]")]
+    trusted_prs = [
+        p
+        for p in open_prs
+        if p["author_association"] in TRUSTED or p["user"]["login"] in ("claude[bot]", "github-actions[bot]")
+    ]
     busy = set()
     for pr in open_prs:
         busy |= {f["filename"] for f in gh(f"repos/{repo}/pulls/{pr['number']}/files")}
 
     # Only what people with write access (or this repo's workflows) wrote reaches the agent: the repo is public.
-    open_issues = [i for i in gh(f"repos/{repo}/issues?state=open") if "pull_request" not in i
-                   and (i["author_association"] in TRUSTED or i["user"]["login"] == "github-actions[bot]")]
-    claimed = [i for i in open_issues if {"agent-working", "ratchet"} & {l["name"] for l in i["labels"]}]
+    open_issues = [
+        i
+        for i in gh(f"repos/{repo}/issues?state=open")
+        if "pull_request" not in i
+        and (i["author_association"] in TRUSTED or i["user"]["login"] == "github-actions[bot]")
+    ]
+    claimed = [i for i in open_issues if {"agent-working", "ratchet"} & {label["name"] for label in i["labels"]}]
     named = set()
     for issue in claimed:
         # By name alone: issue bodies give paths, links and bare names alike.
         named |= {m.rsplit("/", 1)[-1] for m in FILE_NAME.findall(issue.get("body") or "")}
 
-    closed_prs = [p for p in gh(f"repos/{repo}/pulls?state=closed")
-                  if not p.get("merged_at") and "cleanup" in {l["name"] for l in p["labels"]}]
-    declined = [i for i in gh(f"repos/{repo}/issues?state=closed&labels=arch-review")
-                if i.get("state_reason") == "not_planned"]
+    closed_prs = [
+        p
+        for p in gh(f"repos/{repo}/pulls?state=closed")
+        if not p.get("merged_at") and "cleanup" in {label["name"] for label in p["labels"]}
+    ]
+    declined = [
+        i for i in gh(f"repos/{repo}/issues?state=closed&labels=arch-review") if i.get("state_reason") == "not_planned"
+    ]
     turned_down = sorted({m for x in closed_prs + declined for m in FINGERPRINT.findall(x.get("body") or "")})
     in_flight = sorted({m for x in trusted_prs + open_issues for m in FINGERPRINT.findall(x.get("body") or "")})
 
     def section(title, lines, empty="(none)"):
-        return [f"## {title}", ""] + ([f"- {l}" for l in lines] or [empty]) + [""]
+        return [f"## {title}", ""] + ([f"- {line}" for line in lines] or [empty]) + [""]
 
     text = ["# Cleanup brief", ""]
     text += section("Busy files: never touch", sorted(busy))
-    text += section("Files named by claimed issues (`agent-working`, `ratchet`): never touch a file of this name", sorted(named))
+    text += section(
+        "Files named by claimed issues (`agent-working`, `ratchet`): never touch a file of this name", sorted(named)
+    )
     text += section("Turned down: never propose again", turned_down)
     text += section("In flight: already proposed", in_flight)
-    text += section("Open issues: known work, cite instead of filing again",
-                    [f"#{i['number']} {i['title']}" for i in open_issues])
+    text += section(
+        "Open issues: known work, cite instead of filing again", [f"#{i['number']} {i['title']}" for i in open_issues]
+    )
     with open(out, "w") as f:
         f.write("\n".join(text))
 

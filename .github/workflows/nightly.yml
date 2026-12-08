@@ -66,6 +66,9 @@ jobs:
             iter_factor: "10"
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -391,6 +394,9 @@ jobs:
       NEEDS_JSON: ${{ toJSON(needs) }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - name: Open or rewrite the issue
         shell: bash
         run: |

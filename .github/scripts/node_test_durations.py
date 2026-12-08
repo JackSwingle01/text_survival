@@ -5,6 +5,7 @@ Usage: node_test_durations.py LOG [--max-seconds 5]
 LOG is the output of `node --test --test-reporter=spec` (a line per test: "✔ name (123.4ms)").
 Exit 1, with an ::error:: line per slow test, when any took longer.
 """
+
 import argparse
 import re
 import sys

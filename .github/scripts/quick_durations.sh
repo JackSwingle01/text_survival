@@ -18,12 +18,13 @@ mapfile -t trx < <(grep -l "Sim.Tests.dll" TestResults/*.trx)
 if out=$("${check[@]}" "${trx[@]}"); then
   echo "$out"
   # A clean screen is a clean night: the report needs the file to tell it from a job that never ran.
-  if [ -n "${NIGHTLY_FAILED_TRX:-}" ]; then "${check[@]}" --failed-trx "$NIGHTLY_FAILED_TRX" "${trx[@]}" > /dev/null; fi
+  if [ -n "${NIGHTLY_FAILED_TRX:-}" ]; then "${check[@]}" --failed-trx "$NIGHTLY_FAILED_TRX" "${trx[@]}" >/dev/null; fi
   exit 0
 fi
+# shellcheck disable=SC2001 # sed rewrites the start of every line; a parameter expansion sees one string
 echo "$out" | sed 's/^::error::/screen: /'
 mapfile -t over < <("${check[@]}" --names-only "${trx[@]}")
-[ ${#over[@]} -gt 0 ] || exit 1  # failed for another reason, shown above
+[ ${#over[@]} -gt 0 ] || exit 1 # failed for another reason, shown above
 filter=$(printf 'FullyQualifiedName=%s|' "${over[@]}")
 echo "Re-running ${#over[@]} flagged test(s) alone and serially:"
 DOTNET_TieredCompilation=0 dotnet test rebuild/Sim.Tests -c Release --no-build --no-restore --filter "${filter%|}" \

@@ -5,6 +5,7 @@ Covers what needs no build: Markdown-only changes pass as docs, a path a cleanup
 rejected whatever else changed, and an empty branch is rejected. The comments and refactor classes
 build the game, so they are proven on real branches instead (the cleanup workflow's own runs).
 """
+
 import json
 import os
 import subprocess
@@ -48,8 +49,9 @@ class CleanupProofTests(unittest.TestCase):
 
     def prove(self):
         out = os.path.join(self.tmp.name, "out")
-        r = subprocess.run([sys.executable, PROOF, "--base", "base", "--out", out],
-                           cwd=self.repo, capture_output=True, text=True)
+        r = subprocess.run(
+            [sys.executable, PROOF, "--base", "base", "--out", out], cwd=self.repo, capture_output=True, text=True
+        )
         with open(os.path.join(out, "result.json")) as f:
             return r.returncode, json.load(f)
 
