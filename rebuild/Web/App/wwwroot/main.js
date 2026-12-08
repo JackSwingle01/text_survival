@@ -94,7 +94,7 @@ const S = {
   pressed: null, // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [], // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
   hurt: null, // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
-  dying: null, // { from, timers }: a death being played (death.js), from the performance.now() the page first saw it
+  dying: null, // { from, timers }: a death being played, from the performance.now() the page first saw it
 };
 // Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room (style.css).
@@ -102,7 +102,7 @@ window.ui = { S, ready: null, client, log }; // for the headless checks (tools/s
 
 // Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
 const ambience = createAmbience();
-/** The world as heard: while a death plays, it goes on under the fade (death.js) until the facts show. */
+/** The world as heard: while a death plays, it goes on under the fade until the facts show. */
 const dyingMsNow = () => (S.dying ? performance.now() - S.dying.from : null);
 const hear = () => {
   const dyingMs = dyingMsNow(),
@@ -1884,7 +1884,7 @@ function closeVeil() {
   $('veil').dataset.kind = '';
 }
 
-/** A died view starts the death's clock the first time the page sees it (a scenario's first view too): the page renders
+/** A died view starts the death's clock the first time the page sees it: the page renders
  *  again when the facts show and when their buttons wake. Any other view ends it, and the world is heard again at once. */
 function followDeath(v) {
   if (v.outcome !== 'died') {
@@ -1901,7 +1901,7 @@ function followDeath(v) {
   };
 }
 
-/** A death plays out first (death.js): the map held and washed under an empty veil that takes no input, then the facts.
+/** A death plays out first: the map held and washed under an empty veil that takes no input, then the facts.
  *  The end plate's buttons wake only after a moment, so a press made during the hold lands on nothing. */
 function renderEnd() {
   const v = S.view,

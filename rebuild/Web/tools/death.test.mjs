@@ -1,18 +1,25 @@
-// A death as the page plays it (death.js): run with
+// A death as the page plays it: run with
 //   node --test tools/death.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { washOf, DEATH, deathAt, beatsIn, deathEndsMs } from '../App/wwwroot/death.js';
 
-/** Every cause the view can send (ViewBuilder.DeathOf: the Sim's cause, capitalised, or Blood loss or Wounds where an
- *  attacker struck), and its wash. */
+/** Every cause the view can send, and its wash. */
 const CAUSES = {
   'The cold': 'cold',
-  'Thirst': 'grey', 'Starvation': 'grey',
-  'Blood loss': 'blood', 'Wounds': 'blood',
-  'A stumble': 'blood', 'A fall on sharp rock': 'blood', 'A slip on ice': 'blood', 'A fall on rock': 'blood',
-  'A hard fall': 'blood', 'A wrench': 'blood', 'A slip at work': 'blood', 'A fight': 'blood',
+  Thirst: 'grey',
+  Starvation: 'grey',
+  'Blood loss': 'blood',
+  Wounds: 'blood',
+  'A stumble': 'blood',
+  'A fall on sharp rock': 'blood',
+  'A slip on ice': 'blood',
+  'A fall on rock': 'blood',
+  'A hard fall': 'blood',
+  'A wrench': 'blood',
+  'A slip at work': 'blood',
+  'A fight': 'blood',
 };
 
 test('each cause the view can send washes in its colour', () => {
@@ -20,22 +27,31 @@ test('each cause the view can send washes in its colour', () => {
 });
 
 test('the causes above are every cause the Sim can leave a dead player with', () => {
-  const src = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+  const src = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
   const named = [
-    ...[...src('Sim/Body/BodySurvival.cs').matchAll(/new\(null, "([^"]+)"\)/g)].map(m => m[1]),
-    ...[...src('Sim/Land/Travel.cs').matchAll(/Pool\("\w+", "([^"]+)"\)/g)].map(m => m[1]),
-    ...[...src('Sim/Things/Make.cs').matchAll(/Slip = new\(null, "([^"]+)"\)/g)].map(m => m[1]),
-    ...[...src('Sim/Combat/CombatAftermath.cs').matchAll(/new Cause\(null, "([^"]+)"\)/g)].map(m => m[1]),
-    ...[...src('Web/Host/ViewBuilder.cs').matchAll(/BloodLoss = "([^"]+)", Wounds = "([^"]+)"/g)].flatMap(m => [m[1], m[2]]),
-  ].map(s => s[0].toUpperCase() + s.slice(1));
+    ...[...src('Sim/Body/BodySurvival.cs').matchAll(/new\(null, "([^"]+)"\)/g)].map((m) => m[1]),
+    ...[...src('Sim/Land/Travel.cs').matchAll(/Pool\("\w+", "([^"]+)"\)/g)].map((m) => m[1]),
+    ...[...src('Sim/Things/Make.cs').matchAll(/Slip = new\(null, "([^"]+)"\)/g)].map((m) => m[1]),
+    ...[...src('Sim/Combat/CombatAftermath.cs').matchAll(/new Cause\(null, "([^"]+)"\)/g)].map((m) => m[1]),
+    ...[...src('Web/Host/ViewBuilder.cs').matchAll(/BloodLoss = "([^"]+)", Wounds = "([^"]+)"/g)].flatMap((m) => [
+      m[1],
+      m[2],
+    ]),
+  ].map((s) => s[0].toUpperCase() + s.slice(1));
   assert.deepEqual([...new Set(named)].sort(), Object.keys(CAUSES).sort());
 });
 
 test('the sequence fades the world, beats slower to a last beat, washes, then shows the facts', () => {
-  const steps = name => DEATH.filter(s => s.step === name);
-  const [fade] = steps('fade'), [wash] = steps('wash'), [facts] = steps('facts'), beats = steps('beat');
+  const steps = (name) => DEATH.filter((s) => s.step === name);
+  const [fade] = steps('fade'),
+    [wash] = steps('wash'),
+    [facts] = steps('facts'),
+    beats = steps('beat');
   const gaps = beats.slice(1).map((b, i) => b.atMs - beats[i].atMs);
-  assert.ok(gaps.every((g, i) => i === 0 || g > gaps[i - 1]), `the heart slows: ${gaps}`);
+  assert.ok(
+    gaps.every((g, i) => i === 0 || g > gaps[i - 1]),
+    `the heart slows: ${gaps}`,
+  );
   assert.ok(beats.at(-1).atMs >= fade.atMs + fade.forMs, 'the last beat comes after the world has gone quiet');
   assert.ok(wash.atMs >= beats.at(-1).atMs, 'the wash comes after the last beat');
   assert.ok(facts.atMs >= wash.atMs + wash.forMs, 'the facts come after the wash');
@@ -51,7 +67,7 @@ test('it ends in silence: no world, no beat, the wash full and the facts shown',
 });
 
 test('before the facts the facts are hidden, and the wash is full only once its step ends', () => {
-  const [wash] = DEATH.filter(s => s.step === 'wash');
+  const [wash] = DEATH.filter((s) => s.step === 'wash');
   assert.equal(deathAt(0).facts, false);
   assert.equal(deathAt(deathEndsMs - 1).facts, false);
   assert.equal(deathAt(wash.atMs - 1).washLevel, 0);
@@ -61,7 +77,8 @@ test('before the facts the facts are hidden, and the wash is full only once its 
 });
 
 test('reduced motion: the wash appears at once at its step; the sound still fades', () => {
-  const [wash] = DEATH.filter(s => s.step === 'wash'), [fade] = DEATH.filter(s => s.step === 'fade');
+  const [wash] = DEATH.filter((s) => s.step === 'wash'),
+    [fade] = DEATH.filter((s) => s.step === 'fade');
   assert.equal(deathAt(wash.atMs - 1, true).washLevel, 0);
   assert.equal(deathAt(wash.atMs, true).washLevel, 1);
   const half = deathAt(fade.atMs + fade.forMs / 2, true).worldPct;
@@ -70,9 +87,15 @@ test('reduced motion: the wash appears at once at its step; the sound still fade
 });
 
 test('each beat is heard once, quieter than the last', () => {
-  const beats = DEATH.filter(s => s.step === 'beat');
+  const beats = DEATH.filter((s) => s.step === 'beat');
   const heard = [];
   for (let t = 0; t < deathEndsMs; t += 16) heard.push(...beatsIn(t, t + 16));
-  assert.deepEqual(heard.map(b => b.atMs), beats.map(b => b.atMs));
-  assert.ok(heard.every((b, i) => i === 0 || b.gain < heard[i - 1].gain), 'each fainter');
+  assert.deepEqual(
+    heard.map((b) => b.atMs),
+    beats.map((b) => b.atMs),
+  );
+  assert.ok(
+    heard.every((b, i) => i === 0 || b.gain < heard[i - 1].gain),
+    'each fainter',
+  );
 });
