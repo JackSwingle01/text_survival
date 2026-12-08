@@ -5,14 +5,11 @@ namespace Survival;
 /// CapacityPerScore: how many the map carries per unit of its score (ValleyScore). Arrival: null for what never comes in.
 public sealed record RenewalRow(int SeasonStartDay, int SeasonEndDay, double BirthsPerHeadPerDay, double CapacityPerScore, ArrivalRow? Arrival);
 
-/// A group coming into the valley while the valley holds fewer than ValleyPerScore members per unit of its score.
 public sealed record ArrivalRow(double ValleyPerScore, int MinMembers, int MaxMembers);
 
-/// Fills the valley with herds at world creation, seeded by its own stream.
 // Dens are authored sites (Content) that predators are put at; a megafauna herd killed off stays dead for the run.
 public static class Population
 {
-    /// Herds start more than 0.5 km from camp.
     public const int SafeZoneTiles = 5;
 
     /// Predators are put this far apart: the ground around one is off-limits to the next.
@@ -102,8 +99,6 @@ public static class Population
         PopulateOpportunists(world, m, interior);
     }
 
-    /// A start group, sized by the species' arrival row's bounds as a group arriving is. Its tile is taken, so no
-    /// two groups start on one tile and merge into a herd bigger than either.
     static void SpawnStart(World world, List<TileId> preyLand, Species species, TileId start, Rng rng)
     {
         Agents.SpawnGroup(world, species, start, Members(RenewalOf(species)!.Arrival!, rng));
@@ -128,7 +123,6 @@ public static class Population
         }
     }
 
-    /// Where herds are put, and where they arrive (Arrive): off the map's edge, caves and pass corridor.
     static List<TileId> InteriorTiles(GeneratedMap m)
     {
         var interior = new List<TileId>();
@@ -144,7 +138,6 @@ public static class Population
     static List<TileId> SitesNamed(GeneratedMap m, string id) =>
         [.. m.Sites.Where(s => s.Value.Id == id).Select(s => s.Key).OrderBy(t => t)];
 
-    /// Open ground within a square around a den, off caves and the whole pass, so no den ranges up it.
     static List<TileId> Around(GeneratedMap m, TileId center, int radius)
     {
         var tiles = new List<TileId>();
@@ -157,7 +150,6 @@ public static class Population
         return tiles;
     }
 
-    /// One roll per cave system: half stand empty, most of the rest hold a cave bear, some a few hyenas, on a floor tile.
     static void PopulateCaves(World world, GeneratedMap m, Rng rng)
     {
         var caves = new SortedDictionary<int, List<TileId>>();
@@ -289,7 +281,6 @@ public static class Population
         }
     }
 
-    /// Open land out of everyone's sight, and for a predator off the ground around the packs' dens (as Populate spaces them).
     static List<TileId> ArrivalLand(World world, Species species)
     {
         var people = world.Agents.Values.Where(a => a.Mind is PersonMind && Sim.IsAlive(a)).Select(a => a.Tile).ToList();
