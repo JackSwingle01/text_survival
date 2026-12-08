@@ -22,13 +22,13 @@ fi
 # name:lines of header, so a file of headers alone is not a measurement
 for spec in npc-bench.txt:2 food-bench.txt:1 cohesion-gate.txt:1; do
   file=${spec%%:*} header=${spec##*:}
-  if [ -f "$new/$file" ] && [ "$(wc -l < "$new/$file")" -gt "$header" ]; then
+  if [ -f "$new/$file" ] && [ "$(wc -l <"$new/$file")" -gt "$header" ]; then
     cp "$new/$file" "$out/$file"
   else
     echo "$file: nothing measured this run; the branch keeps its last one."
   fi
 done
-cat > "$out/README.md" <<'README'
+cat >"$out/README.md" <<'README'
 # Baselines
 
 The nightly run's measurements of `main` (`.github/workflows/nightly.yml`), committed by

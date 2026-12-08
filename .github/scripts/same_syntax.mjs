@@ -11,7 +11,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const [acornDir, before, after] = process.argv.slice(2);
-if (!after) { console.error('usage: node same_syntax.mjs <acorn dir> <before> <after>'); process.exit(2); }
+if (!after) {
+  console.error('usage: node same_syntax.mjs <acorn dir> <before> <after>');
+  process.exit(2);
+}
 const acorn = createRequire(path.join(path.resolve(acornDir), 'x.js'))('acorn');
 
 const POSITION = new Set(['start', 'end', 'loc', 'range', 'raw']);
@@ -32,13 +35,21 @@ function js(text) {
   return JSON.stringify(shape(parsed));
 }
 
-const css = text => text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').replace(/\s*([{}:;,>])\s*/g, '$1').trim();
-const html = text => text.replace(/<!--[\s\S]*?-->/g, '');
+const css = (text) =>
+  text
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,>])\s*/g, '$1')
+    .trim();
+const html = (text) => text.replace(/<!--[\s\S]*?-->/g, '');
 
 const ext = path.extname(after).toLowerCase();
-const read = f => fs.readFileSync(f, 'utf8');
+const read = (f) => fs.readFileSync(f, 'utf8');
 const normal = { '.js': js, '.mjs': js, '.css': css, '.html': html }[ext];
-if (!normal) { console.error(`not a web file this checks: ${after}`); process.exit(2); }
+if (!normal) {
+  console.error(`not a web file this checks: ${after}`);
+  process.exit(2);
+}
 
 let same;
 try {

@@ -11,17 +11,22 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
   worker.onmessage = ({ data }) => {
     const p = pending.get(data.id);
     pending.delete(data.id);
-    if (data.ok) p.resolve(data.value); else p.reject(new Error(data.error));
+    if (data.ok) p.resolve(data.value);
+    else p.reject(new Error(data.error));
   };
-  worker.onerror = e => { for (const p of pending.values()) p.reject(new Error(e.message || 'worker failed')); pending.clear(); };
-  const call = (op, arg, transfer) => new Promise((resolve, reject) => {
-    const id = ++next;
-    pending.set(id, { resolve, reject });
-    worker.postMessage({ id, op, arg }, transfer ?? []);
-  });
+  worker.onerror = (e) => {
+    for (const p of pending.values()) p.reject(new Error(e.message || 'worker failed'));
+    pending.clear();
+  };
+  const call = (op, arg, transfer) =>
+    new Promise((resolve, reject) => {
+      const id = ++next;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ id, op, arg }, transfer ?? []);
+    });
   return {
     /** A new world from this seed; resolves to the first view. */
-    newGame: seed => call('newGame', seed),
+    newGame: (seed) => call('newGame', seed),
     /** A new world with its settling pass run first, which takes minutes; resolves to the first view. onProgress
      *  hears { donePct, day, days } after each slice: the pass is cut up so that there is something to hear. */
     newSettledGame: async (seed, onProgress = () => {}) => {
@@ -30,20 +35,20 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       return call('view');
     },
     /** { verb: id } starts a verb; { advance: minutes } runs the job on; { stop: true } drops it. */
-    act: action => call('act', action),
+    act: (action) => call('act', action),
     view: () => call('view'),
     /** The world as bytes (a versioned JSON save). */
     save: () => call('save'),
-    load: bytes => call('load', bytes),
+    load: (bytes) => call('load', bytes),
     /** Development only: a state for screenshots (Host Scenarios). */
-    scenario: name => call('scenario', name),
+    scenario: (name) => call('scenario', name),
     /** Development only: Observer mode (Host Observer), a world with no player in it. */
     observe: {
       /** Resolves to what never changes: terrain, named places, the camp, what can be spawned. */
-      newWorld: seed => call('observeNew', seed),
+      newWorld: (seed) => call('observeNew', seed),
       view: () => call('observeView'),
       map: () => call('observeMap'),
-      advance: minutes => call('observeAdvance', minutes),
+      advance: (minutes) => call('observeAdvance', minutes),
       spawn: (kind, x, y) => call('observeSpawn', { kind, x, y }),
       inspect: (x, y) => call('observeInspect', { x, y }),
     },

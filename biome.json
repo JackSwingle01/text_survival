@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.css",
+      "**/*.json",
+      "!package-lock.json",
+      "!rebuild/Sim/Content",
+      "!rebuild/Sim.Tests/Fixtures",
+      "!rebuild/Web/tools/fixtures",
+      "!rebuild/Tools/Tune/specs",
+      "!rebuild/Tools/Tune/runs",
+      "!documentation",
+      "!text_survival.Tests"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["rebuild/Tools/TuneViewer/wwwroot/app.js"],
+      "linter": { "rules": { "suspicious": { "noRedundantUseStrict": "off" } } }
+    },
+    {
+      "includes": [
+        "rebuild/Web/App/wwwroot/style.css",
+        "rebuild/Web/App/wwwroot/old-web.css",
+        "rebuild/Tools/TuneViewer/wwwroot/style.css"
+      ],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+    }
+  ]
+}
