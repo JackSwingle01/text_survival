@@ -71,6 +71,28 @@ public class SaveTests
         Assert.Contains("Minute:System.Int32", d);                // the element type inside a map of lists
     }
 
+    [System.Text.Json.Serialization.JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+    [System.Text.Json.Serialization.JsonDerivedType(typeof(ToyKnows), "knows")]
+    interface IToyKnowing { IEnumerable<KeyValuePair<AgentId, ToyV1>> Seen { get; } }
+    record ToyKnows(List<ToyV1> Held) : IToyKnowing
+    {
+        IEnumerable<KeyValuePair<AgentId, ToyV1>> IToyKnowing.Seen => [];
+    }
+    record ToyKnower(IToyKnowing Knowing);
+
+    /// An interface is written as the kind behind it, never as its own members, so the format names its kinds and not its
+    /// members. The web build trims the constructor parameter names off a KeyValuePair, so asking the serializer to describe
+    /// one there throws, and the save could not start at all (as after #864's IMemory.Sightings).
+    [Fact]
+    public void TheFormat_DescribesAnInterfaceByItsKinds_NotItsMembers()
+    {
+        string d = Describe(typeof(ToyKnower));
+        Assert.Contains("knows=Survival.Tests.SaveTests+ToyKnows", d);
+        Assert.Contains("Held:System.Collections.Generic.List`1[Survival.Tests.SaveTests+ToyV1]", d);
+        Assert.DoesNotContain("KeyValuePair", d);
+        Assert.DoesNotContain("KeyValuePair", Describe(typeof(World)));
+    }
+
     [Fact]
     public void TheFormat_ChangesWithAChangeOfMeaning()
     {
