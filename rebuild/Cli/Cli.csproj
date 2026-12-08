@@ -14,4 +14,14 @@
     <InternalsVisibleTo Include="Host.Tests" />
   </ItemGroup>
 
+  <!-- The playtest log names the commit the CLI was built from, with +dirty when the tree differed from it, as the web publish does. -->
+  <Target Name="MarkDirtySourceRevision" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
+    <Exec Command="git diff --quiet HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" IgnoreExitCode="true" EchoOff="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_GitDiffExitCode" />
+    </Exec>
+    <PropertyGroup Condition="'$(_GitDiffExitCode)' == '1'">
+      <SourceRevisionId>$(SourceRevisionId)+dirty</SourceRevisionId>
+    </PropertyGroup>
+  </Target>
+
 </Project>
