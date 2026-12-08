@@ -1,7 +1,7 @@
 /* The old web game's look, carried over as it was (wwwroot/style.css at af4b7cb, "allow NPCs to cook"):
-   its tokens and the components the rebuild's page uses: modals, panels, section headers, stat rows,
-   buttons, option buttons, bars, the sidebar's stats, the fire status, effects and the
-   narrative area. style.css maps the rebuild's own classes onto these; only the blocks below were copied. */
+   its tokens and the components the rebuild's page uses: panels, stat rows, buttons, bars, the
+   sidebar's stats, the fire status, effects and the narrative area. style.css maps the rebuild's own
+   classes onto these; only the blocks below were copied. */
 :root {
     /* Color System - Dynamic background */
     --bg-h: 215;
@@ -34,27 +34,18 @@
     --warning-amber: #c08040;
 
     /* Additional color variants */
-    --fire-ember: #a06020;
-    --fire-building: #c07030;
-    --fire-steady: #e09040;
-    --fire-dying: #804020;
-    --fire-ember-dark: #603010;
     --color-error-bright: #ff6666;
     --color-success-bright: #66cc88;
     --ice-light: #80b0d0;
     --warm-accent: #e0a050;
     --warm-muted: #e08060;
-    --insulation-teal: #6aa;
-    --tool-warning: #a86;
 
     /* Common backgrounds */
     --overlay-bg: rgba(8, 10, 14, 0.80);
     --hover-bg-light: rgba(255, 255, 255, 0.08);
-    --hover-bg-subtle: rgba(255, 255, 255, 0.05);
     --hover-border: rgba(255, 255, 255, 0.3);
     --bar-bg: rgba(255, 255, 255, 0.1);
     --surface-dark: rgba(0, 0, 0, 0.2);
-    --surface-darker: rgba(0, 0, 0, 0.3);
     --border-subtle: rgba(255, 255, 255, 0.05);
     --effect-warning-bg: rgba(192, 128, 64, 0.15);
     --effect-danger-bg: rgba(255, 80, 80, 0.15);
@@ -65,36 +56,18 @@
     --critical-fire-bg: rgba(244, 67, 54, 0.15);
     --critical-fire-border: rgba(244, 67, 54, 0.5);
 
-    /* Alias for common usage */
-    --color-danger: var(--vital-red);
-    --color-success: var(--health-green);
-    --color-warning: var(--warning-amber);
-
     /* Spacing scale */
     --space-1: 4px;
     --space-2: .5rem;
     --space-3: 12px;
     --space-4: 1rem;
-    --space-5: 20px;
-    --space-6: 24px;
-    --space-10: 40px;
 
     /* Border radius */
     --radius-sm: 3px;
     --radius-md: 6px;
-    --radius-lg: .5rem;
 
     /* Transitions */
-    --transition-fast: 0.15s ease;
     --transition-base: 0.2s ease;
-    --transition-slow: 0.3s ease;
-
-    /* Z-index layers */
-    --z-base: 1;
-    --z-popup: 100;
-    --z-modal: 500;
-    --z-modal-event: 600;
-    --z-overlay: 1000;
 
     /* Font families */
     --font-display: 'Oswald', sans-serif;
@@ -103,7 +76,6 @@
     /* Font sizes */
     --text-xs: 0.75rem;
     --text-sm: 0.85rem;
-    --text-2xl: 1.4rem;
 
     /* Shadows */
     --shadow-md: 0 2px .5rem rgba(0, 0, 0, 0.4);
@@ -111,189 +83,13 @@
 }
 
 /* ============================================
-   OVERLAYS & MODALS
-   ============================================ */
-.overlay {
-    position: fixed;
-    inset: 0;
-    background: var(--overlay-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: var(--z-modal);
-}
-
-.overlay--high {
-    z-index: var(--z-modal-event);
-}
-
-.overlay--higher {
-    z-index: calc(var(--z-modal) + 50);
-}
-
-.overlay--connection {
-    z-index: var(--z-overlay);
-    transition: opacity var(--transition-base);
-}
-
-.overlay.hidden {
-    display: none;
-}
-
-/* Modal base */
-.modal-base {
-    background: var(--bg-panel);
-    border: 1px solid var(--border-dim);
-    padding: var(--space-6);
-    width: 95%;
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.modal-base--sm {
-    max-width: 450px;
-}
-
-.modal-base--standard {
-    max-width: 650px;
-}
-
-.modal-base--wide {
-    max-width: 1000px;
-}
-
-.modal-base--event {
-    border: 2px solid var(--warning-amber);
-    box-shadow: 0 0 40px rgba(255, 152, 0, 0.2);
-}
-
-/* Modal header */
-.modal-header {
-    display: flex;
-    align-items: center;
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--border-dim);
-    margin-bottom: var(--space-4);
-    flex-shrink: 0;
-}
-
-.modal-header--between {
-    justify-content: space-between;
-}
-
-.modal-header--center {
-    justify-content: center;
-}
-
-.modal-header__title {
-    font-family: var(--font-display);
-    font-size: var(--text-2xl);
-    letter-spacing: 2px;
-    color: var(--text-bright);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-}
-
-.modal-header__title .material-symbols-outlined {
-    font-size: 28px;
-}
-
-.modal-header__title--warning {
-    color: var(--warning-amber);
-}
-
-.modal-header__title--danger {
-    color: var(--vital-red);
-}
-
-.modal-header__subtitle {
-    font-size: var(--text-sm);
-    color: var(--text-dim);
-    font-weight: normal;
-}
-
-/* Modal content */
-.modal-content {
-    flex: 1;
-    overflow-y: auto;
-    min-height: 0;
-}
-
-/* Stats row - compact horizontal stats display */
-.stats-row {
-    display: flex;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    background: var(--bg-darker);
-    border-bottom: 1px solid var(--border-dim);
-}
-
-.stats-row .stat-row {
-    flex: 1;
-}
-
-.modal-content--dual-pane {
-    display: flex;
-    gap: var(--space-5);
-}
-
-.modal-content--center {
-    text-align: center;
-}
-
-/* Modal actions */
-.modal-actions {
-    display: flex;
-    gap: var(--space-2);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border-dim);
-    margin-top: var(--space-4);
-    flex-shrink: 0;
-}
-
-/* All buttons in modal-actions are full-width by default */
-.modal-actions .btn {
-    width: 100%;
-}
-
-.modal-actions--center {
-    justify-content: center;
-}
-
-.modal-actions--column {
-    flex-direction: column;
-}
-
-/* ============================================
-   PANELS & SECTIONS
+   PANELS
    ============================================ */
 .panel {
     background: var(--bg-surface);
     border: 1px solid var(--border-dim);
     border-radius: var(--radius-md);
     padding: var(--space-3);
-}
-
-.panel--darker {
-    background: var(--bg-darker);
-}
-
-.panel--padded {
-    padding: var(--space-4);
-}
-
-.panel--danger {
-    background: var(--critical-fire-bg);
-    border-color: var(--critical-fire-border);
-}
-
-.panel--success {
-    background: var(--success-hover-bg);
-    border-color: var(--health-green);
 }
 
 .panel__header {
@@ -315,34 +111,6 @@
 }
 
 /* ============================================
-   SECTION HEADERS
-   ============================================ */
-
-.section-header {
-    font-family: var(--font-display);
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin: var(--space-2);
-}
-
-.section-header--bordered {
-    padding: var(--space-2) 0 var(--space-1) 0;
-    margin-top: var(--space-2);
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.section-header--bordered:first-child {
-    margin-top: 0;
-}
-
-.section-header .material-symbols-outlined {
-    font-size: 14px;
-    margin-right: var(--space-1);
-}
-
-/* ============================================
    STAT ROWS
    ============================================ */
 .stat-row {
@@ -350,11 +118,6 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
-}
-
-.stat-row--bg {
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: var(--radius-sm);
 }
 
 .stat-row__label {
@@ -380,14 +143,6 @@
 
 .stat-row__value--good {
     color: var(--health-green);
-}
-
-.stat-row__value--warning {
-    color: var(--warning-amber);
-}
-
-.stat-row__value--danger {
-    color: var(--vital-red);
 }
 
 /* ============================================
@@ -417,16 +172,6 @@
     font-size: 0.8rem;
 }
 
-.btn--lg {
-    padding: var(--space-4) var(--space-5);
-    font-size: 1.05rem;
-    font-weight: 500;
-}
-
-.btn--full {
-    width: 100%;
-}
-
 .btn--primary {
     border-color: var(--fire-orange);
     color: var(--fire-orange);
@@ -435,21 +180,6 @@
 .btn--primary:hover:not(:disabled) {
     background: var(--fire-orange);
     color: #000;
-}
-
-.btn--success {
-    border-color: var(--health-green);
-    background: var(--success-hover-bg);
-}
-
-.btn--success:hover:not(:disabled) {
-    background: var(--health-green);
-    color: #000;
-}
-
-.btn--danger {
-    border-color: var(--vital-red);
-    color: var(--vital-red);
 }
 
 .btn:hover:not(:disabled) {
@@ -468,117 +198,8 @@
     pointer-events: none;
 }
 
-.btn--success:disabled {
-    background: var(--surface-darker);
-    border-color: var(--border-dim);
-    color: var(--text-dim);
-}
-
 .btn .material-symbols-outlined {
     font-size: 1rem;
-}
-
-.btn .option-btn__desc {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--text-dim);
-    margin-top: var(--space-1);
-    font-family: var(--font-mono);
-    letter-spacing: 0.5px;
-}
-
-/* ============================================
-   OPTION BUTTONS (radio-style)
-   ============================================ */
-.option-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: var(--space-3) var(--space-4);
-    background: var(--bg-surface);
-    border: 2px solid var(--border-dim);
-    border-radius: 0;
-    cursor: pointer;
-    transition: var(--transition-base);
-    text-align: left;
-}
-
-.option-btn:hover:not(:disabled) {
-    background: var(--hover-bg-light);
-    border-color: var(--hover-border);
-}
-
-.option-btn--selected {
-    background: var(--success-hover-bg);
-    border-color: var(--health-green);
-}
-
-.option-btn.selected {
-    background: var(--success-hover-bg);
-    border-color: var(--health-green);
-}
-
-.option-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.option-btn__label {
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-bright);
-}
-
-.option-btn__desc {
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    margin-top: var(--space-1);
-    font-family: var(--font-mono);
-}
-
-.option-btn__meta {
-    font-size: var(--text-xs);
-    color: var(--tech-cyan);
-    margin-top: 6px;
-    font-family: var(--font-mono);
-}
-
-.choice-disabled-reason {
-    font-size: var(--text-xs);
-    color: var(--warning-amber);
-    margin-top: 6px;
-    font-family: var(--font-mono);
-    font-style: italic;
-}
-
-/* Combat action categories */
-.option-btn--offensive {
-    border-left: 3px solid var(--vital-red);
-}
-
-.option-btn--defensive {
-    border-left: 3px solid var(--tech-cyan);
-}
-
-.option-btn--movement {
-    border-left: 3px solid var(--warning-amber);
-}
-
-.option-btn--special {
-    border-left: 3px solid var(--health-green);
-}
-
-/* Mode selection containers (e.g., Butcher overlay) */
-.mode-options {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.mode-options .option-btn {
-    width: 100%;
 }
 
 /* ============================================
@@ -590,18 +211,6 @@
     border-radius: var(--radius-sm);
     overflow: hidden;
     position: relative;
-}
-
-.bar--sm {
-    height: 6px;
-}
-
-.bar--md {
-    height: 12px;
-}
-
-.bar--lg {
-    height: 1rem;
 }
 
 .bar__fill {
@@ -638,17 +247,12 @@
     background: var(--vital-red);
 }
 
-.bar--warmth .bar__fill {
-    background: #ff9800;  /* Orange for clothing warmth */
-}
-
 .bar--carry .bar__fill {
     background: var(--text-dim);
 }
 
 /* Stat bars with icon and tooltip */
-.survival-stat,
-.compact-stat {
+.survival-stat {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -657,45 +261,18 @@
     cursor: default;
 }
 
-.survival-section .survival-stat:last-child,
-.compact-stat:last-child {
+.survival-section .survival-stat:last-child {
     margin-bottom: 0;
 }
 
-.survival-stat .stat-icon,
-.compact-stat .stat-icon {
+.survival-stat .stat-icon {
     font-size: 1rem;
     flex-shrink: 0;
     width: 18px;
     text-align: center;
 }
 
-.survival-stat[data-stat="health"] .stat-icon {
-    color: #a66;
-}
-
-.survival-stat[data-stat="food"] .stat-icon {
-    color: #5a7a5a;
-}
-
-.survival-stat[data-stat="water"] .stat-icon {
-    color: #5a7a9a;
-}
-
-.survival-stat[data-stat="energy"] .stat-icon {
-    color: #9a8aaa;
-}
-
-.compact-stat[data-stat="body-temp"] .stat-icon {
-    color: var(--vital-red);
-}
-
-.compact-stat[data-stat="carry"] .stat-icon {
-    color: var(--text-dim);
-}
-
-.survival-stat .bar,
-.compact-stat .bar {
+.survival-stat .bar {
     flex: 1;
     height: 6px;
     margin-top: 0;
@@ -740,15 +317,6 @@
 
 .fire-status.fire-safe .fire-phase-text {
     color: var(--health-green);
-}
-
-.fire-status.fire-caution {
-    background: var(--effect-warning-bg);
-    border-color: rgba(192, 128, 64, 0.3);
-}
-
-.fire-status.fire-caution .fire-phase-text {
-    color: var(--warning-amber);
 }
 
 .fire-status.fire-warning {
@@ -810,80 +378,9 @@
     color: var(--vital-red);
 }
 
-.effect-item.worsening {
-    border-color: var(--vital-red);
-    color: var(--vital-red);
-}
-
-.effect-item.improving {
-    border-color: var(--health-green);
-    color: var(--health-green);
-}
-
-.injury-item.minor {
-    border-color: var(--warning-amber);
-}
-
 .injury-item.moderate {
     border-color: var(--warning-amber);
     color: var(--warning-amber);
-}
-
-.injury-item.severe {
-    border-color: var(--vital-red);
-    color: var(--vital-red);
-}
-
-.injury-item.critical {
-    border-color: var(--vital-red);
-    color: var(--vital-red);
-}
-
-.effect-name,
-.injury-name {
-    flex-shrink: 0;
-    min-width: 70px;
-}
-
-.effect-bar-container,
-.injury-bar-container {
-    flex: 1;
-    height: 6px;
-    background: var(--bar-bg);
-    border-radius: var(--radius-sm);
-    margin: 0 var(--space-2);
-    overflow: hidden;
-}
-
-.effect-bar,
-.injury-bar {
-    height: 100%;
-    background: var(--text-dim);
-    border-radius: var(--radius-sm);
-    transition: width var(--transition-base);
-}
-
-.effect-item.worsening .effect-bar {
-    background: var(--vital-red);
-}
-
-.effect-item.improving .effect-bar {
-    background: var(--health-green);
-}
-
-.injury-item.critical .injury-bar,
-.injury-item.severe .injury-bar {
-    background: var(--vital-red);
-}
-
-.injury-item.moderate .injury-bar {
-    background: var(--warning-amber);
-}
-
-.effect-trend,
-.injury-pct {
-    flex-shrink: 0;
-    opacity: 0.8;
 }
 
 /* Quick Actions */
@@ -891,25 +388,6 @@
     display: flex;
     gap: var(--space-2);
     margin-top: var(--space-3);
-}
-
-.storage-row {
-    margin-top: var(--space-1);
-}
-
-.storage-btn {
-    flex: 1;
-}
-
-/* Available Actions (work/exploration) */
-.available-actions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.available-actions .btn {
-    justify-content: flex-start;
 }
 
 .narrative-area {
