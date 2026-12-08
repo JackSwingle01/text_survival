@@ -174,7 +174,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
     if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
     if (glows.length) {
-      ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0); ctx.globalCompositeOperation = 'screen';
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, jolt.x * dpr, jolt.y * dpr); ctx.globalCompositeOperation = 'screen'; // with the world, shake and all
       const fl = reduce ? 1 : 0.88 + Math.sin(now / 90) * 0.06 + Math.random() * 0.06; // never past the reach
       for (const { x, y, r, alpha, rgb: [cr, cg, cb] } of glows) {
         const R = r * fl, g = ctx.createRadialGradient(x, y, 2, x, y, R);
