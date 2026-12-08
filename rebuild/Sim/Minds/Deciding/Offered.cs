@@ -7,8 +7,10 @@ internal sealed partial class Deciding
     /// Kept on the mind for the minute: the forecasts read what it is offered here too (Fauna.SmallGameHere).
     Here Offered => mind.Offered ??= Verbs.At(world, Id);
 
+    /// The walks (Here.Walk, Travel alone) are passed over for any other act: a walk's verb is built with its trip's forecasts.
     Verb? Offer<T>(Func<T, bool>? match = null) where T : Activity =>
-        Offered.All.FirstOrDefault(v => v.Activity is T a && (match == null || match(a)));
+        (typeof(T).IsAssignableFrom(typeof(Travel)) ? Offered.All : Offered.LocationFeatures.SelectMany(t => t.Verbs).Concat(Offered.Tile).Concat(Offered.Pack).Concat(Offered.Make).Concat(Offered.Fight))
+        .FirstOrDefault(v => v.Activity is T a && (match == null || match(a)));
 
     /// The offered act and its refusal; given an amount (its own choice, as a verb's ways choose one), refused at that amount.
     (T Act, Refusal? Refused)? Pick<T>(Func<T, bool>? match = null, Func<T, T>? amount = null) where T : Activity
