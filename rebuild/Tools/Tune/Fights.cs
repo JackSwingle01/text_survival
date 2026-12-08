@@ -207,7 +207,7 @@ public sealed class Fights
             var body = Body_(c.Cond, pack);
             g = Arm(pack, c.Weapon);
             var id = new AgentId(w.NextAgentId++);
-            w.Agents[id] = new Agent { Id = id, Tile = tile, Species = Species.Human, Members = [body], Mind = new PlayerMind { Pack = pack, Memory = new Memory() } };
+            w.Agents[id] = new Agent { Id = id, Tile = tile, Species = Species.Human, Members = [body], Mind = new Mind { FromInput = true, Pack = pack, Memory = new Memory() } };
             Torch(id);
             return id;
         }
@@ -322,7 +322,7 @@ public sealed class Fights
             var g = ArmPlayer();
             var species = c.Setup.Contains("bison") ? Species.Bison : Species.Caribou;
             var herd = Agents.SpawnGroup(w, species, tile, 4);
-            foreach (var id in herd) ((AnimalMind)w.Agent(id).Mind).Choice = c.Setup.Contains("grazing") ? new Eat(id, Fauna.Grazes(Species.Caribou)[0], 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0)) : new Rest(id);
+            foreach (var id in herd) w.Agent(id).Mind.Choice = c.Setup.Contains("grazing") ? new Eat(id, Fauna.Grazes(Species.Caribou)[0], 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0)) : new Rest(id);
             var enc = Fauna.BeginHunt(w, P, herd[0], g);
             Observe(enc);
             return DrivePlayer(enc, HuntPolicy);

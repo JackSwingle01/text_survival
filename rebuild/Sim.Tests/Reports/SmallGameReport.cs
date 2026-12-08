@@ -264,7 +264,7 @@ public class SmallGameReport(ITestOutputHelper output)
     /// Who a kill is counted under: the player, an NPC person, or an animal's kind. A taker removed from the world since the
     /// last snapshot (it died, or left) keeps the kind it had in it.
     static string TakerOf(World w, AgentId id, Dictionary<AgentId, string> kinds) =>
-        id == P ? "player" : w.Agents.TryGetValue(id, out var a) ? (a.Mind is PersonMind ? "NPC" : a.Species.ToString()) : kinds.TryGetValue(id, out var was) ? was : "gone";
+        id == P ? "player" : w.Agents.TryGetValue(id, out var a) ? (a.Species == Species.Human ? "NPC" : a.Species.ToString()) : kinds.TryGetValue(id, out var was) ? was : "gone";
 
     /// Counts each small-game kill under who took it: the player, an NPC person, a snare (the player's), or an animal's kind.
     static void Tally(World w, SortedDictionary<(Species, string), int> kills, IEnumerable<WorldEvent> events, Dictionary<AgentId, string> kinds)

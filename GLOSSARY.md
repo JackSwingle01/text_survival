@@ -495,8 +495,8 @@ only thinking well enough of the one asking and with nothing at Critical. Partin
 _Avoid_: command, order, request, invite
 
 **Camp**:
-The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on
-purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
+The place an agent lives from for now: a person's pile and bed, an animal's den. A person has one camp at a
+time, made on purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
 _Avoid_: home, base
 
 **Memory**:
@@ -605,7 +605,8 @@ _Avoid_: ability (that is what a species can get at), stat (that is a need), att
 
 **Vitality**:
 How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
-alone (effects disable but never kill). At zero the body is dead. It is the player's health bar.
+alone (effects disable but never kill). At zero the body is dead: its death is named that moment, for people and
+animals alike, and dead is read from that name, never worked out again. It is the player's health bar.
 _Avoid_: health (in code and rules; the bar's label is fine), hit points, condition
 
 **Fitness**:

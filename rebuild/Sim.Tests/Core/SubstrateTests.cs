@@ -27,7 +27,7 @@ public class SubstrateTests
         var spear = Items.Make("wooden_spear");
         Items.Pack(w, P).Gear.Add(spear);
         var enc = Combat.Create(w, [new Fighter(P) { Weapon = spear }], [new Fighter(caribou)], tile, 2, Awareness.Engaged, Awareness.Unaware);
-        w.Agent(caribou).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(caribou).Body);
         Combat.Finish(w, enc, []);
         return w.Tiles[tile].Carcasses!.MaxBy(c => c.Id)!;
     }
@@ -74,7 +74,7 @@ public class SubstrateTests
         var w = Camp(out var camp);
         var npc = Npc.Spawn(w, camp);
         Assert.Equal(LocationFeatureKind.Agent, LocationFeatures.OfAgent(w, npc).Kind);
-        w.Agent(npc).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(npc).Body);
         var body = LocationFeatures.OfAgent(w, npc);
         Assert.Equal(new LocationFeature(LocationFeatureKind.Body, camp, npc.Value), body);
         Assert.False(LocationFeatures.Exists(w, body with { Kind = LocationFeatureKind.Agent }));
@@ -111,17 +111,17 @@ public class SubstrateTests
         var pack = Group(w, Species.Wolf, 4, camp);
         var wolves = pack[0];
         var hunt = Combat.Create(w, [.. pack.Select(id => new Fighter(id))], [new Fighter(caribou)], camp, 2, Awareness.Engaged, Awareness.Unaware);
-        w.Agent(caribou).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(caribou).Body);
         Combat.ResolveHeadless(w, hunt, []);
         var byPack = w.Tiles[camp].Carcasses!.Single(c => c.Id != byPlayer.Id);
         Assert.Equal(new Cause(wolves, "a wolf pack"), byPack.Cause);
 
         // Bled out on its own: no one is named.
         var lone = Spawn(w, Species.Caribou, 1, camp);
-        w.Agent(lone).Body.BloodPct = 0.0;
+        TestKit.BleedTo(w.Agent(lone).Body);
         w.Minute++; // a minute its wounds have not lived yet
         Fauna.Tick(w, w.Agent(lone), []);
-        Assert.Contains(w.Tiles[camp].Carcasses!, c => c.Cause == new Cause(null, "its wounds"));
+        Assert.Contains(w.Tiles[camp].Carcasses!, c => c.Cause == Body.UnnamedInjuries);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class SubstrateTests
         var wolves = Spawn(w, Species.Wolf, 1, camp);
         var caribou = Spawn(w, Species.Caribou, 1, camp);
         var hunt = Combat.Create(w, [new Fighter(wolves)], [new Fighter(caribou)], camp, 2, Awareness.Engaged, Awareness.Unaware);
-        w.Agent(caribou).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(caribou).Body);
         Combat.ResolveHeadless(w, hunt, []);
         Agents.Remove(w, wolves); // the killer is gone; its name stays on what it left
         var loaded = TestWorlds.Load(Save.ToJson(w));
@@ -421,7 +421,7 @@ public class SubstrateTests
         Assert.True(Occupied(pile, P), "what someone else made");
 
         // Every wolf of the pack: each one attends on its own.
-        var minds = pack.Select(id => Fauna.MindOf(w.Agent(id))).ToList();
+        var minds = pack.Select(id => w.Agent(id).Mind).ToList();
         foreach (var mind in minds) mind.Fear = 0.9;
         Assert.False(Occupied(t, P), "an afraid pack");
         foreach (var mind in minds) mind.Fear = 0;

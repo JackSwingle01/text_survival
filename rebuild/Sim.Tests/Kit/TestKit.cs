@@ -9,6 +9,14 @@ static class TestKit
         Fire.Minute(w, []);
     }
 
+    /// Bled to bloodPct the way the game bleeds a body (Body.Damage), so a death it brings is named as the game names one.
+    public static void BleedTo(BodyState body, double bloodPct = 0, Cause? by = null)
+    {
+        Body.Damage(body, new DamageInfo((body.BloodPct - bloodPct) * Body.BloodVolumeMl(body), DamageType.Bleed, BodyTarget.Blood, By: by), Rng.ForSystem(1, "bleed"));
+        body.BloodPct = bloodPct; // the ml back to a share can miss by a rounding
+        Body.NameDeathIfDead(body, by ?? Body.UnnamedInjuries);
+    }
+
     /// Sleep, food and water full, for tests about something other than the days between.
     public static void TopUp(BodyState body)
     {
@@ -23,7 +31,7 @@ static class TestKit
     {
         var agent = world.Agent(npc);
         agent.Members[0] = BodyState.BaselineHuman();
-        ((NpcMind)agent.Mind).TargetFatKg = agent.Body.FatKg;
+        (agent.Mind).TargetFatKg = agent.Body.FatKg;
     }
 
     /// Changes the ground a tile reads from now on. Ground is kept per class, so this changes its whole ground
@@ -74,7 +82,13 @@ static class TestKit
 
     public static Agent PlayerAt(World w, TileId tile) => w.Agents[AgentId.Player] = new Agent { Id = AgentId.Player, Tile = tile };
 
-    public static NpcMind MindOf(Agent a) => (NpcMind)a.Mind;
+    public static Mind MindOf(Agent a) => a.Mind;
+
+    /// An animal of the valley, not a person: the tests' own sorting, never a rule's.
+    public static bool IsAnimal(Agent a) => SpeciesTable.Of(a.Species).IsAnimal;
+
+    /// A person the Sim decides for.
+    public static bool IsNpc(Agent a) => !a.Mind.FromInput && a.Species == Species.Human;
 
     /// A look about and the tile underfoot taken in, as the minute loop does on arriving (Memories.Watch).
     public static void Observe(World world, Agent agent)
@@ -92,7 +106,7 @@ static class TestKit
     {
         for (int i = 0; i < 30; i++)
         {
-            var (a, minutes) = Npc.Decide(w, npc, events ?? []);
+            var (a, minutes) = Minds.Decide(w, npc, events ?? []);
             if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
             Sim.Step(w, a, 1);
         }
@@ -157,7 +171,7 @@ static class TestKit
     /// Running from a tile (Fauna.StartFleeing), or, from null, no longer.
     public static void SetFleeing(World w, Agent animal, TileId? from)
     {
-        var mind = Fauna.MindOf(animal);
+        var mind = animal.Mind;
         if (from is TileId tile) { if (!Fauna.Fleeing(mind)) Fauna.StartFleeing(w, mind, tile); }
         else mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
     }

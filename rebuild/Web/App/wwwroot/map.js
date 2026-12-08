@@ -8,12 +8,13 @@ import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
-import { feelOf } from './body-feel.js';
-import { drawBody, createPulse, createTwitch, createShake, createBlink, createBob, packFill } from './body-fx.js';
+import { feelOf, asleepIn } from './body-feel.js';
+import { drawBody, createPulse, createTwitch, createShake, createBlink, createSleep, createBob, packFill } from './body-fx.js';
+import { createSky } from './sky.js';
 import { deathAt, beatsIn, washOf } from './death.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null,
+/** state(): { view, displayMinute, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null,
  *  dying: {from}|null (death.js: from, the performance.now() of the death) }.
  * onBody({ feel, dtS, beat, beatGain, dying }): each frame, how the body feels and whether its heart beat (body-sound.js
  * hears it; the map's red pulses with it); while dying, the beat is one of death.js's last beats, at beatGain, and
@@ -32,7 +33,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   const touches = new Map();
   // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
   let feel = null, feelFor = null, feelWalking = null;
-  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink(), bob = createBob();
+  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink(), sleep = createSleep(), bob = createBob();
+  const sky = createSky();
   // A death: where the walker stood when it came, and how far into it the last frame was (ms).
   let heldAt = null, dyingBeforeMs = 0;
 
@@ -70,6 +72,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     requestAnimationFrame(frame);
     const S = state(), v = S.view;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const sleepDark = sleep.step(!!v && asleepIn(v), dt, reduce); // stepped while the map is hidden too, so it is never stale
     const r = canvas.getBoundingClientRect(), w = r.width, h = r.height;
     if (!v || canvas.hidden || w === 0) return;
     const m = v.map, W = m.width, H = m.height;
@@ -181,10 +184,11 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light: as dim as eyes and hands find it (Weather.DimLevel), warm at dusk (Weather.LightPhaseAt)
-    const night = 0.6 * v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
-    if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
-    if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
+    // the light, eased across the minutes a job plays
+    const light = sky.at(v.clock, v.minute, S.displayMinute);
+    if (light.night > 0) { ctx.fillStyle = `rgba(14,22,40,${light.night})`; ctx.fillRect(0, 0, w, h); }
+    if (light.dusk > 0) { ctx.fillStyle = `rgba(140,80,50,${light.dusk})`; ctx.fillRect(0, 0, w, h); }
+    if (light.dawn > 0) { ctx.fillStyle = `rgba(205,135,70,${light.dawn})`; ctx.fillRect(0, 0, w, h); }
     if (glows.length) {
       ctx.setTransform(dpr * z, 0, 0, dpr * z, jolt.x * dpr, jolt.y * dpr); ctx.globalCompositeOperation = 'screen'; // with the world, shake and all
       const fl = reduce ? 1 : 0.88 + Math.sin(now / 90) * 0.06 + Math.random() * 0.06; // never past the reach
@@ -203,7 +207,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     }
     // the body, felt at the edges of the picture (body-fx.js)
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
-    const shut = blink.at(feel, now, reduce || dead);
+    // eyes shut by a blink or by sleep, drawn over the body, so waking shows the body as it is
+    const shut = Math.max(blink.at(feel, now, reduce || dead), 0.85 * sleepDark);
     if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${shut})`; ctx.fillRect(0, 0, w, h); }
     const shock = shake.shock(now);
     if (shock && !reduce) { ctx.fillStyle = shock; ctx.fillRect(0, 0, w, h); }

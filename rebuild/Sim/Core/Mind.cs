@@ -2,17 +2,18 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Kind-specific state lives here, never as optional fields on Agent.
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
-[JsonDerivedType(typeof(PlayerMind), "player")]
-[JsonDerivedType(typeof(NpcMind), "npc")]
-[JsonDerivedType(typeof(AnimalMind), "animal")]
-public abstract record Mind
+/// Every agent's mind, the player's, a person's and an animal's alike. What differs between agents lives in their body, their
+/// memory (Memory or NativeMemory, chosen when the agent is made) and their company, never in a kind of mind.
+public sealed record Mind
 {
-    /// What it has learned of each other agent: Opinion.Of adds the start. Null while it has learned of nobody.
+    public const long Never = -1_000_000;
+
+    /// Its choices come from input (the player's): the Sim never decides for it.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FromInput { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<AgentId, double>? LearnedOpinions { get; set; }
-    /// The last few causes of each learned opinion, the latest last (Opinion.CausesOf). Null while there are none.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<AgentId, List<OpinionCauseSeen>>? OpinionCauses { get; set; }
 
@@ -27,7 +28,34 @@ public abstract record Mind
 
     public required IMemory Memory { get; init; }
 
-    public virtual bool KeepsWith(Agent me, Agent other) => false;
+    public Inventory Pack { get; init; } = new();
+    public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TileId? Camp { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedSet<AgentId>? TravellingWith { get; set; }
 
-    public virtual double FatUsedToKg(BodyState body) => Body.BaselineFatPct * body.WeightKg;
+    /// The fat this body is used to (Npc.AdaptTargetFat); 0: its kind's build, never adapted.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double TargetFatKg { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Activity? Choice { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double Fear { get; set; }
+    public long FledMinute { get; set; } = Never;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TileId? FledFrom { get; set; }
+    public long LastEncounterMinute { get; set; } = Never;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long LastFedMinute { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<AgentId, Ask>? Asked { get; set; }
+
+    [JsonIgnore] public Decision? LastDecision { get; internal set; }
+    [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }
+    [JsonIgnore] internal Here? Offered { get; set; }
+
+    public double FatUsedToKg(BodyState body, Species species) => TargetFatKg > 0 ? TargetFatKg : SpeciesTable.Of(species).FatPct * body.WeightKg;
 }

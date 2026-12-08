@@ -52,10 +52,10 @@ public class NpcNeedTests(ITestOutputHelper output)
     }
 
     /// Lives the NPC on, minute by minute: what happened, and each decision it made.
-    static (List<WorldEvent> Log, List<NpcDecision> Decisions) Live(World w, Agent npc, int minutes)
+    static (List<WorldEvent> Log, List<Decision> Decisions) Live(World w, Agent npc, int minutes)
     {
         var log = new List<WorldEvent>();
-        var decisions = new List<NpcDecision>();
+        var decisions = new List<Decision>();
         long until = w.Minute + minutes;
         while (w.Minute < until && Sim.IsAlive(npc))
         {

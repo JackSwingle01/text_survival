@@ -72,7 +72,7 @@ public static partial class Combat
             events.Add(new EncounterEnded(world.Minute, id, enc.Tile, own, enc.Rounds, allies));
             Fauna.AfterEncounter(world, id, own, killedOne: fell.Contains(1 - side), enc.Tile);
             // Whatever a person was at when the fight found them is over.
-            if (world.Agents.TryGetValue(id, out var person) && person.Mind is PersonMind) Sim.EndDoing(world, person, events);
+            if (world.Agents.TryGetValue(id, out var person) && Sim.LivesTheFullBody(person.Species)) Sim.EndDoing(world, person, events);
         }
         foreach (var (id, side) in watched)
             Fauna.AfterEncounter(world, id, side == 0 ? result : Mirror(result), killedOne: fell.Contains(1 - side), enc.Tile);

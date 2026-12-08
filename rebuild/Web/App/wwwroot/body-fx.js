@@ -137,3 +137,19 @@ export function createBlink() {
     },
   };
 }
+
+/** The time constant of the sleep's dark coming in and clearing. */
+const SLEEP_FADE_S = 0.35;
+
+/** The sleep's dark over the map, 0 to 1, eased in and out by a step each frame; reduced motion puts it there at
+ *  once. */
+export function createSleep() {
+  let level = 0;
+  return {
+    step(asleep, dtS, reduce) {
+      const want = asleep ? 1 : 0;
+      level = reduce ? want : want + (level - want) * Math.exp(-dtS / SLEEP_FADE_S);
+      return level;
+    },
+  };
+}

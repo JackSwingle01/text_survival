@@ -50,7 +50,7 @@ public class StationFeedingTests
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
-        Fauna.Decide(w, wolf);
+        Minds.Decide(w, wolf, []);
         Assert.Equal(downwind, TestKit.PlanTarget(wolf) == tile);
         Assert.Equal(downwind, wolf.Mind.Memory.KnowsPile(tile));
         if (!downwind) return;
@@ -114,7 +114,7 @@ public class StationFeedingTests
         var wolf = Hungry(w, Species.Wolf, T(32), hunger: 0.85);
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
-        Fauna.Decide(w, wolf);
+        Minds.Decide(w, wolf, []);
         Assert.Equal(tile, TestKit.PlanTarget(wolf));
         Sim.Advance(w, 240);
         Assert.True(Items.Have(w.Stations[pit].Ready, Resource.CookedMeat) < 1, "the wolf found the cooked meat and did not eat it");
@@ -136,7 +136,7 @@ public class StationFeedingTests
             Assert.Contains(Sim.Advance(w, 1), e => e is TransformationFinished { Made: Resource.DriedMeat });
         }
         var wolf = Hungry(w, Species.Wolf, T(30), hunger: 0.85);
-        Fauna.Decide(w, wolf);
+        Minds.Decide(w, wolf, []);
         Assert.Equal(!dried, wolf.Mind.Memory.KnowsPile(tile));
     }
 

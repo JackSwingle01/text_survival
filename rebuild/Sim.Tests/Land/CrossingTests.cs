@@ -42,7 +42,7 @@ public class CrossingTests
         Assert.Equal(RunOutcome.Crossed, Map.Outcome(w));
 
         // Nothing is stored: dying on the far side is still dying.
-        w.Agent(P).Body.BloodPct = 0.5; // circulation collapses (BodyTests)
+        TestKit.BleedTo(w.Agent(P).Body, 0.5); // circulation collapses (BodyTests)
         Assert.Equal(RunOutcome.Died, Map.Outcome(w));
         Assert.Equal(RunOutcome.Died, Map.Outcome(TestWorlds.Load(Save.ToJson(w))));
     }

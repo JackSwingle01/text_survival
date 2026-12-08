@@ -25,7 +25,7 @@ public class AnimalGoldenTests
         // The old formula knew no hours: it is the prey's in its active hours, when it watches as it always did.
         w.Minute = 1000;
         while (!Fauna.ActiveNow(w, preySpecies)) w.Minute += 60;
-        var mind = (AnimalMind)prey.Mind;
+        var mind = prey.Mind;
         mind.Choice = doing == "grazing" ? TestKit.Grazing(prey.Id, prey.Tile) : new Rest(prey.Id);
         if (doing == "running") TestKit.SetFleeing(w, prey, tile);
         mind.FledMinute = w.Minute - minutesSinceItRan;

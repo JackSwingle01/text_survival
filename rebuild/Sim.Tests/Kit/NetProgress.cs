@@ -19,7 +19,7 @@ public sealed class NetProgress(int radiusTiles)
     /// The same per reason (fleeing, or the stat its plan sees to), so a run can tell grazing on from a pack on the hunt.
     public Dictionary<string, long> WorstByWhy { get; } = [];
 
-    static string? WantsToMove(Agent a, AnimalMind mind) => Fauna.Fleeing(mind) ? "fleeing"
+    static string? WantsToMove(Agent a, Mind mind) => Fauna.Fleeing(mind) ? "fleeing"
         : mind.Plan is { } plan && Company.Destination(a) != null ? plan.Stat.ToString() : null;
 
     /// One minute's look at every animal.
@@ -27,7 +27,8 @@ public sealed class NetProgress(int radiusTiles)
     {
         foreach (var a in w.Agents.Values)
         {
-            if (a.Mind is not AnimalMind mind || !Sim.IsAlive(a)) continue;
+            if (!TestKit.IsAnimal(a) || !Sim.IsAlive(a)) continue;
+            var mind = a.Mind;
             var why = WantsToMove(a, mind);
             if (!_tracked.TryGetValue(a.Id, out var p) || MapGen.Manhattan(p.Anchor, a.Tile) > radiusTiles
                 || Body.Speed(a.Body) <= 0)

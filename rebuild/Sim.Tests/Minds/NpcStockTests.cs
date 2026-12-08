@@ -153,7 +153,7 @@ public class NpcStockTests(ITestOutputHelper output)
         Priority Warmth()
         {
             TestKit.Observe(w, npc);
-            Npc.Decide(w, npc, []);
+            Minds.Decide(w, npc, []);
             MindOf(npc).Plan = null;
             return MindOf(npc).LastDecision!.Ranked.Where(x => x.Stat == Stat.Warmth).Select(x => x.Priority).FirstOrDefault();
         }

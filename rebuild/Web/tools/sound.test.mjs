@@ -125,6 +125,9 @@ test('a hotter fire is louder', () => {
 test('asleep the world is quieter; walking makes steps', () => {
   assert.ok(mixOf(ambienceOf(view({ job: { kind: 'sleep', finished: false } }))).busGain < 1);
   assert.equal(mixOf(ambienceOf(view({ job: { kind: 'sleep', finished: true } }))).busGain, 1);
+  // the world fades slowly as sleep comes and comes back faster on waking
+  const fade = finished => mixOf(ambienceOf(view({ job: { kind: 'sleep', finished } }))).busFadeS;
+  assert.ok(fade(false) > fade(true) && fade(true) * 3 <= 1.5);
   assert.equal(mixOf(ambienceOf(view(), { walking: true })).steps, true);
 });
 

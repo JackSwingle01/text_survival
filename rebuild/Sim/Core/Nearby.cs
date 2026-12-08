@@ -13,7 +13,7 @@ internal sealed class NearbyIndex
     internal NearbyIndex(World world)
     {
         All = [.. world.Agents.Values];
-        People = Array.FindAll(All, a => a.Mind is PersonMind);
+        People = Array.FindAll(All, Fauna.HasHands);
         nextAgentId = world.NextAgentId;
         foreach (var a in All) // id order, so every list starts sorted
         {

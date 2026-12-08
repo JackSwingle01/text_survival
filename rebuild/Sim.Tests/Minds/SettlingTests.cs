@@ -15,7 +15,7 @@ public class SettlingTests(ITestOutputHelper output)
         return pass.Finish();
     }
 
-    static List<Agent> People(World w) => [.. w.Agents.Values.Where(a => a.Mind is NpcMind)];
+    static List<Agent> People(World w) => [.. w.Agents.Values.Where(a => TestKit.IsNpc(a))];
 
     [Fact]
     public void TheBand_SetsOutFromTheCamp_InHouseholdsOfTwoToFour()
@@ -42,7 +42,7 @@ public class SettlingTests(ITestOutputHelper output)
         var fresh = TestWorlds.New(Seed).Agent(AgentId.Player);
         Assert.Equal(Map.Of(w).Camp, player.Tile);
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(fresh.Body, Save.Options), System.Text.Json.JsonSerializer.Serialize(player.Body, Save.Options));
-        Assert.Single(People(w), a => Fauna.IsCompany(a, player) && a.Tile == player.Tile);
+        Assert.Single(People(w), a => Company.IsCompany(a, player) && a.Tile == player.Tile);
         Assert.Equal(120, w.Minute);
     }
 
@@ -69,11 +69,11 @@ public class SettlingTests(ITestOutputHelper output)
         var way = pass.ToExit(People(w)[0].Id);
         Assert.All(People(w), a => Assert.True(way.MinutesTo(a.Tile) < way.MinutesTo(camp), $"{a.Id} is at {a.Tile}, no nearer the far side than the camp {camp}"));
         // Its camp is where it last chose from: the tile it stands on, or the one it has just stepped off.
-        Assert.All(People(w), a => Assert.True(((NpcMind)a.Mind).Camp is TileId c && MapGen.Manhattan(a.Tile, c) <= 1, $"{a.Id} at {a.Tile} camps at {((NpcMind)a.Mind).Camp}"));
+        Assert.All(People(w), a => Assert.True((a.Mind).Camp is TileId c && MapGen.Manhattan(a.Tile, c) <= 1, $"{a.Id} at {a.Tile} camps at {(a.Mind).Camp}"));
     }
 
     /// A step of the march serves no stat; any other walk a person takes with nothing hunting it serves one.
-    static bool Walks(World w, Agent a) => Npc.Decide(w, a, []).Activity is Travel && ((NpcMind)a.Mind).LastDecision!.Serves == null;
+    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == null;
 
     /// The march halts for the dark and, short of dusk, for the camp it must make; on a pass tile it stops for nothing,
     /// and nobody starts into the pass too late to get through it.
@@ -92,7 +92,7 @@ public class SettlingTests(ITestOutputHelper output)
         var way = pass.ToExit(committed.Id);
         var onPass = map.Pass.Where(t => t != map.Exit).OrderBy(t => t).First();
         committed.Tile = onPass;
-        var step = Npc.Decide(w, committed, []).Activity as Travel;
+        var step = Minds.Decide(w, committed, []).Activity as Travel;
         Assert.NotNull(step);
         Assert.True(way.MinutesTo(Map.Step(onPass, step.Dir)) < way.MinutesTo(onPass));
 
@@ -173,11 +173,11 @@ public class SettlingTests(ITestOutputHelper output)
             while (!pass.Done) pass.Advance(360);
             var w = pass.Finish();
             output.WriteLine($"seed {Seed}: {pass.Crossed} crossed, {pass.Dead} died, {pass.InValley} live on, in {clock.Elapsed.TotalSeconds:0} s");
-            var settlers = People(w).Where(a => Sim.IsAlive(a) && !Fauna.IsCompany(a, w.Agent(AgentId.Player))).ToList();
+            var settlers = People(w).Where(a => Sim.IsAlive(a) && !Company.IsCompany(a, w.Agent(AgentId.Player))).ToList();
             output.WriteLine($"  left behind: {w.Fires.Count - pits} fire pits, {w.Tiles.Values.Count(t => t.Pile != null) - piles} piles, " +
                 $"{w.Shelters.Count - shelters} shelters, {People(w).Count(a => !Sim.IsAlive(a))} bodies, {w.Trails.Count} trodden edges; camp {Map.Of(w).Camp}, far side {Map.Of(w).Exit}; " +
                 $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg of {Items.WeightKg(made.Tiles[Map.Of(w).Camp].Pile!):0.0}");
-            foreach (var a in settlers) output.WriteLine($"  {Names.Person(w, a.Id)} at {a.Tile}, camp {((NpcMind)a.Mind).Camp}, holding opinions of {a.Mind.LearnedOpinions?.Count ?? 0}");
+            foreach (var a in settlers) output.WriteLine($"  {Names.Person(w, a.Id)} at {a.Tile}, camp {(a.Mind).Camp}, holding opinions of {a.Mind.LearnedOpinions?.Count ?? 0}");
             Assert.Equal(pass.InValley, settlers.Count);
             Assert.Equal(SettlingPass.People, pass.Crossed + pass.Dead + pass.InValley);
             Assert.Equal(SettlingPass.Days * 1440, w.Minute);

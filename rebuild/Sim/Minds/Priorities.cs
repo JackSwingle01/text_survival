@@ -29,8 +29,8 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
     }
 }
 
-/// seeingTo is the caller's hysteresis: the NPC holds a stat at Need until it is back over its satisfied line,
-/// and keeps that state itself (Npc); the player has none. Decision record 2026-11-21-stat-tiers.
+/// seeingTo is the caller's hysteresis: a mind holds a stat at Need until it is back over its satisfied line; the player has
+/// none. Decision record 2026-11-21-stat-tiers.
 public static class Priorities
 {
     public const double HypothermiaCoreF = Body.HypothermiaThresholdF, WarmNeedCoreF = 97.5, WarmAgainCoreF = 97.8;
@@ -79,26 +79,20 @@ public static class Priorities
         return hydrationPct - dayLossPct < WaterNeedPct ? Priority.Want : Priority.None;
     }
 
-    /// Fat under the floor is Need, not Critical: at the floor a person holds weeks of reserve.
-    public static Priority FoodPriority(BodyState body, double targetFatKg, bool seeingTo)
-    {
-        if (Starving(body, Species.Human)) return Priority.Critical;
-        double shortfallKg = targetFatKg - body.FatKg;
-        if (body.FatKg < FatFloorKg(body) || shortfallKg >= WantedShortfallKg || seeingTo && shortfallKg > SatisfiedShortfallKg) return Priority.Need;
-        return Deprivations.Has(body, Deprivation.Hungry) ? Priority.Need : Priority.Want;
-    }
+    public const double FedPct = 0.8;
 
-    public const double AnimalFedPct = 0.8;
-
-    /// By its own build, not a person's floor: the shortfalls are a person's share of its weight, and a meal is seen to until AnimalFedPct.
-    public static Priority AnimalFoodPriority(BodyState body, Species species, bool seeingTo)
+    /// By its own build (targetFatKg), a person's lines scaled to its weight; Need, not Critical, under the floor (weeks of reserve).
+    public static Priority FoodPriority(BodyState body, Species species, double targetFatKg, bool seeingTo)
     {
         if (Starving(body, species)) return Priority.Critical;
-        double buildFatPct = SpeciesTable.Of(species).FatPct;
-        double scale = body.WeightKg / Body.BaselineWeightKg, shortfallKg = buildFatPct * body.WeightKg - body.FatKg;
-        if (shortfallKg >= WantedShortfallKg * scale || body.CaloriesPct < Deprivations.HungerOnsetPct) return Priority.Need;
-        return seeingTo && (shortfallKg > SatisfiedShortfallKg * scale || body.CaloriesPct < AnimalFedPct) ? Priority.Need : Priority.Want;
+        double scale = body.WeightKg / Body.BaselineWeightKg, shortfallKg = targetFatKg - body.FatKg;
+        if (body.FatKg < FatFloorKg(body, species) || shortfallKg >= WantedShortfallKg * scale || body.CaloriesPct < Deprivations.HungerOnsetPct)
+            return Priority.Need;
+        return seeingTo && (shortfallKg > SatisfiedShortfallKg * scale || body.CaloriesPct < FedPct) ? Priority.Need : Priority.Want;
     }
+
+    public static Priority FoodPriority(Agent agent, bool seeingTo) =>
+        FoodPriority(agent.Body, agent.Species, agent.Mind.FatUsedToKg(agent.Body, agent.Species), seeingTo);
 
     public static Priority RestPriority(SpeciesStats species, double debtMinutes, bool seeingTo) =>
         debtMinutes >= SleepDebt.CollapseOnsetMinutes(species) ? Priority.Critical
@@ -114,6 +108,8 @@ public static class Priorities
     public static bool Starving(BodyState body, Species species) => Body.StarvedBelow(body, species, StarvingMuscleOfFreshPct);
 
     public static double FatFloorKg(BodyState body) => FatFloorPct * body.WeightKg;
+
+    public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
     public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Dirty];
 
@@ -133,14 +129,14 @@ public static class Priorities
     public static double Rank(Priority priority, double place) => priority == Priority.None ? 0 : (int)priority * 10 - place;
 
     /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
-    public static StatPriorities OfBody(BodyState body, SpeciesStats species, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)
+    public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)
     {
         bool seeing(Stat s) => seeingTo?.Invoke(s) ?? false;
         return new StatPriorities(
             CorePriority(body.CoreTempF, seeing(Stat.Warmth)),
             WaterPriority(body.HydrationPct, seeing(Stat.Water), Weather.MinutesUntilDark(world, world.Minute) / 60.0),
-            FoodPriority(body, targetFatKg, seeing(Stat.Food)),
-            RestPriority(species, body.SleepDebtMinutes, seeing(Stat.Rest)),
+            FoodPriority(body, kind, targetFatKg, seeing(Stat.Food)),
+            RestPriority(SpeciesTable.Of(kind), body.SleepDebtMinutes, seeing(Stat.Rest)),
             DirtyPriority(Effects.Severity(body, EffectKind.Dirty)),
             HealthPriority(body));
     }
@@ -148,6 +144,6 @@ public static class Priorities
     public static StatPriorities Of(World world, AgentId who)
     {
         var agent = world.Agent(who);
-        return OfBody(agent.Body, SpeciesTable.Of(agent.Species), agent.Mind.FatUsedToKg(agent.Body), world);
+        return OfBody(agent.Body, agent.Species, agent.Mind.FatUsedToKg(agent.Body, agent.Species), world);
     }
 }

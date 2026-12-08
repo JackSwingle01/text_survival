@@ -138,7 +138,7 @@ public class BladeWearTests
         var w = ConservationWorlds.Bare(5);
         w.Agents.Remove(P);
         var npc = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
-        var pack = ((NpcMind)npc.Mind).Pack;
+        var pack = (npc.Mind).Pack;
         TestKit.ClearResources(pack);
         TestKit.Give(pack, Resource.Water, 2);
         var knife = pack.Gear.Single(g => g.Kind == "flint_knife");
@@ -152,7 +152,7 @@ public class BladeWearTests
         return (w, npc, knife);
     }
 
-    static Activity Decides(World w, Agent npc) => Npc.Decide(w, npc, []).Activity;
+    static Activity Decides(World w, Agent npc) => Minds.Decide(w, npc, []).Activity;
 
     static bool Sharpens(Activity a) => a is Make { Recipe: "sharpen", Target: "flint_knife" };
 
@@ -170,7 +170,7 @@ public class BladeWearTests
     public void AnNpc_WithAStatAtNeed_DoesNotSharpen()
     {
         var (w, npc, _) = WithNpc(15, stone: true);
-        TestKit.ClearResources(((NpcMind)npc.Mind).Pack);
+        TestKit.ClearResources((npc.Mind).Pack);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
         Assert.False(Sharpens(Decides(w, npc)));
     }
@@ -203,12 +203,12 @@ public class BladeWearTests
     {
         var (w, npc, knife) = WithNpc(15, stone: true);
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, Decides(w, npc), 3).Outcome);
-        Assert.DoesNotContain(knife, ((NpcMind)npc.Mind).Pack.Gear);
+        Assert.DoesNotContain(knife, (npc.Mind).Pack.Gear);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
         Sim.Step(w, a, Verbs.UntilDoneMinutes);
-        Assert.Contains(knife, ((NpcMind)npc.Mind).Pack.Gear);
+        Assert.Contains(knife, (npc.Mind).Pack.Gear);
         Assert.Equal(23, knife.Durability);
     }
 

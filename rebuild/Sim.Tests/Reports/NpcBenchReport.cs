@@ -46,13 +46,13 @@ public class NpcBenchReport(ITestOutputHelper output)
         long until = days * 1440L;
         var trace = Environment.GetEnvironmentVariable("NPC_BENCH_TRACE") is { Length: > 0 } dir ? new StreamWriter(Path.Combine(dir, $"trace-{seed}.txt")) : null;
         Activity? last = null;
-        NpcDecision? decided = null;
+        Decision? decided = null;
         while (w.Minute < until && Sim.IsAlive(agent))
         {
             if (trace != null && Sim.ActivityOf(agent) is { } now && !ReferenceEquals(now, last))
             {
                 last = now;
-                var mind = (NpcMind)agent.Mind;
+                var mind = agent.Mind;
                 var b = agent.Body;
                 int clock = Weather.MinuteOfDay(w.Minute);
                 trace.WriteLine($"{w.Minute / 1440.0,6:0.00} {clock / 60:00}:{clock % 60:00} at {agent.Tile.X - mind.Camp!.Value.X:+0;-0;0},{agent.Tile.Y - mind.Camp.Value.Y:+0;-0;0} " +
@@ -80,7 +80,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                     case SmallGameTaken g when g.Who == npc: smallGame++; break;
                 }
             }
-            if (((NpcMind)agent.Mind).LastDecision is { } d && !ReferenceEquals(d, decided)) (decided, decisions) = (d, decisions + 1);
+            if ((agent.Mind).LastDecision is { } d && !ReferenceEquals(d, decided)) (decided, decisions) = (d, decisions + 1);
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
             if (Weather.MinuteOfDay(w.Minute) == 2 * 60 && !Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
             var nowCamp = Memories.CampOf(w, agent);

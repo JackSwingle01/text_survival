@@ -85,7 +85,7 @@ public class IntakeSinkTests
         w.Intake = log;
         var tile = new TileId(20, 1);
         var dead = w.Agent(Npc.Spawn(w, tile));
-        dead.Body.BloodPct = 0;
+        TestKit.BleedTo(dead.Body, by: new Cause(null, "a test"));
         Body.MarkDead(dead.Body, w.Minute, new Cause(null, "a test"));
         var fox = w.Agent(Agents.Spawn(w, Species.Fox, tile));
         fox.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(fox.Body);

@@ -21,7 +21,7 @@ static class KillOdds
             Fauna.PackHunt(w, w.Agent(pack[0]), w.Agent(prey[0]), events);
             if (events.OfType<Killed>().Any(k => prey.Contains(k.Agent))) kills++;
             if (events.OfType<Injured>().Any(i => pack.Contains(i.Who))) injuries++;
-            foreach (var a in w.Agents.Values.Where(a => a.Mind is AnimalMind).ToList()) Agents.Remove(w, a.Id);
+            foreach (var a in w.Agents.Values.Where(a => TestKit.IsAnimal(a)).ToList()) Agents.Remove(w, a.Id);
             foreach (var t in w.Tiles.Values) t.Carcasses?.Clear();
         }
         return ((double)kills / trials, (double)injuries / trials);
