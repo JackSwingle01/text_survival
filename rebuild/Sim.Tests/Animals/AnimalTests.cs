@@ -466,8 +466,8 @@ public class AnimalTests(ITestOutputHelper output)
                 // What it was doing is what it chose last, or its running; on the move it last chose to wait.
                 Fauna.MindOf(a).Choice = doing switch
                 {
-                    "grazing" => new Graze(a.Id),
-                    "feeding" => new Feed(a.Id),
+                    "grazing" => TestKit.Grazing(a.Id, a.Tile),
+                    "feeding" => TestKit.Feeding(a.Id, a.Tile),
                     "patrolling" => new Wait(a.Id),
                     _ => new Rest(a.Id),
                 };

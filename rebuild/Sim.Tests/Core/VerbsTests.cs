@@ -350,7 +350,7 @@ public class VerbsTests
         Sim.Step(w, new Wait(P), 1);
         var carcass = Listed(w, LocationFeatureKind.Carcass);
         Assert.True(carcass.Interact);
-        Assert.Equal(Enum.GetValues<ButcherMode>().Select(mode => (Activity)new Butcher(P, c.Id, mode)), carcass.Menu.Select(v => v.Activity));
+        Assert.Equal(Enum.GetValues<ButcherMode>().Select(mode => (Activity)new Butcher(P, c.Id, mode)), carcass.Menu.Where(v => v.Activity is Butcher).Select(v => v.Activity));
         AssertEveryVerbIsTrue(w, P);
 
         Sim.Step(w, new Butcher(P, c.Id, ButcherMode.Careful), 5);

@@ -71,28 +71,14 @@ public class WhereThingsGoTests
     static IReadOnlyList<Type> ActivityTypes() =>
         [.. typeof(Activity).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Activity)) && !t.IsAbstract).OrderBy(t => t.Name, StringComparer.Ordinal)];
 
-    /// An animal's own activities: animals do not live the person survival model (Sim.Surroundings), the page
-    /// never offers them, and the action-sequence law drives a person. Not a breach, so not a ratchet.
-    static readonly Dictionary<string, string> AnimalActivities = new()
-    {
-        ["Graze"] = "an animal eating forage",
-        ["Feed"] = "an animal eating a carcass or a pile",
-        ["Watering"] = "an animal drinking where it stands",
-    };
-
-    static readonly Dictionary<string, string> NotInActionGenYet = new()
-    {
-    };
-
     [Fact]
     public void EveryActivity_HasEveryFacet()
     {
         var types = ActivityTypes().Select(t => t.Name).ToList();
         Assert.True(types.Count >= 25);
         var problems = new List<string>();
-        foreach (var name in AnimalActivities.Keys.Where(n => !types.Contains(n)))
-            problems.Add($"{name} is not an Activity any more: take it off AnimalActivities");
-        var person = types.Where(n => !AnimalActivities.ContainsKey(n)).ToList();
+        // Every activity is every agent's (one set of verbs): none is an animal's own, so each has every facet.
+        var person = types;
 
         var declared = Activities.All.ToDictionary(d => d.Type.Name);
         problems.AddRange(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasHold)
@@ -101,9 +87,8 @@ public class WhereThingsGoTests
             .Select(n => $"{n} has no UI kind: the page gives it \"other\". Give its declaration (its owner's Activities) a Page, and its icon on the page"));
 
         string actionGen = CodeOf(Path.Combine(RebuildDir, "Sim.Tests", "Verification", "ActionGen.cs"));
-        problems.AddRange(SetRatchet(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\(")).Select(n => (n, $"{n} is never made by ActionGen.Resolve")),
-            NotInActionGenYet, nameof(NotInActionGenYet),
-            "Add an Act for it and resolve it in ActionGen (Sim.Tests/Verification/ActionGen.cs), and in Splittable if its minutes split, so the action-sequence law drives it"));
+        problems.AddRange(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\("))
+            .Select(n => $"{n} is never made by ActionGen.Resolve. Add an Act for it and resolve it in ActionGen (Sim.Tests/Verification/ActionGen.cs), and in Splittable if its minutes split, so the action-sequence law drives it"));
         AssertNone(problems);
     }
 

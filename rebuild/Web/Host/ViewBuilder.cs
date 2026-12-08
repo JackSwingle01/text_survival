@@ -35,14 +35,14 @@ sealed class ViewBuilder(World world, int gen)
 
         var features = here.LocationFeatures.Select(t =>
         {
-            // A clearing verb leads the menu, so the action shown for it can be run.
-            List<Verb> verbs = [.. t.Verbs];
+            // A clearing verb leads the menu, so the action shown for it can be run; what the player's body can never do is not shown.
+            List<Verb> verbs = [.. t.Verbs.Where(v => v.Refused?.Never != true)];
             var menu = verbs.Select(Dto).ToList();
             string? action = t.Action is { } a ? menu[IndexIn(verbs, a)].Id : null;
             return new LocationFeatureDto(Words.Code(t.LocationFeature.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu);
         }).ToList();
         var walk = here.Walk.Select(Dto).ToList();
-        var tile = here.Tile.Select(Dto).ToList();
+        var tile = here.Tile.Where(v => v.Refused?.Never != true).Select(Dto).ToList();
         var carried = here.Pack.Select(Dto).ToList();
         var make = here.Make.Select(Dto).ToList();
 

@@ -1,0 +1,101 @@
+// The body written over the map's edges (body-feel.js's feelings): one row per look, painted in this order over the
+// world and under the map's vignette. A new feeling is a new row. The numbers are the look tuned in the Body Feel
+// prototype. Only the map moves (ui-rules.md, "The map is the world"): a shiver's twitch, a blow's shake.
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+/** A radial ramp over the whole screen, an ellipse reaching the mid-edges at 1: clear inside r0, full by r1. */
+function ramp(ctx, w, h, r0, r1, inner, outer) {
+  ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(w / 2, h / 2);
+  const g = ctx.createRadialGradient(0, 0, Math.max(0, r0), 0, 0, Math.max(r0 + 0.01, r1));
+  g.addColorStop(0, inner); g.addColorStop(1, outer); ctx.fillStyle = g; ctx.fillRect(-2, -2, 4, 4); ctx.restore();
+}
+function blend(ctx, op, paint) { ctx.globalCompositeOperation = op; paint(); ctx.globalCompositeOperation = 'source-over'; }
+
+export const LAYERS = [
+  { name: 'Hunger drains the whole picture', from: 'starve',
+    paint: (ctx, w, h, k) => blend(ctx, 'saturation', () => { ctx.fillStyle = `rgba(128,128,128,${0.85 * k})`; ctx.fillRect(0, 0, w, h); }) },
+  { name: 'Thirst drains the edges', from: 'thirst',
+    paint: (ctx, w, h, k) => blend(ctx, 'saturation', () => ramp(ctx, w, h, 1.35 - 1.05 * k, 1.45 - 0.5 * k, 'rgba(128,128,128,0)', `rgba(128,128,128,${k})`)) },
+  { name: 'Deep cold turns the world blue', from: 'severe',
+    paint: (ctx, w, h, k) => blend(ctx, 'color', () => { ctx.fillStyle = `rgba(80,135,205,${0.6 * k})`; ctx.fillRect(0, 0, w, h); }) },
+  { name: 'Cold creeps in blue from the edges', from: 'frost',
+    paint: (ctx, w, h, k) => {
+      blend(ctx, 'multiply', () => ramp(ctx, w, h, 1.2 - 0.95 * k, 1.55 - 0.6 * k, 'rgba(255,255,255,0)', `rgba(70,125,200,${0.45 + 0.4 * k})`));
+      ramp(ctx, w, h, 1.35 - 1.1 * k, 1.75 - 0.85 * k, 'rgba(150,195,240,0)', `rgba(150,195,240,${0.28 * k})`);
+    } },
+  { name: 'A fire\'s warmth glows amber at the edges', from: 'warm',
+    paint: (ctx, w, h, k, now, o) => {
+      const flicker = o.reduce ? 1 : 0.8 + 0.2 * Math.sin(now / 110) * Math.sin(now / 47 + 1);
+      blend(ctx, 'multiply', () => ramp(ctx, w, h, 1.2 - 0.55 * k, 1.6 - 0.25 * k, 'rgba(255,255,255,0)', `rgba(235,165,100,${0.55 * k * flicker})`));
+      blend(ctx, 'screen', () => ramp(ctx, w, h, 1.25 - 0.55 * k, 1.6 - 0.2 * k, 'rgba(224,136,48,0)', `rgba(224,128,40,${0.6 * k * flicker})`));
+    } },
+  { name: 'Exhaustion closes the edges in', from: 'spent',
+    paint: (ctx, w, h, k) => ramp(ctx, w, h, 1.35 - 1.0 * k, 1.55 - 0.55 * k, 'rgba(0,0,0,0)', `rgba(4,6,8,${0.95 * k})`) },
+  { name: 'Lost blood pulses red with the heart', from: 'bleed',
+    paint: (ctx, w, h, k, now, o) => ramp(ctx, w, h, 1.3 - 0.65 * k, 1.55 - 0.3 * k, 'rgba(110,8,8,0)', `rgba(120,10,10,${(0.25 + 0.55 * (o.reduce ? 0.5 : o.pulse)) * k})`) },
+];
+
+/** Paints every layer whose feeling shows. pulse: the heartbeat, 1 on a beat and falling away. */
+export function drawBody(ctx, w, h, feel, now, { pulse = 0, reduce = false } = {}) {
+  for (const l of LAYERS) {
+    const k = clamp(feel[l.from]);
+    if (k > 0.005) l.paint(ctx, w, h, k, now, { pulse, reduce });
+  }
+}
+
+/** The heartbeat's clock, which the red pulse and the heartbeat's sound share: beat is true on the frame it lands. */
+export function createPulse() {
+  let phase = 0, pulse = 0;
+  return {
+    step(feel, dtS) {
+      phase += dtS * feel.heartBpm / 60; pulse *= Math.exp(-dtS * 5);
+      const beat = phase >= 1;
+      if (beat) { phase %= 1; pulse = 1; }
+      return { beat, pulse };
+    },
+  };
+}
+
+/** A shiver: now and then a one-pixel twitch of the walker, more often the harder it shivers, never a blur. */
+export function createTwitch() {
+  let next = 0, x = 0;
+  return {
+    at(feel, now, reduce) {
+      if (reduce || feel.shiver <= 0) return 0;
+      if (now >= next) { next = now + 70 + Math.random() * 60; x = Math.random() < feel.shiver * 0.5 ? (Math.random() < 0.5 ? -1 : 1) : 0; }
+      return x;
+    },
+  };
+}
+
+/** How long a blow shakes the map, and how far at its start, in CSS px. */
+const SHAKE_MS = 400, SHAKE_PX = 7;
+/** A blow's shake: the world's drawing jumps about and settles; the camera, and so the steadiness checks, never move. */
+export function createShake() {
+  let from = -Infinity;
+  return {
+    start(now) { from = now; },
+    at(now, reduce) {
+      const left = 1 - (now - from) / SHAKE_MS;
+      if (reduce || left <= 0 || left > 1) return { x: 0, y: 0 };
+      const a = SHAKE_PX * left;
+      return { x: Math.round((Math.random() * 2 - 1) * a), y: Math.round((Math.random() * 2 - 1) * a) };
+    },
+  };
+}
+
+/** Spent: now and then the eyes close for a moment. Returns how dark, 0 to 1. */
+export function createBlink() {
+  let next = 0, until = 0;
+  return {
+    at(feel, now, reduce) {
+      if (reduce || feel.spent < 0.55) { next = 0; return 0; }
+      if (!next) next = now + 2500 + Math.random() * 4000 * (1.6 - feel.spent);
+      if (now > next) { until = now + 420; next = 0; }
+      if (now >= until) return 0;
+      const u = 1 - (until - now) / 420;
+      return u < 0.3 ? u / 0.3 : u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55;
+    },
+  };
+}

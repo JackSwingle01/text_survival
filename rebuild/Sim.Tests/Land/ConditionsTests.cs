@@ -145,7 +145,7 @@ public class ConditionsTests
         TestKit.SetHunger(wolf, 0.9);
         Assert.Equal(Conditions.ShutReason, Conditions.Refusal(w, wolf.Id, cache)?.Reason);
         Assert.Contains(Conditions.Of(w, wolf.Id, cache), c => c.Kind == ConditionKind.Shut && c.Blocking);
-        Assert.NotNull(Fauna.Refusal(w, new Feed(wolf.Id)));
+        Assert.NotNull(Sim.Refusal(w, TestKit.Feed(w, wolf.Id)));
         Agents.Remove(w, wolf.Id);
 
         var bear = PlannerTests.Animal(w, Species.Bear, tile);

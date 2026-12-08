@@ -39,10 +39,12 @@ public static class Remains
     /// A minute's rot, by Spoiling's air bands, so a carcass and the meat cut from it age alike.
     public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
 
+    public static bool LiesAsBody(Agent a) => SpeciesTable.Of(a.Species).Body == BodyKind.Human && !Sim.IsAlive(a);
+
     internal static void Minute(World world)
     {
         foreach (var dead in world.Agents.Values)
-            if (dead.Mind is PersonMind && dead.Body.DiedMinute != null)
+            if (dead.Body.DiedMinute != null && LiesAsBody(dead))
                 dead.Body.EffectiveHoursDead += HoursPerMinute(ItemEffects.StandingAirF(world, dead.Tile));
     }
 
@@ -100,7 +102,7 @@ public static class Remains
     {
         if (kg < 0) throw new ArgumentOutOfRangeException(nameof(kg), kg, "Cannot pick a negative amount");
         var dead = world.Agent(deadId);
-        if (dead.Mind is not PersonMind || Sim.IsAlive(dead)) throw new InvalidOperationException($"{deadId} is not a dead person");
+        if (!LiesAsBody(dead)) throw new InvalidOperationException($"{deadId} is not a body");
         if (StageOf(world, dead) != RemainsStage.Flesh) return 0;
         double bite = Math.Min(kg, Math.Max(0, FleshKg(dead.Body) - dead.Body.PickedKg));
         dead.Body.PickedKg += bite;
@@ -120,7 +122,7 @@ public static class Remains
                     case RemainsStage.Gone: Carcasses.Remove(world, tile, c); break;
                     case RemainsStage.Bones when Carcasses.HasUncutSoftTissue(c): Carcasses.RotAway(c); break;
                 }
-        foreach (var dead in world.Agents.Values.Where(a => a.Id != AgentId.Player && a.Mind is PersonMind && !Sim.IsAlive(a)).ToList())
+        foreach (var dead in world.Agents.Values.Where(a => a.Id != AgentId.Player && LiesAsBody(a)).ToList())
             if (Combat.EncounterOf(world, dead.Id) == null && StageOf(world, dead) == RemainsStage.Bones) Scatter(world, dead);
         Fire.PutOutDroppedTorches(world);
     }
@@ -132,7 +134,7 @@ public static class Remains
         var bones = Carcasses.Bones(world, dead.Tile, "Human", body.WeightKg, (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25,
             body.DiedMinute ?? world.Minute, cause, body.EffectiveHoursDead);
         var kit = new Inventory();
-        if (dead.Mind is PersonMind person) Items.AddAll(kit, person.Pack);
+        if (Items.PackOf(dead) is { } pack) Items.AddAll(kit, pack);
         kit.Gear.AddRange(body.Worn);
         if (!Items.IsEmpty(kit))
             Items.AddAll(Items.PileAt(world, dead.Tile, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, beside {bones.Animal.ToLowerInvariant()} bones")), kit);
