@@ -536,7 +536,7 @@ public static class Npc
             if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
             else (pit, fuel) = (null, PackWithRemembered(memory.Places.GetValueOrDefault(site)));
             bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
-            var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted);
+            var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, Reckoned: true);
             // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
             if (lit && pit == null && mind.FireForecasts.Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
                 Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
