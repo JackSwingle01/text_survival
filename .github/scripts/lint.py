@@ -7,7 +7,8 @@
   lint.py --fix --since REF  CI on a PR: as --fix, with the docs' dates set for the docs changed since REF
 
 Each step formats or checks one kind of file. A step whose tool is missing is skipped with a warning,
-except under CI, where it fails. A staged file with unstaged changes as well is checked but not
+except under CI outside the hook, where it fails: the CI job is the gate, and an agent's commit on a
+runner without the tool must not be stuck behind it. A staged file with unstaged changes as well is checked but not
 formatted, so the hook never stages work you left out.
 """
 import os
@@ -52,8 +53,8 @@ STEPS = [
     Step("C# whitespace", "dotnet", lambda p: p.endswith(".cs"),
          check=dotnet_whitespace(verify=True), fix=dotnet_whitespace(verify=False)),
     Step("docs' dates", "python3", is_doc,
-         check=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "check"],
-         fix=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "fix", "--since", SINCE]),
+         check=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "check", *(files or [])],
+         fix=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "fix", "--since", SINCE, *(files or [])]),
     Step("workflows", "actionlint", is_workflow,
          check=lambda files: ["actionlint", "-color", *(files or [])]),
     Step("parentheticals", "python3", lambda p: True,
@@ -95,7 +96,7 @@ def main(args):
             continue
         if not shutil.which(step.tool):
             print(f"lint: {step.name}: {step.tool} is not installed, so this step did not run")
-            if IN_CI:
+            if IN_CI and not staged:
                 failed.append(step.name)
             continue
         if fix and step.fix:
