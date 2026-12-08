@@ -55,6 +55,18 @@ const page = {
   tip: `(() => { const t = document.getElementById('ftip'); return t.hidden ? null : t.textContent; })()`,
 };
 
+/** Two seconds into a sleep: fails unless the player is still asleep and the map's middle is nearly black. */
+const ASLEEP_DARK = `(async () => {
+  await new Promise(r => setTimeout(r, 2000));
+  const v = window.ui.S.view;
+  if (v.job?.kind !== 'sleep' || v.job.finished) throw new Error('the sleep was over before the map could be read asleep');
+  const c = document.getElementById('world'), d = c.getContext('2d').getImageData(c.width / 2 - 50, c.height / 2 - 50, 100, 100).data;
+  let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+  const mean = sum / (d.length / 4);
+  if (mean > 20) throw new Error('asleep, the map is not dark: mean ' + mean.toFixed(1) + ' of 255');
+  return true;
+})()`;
+
 /** On a phone, the page fits the screen (#315): it never scrolls; every verb is in the window or in a
  *  scroller of its own that brings it there; the sheet buttons are in the window with no scrolling; and an
  *  open drawer leaves a third of the map uncovered by it and the status strip. Returns the problems. */
@@ -240,7 +252,10 @@ const STATES = {
   receipt: { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle,
     ...Array(12).fill([page.run(`v.kind === 'wait'`), page.idle]).flat(), // away long enough for the fire to go out
     page.run(`v.kind === 'walk' && v.dir === 'west'`), page.idle] },
-  sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle] },
+  // asleep: fails if the sleep has ended or the map is not nearly black
+  asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
+  // waking eases out of the sleep's dark: the shot waits it out, to read the body as it is
+  sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1500))`] },
   // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
   'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
   'sleep-picker-fire': { scenario: 'nightfire', steps: [page.open('time', ", verbKind: 'sleep'")] },
