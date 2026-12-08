@@ -29,7 +29,7 @@ IN_CI = os.environ.get("CI") == "true"
 @dataclass
 class Step:
     name: str
-    tool: str
+    tool: object  # one command name, or a tuple of them
     applies: Callable[[str], bool]
     check: Callable[[list | None], list]
     fix: Callable[[list | None], list] | None = None
@@ -67,6 +67,25 @@ def is_workflow(path):
     return path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml"))
 
 
+def is_shell(path):
+    """A shell script: named .sh, or with no extension and a sh or bash shebang."""
+    name = path.rsplit("/", 1)[-1]
+    if name.endswith(".sh"):
+        return True
+    if "." in name:
+        return False
+    try:
+        with open(ROOT / path, "rb") as f:
+            first = f.readline(200).decode("utf-8", "replace")
+    except OSError:
+        return False
+    return first.startswith("#!") and bool({"sh", "bash"} & set(first.split("/")[-1].split()))
+
+
+def shell_files(files):
+    return files if files is not None else [p for p in git("ls-files") if (ROOT / p).is_file() and is_shell(p)]
+
+
 STEPS = [
     Step(
         "C# whitespace",
@@ -90,6 +109,13 @@ STEPS = [
         fix=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "fix", "--since", SINCE, *(files or [])],
     ),
     Step("workflows", "actionlint", is_workflow, check=lambda files: ["actionlint", "-color", *(files or [])]),
+    Step(
+        "shell",
+        ("shfmt", "shellcheck"),
+        is_shell,
+        check=lambda files: [["shfmt", "-d", *shell_files(files)], ["shellcheck", *shell_files(files)]],
+        fix=lambda files: ["shfmt", "-w", *shell_files(files)],
+    ),
     Step(
         "parentheticals",
         "python3",
@@ -134,8 +160,10 @@ def main(args):
         mine = None if files is None else [p for p in files if step.applies(p)]
         if mine == []:
             continue
-        if not shutil.which(step.tool):
-            print(f"lint: {step.name}: {step.tool} is not installed, so this step did not run")
+        tools = (step.tool,) if isinstance(step.tool, str) else step.tool
+        missing = [tool for tool in tools if not shutil.which(tool)]
+        if missing:
+            print(f"lint: {step.name}: {', '.join(missing)} not installed, so this step did not run")
             if IN_CI and not staged:
                 failed.append(step.name)
             continue
