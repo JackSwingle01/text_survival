@@ -42,7 +42,7 @@ public class SettlingTests(ITestOutputHelper output)
         var fresh = TestWorlds.New(Seed).Agent(AgentId.Player);
         Assert.Equal(Map.Of(w).Camp, player.Tile);
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(fresh.Body, Save.Options), System.Text.Json.JsonSerializer.Serialize(player.Body, Save.Options));
-        Assert.Single(People(w), a => Fauna.IsCompany(a, player) && a.Tile == player.Tile);
+        Assert.Single(People(w), a => Company.IsCompany(a, player) && a.Tile == player.Tile);
         Assert.Equal(120, w.Minute);
     }
 
@@ -173,7 +173,7 @@ public class SettlingTests(ITestOutputHelper output)
             while (!pass.Done) pass.Advance(360);
             var w = pass.Finish();
             output.WriteLine($"seed {Seed}: {pass.Crossed} crossed, {pass.Dead} died, {pass.InValley} live on, in {clock.Elapsed.TotalSeconds:0} s");
-            var settlers = People(w).Where(a => Sim.IsAlive(a) && !Fauna.IsCompany(a, w.Agent(AgentId.Player))).ToList();
+            var settlers = People(w).Where(a => Sim.IsAlive(a) && !Company.IsCompany(a, w.Agent(AgentId.Player))).ToList();
             output.WriteLine($"  left behind: {w.Fires.Count - pits} fire pits, {w.Tiles.Values.Count(t => t.Pile != null) - piles} piles, " +
                 $"{w.Shelters.Count - shelters} shelters, {People(w).Count(a => !Sim.IsAlive(a))} bodies, {w.Trails.Count} trodden edges; camp {Map.Of(w).Camp}, far side {Map.Of(w).Exit}; " +
                 $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg of {Items.WeightKg(made.Tiles[Map.Of(w).Camp].Pile!):0.0}");

@@ -326,7 +326,7 @@ public static partial class Fauna
         // Its herd goes where it goes: on a tile it weighs going to, their intake is there too.
         var with = Nearby.At(world, animal.Tile);
         for (int i = 0; i < with.Count; i++)
-            if (with[i].Id != animal.Id && with[i].Tile == animal.Tile && with[i].Crossing == null && IsKin(animal, with[i])) load += Intake(with[i]);
+            if (with[i].Id != animal.Id && with[i].Tile == animal.Tile && with[i].Crossing == null && Company.IsKin(animal, with[i])) load += Intake(with[i]);
         return load;
     }
 
@@ -409,7 +409,7 @@ public static partial class Fauna
     }
 
     static bool Ours(World world, Agent a, AgentId viewer) =>
-        a.Id == viewer || world.Agents.TryGetValue(viewer, out var them) && IsKin(them, a);
+        a.Id == viewer || world.Agents.TryGetValue(viewer, out var them) && Company.IsKin(them, a);
 
     static AgentId? MadeBy(World world, LocationFeature t) => t.Kind switch
     {

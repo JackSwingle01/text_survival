@@ -254,7 +254,7 @@ public static partial class Combat
     }
 
     public static bool OnSide(World world, Agent agent, Agent other) =>
-        Fauna.IsKin(agent, other) && other.Tile == agent.Tile && !Sim.Held(world, other.Id);
+        Company.IsKin(agent, other) && other.Tile == agent.Tile && !Sim.Held(world, other.Id);
 
     public static List<Fighter> SendSide(World world, AgentId lead, int maxExtra = 3)
     {

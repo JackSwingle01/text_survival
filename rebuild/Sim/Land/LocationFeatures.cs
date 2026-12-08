@@ -51,7 +51,7 @@ public readonly record struct Cause(
         if (!world.Agents.TryGetValue(who, out var a)) return "someone";
         if (Fauna.HasHands(a)) return Names.Person(world, who);
         string species = a.Species.ToString().ToLowerInvariant();
-        if (Fauna.HerdOfKind(world, a).Count <= 1) return $"a {species}";
+        if (Company.HerdOfKind(world, a).Count <= 1) return $"a {species}";
         return Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Prey ? $"a {species} herd" : $"a {species} pack";
     }
 
@@ -64,7 +64,7 @@ public static class LocationFeatures
     public static IEnumerable<LocationFeature> At(World world, TileId tile)
     {
         var found = new List<LocationFeature>();
-        foreach (var group in Fauna.GroupsAt(world, tile)) found.Add(OfAgent(world, group[0].Id));
+        foreach (var group in Company.GroupsAt(world, tile)) found.Add(OfAgent(world, group[0].Id));
         var state = world.Tiles.GetValueOrDefault(tile);
         foreach (var c in state?.Carcasses ?? []) found.Add(new(LocationFeatureKind.Carcass, tile, c.Id));
         var pools = Pools.At(world, tile);

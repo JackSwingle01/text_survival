@@ -568,7 +568,7 @@ public static class Report
             .ToList();
 
     /// Every herd and person in the world (Fauna.GroupsAt), tile by tile.
-    static IEnumerable<List<Agent>> Groups(World w) => w.Agents.Values.Select(a => a.Tile).Distinct().Order().SelectMany(t => Fauna.GroupsAt(w, t));
+    static IEnumerable<List<Agent>> Groups(World w) => w.Agents.Values.Select(a => a.Tile).Distinct().Order().SelectMany(t => Company.GroupsAt(w, t));
 
     public static IReadOnlyList<CurvePoint> Curve(World w, int days, int chunkDays)
     {

@@ -290,10 +290,10 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.NotNull(pup);
         Assert.All(pack.Where(w.Agents.ContainsKey).Select(w.Agent), wolf =>
         {
-            Assert.True(Fauna.IsKin(pup, wolf), $"the pup does not take {wolf.Id} for company");
-            Assert.True(Fauna.IsKin(wolf, pup), $"{wolf.Id} does not take the pup for company");
+            Assert.True(Company.IsKin(pup, wolf), $"the pup does not take {wolf.Id} for company");
+            Assert.True(Company.IsKin(wolf, pup), $"{wolf.Id} does not take the pup for company");
         });
-        Assert.DoesNotContain(strangers.Where(w.Agents.ContainsKey), id => Fauna.IsKin(pup, w.Agent(id)));
+        Assert.DoesNotContain(strangers.Where(w.Agents.ContainsKey), id => Company.IsKin(pup, w.Agent(id)));
     }
 
     /// Same seed, same world; a save and load mid-run changes nothing.
@@ -384,7 +384,7 @@ public static class CohesionGate
             var queue = new Queue<Agent>([start]);
             while (queue.TryDequeue(out var a))
                 foreach (var b in ofOneSpecies)
-                    if (!placed.Contains(b.Id) && Fauna.IsKin(a, b) && Fauna.IsKin(b, a)) { placed.Add(b.Id); pack.Add(b.Id); queue.Enqueue(b); }
+                    if (!placed.Contains(b.Id) && Company.IsKin(a, b) && Company.IsKin(b, a)) { placed.Add(b.Id); pack.Add(b.Id); queue.Enqueue(b); }
             if (pack.Count > 1) packs.Add(pack);
         }
         return packs;

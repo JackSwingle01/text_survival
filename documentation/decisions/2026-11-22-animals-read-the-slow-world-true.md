@@ -20,4 +20,4 @@ keep them from all heading there.
 Which implementation an agent has is a property set when it is made (`Mind.Memory`), never read off its kind: animals
 are made with `NativeMemory`, and an NPC native to the valley could be too. Every mind and the planner read only the
 interface (`OneMemoryArchitectureTests`), through a `WorldView` over it, so no system grows two variants and no NPC is
-handed the true world. The fixed territory is gone with this; a den is only a place to rest.
+handed the true world. The fixed territory is gone with this; a den is the animal's camp, a place to rest.

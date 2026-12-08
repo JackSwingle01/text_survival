@@ -4,7 +4,6 @@ namespace Survival;
 /// drops failures it has outlived, then flees, keeps with its company, walks the plan in force, and only then weighs its goals.
 public static class Minds
 {
-    /// Events are for what deciding itself did: a fight an NPC chose to start is fought here.
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
         if (agent.Mind.FromInput) throw new InvalidOperationException("The player's activities come from the UI, not a mind");
@@ -19,6 +18,6 @@ public static class Minds
         return (move.Activity, move.Minutes);
     }
 
-    /// Which of Decide's stages chose: only Pursue weighs goals and makes plans.
+    /// Only Pursue weighs goals and makes plans.
     public enum Stage { Flee, KeepWith, OnTheWay, Pursue }
 }

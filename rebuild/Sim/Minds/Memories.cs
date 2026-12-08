@@ -157,7 +157,7 @@ public static class Memories
 
     static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing) =>
         noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
-            .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+            .SelectMany(t => Company.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
 
     /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays unless its trace is gone.
     internal static List<SeenSign>? Look(World world, Noticing noticing, TileId tile, List<SeenSign>? held)

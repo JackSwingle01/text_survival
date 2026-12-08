@@ -514,7 +514,7 @@ public static class Npc
         List<Agent>? kinNear;
 
         List<Agent> KinNear() => kinNear ??= march == null ? []
-            : [.. Nearby.People(world).Where(k => MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles && Fauna.IsCompany(agent, k))];
+            : [.. Nearby.People(world).Where(k => MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles && Company.IsCompany(agent, k))];
 
         // ---- the ladder ----
 

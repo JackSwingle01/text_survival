@@ -57,6 +57,20 @@ public class OneMindArchitectureTests
         Assert.DoesNotMatch(MindKind, "agent.Mind is { TravellingWith: not null } mind");
     }
 
+    /// Population (births, renewal, world placement) is its own module, outside the mouth's pursuits (#464): Fauna's partials
+    /// are exactly these files, none of them declares Population, and Fauna holds none of its members.
+    [Fact]
+    public void Population_IsNotAmongTheMindsFiles()
+    {
+        string[] faunaFiles = ["Fauna.cs", "Kin.cs", "Needs.cs", "Scavenging.cs"];
+        var found = ArchitectureTests.SimFiles().Where(f => Regex.IsMatch(Code(f), @"\bpartial\s+class\s+Fauna\b")).Select(Name).Order();
+        Assert.Equal(faunaFiles.Order(), found);
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var population = typeof(Population).GetMembers(all).Select(m => m.Name).Where(n => !n.StartsWith('<')).ToHashSet();
+        Assert.NotEmpty(population);
+        Assert.DoesNotContain(typeof(Fauna).GetMembers(all).Select(m => m.Name), population.Contains);
+    }
+
     // ---- one plan model ----
 
     /// One plan model, and only the runner moves a plan on: Mind alone holds a plan, its steps, its route and its failed

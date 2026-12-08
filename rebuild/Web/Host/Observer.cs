@@ -101,7 +101,7 @@ public sealed class Observer
             var h = a.Mind;
             if (h.Choice is { } chose) lines.Add($"Chose: {chose.GetType().Name}");
             if (Fauna.Fleeing(h)) lines.Add("Running");
-            lines.Add($"Herd: {Fauna.HerdOf(w, a).Count} here");
+            lines.Add($"Herd: {Company.HerdOf(w, a).Count} here");
             lines.Add($"Fear: {Names.Pct(h.Fear)}");
             if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
@@ -143,7 +143,7 @@ public sealed class Observer
         var w = W;
         var list = new List<ActorDto>();
         // One actor a herd, its first animal standing for it, with the herd's count (Fauna.GroupsAt).
-        foreach (var group in w.Agents.Values.Select(a => a.Tile).Distinct().Order().SelectMany(t => Fauna.GroupsAt(w, t)))
+        foreach (var group in w.Agents.Values.Select(a => a.Tile).Distinct().Order().SelectMany(t => Company.GroupsAt(w, t)))
         {
             var (a, id, count) = (group[0], group[0].Id, group.Count);
             if (!Shown(a)) continue;

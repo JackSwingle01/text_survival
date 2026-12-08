@@ -117,7 +117,7 @@ public static class Traversal
         agent.Tile = to;
         agent.Crossing = null;
         // For kin to follow a crossing too short to see under way (Company.Following): a herd's, not a person's hours-long walk.
-        if (Fauna.FormsHerds(agent.Species)) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
+        if (Company.FormsHerds(agent.Species)) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
         events.Add(new Moved(world.Minute, agent.Id, from, to, first));
         Tracks.RecordMove(world, agent, from, to);
 

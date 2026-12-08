@@ -349,7 +349,7 @@ public static partial class Fauna
     {
         var kin = new List<Agent>();
         foreach (var k in Nearby.Within(world, animal.Tile, 2))
-            if (IsKin(animal, k) && Math.Abs(k.Tile.X - animal.Tile.X) <= 1 && Math.Abs(k.Tile.Y - animal.Tile.Y) <= 1 && !Sim.Held(world, k.Id)) kin.Add(k);
+            if (Company.IsKin(animal, k) && Math.Abs(k.Tile.X - animal.Tile.X) <= 1 && Math.Abs(k.Tile.Y - animal.Tile.Y) <= 1 && !Sim.Held(world, k.Id)) kin.Add(k);
         return kin;
     }
 
@@ -478,7 +478,7 @@ public static partial class Fauna
     static bool Led(World world, Agent animal)
     {
         foreach (var k in Nearby.At(world, animal.Tile))
-            if (k.Id.CompareTo(animal.Id) < 0 && k.Mind.Plan is { Stat: Stat.Food } && IsKin(animal, k)) return true;
+            if (k.Id.CompareTo(animal.Id) < 0 && k.Mind.Plan is { Stat: Stat.Food } && Company.IsKin(animal, k)) return true;
         return false;
     }
 
@@ -503,7 +503,7 @@ public static partial class Fauna
     static bool IsThreatTo(World world, Agent animal, Agent other) => other.Id != animal.Id && Sim.IsAlive(other)
         && (!HasHands(other)
             ? IsPrey(animal.Species) ? Flees(animal, other)
-                : other.Species == animal.Species && ShunsStrangers(animal.Species) && !IsKin(animal, other)
+                : other.Species == animal.Species && ShunsStrangers(animal.Species) && !Company.IsKin(animal, other)
             : Flees(animal, other) && Sim.InTheWorld(world, other));
 
     static bool ThreatOnTheWay(WorldView view, List<TileId> route, TileId at, TileId here)

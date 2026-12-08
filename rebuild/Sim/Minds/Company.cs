@@ -5,7 +5,7 @@ public static class Company
 {
     const int SenseTiles = 8;
 
-    public static bool KeepsWith(Agent me, Agent other) => Travelling.Holds(me, other) || Fauna.IsKin(me, other);
+    public static bool KeepsWith(Agent me, Agent other) => Travelling.Holds(me, other) || Company.IsKin(me, other);
 
     public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => KeepsWith(me, k)).ToList();
 
@@ -65,5 +65,39 @@ public static class Company
                 }
             }
         return false;
+    }
+
+    public static bool IsCompany(Agent me, Agent other) =>
+        other.Id != me.Id && !Fauna.Flees(me, other) && Opinion.Of(me, other) >= SpeciesTable.Of(me.Species).CompanyLine && Sim.IsAlive(other);
+
+    public static bool IsKin(Agent animal, Agent other) => FormsHerds(animal.Species) && FormsHerds(other.Species) && IsCompany(animal, other);
+
+    /// People never form herds of their own (species.json): a person keeps company by agreement (Travelling).
+    public static bool FormsHerds(Species s) => !Fauna.HasHands(s);
+
+    /// Its herd: it, then its kin on its tile in id order, whether or not a fight holds them (Combat.Side leaves those out).
+    public static List<Agent> HerdOf(World world, Agent animal)
+    {
+        var herd = new List<Agent> { animal };
+        foreach (var other in Nearby.At(world, animal.Tile))
+            if (other.Tile == animal.Tile && IsKin(animal, other)) herd.Add(other);
+        return herd;
+    }
+
+    public static List<Agent> HerdOfKind(World world, Agent animal) => HerdOf(world, animal).FindAll(k => k.Species == animal.Species);
+
+    /// The one rule for "one per herd": a group per herd and per person, each in id order (HerdOfKind).
+    public static List<List<Agent>> GroupsAt(World world, TileId tile)
+    {
+        var groups = new List<List<Agent>>();
+        var placed = new HashSet<AgentId>();
+        foreach (var a in Nearby.At(world, tile))
+        {
+            if (placed.Contains(a.Id)) continue;
+            var group = FormsHerds(a.Species) && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
+            placed.UnionWith(group.Select(k => k.Id));
+            groups.Add(group);
+        }
+        return groups;
     }
 }
