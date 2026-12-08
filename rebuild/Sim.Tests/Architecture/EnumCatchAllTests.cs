@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Survival.Tests;
 
 /// Sim.csproj makes a switch expression that misses a case an error (CS8509), so a new enum value fails
-/// to build everywhere it is not handled. A catch-all arm (`_ =>` or `var x =>`, with no `when`) on an
+/// to build everywhere it is not handled. A catch-all arm (one every value matches, with no `when`) on an
 /// enum switch hides that: the new value takes the catch-all's result, or its throw at run time. Only the
 /// compiler's semantic model knows a switch's governing type, so this reads the Sim through Roslyn.
 public class EnumCatchAllTests
@@ -94,11 +94,12 @@ public class EnumCatchAllTests
         {
             var model = compilation.GetSemanticModel(tree);
             return tree.GetRoot().DescendantNodes().OfType<SwitchExpressionSyntax>()
-                .Select(sw => (Switch: sw, CatchAll: sw.Arms.FirstOrDefault(a => a.WhenClause == null && IsCatchAll(a.Pattern))))
+                .Select(sw => (Switch: sw, Type: model.GetTypeInfo(sw.GoverningExpression).Type))
+                .Select(x => (x.Switch, x.Type, CatchAll: x.Switch.Arms.FirstOrDefault(a => a.WhenClause == null && IsCatchAll(a.Pattern, x.Type, model))))
                 .Where(x => x.CatchAll != null)
                 .Select(x => (File: Path.GetFileName(tree.FilePath), Member: MemberName(x.Switch),
                     Line: x.CatchAll!.GetLocation().GetLineSpan().StartLinePosition.Line + 1, Arm: x.CatchAll.ToString().Split('\n')[0].Trim(),
-                    Type: model.GetTypeInfo(x.Switch.GoverningExpression).Type, Governing: x.Switch.GoverningExpression.ToString()))
+                    x.Type, Governing: x.Switch.GoverningExpression.ToString()))
                 .ToList();
         }).ToList();
 
@@ -114,12 +115,23 @@ public class EnumCatchAllTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    static bool IsCatchAll(PatternSyntax pattern) => pattern switch
+    /// A pattern every value of the switched type matches: a discard, a `var`, an empty property pattern, or the
+    /// switched type itself.
+    static bool IsCatchAll(PatternSyntax pattern, ITypeSymbol? switched, SemanticModel model)
     {
-        DiscardPatternSyntax => true,
-        VarPatternSyntax { Designation: SingleVariableDesignationSyntax or DiscardDesignationSyntax } => true,
-        _ => false,
-    };
+        bool IsSwitched(SyntaxNode type) => switched != null && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(type).Symbol, switched);
+        return pattern switch
+        {
+            DiscardPatternSyntax => true,
+            VarPatternSyntax { Designation: SingleVariableDesignationSyntax or DiscardDesignationSyntax } => true,
+            RecursivePatternSyntax { PositionalPatternClause: null, PropertyPatternClause: null or { Subpatterns.Count: 0 } } r =>
+                r.Type == null || IsSwitched(r.Type),
+            DeclarationPatternSyntax d => IsSwitched(d.Type),
+            TypePatternSyntax t => IsSwitched(t.Type),
+            ConstantPatternSyntax c => IsSwitched(c.Expression),
+            _ => false,
+        };
+    }
 
     /// The member a switch sits in: a local function or lambda counts as the member around it.
     static string MemberName(SyntaxNode node) => node.Ancestors().OfType<MemberDeclarationSyntax>().First() switch

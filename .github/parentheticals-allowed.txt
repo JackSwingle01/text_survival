@@ -4,7 +4,7 @@
 5 README.md
 204 documentation/clean-room-architecture.md
 10 documentation/porting.md
-26 documentation/ratchets.md
+25 documentation/ratchets.md
 14 documentation/save-format.md
 23 documentation/ui-rules.md
 42 documentation/verification.md

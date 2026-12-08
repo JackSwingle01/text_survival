@@ -64,9 +64,9 @@ awk '/EnumCatchAll = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Ar
 ```
 
 Each item is a `file:member` on `EnumCatchAll` in `rebuild/Sim.Tests/Architecture/EnumCatchAllTests.cs`:
-a switch expression on an enum, in that member, with a catch-all arm (`_ =>` or `var x =>`, with no
-`when`). The entry gives how many such switches the member has and the enums they switch on. Take the
-entry off `EnumCatchAll` first: `EnumSwitches_HaveNoCatchAllArm` then fails and lists each catch-all's
+a switch expression on an enum, in that member, with a catch-all arm: one with no `when` whose pattern
+every value matches: `_`, `var x`, an empty property pattern `{ }`, or the enum's own type `Foo f`.
+The entry gives how many such switches the member has and the enums they switch on. Take the entry off `EnumCatchAll` first: `EnumSwitches_HaveNoCatchAllArm` then fails and lists each catch-all's
 line. Replace each catch-all with explicit arms that give the same result for every named value of the
 enum: list the named values the catch-all can still be reached by (those with no arm of their own, and
 those whose only arms have a `when` clause), grouped with `or` into one arm per result, and give that
