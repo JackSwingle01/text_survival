@@ -45,6 +45,8 @@ public class CommentHygieneTests
     static readonly Dictionary<string, int> OverCommentLimit = new()
     {
         ["BodyState.cs"] = 18,
+        ["EffectDef.cs"] = 24,
+        ["Fitness.cs"] = 14,
         ["Remains.cs"] = 14,
         ["Report.cs"] = 11,
         ["Rng.cs"] = 15,
@@ -55,6 +57,7 @@ public class CommentHygieneTests
         ["SurvivalContext.cs"] = 15,
         ["Priorities.cs"] = 14,
         ["Tissue.cs"] = 23,
+        ["TissueReads.cs"] = 11,
         ["Tracks.cs"] = 18,
         ["Trip.cs"] = 20,
         ["Weather.cs"] = 11,

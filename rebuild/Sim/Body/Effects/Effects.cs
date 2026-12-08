@@ -13,57 +13,13 @@ public enum EffectKind
     Spoiling, Frozen,
 }
 
-/// An ongoing process on a body. Distinct from tissue damage: stopping a bleed does not mend the leg.
-public sealed class BodyEffect
-{
-    public required EffectKind Kind { get; init; }
-    public double Severity { get; set; }
-    /// Latches once severity passes the definition's threshold, even by worsening; such effects fade to a floor, never away, until treated.
-    public bool RequiresTreatment { get; set; }
-    /// A draught's effect holds its severity this long, then ends (Effects.Give); null for every other effect.
-    public double? MinutesLeft { get; set; }
-}
-
 public enum EffectHolder { Body, Item }
 
 public readonly record struct HeldEffect(EffectKind Kind, double Severity, bool RequiresTreatment, double? MinutesLeft = null);
 
-/// What a step's exposure does to one effect: a level sets it (zero removes), anything else worsens it to at least the severity.
-public readonly record struct EffectDrive(EffectKind Kind, double Severity, bool IsLevel = false)
-{
-    public static EffectDrive Worsen(EffectKind kind, double severity) => new(kind, severity);
-    public static EffectDrive Level(EffectKind kind, double severity) => new(kind, severity, IsLevel: true);
-}
-
 /// A thing's growing effect in a step: how fast it grows for what the thing is (items.json spoilingRateFactor), against
 /// its row's curve and the air's band. One that is not yet held starts from nothing.
 public readonly record struct EffectGrowth(EffectKind Kind, double RateFactor);
-
-/// An effect that grows on a thing by itself (Spoiling): Curve is its rate per hour from each severity up, AirBands the
-/// factor on it for air at or below each temperature (the last, with no BelowF, for any warmer air). HeldBy: an effect on the
-/// same thing that holds it, its rate times (1 − that effect's severity) over the step.
-public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<AirBand> AirBands, EffectKind? HeldBy = null);
-
-/// Frozen only: effects.json's comment says what each number does.
-public sealed record FreezingDef(double HoursThrough, double AtKg, double AtDeltaF, double EatMinutesPerKg, double EatKcalPerKg,
-    double ButcherFactor, double CookFactor, double FrozenInAt, double FreezeOnHours, double BreakFreeMinutes, double BreakFreeAtKg);
-
-public readonly record struct GrowthStep(double FromSeverity, double PerHour);
-
-public readonly record struct AirBand(double? BelowF, double Factor);
-
-public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour,
-    IReadOnlyList<(BodyFunction Function, double Delta)> BodyFunctions, double MetabolicHeatDelta = 0, double HealingDelta = 0,
-    double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0, double RestingFadeFactor = 1,
-    IReadOnlyDictionary<EffectKind, double>? BodyFunctionsMaskLevels = null, IReadOnlyDictionary<EffectKind, double>? CoreTempMaskLevels = null,
-    IReadOnlyDictionary<EffectKind, double>? FadeFactors = null, GrowthDef? Growth = null, WetDef? Wet = null, FreezingDef? Freezing = null, double ScentPerSpoiling = 0)
-{
-    public required IReadOnlyList<EffectHolder> Holders { get; init; }
-}
-
-/// Nauseous only: effects.json's comment says what each number does.
-public sealed record NauseaDef(double FromSpoilingLevel, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostLevel, double WaterLostMl,
-    double RefusesEatingAbove);
 
 public static class Effects
 {
