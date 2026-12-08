@@ -9,6 +9,20 @@ const crunch = (at, { n = 5, lo = 1500, hi = 3800, gain = [0.05, 0.13], span = 0
 };
 const thud = (at, { f0 = 500, f1 = 150, gain = 0.25, dur = 0.12, pan = 0, bus = 'actions' } = {}) =>
   hit({ buf: 'brown', type: 'lowpass', f0, f1, gain, attack: 0.004, dur, at, pan, bus });
+/** A pebble and a full load (Items.BaseCapacityKg): the ends of the thud's one curve; lighter or heavier sounds as the end. */
+const PEBBLE_KG = 0.05, FULL_LOAD_KG = 15;
+/** How a thing of `kg` thuds as it is taken or put: lower and longer the heavier, by its weight's order of magnitude
+ *  (a stone to a log is as far as a log to a load). */
+export function thudOf(kg) {
+  const t = Math.min(1, Math.max(0, Math.log(Math.max(kg, PEBBLE_KG) / PEBBLE_KG) / Math.log(FULL_LOAD_KG / PEBBLE_KG)));
+  const along = (a, b) => a + (b - a) * t;
+  return { f0: along(1000, 180), f1: along(320, 55), dur: along(0.07, 0.3), gain: along(0.18, 0.34) };
+}
+const weighed = (kg, pitch, pan = 0) => {
+  const t = thudOf(kg);
+  thud(0, { ...t, f0: t.f0 * pitch * rand(0.9, 1.1), f1: t.f1 * pitch, pan });
+};
+
 const rustle = (at, { len = 0.35, f = 1200, gain = 0.14 } = {}) => {
   swell({ type: 'bandpass', q: 1.2, f: [[0, f * 0.6], [len * 0.4, f * 1.3], [len, f * 0.8]], g: [[len * 0.3, gain], [len, 0]], at });
   for (let i = 0; i < 4; i++) hit({ f0: rand(f, f * 2.5), q: 3, gain: gain * 0.4, dur: 0.02, at: at + rand(0, len) });
@@ -22,8 +36,9 @@ export const CUES = {
   refused: () => [0, 0.09].forEach(at => { tone({ wave: 'triangle', f0: 160, f1: 115, gain: 0.22, dur: 0.07, at }); thud(at, { f0: 400, f1: 150, gain: 0.1, dur: 0.05 }); }),
   packOpen: () => rustle(0, { len: 0.38, f: 1300, gain: 0.16 }),
   packClose: () => rustle(0, { len: 0.22, f: 850, gain: 0.13 }),
-  take: () => thud(0, { f0: 900 * rand(0.9, 1.1), f1: 300, gain: 0.2, dur: 0.09 }),
-  put: () => thud(0, { f0: 520 * rand(0.9, 1.1), f1: 140, gain: 0.28, dur: 0.12 }),
+  // The thing taken or put, by the kg it moved (thudOf); set down, it lands a little lower than it is lifted.
+  take: (kg = PEBBLE_KG) => weighed(kg, 1),
+  put: (kg = PEBBLE_KG) => weighed(kg, 0.7),
   eat: () => { crunch(0, { n: 7, lo: 1300, hi: 3600, gain: [0.06, 0.13], span: 0.09 }); tone({ f0: 240, f1: 110, gain: 0.14, attack: 0.02, dur: 0.18, at: 0.42, lp: 600 }); },
   drink: () => [0, 0.3].forEach(at => {
     tone({ f0: 270 * rand(0.95, 1.05), f1: 150, gain: 0.16, attack: 0.015, dur: 0.15, at, lp: 900 });
@@ -33,7 +48,8 @@ export const CUES = {
   forageNothing: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 330, gain: 0.05, dur: 0.25, at: 0.3, lp: 1200 }); },
   // A blow landing: a heavy low thud under a short falling groan of a tone.
   hurt: () => { thud(0, { f0: 320, f1: 70, gain: 0.4, dur: 0.18 }); tone({ wave: 'triangle', f0: 190, f1: 95, gain: 0.18, attack: 0.01, dur: 0.3, at: 0.02, lp: 700 }); },
-  step: pan => { thud(0, { f0: rand(180, 240), f1: 80, gain: 0.22, dur: 0.11, pan, bus: 'ambient' }); crunch(0.03, { n: 5, lo: 1600, hi: 3200, gain: [0.02, 0.05], span: 0.07, pan, bus: 'ambient' }); },
+  // A footstep on the ground underfoot (ambience.js, stepOf): its thud and its crunch.
+  step: (pan, ground) => { thud(0, { ...ground.thud, f0: ground.thud.f0 * rand(0.85, 1.15), pan, bus: 'ambient' }); crunch(0.03, { ...ground.crunch, pan, bus: 'ambient' }); },
 };
 
 /** A verb's own sound, by its kind (VerbDto.Kind, as KIND_ICON in util.js); a kind not listed gets the tick. */
@@ -49,6 +65,19 @@ export function cueForVerb(verb, { firePopup = false } = {}) {
   if (verb.refused) return firePopup ? 'none' : 'refused';
   if (firePopup && verb.kind === 'fuel') return 'none';
   return KIND_CUE[verb.kind] ?? 'tick';
+}
+
+/** Cues weighed by what they moved: the press ticks, and the cue sounds when the move lands (kgMoved). */
+const WEIGHED = new Set(['take', 'put']);
+export const isWeighed = name => WEIGHED.has(name);
+/** What a press sounds of a verb whose own cue is `name`: the tick, for a cue that waits to land. */
+export const pressCue = name => isWeighed(name) ? 'tick' : name;
+/** The kg a take or put moved, from the pack before it (PackDto) and the view it ended on: the pack's change. A move that
+ *  failed and changed nothing moved null (no thud); one that finished and changed nothing (a stack swapped for its
+ *  like) moved 0, a pebble's thud. */
+export function kgMoved(before, after) {
+  const kg = Math.abs(after.pack.packKg - before.packKg);
+  return kg > 0 || after.job.outcome === 'finished' ? Math.round(kg * 1000) / 1000 : null;
 }
 
 /** The sound of the drawer changing from one to another (either may be null): the pack's own, or the tick. */

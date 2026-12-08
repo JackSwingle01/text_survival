@@ -69,6 +69,30 @@ export function createTwitch() {
   };
 }
 
+/** The walk's bob with an empty pack (its sprite rises |sin| of the time over this many ms a radian, this many CSS px)
+ *  and with a full one: slower and deeper under the load. */
+const BOB_LIGHT = { msPerRad: 80, px: 2 }, BOB_LADEN = { msPerRad: 130, px: 3.5 };
+/** The bob at a pack this full (pack kg / capacity), overloaded as full. */
+export function bobOf(fill) {
+  const t = Math.min(1, Math.max(0, fill));
+  return { msPerRad: BOB_LIGHT.msPerRad + (BOB_LADEN.msPerRad - BOB_LIGHT.msPerRad) * t, px: BOB_LIGHT.px + (BOB_LADEN.px - BOB_LIGHT.px) * t };
+}
+/** How full the pack is (PackDto): its kg over its capacity, 0 for none. */
+export const packFill = pack => pack?.capacityKg > 0 ? pack.packKg / pack.capacityKg : 0;
+/** The walker's bob, in CSS px up: its phase runs on at the pace of the pack's fill, so a change of pace never jumps
+ *  the sprite. Standing, or under reduced motion, it is 0. */
+export function createBob() {
+  let phase = 0;
+  return {
+    at(fill, walking, dtMs, reduce) {
+      if (!walking || reduce) return 0;
+      const b = bobOf(fill);
+      phase = (phase + dtMs / b.msPerRad) % (2 * Math.PI);
+      return Math.abs(Math.sin(phase)) * b.px;
+    },
+  };
+}
+
 /** How long a blow shakes the map, and how far at its start, in CSS px. */
 const SHAKE_MS = 400, SHAKE_PX = 7;
 /** A blow's shake: the world's drawing jumps about and settles; the camera, and so the steadiness checks, never move. */

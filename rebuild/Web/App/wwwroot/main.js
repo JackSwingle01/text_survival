@@ -11,7 +11,7 @@ import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, downloa
 import { logOptions, withLog } from './playtest.js';
 import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
 import { isMuted, setMuted, unlock } from './sound.js';
-import { cue, play, cueForVerb, drawerCue } from './cues.js';
+import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, KIND_ICON, pressGate } from './util.js';
@@ -126,7 +126,9 @@ async function run(id, extra = {}) {
   if (S.busy || !S.view) return;
   const verb = byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
-  cue(cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }));
+  // A take or put ticks at the press and thuds by its weight when it lands (cues.js, kgMoved).
+  const own = cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }), packBefore = S.view.pack;
+  cue(pressCue(own));
   if (verb.refused) { toast('ui/blocked', cap(verb.refused)); shake(id); if (S.drawer?.kind === 'fire') fireFx().refuse(); return; }
   S.trip = null;
   // A strike from the fire popup plays its bar (fire-fx.js) from the click: the sim's minute answers at once, and the
@@ -185,6 +187,7 @@ async function run(id, extra = {}) {
     if (strikeShow) { fireFx().resolve(!!v.fire?.burning); await shown; S.held = null; apply(v, { keepDrawer: true }); }
     if (S.drawer?.kind === 'fire') S.drawer.striking = false;
     jobOver(); over = true;
+    if (isWeighed(own)) { const kg = kgMoved(packBefore, v); if (kg != null) play(own, kg); }
     finishJob(verb, v, startMinute, logFrom);
     await autosave(v);
   } catch (e) {

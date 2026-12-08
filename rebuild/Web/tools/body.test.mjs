@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { feelOf, NOTHING, createNoticing, STEPS } from '../App/wwwroot/body-feel.js';
-import { LAYERS, drawBody, createTwitch, createShake, createPulse } from '../App/wwwroot/body-fx.js';
+import { LAYERS, drawBody, createTwitch, createShake, createPulse, bobOf, createBob } from '../App/wwwroot/body-fx.js';
 import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
 const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0 } = {}) => ({
@@ -159,4 +159,28 @@ test('the breath turns hard and calm again with a margin, never flickering betwe
   assert.equal(breathKind('calm', 0.7), 'hard');
   assert.equal(breathKind('hard', 0.5), 'hard');
   assert.equal(breathKind('hard', 0.3), 'calm');
+});
+
+test('the walker\'s bob slows and dips deeper as the pack fills, and an empty pack bobs as it always did', () => {
+  assert.deepEqual(bobOf(0), { msPerRad: 80, px: 2 });
+  const fills = [0, 0.25, 0.5, 0.75, 1];
+  for (let i = 1; i < fills.length; i++) {
+    assert.ok(bobOf(fills[i]).msPerRad > bobOf(fills[i - 1]).msPerRad, `slower at ${fills[i]}`);
+    assert.ok(bobOf(fills[i]).px > bobOf(fills[i - 1]).px, `deeper at ${fills[i]}`);
+  }
+  assert.deepEqual(bobOf(1.4), bobOf(1), 'overloaded is no slower than full');
+  assert.deepEqual(bobOf(-1), bobOf(0));
+});
+
+test('the bob never jumps when the pack changes, stands still when not walking, and never moves under reduced motion', () => {
+  const b = createBob(); let last = 0;
+  for (let i = 0; i < 200; i++) {
+    const fill = i < 100 ? 0 : 1, y = b.at(fill, true, 16, false);
+    assert.ok(Math.abs(y - last) <= bobOf(1).px * 0.5, `frame ${i}: ${last} -> ${y}`);
+    assert.ok(y >= 0 && y <= bobOf(fill).px + 1e-9);
+    last = y;
+  }
+  assert.equal(b.at(1, false, 16, false), 0);
+  const r = createBob();
+  for (let i = 0; i < 100; i++) assert.equal(r.at(i < 50 ? 0 : 1, true, 16, true), 0);
 });
