@@ -28,7 +28,7 @@ public static partial class Fauna
     static readonly IReadOnlyDictionary<Diet, IReadOnlyList<Resource>> EatsByDiet = Content.Tables.Diets
         .ToDictionary(d => d.Key, d => (IReadOnlyList<Resource>)[.. d.Value.OrderByDescending(r => Items.Resources[r].KcalPerKg).ThenBy(r => r)]);
 
-    const double FearDecayPerMinute = 0.015;
+    public const double FearDecayPerMinute = 0.015;
     /// Field metabolism over basal: 1.6-3 times (research §1; Nagy 1999), the low end, since fights and flight charge their own.
     const double FieldMetabolismFactor = 1.6;
     /// Grazed level a kcal eaten takes off a resource (0.0001 a kg-hour at 110 kg and 13 kcal a minute): by intake, not bulk.
@@ -98,7 +98,6 @@ public static partial class Fauna
     public static StopReason? Tick(World world, Agent animal, List<WorldEvent> events, Activity? doing = null)
     {
         var mind = animal.Mind;
-        mind.Fear = Math.Max(0, mind.Fear - FearDecayPerMinute);
         FearOfFlame(world, animal, mind);
         bool anyDied = false, anyHurt = false;
         foreach (var body in animal.Members)
@@ -607,36 +606,38 @@ public static partial class Fauna
         return rng.NextDouble() * vigilance > rng.NextDouble() * stealth;
     }
 
-    /// An animal's (no hands): fear by how it went; a predator that killed feeds; prey that did not win, and anything that scattered, runs.
-    internal static void AfterEncounter(World world, AgentId id, CombatResult own, bool killedOne, TileId tile)
+    /// Every fighter, and kin that watched: fear by how it went. One the Sim decides for runs from its foes if it scattered, or,
+    /// not a predator, did not win; own is how the fight ended for it.
+    internal static void AfterEncounter(World world, AgentId id, CombatResult own, IReadOnlyList<Agent> foes)
     {
-        if (!world.Agents.TryGetValue(id, out var animal) || HasHands(animal)) return;
-        var mind = animal.Mind;
+        if (!world.Agents.TryGetValue(id, out var agent)) return;
+        var mind = agent.Mind;
         mind.LastEncounterMinute = world.Minute;
-        bool predator = IsPredator(animal.Species);
         mind.Fear = Math.Max(mind.Fear, Combat.FearAfter(own));
         bool scattered = own is CombatResult.Fled or CombatResult.AnimalDisengaged;
-        if (scattered || (!predator && own != CombatResult.Victory)) StartFleeing(world, mind, tile);
-        animal.Doing = null;
+        if (scattered || (!IsPredator(agent.Species) && own != CombatResult.Victory)) Minds.Run(world, agent, foes);
     }
 
     public const int JustRanMinutes = 30;
 
-    /// Where it ran from stands as a threat for JustRanMinutes (FlightView): the flee detour takes it out of that reach.
-    public static void StartFleeing(World world, Mind mind, TileId from)
+    /// It runs from these as it last saw them, and they stand as a threat for JustRanMinutes wherever it next sees them.
+    /// None left, it has nothing to run from.
+    public static void StartFleeing(World world, Agent agent, IReadOnlyList<Agent> from)
     {
-        mind.FledFrom = from;
-        mind.FledMinute = world.Minute;
-        PlanRunner.FleeFrom(mind, from);
+        if (from.Count == 0) return;
+        Memories.Ran(world, agent, from);
+        RunFrom(world, agent.Mind, from[0].Id, from[0].Tile);
     }
 
-    /// A wounded animal the player saw get away bolts from where it was hurt.
-    internal static void Escaped(World world, AgentId id, TileId tile)
+    internal static void RunFrom(World world, Mind mind, AgentId who, TileId seenAt)
     {
-        var animal = world.Agent(id);
-        StartFleeing(world, animal.Mind, tile);
-        animal.Doing = null;
+        mind.FledFrom = who;
+        mind.FledMinute = world.Minute;
+        PlanRunner.FleeFrom(mind, seenAt);
     }
+
+    /// A wounded animal the player saw get away bolts from those who hurt it.
+    internal static void Escaped(World world, AgentId id, IReadOnlyList<Agent> from) => StartFleeing(world, world.Agent(id), from);
 
 
 

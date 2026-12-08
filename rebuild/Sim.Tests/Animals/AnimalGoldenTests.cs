@@ -27,7 +27,7 @@ public class AnimalGoldenTests
         while (!Fauna.ActiveNow(w, preySpecies)) w.Minute += 60;
         var mind = prey.Mind;
         mind.Choice = doing == "grazing" ? TestKit.Grazing(prey.Id, prey.Tile) : new Rest(prey.Id);
-        if (doing == "running") TestKit.SetFleeing(w, prey, tile);
+        if (doing == "running") TestKit.SetFleeing(w, prey, pack);
         mind.FledMinute = w.Minute - minutesSinceItRan;
         const int N = 200_000;
         int hits = 0;

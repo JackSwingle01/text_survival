@@ -69,7 +69,7 @@ public sealed class CombatUnit
     {
         FighterState.Unaware => Awareness.Unaware,
         FighterState.Wary => Awareness.Alert,
-        _ => Awareness.Engaged,
+        FighterState.Pressing or FighterState.Standoff or FighterState.GivingGround or FighterState.Fleeing or FighterState.Gone or FighterState.Down => Awareness.Engaged,
     };
     public double DetectionFactor { get; set; } = 1.0;
     public double BoldnessModifier { get; set; }
@@ -876,7 +876,7 @@ public static partial class Combat
             FighterState.GivingGround => GivingGroundDefenceFactor,
             FighterState.Standoff => 1.0,
             FighterState.Pressing => PressingDefenceFactor,
-            _ => 0,
+            FighterState.Unaware or FighterState.Wary or FighterState.Fleeing or FighterState.Gone or FighterState.Down => 0,
         };
         if (stance <= 0 || RunningOf(world, defender) is not { } running || !Body.CanBurst(BodyOf(world, defender), running)) return 0;
         return Math.Min(MaxDefencePct, DefenceBasePct * stance * running.SpeedPct);
