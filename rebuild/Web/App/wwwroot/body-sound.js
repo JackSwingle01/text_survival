@@ -112,9 +112,8 @@ export function createBodySound() {
         v.next = at + Math.max(len + 0.4, 60 / perMin * (0.85 + Math.random() * 0.3) * (deep ? 1.6 : 1));
       }
     },
-    /** A heartbeat: a lub and a dub, as loud as the heart is heard. */
-    beat() {
-      const g = last.heart;
+    /** A heartbeat: a lub and a dub, as loud as the heart is heard, or as gain says (a death's last beats). */
+    beat(g = last.heart) {
       if (!E || g < 0.02) return;
       const at = E.ctx.currentTime + 0.02;
       thump(at, 0.7 * g); thump(at + 0.27, 0.45 * g, 52);

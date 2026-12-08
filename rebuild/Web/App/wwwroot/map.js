@@ -10,11 +10,15 @@ import { createGround, worldState } from './ground-state.js';
 import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
 import { feelOf } from './body-feel.js';
 import { drawBody, createPulse, createTwitch, createShake, createBlink } from './body-fx.js';
+import { deathAt, beatsIn, washOf } from './death.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }.
- * onBody({ feel, dtS, beat }): each frame, how the body feels and whether its heart beat (body-sound.js hears it; the
- * map's red pulses with it). */
+/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null,
+ *  dying: {from}|null (death.js: from, the performance.now() of the death) }.
+ * onBody({ feel, dtS, beat, beatGain, dying }): each frame, how the body feels and whether its heart beat (body-sound.js
+ * hears it; the map's red pulses with it); while dying, the beat is one of death.js's last beats, at beatGain, and dying
+ * is the ms since the death. A death holds the map: the walker stays where it fell, and the camera keeps the aim it had
+ * then (finishing the ease it was in, never following anything after). */
 export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }) {
   const ctx = canvas.getContext('2d');
   const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
@@ -30,6 +34,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
   let feel = null, feelFor = null, feelWalking = null;
   const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink();
+  // A death: where the walker stood when it came, and how far into it the last frame was (ms).
+  let heldAt = null, dyingBefore = 0;
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -71,9 +77,15 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     if (visibleFor !== m.visible) { visible = new Set(m.visible); visibleFor = m.visible; }
     const known = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m.known.charCodeAt(y * W + x) !== 46; // '.'
     const inSight = (x, y) => visible.has(y * W + x);
-    if (feelFor !== v || feelWalking !== S.walking) { feel = feelOf(v, { walking: S.walking }); feelFor = v; feelWalking = S.walking; }
-    const beat = pulse.step(feel, dt);
-    onBody({ feel, dtS: dt, beat: beat.beat });
+    const dying = S.dying ? Math.max(0, now - S.dying.from) : null;
+    const holding = dying != null && heldAt != null; // the death's first frame takes its aim, as any frame does
+    const pos = dying == null ? (heldAt = null, S.drawPos) : (heldAt ??= { ...S.drawPos }), walking = dying == null && S.walking;
+    if (feelFor !== v || feelWalking !== walking) { feel = feelOf(v, { walking }); feelFor = v; feelWalking = walking; }
+    // a frame long after the last (the tab was hidden) hears no beat it missed
+    const lastBeats = dying == null ? [] : beatsIn(Math.max(dyingBefore, dying - 150), dying);
+    dyingBefore = dying ?? 0;
+    const beat = pulse.step(feel, dt, dying == null ? null : lastBeats.length > 0);
+    onBody({ feel, dtS: dt, beat: beat.beat, beatGain: lastBeats.at(-1)?.gain, dying });
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
@@ -81,13 +93,13 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
     const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z, left: S.coverPx.left / z,
       rects: (S.coverPx.rects ?? []).map(r => r.map(v => v / z)) };
-    const standing = `${S.drawPos.x},${S.drawPos.y}`;
+    const standing = `${pos.x},${pos.y}`;
     const moved = panFor !== standing;
     if (moved) { pan = { x: 0, y: 0 }; panFor = standing; }
     // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
     // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
     const view = { w: vw, h: vh };
-    rest = !rest || moved || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
+    if (!rest || !holding) rest = !rest || moved || walking ? cameraTarget(pos, cover, TS, view) : lazyCamera(rest, [S.selected, pos].filter(Boolean), cover, TS, view);
     const tx = rest.x + pan.x, ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
     cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
@@ -161,7 +173,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     for (const n of m.named) if (onScreen(n.x, n.y)) { const [px, py] = at(n.x, n.y); label(n.name, px + TS / 2, py + TS + 8); }
 
     // the player, walking or standing
-    { const px = ox + S.drawPos.x * TS + twitch.at(feel, now, reduce), py = oy + S.drawPos.y * TS, bob = S.walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
+    { const px = ox + pos.x * TS + twitch.at(feel, now, reduce), py = oy + pos.y * TS, bob = walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
       ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(px + TS / 2 - 10, py + TS - 7, 20, 4);
       sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - bob), sp); }
 
@@ -195,6 +207,9 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${shut})`; ctx.fillRect(0, 0, w, h); }
     const shock = shake.shock(now);
     if (shock && !reduce) { ctx.fillStyle = shock; ctx.fillRect(0, 0, w, h); }
+    // a death washes the picture in its cause's colour (death.js)
+    const washed = dying == null ? 0 : deathAt(dying, reduce).wash;
+    if (washed > 0) washOf(v.death?.cause).paint(ctx, w, h, washed);
     const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
     vg.addColorStop(0, 'rgba(13,18,22,0)'); vg.addColorStop(1, 'rgba(13,18,22,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   }

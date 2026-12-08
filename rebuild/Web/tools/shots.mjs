@@ -106,6 +106,8 @@ const DESKTOP = [1280, 860, '', false];
 const SCREENS = [[390, 664, '-phone', true], [402, 714, '-iphone18', true], [844, 390, '-land', true], [932, 430, '-land-max', true],
   [820, 1180, '-tablet', true], [1180, 820, '-tablet-land', true], [640, 430, '-zoom200', false]];
 
+/** Waits for a death to play out (death.js) to its facts, their buttons awake. */
+const ENDED = `new Promise(r => { const t = setInterval(() => { if (document.querySelector('#veil .plate.end.died button:not([disabled])')) { clearInterval(t); r(true); } }, 100); })`;
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const placeSheet = which => `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
@@ -246,7 +248,11 @@ const STATES = {
   'sleep-picker-fire': { scenario: 'nightfire', steps: [page.open('time', ", verbKind: 'sleep'")] },
   fight: { scenario: 'fight', steps: [] },
   'fight-round': { scenario: 'fight', steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle] },
-  dead: { scenario: 'dead', steps: [] },
+  // The death played out (death.js): the map washed in the cause's colour, then the facts over it.
+  dead: { scenario: 'dead', steps: [ENDED] },
+  // The other washes, the cause swapped on the page before the wash comes: white-blue for the cold, grey for hunger.
+  'dead-cold': { scenario: 'dead', steps: [`(window.ui.S.view.death.cause = 'The cold', true)`, ENDED] },
+  'dead-starved': { scenario: 'dead', steps: [`(window.ui.S.view.death.cause = 'Starvation', true)`, ENDED] },
   'nauseous-pack': { scenario: 'nauseous', steps: [page.open('pack')] },
   // The same pack scrolled to what it carries: the meat's line says how spoiled it is.
   'nauseous-carried': { scenario: 'nauseous', steps: [page.open('pack'), `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`] },

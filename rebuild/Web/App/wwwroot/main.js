@@ -10,10 +10,11 @@ import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
 import { logOptions, withLog } from './playtest.js';
 import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
-import { isMuted, setMuted, unlock } from './sound.js';
+import { isMuted, setMuted, unlock, fadeWorld } from './sound.js';
 import { cue, play, cueForVerb, drawerCue, hearFinds } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
+import { deathAt, deathEndsMs } from './death.js';
 import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, KIND_ICON, pressGate } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -49,6 +50,7 @@ const S = {
   pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
   hurt: null,            // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
+  dying: null,           // { from, timer }: a death being played (death.js), from the performance.now() the page first saw it
 };
 // Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room (style.css).
@@ -56,7 +58,12 @@ window.ui = { S, ready: null, client, log }; // for the headless checks (tools/s
 
 // Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
 const ambience = createAmbience();
-const hear = () => ambience.update(S.view?.outcome === 'surviving' ? ambienceOf(S.view, { walking: S.walking, firePopup: S.drawer?.kind === 'fire' }) : null);
+/** The world as heard: while a death plays, it goes on under the fade (death.js) until the facts show. */
+const dyingNow = () => S.dying ? performance.now() - S.dying.from : null;
+const hear = () => {
+  const dying = dyingNow(), heard = S.view?.outcome === 'surviving' || dying != null && !deathAt(dying).facts;
+  ambience.update(heard ? ambienceOf(S.view, { walking: S.walking && dying == null, firePopup: S.drawer?.kind === 'fire' }) : null);
+};
 // A press that doubles the last (pressGate) goes no further, ahead of every other listener: a click's second half, a
 // tap's, a bounced key. A held key's repeats pass as they come.
 const counts = pressGate();
@@ -1033,10 +1040,21 @@ async function confirmNew() {
 }
 function closeVeil() { if ($('veil').dataset.kind === 'end') return; $('veil').hidden = true; $('veil').dataset.kind = ''; }
 
+/** A died view starts the death's clock the first time the page sees it (a scenario's first view too); any other ends it. */
+function followDeath(v) {
+  if (v.outcome !== 'died') { if (S.dying) { clearTimeout(S.dying.timer); S.dying = null; } return; }
+  S.dying ??= { from: performance.now(), timer: setTimeout(render, deathEndsMs) };
+}
+
+/** A death plays out first (death.js): the map held and washed under an empty veil that takes no input, then the facts.
+ *  The end plate's buttons wake only after a moment, so a press made during the hold lands on nothing. */
 function renderEnd() {
-  const v = S.view;
-  if (v.outcome === 'surviving') { if ($('veil').dataset.kind === 'end') { $('veil').hidden = true; $('veil').dataset.kind = ''; } return; }
+  const v = S.view, veil = $('veil');
+  if (v.outcome === 'surviving') { veil.classList.remove('dying', 'washed'); if (veil.dataset.kind === 'end') { veil.hidden = true; veil.dataset.kind = ''; } return; }
   const died = v.outcome === 'died';
+  if (died && !deathAt(dyingNow()).facts) { veil.innerHTML = ''; veil.classList.add('dying'); veil.hidden = false; veil.dataset.kind = 'end'; return; }
+  const waking = veil.classList.contains('dying');
+  veil.classList.remove('dying'); veil.classList.toggle('washed', died);
   const days = v.clock.day;
   // A death is its facts, striped one to a row (ui-rules), and nothing about what to have done.
   const rows = rs => rs.map(([l, val]) => val
@@ -1049,8 +1067,9 @@ function renderEnd() {
       <div class="line"><span class="t"></span>${img('ui/location', 'who')}<span>${esc(v.place.name)}</span><span></span></div></div>`;
   $('veil').innerHTML = `<div class="plate end ${v.outcome}" role="dialog"><header>${img(died ? 'body' : 'overlook', 'ico x2')}<h3>${died ? 'You died' : 'You crossed the pass'}</h3>
     ${body}
-    <footer><button class="act" data-act="new">New game</button><button class="act quiet" data-act="resume">Continue from your last save</button></footer></div>`;
-  $('veil').hidden = false; $('veil').dataset.kind = 'end';
+    <footer><button class="act" data-act="new"${waking ? ' disabled' : ''}>New game</button><button class="act quiet" data-act="resume"${waking ? ' disabled' : ''}>Continue from your last save</button></footer></div>`;
+  veil.hidden = false; veil.dataset.kind = 'end';
+  if (waking) setTimeout(() => veil.querySelectorAll('.end footer button').forEach(b => { b.disabled = false; }), SURE_MS);
 }
 
 /** A note in the narrative pane, in the page's own words: it never covers the map or the menus. */
@@ -1163,8 +1182,19 @@ function mapCoverPx() {
 }
 // The body heard (body-sound.js), on the map's clock: the heart beats with the red at the map's edge.
 const bodySound = createBodySound(), listener = createListener();
-const hearBody = ({ feel, dtS, beat }) => {
-  bodySound.update(S.view?.outcome === 'surviving' ? listener.step(feel, S.walking, dtS) : SILENCE);
+// A death holds what was last heard of the body, its breath fading with the world and the heart only its last beats.
+let bodyHeard = SILENCE;
+const hearBody = ({ feel, dtS, beat, beatGain, dying }) => {
+  if (dying != null) {
+    const world = deathAt(dying).world;
+    fadeWorld(world);
+    bodySound.update({ ...bodyHeard, breath: { ...bodyHeard.breath, level: bodyHeard.breath.level * world }, heart: 0 });
+    if (beat) bodySound.beat(beatGain);
+    return;
+  }
+  fadeWorld(1);
+  bodyHeard = S.view?.outcome === 'surviving' ? listener.step(feel, S.walking, dtS) : SILENCE;
+  bodySound.update(bodyHeard);
   if (beat) bodySound.beat();
 };
 const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile, onBody: hearBody });
@@ -1278,6 +1308,7 @@ function renderLogChip() {
 
 function render() {
   if (!S.view) return;
+  followDeath(S.view);
   hear();
   renderTop(); renderStatus(); renderPanels(); renderDock(); renderCombat(); renderDrawer(); renderTripCard(); renderNarrative(); renderEnd(); renderLogChip();
   markPressed();
