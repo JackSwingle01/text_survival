@@ -8,7 +8,7 @@ namespace Survival.Tests;
 public class GroundTests
 {
     static readonly AgentId P = AgentId.Player;
-    static readonly SubstrateProfile Loam = SubstrateProfile.Loam;
+    static readonly SubstrateProfile Loam = TestKit.Loam;
 
     static GroundState Fresh(SubstrateProfile sub, double frozen = 0) => Ground.Baseline(sub, frozen);
 
@@ -91,7 +91,7 @@ public class GroundTests
     [Fact]
     public void ColdNight_GlazesStandingWaterWithoutDeletingIt()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(0.05);
         Ground.Advance(s, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
@@ -110,7 +110,7 @@ public class GroundTests
     [Fact]
     public void IceBuriedUnderSnow_IsNotUnderfoot()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         GroundState Glazed()
         {
             var g = Fresh(peat);
@@ -136,7 +136,7 @@ public class GroundTests
     [Fact]
     public void PondIce_IsSlickInProportionToItsThickness()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         double IcedOver(double waterM)
         {
             var g = Fresh(peat, frozen: 1);
@@ -154,7 +154,7 @@ public class GroundTests
     [Fact]
     public void Peat_PondsAtOnceWhilePermeableGroundSoaksItUp()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var marsh = Fresh(peat);
         var loam = Fresh(Loam);
         Ground.Advance(marsh, peat, 120, Raining());
@@ -178,7 +178,7 @@ public class GroundTests
     [Fact]
     public void StandingLiquidNeverExceedsAFoot_AndTheOverflowIsAccountedFor()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(2.0);
         Ground.Advance(s, peat, 30, new SurfaceWeather(40, 0, 0, 0, 0));
@@ -248,7 +248,7 @@ public class GroundTests
         Ground.Advance(snowy, Loam, 60 * 20, Snowing());
         Assert.InRange(new Ground.Column(bare, Loam).Surface.TraversalFactor, 1, 1.1);
         Assert.True(new Ground.Column(snowy, Loam).Surface.TraversalFactor > 1.5);
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var flooded = Fresh(peat);
         new Ground.Column(flooded, peat).AddWater(0.3);
         Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
@@ -258,7 +258,7 @@ public class GroundTests
     [Fact]
     public void CrossingAFootOfWaterSoaksYouFarMoreThanWalkingOnDampGround()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var flooded = Fresh(peat);
         new Ground.Column(flooded, peat).AddWater(0.3);
         Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
@@ -295,7 +295,7 @@ public class GroundTests
     [Fact]
     public void ContactCeiling_StopsWettingOnceTheGroundHasSoakedYouAsFarAsItReaches()
     {
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(0.05);
         // Shallower than 9 cm, wet ground reaches only into your boots: 10%.
@@ -323,8 +323,8 @@ public class GroundTests
     /// The substrates the golden script runs, by the names its labels carry (the old harness's profile names).
     static readonly (string Name, SubstrateProfile Sub)[] GoldenSubstrates =
     [
-        ("loam", SubstrateProfile.Loam), ("forestFloor", SubstrateProfile.ForestFloor), ("slope", SubstrateProfile.Slope),
-        ("rock", SubstrateProfile.Rock), ("peat", SubstrateProfile.Peat), ("iceSheet", SubstrateProfile.IceSheet),
+        ("loam", TestKit.Loam), ("forestFloor", TestKit.ForestFloor), ("slope", TestKit.Slope),
+        ("rock", SubstrateProfile.Rock), ("peat", TestKit.Peat), ("iceSheet", TestKit.IceSheet),
     ];
 
     static string Dump(string label, GroundState g, SubstrateProfile sub)
@@ -366,7 +366,7 @@ public class GroundTests
         }
         var c = Ground.Baseline(Loam, 0);
         Ground.Advance(c, Loam, 240, snow); new Ground.Column(c, Loam).Compact(0.6); lines.Add(Dump("compact", c, Loam));
-        var peat = SubstrateProfile.Peat;
+        var peat = TestKit.Peat;
         var p = Ground.Baseline(peat, 0);
         new Ground.Column(p, peat).AddWater(0.3); Ground.Advance(p, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
         Ground.Advance(p, peat, 600, new SurfaceWeather(15, 0.1, 0, 0, 0)); lines.Add(Dump("glazed", p, peat));
@@ -411,7 +411,7 @@ public class GroundTests
             // Recompute the held water from the old layer fields and check the old ledger closes.
             string label = line.Split('|')[0];
             var sub = label.Contains("seq") || label == "compact" ? Loam
-                : label is "flooded" or "glazed" ? SubstrateProfile.Peat
+                : label is "flooded" or "glazed" ? TestKit.Peat
                 : GoldenSubstrates.Single(s => label.EndsWith("-" + s.Name)).Sub;
             var fields = line.Split('|');
             var state = new GroundState
@@ -460,10 +460,10 @@ public class GroundTests
     [Fact]
     public void Substrate_FollowsTerrain_AndNamedPlacesKeepTheirOldGround()
     {
-        Assert.Equal(SubstrateProfile.Peat, Ground.Substrate(Seed17, OpenTile(Terrain.Marsh)));
-        Assert.Equal(SubstrateProfile.Loam, Ground.Substrate(Seed17, OpenTile(Terrain.Plain)));
-        Assert.Equal(SubstrateProfile.IceSheet, Ground.Substrate(Seed17, OpenTile(Terrain.Water)));
-        Assert.Equal(SubstrateProfile.ForestFloor, Ground.Substrate(Seed17, Seed17.Camp));
+        Assert.Equal(TestKit.Peat, Ground.Substrate(Seed17, OpenTile(Terrain.Marsh)));
+        Assert.Equal(TestKit.Loam, Ground.Substrate(Seed17, OpenTile(Terrain.Plain)));
+        Assert.Equal(TestKit.IceSheet, Ground.Substrate(Seed17, OpenTile(Terrain.Water)));
+        Assert.Equal(TestKit.ForestFloor, Ground.Substrate(Seed17, Seed17.Camp));
         Assert.Equal(SubstrateProfile.Rock, Ground.Substrate(Seed17, Seed17.Exit));
         Assert.Equal(SubstrateProfile.Rock, Ground.Substrate(Seed17, First(p => Seed17.CaveAt(p) == Cave.Floor)));
     }
