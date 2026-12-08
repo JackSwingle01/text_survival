@@ -378,6 +378,7 @@ public static class Sim
     /// A fight holds its fighters' activities, never their bodies.
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
+        agent.Mind.Fear = Math.Max(0, agent.Mind.Fear - Fauna.FearDecayPerMinute);
         if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity);
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
