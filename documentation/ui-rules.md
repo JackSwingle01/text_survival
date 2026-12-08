@@ -1,4 +1,4 @@
-Last modified: 2026-12-07
+Last modified: 2026-12-08
 
 # UI Rules
 
@@ -58,6 +58,15 @@ camera follows the walker, gliding with it a frame at a time.
 **One action, one motion.** Movement draws the eye before the player chooses to look, so every motion
 the player did not ask for spends their attention. An action may start one movement, the one it asked
 for. Two at once, such as the map jumping down and then gliding back up, read as the screen breaking.
+
+**The body is felt in the map, never in the controls.** The map is the world seen through the survivor's
+eyes, so the body's state may colour and move it: cold closes in blue from the edges, a fire's warmth
+glows amber, exhaustion darkens and blinks, lost blood pulses red with the heart, a shiver twitches the
+walker a pixel, a blow shakes the picture (`body-feel.js`, `body-fx.js`). The controls around it never
+move or tint for the body: they are the player's hands, and hold still. A shake moves only the world's
+drawing, never the camera, so a tap still lands on the tile it was aimed at. Under reduced motion nothing
+twitches, shakes or blinks, and the colours stay. A vital with nothing to say steps back, dimmed and
+greyed, so the one that is falling is the one that shows.
 
 **A panel holds the page (modality).** A menu, a sheet, a running job or a dialog, once open, is the only thing on the
 page that takes input: everything else dims, and a press anywhere outside the panel puts it away and does nothing else,
