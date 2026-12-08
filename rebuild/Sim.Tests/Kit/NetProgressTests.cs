@@ -21,7 +21,7 @@ public class NetProgressTests
         for (int minute = 0; minute < minutes; minute++)
         {
             wolf.Tile = tileAt(minute);
-            if (wanting && wolf.Mind.Plan == null) { TestKit.SetFleeing(w, wolf, null); TestKit.SetFleeing(w, wolf, wolf.Tile); }
+            if (wanting && wolf.Mind.Plan == null) { TestKit.SetFleeing(w, wolf, null); TestKit.SetFleeing(w, wolf, w.Agent(AgentId.Player)); }
             progress.Sample(w);
         }
         return progress;

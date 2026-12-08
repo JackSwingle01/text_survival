@@ -4,6 +4,12 @@ namespace Survival;
 /// weighs its goals (Deciding). A body that keeps watch lying up decides again each minute; one that walks goes on until it arrives.
 public static class Minds
 {
+    /// Set running from its foes, if the Sim chooses for it: the player's choices are its own.
+    internal static void Run(World world, Agent agent, IReadOnlyList<Agent> from)
+    {
+        if (!agent.Mind.FromInput) Fauna.StartFleeing(world, agent, from);
+    }
+
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
         if (agent.Mind.FromInput) throw new InvalidOperationException("The player's activities come from the UI, not a mind");
