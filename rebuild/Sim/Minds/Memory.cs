@@ -455,6 +455,7 @@ public static class Journal
     public static IReadOnlyList<WorldEvent> Between(World world, TileId tile, long afterMinute, long beforeMinute) =>
         world.Journal.TryGetValue(tile, out var list) ? list.Where(e => e.Minute > afterMinute && e.Minute < beforeMinute).ToList() : [];
 
+    /// A den is not a stake: only people's camps and the carcasses they know keep a tile's journal.
     public static bool Staked(World world, TileId tile)
     {
         if (tile == Map.Of(world).Camp || Fire.PitAt(world, tile) != null || world.Projects.ContainsKey(tile)) return true;
@@ -462,6 +463,7 @@ public static class Journal
         if (world.Shelters.TryGetValue(tile, out var shelter) && !Shelters.Kinds[shelter.Kind].IsNatural) return true;
         foreach (var a in world.Agents.Values)
         {
+            if (!Fauna.HasHands(a)) continue;
             var p = a.Mind;
             if (p.Camp == tile) return true;
             if (p.Memory is Memory m && m.Places.TryGetValue(tile, out var mem) && mem.Carcasses is { Count: > 0 }) return true;

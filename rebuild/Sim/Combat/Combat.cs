@@ -172,9 +172,9 @@ public static partial class Combat
         foreach (var u in enc.Units) u.Target = enc.Units.IndexOf(NearestEnemy(enc, u)!);
         enc.FireCell = (enc.Units.FirstOrDefault(IsPlayer) ?? enc.Units[0]).Position;
         world.Encounters.Add(enc);
-        // Anyone awake beside a fight stops what they are at, and their mind chooses whether to help.
+        // A person awake beside a fight stops what they are at, and their mind chooses whether to help; an animal is not stopped.
         foreach (var bystander in Nearby.At(world, tile).Where(a => all.All(f => f.Agent != a.Id)))
-            if (bystander is { Mind.FromInput: false, Doing: Doing d } && Sim.Looks(bystander, d.Activity)) Sim.EndDoing(world, bystander, events ?? []);
+            if (bystander is { Mind.FromInput: false, Doing: Doing d } && Fauna.HasHands(bystander) && Sim.Looks(bystander, d.Activity)) Sim.EndDoing(world, bystander, events ?? []);
         return enc;
     }
 

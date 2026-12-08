@@ -779,6 +779,17 @@ public class MemoryTests
 
     // ---- the journal ----
 
+    /// A den is an animal's camp, not a stake: only people's camps keep a tile's journal.
+    [Fact]
+    public void Journal_DoesNotStakeADen()
+    {
+        var w = Mild17();
+        var den = Away(w, Map.Of(w).Camp, 12);
+        var pack = Animals.Spawn(w, Species.Wolf, den, 3);
+        Assert.Equal(den, w.Agent(pack).Mind.Camp);
+        Assert.False(Journal.Staked(w, den));
+    }
+
     [Fact]
     public void Journal_KeepsOnlyStakedTiles_IsBounded_AndSurvivesASave()
     {

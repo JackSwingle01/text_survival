@@ -476,6 +476,24 @@ public class CombatStateTests
         Assert.Equal(1, r.MinutesElapsed);
     }
 
+    /// An animal beside a fight goes on with what it is at: it reads what it saw at its step's end (Sim.cs), it is not stopped
+    /// as a person beside one is.
+    [Fact]
+    public void AnAnimalBesideAFight_GoesOnWithItsWalk()
+    {
+        var (w, t) = CombatTests.Field();
+        var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
+        var caribou = CombatTests.Group(w, Species.Caribou, 1, t);
+        var bison = CombatTests.Group(w, Species.Bison, 1, t);
+        var m = Map.Of(w);
+        var dir = new[] { Direction.North, Direction.East, Direction.South, Direction.West }
+            .First(d => m.InBounds(Map.Step(t, d)) && Map.Blocked(m, t, Map.Step(t, d)) == null);
+        Assert.Null(Sim.Start(w, new Travel(bison, dir), Verbs.UntilDoneMinutes, [], out var walking));
+        w.Agent(bison).Doing = walking;
+        Combat.Create(w, [new Fighter(wolf)], [new Fighter(caribou)], t, 25, Awareness.Engaged, Awareness.Engaged);
+        Assert.Same(walking, w.Agent(bison).Doing);
+    }
+
     /// An animal that falls in the player's action was on its way somewhere: with nobody of its herd
     /// left alive it walks no further, and the round ends with its carcass on the tile.
     [Fact]

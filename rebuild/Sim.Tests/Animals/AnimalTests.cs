@@ -356,6 +356,20 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.Equal(before - 3 * burn, Held(w, herd), 9);
     }
 
+    /// The fight's aftermath is an animal's: a person is not made afraid or set fleeing by it, and keeps what it was doing.
+    [Fact]
+    public void AfterAFight_APersonIsNotSetFleeing()
+    {
+        var w = TestWorlds.Bare(1);
+        var me = w.Agent(P);
+        Assert.Null(Sim.Start(w, new Wait(P), 30, [], out var waiting));
+        me.Doing = waiting;
+        Fauna.AfterEncounter(w, P, CombatResult.Fled, killedOne: false, me.Tile);
+        Assert.Equal(0, me.Mind.Fear);
+        Assert.False(Fauna.Fleeing(me.Mind));
+        Assert.Same(waiting, me.Doing);
+    }
+
     [Fact]
     public void AFleeingPack_RunsOutOfReachTogether_ThenSettles()
     {

@@ -619,10 +619,10 @@ public static partial class Fauna
         return rng.NextDouble() * vigilance > rng.NextDouble() * stealth;
     }
 
-    /// Fear by how it went; a predator that killed feeds; prey that did not win, and anything that scattered, runs.
+    /// An animal's (no hands): fear by how it went; a predator that killed feeds; prey that did not win, and anything that scattered, runs.
     internal static void AfterEncounter(World world, AgentId id, CombatResult own, bool killedOne, TileId tile)
     {
-        if (!world.Agents.TryGetValue(id, out var animal)) return;
+        if (!world.Agents.TryGetValue(id, out var animal) || HasHands(animal)) return;
         var mind = animal.Mind;
         mind.LastEncounterMinute = world.Minute;
         bool predator = IsPredator(animal.Species);
