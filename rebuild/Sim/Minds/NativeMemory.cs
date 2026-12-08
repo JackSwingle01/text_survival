@@ -37,7 +37,7 @@ public sealed class NativeMemory : IMemory
             SeenMinute = world.Minute,
             VisitedMinute = Visits != null && Visits.TryGetValue(tile, out long v) ? v : null,
             Trees = Pools.HasStandingTrees(world, tile),
-            Water = Work.HasOpenWater(world, tile),
+            Water = OpenWater(world, tile),
             ForageDensity = pools.Count > 0 && pools[0] is ForagePool ? Pools.ForageDensity(world, new PoolId(tile, 0)) : 0,
         };
         if (KnowsPile(tile) && world.Tiles.GetValueOrDefault(tile)?.Pile is { } pile) place.Pile = new(Items.KgByResource(pile));

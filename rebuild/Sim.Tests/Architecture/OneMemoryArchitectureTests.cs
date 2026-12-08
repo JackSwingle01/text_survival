@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Survival.Tests;
 
 /// Every mind, the planner and perception (Memories) reach what an agent knows only through IMemory: none names a person's
-/// Memory's fields, casts to one implementation or reads the animals' old sensing (spec 2026-12-07-one-mind-for-every-agent).
+/// Memory's fields, casts to one implementation or names a view or sensing kept for one kind of agent (spec 2026-12-07-one-mind-for-every-agent).
 public class OneMemoryArchitectureTests
 {
     /// The two implementations, and Sight, which caches a person's view on their Memory.

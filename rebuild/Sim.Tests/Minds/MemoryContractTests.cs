@@ -35,8 +35,11 @@ public class MemoryContractTests
         memory.Sighted([new AgentId(40)], new Sighting(There, Species.Bear, 1, w.Minute) { Threat = true }, matters: true);
         Assert.Equal([There], memory.Threats(w.Minute).Select(s => s.Tile));
         Assert.True(new WorldView(w, memory).Threat(There));
+        memory.Forget(w.Minute + 30);
+        Assert.Equal([There], memory.Threats(w.Minute + 30).Select(s => s.Tile));
         long later = w.Minute + Memories.SightingMemoryMinutes + 1;
         memory.Forget(later);
+        Assert.Empty(memory.Sightings);
         Assert.Empty(memory.Threats(later));
     }
 
