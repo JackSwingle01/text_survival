@@ -19,7 +19,20 @@ export function fireRGB(t) {
   }
   return FIRE_RAMP.at(-1)[1];
 }
-export const FIRE_GRADIENT = `linear-gradient(90deg,${FIRE_RAMP.map(([t, c]) => `rgb(${c}) ${t * 100}%`).join(',')})`;
+/** How far a fire's glow on the map may reach, in tiles from its tile's centre: the tile and a half-tile around
+ *  it, the Sim's light being the fire's own tile (Weather.LightLevel) until it has a lit radius (#659). */
+export const GLOW_REACH = 1;
+/** A fire's glow on the map for its heat (heatK) and the dimness (Weather.DimLevel): radius in tiles, never past
+ *  reach, and alpha, both growing with the heat; the darker it is, the more the fire lights. None for a cold fire. */
+export function fireGlow(heat, dim, reach = GLOW_REACH) {
+  if (!(heat > 0)) return { radius: 0, alpha: 0 };
+  const k = Math.min(1, heat), d = Math.max(0, Math.min(1, dim));
+  return { radius: reach * (0.45 + 0.55 * k), alpha: (0.3 + 0.7 * k) * (0.3 + 0.6 * d) };
+}
+/** A remembered fire's heat (heatK) from its phase, all the map knows of a fire not at the player's feet. */
+const PHASE_HEAT = { Igniting: 0.2, Building: 0.45, Roaring: 0.9, Steady: 0.7, Low: 0.4, Embers: 0.15 };
+export const phaseHeatK = phase => PHASE_HEAT[phase] ?? 0;
+export const FIRE_GRADIENT =`linear-gradient(90deg,${FIRE_RAMP.map(([t, c]) => `rgb(${c}) ${t * 100}%`).join(',')})`;
 /** The strike's own ramp, before anything is lit: cold grey, a dull red ember, orange. */
 const STRIKE_RAMP = [[58, 63, 70], [112, 38, 22], [245, 129, 31], [255, 205, 100]];
 const strikeRGB = t => { t = Math.max(0, Math.min(1, t)) * 3; const i = Math.min(2, Math.floor(t)), u = t - i; return STRIKE_RAMP[i].map((v, j) => Math.round(v + (STRIKE_RAMP[i + 1][j] - v) * u)); };

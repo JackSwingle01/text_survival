@@ -46,6 +46,8 @@ const page = {
   /** Runs the first verb matching a predicate over VerbDto (a JS expression of v). */
   run: pred => `(() => { const v = window.ui.allVerbs().find(v => ${pred}) ?? window.ui.S.view.combat?.actions.find(v => ${pred}); if (!v) throw new Error('no verb: ${pred.replace(/'/g, '"')}'); window.ui.run(v.id); return v.label; })()`,
   open: (kind, extra = '') => `(window.ui.openDrawer({ kind: '${kind}'${extra} }), true)`,
+  /** The dock button's menu of the first location feature of this kind (a person is 'agent'). */
+  feature: kind => `(() => { const i = window.ui.S.view.locationFeatures.findIndex(t => t.kind === '${kind}'); document.querySelector('[data-open="feature:' + i + '"]').click(); return true; })()`,
   key: k => `(document.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true })), true)`,
   view: `window.ui.S.view`,
   drawer: `window.ui.S.drawer?.kind ?? null`,
@@ -169,7 +171,7 @@ const FUEL_STEADY = `(async () => {
 
 const STATES = {
   start: { steps: [] },
-  // The Here drawer (#776): on the camp tile (Items, the shelter named); with the fire lit, a row that opens it; one tile into the wild.
+  // The Here drawer, facts only (#776, #866): on the camp tile (the pile's items, the shelter named); with the fire lit, its state; one tile into the wild.
   here: { steps: [page.open('here')] },
   'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
   'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
@@ -219,6 +221,12 @@ const STATES = {
     for (let i = 0; i < 400 && !document.getElementById('hurt').classList.contains('on'); i++) await new Promise(r => setTimeout(r, 10));
     if (!document.getElementById('hurt').classList.contains('on')) throw new Error('no flash');
     await new Promise(r => setTimeout(r, 100)); return true; })()`] },
+  // Frostbite landing flashes white-blue (#878): the scenario's frostbite, its marks forgotten, lands with the next view.
+  'hurt-cold': { scenario: 'frostbite', steps: [`(window.ui.S.hurt = { seen: -1, flashed: -1 }, true)`, page.run(`v.kind === 'wait'`), `(async () => {
+    const f = document.getElementById('hurt');
+    for (let i = 0; i < 400 && !f.classList.contains('on'); i++) await new Promise(r => setTimeout(r, 10));
+    if (!f.classList.contains('on') || !f.classList.contains('cold')) throw new Error('no cold flash');
+    await new Promise(r => setTimeout(r, 100)); return true; })()`] },
   'hurt-marked': { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1300))`] },
   'hurt-body': { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, page.open('body'),
     `(async () => { const row = document.querySelector('#sideBody .kv.fresh .sub'); if (!row) throw new Error('no marked injury with its cause');
@@ -267,6 +275,9 @@ const STATES = {
   // The companion's opinion of you on the camp's sheet (#759): the number, the bar and the two things she saw you do.
   'sheet-opinion': { scenario: 'opinion', steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`,
     `(document.querySelector('#drawer .opbar').scrollIntoView({ block: 'center' }), true)`] },
+  // The companion asks for water (#761): its line in the log and "Give Sura water" heading its menu.
+  asked: { scenario: 'asked', steps: [] },
+  'asked-menu': { scenario: 'asked', steps: [page.feature('agent')] },
   'sheet-open': { scenario: 'sheet', steps: [SHEET_CAMP, `(document.querySelectorAll('#drawer details').forEach(d => d.open = true), true)`] },
   'sheet-away': { scenario: 'trails', steps: [`(() => { const m = window.ui.S.view.map, vis = new Set(m.visible);
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`] },
@@ -281,11 +292,11 @@ const STATES = {
   // Mid-January (#434): the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
-  // A found stock under the January snow (#467): "buried", and Dig it out refused for want of a digging tool.
+  // A found stock under the January snow (#467): "buried" in Here; Dig it out, refused for want of a digging tool, is the dock's.
   buried: { scenario: 'buried', steps: [page.open('here')] },
-  // A caribou frozen to the January ground (#469): "frozen in", and Break it free refused for want of a stone or a blade.
+  // A caribou frozen to the January ground (#469): "frozen in" in Here; Break it free, refused for want of a stone or a blade, is the dock's.
   frozenin: { scenario: 'frozenin', steps: [page.open('here')] },
-  // A wolf pack on a caribou carcass (#468): "occupied", and every verb refused with "a wolf pack occupies it".
+  // A wolf pack on a caribou carcass (#468): "occupied" in Here; the dock's verb refused with "a wolf pack occupies it".
   occupied: { scenario: 'occupied', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
@@ -456,7 +467,7 @@ async function phoneTaps(cdp) {
 
 async function step(cdp, s) { return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s); }
 
-// ---- steadiness (documentation/ui-rules.md: the world holds still, nothing moves on its own, a lazy camera) ----
+// ---- steadiness (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy camera) ----
 // --steady plays SCENES by real input (CDP Input, so Chrome's 500 ms grace for layout shift applies as it would to a
 // player) on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
 // and on an action the page offered that no step pressed: a new verb or drawer needs a step. --report <dir> also writes
@@ -479,13 +490,13 @@ const SCENES = [
     ['tap the tile beside once more', ['tile', 1]], ['tap the tile beyond it', ['tile', 2]], ['close the tile sheet', ['press', X]],
     ['open Here', ['press?', '[data-open="here"]']], ['close it', ['press?', X]],
     ['tap the vitals', ['press?', '[data-sheet]']], ['close what they opened', ['press?', X]],
-    ['tap your own tile', ['tile', 0]], ['open a feature', ['press?', '#sideBody [data-act="menu"]']], ['close Here', ['press', X]],
-    ['open Here to the companion', ['press', '[data-open="here"]']], ['open the companion', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']],
+    ['tap your own tile', ['tile', 0]], ['close Here', ['press', X]],
+    ['open the companion', ['press', '.dock .verb[data-open^="feature:"]', '^(?!Items)']],
     ['give the companion something', ['press', '#sideBody [data-verb]', 'Give']],
-    ['open the companion again', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']], ['ask for water', ['press', '#sideBody [data-verb]', 'Ask for water']],
-    ['open the companion once more', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']], ['ask them along', ['press', '#sideBody [data-verb]', 'Come with me']],
-    ['open the companion to part', ['press?', '#sideBody [data-act="menu"][aria-expanded="false"]', '^person']], ['go separate ways', ['press', '#sideBody [data-verb]', 'Go your own way']],
-    ['close Here after', ['press?', X]],
+    ['ask for water', ['press', '#sideBody [data-verb]', 'Ask for water']],
+    ['ask them along', ['press', '#sideBody [data-verb]', 'Come with me']],
+    ['go separate ways', ['press', '#sideBody [data-verb]', 'Go your own way']],
+    ['close the companion', ['press?', X]],
     ['open Body', ['press', '[data-open="body"]']], ['close Body', ['press', X]], ['open how you feel', ['press', '[data-open="feels"]']], ['close how you feel', ['press', X]],
     ['open Pack', ['press', '[data-open="pack"]']], ['open an item', ['press', '#sideBody [data-act="item"]']],
     ['open the boots', ['press', '#sideBody [data-act="item"]', '[Bb]oots']], ['take them off', ['press', '#sideBody .item-open [data-verb]', 'Take off']],

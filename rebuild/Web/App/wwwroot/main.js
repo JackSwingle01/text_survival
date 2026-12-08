@@ -11,7 +11,7 @@ import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, downloa
 import { logOptions, withLog } from './playtest.js';
 import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
 import { isMuted, setMuted, unlock } from './sound.js';
-import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved } from './cues.js';
+import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFinds } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, KIND_ICON, pressGate } from './util.js';
@@ -25,7 +25,7 @@ const { client, log } = logging ? withLog(createClient(), { ...logging, build: b
 
 const S = {
   view: null,
-  drawer: null,          // { kind: 'here'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup
+  drawer: null,          // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu ({ of: featureKey })
   trip: null,            // the direction of the trip card open on the map, or null
   forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus (anything is General), how long
   mins: {},              // by verb kind, how long the 'time' drawer has chosen (sleep)
@@ -38,7 +38,6 @@ const S = {
   displayMinute: null,   // the clock as shown while time is being played out
   selected: null,
   dockStop: 0,             // which place the phone's verb grid is scrolled to (dockDots)
-  openFeature: null,       // the location feature whose Interact menu is open
   makeSel: null,         // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null,         // the pack row opened: its facts and its verbs
   improveWith: 0,         // the material the camp drawer's improve buttons use, by its place in their choices
@@ -49,7 +48,7 @@ const S = {
   run: null,             // the job under way, which Esc stops: { label, startMinute, total }
   pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
-  hurt: null,            // hurtNews's marks: the latest blow the Body tab has shown and the latest flashed; null until a run's first view
+  hurt: null,            // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
 };
 // Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room (style.css).
@@ -74,6 +73,8 @@ const byId = id => allVerbs(S.view).find(x => x.id === id) ?? S.view.combat?.act
 const fireFeature = v => v.locationFeatures.find(t => t.kind === 'fire');
 const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']), BODY_KINDS = new Set(['sleep', 'wash']);
 /** The camp's location features beside the fire, each a section of the camp drawer. */
+/** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go (a pile emptied). */
+const featureKey = t => `${t.kind}|${t.name}`;
 const campFeatures = v => v.locationFeatures.filter(t => CAMP_KINDS.has(t.kind) && t.menu.length);
 /** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
 /** A fire that is burning or has embers to feed: it is tended, not started. */
@@ -172,10 +173,12 @@ async function run(id, extra = {}) {
           const job = v.job, from = walked, upTo = Math.min(doneFrom + chunk, job.totalMinutes ?? doneFrom);
           while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
         }
+        const jobBefore = v.job;
         v = await asked;
-        // The chunk shows as it comes (the fuel on the fire, the finds); its minutes then play out as its animation.
+        // The chunk shows as it comes (the fuel on the fire, the finds, each heard as it lands); its minutes then play out as its animation.
         S.displayMinute = before;
         apply(v, { keepDrawer: true });
+        hearFinds(jobBefore, v.job);
         if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire') fireFx().feed(fuelSize(verb.resource));
         const left = (v.minute - before) / rate - (performance.now() - t0);
         await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
@@ -238,7 +241,7 @@ function finishJob(verb, v, startMinute, logFrom) {
     // end is: its grid is gone, and the round's reason is how it ended.
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
-  if (job.kind === 'gather' && job.outcome !== 'refused') play(job.finds?.length ? 'forageFound' : 'forageNothing');
+  if (job.kind === 'gather' && job.outcome !== 'refused' && !job.finds?.length) play('forageNothing'); // the finds were heard as they landed
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
   if (v.receipt) showReceipt(v.receipt);
@@ -260,12 +263,12 @@ const trendMark = stat => { const d = trendDir(stat); return d ? `<span class="t
 
 function apply(v, { keepDrawer = false } = {}) {
   if (S.held) { S.held = v; return; } // a strike's bar is running: its answer waits for it
-  if (S.view && (S.view.place.x !== v.place.x || S.view.place.y !== v.place.y)) S.openFeature = null; // a menu index is the tile's own
+  if (S.view && (S.view.place.x !== v.place.x || S.view.place.y !== v.place.y) && S.drawer?.kind === 'feature') S.drawer = null; // a menu index is the tile's own
   S.view = v;
   sampleTrend(v);
   const hurt = hurtNews(S.hurt, v);
   S.hurt = hurt.marks;
-  if (hurt.flash) hurtFlash();
+  if (hurt.flash) hurtFlash(hurt.flash, hurt.severity);
   if (pinned) hideTip();
   if (!S.busy || !S.walking) S.drawPos = { x: v.place.x, y: v.place.y };
   render();
@@ -404,10 +407,10 @@ function dockVerbs(v) {
     if (isForage(v, t)) { out.push(verbButton(t.menu[0], { name: 'Forage', sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched', key: 'G', open: 'forage' })); continue; }
     if (t.action) { const a = t.menu.find(x => x.id === t.action); out.push(verbButton(a, { sub: a.refused ? '' : verbTime(a), key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '' })); }
     else if (t.interact) {
-      // A menu is the Here drawer's, opened at this feature; the pile's is its Items.
+      // A feature with a menu opens a drawer of its own; the pile's is its Items.
       const can = t.menu.filter(x => !x.refused).length, pile = t.kind === 'pile', name = pile ? 'Items' : cap(t.name);
       out.push(verbButton({ ...t.menu[0], kind: pile ? 'take' : t.menu[0].kind, label: name, refused: can ? null : t.menu[0].refused },
-        { name, sub: pile ? `${can} to take` : `${can} things to do`, open: pile ? 'here' : `feature:${v.locationFeatures.indexOf(t)}` }));
+        { name, sub: pile ? `${can} to take` : `${can} things to do`, open: `feature:${v.locationFeatures.indexOf(t)}` }));
     }
   }
   for (const vb of v.tile) {
@@ -480,7 +483,7 @@ document.addEventListener('click', e => {
   if (b.dataset.verb) return run(b.dataset.verb, b.dataset.forage ? { minutes: S.forage.mins } : b.dataset.runMins ? { minutes: +b.dataset.runMins } : b.dataset.choice != null ? { choice: +b.dataset.choice } : {});
   if (b.dataset.open) {
     const o = b.dataset.open;
-    if (o.startsWith('feature:')) { S.openFeature = +o.slice(8); return openDrawer({ kind: 'here' }); }
+    if (o.startsWith('feature:')) { const of = featureKey(S.view.locationFeatures[+o.slice(8)]); return S.drawer?.kind === 'feature' && S.drawer.of === of ? closeDrawer() : openDrawer({ kind: 'feature', of }); }
     if (o.startsWith('time:')) return S.drawer?.kind === 'time' && S.drawer.verbKind === o.slice(5) ? closeDrawer() : openDrawer({ kind: 'time', verbKind: o.slice(5) });
     if (o.startsWith('recipe:')) { S.makeSel = o.slice(7); return renderDrawer(); }
     const next = drawerAfter(S.drawer, o);
@@ -492,7 +495,6 @@ document.addEventListener('click', e => {
   else if (act === 'foragedone') forageDone();
   else if (act === 'improvewith') { S.improveWith = +b.dataset.i; renderDrawer(); }
   else if (act === 'item') { S.openItem = S.openItem === b.dataset.key ? null : b.dataset.key; renderDrawer(); }
-  else if (act === 'menu') { S.openFeature = S.openFeature === +b.dataset.i ? null : +b.dataset.i; renderDrawer(); }
   else if (act === 'back') openDrawer({ kind: b.dataset.to });
   else if (act === 'continue') closeVeil();
   else if (act === 'save') doSave();
@@ -565,7 +567,7 @@ function renderDrawer() {
   $('drawer').hidden = !d || !!v.combat || pop;
   if (!d || v.combat) return;
   if (pop) return renderFirePop(d, v);
-  ({ here: renderHere, camp: renderCamp, place: renderPlace, make: renderMake, body: renderBody, feels: renderFeels, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
+  ({ here: renderHere, feature: renderFeature, camp: renderCamp, place: renderPlace, make: renderMake, body: renderBody, feels: renderFeels, pack: renderPack, log: renderLog, save: renderSave, job: renderJob, forage: renderForage, time: renderTime }[d.kind])(d, v);
 }
 
 /** A camp feature's verbs. The shelter's improve verbs share one material picker: pick the material once, then which
@@ -578,14 +580,6 @@ function campSection(t) {
     ${rest.length ? `<div class="menu">${rest.map(x => menuItem(x)).join('')}</div>` : ''}`;
 }
 
-/** The fire's state in one row that opens the fire popup, the one home of what is done at the fire. */
-function fireLine(v) {
-  const f = v.fire, light = lightVerb(v), lit = fireLit(v);
-  if (!fireFeature(v) && !light) return '';
-  const says = lit ? [f.phase, f.fuelHours > 0 ? `${dur(f.fuelHours * 60)} of fuel` : null] : [light?.odds ? `${pct(light.odds.totalPct)} chance it catches` : f?.phase ?? 'No fire'];
-  return `<div class="menu"><button class="mi" data-open="fire">${img('ui/fire')}<span>${lit ? 'Fire' : 'Start fire'}${says.filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}</span><span class="m">F</span></button></div>`;
-}
-
 /** Why the verbs that cannot be done now can't, as words, never a button: a line a reason, named by its verb where only one
  *  verb has it (a buried bone's "Dig it out"), bare where several share it (a carcass a pack occupies). */
 function refusals(verbs) {
@@ -595,49 +589,39 @@ function refusals(verbs) {
 }
 const condChips = t => t.conditions.map(c => `<span class="cond">${esc(c.name)}</span>`).join('');
 
-/** A thing on the tile. The camp's shelter, rack and cache are named only: their verbs are the camp drawer's. */
-function hereFeature(v, t, i) {
-  const forage = isForage(v, t); // its foci are the forage drawer's
-  const camp = CAMP_KINDS.has(t.kind);
-  if (forage && !t.menu[0].refused) return menuItem(t.menu[0], { name: 'Forage', sub: v.forage.quality ?? '', open: 'forage' });
-  const conds = condChips(t);
-  const action = forage ? t.menu[0] : t.action ? t.menu.find(x => x.id === t.action) : null;
-  const verbs = camp ? [] : action ? [action] : t.interact ? t.menu : [];
-  const can = verbs.filter(x => !x.refused);
-  if (!camp && action && !action.refused && !conds && action.label.toLowerCase() === t.name.toLowerCase()) return menuItem(action);
-  // A feature with a menu is a disclosure: the whole row opens it, a chevron says so.
-  const menu = !action && can.length > 0, open = menu && S.openFeature === i;
-  const title = `${img(forage ? 'ui/foraging' : FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(cap(t.name))}</b>${conds}`;
-  const row = menu ? `<button class="feature-h" data-act="menu" data-i="${i}" aria-expanded="${open}">${title}${sym('expand_more', 'chev')}</button>`
-    : `<div class="feature-h">${title}</div>`;
-  const body = menu && !open ? '' : can.map(x => menuItem(x)).join('') + refusals(verbs);
-  return `<div class="feature${menu ? ' disclosure' : can.length ? '' : ' info'}${open ? ' open' : ''}">${row}${body ? `<div class="menu">${body}</div>` : ''}</div>`;
+/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it (its takes, less the
+ *  verb); a forage ground's, how searched it is. What can be done with it is its dock button's. */
+function hereFeature(v, t) {
+  const pile = t.kind === 'pile', forage = isForage(v, t);
+  const lines = pile ? t.menu.map(x => x.label.replace(/^Take /, '')) : forage && v.forage.quality ? [`${cap(v.forage.quality)} ground`] : [];
+  const name = pile ? 'Items' : forage ? 'Forage' : cap(t.name);
+  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : FEATURE_ICON[t.kind] ?? 'ui/inspect')}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
 }
 
-function itemsSection(pile) {
-  if (!pile?.menu.length) return '';
-  const body = pile.menu.filter(x => !x.refused).map(x => menuItem(x)).join('') + refusals(pile.menu);
-  return section('Items', body ? `<div class="menu">${body}</div>` : '', condChips(pile));
-}
-
-/** What is here, as information, with a button only for what can be done on this tile from here: each action has one
- *  home, so the fire is a row that opens its popup, and the shelter's work and sleep are the dock's. */
+/** What is here, as information only: no button acts in it (ui-rules.md, "Here is for looking"). Each thing's actions are
+ *  its dock button's own menu, and the fire's the popup's. */
 function renderHere(d, v) {
-  const p = v.place;
+  const p = v.place, f = v.fire;
   head(p.camp ? 'shelter' : 'ui/location', p.name, `${p.name !== p.terrain ? `<span class="terrain-chip">${esc(p.terrain)}</span>` : ''}
     <button class="act quiet info" data-act="tileinfo" aria-label="What you know here" ${tip('What you know here')}>${img('ui/inspect', '')}</button>`);
-  const pile = v.locationFeatures.find(t => t.kind === 'pile');
-  const features = v.locationFeatures.map((t, i) => t.kind === 'fire' || t === pile ? '' : hereFeature(v, t, i)).join('');
+  const fire = f ? `<div class="here-row"><div class="feature-h">${img('ui/fire')}<b>Fire</b></div>${smalls([f.phase, f.burning && f.fuelHours > 0 ? `${dur(f.fuelHours * 60)} of fuel` : null].filter(Boolean))}</div>` : '';
+  const rows = fire + v.locationFeatures.filter(t => t.kind !== 'fire').map(t => hereFeature(v, t)).join('');
   setHtml($('sideBody'), `
-    ${fireLine(v)}
-    ${features ? section('Here', `<div class="menu">${features}</div>`) : ''}
-    ${itemsSection(pile)}
+    ${rows ? section('Here', `<div class="here-list striped">${rows}</div>`) : '<p class="note">Nothing here but the ground.</p>'}
     ${p.story ? `<p class="story">${esc(p.story)}</p>` : ''}`);
+}
+
+/** A dock button's menu: one thing on the tile and what can be done with it, the reasons for what cannot under it. */
+function renderFeature(d, v) {
+  const t = v.locationFeatures.find(x => featureKey(x) === d.of);
+  if (!t?.menu.length) { S.drawer = null; return renderDrawer(); } // gone, or nothing left to do with it
+  head(FEATURE_ICON[t.kind] ?? 'ui/inspect', t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
+  setHtml($('sideBody'), `<div class="menu">${t.menu.filter(x => !x.refused).map(x => menuItem(x)).join('')}${refusals(t.menu)}</div>`);
 }
 
 function renderCamp(d, v) {
   head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
-  setHtml($('sideBody'), `${fireLine(v)}${campFeatures(v).map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}`);
+  setHtml($('sideBody'), `${campFeatures(v).map(t => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind])).join('')}`);
 }
 
 // ---------------------------------------------------------------- the fire popup
@@ -1082,12 +1066,16 @@ function toast(ic, text) {
   renderNarrative();
   clearTimeout(noteT); noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
 }
-/** An injury landing: the screen's edge flashes red, the map shakes and the hurt sound plays (#773). */
-function hurtFlash() {
+/** An injury landing (#773): the screen's edge flashes and the map shakes, both as hard as the blow (0 a graze, 1
+ *  nearly dying: hurtNews), and the hurt sound plays; for frostbite (kind 'cold'), white-blue and thinner (#878). */
+function hurtFlash(kind, severity) {
   const f = $('hurt');
-  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-  map.shake();
-  play('hurt');
+  f.style.setProperty('--hurt-peak', String(0.35 + 0.65 * severity));
+  f.style.setProperty('--hurt-spread', `${Math.round(14 + 30 * severity)}px`);
+  f.style.animationDuration = `${600 + 1200 * severity}ms`;
+  f.classList.remove('on'); void f.offsetWidth; f.classList.toggle('cold', kind === 'cold'); f.classList.add('on');
+  map.shake(severity);
+  play(kind === 'cold' ? 'hurtCold' : 'hurt');
 }
 function shake(id) { const b = document.querySelector(`[data-verb="${id}"]`); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
 

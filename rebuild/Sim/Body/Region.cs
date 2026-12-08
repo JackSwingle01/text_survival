@@ -22,6 +22,14 @@ public sealed class Region : IJsonOnDeserialized
     [JsonIgnore] public bool IsArm => Name.Contains("Arm");
     [JsonIgnore] public bool IsLeg => Name.Contains("Leg");
 
+    /// How bad an injury is, 0 to 1, as its words on the body screen grade it: what it took from the skin counts least,
+    /// then muscle, then bone, then an organ, and what it bleeds counts as much as bone. A light cut is about 0.03, a
+    /// wolf's bite to the leg about 0.3, a spear through the chest 1 (Host's InjuryDto, the page's hit feedback).
+    public double SeverityOf(Injury injury) => Math.Clamp(injury.Damage.Sum(d => d.Value * DepthWeight(d.Key)) + injury.BleedingLevel, 0, 1);
+
+    const double SkinWeight = 0.3, MuscleWeight = 0.6, BoneWeight = 1.0, OrganWeight = 1.5;
+    double DepthWeight(string tissue) => tissue == Skin.Name ? SkinWeight : tissue == Muscle.Name ? MuscleWeight : tissue == Bone.Name ? BoneWeight : OrganWeight;
+
     internal void Record(Injury injury, Tissue tissue, double lost)
     {
         if (!injuries.Contains(injury)) injuries.Add(injury);

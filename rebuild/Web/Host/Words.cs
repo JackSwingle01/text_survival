@@ -80,6 +80,8 @@ static class Words
         Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
         Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
         Answered => "ui/part",
+        Asked => "ui/ask",
+        GoesFor => "ui/follow",
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.GetType().Name, "Narration tells of it, but it has no icon"),
     };
 }

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { feelOf, NOTHING, createNoticing, STEPS } from '../App/wwwroot/body-feel.js';
-import { LAYERS, drawBody, createTwitch, createShake, createPulse, bobOf, createBob } from '../App/wwwroot/body-fx.js';
+import { LAYERS, drawBody, createTwitch, createShake, createPulse, createBlink, bobOf, createBob } from '../App/wwwroot/body-fx.js';
 import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
 const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0 } = {}) => ({
@@ -183,4 +183,21 @@ test('the bob never jumps when the pack changes, stands still when not walking, 
   assert.equal(b.at(1, false, 16, false), 0);
   const r = createBob();
   for (let i = 0; i < 100; i++) assert.equal(r.at(i < 50 ? 0 : 1, true, 16, true), 0);
+});
+
+test('a harder blow shakes further and longer, and only nearly dying adds the shock', () => {
+  const reach = sev => { const s = createShake(); s.start(0, sev); let far = 0, last = 0;
+    for (let ms = 0; ms < 1000; ms += 4) { const o = s.at(ms, false); far = Math.max(far, Math.abs(o.x), Math.abs(o.y)); if (o.x || o.y) last = ms; }
+    return { far, last }; };
+  const graze = reach(0.2), heavy = reach(0.65);
+  assert.ok(graze.far <= 5 && heavy.far >= 7, `graze ${graze.far} px, heavy ${heavy.far} px`);
+  assert.ok(heavy.last > graze.last, 'a heavy blow shakes longer');
+  const g = createShake(); g.start(0, 0.65); assert.equal(g.shock(50), null);
+  const d = createShake(); d.start(0, 1); assert.match(d.shock(50), /^rgba\(255/); assert.match(d.shock(600), /^rgba\(4/); assert.equal(d.shock(2000), null);
+});
+
+test('a spent body\'s blink dims the world rather than shutting it', () => {
+  const b = createBlink(); let darkest = 0;
+  for (let ms = 0; ms < 20000; ms += 10) darkest = Math.max(darkest, b.at({ ...NOTHING, spent: 1 }, ms, false));
+  assert.ok(darkest > 0.3 && darkest <= 0.35, `${darkest}`);
 });

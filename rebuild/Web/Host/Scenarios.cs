@@ -1,3 +1,4 @@
+using System.Text.Json;
 namespace Survival.Web;
 
 /// Development only: drives a game into a state that is slow or chancy to reach by play, so the
@@ -5,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "cold", "spent"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -80,16 +81,16 @@ public static class Scenarios
                     p.Crossing = new Crossing { From = p.Tile, Dir = Direction.East, Covered = Crossing.Whole - 1, RiskPct = 1 };
                     break;
                 }
-            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349).
+            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349). The two hours
+            // pass on the clock's one minute, which is the frostbite's Dealt.
             case "frostbite":
                 {
                     ToWinter(w);
-                    var rng = w.Rng("scenario", AgentId.Player);
                     var cold = new SurvivalContext { AirTempF = -30, WindLevel = 0.5, ClothingClo = 4, ActivityFactor = 1.0 };
                     for (int i = 0; i < 120; i++)
                     {
                         p.Body.CoreTempF = Body.BaseCoreTempF;
-                        Body.Update(p.Body, cold, rng);
+                        Body.Tick(w, p, cold, []);
                     }
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
@@ -408,6 +409,23 @@ public static class Scenarios
                         Sim.Step(w, act, act is Wait ? 60 : 1);
                     }
                     Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The companion, thirsty with no water to hand, asks the player, who carries some (#761): the line and "Give <name> water".
+            case "asked":
+                {
+                    var person = w.Agents.Values.First(a => a.Mind is NpcMind && a.Tile == p.Tile);
+                    if (w.Tiles.GetValueOrDefault(p.Tile)?.Pile is { } pile) pile.Amounts.Remove(Resource.Water);
+                    ((NpcMind)person.Mind).Pack.Amounts.Remove(Resource.Water);
+                    person.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+                    Items.Add(Items.Pack(w, AgentId.Player), Resource.Water, 2);
+                    // A minute's wait through the host, so the ask is in the page's log.
+                    var view = JsonSerializer.Deserialize(host.View(), HostJson.Default.ViewDto)!;
+                    host.Act($$"""{"verb":"{{view.Tile.Single(v => v.Label == "Wait").Id}}"}""");
+                    host.Act("""{"advance":1}""");
+                    host.Act("""{"stop":true}""");
+                    if (Proposals.OpenAsk(w, person) == null)
+                        throw new InvalidOperationException($"The asked scenario's companion does not ask on seed {w.Seed}");
                     break;
                 }
             default:

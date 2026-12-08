@@ -35,6 +35,13 @@ static class TestKit
         Ground.SetClassState(world, tile, state);
     }
 
+    public static SubstrateProfile Loam => Substrate("loam");
+    public static SubstrateProfile ForestFloor => Substrate("forestFloor");
+    public static SubstrateProfile Slope => Substrate("slope");
+    public static SubstrateProfile Peat => Substrate("peat");
+    public static SubstrateProfile IceSheet => Substrate("iceSheet");
+    static SubstrateProfile Substrate(string id) => Content.Tables.Substrates[id];
+
     /// The fire, torch and shelter warmth around someone where they stand.
     public static Fire.Warmth WarmthFor(World world, AgentId who, ShelterCover cover = default) =>
         Exposure.At(world, world.Agent(who).Tile, Cover.In(cover, who)).Warmth;

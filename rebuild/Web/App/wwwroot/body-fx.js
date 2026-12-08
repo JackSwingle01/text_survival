@@ -26,7 +26,7 @@ export const LAYERS = [
     } },
   { name: 'A fire\'s warmth glows amber at the edges', from: 'warm',
     paint: (ctx, w, h, k, now, o) => {
-      const flicker = o.reduce ? 1 : 0.8 + 0.2 * Math.sin(now / 110) * Math.sin(now / 47 + 1);
+      const flicker = o.reduce ? 1 : 0.94 + 0.06 * Math.sin(now / 600) * Math.sin(now / 230 + 1); // lasts: a slow waver
       blend(ctx, 'multiply', () => ramp(ctx, w, h, 1.2 - 0.55 * k, 1.6 - 0.25 * k, 'rgba(255,255,255,0)', `rgba(235,165,100,${0.55 * k * flicker})`));
       blend(ctx, 'screen', () => ramp(ctx, w, h, 1.25 - 0.55 * k, 1.6 - 0.2 * k, 'rgba(224,136,48,0)', `rgba(224,128,40,${0.6 * k * flicker})`));
     } },
@@ -93,33 +93,46 @@ export function createBob() {
   };
 }
 
-/** How long a blow shakes the map, and how far at its start, in CSS px. */
-const SHAKE_MS = 400, SHAKE_PX = 7;
-/** A blow's shake: the world's drawing jumps about and settles; the camera, and so the steadiness checks, never move. */
+/** A blow lands as hard as it was (0 a graze, 1 nearly dying, hitSeverity in body-feel.js): the world's drawing shakes
+ *  further and longer the harder, and near death a white blink of shock, then the world held dark a beat. Only the
+ *  drawing moves: the camera, and so the steadiness checks, never do. */
+const shakePx = sev => 2 + 12 * sev, shakeMs = sev => 200 + 450 * sev;
+/** Near death's shock: how long the white blink, and how long the dark beat after it, in ms. */
+const SHOCK_WHITE_MS = 120, SHOCK_DARK_MS = 980;
 export function createShake() {
-  let from = -Infinity;
+  let from = -Infinity, sev = 0;
   return {
-    start(now) { from = now; },
+    start(now, severity = 0.5) { from = now; sev = clamp(severity); },
     at(now, reduce) {
-      const left = 1 - (now - from) / SHAKE_MS;
+      const left = 1 - (now - from) / shakeMs(sev);
       if (reduce || left <= 0 || left > 1) return { x: 0, y: 0 };
-      const a = SHAKE_PX * left;
+      const a = shakePx(sev) * left;
       return { x: Math.round((Math.random() * 2 - 1) * a), y: Math.round((Math.random() * 2 - 1) * a) };
+    },
+    /** Near death only: a fill over the world this frame, or null. */
+    shock(now) {
+      const el = now - from;
+      if (sev < 1 || el < 0) return null;
+      if (el < SHOCK_WHITE_MS) return `rgba(255,240,230,${0.55 * (1 - el / SHOCK_WHITE_MS)})`;
+      if (el < SHOCK_WHITE_MS + SHOCK_DARK_MS) return `rgba(4,6,8,${0.45 * Math.sin(Math.PI * (el - SHOCK_WHITE_MS) / SHOCK_DARK_MS)})`;
+      return null;
     },
   };
 }
 
-/** Spent: now and then the eyes close for a moment. Returns how dark, 0 to 1. */
+/** Spent: now and then the eyes close for a moment, heavy-lidded rather than shut (it repeats while spent, so it stays
+ *  quiet). Returns how dark, 0 to BLINK_DARK. */
+const BLINK_MS = 500, BLINK_DARK = 0.35;
 export function createBlink() {
   let next = 0, until = 0;
   return {
     at(feel, now, reduce) {
       if (reduce || feel.spent < 0.55) { next = 0; return 0; }
       if (!next) next = now + 2500 + Math.random() * 4000 * (1.6 - feel.spent);
-      if (now > next) { until = now + 420; next = 0; }
+      if (now > next) { until = now + BLINK_MS; next = 0; }
       if (now >= until) return 0;
-      const u = 1 - (until - now) / 420;
-      return u < 0.3 ? u / 0.3 : u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55;
+      const u = 1 - (until - now) / BLINK_MS;
+      return BLINK_DARK * (u < 0.3 ? u / 0.3 : u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55);
     },
   };
 }
