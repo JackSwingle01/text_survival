@@ -45,7 +45,7 @@ public class OneTypePerFileTests
         ["Sim/Land/Travel.cs"] = (1, "Traversal"),
         ["Sim/Land/Trip.cs"] = (2, "Trip, RouteMap"),
         ["Sim/Land/Weather.cs"] = (2, "Weather, WeatherTimeline"),
-        ["Sim/Minds/Memory.cs"] = (7, "TileMemory, SeenSign, Glimpsed, Sighting, Receipt, Memories, Journal"),
+        ["Sim/Minds/Memory.cs"] = (6, "TileMemory, SeenSign, Glimpsed, Sighting, Receipt, Journal"),
         ["Sim/Minds/Npc.cs"] = (1, "Npc"),
         ["Sim/Minds/Planner.cs"] = (1, "Planner"),
         ["Sim/Minds/Priorities.cs"] = (1, "Priorities"),

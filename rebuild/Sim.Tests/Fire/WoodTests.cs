@@ -20,7 +20,7 @@ public class WoodTests(ITestOutputHelper output)
         return w;
     }
 
-    static void Know(World w, int pool) => ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(Map.Of(w).Camp, pool));
+    static void Know(World w, int pool) => Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(Map.Of(w).Camp, pool));
     static void Axe(World w) => Items.Pack(w, P).Gear.Add(Items.Make("ground_stone_axe"));
     static double Have(World w, IEnumerable<Resource> rs) => rs.Sum(r => Items.Have(Items.Pack(w, P), r));
 

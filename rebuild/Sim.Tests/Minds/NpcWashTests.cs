@@ -97,7 +97,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Dirty(npc, 0.7);
         npc.Body.HydrationMl = 0.55 * Body.MaxHydrationMl; // the day's loss would take it to Need: water at Want
         var water = EastOfCamp(w, 2);
-        Memories.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var (a, _) = Npc.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);

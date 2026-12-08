@@ -125,7 +125,8 @@ public class CacheTests
         w.Caches[id].TornOpen = tornOpen;
         var bear = Hungry(w, Species.Bear, T(20), hunger: 0.85);
         TestKit.NoSmallGame(w, T(20)); // staying to hunt it would draw on the planner's noise before the two stores do
-        Fauna.MindOf(bear).Sightings = [new Sensed(SensedKind.Pile, T(25), 0), new Sensed(SensedKind.Cache, T(15), 0, Cache: id)]; // both found before
+        bear.Mind.Memory.SawPile(T(25), 0); // both found before
+        bear.Mind.Memory.SawCache(id, T(15), 0);
         var pile = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(25)));
         var cache = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(15)));
         Assert.Equal(pile.PerMinute, cache.PerMinute, 9);
@@ -237,9 +238,8 @@ public class CacheTests
         Assert.Equal(Scent.OfFoodIn(w.Caches[id].Contents) * Caches.Row(CacheKind.BuriedInSnow).ScentPct, Scent.OfCache(w.Caches[id]), 9);
         Assert.False(noticing.Notices(w.Caches[id]));
         Fauna.Decide(w, bear);
-        var seen = Fauna.MindOf(bear).Sightings ?? [];
-        Assert.Contains(seen, s => s.Kind == SensedKind.Pile && s.Tile == T(14));
-        Assert.DoesNotContain(seen, s => s.Cache == id);
+        Assert.True(bear.Mind.Memory.KnowsPile(T(14)));
+        Assert.False(bear.Mind.Memory.KnowsCache(T(26), id));
     }
 
     /// In a windy snowfall, meat in the Rock Cleft (wind 0.7, overhead 0.8) feels less wind than in the open and stays dry.

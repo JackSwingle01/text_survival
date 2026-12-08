@@ -19,7 +19,7 @@
   { "name": "wolf.attackDamage", "path": "species.json:species.Wolf.attackDamage", "min": 0.2, "max": 3, "log": true },
   { "name": "wolf.threat", "path": "species.json:species.Wolf.threat", "min": 0.1, "max": 4, "log": true },
   { "name": "wolf.boldness", "path": "species.json:species.Wolf.boldness", "min": 0.2, "max": 4, "log": true },
-  { "name": "wolf.cohesion", "path": "species.json:species.Wolf.cohesion", "min": 0.1, "max": 4, "log": true, "note": "pack morale: ally bonus and the cascade when one falls" },
+  { "name": "wolf.cohesion", "path": "species.json:species.Wolf.cohesion", "min": 0.1, "max": 4, "log": true, "note": "pack boldness: ally bonus and the cascade when one falls" },
   { "name": "wolf.moveAllowanceM", "path": "species.json:species.Wolf.moveAllowanceM", "min": 2, "max": 10, "integer": true },
 
   { "name": "bear.attackDamage", "path": "species.json:species.Bear.attackDamage", "min": 0.4, "max": 6, "log": true },

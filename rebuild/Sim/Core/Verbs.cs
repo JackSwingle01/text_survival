@@ -271,8 +271,8 @@ public static class Verbs
         LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
         LocationFeatureKind.Snare => true,
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
-        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind is PersonMind p
-            && p.Memory.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
+        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind.Memory is Memory p
+            && p.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
     /// What a thing on a tile is called, the same whoever looks (and with no one there to look).
@@ -294,13 +294,14 @@ public static class Verbs
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
-    /// A herd offers a hunt (of its weakest, Fauna.PersonHunt); location features nobody can act on yet (a person, a body, prints) are listed with no verbs.
+    /// A herd offers a hunt (of its weakest, Fauna.PersonHunt), a person the proposals; location features nobody can act on yet (a body, prints) are listed with no verbs.
     static (string Name, List<(string Label, Activity Activity, int Minutes)> Menu) Describe(World world, AgentId who, LocationFeature t, Inventory? pack)
     {
         var have = pack != null ? Items.KgByResource(pack) : [];
         return (NameOf(world, t), t.Kind switch
         {
-            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is AnimalMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)] : [],
+            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is AnimalMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)]
+                : Proposals.To(world, who, new AgentId(t.Index), pack),
             LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, who, t),
             LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),
@@ -354,7 +355,7 @@ public static class Verbs
     /// A general search (worded by the ground once foraged here), one per focus that grows here, and Keep Walking.
     static List<(string, Activity, int)> ForageVerbs(World world, AgentId who, LocationFeature t, ForagePool def)
     {
-        var place = (world.Agent(who).Mind as PersonMind)?.Memory.Places.GetValueOrDefault(t.Tile);
+        var place = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(t.Tile);
         string general = place?.Foraged == true ? $"Forage ({Pools.QualityWord(Pools.ForageDensity(world, new PoolId(t.Tile, t.Index)))})" : "Forage";
         var menu = new List<(string, Activity, int)>();
         foreach (var (focus, _) in Pools.Foci(def))

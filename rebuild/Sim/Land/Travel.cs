@@ -113,7 +113,7 @@ public static class Traversal
         if (c.From != agent.Tile) throw new InvalidOperationException($"{agent.Id} is crossing from {c.From} but stands on {agent.Tile}");
         var from = c.From;
         var to = Map.Step(from, c.Dir);
-        bool first = agent.Mind is PersonMind person && person.Memory.Places.GetValueOrDefault(to)?.Visited != true;
+        bool first = agent.Mind.Memory is Memory memory && memory.Places.GetValueOrDefault(to)?.Visited != true;
         agent.Tile = to;
         agent.Crossing = null;
         if (agent.Mind is AnimalMind) agent.LastLeft = new Departure(from, c.Dir, world.Minute);

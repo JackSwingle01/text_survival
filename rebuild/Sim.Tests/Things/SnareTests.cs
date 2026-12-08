@@ -103,7 +103,7 @@ public class SnareTests
         Assert.DoesNotContain(Verbs.At(w, P).LocationFeatures, f => f.LocationFeature == feature);
         Assert.Contains(Conditions.Of(w, P, feature), c => c.Kind == ConditionKind.Snared && c.Blocking);
         Assert.NotNull(Sim.Refusal(w, new Butcher(P, caught.Carcass)));
-        Assert.Null(Memories.Of(w.Agent(P)).Places[tile].Carcasses);
+        Assert.Null(Memory.Of(w.Agent(P)).Places[tile].Carcasses);
 
         // A snare holding a catch catches nothing more.
         double level = SmallGame.StockPct(w, tile);
@@ -158,7 +158,7 @@ public class SnareTests
         }
         Assert.Empty(Snares.At(w, tile));
         Assert.DoesNotContain(Items.Pack(w, P).Gear, g => g.Kind == "simple_snare");
-        Assert.Null(Memories.Of(w.Agent(P)).Places[tile].Snare);
+        Assert.Null(Memory.Of(w.Agent(P)).Places[tile].Snare);
     }
 
     // ---- take up ----
@@ -175,7 +175,7 @@ public class SnareTests
         var back = Assert.Single(Items.Pack(w, P).Gear, g => g.Kind == "sinew_snare");
         Assert.Equal(Items.GearKinds["sinew_snare"].MaxDurability - 1, back.Durability);
         Assert.DoesNotContain(Conditions.Of(w, P, new LocationFeature(LocationFeatureKind.Carcass, tile, caught.Carcass)), c => c.Kind == ConditionKind.Snared); // the catch is left on the tile
-        Assert.Null(Memories.Of(w.Agent(P)).Places[tile].Snare);
+        Assert.Null(Memory.Of(w.Agent(P)).Places[tile].Snare);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class SnareTests
     {
         var w = Ground(12 * 60, out var tile, "sinew_snare");
         Sim.Step(w, new SetSnare(P, "sinew_snare"), 30);
-        var place = Memories.Of(w.Agent(P)).Places[tile];
+        var place = Memory.Of(w.Agent(P)).Places[tile];
         var set = place.Snare!.Value;
         Assert.Equal(SnareFound.Set, set.Found);
         Assert.Equal("sinew_snare", set.Gear);
@@ -275,7 +275,7 @@ public class SnareTests
         Assert.True(check.Broken);
         Assert.Equal(Species.Hare, check.Caught);
         Assert.False(w.Snares.ContainsKey(id));
-        Assert.Equal(SnareFound.Broken, Memories.Of(w.Agent(P)).Places[tile].Snare!.Value.Found);
+        Assert.Equal(SnareFound.Broken, Memory.Of(w.Agent(P)).Places[tile].Snare!.Value.Found);
         Assert.NotNull(Carcasses.Find(w, tile, hare.Id)); // the remains are still there to butcher
     }
 

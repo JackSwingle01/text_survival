@@ -597,7 +597,7 @@ public static class Pools
     /// How hard a person has searched a tile, against the longest expected find in its draws: effort, never what is left.
     public static string SearchEffort(World world, AgentId who, TileId tile)
     {
-        double hours = (world.Agent(who).Mind as PersonMind)?.Memory.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
+        double hours = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
         double pct = hours / ThoroughSearchHours(world, tile);
         return Clues.Table.SearchBands.First(b => pct < b.BelowPct).Word;
     }
@@ -620,8 +620,9 @@ public static class Pools
         double density = rememberedDensity ?? ForageDensity(world, id);
         if (minutes <= 0 || density <= 0) return new SortedDictionary<Resource, double>();
         var ungrazed = def.Items.Select(i => rememberedDensity == null ? 1 - GrazedLevel(world, id, i.Resource) : 1).ToArray();
-        var kg = ExpectedForageByMinute(def, density, ungrazed, effectivePct, focus).Skip(minutes - 1).First();
-        return new SortedDictionary<Resource, double>(kg.ToDictionary(k => k.Key, k => k.Value)); // a copy: the sequence's is live
+        var kg = ExpectedKgByMinute(def, density, ungrazed, effectivePct, focus).Skip(minutes - 1).First();
+        var resources = ForagedResources(def);
+        return new SortedDictionary<Resource, double>(Enumerable.Range(0, resources.Length).ToDictionary(r => resources[r], r => kg[r]));
     }
 
     /// ExpectedForage after each minute, on ground of the density given (ungrazed null: none grazed). One
@@ -630,6 +631,23 @@ public static class Pools
         ForageFocus focus = ForageFocus.General)
     {
         var kg = new SortedDictionary<Resource, double>();
+        var resources = ForagedResources(def);
+        foreach (var slotKg in ExpectedKgByMinute(def, density, ungrazed, effectivePct, focus))
+        {
+            for (int r = 0; r < resources.Length; r++) kg[resources[r]] = slotKg[r];
+            yield return kg;
+        }
+    }
+
+    static Resource[] ForagedResources(ForagePool def) => [.. def.Items.Select(i => i.Resource).Distinct()];
+
+    /// The kg of each of ForagedResources after each minute: one array, updated in place and never ending.
+    static IEnumerable<double[]> ExpectedKgByMinute(ForagePool def, double density, double[]? ungrazed, double effectivePct, ForageFocus focus)
+    {
+        var resources = ForagedResources(def);
+        var slotOf = def.Items.Select(i => Array.IndexOf(resources, i.Resource)).ToArray();
+        var focusFactors = def.Items.Select(i => Work.FocusAbundanceFactor(i.Resource, focus)).ToArray();
+        var kg = new double[resources.Length];
         double hours = HoursBehind(def, density), stepHours = effectivePct / 60;
         while (true)
         {
@@ -640,8 +658,8 @@ public static class Pools
                 for (int i = 0; i < def.Items.Count; i++)
                 {
                     var item = def.Items[i];
-                    double chance = d * item.Abundance * Work.FocusAbundanceFactor(item.Resource, focus) * (ungrazed?[i] ?? 1) * Luck[band].Factor * stepHours;
-                    kg[item.Resource] = kg.GetValueOrDefault(item.Resource) + bandPct * chance * (item.MinKg + item.MaxKg) / 2;
+                    double chance = d * item.Abundance * focusFactors[i] * (ungrazed?[i] ?? 1) * Luck[band].Factor * stepHours;
+                    kg[slotOf[i]] += bandPct * chance * (item.MinKg + item.MaxKg) / 2;
                     nonePct *= chance >= 1 ? 0 : 1 - chance;
                 }
                 findsPct += bandPct * (1 - nonePct);
@@ -914,7 +932,7 @@ public static class Pools
     };
 
     public static bool Knows(World world, AgentId who, PoolId id) =>
-        !IsHidden(Def(world, id)) || (world.Agent(who).Mind as PersonMind)?.Memory.Discovered.Contains(id) == true;
+        !IsHidden(Def(world, id)) || (world.Agent(who).Mind.Memory as Memory)?.Discovered.Contains(id) == true;
 
     /// Searching where the agent stands.
     public static void Search(World world, Agent agent, double perceptionWeightedHours, List<WorldEvent> events) =>
@@ -924,22 +942,22 @@ public static class Pools
     /// how far snow covers it, and is remembered (SearchEffort).
     public static void Search(World world, Agent agent, TileId tile, double perceptionWeightedHours, List<WorldEvent> events)
     {
-        if (agent.Mind is not PersonMind mind) return;
-        if (!mind.Memory.Places.TryGetValue(tile, out var place)) mind.Memory.Places[tile] = place = new TileMemory { SeenMinute = world.Minute };
+        if (agent.Mind.Memory is not Memory memory) return;
+        if (!memory.Places.TryGetValue(tile, out var place)) memory.Places[tile] = place = new TileMemory { SeenMinute = world.Minute };
         place.SearchedHours += perceptionWeightedHours;
         var pools = At(world, tile);
         for (int i = 0; i < pools.Count; i++)
         {
             if (!IsHidden(pools[i])) continue;
             var id = new PoolId(tile, i);
-            if (mind.Memory.Discovered.Contains(id)) continue;
+            if (memory.Discovered.Contains(id)) continue;
             var (revealAt, height) = Hiding(pools[i]);
-            double hours = mind.Memory.SearchHours.GetValueOrDefault(id)
+            double hours = memory.SearchHours.GetValueOrDefault(id)
                 + perceptionWeightedHours * Ground.Underfoot(world, tile).SearchFactor(0, height);
             if (hours >= revealAt)
             {
-                mind.Memory.SearchHours.Remove(id);
-                mind.Memory.Discovered.Add(id);
+                memory.SearchHours.Remove(id);
+                memory.Discovered.Add(id);
                 events.Add(new PoolDiscovered(world.Minute, agent.Id, id, NameOf(world, id)));
                 switch (pools[i])
                 {
@@ -948,7 +966,7 @@ public static class Pools
                     case PileFind find: LayPile(world, id, find); break;
                 }
             }
-            else mind.Memory.SearchHours[id] = hours;
+            else memory.SearchHours[id] = hours;
         }
     }
 

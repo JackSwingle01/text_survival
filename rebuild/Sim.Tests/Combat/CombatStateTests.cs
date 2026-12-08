@@ -4,7 +4,7 @@ namespace Survival.Tests;
 
 /// The fighter state machine (combat grilling rounds 1, 2 and 6, 2026-11-21): one resolve with hysteresis
 /// bands, alertness that rises and fades, actions as state within distance, the defence roll, targets,
-/// and morale read off what the target does. Each threshold has its own test.
+/// and boldness read off what the target does. Each threshold has its own test.
 public class CombatStateTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -291,7 +291,7 @@ public class CombatStateTests
         var (w, t) = CombatTests.Field();
         var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var hurt = CombatTests.Group(w, Species.Human, 1, t);
-        w.Agents[hurt] = new Agent { Id = hurt, Tile = t, Members = [BodyState.BaselineHuman()], Mind = new PlayerMind() };
+        w.Agents[hurt] = new Agent { Id = hurt, Tile = t, Members = [BodyState.BaselineHuman()], Mind = new PlayerMind { Memory = new Memory() } };
         w.Agent(hurt).Body.BloodPct = 0.6;
         var e = Combat.Create(w, [new Fighter(P), new Fighter(hurt)], [new Fighter(wolf)], t, 10, Awareness.Engaged, Awareness.Engaged);
         Assert.Equal(hurt, Combat.BestTarget(w, e, B(e))!.Agent);
@@ -319,10 +319,10 @@ public class CombatStateTests
         Assert.All(targets.Where(t => !t.Facing), t => Assert.Null(t.TurnRefusal));
     }
 
-    // ---- morale ----
+    // ---- boldness ----
 
     [Fact]
-    public void AWound_CostsMorale_ByVitalityAndLostBlood()
+    public void AWound_CostsBoldness_ByVitalityAndLostBlood()
     {
         var body = BodyState.BaselineHuman();
         Assert.Equal(0, Combat.HealthPenalty(body, Species.Human), 9);

@@ -38,6 +38,30 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
+    /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
+    [Fact]
+    public void The_companion_offers_give_ask_and_come_with_me_and_answers_each_in_the_log()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        static LocationFeatureDto Person(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "agent" && t.Menu.Any(x => x.Kind == "together" || x.Kind == "part"));
+        static LogDto Answer(ViewDto v, string icon) => v.Log.Last(l => l.Icon == icon);
+        var v = Parse(h.View());
+
+        v = Run(h, Person(v).Menu.First(x => x.Kind == "give" && x.Refused == null));
+        Assert.StartsWith("You give ", Answer(v, "ui/give").Text);
+
+        v = Run(h, Person(v).Menu.Single(x => x.Label == "Ask for water"));
+        Assert.Contains(v.Log.TakeLast(2), l => l.Icon == "ui/ask" && l.Text.Contains("water to spare") || l.Icon == "ui/give" && l.Text.Contains("gives you"));
+
+        v = Run(h, Person(v).Menu.Single(x => x.Kind == "together"));
+        Assert.EndsWith("agrees to come with you.", Answer(v, "ui/together").Text);
+
+        v = Run(h, Person(v).Menu.Single(x => x.Kind == "part"));
+        Assert.EndsWith("go separate ways.", Answer(v, "ui/part").Text);
+        Assert.Contains(Person(v).Menu, x => x.Kind == "together");
+    }
+
     /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked (spec 2026-11-24
     /// fire-and-rack-as-stations, "Verbs").
     [Fact]
@@ -572,7 +596,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
-        var memory = Memories.Of(w.Agent(AgentId.Player));
+        var memory = Memory.Of(w.Agent(AgentId.Player));
         var camp = Map.Of(w).Camp;
         TileId Off(int dx) => new(camp.X + dx, camp.Y);
         memory.Places[Off(1)] = new TileMemory { SeenMinute = w.Minute, Carcasses = [new SeenCarcass(1, "Caribou", w.Minute, Bones: true)], Bodies = [new SeenBody(w.Minute)] };
@@ -1150,7 +1174,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - a.X) + Math.Abs(f.Y - a.Y) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
-        var far = Enumerable.Range(0, m.Width).Select(x => new TileId(x, m.Height - 1)).First(t => !Memories.Of(p).Explored!.Contains(t));
+        var far = Enumerable.Range(0, m.Width).Select(x => new TileId(x, m.Height - 1)).First(t => !Memory.Of(p).Explored!.Contains(t));
         Tread(w, far, Map.Step(far, Direction.North), Tracks.TrailAt + 0.05); // never seen
 
         var v = Parse(new GameHost().Load(h.Save()));
@@ -1345,7 +1369,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var w = h.World;
         var t = InSightOfPlayer(w);
         Sim.Step(w, new Wait(AgentId.Player), Memories.GlanceMinutes);
-        var remembered = Memories.Of(w.Agent(AgentId.Player)).Explored!.At(t)!.Value;
+        var remembered = Memory.Of(w.Agent(AgentId.Player)).Explored!.At(t)!.Value;
         Assert.Equal(w.Minute, remembered.SeenMinute);
         Snow(w, t, 0.4); // after the look: memory says otherwise
         Assert.True(remembered.Surface.SnowDepthM < 0.1);

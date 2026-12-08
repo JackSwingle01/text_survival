@@ -229,7 +229,7 @@ public class VerbsTests
         var (tile, pool) = Enumerable.Range(1, 60).SelectMany(r => new[] { new TileId(camp.X + r, camp.Y), new TileId(camp.X - r, camp.Y), new TileId(camp.X, camp.Y + r) })
             .Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable())
             .Select(t => (t, Pools.At(w, t).ToList().FindIndex(p => p is StockPool { RevealAtHours: > 0 }))).First(x => x.Item2 >= 0);
-        ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(tile, pool));
+        Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(tile, pool));
         w.Agent(P).Tile = tile;
         Sim.Step(w, new Wait(P), 1);
         var feature = new LocationFeature(LocationFeatureKind.Pool, tile, pool);
@@ -262,7 +262,7 @@ public class VerbsTests
     }
 
     /// A herd on the tile is something to hunt: its one verb is the stalk, and taking it opens the fight
-    /// with the best weapon in the pack. A person on the tile offers nothing.
+    /// with the best weapon in the pack. A person on the tile is no hunt.
     [Fact]
     public void AHerdHere_OffersAHunt_ThatOpensTheStalk()
     {
@@ -277,7 +277,7 @@ public class VerbsTests
         var caribou = here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, lead));
         Assert.Equal(new Hunt(P, lead), caribou.Action!.Activity);
         Assert.True(caribou.Action.Allowed);
-        Assert.Empty(here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, npc)).Menu);
+        Assert.All(here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, npc)).Menu, v => Assert.IsNotType<Hunt>(v.Activity));
         AssertEveryVerbIsTrue(w, P);
 
         Sim.Step(w, caribou.Action.Activity, caribou.Action.Minutes);

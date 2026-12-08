@@ -310,7 +310,7 @@ public class SubstrateTests
         var w = Camp(out var camp);
         var tile = HiddenStockTile(w, camp, 40);
         int pool = Pools.At(w, tile).ToList().FindIndex(p => p is StockPool { RevealAtHours: > 0 });
-        ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(tile, pool));
+        Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(tile, pool));
         w.Agent(P).Tile = tile;
         Midday(w);
         return (w, tile, pool);

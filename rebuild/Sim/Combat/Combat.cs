@@ -24,7 +24,6 @@ public readonly record struct Cell(int X, int Y)
 {
     internal Vector2 Vector => new(X, Y);
     public double DistanceTo(Cell other) => Vector2.Distance(Vector, other.Vector);
-    /// Unnormalised: morale reads its raw dot products.
     internal Vector2 DirectionTo(Cell other) => other.Vector - Vector;
     internal Cell Move(Vector2 direction, float metres) =>
         direction == Vector2.Zero ? this : Of(Vector + Vector2.Normalize(direction) * metres);
@@ -721,7 +720,7 @@ public static partial class Combat
         }
     }
 
-    /// How enemies take it is read once a round (RoundMorale), not off each step.
+    /// How enemies take it is read once a round (RoundBoldness), not off each step.
     internal static void Move(World world, Encounter enc, CombatUnit unit, Cell destination)
     {
         // The grid's edge holds: a fighter leaves only by running (Flight) or breaking off.
@@ -810,10 +809,10 @@ public static partial class Combat
         return new ActionResult(Hit: true, Damage: damage);
     }
 
-    /// Being hurt costs morale through the wound itself (HealthPenalty), not here.
+    /// Being hurt costs boldness through the wound itself (HealthPenalty), not here.
     static void AfterHit(World world, Encounter enc, CombatUnit attacker, CombatUnit defender, List<WorldEvent> events)
     {
-        Morale(world, enc, attacker, MoraleEvent.DealtDamage, defender);
+        ShiftBoldness(world, enc, attacker, BoldnessEvent.DealtDamage, defender);
         Sweep(world, enc, events, attacker.Agent);
     }
 
@@ -909,13 +908,13 @@ public static partial class Combat
 
     static void Intimidate(World world, Encounter enc, CombatUnit unit)
     {
-        foreach (var enemy in Enemies(enc, unit).ToList()) Morale(world, enc, enemy, MoraleEvent.Intimidated, unit);
+        foreach (var enemy in Enemies(enc, unit).ToList()) ShiftBoldness(world, enc, enemy, BoldnessEvent.Intimidated, unit);
     }
 
     static void Flee(World world, Encounter enc, CombatUnit unit)
     {
         unit.InField = false;
-        foreach (var ally in Allies(enc, unit).ToList()) Morale(world, enc, ally, MoraleEvent.AllyFled, unit);
+        foreach (var ally in Allies(enc, unit).ToList()) ShiftBoldness(world, enc, ally, BoldnessEvent.AllyFled, unit);
     }
 
     static IEnumerable<CombatUnit> Hearers(World world, Encounter enc, CombatUnit caller) =>
@@ -937,7 +936,7 @@ public static partial class Combat
     {
         foreach (var unit in Field(enc).Where(u => !Alive(world, u)).ToList())
         {
-            foreach (var ally in Allies(enc, unit).ToList()) Morale(world, enc, ally, MoraleEvent.AllyKilled, unit);
+            foreach (var ally in Allies(enc, unit).ToList()) ShiftBoldness(world, enc, ally, BoldnessEvent.AllyKilled, unit);
             unit.InField = false;
             var agent = world.Agent(unit.Agent);
             var body = BodyOf(world, unit);

@@ -47,7 +47,7 @@ public class NpcNeedTests(ITestOutputHelper output)
         var at = new TileId(camp.X + tiles, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
         TestKit.Give(Items.PileAt(w, at), r, kg);
-        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
+        Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
         return at;
     }
 
@@ -239,7 +239,7 @@ public class NpcNeedTests(ITestOutputHelper output)
             var water = WaterEdge(probe, tiles);
             var camp = new TileId(water.X + tiles, water.Y);
             var (ww, wn) = Alone(-5, camp, camp);
-            Memories.Of(wn).Places[water] = new TileMemory { SeenMinute = ww.Minute, VisitedMinute = ww.Minute, Water = true };
+            Memory.Of(wn).Places[water] = new TileMemory { SeenMinute = ww.Minute, VisitedMinute = ww.Minute, Water = true };
             TestKit.Give(MindOf(wn).Pack, Resource.Tinder, 0.3);
             TestKit.Give(MindOf(wn).Pack, Resource.Berries, 1);
             wn.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
@@ -269,7 +269,7 @@ public class NpcNeedTests(ITestOutputHelper output)
                 // Its bed is camp, where it stands away from; nowhere it remembers: no ground seen between.
                 npc.Body.SleepDebtMinutes = 20 * 60;
                 npc.Tile = new TileId(home.X + tiles, home.Y);
-                if (where == Where.Nowhere) MindOf(npc).Memory.Explored = null;
+                if (where == Where.Nowhere) Memory.Of(npc).Explored = null;
                 break;
         }
         return (w, npc);
@@ -340,12 +340,12 @@ public class NpcNeedTests(ITestOutputHelper output)
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
         NoForage(w, camp);
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
-        var wolf = new Sighting(new TileId(camp.X + tiles, camp.Y), Species.Wolf, 1, w.Minute);
+        var wolf = new Sighting(new TileId(camp.X + tiles, camp.Y), Species.Wolf, 1, w.Minute) { Threat = true };
         var log = new List<WorldEvent>();
         long until = w.Minute + PacingMinutes;
         while (w.Minute < until && Sim.IsAlive(npc))
         {
-            Memories.Of(npc).Sightings[new AgentId(-1)] = wolf with { Minute = w.Minute };
+            Memory.Of(npc).Sightings[new AgentId(-1)] = wolf with { Minute = w.Minute };
             log.AddRange(Sim.Advance(w, 1));
         }
         int reversals = Reversals.In(log, npc.Id);

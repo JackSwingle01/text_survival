@@ -34,7 +34,7 @@ public class RotSmellTests
         var wolf = HungryWolf(w, T(20));
         Assert.Equal(smelled, Noticing.Of(w, wolf).NoticesFoodAt(T(8)));
         Fauna.Decide(w, wolf);
-        Assert.Equal(smelled, (Fauna.MindOf(wolf).Sightings ?? []).Any(s => s.Kind == SensedKind.Pile && s.Tile == T(8)));
+        Assert.Equal(smelled, wolf.Mind.Memory.KnowsPile(T(8)));
     }
 
     [Fact]

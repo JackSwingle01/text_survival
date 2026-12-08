@@ -61,7 +61,7 @@ public class PileFeedingTests
         Items.Add(Pile(w, tile), Resource.Roots, 3);
         var bear = Hungry(w, Species.Bear, T(17));
         Fauna.Decide(w, bear);
-        Assert.DoesNotContain(Fauna.MindOf(bear).Sightings ?? [], s => s.Kind == SensedKind.Pile);
+        Assert.False(bear.Mind.Memory.KnowsPile(tile));
         Assert.NotEqual(tile, TestKit.PlanTarget(bear));
         Assert.Null(Fauna.PileOrCacheSource(w, bear, tile));
 
@@ -89,7 +89,7 @@ public class PileFeedingTests
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
         Fauna.Decide(w, wolf);
         Assert.Equal(downwind, TestKit.PlanTarget(wolf) == tile);
-        Assert.Equal(downwind, Fauna.MindOf(wolf).Sightings?.Exists(s => s.Kind == SensedKind.Pile && s.Tile == tile) == true);
+        Assert.Equal(downwind, wolf.Mind.Memory.KnowsPile(tile));
         if (!downwind) return;
         Sim.Advance(w, 240);
         Assert.True(Have(w, tile, Resource.RawMeat) < 3, "the wolf smelled the meat and did not eat it");
@@ -168,7 +168,7 @@ public class PileFeedingTests
         var bear = Hungry(w, Species.Bear, T(22), hunger: 0.95);
         Sim.Step(w, new Sleep(P), 120);
         Assert.Equal(!fire, Have(w, tile, Resource.RawMeat) < meat);
-        if (fire) Assert.Contains(Fauna.MindOf(bear).Sightings ?? [], s => s.Kind == SensedKind.Pile && s.Tile == tile); // it smelled the pile, and kept off
+        if (fire) Assert.True(bear.Mind.Memory.KnowsPile(tile)); // it smelled the pile, and kept off
         Assert.True(Sim.IsAlive(w.Agent(P)) && Combat.EncounterOf(w, P) == null, "the bear came for the sleeper, not the pile");
     }
 }
