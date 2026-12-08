@@ -29,9 +29,9 @@ const SHELTER_WIND_PCT = 0.35;
 const WHISTLE_FROM = 0.35;
 /** A fire on the tile is heard at this share of the fire popup's loudness. */
 const FIRE_ON_TILE_PCT = 1 / 3;
-/** Asleep, the world is heard faintly (and dull: body-feel.js SLEEP_MUFFLE_LEVEL). */
+/** Asleep, the world is heard faintly. */
 const ASLEEP_PCT = 0.3;
-/** How long the world takes to fade as sleep comes, and to come back on waking (time constants, s). */
+/** The time constants of the world fading as sleep comes, and coming back on waking. */
 const FALL_ASLEEP_S = 2, WAKE_S = 0.4;
 
 /** Each layer's level from what it follows. Gusts, drops and crackles vary around these. */

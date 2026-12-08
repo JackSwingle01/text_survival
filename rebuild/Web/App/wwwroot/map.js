@@ -13,7 +13,7 @@ import { drawBody, createPulse, createTwitch, createShake, createBlink, createSl
 import { createSky } from './sky.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, displayMinute (the minute a job is playing, or null), drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }.
+/** state(): { view, displayMinute, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }.
  * onBody({ feel, dtS, beat }): each frame, how the body feels and whether its heart beat (body-sound.js hears it; the
  * map's red pulses with it). */
 export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }) {
@@ -172,7 +172,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light (sky.js), swept across the minutes a job plays
+    // the light, eased across the minutes a job plays
     const light = sky.at(v.clock, v.minute, S.displayMinute);
     if (light.night > 0) { ctx.fillStyle = `rgba(14,22,40,${light.night})`; ctx.fillRect(0, 0, w, h); }
     if (light.dusk > 0) { ctx.fillStyle = `rgba(140,80,50,${light.dusk})`; ctx.fillRect(0, 0, w, h); }
@@ -195,7 +195,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     }
     // the body, felt at the edges of the picture (body-fx.js)
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
-    // eyes shut: a blink (dims), or sleep (nearly black), over the body, so waking shows the body as it is
+    // eyes shut by a blink or by sleep, drawn over the body, so waking shows the body as it is
     const shut = Math.max(blink.at(feel, now, reduce), 0.85 * sleepDark);
     if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${shut})`; ctx.fillRect(0, 0, w, h); }
     const shock = shake.shock(now);

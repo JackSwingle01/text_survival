@@ -12,8 +12,7 @@ const COLD_FROM_F = 98.2, COLD_FULL_F = 89.5;
 /** A fire warming the body by this much (the Fire term of how the air feels) shows fully. */
 const FULL_WARMTH_F = 20;
 
-/** Asleep, the world is heard through sleep, dull: what carries is the wind's and the fire's low end (sound.js
- *  muffleWorld). ambience.js also lowers the world asleep; this is how it sounds, that how loud. */
+/** Asleep, the world is heard through sleep, dull: what carries is the wind's and the fire's low end. */
 export const SLEEP_MUFFLE_LEVEL = 0.7;
 
 /** Whether the player is asleep: a sleep chosen, or one the body fell into, still under way. */

@@ -1,4 +1,4 @@
-// The map's light while time passes (sky.js): run with
+// sky.js, the map's light while time passes: run with
 //   node --test tools/sky.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { lightOf, createSky } from '../App/wwwroot/sky.js';
 
 // A night as the Sim's clock gives it, a minute at a time from 18:00: dusk, last light, night, dawn, day.
 const DUSK_FROM = 19 * 60, DARK_AT = 21 * 60, LIGHT_AT = 29 * 60, DAY_AT = 31 * 60;
-// The clock turns to night at a dim of 0.9 (Weather.IsDark), not at 1.
+// The Sim's clock turns to night before the dim reaches 1.
 const dimAt = m => m < DUSK_FROM ? 0 : m < DARK_AT ? (m - DUSK_FROM) / (DARK_AT - DUSK_FROM)
   : m < LIGHT_AT ? 1 : m < DAY_AT ? (DAY_AT - m) / (DAY_AT - LIGHT_AT) : 0;
 const phaseAt = m => {
@@ -33,7 +33,7 @@ test('the light is the clock\'s: night with the dim, warm at dusk and at dawn, w
   }
 });
 
-// The page's run (main.js run, playClock): the first act's view lands with no minute played, then each chunk lands with
+// The page's run: the first act's view lands with no minute played, then each chunk lands with
 // the minute played held where the last chunk ended, and the minutes play out a frame at a time.
 function playNight(chunk, { framesPerChunk = chunk, twoViewsAFrame = false } = {}) {
   const sky = createSky(), drawn = [];
@@ -48,7 +48,7 @@ function playNight(chunk, { framesPerChunk = chunk, twoViewsAFrame = false } = {
     for (let f = 0; f <= framesPerChunk; f++) draw(minute, before + (minute - before) * f / framesPerChunk);
   }
   draw(minute, null); // the job over, nothing played
-  draw(minute, null); // the same view again (the stop that adds no minutes)
+  draw(minute, null); // the same view again, as a stop that adds no minutes draws it
   return drawn;
 }
 
