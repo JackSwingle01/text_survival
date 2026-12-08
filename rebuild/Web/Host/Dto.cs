@@ -152,8 +152,8 @@ public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesK
     IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<InjuryDto> Injuries,
     IReadOnlyList<SkillDto> Skills, double ClothingClo);
 /// Text: as the body screen lists it; Cause: what dealt it ("a fall on rock"); Dealt: the minute its latest blow landed, which the page
-/// marks as new until the body is looked at.
-public sealed record InjuryDto(string Text, string? Cause, long? Dealt);
+/// marks as new until the body is looked at; Severity: how bad, 0 to 1 (Region.SeverityOf), which sizes the page's feedback as it lands.
+public sealed record InjuryDto(string Text, string? Cause, long? Dealt, double Severity);
 public sealed record EffectDto(string Name, double Severity);
 
 /// The facts of a death, and no lesson. Cause: what ended the body; By: the attacker, where there was one. Injuries as
