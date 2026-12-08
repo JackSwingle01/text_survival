@@ -347,7 +347,8 @@ public class AnimalTests(ITestOutputHelper output)
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var herd = Animals.Spawn(w, Species.Caribou, tile, 3);
-        foreach (var a in herd.In(w)) TestKit.SetFleeing(w, a, tile);
+        var wolf = w.Agent(Animals.Spawn(w, Species.Wolf, tile, 1));
+        foreach (var a in herd.In(w)) TestKit.SetFleeing(w, a, wolf);
         double before = Held(w, herd), burn = Burn(w, herd);
         Sim.Advance(w, 1);
         Assert.NotNull(w.Agent(herd).Crossing);
@@ -356,18 +357,46 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.Equal(before - 3 * burn, Held(w, herd), 9);
     }
 
-    /// The fight's aftermath is an animal's: a person is not made afraid or set fleeing by it, and keeps what it was doing.
+    /// A person that lost a fight is afraid and runs from what it fought, as an animal does; the player is afraid too, but its
+    /// choices are its own: nothing sets it running.
     [Fact]
-    public void AfterAFight_APersonIsNotSetFleeing()
+    public void AfterALostFight_APersonRunsFromItsFoe_ThePlayerIsNotMoved()
     {
         var w = TestWorlds.Bare(1);
         var me = w.Agent(P);
-        Assert.Null(Sim.Start(w, new Wait(P), 30, [], out var waiting));
-        me.Doing = waiting;
-        Fauna.AfterEncounter(w, P, CombatResult.Fled, killedOne: false, me.Tile);
-        Assert.Equal(0, me.Mind.Fear);
+        var npc = w.Agent(Npc.Spawn(w, me.Tile));
+        var wolf = w.Agent(Animals.Spawn(w, Species.Wolf, me.Tile, 1));
+        Fauna.AfterEncounter(w, npc.Id, CombatResult.Defeat, [wolf]);
+        Fauna.AfterEncounter(w, P, CombatResult.Defeat, [wolf]);
+        Assert.True(Fauna.Fleeing(npc.Mind));
+        Assert.Equal(wolf.Id, npc.Mind.FledFrom);
         Assert.False(Fauna.Fleeing(me.Mind));
-        Assert.Same(waiting, me.Doing);
+        Assert.All([npc, me], a => Assert.Equal(Combat.FearAfter(CombatResult.Defeat), a.Mind.Fear));
+    }
+
+    /// Fear fades for every body, the player's too, at the one rate.
+    [Fact]
+    public void Fear_FadesForAPerson()
+    {
+        var w = TestWorlds.Bare(1);
+        var me = w.Agent(P);
+        me.Mind.Fear = 0.9;
+        Sim.Advance(w, 10);
+        Assert.Equal(0.9 - 10 * Fauna.FearDecayPerMinute, me.Mind.Fear, 9);
+    }
+
+    /// Whatever a fighter was at when the fight found it is over when it ends, by its activity's own ending.
+    [Fact]
+    public void AFightsEnd_EndsWhatEachFighterWasAt()
+    {
+        var (w, t) = Survival.Tests.CombatTests.Field();
+        var wolf = Survival.Tests.CombatTests.Group(w, Species.Wolf, 1, t);
+        var npc = Npc.Spawn(w, t);
+        var enc = Combat.Create(w, [new Fighter(npc)], [new Fighter(wolf)], t, 25, Awareness.Engaged, Awareness.Engaged);
+        Assert.Null(Sim.Start(w, new Wait(wolf), 30, [], out var waiting));
+        w.Agent(wolf).Doing = waiting;
+        Combat.ResolveHeadless(w, enc, []);
+        Assert.Null(w.Agent(wolf).Doing);
     }
 
     [Fact]
@@ -378,7 +407,9 @@ public class AnimalTests(ITestOutputHelper output)
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var pack = Animals.Spawn(w, Species.Wolf, tile, 4);
-        foreach (var id in pack.Ids) Fauna.AfterEncounter(w, id, CombatResult.Fled, killedOne: false, tile);
+        var foe = w.Agent(P);
+        foe.Tile = tile;
+        foreach (var id in pack.Ids) Fauna.AfterEncounter(w, id, CombatResult.Fled, [foe]);
         Assert.True(Fauna.Fleeing(MindOf(w, pack)));
         var events = Sim.Advance(w, 120);
         Assert.All(pack.Ids, id => Assert.InRange(events.OfType<Moved>().Count(m => m.Who == id), 2, 3));
@@ -485,7 +516,7 @@ public class AnimalTests(ITestOutputHelper output)
                     "patrolling" => new Wait(a.Id),
                     _ => new Rest(a.Id),
                 };
-                if (doing == "fleeing") TestKit.SetFleeing(w, a, tile);
+                if (doing == "fleeing") TestKit.SetFleeing(w, a, w.Agent(P));
                 if (doing == "fearful") a.Mind.Fear = 0.8;
             }
             if (doing == "wounded") w.Agent(herd).Body.BloodPct = 0.9;

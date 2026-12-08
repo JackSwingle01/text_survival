@@ -25,7 +25,9 @@ internal sealed partial class Deciding
             List<(TileId At, int Reach)>? tiles = null;
             foreach (var s in d.memory.Threats(World.Minute))
                 if (s.Minute >= since && ReachOf(s) is var reach && (remembered || reach > 1)) (tiles ??= []).Add((s.Tile, reach));
-            if (d.mind.FledFrom is TileId from && World.Minute - d.mind.FledMinute <= Fauna.JustRanMinutes) (tiles ??= []).Add((from, 1));
+            if (d.mind.FledFrom is AgentId from && World.Minute - d.mind.FledMinute <= Fauna.JustRanMinutes
+                && d.memory.Sightings.FirstOrDefault(s => Memories.Holds(s, from)) is { Value: { } seen })
+                (tiles ??= []).Add((seen.Tile, 1));
             return tiles ?? (IReadOnlyList<(TileId At, int Reach)>)[];
         }
 

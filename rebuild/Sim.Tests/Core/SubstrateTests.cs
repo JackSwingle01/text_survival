@@ -425,7 +425,7 @@ public class SubstrateTests
         foreach (var mind in minds) mind.Fear = 0.9;
         Assert.False(Occupied(t, P), "an afraid pack");
         foreach (var mind in minds) mind.Fear = 0;
-        foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), camp);
+        foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), w.Agent(P));
         Assert.False(Occupied(t, P), "a running pack");
         foreach (var id in pack) TestKit.SetFleeing(w, w.Agent(id), null);
         var enc = Combat.Create(w, [new Fighter(npc)], [.. pack.Select(id => new Fighter(id))], camp, 8, Awareness.Engaged, Awareness.Engaged);
