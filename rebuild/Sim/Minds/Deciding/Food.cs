@@ -150,7 +150,7 @@ internal sealed partial class Deciding
     {
         double graze = Fauna.GrazeHere(world, agent)?.PerMinute ?? 0, meat = Fauna.MeatAt(world, agent, mind, Here), small = Fauna.SmallGameHere(world, agent);
         var store = Fauna.StoreAt(world, agent, mind, Here);
-        if (Fauna.HuntAt(world, agent, mind, Here, Fauna.Hunting(world, agent)) is var hunt
+        if ((Combat.Hunts(agent.Species) ? Fauna.HuntAt(world, agent, mind, Here, Fauna.Hunting(world, agent)) : 0) is var hunt
             && hunt > Math.Max(Math.Max(graze, small), Math.Max(meat, store?.KcalPerMinute ?? 0)))
             return Fauna.QuarryHere(world, agent) is Agent prey && !Fauna.SideFoughtThisMinute(world, agent) && HuntOf(prey.Id) is { } hunting ? hunting : null;
         double feed = Math.Min(Fauna.FillMinutes(agent, meat), store is { } s ? Fauna.FillMinutes(agent, s.KcalPerMinute, s.BreakInLeft) : double.PositiveInfinity);
