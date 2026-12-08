@@ -33,7 +33,7 @@ public class RotSmellTests
         PileOfMeat(w, T(8), spoiling);
         var wolf = HungryWolf(w, T(20));
         Assert.Equal(smelled, Noticing.Of(w, wolf).NoticesFoodAt(T(8)));
-        Fauna.Decide(w, wolf);
+        Minds.Decide(w, wolf, []);
         Assert.Equal(smelled, wolf.Mind.Memory.KnowsPile(T(8)));
     }
 

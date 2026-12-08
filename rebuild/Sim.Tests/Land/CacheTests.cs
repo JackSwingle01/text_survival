@@ -131,7 +131,7 @@ public class CacheTests
         var cache = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(15)));
         Assert.Equal(pile.PerMinute, cache.PerMinute, 9);
         Assert.Equal(tornOpen ? 0 : Caches.Row(CacheKind.BuriedInSnow).BreakInMinutes, cache.SetupMinutes);
-        Fauna.Decide(w, bear);
+        Minds.Decide(w, bear, []);
         Assert.Equal(tornOpen ? T(15) : T(25), TestKit.PlanTarget(bear));
         if (tornOpen) return;
         double PileMeat() => w.Tiles.GetValueOrDefault(T(25))?.Pile is { } p ? Items.Have(p, Resource.RawMeat) : 0;
@@ -237,7 +237,7 @@ public class CacheTests
         Assert.True(noticing.NoticesFoodAt(T(14)));
         Assert.Equal(Scent.OfFoodIn(w.Caches[id].Contents) * Caches.Row(CacheKind.BuriedInSnow).ScentPct, Scent.OfCache(w.Caches[id]), 9);
         Assert.False(noticing.Notices(w.Caches[id]));
-        Fauna.Decide(w, bear);
+        Minds.Decide(w, bear, []);
         Assert.True(bear.Mind.Memory.KnowsPile(T(14)));
         Assert.False(bear.Mind.Memory.KnowsCache(T(26), id));
     }

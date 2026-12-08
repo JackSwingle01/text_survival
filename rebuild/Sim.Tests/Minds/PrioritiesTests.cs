@@ -100,7 +100,7 @@ public class PrioritiesTests
         npc.Members[0] = b;
         (npc.Mind).TargetFatKg = b.FatKg;
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, Npc.WaterStockL);
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         var decided = (npc.Mind).LastDecision!.Ranked;
         var read = Priorities.Of(w, AgentId.Player);
         foreach (var stat in Priorities.Ladder.Where(s => s != Stat.Warmth))

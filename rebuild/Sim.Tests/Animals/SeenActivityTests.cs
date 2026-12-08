@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// What an animal is seen doing: every choice its mind makes (Fauna.Decide) reads as one of four words.
+/// What an animal is seen doing: every choice its mind makes (Minds.Decide) reads as one of four words.
 public class SeenActivityTests
 {
     static readonly AgentId A = new(7);

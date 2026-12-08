@@ -65,7 +65,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         SnowAtCamp(w, npc);
         Dirty(npc, 0.7);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.IsType<Wash>(a);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
     }
@@ -98,7 +98,7 @@ public class NpcWashTests(ITestOutputHelper output)
         npc.Body.HydrationMl = 0.55 * Body.MaxHydrationMl; // the day's loss would take it to Need: water at Want
         var water = EastOfCamp(w, 2);
         Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);
         Assert.IsNotType<Wash>(a);
@@ -110,7 +110,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         SnowAtCamp(w, npc);
         Dirty(npc, 0.3);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.IsType<Wash>(a);
         Assert.Null(MindOf(npc).Plan);
     }
@@ -123,7 +123,7 @@ public class NpcWashTests(ITestOutputHelper output)
         TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.3);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         Assert.IsType<Rest>(a);
         Assert.Null(MindOf(npc).Plan);
@@ -135,7 +135,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (w, npc) = Calm();
         SnowAtCamp(w, npc);
         Dirty(npc, 0);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.IsNotType<Wash>(a);
         Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);
     }
@@ -151,7 +151,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Assert.IsType<Travel>(DecideAfterPacking(w, npc).Activity);
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl; // water at Need
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
         Assert.IsType<Travel>(a);
     }
@@ -168,7 +168,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl; // water at Critical
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);
         Assert.Equal(Resource.Water, Assert.IsType<PickUp>(a).Resource); // the water on the camp pile, in hand
@@ -192,7 +192,7 @@ public class NpcWashTests(ITestOutputHelper output)
             if (c.CarriedWaterL > 0) TestKit.Give(MindOf(npc).Pack, Resource.Water, c.CarriedWaterL);
             Memories.Glance(w, npc);
             Dirty(npc, c.Dirty);
-            var (a, _) = Npc.Decide(w, npc, []);
+            var (a, _) = Minds.Decide(w, npc, []);
             if (a is Wash) Assert.True(Sim.Refusal(w, a) == null, $"{c}: chose a refused wash: {Sim.Refusal(w, a)}");
             if (c.Dirty == 0) Assert.IsNotType<Wash>(a);
         }, iter: 100);

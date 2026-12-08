@@ -35,7 +35,7 @@ public static partial class Fauna
     {
         if (Priorities.Top(now, Priority.Want) is not var (stat, priority))
         {
-            if (mind.Plan != null) runner.ClearPlan();
+            if (mind.Plan != null) runner.ClearPlan(PlanRunner.Done);
             return null;
         }
         var target = mind.Plan != null ? Company.Destination(animal) ?? (mind.Steps is [var h, ..] ? h.At : null) : null;
@@ -47,7 +47,6 @@ public static partial class Fauna
         TileId? only = null;
         if (mind.Plan is { } plan)
         {
-            if (runner.OnTheWay(plan.Priority < Priority.Critical && now.Worst == Priority.Critical) is { } walk) return Act(walk);
             var ends = runner.Interrupt(now, _ => true);
             if (ends == null && runner.FollowSteps() is { } doing) return Act(doing);
             // News of its own (kin leaving, better food noticed) remakes the plan for the same goal; the runner's own rules end it.
@@ -55,7 +54,7 @@ public static partial class Fauna
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
             if (ends != null && LeavingFar(world, animal) is { } lead) only = Company.Headed(lead);
             if (ends == null && mind.Plan != null && mind.Steps.Count > 0) return null;
-            runner.ClearPlan();
+            runner.ClearPlan(ends ?? PlanRunner.StepsDone);
         }
         if (stat == Stat.Food) Disperse(world, animal, mind);
         var pick = PlanFor(world, animal, mind, runner, stat, priority, only);
@@ -63,7 +62,7 @@ public static partial class Fauna
         if (steps[0].Verb == StepVerb.Eat)
             steps[0] = steps[0] with { Index = (int)BestFoodAt(world, animal, mind, steps[0].At, failed: k => runner.Failed(StepVerb.Eat, steps[0].At, (int)k)).Kind };
         double work = steps[0].WorkMinutes;
-        mind.Plan = new Plan(stat, priority, world.Minute, PlanRunner.TimeLimit(pick.Minutes + work));
+        runner.Adopt(new Plan(stat, priority, world.Minute, PlanRunner.TimeLimit(pick.Minutes + work)));
         var first = runner.Commit(steps, pick.Route, pick.Minutes);
         if (steps[0].Verb == StepVerb.Wait && Flight(world, animal, mind, runner, now) is { } run) return Act(run);
         return first is { } go ? Act(go) : null;
@@ -109,6 +108,7 @@ public static partial class Fauna
     sealed class Stepper(World world, Agent animal, Mind mind) : IStepper
     {
         public bool Looked { get; set; }
+        public PlanRunner Runner { get; set; } = null!;
 
         static readonly Interruption[] Own =
         [
@@ -159,7 +159,7 @@ public static partial class Fauna
                 case StepVerb.Eat:
                     double rate = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0;
                     if (rate <= 0) return StepWork.Failed(mark: Marks((FoodKind)step.Index));
-                    if (!step.Begun) mind.Steps[0] = step = step with { Begun = true, PerMinute = rate };
+                    if (!step.Begun) Runner.Worked(step = step with { Begun = true, PerMinute = rate });
                     // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
                     if (rate * Planner.StayFactor < step.PerMinute) return StepWork.Failed(mark: false);
                     return StepWork.Do(AsMove(Meal(world, animal, mind)));

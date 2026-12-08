@@ -23,7 +23,7 @@ public class NpcTests(ITestOutputHelper output)
     }
 
 
-    static (Activity Activity, int Minutes) Decide(World w, Agent a) => Npc.Decide(w, a, []);
+    static (Activity Activity, int Minutes) Decide(World w, Agent a) => Minds.Decide(w, a, []);
 
     static FireState Pit(World w, TileId tile, Resource fuel, double kg)
     {
@@ -232,7 +232,7 @@ public class NpcTests(ITestOutputHelper output)
                 var s = SeenSurface.Of(Ground.Underfoot(w, t));
                 explored.Remember(t, t == pond ? s with { WaterDepthM = 0.1, Iced = false } : s, w.Minute);
             }
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}, plan {mind.Plan}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(pond, TargetOf(npc));
@@ -352,7 +352,7 @@ public class NpcTests(ITestOutputHelper output)
         var npc = Npc.Spawn(w, start, camp);
         var wolfTile = new TileId(start.X + 1, start.Y);
         Agents.SpawnGroup(w, Species.Wolf, wolfTile, 3);
-        var (a, _) = Npc.Decide(w, w.Agent(npc), []);
+        var (a, _) = Minds.Decide(w, w.Agent(npc), []);
         var travel = Assert.IsType<Travel>(a);
         Assert.True(MapGen.Manhattan(Map.Step(start, travel.Dir), wolfTile) > 1, $"ran {travel.Dir}, toward the wolves");
     }
@@ -367,7 +367,7 @@ public class NpcTests(ITestOutputHelper output)
         var b = w.Agent(npc).Body;
         b.Worn.Clear();
         b.CoreTempF = 97.7;
-        Npc.Decide(w, w.Agent(npc), []);
+        Minds.Decide(w, w.Agent(npc), []);
         Assert.Equal(Stat.Warmth, MindOf(w.Agent(npc)).Plan?.Stat);
     }
 

@@ -60,7 +60,7 @@ public class PileFeedingTests
         var tile = T(20);
         Items.Add(Pile(w, tile), Resource.Roots, 3);
         var bear = Hungry(w, Species.Bear, T(17));
-        Fauna.Decide(w, bear);
+        Minds.Decide(w, bear, []);
         Assert.False(bear.Mind.Memory.KnowsPile(tile));
         Assert.NotEqual(tile, TestKit.PlanTarget(bear));
         Assert.Null(Fauna.PileOrCacheSource(w, bear, tile));
@@ -68,7 +68,7 @@ public class PileFeedingTests
         bear.Tile = tile;
         bear.Mind.Plan = null;
         bear.Mind.Steps.Clear();
-        var (activity, _) = Fauna.Decide(w, bear);
+        var (activity, _) = Minds.Decide(w, bear, []);
         Assert.True(activity is Eat { From.Kind: LocationFeatureKind.Pile }, $"{activity}");
         Sim.Advance(w, 5);
         Assert.True(Have(w, tile, Resource.Roots) < 3);
@@ -87,7 +87,7 @@ public class PileFeedingTests
         var wolf = Hungry(w, Species.Wolf, T(downwind ? 35 : 5), hunger: 0.85);
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.False(Noticing.Of(w, wolf).Sees(tile));
-        Fauna.Decide(w, wolf);
+        Minds.Decide(w, wolf, []);
         Assert.Equal(downwind, TestKit.PlanTarget(wolf) == tile);
         Assert.Equal(downwind, wolf.Mind.Memory.KnowsPile(tile));
         if (!downwind) return;

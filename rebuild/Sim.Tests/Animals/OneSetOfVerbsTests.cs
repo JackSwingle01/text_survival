@@ -54,7 +54,7 @@ public class OneSetOfVerbsTests
         Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
         double meat = Fauna.MeatHere(w, tile);
 
-        var (chosen, _) = Fauna.Decide(w, wolf);
+        var (chosen, _) = Minds.Decide(w, wolf, []);
         var eat = Assert.IsType<Eat>(chosen);
         Assert.Equal(LocationFeatureKind.Carcass, eat.From?.Kind);
         Assert.Contains(Verbs.At(w, wolf.Id).All, v => v.Activity == eat && v.Allowed);

@@ -74,7 +74,7 @@ public class ConditionsTests
         TestKit.Remove((npc.Mind).Pack, Resource.Stick);
         Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == pool).Conditions, c => c.Kind == ConditionKind.Buried);
         var events = new List<WorldEvent>();
-        var (chosen, _) = Npc.Decide(w, npc, events);
+        var (chosen, _) = Minds.Decide(w, npc, events);
         Assert.False(chosen is Gather g && g.Pool == pool.Index, $"chose the buried {chosen}");
         Assert.Null(Sim.Refusal(w, chosen));
         Assert.DoesNotContain(events, e => e is NeedStuck);
@@ -293,14 +293,14 @@ public class ConditionsTests
         for (int x = 0; x < map.Width; x++)
             for (int y = 0; y < map.Height; y++) w.PoolCache[new TileId(x, y)] = [];
         TestKit.Observe(w, npc);
-        Assert.IsNotType<BreakFree>(Npc.Decide(w, npc, []).Item1);
-        Assert.IsNotType<Butcher>(Npc.Decide(w, npc, []).Item1);
+        Assert.IsNotType<BreakFree>(Minds.Decide(w, npc, []).Item1);
+        Assert.IsNotType<Butcher>(Minds.Decide(w, npc, []).Item1);
 
         pack.Gear.Add(Items.Make("flint_knife"));
         (npc.Mind).Plan = null;
-        var (free, _) = Npc.Decide(w, npc, []);
+        var (free, _) = Minds.Decide(w, npc, []);
         Assert.Equal(new BreakFree(npc.Id, carcass.Index), free);
         Assert.Equal(Work.BrokeFree.Words, Sim.Step(w, free, Verbs.UntilDoneMinutes).InterruptedReason);
-        Assert.IsType<Butcher>(Npc.Decide(w, npc, []).Item1);
+        Assert.IsType<Butcher>(Minds.Decide(w, npc, []).Item1);
     }
 }

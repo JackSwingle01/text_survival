@@ -25,7 +25,7 @@ public class OneTypePerFileTests
         ["Sim/Core/Ids.cs"] = (17, "TileId, TileIdConverter, AgentIdConverter, FireId, FireIdConverter, RackId, RackIdConverter, EdgeId, EdgeIdConverter, StreamName, StreamNameConverter, PoolId, PoolIdConverter, CacheId, CacheIdConverter, SnareId, SnareIdConverter"),
         ["Sim/Core/Nearby.cs"] = (1, "Nearby"),
         ["Sim/Core/Odds.cs"] = (1, "Odds"),
-        ["Sim/Core/Sim.cs"] = (4, "Doing, Sim, Scheduler, Minds"),
+        ["Sim/Core/Sim.cs"] = (3, "Doing, Sim, Scheduler"),
         ["Sim/Core/Verbs.cs"] = (6, "MissingResource, MissingGear, Verb, LocationFeatureVerbs, Here, Verbs"),
         ["Sim/Fire/Fire.cs"] = (2, "BurnForecast, Fire"),
         ["Sim/Fire/Stations.cs"] = (4, "Ongoing, StationState, RackState, Stations"),

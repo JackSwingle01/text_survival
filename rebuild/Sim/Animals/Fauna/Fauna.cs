@@ -655,24 +655,44 @@ public static partial class Fauna
     }
 
 
-    /// One mind for every animal, on the shared runner (PlanRunner): the flee detour, else its company, else what is due on
-    /// the planner (Needs), else its role's rules, steps it has set out on, and idling.
-    public static (Activity Activity, int Minutes) Decide(World world, Agent animal)
+    internal static IPursuits Pursuing(World world, Agent animal) => new Pursuit(world, animal);
+
+    /// A mouth alone on the shared runner (PlanRunner): the flee detour, its company, the walk in force, else what is due
+    /// on the planner (Needs), its role's food (a hunt of people, carrion), steps it has set out on, and idling.
+    sealed class Pursuit : IPursuits
     {
-        var mind = animal.Mind;
-        mind.Offered = null;
-        Memories.BeforeDeciding(world, animal);
-        var stepper = new Stepper(world, animal, mind) { Looked = Looked(world, animal, mind) };
-        var runner = new PlanRunner(world, animal, new WorldView(world, mind.Memory), stepper);
-        runner.ForgetOldFailures();
-        var now = Due(world, animal, mind);
-        var choice = Flight(world, animal, mind, runner, now) is { } flee ? Act(flee)
-            : Together(world, animal, mind, runner, now) is { } follow ? Act(follow)
-            : Needs(world, animal, mind, runner, now) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
-                ?? (runner.FollowSteps() is { } step ? Act(step) : ((Activity, int)?)null) ?? Idle(world, animal);
-        mind.Choice = choice.Item1 with { };
-        mind.Offered = null;
-        return choice;
+        readonly World world;
+        readonly Agent animal;
+        readonly Mind mind;
+        readonly StatPriorities now;
+
+        public Pursuit(World world, Agent animal)
+        {
+            (this.world, this.animal, mind) = (world, animal, animal.Mind);
+            var stepper = new Stepper(world, animal, mind) { Looked = Looked(world, animal, mind) };
+            Runner = stepper.Runner = new PlanRunner(world, animal, new WorldView(world, mind.Memory), stepper);
+            now = Due(world, animal, mind);
+        }
+
+        public PlanRunner Runner { get; }
+
+        public Move? Flee() => Flight(world, animal, mind, Runner, now);
+
+        public Move? KeepWith() => Together(world, animal, mind, Runner, now);
+
+        /// Only on a plan for what is still due; a meal it would keep off or a person it would come for is weighed first (Needs).
+        public Move? OnTheWay()
+        {
+            if (mind.Plan == null || Priorities.Top(now, Priority.Want) is not var (stat, priority)) return null;
+            var target = Company.Destination(animal) ?? (mind.Steps is [var h, ..] ? h.At : null);
+            if (stat == Stat.Food && (priority < Priority.Critical && HeldKill(world, animal) && (target is not TileId goal || goal == animal.Tile)
+                || WouldComeForSomeone(world, animal))) return null;
+            Runner.Retier(now);
+            return mind.Plan is { } plan ? Runner.OnTheWay(plan.Priority < Priority.Critical && now.Worst == Priority.Critical) : null;
+        }
+
+        public Move Pursue() => AsMove(Needs(world, animal, mind, Runner, now) ?? ComeForPeople(world, animal, mind, Runner)
+            ?? Scavenge(world, animal, mind, Runner) ?? (Runner.FollowSteps() is { } step ? Act(step) : ((Activity, int)?)null) ?? Idle(world, animal));
     }
 
     /// From where it ran lately (StartFleeing) and, with nothing at Need or a Need that found nothing (a Wait), from threats it
@@ -683,8 +703,7 @@ public static partial class Fauna
         long since = ShunsStrangers(animal.Species) ? world.Minute - Memories.GlanceMinutes : long.MinValue;
         var from = new FlightView(world, mind, since, sensed);
         if (CanMove(animal)) return runner.Flee(mind.Camp ?? animal.Tile, from);
-        // Unable to run, it gives the flight up: its needs take over where it lies, as they would on any tile.
-        mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
+        runner.GiveUpFlight();
         return null;
     }
 

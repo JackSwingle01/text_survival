@@ -51,6 +51,7 @@ public sealed record Mind
     public long LastFedMinute { get; set; }
 
     [JsonIgnore] public Decision? LastDecision { get; internal set; }
+    [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }
     [JsonIgnore] internal Here? Offered { get; set; }
 
     public double FatUsedToKg(BodyState body) => TargetFatKg > 0 ? TargetFatKg : Body.BaselineFatPct * body.WeightKg;

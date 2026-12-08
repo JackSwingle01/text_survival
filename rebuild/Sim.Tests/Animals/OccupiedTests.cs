@@ -56,7 +56,7 @@ public class OccupiedTests
         TestKit.Observe(w, npc);
         Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == kill).Conditions, c => c.Kind == ConditionKind.Occupied);
         var events = new List<WorldEvent>();
-        var (chosen, _) = Npc.Decide(w, npc, events);
+        var (chosen, _) = Minds.Decide(w, npc, events);
         Assert.IsNotType<Butcher>(chosen);
         Assert.Null(Sim.Refusal(w, chosen));
         Assert.DoesNotContain(events, e => e is NeedStuck);

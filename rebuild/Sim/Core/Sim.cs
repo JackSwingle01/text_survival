@@ -626,15 +626,3 @@ public static class Scheduler
         return true;
     }
 }
-
-/// The one seam where minds plug in: whoever decides an agent's next activity, and for how long.
-public static class Minds
-{
-    /// Events are for what deciding itself did: a fight an NPC chose to start is fought here.
-    public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
-    {
-        if (agent.Mind.FromInput) throw new InvalidOperationException("The player's activities come from the UI, not a mind");
-        return Fauna.HasHands(agent) ? Npc.Decide(world, agent, events) : Fauna.Decide(world, agent);
-    }
-}
-

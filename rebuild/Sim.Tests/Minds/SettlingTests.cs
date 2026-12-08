@@ -73,7 +73,7 @@ public class SettlingTests(ITestOutputHelper output)
     }
 
     /// A step of the march serves no stat; any other walk a person takes with nothing hunting it serves one.
-    static bool Walks(World w, Agent a) => Npc.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == null;
+    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == null;
 
     /// The march halts for the dark and, short of dusk, for the camp it must make; on a pass tile it stops for nothing,
     /// and nobody starts into the pass too late to get through it.
@@ -92,7 +92,7 @@ public class SettlingTests(ITestOutputHelper output)
         var way = pass.ToExit(committed.Id);
         var onPass = map.Pass.Where(t => t != map.Exit).OrderBy(t => t).First();
         committed.Tile = onPass;
-        var step = Npc.Decide(w, committed, []).Activity as Travel;
+        var step = Minds.Decide(w, committed, []).Activity as Travel;
         Assert.NotNull(step);
         Assert.True(way.MinutesTo(Map.Step(onPass, step.Dir)) < way.MinutesTo(onPass));
 

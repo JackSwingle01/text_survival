@@ -115,13 +115,10 @@ public static class Npc
         return load;
     }
 
-    public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
+    internal static IPursuits Pursuing(World world, Agent agent, List<WorldEvent> events)
     {
-        var mind = agent.Mind;
         if (!Sim.IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot decide");
-        Memories.BeforeDeciding(world, agent);
-        var next = new Deciding(world, agent, mind, events).Decide();
-        return (next.Activity, next.Minutes);
+        return new Deciding(world, agent, agent.Mind, events);
     }
 
     // ---- the tree ----
@@ -183,7 +180,7 @@ public static class Npc
     static Req Of(MissingResource m) => new(string.Join("/", m.AnyOf), m.AnyOf, _ => 1, m.Kg,
         Items.Resources[m.AnyOf[0]].Category switch { ResourceCategory.Fuel => ForageFocus.Fuel, ResourceCategory.Food => ForageFocus.Food, _ => ForageFocus.Materials });
 
-    sealed class Deciding(World world, Agent agent, Mind mind, List<WorldEvent> events) : IStepper
+    sealed class Deciding(World world, Agent agent, Mind mind, List<WorldEvent> events) : IStepper, IPursuits
     {
         readonly IMemory memory = Memories.Of(agent);
         readonly Inventory pack = mind.Pack;
@@ -204,32 +201,52 @@ public static class Npc
         bool Cold => CorePriority(Body.CoreTempF, mind.Plan?.Stat == Stat.Warmth) >= Priority.Need;
 
         PlanRunner? runner;
-        PlanRunner Runner => runner ??= new(world, agent, View, this);
         readonly Dictionary<(PoolId, ForageFocus, int), IReadOnlyDictionary<Resource, double>> expected = [];
         StatPriorities? priorities;
         StatPriorities PrioritiesNow => priorities ??= Priorities();
 
         // ---- the decision ----
 
-        /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
-        public Next Decide()
+        public PlanRunner Runner => runner ??= new(world, agent, View, this);
+
+        /// Its camp moves with the march, or to where it has kept to: before anything else is weighed.
+        void Settle()
         {
+            if (settled) return;
+            settled = true;
             if (march != null) mind.Camp = Here;
             else if (KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
-            Runner.ForgetOldFailures();
-            if (Follow() is { } keepUp)
-            {
-                ranked = [.. Ranked()];
-                return Chose(keepUp, null, "keeping with those it travels with");
-            }
-            if (OnTheWay() is { } along) return along;
+        }
+
+        bool settled;
+
+        public Move? Flee()
+        {
+            Settle();
             ranked = [.. Ranked()];
-            if (Flee() is { } flee) return Chose(flee, null, "a predator close by");
+            return FleeThreats() is { } flee ? AsMove(Chose(flee, null, "a predator close by")) : null;
+        }
+
+        public Move? KeepWith()
+        {
+            if (Follow() is not { } keepUp) return null;
+            ranked = [.. Ranked()];
+            return AsMove(Chose(keepUp, null, "keeping with those it travels with"));
+        }
+
+        Move? IPursuits.OnTheWay() => OnTheWay() is { } along ? AsMove(along) : null;
+
+        public Move Pursue() => AsMove(Decide());
+
+        /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
+        Next Decide()
+        {
+            ranked = [.. Ranked()];
             if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
             Runner.Retier(PrioritiesNow);
-            if (Runner.Interrupt(PrioritiesNow, ActsOn) != null)
+            if (Runner.Interrupt(PrioritiesNow, ActsOn) is { } ends)
             {
-                ClearPlan();
+                ClearPlan(ends);
                 (priorities, bodyWants) = (null, null);
             }
             ranked = [.. Ranked()];
@@ -244,7 +261,7 @@ public static class Npc
             if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
             if (March() is { } on)
             {
-                ClearPlan();
+                ClearPlan(MarchingOn);
                 return Chose(on, null, "on toward the pass");
             }
             var kept = mind.Plan;
@@ -253,13 +270,13 @@ public static class Npc
             // Out of steps, the goal not met: the next trip's steps, same plan.
             if (mind.Plan is { } still && Pursue(still.Stat, still.Priority).Step is { } step)
                 return Chose(Commit(step), still.Stat, heldTo);
-            ClearPlan();
+            ClearPlan(PlanRunner.StepsDone);
             foreach (var (stat, priority) in ranked)
             {
                 var pursuit = Pursue(stat, priority);
                 if (pursuit.Step is { } next)
                 {
-                    mind.Plan = new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes));
+                    Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
                     return Chose(Commit(next), stat, null);
                 }
                 if (priority < Priority.Need) continue;
@@ -271,7 +288,7 @@ public static class Npc
                 events.Add(new NeedStuck(world.Minute, Id, Here, stat, priority, kept));
                 if (Explore() is { } look)
                 {
-                    mind.Plan = new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes));
+                    Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes)));
                     return Chose(Commit(look), stat, null);
                 }
                 Drop(stat, priority, "stuck, with nowhere to explore");
@@ -283,7 +300,9 @@ public static class Npc
 
         // ---- the plan's steps: made when it sets out, walked to and done as chosen, never chosen again on the way ----
 
-        void ClearPlan() => Runner.ClearPlan();
+        void ClearPlan(Interruption why) => Runner.ClearPlan(why);
+
+        static readonly Interruption MarchingOn = new("on toward the pass");
 
         static Next? ToNext(Move? move) => move is { } m ? new Next(m.Activity, m.Minutes, m.ForecastMinutes) : null;
 
@@ -364,7 +383,7 @@ public static class Npc
                 case StepVerb.Pack when (PackKit(TripLeaves()) ?? WaterForTrip()) is { } packing: return StepWork.Do(AsMove(packing));
                 case StepVerb.TopUp when TopUp() is { } topUp: return StepWork.Do(AsMove(topUp));
                 case StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt:
-                    if (head.CarryKg == null) mind.Steps[0] = head = head with { CarryKg = Carried(head) + head.Kg };
+                    if (head.CarryKg == null) Runner.Worked(head = head with { CarryKg = Carried(head) + head.Kg });
                     if (Carried(head) >= head.CarryKg - DustKg) break;
                     if (head.WorkMinutes > 0) return DoStep(head);
                     if (Carried(head) > head.CarryKg - head.Kg + DustKg) break;
@@ -384,7 +403,7 @@ public static class Npc
                 case Butcher:
                     return StepWork.Finish(AsMove(next));
                 case Gather or HuntSmallGame:
-                    mind.Steps[0] = step with { WorkMinutes = Math.Max(0, step.WorkMinutes - next.Minutes) };
+                    Runner.Worked(step with { WorkMinutes = Math.Max(0, step.WorkMinutes - next.Minutes) });
                     break;
             }
             return StepWork.Do(AsMove(next));
@@ -1700,6 +1719,6 @@ public static class Npc
         // ---- danger ----
 
         /// In reach of a predator it remembers: the flee detour (PlanRunner.Flee), ties going nearer camp.
-        Next? Flee() => ToNext(Runner.Flee(Camp));
+        Next? FleeThreats() => ToNext(Runner.Flee(Camp));
     }
 }

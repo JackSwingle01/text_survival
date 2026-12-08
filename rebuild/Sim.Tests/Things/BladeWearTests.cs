@@ -152,7 +152,7 @@ public class BladeWearTests
         return (w, npc, knife);
     }
 
-    static Activity Decides(World w, Agent npc) => Npc.Decide(w, npc, []).Activity;
+    static Activity Decides(World w, Agent npc) => Minds.Decide(w, npc, []).Activity;
 
     static bool Sharpens(Activity a) => a is Make { Recipe: "sharpen", Target: "flint_knife" };
 

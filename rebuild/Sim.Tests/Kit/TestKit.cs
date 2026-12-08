@@ -91,7 +91,7 @@ static class TestKit
     {
         for (int i = 0; i < 30; i++)
         {
-            var (a, minutes) = Npc.Decide(w, npc, events ?? []);
+            var (a, minutes) = Minds.Decide(w, npc, events ?? []);
             if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
             Sim.Step(w, a, 1);
         }

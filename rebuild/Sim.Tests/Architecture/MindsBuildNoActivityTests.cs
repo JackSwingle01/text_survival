@@ -47,21 +47,14 @@ public class MindsBuildNoActivityTests
         _ => 4,
     };
 
-    [Fact]
-    public void TheNpcMind_BuildsNoActivity() =>
-        Assert.Empty(Constructions(WithNested(typeof(Npc)).Concat(WithNested(typeof(Planner))).Append(typeof(Mind))));
+    /// The one decide and both bodies' pursuits behind it (Minds, IPursuits' implementations in Npc and Fauna), and the planner.
+    internal static IEnumerable<Type> MindTypes() =>
+        new[] { typeof(Minds), typeof(Npc), typeof(Fauna), typeof(Planner), typeof(PlanRunner), typeof(Mind) }.SelectMany(WithNested);
 
-    /// Fauna is the animal's mind and the hunt it begins: neither builds an act, the animal's every act is offered it.
     [Fact]
-    public void TheAnimalMind_BuildsNoActivity() =>
-        Assert.Empty(Constructions(WithNested(typeof(Fauna)).Append(typeof(Mind))));
+    public void NoMind_BuildsAnActivity() => Assert.Empty(Constructions(MindTypes()));
 
-    /// The scan sees what it looks for: the verbs build every act they offer, in closures among them.
+    /// The rule can see a construction: Verbs, which builds every offer, is found building them.
     [Fact]
-    public void TheScan_FindsTheVerbsBuildingActivities()
-    {
-        var found = Constructions(WithNested(typeof(Verbs)));
-        Assert.Contains(found, f => f.EndsWith("builds Travel", StringComparison.Ordinal));
-        Assert.Contains(found, f => f.EndsWith("builds Rest", StringComparison.Ordinal));
-    }
+    public void TheRule_SeesAConstruction() => Assert.NotEmpty(Constructions([typeof(Verbs)]));
 }
