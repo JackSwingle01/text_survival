@@ -1,4 +1,4 @@
-Last modified: 2026-12-06
+Last modified: 2026-12-07
 
 # Rebuild roadmap (re-ordered 2026-11-21: playable MVP first)
 
@@ -514,7 +514,7 @@ Audit: `documentation/rebuild/2026-11-21-architecture-audit.md`. Npc.cs is a pri
 - Comments follow principles-code.md ("Self-documenting"): only the why, never history.
 - Plans may queue 1-3 steps deep, built from missing prerequisites (to craft X, first get Y), as in the old game's crafting recursion and RimWorld's job queues. A queue needs clear interrupts so it can't run on too long.
 - Decision model: a priority ladder, not utility scores. The NPC works on the need in the worst priority (ties: warmth > water > rest > food > work) and commits to a goal. Its next step is re-derived from what the refusal says is missing, up to 3 links. It picks the quickest way it knows that the forecast says it will survive. It drops the goal when another need reaches a worse tier, the time budget runs out, the way home turns dangerous, or the step becomes impossible.
-- The NPC AI uses only the Sim's public interface (actions, structured refusals, forecasts, beliefs), never its internals (DR 2026-11-21-npc-ai-uses-the-sims-public-interface).
+- The NPC AI uses only the Sim's public interface (actions, structured refusals, forecasts, beliefs), never its internals (DR 2026-11-21-every-agent-uses-the-sims-public-interface).
 - Order: (1) refusals that name what's missing (light, stoke, drink, eat, butcher, sleep warm); (2) forecasts from Body, Fire and Trip; (3) fire deterrence in predator boldness; (4) the NPC rewrite on the ladder; (5) conditions replacing Tags and Access; (6) split Fauna and move species numbers to data; (7) the rest: the effects kernel, Carcass derived from a clock, unified catch-up, trimming old-game notes from comments.
 - Forecasts may be fuzzy: probable best steps, not perfect foresight. The bar is "the AI makes no obviously dumb choices". Improving the AI means improving the forecasts.
 - Requirements as a tree ("all of" / "one of", built fresh each step, at most 3 deep), proven by a throwaway prototype (`dev/prototypes/npc-requirements/`, deleted 2026-12-03; see commit 59a1d0e3, main before the docs were sorted) before the rewrite.

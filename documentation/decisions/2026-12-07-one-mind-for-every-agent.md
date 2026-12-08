@@ -19,7 +19,7 @@ PR #836) shared the records and nothing else, because sharing the rules changes 
 Read at full strength. "Shared" means one copy of the code, not two copies that follow the same idea. A
 change that brings one kind of agent onto another's rules changes behaviour, and is judged on the benches
 against the experience it is for, not on an identical fingerprint. Decided with Jack, 2026-12-07 (spec
-2026-12-07 one-mind-for-every-agent). It supersedes "the NPC" in 2026-11-21-npc-ai-uses-the-sims-public-interface
+2026-12-07 one-mind-for-every-agent). It supersedes "the NPC" in 2026-11-21-every-agent-uses-the-sims-public-interface
 with "every agent", and turns 2026-11-22-animals-read-the-slow-world-true's knowledge view into that one interface, with the
 animals' version as its simpler implementation.
 Where agents really differ in detail, as an animal's memory is simpler than a person's, the difference

@@ -241,17 +241,18 @@ public class CrippledVerbsTests
         foreach (var tile in near)
         {
             caribou = Agents.Spawn(w, Species.Caribou, tile);
-            if (Fauna.Refusal(w, new Graze(caribou)) == null && Fauna.Refusal(w, new Watering(caribou)) == null) break;
+            if (Verbs.At(w, caribou).All.Any(v => v.Activity is Eat { From.Kind: LocationFeatureKind.Pool } && v.Allowed) && Verbs.At(w, caribou).Tile.Any(v => v.Activity is Drink && v.Allowed)) break;
             Agents.Remove(w, caribou);
         }
         var animal = w.Agent(caribou);
         KnockedOut(animal.Body);
-        foreach (var a in new Activity[] { new Graze(caribou), new Watering(caribou), new Feed(caribou) })
+        foreach (var a in new Activity[] { TestKit.Graze(w, caribou), TestKit.Drink(w, caribou) })
         {
-            var refused = Fauna.Refusal(w, a);
+            var refused = Sim.Refusal(w, a);
             Assert.True(refused?.Missing is MissingFaculty { Faculty: Faculty.Speed }, $"{a}: {refused}");
             Assert.Contains("unconscious", refused!.Reason);
         }
+        Assert.True(Sim.Refusal(w, TestKit.Feeding(caribou, animal.Tile))?.Never, "a caribou's gut never takes meat, conscious or not");
         TestKit.SetHunger(animal, 0.9);
         animal.Body.HydrationMl = 0;
         double kcal = animal.Body.CaloriesKcal;
@@ -266,13 +267,15 @@ public class CrippledVerbsTests
 
     public static TheoryData<string> Wounds => ["armless", "legless", "unconscious", "blind and deaf"];
 
-    /// The refusals are the body's, not the player's: an NPC beside them with the same wounds is refused the same verbs, in the same words.
+    /// The refusals are the body's, not the player's: an NPC beside them with the same wounds, carrying water as they do, is
+    /// refused the same verbs, in the same words.
     [Theory]
     [MemberData(nameof(Wounds))]
     public void AnNpcWithTheSameWounds_IsRefusedTheSameVerbs(string wound)
     {
         var w = Wounded(WoundOf(wound), out var verbs);
         var npc = Npc.Spawn(w, w.Agent(P).Tile);
+        TestKit.Give(Items.Pack(w, npc), Resource.Water, 1);
         WoundOf(wound)(w.Agent(npc).Body);
         foreach (var (name, a) in verbs)
         {
@@ -306,5 +309,21 @@ public class CrippledVerbsTests
             Assert.True(me.Doing?.Activity is not Travel, $"minute {minute}: walking");
         }
         Assert.DoesNotContain(events.OfType<PlanRefused>(), e => e.Who == npc && e.Activity == nameof(Travel));
+    }
+
+    /// What the body could never do stays Never when its hands are gone too: the page leaves out Never, so an armless
+    /// person beside an unbutchered carcass is not offered eating from it, as a whole one is not.
+    [Fact]
+    public void AnArmlessPerson_IsStillNeverOfferedWhatTheirBodyCouldNeverDo()
+    {
+        var w = Scene(out var carcass);
+        var whole = new Eat(P, Resource.RawMeat, 0.1, From: new LocationFeature(LocationFeatureKind.Carcass, w.Agent(P).Tile, carcass.Id));
+        Assert.True(Feeding.Refusal(w, whole)?.Never);
+
+        Armless(w.Agent(P).Body);
+        var refused = Feeding.Refusal(w, whole);
+        Assert.True(refused?.Never, refused?.Reason);
+        Assert.NotNull(Feeding.Refusal(w, new Eat(P, Resource.RawMeat, 0.1)));
+        Assert.NotEqual(true, Feeding.Refusal(w, new Eat(P, Resource.RawMeat, 0.1))?.Never);
     }
 }

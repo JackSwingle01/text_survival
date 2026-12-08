@@ -111,9 +111,9 @@ public class SimReplayRecorder
         return m.Choice switch
         {
             Hunt => 7,
-            Feed => 8,
-            Drink or Watering => 3,
-            Graze => 0,
+            Eat { From.Kind: LocationFeatureKind.Pool } => 0,
+            Eat => 8,
+            Drink => 3,
             Travel when m.Plan is { Stat: Stat.Food, Priority: Priority.Want } => 1,
             Travel when m.Plan is { } p => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, _ => 9 },
             Travel => 9,

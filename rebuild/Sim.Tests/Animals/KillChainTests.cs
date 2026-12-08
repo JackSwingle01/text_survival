@@ -670,12 +670,12 @@ public class KillChainTests
         TestKit.Give(Items.PileAt(w, tile, new Cause(P, "put down by the player")), Resource.RawMeat, 5);
         var ravens = Animals.Spawn(w, Species.Raven, tile, 4);
         foreach (var raven in ravens.In(w)) TestKit.SetHunger(raven, 0.2); // not hungry enough to forage: only the pile tempts it
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
+        Assert.Null(Sim.Refusal(w, TestKit.Feed(w, ravens)));
         w.Agent(P).Tile = tile;
-        Assert.Equal("people it will not come at are here", Fauna.Refusal(w, new Feed(ravens))?.Reason); // an awake person is too much for a raven
+        Assert.Equal("people it will not come at are here", Sim.Refusal(w, TestKit.Feed(w, ravens))?.Reason); // an awake person is too much for a raven
         w.Agent(P).Tile = camp;
         Animals.Spawn(w, Species.Wolf, tile, 2);
-        Assert.Equal("a wolf pack occupies it", Fauna.Refusal(w, new Feed(ravens))?.Reason);
+        Assert.Equal("a wolf pack occupies it", Sim.Refusal(w, TestKit.Feed(w, ravens))?.Reason);
         foreach (var id in w.Agents.Values.Where(a => a.Species == Species.Wolf).Select(a => a.Id).ToList()) Agents.Remove(w, id);
         Sim.Advance(w, 5 * 1440);
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "five days unwatched and nothing taken");
@@ -710,11 +710,11 @@ public class KillChainTests
         var c = Caribou(w, tile);
         var ravens = Animals.Spawn(w, Species.Raven, tile, 3); // occupies nothing, so the pack alone holds the tile
         var caribou = Animals.Spawn(w, Species.Caribou, tile, 2);
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
-        Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
+        Assert.Null(Sim.Refusal(w, TestKit.Feed(w, ravens)));
+        Assert.Null(Sim.Refusal(w, TestKit.Graze(w, caribou)));
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
-        Assert.NotNull(Fauna.Refusal(w, new Feed(ravens)));
-        Assert.Equal("a wolf pack occupies it", Fauna.Refusal(w, new Graze(caribou))?.Reason);
+        Assert.NotNull(Sim.Refusal(w, TestKit.Feed(w, ravens)));
+        Assert.Equal("a wolf pack occupies it", Sim.Refusal(w, TestKit.Graze(w, caribou))?.Reason);
         var kill = new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id);
         var forage = new LocationFeature(LocationFeatureKind.Pool, tile, 0);
         Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, kill)?.Reason);
@@ -723,8 +723,8 @@ public class KillChainTests
         foreach (var wolf in wolves.In(w)) Fauna.MindOf(wolf).Fear = 0.9; // an afraid pack holds nothing
         Assert.Null(Conditions.Occupied(w, ravens, kill));
         Assert.Null(Conditions.Occupied(w, caribou, forage));
-        Assert.Null(Fauna.Refusal(w, new Feed(ravens)));
-        Assert.Null(Fauna.Refusal(w, new Graze(caribou)));
+        Assert.Null(Sim.Refusal(w, TestKit.Feed(w, ravens)));
+        Assert.Null(Sim.Refusal(w, TestKit.Graze(w, caribou)));
     }
 
     /// Putting down is one rule, begun or not: a pack occupies someone else's pile, never your own.

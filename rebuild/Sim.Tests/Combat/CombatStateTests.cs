@@ -464,7 +464,7 @@ public class CombatStateTests
     public void ThePlayersHunt_IsAnActivity_WithRefusals()
     {
         var (w, t) = CombatTests.Field();
-        Assert.Equal("No such herd here.", Sim.Refusal(w, new Hunt(P, new AgentId(999_999)))?.Reason);
+        Assert.Equal("no such quarry here", Sim.Refusal(w, new Hunt(P, new AgentId(999_999)))?.Reason);
         var herd = CombatTests.Group(w, Species.Caribou, 4, t);
         Items.Pack(w, P).Gear.Add(Items.Make("wooden_spear"));
         Assert.Null(Sim.Refusal(w, new Hunt(P, herd)));

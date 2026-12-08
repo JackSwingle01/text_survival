@@ -69,7 +69,7 @@ public class PileFeedingTests
         bear.Mind.Plan = null;
         bear.Mind.Steps.Clear();
         var (activity, _) = Fauna.Decide(w, bear);
-        Assert.IsType<Feed>(activity);
+        Assert.True(activity is Eat { From.Kind: LocationFeatureKind.Pile }, $"{activity}");
         Sim.Advance(w, 5);
         Assert.True(Have(w, tile, Resource.Roots) < 3);
     }

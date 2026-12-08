@@ -139,8 +139,8 @@ public static partial class Fauna
         {
             var to = Map.Step(animal.Tile, dir);
             if (!CanMove(animal) || Traversal.Blocked(world, animal, animal.Tile, to) != null) return null;
-            if (!Fleeing(mind) && HeldOff(world, animal, to)) return new Move(new Wait(animal.Id), 1, 1);
-            return new Move(new Travel(animal.Id, dir), UntilArrived, 0);
+            if (!Fleeing(mind) && HeldOff(world, animal, to)) return AsMove(Wait(world, animal));
+            return Walk(world, animal, dir);
         }
 
         public bool IsSource(PlanStep step) => false;
@@ -150,19 +150,19 @@ public static partial class Fauna
             switch (step.Verb)
             {
                 case StepVerb.Go: return StepWork.Done;
-                case StepVerb.Rest: return StepWork.Do(AsMove(Rest(animal)));
-                case StepVerb.Drink: return WaterHere(world, animal) == null ? StepWork.Failed(mark: true) : StepWork.Do(new Move(new Watering(animal.Id), 1, 1));
+                case StepVerb.Rest: return StepWork.Do(AsMove(Rest(world, animal)));
+                case StepVerb.Drink: return DrinkOffered(world, animal) is { } drink ? StepWork.Do(AsMove(drink)) : StepWork.Failed(mark: true);
                 case StepVerb.Wait:
-                    if (mind.Plan?.Stat != Stat.Food || IsPrey(animal.Species)) return StepWork.Do(AsMove(mind.Plan?.Stat == Stat.Rest ? Rest(animal) : Wait(animal)));
+                    if (mind.Plan?.Stat != Stat.Food || IsPrey(animal.Species)) return StepWork.Do(AsMove(mind.Plan?.Stat == Stat.Rest ? Rest(world, animal) : Wait(world, animal)));
                     // Nothing to eat nor roam to: a meat-eater waits for kin coming, else lives on its state while the other rules run.
-                    return ShunsStrangers(animal.Species) && KinComing(world, animal) ? StepWork.Do(AsMove(Wait(animal))) : StepWork.HandBack;
+                    return ShunsStrangers(animal.Species) && KinComing(world, animal) ? StepWork.Do(AsMove(Wait(world, animal))) : StepWork.HandBack;
                 case StepVerb.Eat:
                     double rate = FoodAt(world, animal, mind, animal.Tile)?.PerMinute ?? 0;
                     if (rate <= 0) return StepWork.Failed(mark: Marks((FoodKind)step.Index));
                     if (!step.Begun) mind.Steps[0] = step = step with { Begun = true, PerMinute = rate };
                     // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
                     if (rate * Planner.StayFactor < step.PerMinute) return StepWork.Failed(mark: false);
-                    return StepWork.Do(AsMove(Eat(world, animal, mind)));
+                    return StepWork.Do(AsMove(Meal(world, animal, mind)));
                 default: throw new InvalidOperationException($"An animal has no {step.Verb} step");
             }
         }
@@ -170,17 +170,17 @@ public static partial class Fauna
     }
 
     /// At its source: the hunt if the quarry here pays best, else feeding if it fills it soonest (FillMinutes), else grazing or small game.
-    static (Activity, int) Eat(World world, Agent animal, AnimalMind mind)
+    static (Activity, int) Meal(World world, Agent animal, AnimalMind mind)
     {
         double graze = GrazeHere(world, animal)?.PerMinute ?? 0, meat = MeatAt(world, animal, mind, animal.Tile), small = SmallGameHere(world, animal);
         var store = StoreAt(world, animal, mind, animal.Tile);
         if (HuntAt(world, animal, mind, animal.Tile, Hunting(world, animal)) is var hunt && hunt > Math.Max(Math.Max(graze, small), Math.Max(meat, store?.KcalPerMinute ?? 0)))
-            return QuarryHere(world, animal) is Agent prey && Refusal(world, new Hunt(animal.Id, prey.Id)) == null && !SideFoughtThisMinute(world, animal)
-                ? (new Hunt(animal.Id, prey.Id), 1) : Wait(animal);
+            return QuarryHere(world, animal) is Agent prey && !SideFoughtThisMinute(world, animal) && HuntOf(world, animal, prey.Id) is { } hunting
+                ? hunting : Wait(world, animal);
         double feed = Math.Min(FillMinutes(animal, meat), store is { } s ? FillMinutes(animal, s.KcalPerMinute, s.BreakInLeft) : double.PositiveInfinity);
-        if (feed < FillMinutes(animal, Math.Max(graze, small))) return (new Feed(animal.Id), 1);
-        if (small > graze) return (new HuntSmallGame(animal.Id), 1);
-        return GrazeRefusal(world, animal) == null ? (new Graze(animal.Id), 1) : Wait(animal);
+        if (feed < FillMinutes(animal, Math.Max(graze, small))) return FeedHere(world, animal) ?? Wait(world, animal);
+        if (small > graze) return SmallGameOffered(world, animal) ?? Wait(world, animal);
+        return GrazeOffered(world, animal) ?? Wait(world, animal);
     }
 
     static bool EatsMeat(Species s) => Eats(s).Contains(Resource.RawMeat);
@@ -188,7 +188,7 @@ public static partial class Fauna
     /// A forecast: the meat of a catch it has room for, over the minutes to take one (SmallGame.HuntRate) and eat it.
     static double SmallGameHere(World world, Agent animal)
     {
-        if (!EatsMeat(animal.Species) || Sim.Refusal(world, new HuntSmallGame(animal.Id)) != null) return 0;
+        if (!EatsMeat(animal.Species) || SmallGameOffered(world, animal) == null) return 0;
         var (catches, kcal) = SmallGame.HuntRate(world, animal);
         if (catches <= 0) return 0;
         double eaten = Math.Min(kcal, Math.Max(1, RoomKcal(animal)));
@@ -315,7 +315,7 @@ public static partial class Fauna
         double bestChance = 0;
         foreach (var a in Nearby.At(world, predator.Tile))
         {
-            if (a.Mind is not AnimalMind || !IsQuarry(a.Species) || !Sim.IsAlive(a) || Combat.EncounterOf(world, a.Id) != null) continue;
+            if (HasHands(a) || !IsQuarry(a.Species) || !Sim.IsAlive(a) || Combat.EncounterOf(world, a.Id) != null) continue;
             double chance = GatedKillChance(predator, hunters, a.Species, Combat.Side(world, a).Count);
             if (chance > bestChance) (best, bestChance) = (a, chance);
         }

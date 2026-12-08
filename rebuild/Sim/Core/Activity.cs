@@ -18,7 +18,8 @@ public sealed record GatherCharcoal(AgentId Who) : Activity(Who);
 public sealed record Gather(AgentId Who, int Pool, ForageFocus Focus = ForageFocus.General) : Activity(Who);
 /// A carcass keeps the mode it was first butchered in.
 public sealed record Butcher(AgentId Who, int Carcass, ButcherMode? Mode = null) : Activity(Who);
-public sealed record Eat(AgentId Who, Resource Food, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
+/// From: the thing on the tile it eats at, null for what it holds; grazing, Food is the first of what it grazes there.
+public sealed record Eat(AgentId Who, Resource Food, double Kg, ChosenPieces? Pieces = null, LocationFeature? From = null) : Activity(Who);
 /// Injury: its index among the region's injuries, read when the use begins (it takes effect then, as eating does).
 public sealed record UseRemedy(AgentId Who, Resource Remedy, string? Region = null, int Injury = -1) : Activity(Who);
 public sealed record Drink(AgentId Who, double Liters = Work.MaxDrinkLiters) : Activity(Who);
@@ -40,6 +41,7 @@ public sealed record SetSnare(AgentId Who, string Gear) : Activity(Who);
 public sealed record CheckSnare(AgentId Who, SnareId Snare) : Activity(Who);
 public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
 
+public sealed record Hunt(AgentId Who, AgentId Prey) : Activity(Who);
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
 
 /// Repeating it continues a crossing cut short; anything else abandons it.
