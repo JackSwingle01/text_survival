@@ -342,7 +342,7 @@
 7 rebuild/Web/App/wwwroot/fire-fx.js
 4 rebuild/Web/App/wwwroot/fire-sound.js
 7 rebuild/Web/App/wwwroot/ground-state.js
-48 rebuild/Web/App/wwwroot/main.js
+55 rebuild/Web/App/wwwroot/main.js
 16 rebuild/Web/App/wwwroot/map.js
 4 rebuild/Web/App/wwwroot/noise.js
 12 rebuild/Web/App/wwwroot/observe-core.js
@@ -378,7 +378,7 @@
 4 rebuild/Web/tools/playtest-align.mjs
 1 rebuild/Web/tools/playtest-align.test.mjs
 1 rebuild/Web/tools/playtest.test.mjs
-68 rebuild/Web/tools/shots.mjs
+32 rebuild/Web/tools/shots.mjs
 1 rebuild/Web/tools/steady-report.mjs
 8 rebuild/Web/tools/steady.mjs
 4 rebuild/Web/tools/terrain-preview.mjs

@@ -39,6 +39,10 @@ class JavaScript(unittest.TestCase):
         source = "const t = `a // b ${x}`; const r = /\\/\\/[/]/g; const d = a / b; // real"
         self.assertEqual(comments(source, js=True), ["real"])
 
+    def test_a_template_nested_in_a_template_does_not_end_it(self):
+        source = "const t = `a ${x ? `b ${'}'} // no` : \"`\"} c // no`;\n// after (it)"
+        self.assertEqual(comments(source, js=True), ["after (it)"])
+
 
 class Docs(unittest.TestCase):
     def test_fenced_code_is_left_out(self):

@@ -65,6 +65,38 @@ def opens(text):
     return found
 
 
+def skip_template(source, i):
+    """The index just past the JavaScript template literal whose opening backtick is at i, nested
+    templates and strings inside its ${} included."""
+    n, k = len(source), i + 1
+    while k < n:
+        c = source[k]
+        if c == "\\":
+            k += 2
+            continue
+        if c == "`":
+            return k + 1
+        if source[k:k + 2] == "${":
+            k, depth = k + 2, 1
+            while k < n and depth:
+                c = source[k]
+                if c == "`":
+                    k = skip_template(source, k)
+                    continue
+                if c in "'\"":
+                    k += 1
+                    while k < n and source[k] not in (c, "\n"):
+                        k += 2 if source[k] == "\\" else 1
+                elif c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                k += 1
+            continue
+        k += 1
+    return n
+
+
 def comment_lines(source, js):
     """(line number, text) of each comment in C# or JavaScript source, skipping strings and regexes."""
     out, i, line, n = [], 0, 1, len(source)
@@ -91,6 +123,11 @@ def comment_lines(source, js):
             emit(i + 2, end, line)
             line += source.count("\n", i, end)
             i = end + 2
+        elif js and c == "`":
+            end = skip_template(source, i)
+            line += source.count("\n", i, end)
+            i = end
+            last = "`"
         elif c in "\"'`" or (not js and c == "@" and source[i + 1:i + 2] == '"') or (not js and c == "$" and source[i + 1:i + 2] in ('"', "@")):
             j = i
             while source[j] in "$@":
