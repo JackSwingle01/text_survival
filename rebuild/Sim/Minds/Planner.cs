@@ -6,20 +6,20 @@ namespace Survival;
 /// mind (how near a threat it keeps off, what it reads where it stands).
 public class WorldView(World world, IMemory memory)
 {
-    IReadOnlyList<TileId>? threats;
+    IReadOnlyList<(TileId At, int Reach)>? threats;
 
     protected World World => world;
 
-    /// How near a known threat its reflex flees: the planner, the routes and the reflex all read threats at this reach.
-    protected virtual int ThreatReachTiles => 1;
+    /// How near a known threat it keeps off: the planner, the routes and the flee all read threats at this reach.
+    protected virtual int ReachOf(Sighting threat) => 1;
 
-    protected virtual IReadOnlyList<TileId> Threats => threats ??= TilesOf(memory.Threats(world.Minute));
+    protected virtual IReadOnlyList<(TileId At, int Reach)> Threats => threats ??= Reaches(memory.Threats(world.Minute));
 
-    protected static IReadOnlyList<TileId> TilesOf(IEnumerable<Sighting> threats)
+    protected IReadOnlyList<(TileId At, int Reach)> Reaches(IEnumerable<Sighting> threats)
     {
-        List<TileId>? tiles = null;
-        foreach (var s in threats) (tiles ??= []).Add(s.Tile);
-        return tiles ?? (IReadOnlyList<TileId>)[];
+        List<(TileId, int)>? tiles = null;
+        foreach (var s in threats) (tiles ??= []).Add((s.Tile, ReachOf(s)));
+        return tiles ?? (IReadOnlyList<(TileId, int)>)[];
     }
 
     /// A tile a threat within reach keeps off (an NPC's fire where it stands).
@@ -47,8 +47,8 @@ public class WorldView(World world, IMemory memory)
         (TileId At, int Tiles)? nearest = null;
         var known = Threats;
         for (int i = 0; i < known.Count; i++)
-            if (MapGen.Manhattan(known[i], tile) is var d && d <= ThreatReachTiles
-                && (nearest is not { } n || d < n.Tiles || d == n.Tiles && known[i].CompareTo(n.At) < 0)) nearest = (known[i], d);
+            if (MapGen.Manhattan(known[i].At, tile) is var d && d <= known[i].Reach
+                && (nearest is not { } n || d < n.Tiles || d == n.Tiles && known[i].At.CompareTo(n.At) < 0)) nearest = (known[i].At, d);
         return nearest == null || Deterred(tile) ? null : nearest;
     }
 

@@ -68,7 +68,7 @@ public class RouteSearchTests(ITestOutputHelper output)
         Assert.Equal(into != null, routes.Into);
     }
 
-    static IEnumerable<AgentId> Animals(World w) => w.Agents.Values.Where(a => a.Mind is not PersonMind && Sim.IsAlive(a)).Select(a => a.Id);
+    static IEnumerable<AgentId> Animals(World w) => w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a)).Select(a => a.Id);
 
     [Fact]
     [Trait("Category", TestCategories.LongRun)]

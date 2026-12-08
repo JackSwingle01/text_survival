@@ -38,7 +38,7 @@ public class OneMemoryTests(Xunit.Abstractions.ITestOutputHelper output)
         fox.Mind.Memory.LookedFrom = fox.Tile;
         var at = new TileId(14, 2);
         Carcasses.Create(w, at, "Caribou", BodyState.Create(BodyKind.Quadruped, 100, 0.15, 0.6), w.Minute);
-        Fauna.Decide(w, fox);
+        Minds.Decide(w, fox, []);
         Assert.False(fox.Mind.Memory.KnowsCarcass(at));
         Assert.NotEqual(at, TestKit.PlanTarget(fox));
 
@@ -46,7 +46,7 @@ public class OneMemoryTests(Xunit.Abstractions.ITestOutputHelper output)
         fox.Mind.Plan = null;
         fox.Mind.Steps.Clear();
         fox.Mind.Route.Clear();
-        Fauna.Decide(w, fox);
+        Minds.Decide(w, fox, []);
         Assert.Equal(at, TestKit.PlanTarget(fox));
     }
 }

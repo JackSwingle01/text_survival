@@ -8,6 +8,7 @@ internal interface IFeeding
     Refusal? Refusal(World world, Agent agent, Eat eat);
     Refusal? Refusal(World world, Agent agent, Drink drink);
     bool FindsWater(World world, Agent agent);
+    bool WhereItLies { get; }
     Begun Begin(World world, Agent agent, Activity act, List<WorldEvent> events);
     StopReason? Minute(World world, Agent agent, Doing d, List<WorldEvent> events);
     void End(World world, Agent agent, Doing d, List<WorldEvent> events);

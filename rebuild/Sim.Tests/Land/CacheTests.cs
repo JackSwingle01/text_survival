@@ -131,7 +131,7 @@ public class CacheTests
         var cache = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(15)));
         Assert.Equal(pile.PerMinute, cache.PerMinute, 9);
         Assert.Equal(tornOpen ? 0 : Caches.Row(CacheKind.BuriedInSnow).BreakInMinutes, cache.SetupMinutes);
-        Fauna.Decide(w, bear);
+        Minds.Decide(w, bear, []);
         Assert.Equal(tornOpen ? T(15) : T(25), TestKit.PlanTarget(bear));
         if (tornOpen) return;
         double PileMeat() => w.Tiles.GetValueOrDefault(T(25))?.Pile is { } p ? Items.Have(p, Resource.RawMeat) : 0;
@@ -164,10 +164,10 @@ public class CacheTests
         var wolf = Hungry(w, Species.Wolf, T(20), hunger: 0.9);
         Assert.False(Conditions.Blocked(w, wolf.Id, Feature(w, id)));
         PlayerAt(w, T(20));
-        Fauna.MindOf(wolf).Fear = 0.9; // held back, or it would occupy the cache against the player
+        wolf.Mind.Fear = 0.9; // held back, or it would occupy the cache against the player
         var repair = Assert.Single(Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == Feature(w, id)).Menu, v => v.Activity is RepairCache);
         Sim.Step(w, repair.Activity, 1);
-        Fauna.MindOf(wolf).Fear = 0;
+        wolf.Mind.Fear = 0;
         Assert.False(w.Caches[id].TornOpen);
         Assert.True(Conditions.Blocked(w, wolf.Id, Feature(w, id)));
         w.Agents.Remove(P);
@@ -237,7 +237,7 @@ public class CacheTests
         Assert.True(noticing.NoticesFoodAt(T(14)));
         Assert.Equal(Scent.OfFoodIn(w.Caches[id].Contents) * Caches.Row(CacheKind.BuriedInSnow).ScentPct, Scent.OfCache(w.Caches[id]), 9);
         Assert.False(noticing.Notices(w.Caches[id]));
-        Fauna.Decide(w, bear);
+        Minds.Decide(w, bear, []);
         Assert.True(bear.Mind.Memory.KnowsPile(T(14)));
         Assert.False(bear.Mind.Memory.KnowsCache(T(26), id));
     }

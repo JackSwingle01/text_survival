@@ -127,7 +127,7 @@ public class SoreAndStiffTests
     public void AnAnimalsMinute_LeavesNoSoreOrStiff()
     {
         var w = TestWorlds.New(1);
-        var animals = w.Agents.Values.Where(a => a.Mind is AnimalMind).ToList();
+        var animals = w.Agents.Values.Where(a => TestKit.IsAnimal(a)).ToList();
         Assert.NotEmpty(animals);
         Sim.Step(w, new Sleep(AgentId.Player), 60);
         foreach (var animal in animals)

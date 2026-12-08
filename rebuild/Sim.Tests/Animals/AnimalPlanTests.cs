@@ -102,13 +102,13 @@ public class AnimalPlanTests(ITestOutputHelper output)
     {
         var w = Strip(water: [T(8), T(20)]);
         var caribou = Caribou(w, T(12), hydrationPct: 0.4);
-        Fauna.Decide(w, caribou);
+        Minds.Decide(w, caribou, []);
         var near = TestKit.PlanTarget(caribou)!.Value;
         Assert.True(near.X < 12, $"the nearer water is west, not {near}");
         caribou.Mind.Plan = null;
         caribou.Mind.Steps.Clear();
         caribou.Mind.FailedSources.Add(new FailedSource(StepVerb.Drink, near, 0, w.Minute));
-        Fauna.Decide(w, caribou);
+        Minds.Decide(w, caribou, []);
         Assert.NotEqual(near, TestKit.PlanTarget(caribou));
     }
 
@@ -123,10 +123,10 @@ public class AnimalPlanTests(ITestOutputHelper output)
         TestKit.NoSmallGame(w, T(12));
         var fox = PlannerTests.Animal(w, Species.Fox, T(12));
         fox.Body.CaloriesKcal = 0;
-        var mind = (AnimalMind)fox.Mind;
+        var mind = fox.Mind;
         mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Eat, T(12), w.Minute + 600, Index: (int)kind, WorkMinutes: 60, PerMinute: 10));
-        Fauna.Decide(w, fox);
+        Minds.Decide(w, fox, []);
         output.WriteLine($"{mind.Plan}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Equal(marked, mind.FailedSources.Exists(f => f.At == T(12)));
     }
@@ -138,11 +138,11 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var w = Strip();
         var fox = PlannerTests.Animal(w, Species.Fox, T(12));
         fox.Body.CaloriesKcal = 0;
-        var mind = (AnimalMind)fox.Mind;
+        var mind = fox.Mind;
         var c = Carcasses.Create(w, T(14), "Caribou", BodyState.Create(BodyKind.Quadruped, 100, 0.15, 0.6), w.Minute);
         mind.FailedSources.Add(new FailedSource(StepVerb.Eat, T(14), (int)Fauna.FoodKind.Graze, w.Minute));
         mind.Memory.SawCarcass(w, T(14), c);
-        Fauna.Decide(w, fox);
+        Minds.Decide(w, fox, []);
         Assert.Equal(T(14), TestKit.PlanTarget(fox));
     }
 
@@ -156,9 +156,9 @@ public class AnimalPlanTests(ITestOutputHelper output)
             foreach (var layer in leg.Layers) Body.SetCondition(caribou.Body, layer, 0);
         Assert.Equal(0, Body.Speed(caribou.Body));
         Fauna.Escaped(w, caribou.Id, caribou.Tile);
-        Assert.True(Fauna.Fleeing((AnimalMind)caribou.Mind));
-        Fauna.Decide(w, caribou);
-        Assert.False(Fauna.Fleeing((AnimalMind)caribou.Mind));
+        Assert.True(Fauna.Fleeing(caribou.Mind));
+        Minds.Decide(w, caribou, []);
+        Assert.False(Fauna.Fleeing(caribou.Mind));
     }
 
     /// A step past its time limit ends the plan; the next is made with fresh time limits.
@@ -170,7 +170,7 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Sim.Advance(w, 1);
         var plan = caribou.Mind.Plan;
         caribou.Mind.Steps[0] = caribou.Mind.Steps[0] with { DueMinute = w.Minute - 1 };
-        Fauna.Decide(w, caribou);
+        Minds.Decide(w, caribou, []);
         Assert.NotSame(plan, caribou.Mind.Plan);
         Assert.All(caribou.Mind.Steps, s => Assert.True(s.DueMinute >= w.Minute, $"{s}"));
     }
@@ -182,9 +182,9 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var w = Strip();
         var caribou = Caribou(w, T(12));
         Fauna.AfterEncounter(w, caribou.Id, CombatResult.Fled, killedOne: false, T(12));
-        Assert.True(Fauna.Fleeing(Fauna.MindOf(caribou)));
-        for (int i = 0; i < 60 && Fauna.Fleeing(Fauna.MindOf(caribou)); i++) Sim.Advance(w, 1);
-        Assert.False(Fauna.Fleeing(Fauna.MindOf(caribou)));
+        Assert.True(Fauna.Fleeing(caribou.Mind));
+        for (int i = 0; i < 60 && Fauna.Fleeing(caribou.Mind); i++) Sim.Advance(w, 1);
+        Assert.False(Fauna.Fleeing(caribou.Mind));
         Assert.True(MapGen.Manhattan(caribou.Tile, T(12)) >= 2, $"at {caribou.Tile}");
     }
 

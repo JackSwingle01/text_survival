@@ -121,7 +121,7 @@ public class TileSheetTests
         Assert.Equal("Caribou", animals.Fact.Label);
         Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
         Assert.Equal("6", animals.Lines[0].Value);
-        Assert.Equal(Names.Title(Fauna.ActivityOf(Fauna.MindOf(animal))!.Value), animals.Lines[1].Value);
+        Assert.Equal(Names.Title(Fauna.ActivityOf(animal.Mind)!.Value), animals.Lines[1].Value);
         Assert.Equal(w.Minute, animals.Lines[2].Minute);
     }
 
@@ -408,7 +408,7 @@ public class TileSheetTests
         h.NewGame(Seed);
         var w = h.World;
         var p = w.Agent(AgentId.Player);
-        var her = w.Agents.Values.Single(a => a.Mind is NpcMind);
+        var her = w.Agents.Values.Single(a => (!a.Mind.FromInput && a.Species == Species.Human));
         Assert.Equal(p.Tile, her.Tile);
         Opinion.Write(her, p, OpinionWriters.FedTheFire, w.Minute - 30);
         Opinion.Write(her, p, OpinionWriters.TookFromThePile, w.Minute - 29);
@@ -473,7 +473,7 @@ public class TileSheetTests
     public void The_opinion_scenario_shows_the_companion_s_two_causes()
     {
         var (h, w, p) = Scenario("opinion");
-        var her = w.Agents.Values.Single(a => a.Mind is NpcMind);
+        var her = w.Agents.Values.Single(a => (!a.Mind.FromInput && a.Species == Species.Human));
         var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
         Assert.Equal(2, opinion.Causes.Count);
     }

@@ -168,7 +168,7 @@ public class CampTests
         Firewood(Items.PileAt(w, stand));
         companion.Body.CoreTempF = 95.6;
         TestKit.Observe(w, companion);
-        var (a, _) = Npc.Decide(w, companion, []);
+        var (a, _) = Minds.Decide(w, companion, []);
         Assert.Equal(Stat.Warmth, MindOf(companion).LastDecision?.Serves);
         Assert.IsNotType<Travel>(a);
         Assert.Equal(camp, MindOf(companion).Camp);
@@ -190,7 +190,7 @@ public class CampTests
         Firewood(Items.PileAt(w, wood));
         Memory.Of(npc).Places[wood] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(Items.PileAt(w, wood))) };
         TestKit.Observe(w, npc);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         var warmth = MindOf(npc).LastDecision!.Ranked.Where(x => x.Stat == Stat.Warmth).Select(x => x.Priority).DefaultIfEmpty(Priority.None).Single();
         Assert.True(warmth < Priority.Need, $"warmth at {warmth}");
         Assert.False(a is Rest or Wait, Why(npc, a));
@@ -211,7 +211,7 @@ public class CampTests
         w.Minute = Noon;
         w.Minute = Noon + Weather.MinutesUntilDark(w, Noon) - 5;
         TestKit.Observe(w, npc);
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         Assert.Contains((Stat.Warmth, Priority.Need), MindOf(npc).LastDecision!.Ranked);
     }
 
@@ -244,7 +244,7 @@ public class CampTests
         w.Minute = Noon;
         Firewood(Items.PileAt(w, tile));
         MindOf(npc).Camp = null;
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.True(RecipeOf(a) == Recipes.MakeCamp.Id, Why(npc, a));
         Live(w, 60);
         Assert.Equal(tile, MindOf(npc).Camp);
@@ -266,7 +266,7 @@ public class CampTests
         w.Minute = Noon;
         w.Minute = Noon + Weather.MinutesUntilDark(w, Noon) - 30;
         TestKit.Observe(w, npc);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.True(RecipeOf(a) == Recipes.MakeCamp.Id, Why(npc, a));
     }
 
@@ -281,7 +281,7 @@ public class CampTests
         Firewood(Items.PileAt(w, far));
         w.Minute = Noon;
         TestKit.Observe(w, npc);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         Assert.True(RecipeOf(a) == Recipes.MakeCamp.Id, Why(npc, a));
     }
 
@@ -295,7 +295,7 @@ public class CampTests
         var tile = East(w, Map.Of(w).Camp, 2);
         w.Agent(P).Tile = tile;
         Sim.Step(w, new Make(P, Recipes.MakeCamp.Id), 60);
-        var (a, _) = Npc.Decide(w, companion, []);
+        var (a, _) = Minds.Decide(w, companion, []);
         Assert.Equal(tile, MindOf(companion).Camp);
         Assert.Null(RecipeOf(a));
     }

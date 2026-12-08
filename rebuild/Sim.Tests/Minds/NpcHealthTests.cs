@@ -56,7 +56,7 @@ public class NpcHealthTests
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
         TestKit.Give(pack, Resource.Water, 1);
 
-        var (act, minutes) = Npc.Decide(w, npc, []);
+        var (act, minutes) = Minds.Decide(w, npc, []);
 
         var use = Assert.IsType<UseRemedy>(act);
         Assert.Equal((Resource.MossBandage, "Left Arm", 0), (use.Remedy, use.Region, use.Injury));
@@ -72,7 +72,7 @@ public class NpcHealthTests
         Cut(npc, extraBleeding: 0.6);
         Assert.Equal(Priority.Critical, Priorities.HealthPriority(npc.Body));
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.True(act is Sleep, $"{act}: {string.Join(", ", MindOf(npc).LastDecision!.Ranked)} serving {MindOf(npc).LastDecision!.Serves}");
         Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
@@ -86,7 +86,7 @@ public class NpcHealthTests
         TestKit.Observe(w, npc);
         Cut(npc, extraBleeding: 0.6);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.Equal(Direction.West, Assert.IsType<Travel>(act).Dir);
         Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
@@ -103,7 +103,7 @@ public class NpcHealthTests
         TestKit.GivePieces(pack, Resource.FibreWrap, 1);
         TestKit.Give(pack, Resource.Water, 1);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.Equal(Resource.FibreWrap, Assert.IsType<UseRemedy>(act).Remedy);
         var ranked = MindOf(npc).LastDecision!.Ranked;
@@ -123,7 +123,7 @@ public class NpcHealthTests
         TestKit.GivePieces(pack, Resource.FibreWrap, 1);
         TestKit.Give(pack, Resource.Stick, 3);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.IsNotType<UseRemedy>(act);
         Assert.Equal(Stat.Warmth, MindOf(npc).LastDecision?.Serves);
@@ -139,7 +139,7 @@ public class NpcHealthTests
         npc.Body.CoreTempF = 93.5; // a walk home warms a body: this one is still hypothermic when it gets there
         TestKit.GivePieces(MindOf(npc).Pack, Resource.FibreWrap, 1);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.IsNotType<UseRemedy>(act);
         Assert.NotEqual(Stat.Health, MindOf(npc).LastDecision?.Serves);
@@ -158,7 +158,7 @@ public class NpcHealthTests
         Assert.Equal(Priority.Critical, Priorities.HealthPriority(npc.Body));
         TestKit.GivePieces(pack, Resource.SealedBandage, 1);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.Equal(Resource.SealedBandage, Assert.IsType<UseRemedy>(act).Remedy);
     }
@@ -239,7 +239,7 @@ public class NpcHealthTests
         Festering(npc);
         TestKit.GivePieces(pack, Resource.UsneaPoultice, 1);
 
-        var (act, minutes) = Npc.Decide(w, npc, []);
+        var (act, minutes) = Minds.Decide(w, npc, []);
 
         var use = Assert.IsType<UseRemedy>(act);
         Assert.Equal((Resource.UsneaPoultice, "Left Arm", Work.DressMinutes), (use.Remedy, use.Region, minutes));
@@ -255,7 +255,7 @@ public class NpcHealthTests
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
         TestKit.GivePieces(pack, Resource.UsneaPoultice, 1);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.Equal(Resource.UsneaPoultice, Assert.IsType<UseRemedy>(act).Remedy);
     }
@@ -269,7 +269,7 @@ public class NpcHealthTests
         TestKit.Give(pack, Resource.Usnea, 0.05);
         TestKit.GivePieces(pack, Resource.RawFat, 1);
 
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
         Assert.Equal("usnea_poultice", Assert.IsType<Make>(act).Recipe);
 
         var log = NpcDriver.Live(w, npc.Id, w.Minute + 60);

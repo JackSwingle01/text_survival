@@ -8,7 +8,7 @@ public sealed class SkillProgress
     public double Xp { get; set; }
 }
 
-/// Skills live with the person (PersonMind), so an NPC learns by the same rules as the player.
+/// Skills live on the mind, so an NPC learns by the same rules as the player; a body without hands learns none.
 /// Experience is per minute of the work or per attempt, never per step, so step size cannot change it.
 public static class Skills
 {
@@ -24,13 +24,14 @@ public static class Skills
     public const double FirecraftPctPerLevel = 0.02, ForageYieldPctPerLevel = 0.015, ButcherYieldPctPerLevel = 0.01;
 
     public static int Level(Agent agent, Skill skill) =>
-        agent.Mind is PersonMind p && p.Skills.TryGetValue(skill, out var s) ? s.Level : 0;
+        agent.Mind.Skills.TryGetValue(skill, out var s) ? s.Level : 0;
 
     public static void Award(World world, Agent agent, Skill skill, double xp, List<WorldEvent> events)
     {
         if (xp < 0) throw new ArgumentOutOfRangeException(nameof(xp), xp, "Experience is never taken away");
-        if (agent.Mind is not PersonMind p || xp == 0) return;
-        if (!p.Skills.TryGetValue(skill, out var s)) p.Skills[skill] = s = new SkillProgress();
+        if (xp == 0 || !Fauna.HasHands(agent)) return;
+        var skills = agent.Mind.Skills;
+        if (!skills.TryGetValue(skill, out var s)) skills[skill] = s = new SkillProgress();
         if (s.Level >= MaxLevel) return;
         s.Xp += xp;
         // A hair of slack: sixty minutes of 1/60 is not exactly 1 in floating point.

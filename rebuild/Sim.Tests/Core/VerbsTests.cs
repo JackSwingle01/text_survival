@@ -273,7 +273,7 @@ public class VerbsTests
         Items.Pack(w, P).Gear.Add(Items.Make("wooden_spear"));
         var here = Verbs.At(w, P);
         // Three caribou on the tile are one lead, listed under its first.
-        Assert.Single(here.LocationFeatures, t => t.LocationFeature.Kind == LocationFeatureKind.Agent && w.Agent(new AgentId(t.LocationFeature.Index)).Mind is AnimalMind);
+        Assert.Single(here.LocationFeatures, t => t.LocationFeature.Kind == LocationFeatureKind.Agent && TestKit.IsAnimal(w.Agent(new AgentId(t.LocationFeature.Index))));
         var caribou = here.LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, lead));
         Assert.Equal(new Hunt(P, lead), caribou.Action!.Activity);
         Assert.True(caribou.Action.Allowed);

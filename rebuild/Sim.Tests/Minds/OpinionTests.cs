@@ -27,10 +27,10 @@ public class OpinionTests(ITestOutputHelper output)
         var wolf = w.Agent(Agents.Spawn(w, Species.Wolf, T(20)));
         var strangeWolf = w.Agent(Agents.Spawn(w, Species.Wolf, T(20)));
 
-        Assert.True(Fauna.IsKin(caribou, strangeCaribou));
-        Assert.True(Fauna.IsKin(strangeCaribou, caribou));
-        Assert.False(Fauna.IsKin(wolf, strangeWolf));
-        Assert.False(Fauna.IsKin(strangeWolf, wolf));
+        Assert.True(Company.IsKin(caribou, strangeCaribou));
+        Assert.True(Company.IsKin(strangeCaribou, caribou));
+        Assert.False(Company.IsKin(wolf, strangeWolf));
+        Assert.False(Company.IsKin(strangeWolf, wolf));
     }
 
     /// A bison and a caribou are strangers (0) to each other; a few days on one tile make them company. A grudge stays put.
@@ -42,19 +42,19 @@ public class OpinionTests(ITestOutputHelper output)
         var w = PlannerTests.Strip();
         var bison = w.Agent(Agents.Spawn(w, Species.Bison, T(10)));
         var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
-        Assert.False(Fauna.IsKin(bison, caribou));
+        Assert.False(Company.IsKin(bison, caribou));
         if (grudge) Opinion.Set(bison, caribou, -0.2);
 
         Looks(w, 3 * LooksADay);
 
         output.WriteLine($"bison of caribou {Opinion.Of(bison, caribou):F3}, caribou of bison {Opinion.Of(caribou, bison):F3}");
-        Assert.True(Fauna.IsKin(caribou, bison));
+        Assert.True(Company.IsKin(caribou, bison));
         if (grudge)
         {
             Assert.Equal(-0.2, Opinion.Of(bison, caribou), 9);
-            Assert.False(Fauna.IsKin(bison, caribou));
+            Assert.False(Company.IsKin(bison, caribou));
         }
-        else Assert.True(Fauna.IsKin(bison, caribou));
+        else Assert.True(Company.IsKin(bison, caribou));
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class OpinionTests(ITestOutputHelper output)
         var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10, 2)));
         var raven = w.Agent(Agents.Spawn(w, Species.Raven, T(10, 2)));
         Opinion.Set(caribou, raven, 0.3);
-        Assert.True(Fauna.IsKin(caribou, raven));
+        Assert.True(Company.IsKin(caribou, raven));
         Assert.Null(Traversal.Blocked(w, raven, raven.Tile, T(10, 1)));
         raven.Crossing = new Crossing { From = raven.Tile, Dir = Direction.North };
 

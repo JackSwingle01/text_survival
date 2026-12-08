@@ -14,11 +14,11 @@ public class SkillsTests
         return w;
     }
 
-    static SkillProgress? Progress(World w, AgentId who, Skill s) => ((PersonMind)w.Agent(who).Mind).Skills.GetValueOrDefault(s);
+    static SkillProgress? Progress(World w, AgentId who, Skill s) => (w.Agent(who).Mind).Skills.GetValueOrDefault(s);
     static double Xp(World w, Skill s) => Progress(w, P, s)?.Xp ?? 0;
 
     static void SetLevel(World w, AgentId who, Skill s, int level) =>
-        ((PersonMind)w.Agent(who).Mind).Skills[s] = new SkillProgress { Level = level };
+        (w.Agent(who).Mind).Skills[s] = new SkillProgress { Level = level };
 
     static FireId LightPit(World w)
     {
@@ -184,7 +184,7 @@ public class SkillsTests
         var w = Mild17();
         LightPit(w);
         var npc = Npc.Spawn(w, Map.Of(w).Camp);
-        var mind = (NpcMind)w.Agent(npc).Mind;
+        var mind = w.Agent(npc).Mind;
         TestKit.ClearResources(mind.Pack);
         Items.AddPiece(mind.Pack, Resource.RawMeat, 0.5);
         Assert.Null(Sim.Refusal(w, new PutOn(npc, "cook_meat")));
@@ -233,7 +233,7 @@ public class SkillsTests
         var w = TestWorlds.New(17);
         var npc = Npc.Spawn(w, Map.Of(w).Camp);
         NpcDriver.Live(w, npc, 2 * 1440);
-        var skills = ((NpcMind)w.Agent(npc).Mind).Skills;
+        var skills = (w.Agent(npc).Mind).Skills;
         Assert.True(skills.Values.Sum(s => s.Level + s.Xp) > 0, "two days and the NPC learned nothing");
     }
 

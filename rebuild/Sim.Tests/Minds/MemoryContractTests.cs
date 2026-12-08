@@ -19,7 +19,7 @@ public class MemoryContractTests
             Id = new AgentId(7),
             Tile = Here,
             Species = Species.Wolf,
-            Mind = new AnimalMind { Memory = Make(kind) },
+            Mind = new Mind { Memory = Make(kind) },
             Members = [BodyState.Create(BodyKind.Quadruped, 40, 0.15, 0.6)],
         };
         w.Agents[watcher.Id] = watcher;

@@ -904,13 +904,14 @@ public static partial class Content
     }
 
     /// A species lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
-    /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists. People and hares
-    /// have no way of living of their own and keep the default.
+    /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists; people forage. Hares, small
+    /// prey, live as prey.
     static string? SpeciesBehaviorProblem(SpeciesRow r)
     {
         bool small = r.WeightKg < SpeciesStats.SmallGameKg;
         bool agrees = r.Role == Role.Scavenger && small ? r.Behavior == SpeciesBehavior.Opportunist // a raven or a fox
-            : r.Role == Role.Human || small ? r.Behavior == SpeciesBehavior.Prey
+            : r.Role == Role.Human ? r.Behavior == SpeciesBehavior.Forager
+            : small ? r.Behavior == SpeciesBehavior.Prey
             : r.Role switch
             {
                 Role.Prey or Role.DangerousPrey => r.Behavior == SpeciesBehavior.Prey,

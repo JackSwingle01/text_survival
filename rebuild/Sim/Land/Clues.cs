@@ -144,7 +144,7 @@ public static class Clues
     public const int RangesNearTiles = 10;
 
     static IEnumerable<Agent> AnimalsNear(World world, TileId tile) =>
-        Nearby.Within(world, tile, RangesNearTiles).Where(a => a.Mind is AnimalMind && Sim.IsAlive(a));
+        Nearby.Within(world, tile, RangesNearTiles).Where(a => SpeciesTable.Of(a.Species).IsAnimal && Sim.IsAlive(a));
 
     /// A bear, by what it is rather than its name: a lone hunter that eats anything.
     static bool IsBear(Species s) => Fauna.BehaviorOf(s) == SpeciesBehavior.Solitary && SpeciesTable.Of(s).Diet == Diet.Omnivore;

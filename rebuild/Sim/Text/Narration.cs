@@ -144,7 +144,7 @@ public static class Narration
             // The map shows where you are: only a named place, reached for the first time, is told.
             Moved { FirstArrival: true } x when IsNamed(Map.Of(world), x.To) => ($"{Does(x.Who, "reach")} {Place(world, x.To)}.", Tone.Plain),
             Injured x => (Me(x.Who) ? InjuredLine(x)
-                : world.Agents.TryGetValue(x.Who, out var hurt) && hurt.Mind is AnimalMind ? $"A {Names.Of(hurt.Species)} is hurt." // one of the herd, not the herd
+                : world.Agents.TryGetValue(x.Who, out var hurt) && !Fauna.HasHands(hurt) ? $"A {Names.Of(hurt.Species)} is hurt." // one of the herd, not the herd
                 : $"{Who(x.Who)} is hurt.", Tone.Bad),
             CrossedThePass x => ($"{Does(x.Who, "cross")} the pass.", Tone.Rare),
             Gathered x => x.What.Length > 0 ? ($"{Does(x.Who, "gather")} {Haul(x.What)}.", Tone.Good)
@@ -169,7 +169,7 @@ public static class Narration
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
-            Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
+            Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && !Fauna.HasHands(killer) ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
             SmallGameTaken x => ($"{Does(x.Who, "take")} a {Names.Of(x.Species)}.", Tone.Good),
             SnareChecked { Broken: true } x => ("The snare is broken." + (x.Caught is { } left ? $" Something has been at the {Names.Of(left)} in it." : ""), Tone.Bad),
             SnareChecked x => ((x.Caught is { } animal ? $"{Does(x.Who, "take")} a {Names.Of(animal)} from the snare." : "The snare is empty.")
@@ -265,7 +265,7 @@ public static class Narration
     /// An animal's kill on the player's own tile, seen: they are awake.
     static bool Watched(World world, Killed k, Agent? player) =>
         player != null && k.Tile == player.Tile && !Body.IsAsleep(player.Body)
-        && k.By is AgentId by && world.Agents.TryGetValue(by, out var killer) && killer.Mind is not PersonMind;
+        && k.By is AgentId by && world.Agents.TryGetValue(by, out var killer) && !Fauna.HasHands(killer);
 
     static string Third(string verb) => verb switch
     {

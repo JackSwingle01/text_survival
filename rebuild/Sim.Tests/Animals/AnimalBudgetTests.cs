@@ -10,7 +10,7 @@ public class AnimalBudgetTests
     {
         var m = Map.Of(w);
         // Off where any animal stands now or within a few tiles, so none graze it down.
-        var claimed = w.Agents.Values.Where(a => a.Mind is AnimalMind).SelectMany(h => Around(h.Tile, 4)).ToHashSet();
+        var claimed = w.Agents.Values.Where(a => TestKit.IsAnimal(a)).SelectMany(h => Around(h.Tile, 4)).ToHashSet();
         return Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && !claimed.Contains(t) && Pools.At(w, t) is [ForagePool, ..]
                 && MapGen.Manhattan(t, m.Camp) > 30 && MapGen.Neighbors(t).All(n => Map.Blocked(m, t, n) == null && !claimed.Contains(n)));

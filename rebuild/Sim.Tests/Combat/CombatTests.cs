@@ -878,8 +878,8 @@ public class CombatTests
         Assert.False(Sim.Held(w, wolves));
         // Their mind decides again: a kill with no carcass to it feeds nobody, so they do something else.
         Sim.Advance(w, 5);
-        Assert.NotNull(Fauna.MindOf(w.Agent(wolves)).Choice);
-        Assert.False(Fauna.MindOf(w.Agent(wolves)).Choice is Eat { From.Kind: LocationFeatureKind.Carcass });
+        Assert.NotNull(w.Agent(wolves).Mind.Choice);
+        Assert.False(w.Agent(wolves).Mind.Choice is Eat { From.Kind: LocationFeatureKind.Carcass });
     }
 
     /// However the player dies outside a round, the next minute ends the fight and frees its sides.

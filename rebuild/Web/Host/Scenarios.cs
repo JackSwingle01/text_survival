@@ -414,9 +414,9 @@ public static class Scenarios
             // The companion, thirsty with no water to hand, asks the player, who carries some (#761): the line and "Give <name> water".
             case "asked":
                 {
-                    var person = w.Agents.Values.First(a => a.Mind is NpcMind && a.Tile == p.Tile);
+                    var person = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a) && a.Tile == p.Tile);
                     if (w.Tiles.GetValueOrDefault(p.Tile)?.Pile is { } pile) pile.Amounts.Remove(Resource.Water);
-                    ((NpcMind)person.Mind).Pack.Amounts.Remove(Resource.Water);
+                    person.Mind.Pack.Amounts.Remove(Resource.Water);
                     person.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
                     Items.Add(Items.Pack(w, AgentId.Player), Resource.Water, 2);
                     // A minute's wait through the host, so the ask is in the page's log.

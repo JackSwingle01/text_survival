@@ -259,7 +259,7 @@ public class CrippledVerbsTests
         for (int i = 0; i < 10 && w.Agents.ContainsKey(caribou); i++)
         {
             Sim.Step(w, new Wait(P), 1);
-            Assert.True(w.Agents.TryGetValue(caribou, out var now) && Fauna.MindOf(now).Choice is Rest, $"{Fauna.MindOf(animal).Choice}");
+            Assert.True(w.Agents.TryGetValue(caribou, out var now) && now.Mind.Choice is Rest, $"{animal.Mind.Choice}");
         }
         Assert.True(animal.Body.CaloriesKcal <= kcal);
         Assert.Equal(0, animal.Body.HydrationMl);

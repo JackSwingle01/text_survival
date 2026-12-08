@@ -12,7 +12,7 @@ public static class Memories
 
     /// The camp a person reports back to: where allies tell everything they did.
     public static TileId? CampOf(World world, Agent agent) =>
-        (agent.Mind as PersonMind ?? throw new ArgumentException($"{agent.Id} is not a person and has no camp", nameof(agent))).Camp;
+        agent.Mind.Camp;
 
     /// The player's minute of looking: a look around when due, events filed, the tile underfoot taken in. Coming back to a tile with something to tell adds a Noticed event.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
@@ -103,7 +103,7 @@ public static class Memories
     static Sighting SightingOf(List<Agent> group, long minute) =>
         new(group[0].Tile, group[0].Species, group.Count, minute)
         {
-            Activity = group[0].Mind is AnimalMind animal ? Fauna.ActivityOf(animal) : null,
+            Activity = Fauna.HasHands(group[0]) ? null : Fauna.ActivityOf(group[0].Mind),
             Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null,
         };
 
@@ -159,7 +159,7 @@ public static class Memories
 
     static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing) =>
         noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
-            .SelectMany(t => Fauna.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+            .SelectMany(t => Company.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
 
     /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays unless its trace is gone.
     internal static List<SeenSign>? Look(World world, Noticing noticing, TileId tile, List<SeenSign>? held)
@@ -182,6 +182,6 @@ public static class Memories
             Shelters.At(world, t)?.Name, dens.Contains(t));
 
     internal static HashSet<TileId> Dens(World world) =>
-        world.Agents.Values.Where(a => a.Mind is AnimalMind { Den: not null } && Fauna.IsPredator(a.Species))
-            .Select(a => ((AnimalMind)a.Mind).Den!.Value).ToHashSet();
+        world.Agents.Values.Where(a => a.Mind.Camp != null && Fauna.IsPredator(a.Species))
+            .Select(a => a.Mind.Camp!.Value).ToHashSet();
 }

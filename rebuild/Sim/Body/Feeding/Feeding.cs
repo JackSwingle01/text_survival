@@ -8,6 +8,8 @@ public static class Feeding
 
     internal static IFeeding Of(Agent agent) => Fauna.HasHands(agent) ? WithHands : MouthAlone;
 
+    public static bool WhereItLies(Agent agent) => Of(agent).WhereItLies;
+
     internal static ActivityDef EatDef(Func<World, Agent, Eat, Verb, Verb> offer) => Def<Eat>("eat", Refusal, offer);
 
     internal static ActivityDef DrinkDef() => Def<Drink>("drink", Refusal, null);

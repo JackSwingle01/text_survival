@@ -13,12 +13,13 @@
 //   where the research gives none). attackDamage is on the weapons' scale (units of tissue condition), what
 //   an average member's blow does: a wolf's bite does not get through a person's flesh, a spear's thrust does.
 //   temperament: what makes its herd come at a target (a name in temperaments).
-//   behavior: how its herd lives (old HerdBehaviorType; Opportunist: a small scavenger, neither predator nor prey).
+//   behavior: how its herd lives (old HerdBehaviorType; Opportunist: a small scavenger, neither predator nor prey;
+//     Forager: people, who live from a camp and carry food home).
 //   diet: which foods it eats from piles, caches and carcasses (a name in diets).
 //   grazes (optional, nothing): what it grazes off a tile's forage, in order (old AnimalDietExtensions.GetConsumedResources);
 //     every herbivore has one, and every species that grazes. Meat-eaters hunt small game, odds from their bodies (SmallGame).
 //     Stick is twigs, and Tinder grass, as dried plant matter. Starting lists, to be balanced (#116).
-//   Humans never form herds of their own; theirs are the old defaults, Prey and Carnivore.
+//   Humans never form herds of their own; they forage (behavior) and eat every food (Omnivore), raw meat too.
 //   How it runs (documentation/rebuild/2026-11-21-species-stats-research.md §5.3), fresh and unladen: topSpeedMps, flat out;
 //   enduranceSpeedMps, the pace it holds for 20 minutes or more; sprintSeconds, the seconds at top speed
 //   that empty a full sprint reserve; runCostJPerKgM, the net cost of running a metre (Taylor 1982, a
@@ -72,7 +73,7 @@
   // Running: Top speed R, endurance V (Liebenberg 2006), sprint seconds D, running cost R (Margaria 1963), burst D. Autumn fat: the user's call (2026-11-21).
   "Human": { "body": "Human", "weightKg": 68, "fatPct": 0.12, "musclePct": 0.38, "role": "Human",
    "attackDamage": 0.05, "attackType": "Blunt", "threat": 1.0, "boldness": 1.0, "cohesion": 0.5, "companyLine": 0.25, "moveAllowanceM": 3, "reachM": 0.8,
-   "temperament": "never", "behavior": "Prey", "diet": "Carnivore",
+   "temperament": "never", "behavior": "Forager", "diet": "Omnivore",
    "topSpeedMps": 8.5, "enduranceSpeedMps": 3.3, "sprintSeconds": 15, "runCostJPerKgM": 4.0, "burstPct": 0.12, "grazeKcalPerMinute": 0, "strikeBackResolve": -0.2, "chaseLimitSeconds": 60, "sleepHoursPerDay": 8, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 0.3, "baseScent": 1.5, "abilities": [ "Hands" ],
    "autumnFatPct": { "min": 0.15, "max": 0.18 },
    "female": { "weightKg": 55, "fatPct": 0.22, "musclePct": 0.31, "topSpeedMps": 7.3, "enduranceSpeedMps": 2.9,
