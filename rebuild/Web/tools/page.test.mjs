@@ -415,6 +415,27 @@ test('the fire is deep red cold and warm yellow at its hottest, and redder for l
   for (let t = 0.1; t <= 1; t += 0.1) assert.ok(fireRGB(t)[1] >= fireRGB(t - 0.1)[1], `green rises with heat at ${t}`);
 });
 
+test("a fire's glow on the map grows with its heat and the night, and a cold fire has none (#874)", async () => {
+  const { fireGlow, GLOW_REACH, phaseHeatK } = await import('../App/wwwroot/fire-fx.js');
+  for (const dim of [0, 0.5, 1]) assert.deepEqual(fireGlow(0, dim), { radius: 0, alpha: 0 }, `cold at dim ${dim}`);
+  const steps = [0, 0.1, 0.25, 0.5, 0.75, 1];
+  for (const dim of steps) for (let i = 1; i < steps.length; i++) {
+    const a = fireGlow(steps[i - 1], dim), b = fireGlow(steps[i], dim);
+    assert.ok(b.radius > a.radius && b.alpha > a.alpha, `hotter glows wider and stronger at dim ${dim}, heat ${steps[i]}`);
+  }
+  for (const k of steps.slice(1)) for (let i = 1; i < steps.length; i++) {
+    const a = fireGlow(k, steps[i - 1]), b = fireGlow(k, steps[i]);
+    assert.ok(b.alpha > a.alpha && b.radius >= a.radius, `darker glows stronger at heat ${k}, dim ${steps[i]}`);
+  }
+  assert.equal(GLOW_REACH, 1, "the fire's tile and a half-tile around it");
+  assert.ok(fireGlow(1, 1).radius <= GLOW_REACH, 'never past the light');
+  assert.ok(fireGlow(1, 1, 3).radius <= 3 && fireGlow(1, 1, 3).radius > GLOW_REACH, 'a lit radius, once the Sim gives one, is the reach');
+  assert.ok(fireGlow(1, 1).alpha <= 1);
+  assert.equal(phaseHeatK('Cold'), 0);
+  assert.ok(phaseHeatK('Embers') > 0 && phaseHeatK('Embers') < phaseHeatK('Low'), 'embers glow, least');
+  assert.ok(phaseHeatK('Low') < phaseHeatK('Steady') && phaseHeatK('Steady') < phaseHeatK('Roaring'));
+});
+
 test('a fuel flares by its size: tinder least, oak most', async () => {
   const { fuelSize } = await import('../App/wwwroot/fire-fx.js');
   assert.ok(fuelSize('Tinder') < fuelSize('Stick'));
