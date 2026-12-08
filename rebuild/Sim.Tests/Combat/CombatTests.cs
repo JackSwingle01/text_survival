@@ -355,11 +355,11 @@ public class CombatTests
         var wolf = B(e);
         Me(e).Position = new Cell(25, 25);
         wolf.Position = new Cell(25, 45);
-        wolf.BoldnessModifier = 10;
+        wolf.BoldnessDelta = 10;
         Combat.AiTurn(w, e, wolf, []);
         Assert.Equal(FighterState.Pressing, wolf.State);
         Assert.Equal(new Cell(25, 39), wolf.Position);
-        wolf.BoldnessModifier = -2.0; // a resolve of about -0.7: past giving ground's -0.3, short of running's -0.8
+        wolf.BoldnessDelta = -2.0; // a resolve of about -0.7: past giving ground's -0.3, short of running's -0.8
         int y = wolf.Position.Y;
         Combat.AiTurn(w, e, wolf, []);
         Assert.Equal(FighterState.GivingGround, wolf.State);
@@ -391,7 +391,7 @@ public class CombatTests
         var wolf = B(e);
         me.Position = new Cell(25, 25);
         wolf.Position = new Cell(25, 45);
-        wolf.BoldnessModifier = 10;
+        wolf.BoldnessDelta = 10;
         bool struck = false;
         for (int round = 0; round < 12 && DistanceFromEdge(me.Position) > 3; round++)
         {
@@ -431,7 +431,7 @@ public class CombatTests
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.Wolf, 4, awareness);
         var wolf = B(e);
-        wolf.BoldnessModifier = 10;
+        wolf.BoldnessDelta = 10;
         var events = new List<WorldEvent>();
         for (int i = 0; i < 20; i++) Combat.AiTurn(w, e, wolf, events);
         Assert.Empty(events.OfType<Injured>());
@@ -446,14 +446,14 @@ public class CombatTests
         var me = Me(e);
         var friend = e.Units.Single(u => u.Team == 0 && u != me);
         Assert.Null(Combat.Apply(w, e, me, CombatAction.CallRetreat, []).Refused);
-        double boldness = friend.BoldnessModifier;
+        double boldness = friend.BoldnessDelta;
         Assert.Equal(-0.75, boldness, 9);
         Assert.NotNull(Combat.Apply(w, e, me, CombatAction.CallRetreat, []).Refused);
         w.Minute += 5;
         Assert.Null(Combat.Apply(w, e, me, CombatAction.CallRetreat, []).Refused);
-        Assert.Equal(boldness, friend.BoldnessModifier, 9);
+        Assert.Equal(boldness, friend.BoldnessDelta, 9);
         for (int i = 0; i < 5; i++) Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
-        Assert.Equal(0, friend.SignalModifier); // the call lapses after five minutes
+        Assert.Equal(0, friend.SignalDelta); // the call lapses after five minutes
     }
 
     [Fact]
@@ -561,7 +561,7 @@ public class CombatTests
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.Wolf, 20);
         Me(e).Position = new Cell(25, 25); // the middle of the field: no edge needed (combat round 1)
-        B(e).BoldnessModifier = -2; // nothing gives chase: the run is the whole cost
+        B(e).BoldnessDelta = -2; // nothing gives chase: the run is the whole cost
         var body = w.Agent(AgentId.Player).Body;
         double debt = body.SleepDebtMinutes, kcal = body.CaloriesKcal;
         Combat.Apply(w, e, Me(e), CombatAction.Flee, []);
@@ -624,7 +624,7 @@ public class CombatTests
         var (w, t) = Field();
         var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [Player()], [new(wolf) { BoldnessDelta = 0.25 - 0.5 }], t, 20, Awareness.Engaged, Awareness.Engaged);
-        Assert.Equal(-0.25, B(e).BoldnessModifier, 9);
+        Assert.Equal(-0.25, B(e).BoldnessDelta, 9);
         Assert.Equal([0.9, 0.7, 0.2, 0.0, 0.4],
             new[] { CombatResult.Defeat, CombatResult.Fled, CombatResult.AnimalFled, CombatResult.Victory, CombatResult.AnimalDisengaged }.Select(Combat.FearAfter));
         Assert.Equal(1.5, Combat.AwarenessDamageFactor(Awareness.Unaware));
@@ -772,7 +772,7 @@ public class CombatTests
         Me(e).Position = new Cell(25, 10);
         runner.Position = new Cell(25, Combat.MapSize - 1); // one step from leaving
         hunter.Position = new Cell(25, 40);
-        hunter.BoldnessModifier = 10;
+        hunter.BoldnessDelta = 10;
         Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
         Assert.False(runner.InField);
         Assert.NotEqual(new Cell(25, 40), hunter.Position);

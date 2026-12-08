@@ -166,7 +166,7 @@ public class CombatFlightTests
         var npc = Npc.Spawn(w, t);
         var e = Combat.Create(w, [new Fighter(npc)], [new Fighter(mammoth)], t, 15, Awareness.Engaged, Awareness.Engaged);
         e.Units[1].State = FighterState.Pressing;
-        e.Units[0].BoldnessModifier = -3;
+        e.Units[0].BoldnessDelta = -3;
         Combat.AiTurn(w, e, e.Units[0], []);
         Assert.Equal(FighterState.Gone, Combat.StateOf(w, e.Units[0])); // a mammoth cannot run a person down
     }
@@ -179,7 +179,7 @@ public class CombatFlightTests
         var npc = Npc.Spawn(w, t);
         var e = Combat.Create(w, [new Fighter(npc)], [new Fighter(wolf)], t, 2, Awareness.Engaged, Awareness.Engaged);
         e.Units[1].State = FighterState.Pressing;
-        e.Units[0].BoldnessModifier = -3; // its resolve says run
+        e.Units[0].BoldnessDelta = -3; // its resolve says run
         Combat.AiTurn(w, e, e.Units[0], []);
         Assert.Equal(FighterState.GivingGround, e.Units[0].State);
         Assert.True(e.Units[0].InField);
@@ -275,7 +275,7 @@ public class CombatFlightTests
         Gap(e, Me(e), B(e), 30);
         Me(e).State = FighterState.Standoff;
         B(e).State = FighterState.Standoff;
-        B(e).BoldnessModifier = -1.2; // it holds off rather than closing in
+        B(e).BoldnessDelta = -1.2; // it holds off rather than closing in
         Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
         Assert.False(Me(e).InField);
     }

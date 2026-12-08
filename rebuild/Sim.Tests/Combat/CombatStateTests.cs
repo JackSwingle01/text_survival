@@ -148,7 +148,7 @@ public class CombatStateTests
     public void ThePlayersStateFollowsFromTheirAction(CombatAction action, FighterState state, int distanceM)
     {
         var (w, e) = PlayerVs(Species.Wolf, distanceM);
-        B(e).BoldnessModifier = -0.9; // it gives ground, short of running (a runner would be gone at once)
+        B(e).BoldnessDelta = -0.9; // it gives ground, short of running (a runner would be gone at once)
         var r = Sim.Step(w, new Fight(P, action), 1);
         Assert.Equal(StopReason.Done, r.Stop);
         Assert.Equal(state, Me(e).State);
@@ -158,7 +158,7 @@ public class CombatStateTests
     public void Fleeing_WorksAtAnyDistance()
     {
         var (w, e) = PlayerVs(Species.Wolf, 1);
-        B(e).BoldnessModifier = -2; // too daunted to give chase, even with the chase instinct
+        B(e).BoldnessDelta = -2; // too daunted to give chase, even with the chase instinct
         Assert.Null(Combat.Refusal(w, e, Me(e), CombatAction.Flee));
         Combat.Apply(w, e, Me(e), CombatAction.Flee, []);
         Assert.Equal(FighterState.Gone, Combat.StateOf(w, Me(e)));
@@ -230,7 +230,7 @@ public class CombatStateTests
     public void AThrownWeapon_CanBePickedUpAgain()
     {
         var (w, e) = PlayerVs(Species.Bison, 10, spear: true);
-        B(e).BoldnessModifier = -100;
+        B(e).BoldnessDelta = -100;
         var spear = Me(e).Weapon!;
         Combat.Apply(w, e, Me(e), CombatAction.Throw, []);
         Assert.NotNull(Combat.Refusal(w, e, Me(e), CombatAction.PickUp)); // it lies over there
@@ -250,7 +250,7 @@ public class CombatStateTests
         var (w, e) = PlayerVs(Species.Wolf, 12, spear: spear);
         var wolf = B(e);
         wolf.State = FighterState.Standoff;
-        wolf.BoldnessModifier = 10; // a resolve that would carry it all the way in
+        wolf.BoldnessDelta = 10; // a resolve that would carry it all the way in
         Assert.Equal(holdM, Combat.HoldLineM(w, wolf, Me(e)), 9);
         bool closed = false;
         for (int i = 0; i < 50; i++)
@@ -273,7 +273,7 @@ public class CombatStateTests
         var (w, e) = PlayerVs(Species.Wolf, 8);
         var wolf = B(e);
         wolf.State = FighterState.Standoff;
-        wolf.BoldnessModifier = -Combat.Resolve(w, e, wolf, Me(e)) + wolf.BoldnessModifier;
+        wolf.BoldnessDelta = -Combat.Resolve(w, e, wolf, Me(e)) + wolf.BoldnessDelta;
         double gap = wolf.Position.DistanceTo(Me(e).Position);
         for (int i = 0; i < 50; i++)
         {
@@ -336,9 +336,9 @@ public class CombatStateTests
     public void TurningToRun_EmboldensThePredatorAfterIt()
     {
         var (w, e) = PlayerVs(Species.Wolf, 10);
-        double before = B(e).BoldnessModifier;
+        double before = B(e).BoldnessDelta;
         Combat.Apply(w, e, Me(e), CombatAction.Flee, []);
-        Assert.Equal(before + 0.3, B(e).BoldnessModifier, 9);
+        Assert.Equal(before + 0.3, B(e).BoldnessDelta, 9);
     }
 
     [Fact]
@@ -346,13 +346,13 @@ public class CombatStateTests
     {
         var (w, e) = PlayerVs(Species.Wolf, 12);
         var wolf = B(e);
-        wolf.BoldnessModifier = -1.25; // standing off: resolve a little under 0
+        wolf.BoldnessDelta = -1.25; // standing off: resolve a little under 0
         Me(e).State = FighterState.Standoff;
         Combat.AiTurn(w, e, wolf, []);
-        double after = wolf.BoldnessModifier;
+        double after = wolf.BoldnessDelta;
         Assert.Equal(FighterState.Standoff, wolf.State);
         Combat.AiTurn(w, e, wolf, []);
-        Assert.Equal(after - 0.02, wolf.BoldnessModifier, 9);
+        Assert.Equal(after - 0.02, wolf.BoldnessDelta, 9);
     }
 
     [Fact]
@@ -362,14 +362,14 @@ public class CombatStateTests
         var wolf = B(e);
         wolf.State = FighterState.Pressing;
         Me(e).State = FighterState.GivingGround;
-        double m0 = wolf.BoldnessModifier;
+        double m0 = wolf.BoldnessDelta;
         Combat.AiTurn(w, e, wolf, []);
-        Assert.Equal(m0 + 0.05, wolf.BoldnessModifier, 9);
+        Assert.Equal(m0 + 0.05, wolf.BoldnessDelta, 9);
         Me(e).State = FighterState.Pressing;
         wolf.State = FighterState.Pressing;
-        double m1 = wolf.BoldnessModifier;
+        double m1 = wolf.BoldnessDelta;
         Combat.AiTurn(w, e, wolf, []);
-        Assert.Equal(m1 - 0.05 * Combat.Threat(w, Me(e)), wolf.BoldnessModifier, 9);
+        Assert.Equal(m1 - 0.05 * Combat.Threat(w, Me(e)), wolf.BoldnessDelta, 9);
     }
 
     [Fact]
@@ -519,11 +519,11 @@ public class CombatStateTests
     public void TheChaseInstinct_FiresOnTheFirstTurnToRun_NotOnEveryWavering()
     {
         var (w, e) = PlayerVs(Species.Wolf, 10);
-        double before = B(e).BoldnessModifier;
+        double before = B(e).BoldnessDelta;
         Combat.Enter(w, e, Me(e), FighterState.Fleeing);
         Combat.Enter(w, e, Me(e), FighterState.GivingGround);
         Combat.Enter(w, e, Me(e), FighterState.Fleeing);
-        Assert.Equal(before + 0.3, B(e).BoldnessModifier, 9);
+        Assert.Equal(before + 0.3, B(e).BoldnessDelta, 9);
     }
 
     [Fact]
@@ -532,7 +532,7 @@ public class CombatStateTests
         var (w, t) = CombatTests.Field();
         var wolf = CombatTests.Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new Fighter(P)], [new Fighter(wolf)], t, 20, Awareness.Unaware, Awareness.Engaged);
-        B(e).BoldnessModifier = -1.2; // it stands off at 20 m, short of running
+        B(e).BoldnessDelta = -1.2; // it stands off at 20 m, short of running
         Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
         Assert.Equal(FighterState.Unaware, Me(e).State);
         Sim.Step(w, new Fight(P, CombatAction.Retreat), 1);
@@ -563,9 +563,9 @@ public class CombatStateTests
         wolf.State = FighterState.GivingGround;
         var me = Combat.TargetOf(e, wolf)!;
         double line = SpeciesTable.Of(Species.Wolf).StrikeBackResolve;
-        wolf.BoldnessModifier = line - Combat.Resolve(w, e, wolf, me) + 0.01;
+        wolf.BoldnessDelta = line - Combat.Resolve(w, e, wolf, me) + 0.01;
         Assert.Equal(CombatAction.Attack, Combat.ChooseAction(w, e, wolf).Action);
-        wolf.BoldnessModifier -= 0.02;
+        wolf.BoldnessDelta -= 0.02;
         Assert.Equal(CombatAction.Move, Combat.ChooseAction(w, e, wolf).Action);
     }
 
@@ -577,7 +577,7 @@ public class CombatStateTests
         var wolf = B(e);
         wolf.State = FighterState.GivingGround;
         var me = Combat.TargetOf(e, wolf)!;
-        wolf.BoldnessModifier = SpeciesTable.Of(Species.Wolf).StrikeBackResolve - Combat.Resolve(w, e, wolf, me) + 0.01;
+        wolf.BoldnessDelta = SpeciesTable.Of(Species.Wolf).StrikeBackResolve - Combat.Resolve(w, e, wolf, me) + 0.01;
         Assert.Equal(CombatAction.Attack, Combat.ChooseAction(w, e, wolf).Action);
         Effects.Set(Combat.BodyOf(w, wolf), EffectKind.Asleep, 40 / 90.0);
         Assert.Equal(CombatAction.Wait, Combat.ChooseAction(w, e, wolf).Action);
