@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """doc_dates.py on throwaway git repos: python3 .github/scripts/doc_dates_test.py"""
 
+import datetime
 import os
 import shutil
 import subprocess
@@ -84,6 +85,21 @@ class DocDatesTests(unittest.TestCase):
         self.assertIn("documentation/notes.md: not evergreen", r.stdout)
         self.assertIn("documentation/notes.md: the first line", r.stdout)
         self.assertNotIn("ui-rules", r.stdout)
+
+    def test_paths_named_limit_fix_and_check_to_those_docs(self):
+        named = "documentation/rebuild/2026-01-01-named.md"
+        other = "documentation/rebuild/2026-01-01-other.md"
+        self.write(named, "# Named\n")
+        self.write(other, "# Other\n")
+        self.commit("write", "2026-01-01")
+        self.write(named, "# Named\n\nedited\n")
+        self.write(other, "# Other\n\nedited\n")
+        self.run_script("fix", "--since", "HEAD", named)
+        today = datetime.date.today().isoformat()
+        self.assertEqual(self.read(named), f"Last modified: {today}\n\n# Named\n\nedited\n")
+        self.assertEqual(self.read(other), "# Other\n\nedited\n")
+        self.assertEqual(self.run_script("check", named).returncode, 0)
+        self.assertEqual(self.run_script("check", other).returncode, 1)
 
 
 if __name__ == "__main__":
