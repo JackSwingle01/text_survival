@@ -158,6 +158,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
         foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
             if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
+        if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
         if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
             return Chose(edge, null, "nothing at Need");
         if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
@@ -182,7 +183,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (pursuit.Step is { } next)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
-                var first = Commit(next);
+                var first = SetOut(Commit(next), stat, priority);
                 // A Need that found nothing (a wait in force) runs from the threats it held its ground against (FlightView).
                 flightView = null;
                 string? remade = remake?.Stat == stat ? "its plan remade on news of its own" : null;
@@ -199,7 +200,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (Explore() is { } look)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes)));
-                return Chose(Commit(look), stat, null);
+                return Chose(SetOut(Commit(look), stat, priority), stat, null);
             }
             Drop(stat, priority, "stuck, with nowhere to explore");
         }

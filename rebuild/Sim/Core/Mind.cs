@@ -50,6 +50,9 @@ public sealed record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public long LastFedMinute { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<AgentId, Ask>? Asked { get; set; }
+
     [JsonIgnore] public Decision? LastDecision { get; internal set; }
     [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }
     [JsonIgnore] internal Here? Offered { get; set; }

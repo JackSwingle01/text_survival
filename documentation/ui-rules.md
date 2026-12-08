@@ -39,8 +39,8 @@ screen already shows, such as the place's name, which the Here drawer has.
 sits after it, dimmer ("1 piece of firewood  5 min"), not after a separator, and never breaks from
 its unit across lines.
 
-**The world holds still (spatial stability).** Things stay where the player last saw them unless the
-player moved them. People find things by where they were, and a click or tap lands where its target
+**Things stay where they were (spatial stability).** Things stay where the player last saw them unless the
+player, or the world, moved them. People find things by where they were, and a click or tap lands where its target
 was: a map or a button that has moved since the eye last fixed it costs a second look, or a wrong
 press. Opening, closing or switching a panel covers the map; it never resizes the map, the dock or the
 lines around them.
@@ -55,18 +55,37 @@ picked, would otherwise be covered or leave the screen, and then only as far as 
 re-centres for its own sake, and it never jumps: every move eases. A walk is the one exception: the
 camera follows the walker, gliding with it a frame at a time.
 
-**One action, one motion.** Movement draws the eye before the player chooses to look, so every motion
-the player did not ask for spends their attention. An action may start one movement, the one it asked
-for. Two at once, such as the map jumping down and then gliding back up, read as the screen breaking.
+**One action, one motion (the controls and the camera).** Movement draws the eye before the player chooses to
+look, so every motion of the page the player did not ask for spends their attention. An action may start one
+movement of the page or the camera, the one it asked for. Two at once, such as the map jumping down and then
+gliding back up, read as the screen breaking. This governs the frame around the world, not the world inside it
+(next rule).
 
-**The body is felt in the map, never in the controls.** The map is the world seen through the survivor's
-eyes, so the body's state may colour and move it: cold closes in blue from the edges, a fire's warmth
-glows amber, exhaustion darkens and blinks, lost blood pulses red with the heart, a shiver twitches the
-walker a pixel, a blow shakes the picture (`body-feel.js`, `body-fx.js`). The controls around it never
-move or tint for the body: they are the player's hands, and hold still. A shake moves only the world's
-drawing, never the camera, so a tap still lands on the tile it was aimed at. Under reduced motion nothing
-twitches, shakes or blinks, and the colours stay. A vital with nothing to say steps back, dimmed and
-greyed, so the one that is falling is the one that shows.
+**The world lives; the controls hold still.** The map, and the fire in the fire popup, are the world, and the
+world moves on its own: a fire flickers and its glow breathes, snow falls, animals walk, the light turns with
+the day. That motion is the world being alive, and often what tells the player how it is (a fire burning low
+flickers small), so it isn't a motion the player must have asked for. Its limits:
+
+- It stays in place: it never moves a thing to somewhere new, the camera, or the tile a tap would pick.
+- It says something true, and never more than the survivor perceives: a glow as big as the fire's heat, not a
+  pulse for attention.
+- What goes on as long as a state does (a shiver, a fire's glow, warmth at the edges, a heartbeat's pulse,
+  falling snow) is felt without being watched: present, never demanding. A waver that lasts as long as you sit by
+  a fire is slow, and a blink that repeats while you are spent dims the world rather than shutting it.
+- What happens once (a blow landing, skin breaking, nearly dying) may be loud, as loud as it matters: a graze a
+  small jolt, a heavy blow a hard shake and flash, the brink of death the loudest of all. It is over in a moment
+  and the world settles back.
+
+The controls around the world (the dock, panels, bars, buttons) never move or tint for it: they are the
+player's hands. Under reduced motion the world keeps its colours and its light, and stops flickering, twitching,
+shaking and blinking.
+
+**The body is felt in the world.** The map is seen through the survivor's eyes, so the body's state colours and
+moves it within the limits above: cold closes in blue from the edges, a fire's warmth glows amber, exhaustion
+darkens and blinks, lost blood pulses red with the heart, a shiver twitches the walker a pixel, a blow shakes the
+picture (`body-feel.js`, `body-fx.js`). A shake moves only the world's drawing, never the camera, so a tap still
+lands where it was aimed. A vital bar with nothing to say steps back, dimmed and greyed, so the one that is
+falling is the one that shows.
 
 **A panel holds the page (modality).** A menu, a sheet, a running job or a dialog, once open, is the only thing on the
 page that takes input: everything else dims, and a press anywhere outside the panel puts it away and does nothing else,

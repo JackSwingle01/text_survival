@@ -97,6 +97,7 @@ public static class Narration
             ProjectAbandoned x => x.Who == me,
             Gave x => x.Who == me || x.To == me,
             Answered x => x.Who == me || x.To == me,
+            Asked x => x.Of == me,
             _ => false,
         };
         return mine ? Of(world, e) : null;
@@ -163,6 +164,8 @@ public static class Narration
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Gave x => ($"{Does(x.Who, "give")} {Whom(x.To)} {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
             Answered x => AnswerLine(x, Who(x.Who), Whom(x.To)),
+            Asked x => (Me(x.Of) ? $"{Who(x.Who)} asks if you can spare some {Asked(x.For)}." : $"{Who(x.Who)} asks {Who(x.Of)} for {Asked(x.For)}.", Tone.Plain),
+            GoesFor x => ($"{Who(x.Who)} {GoesLine(x.For)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
@@ -305,6 +308,18 @@ public static class Narration
     };
 
     static string Asked(Proposal p) => p == Proposal.AskForWater ? "water" : "food";
+
+    static string Asked(Stat s) => s == Stat.Water ? "water" : s == Stat.Food ? "food" : throw new NotSupportedException($"{s} is not asked for");
+
+    static string GoesLine(Stat s) => s switch
+    {
+        Stat.Water => "goes for water",
+        Stat.Food => "goes for food",
+        Stat.Warmth => "goes to get warm",
+        Stat.Rest => "goes to rest",
+        Stat.Health => "goes to see to their wounds",
+        Stat.Dirty => "goes to wash",
+    };
 
     /// The player's injury as it lands: "A bruise on your left hand, from a fall on rock."
     static string InjuredLine(Injured x)

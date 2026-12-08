@@ -15,7 +15,7 @@ namespace Survival.Tests.Verification;
 public class ConservationGroundTests
 {
     static readonly SubstrateProfile[] Substrates =
-        [SubstrateProfile.Loam, SubstrateProfile.ForestFloor, SubstrateProfile.Slope, SubstrateProfile.Rock, SubstrateProfile.Peat, SubstrateProfile.IceSheet];
+        [TestKit.Loam, TestKit.ForestFloor, TestKit.Slope, SubstrateProfile.Rock, TestKit.Peat, TestKit.IceSheet];
 
     public enum GroundOp { Advance, AddWater, AddSnow, Compact }
 

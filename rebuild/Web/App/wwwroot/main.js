@@ -262,7 +262,7 @@ function apply(v, { keepDrawer = false } = {}) {
   sampleTrend(v);
   const hurt = hurtNews(S.hurt, v);
   S.hurt = hurt.marks;
-  if (hurt.flash) hurtFlash();
+  if (hurt.flash) hurtFlash(hurt.severity);
   if (pinned) hideTip();
   if (!S.busy || !S.walking) S.drawPos = { x: v.place.x, y: v.place.y };
   render();
@@ -1079,11 +1079,15 @@ function toast(ic, text) {
   renderNarrative();
   clearTimeout(noteT); noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
 }
-/** An injury landing: the screen's edge flashes red, the map shakes and the hurt sound plays (#773). */
-function hurtFlash() {
+/** An injury landing (#773): the screen's edge flashes red and the map shakes, both as hard as the blow (0 a graze, 1
+ *  nearly dying: hurtNews), and the hurt sound plays. */
+function hurtFlash(severity) {
   const f = $('hurt');
+  f.style.setProperty('--hurt-peak', String(0.35 + 0.65 * severity));
+  f.style.setProperty('--hurt-spread', `${Math.round(14 + 30 * severity)}px`);
+  f.style.animationDuration = `${600 + 1200 * severity}ms`;
   f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-  map.shake();
+  map.shake(severity);
   play('hurt');
 }
 function shake(id) { const b = document.querySelector(`[data-verb="${id}"]`); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }

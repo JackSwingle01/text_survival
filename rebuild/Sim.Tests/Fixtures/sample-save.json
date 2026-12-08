@@ -2344,7 +2344,20 @@
         "TravellingWith": [
           0
         ],
-        "TargetFatKg": 8.554727280554182
+        "TargetFatKg": 8.554727280554182,
+        "Choice": {
+          "kind": "gather",
+          "Pool": 0,
+          "Focus": "Fuel",
+          "Who": 1
+        },
+        "Asked": {
+          "0": {
+            "For": "Water",
+            "Minute": 0,
+            "Answered": false
+          }
+        }
       },
       "Crossing": null
     },

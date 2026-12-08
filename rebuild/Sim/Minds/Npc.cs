@@ -71,6 +71,13 @@ public static class Npc
         return spares;
     }
 
+    public static double StockHeld(Inventory pack, Stat stat)
+    {
+        var stock = stat == Stat.Water ? Deciding.WaterStock : stat == Stat.Food ? Deciding.FoodStock
+            : throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are held as stock");
+        return stock.AnyOf.Sum(r => Items.Have(pack, r) * stock.PerKg(r));
+    }
+
     static double WholePiecesKg(Inventory pack, Resource r, double kg, double mostKg)
     {
         double load = 0;
@@ -81,5 +88,4 @@ public static class Npc
         }
         return load;
     }
-
 }
