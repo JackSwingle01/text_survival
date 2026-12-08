@@ -1,3 +1,4 @@
+using System.Text.Json;
 namespace Survival.Web;
 
 /// Development only: drives a game into a state that is slow or chancy to reach by play, so the
@@ -5,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -387,6 +388,23 @@ public static class Scenarios
                         Sim.Step(w, act, act is Wait ? 60 : 1);
                     }
                     Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The companion, thirsty with no water to hand, asks the player, who carries some (#761): the line and "Give <name> water".
+            case "asked":
+                {
+                    var person = w.Agents.Values.First(a => a.Mind is NpcMind && a.Tile == p.Tile);
+                    if (w.Tiles.GetValueOrDefault(p.Tile)?.Pile is { } pile) pile.Amounts.Remove(Resource.Water);
+                    ((NpcMind)person.Mind).Pack.Amounts.Remove(Resource.Water);
+                    person.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+                    Items.Add(Items.Pack(w, AgentId.Player), Resource.Water, 2);
+                    // A minute's wait through the host, so the ask is in the page's log.
+                    var view = JsonSerializer.Deserialize(host.View(), HostJson.Default.ViewDto)!;
+                    host.Act($$"""{"verb":"{{view.Tile.Single(v => v.Label == "Wait").Id}}"}""");
+                    host.Act("""{"advance":1}""");
+                    host.Act("""{"stop":true}""");
+                    if (Proposals.OpenAsk(w, person) == null)
+                        throw new InvalidOperationException($"The asked scenario's companion does not ask on seed {w.Seed}");
                     break;
                 }
             default:

@@ -37,6 +37,7 @@ public class LazyCatchUpTests
         ["SeenCarcass.DiedMinute"] = "when it died, as remembered",
         ["SeenBody.DiedMinute"] = "when they died, as remembered",
         ["OpinionCauseSeen.Minute"] = "when what moved an opinion happened",
+        ["Ask.Minute"] = "when a person asked another for water or food",
         ["Carcass.LooseMinute"] = "when it was last broken free or cut: freezing to the ground is a timer from then",
         ["AnimalMind.FledMinute"] = "when it fled",
         ["AnimalMind.LastEncounterMinute"] = "when it last met someone",

@@ -487,7 +487,8 @@ _Avoid_: following, party, group
 
 **Proposal**:
 What one person puts to another on its tile: give it something, ask it for water or food, come with me,
-go your own way. The other decides from its own needs and its opinion of the one proposing, at once, and
+go your own way. A person at Need for water or food asks too, before going for its own: the player
+is offered a give for ten minutes, and letting it lapse is the refusal. The other decides from its own needs and its opinion of the one proposing, at once, and
 its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver
 (more when it was needed); asked, it hands over only what it holds beyond its camp's stock; it comes along
 only thinking well enough of the one asking and with nothing at Critical. Parting needs no consent.

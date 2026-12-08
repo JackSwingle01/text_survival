@@ -11,6 +11,9 @@ public sealed partial record NpcMind
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
     public override double FatUsedToKg(BodyState body) => TargetFatKg;
+    /// Its asks of others within the hour, by whom (Proposals.Made); null: none.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<AgentId, Ask>? Asked { get; set; }
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     internal readonly FireForecastCache FireForecasts = new();
 }
@@ -114,6 +117,13 @@ public static class Npc
             spare -= kg * perKg;
         }
         return spares;
+    }
+
+    public static double Held(Inventory pack, Stat stat)
+    {
+        var stock = stat == Stat.Water ? WaterStock : stat == Stat.Food ? FoodStock
+            : throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are held as stock");
+        return stock.AnyOf.Sum(r => Items.Have(pack, r) * stock.PerKg(r));
     }
 
     /// Lightest first, as Items.Move takes them: up to kg, or one piece up to mostKg.
@@ -251,6 +261,7 @@ public static class Npc
             // A Need met from what is in hand costs minutes, not a trip: it is met on the spot, before the plan goes on.
             foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
                 if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
+            if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
             // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
             if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
                 return Chose(edge, null, "nothing at Need");
@@ -273,7 +284,7 @@ public static class Npc
                 if (pursuit.Step is { } next)
                 {
                     mind.Plan = new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes));
-                    return Chose(Commit(next), stat, null);
+                    return Chose(SetOut(Commit(next), stat, priority), stat, null);
                 }
                 if (priority < Priority.Need) continue;
                 if (pursuit.Reason is { } why)
@@ -285,7 +296,7 @@ public static class Npc
                 if (Explore() is { } look)
                 {
                     mind.Plan = new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes));
-                    return Chose(Commit(look), stat, null);
+                    return Chose(SetOut(Commit(look), stat, priority), stat, null);
                 }
                 Drop(stat, priority, "stuck, with nowhere to explore");
             }
@@ -293,6 +304,28 @@ public static class Npc
         }
 
         static int TimeLimit(double forecastMinutes) => PlanRunner.TimeLimit(forecastMinutes);
+
+        /// Before a trip for its top Need, water or food: it asks one beside it who would give, and waits while the player may answer.
+        (Next Next, Stat Stat)? AskFirst()
+        {
+            if (ranked is not [var (stat, priority), ..] || priority != Priority.Need || stat is not (Stat.Water or Stat.Food)
+                || mind.Plan is { Priority: >= Priority.Need })
+                return null;
+            var waiting = new Next(WaitHere, 1, 1);
+            if (Proposals.OpenAsk(world, agent) is { } open) return open.For == stat ? (waiting, stat) : null;
+            foreach (var other in Nearby.At(world, Here))
+                if (Proposals.WouldAsk(world, agent, other, stat) && Allowed<AskFor>(a => a.From == other.Id && a.For == stat) is { } ask)
+                    return (new Next(ask, 1, 1), stat);
+            return null;
+        }
+
+        /// One travelling with others says what it leaves for, when a plan at Need or worse takes it off its tile.
+        Next SetOut(Next next, Stat stat, Priority priority)
+        {
+            if (priority >= Priority.Need && mind.TravellingWith != null && (next.Activity is Travel || mind.Steps.Any(s => s.At != Here)))
+                events.Add(new GoesFor(world.Minute, Id, Here, stat));
+            return next;
+        }
 
         // ---- the plan's steps: made when it sets out, walked to and done as chosen, never chosen again on the way ----
 

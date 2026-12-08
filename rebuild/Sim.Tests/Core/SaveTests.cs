@@ -186,6 +186,7 @@ public class SaveFixtureTests
         mind.Steps.Add(new PlanStep(StepVerb.Fire, camp, w.Minute + 90));
         mind.FailedSources.Add(new FailedSource(StepVerb.Gather, east, 0, w.Minute));
         mind.LookedFrom = camp;
+        mind.Asked = new() { [P] = new Ask(Stat.Water, w.Minute) }; // and asked the player for water
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)

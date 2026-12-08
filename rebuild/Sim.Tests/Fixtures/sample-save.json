@@ -72,8 +72,8 @@
       "Pools": {
         "0": {
           "kind": "forage",
-          "HoursForaged": 0.1826141905830047,
-          "LastForagedMinute": 164,
+          "HoursForaged": 0.19921483005400664,
+          "LastForagedMinute": 165,
           "ClueDraw": 2,
           "Grazed": {}
         }
@@ -1031,8 +1031,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 164,
-                  "Level": 0.27
+                  "MadeMinute": 165,
+                  "Level": 0.28
                 },
                 {
                   "LocationFeature": {
@@ -1795,6 +1795,13 @@
         "kind": "npc",
         "LookedFrom": "7,41",
         "TargetFatKg": 8.554727280554182,
+        "Asked": {
+          "0": {
+            "For": "Water",
+            "Minute": 0,
+            "Answered": false
+          }
+        },
         "Pack": {
           "Amounts": {
             "Tinder": 0.4158358068638828,
@@ -1808,6 +1815,7 @@
             "Stick": [
               0.2637336259640629,
               0.2637336259640629,
+              0.2709046272470353,
               0.2814475388121268,
               0.2814475388121268,
               0.2998433577141489,
@@ -1847,7 +1855,7 @@
         "Memory": {
           "Discovered": [],
           "SearchHours": {
-            "7,41#2": 0.6082293502764882
+            "7,41#2": 0.6215199442343741
           },
           "Places": {
             "3,42": {
@@ -1923,11 +1931,11 @@
               "Trees": true
             },
             "7,41": {
-              "SeenMinute": 165,
-              "VisitedMinute": 165,
+              "SeenMinute": 156,
+              "VisitedMinute": 156,
               "Trees": true,
-              "ForageDensity": 0.7424534420497471,
-              "SearchedHours": 0.6625000000000004,
+              "ForageDensity": 0.7803718149252987,
+              "SearchedHours": 0.6770833333333338,
               "Foraged": true,
               "Signs": [
                 {
@@ -1938,8 +1946,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 164,
-                  "Level": 0.27
+                  "MadeMinute": 154,
+                  "Level": 0.23
                 },
                 {
                   "LocationFeature": {
@@ -1949,15 +1957,15 @@
                     "TrailDirection": null
                   },
                   "Kind": "Prints",
-                  "MadeMinute": 165,
+                  "MadeMinute": 150,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 1,
-                    "Traffic": 2,
+                    "FreshnessPct": 0.9982563435446178,
+                    "Traffic": 1,
                     "Pattern": "Heading",
                     "Heading": "North",
-                    "AgeMinutes": 0,
-                    "Depth": 1.1084935655326713,
+                    "AgeMinutes": 6,
+                    "Depth": 1.0761996571853747,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 0
                   }
@@ -1985,7 +1993,7 @@
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
-              "SearchedHours": 0.5333333333333332,
+              "SearchedHours": 0.5312499999999999,
               "Foraged": true,
               "Signs": [
                 {
@@ -2216,7 +2224,7 @@
         "Skills": {
           "Foraging": {
             "Level": 0,
-            "Xp": 2.1499999999999972
+            "Xp": 2.166666666666664
           }
         },
         "Camp": "7,42",
@@ -2250,9 +2258,59 @@
         },
         "Steps": [
           {
+            "Verb": "Gather",
+            "At": "7,41",
+            "DueMinute": 236,
+            "Index": 0,
+            "Focus": "Fuel",
+            "Kg": 5.683724092825091,
+            "WorkMinutes": 0,
+            "CarryKg": 5.933724092825091,
+            "Fetches": [
+              "Tinder",
+              "BirchBark",
+              "Amadou",
+              "Usnea",
+              "Chaga",
+              "Stick",
+              "PineBranch",
+              "BirchBranch",
+              "OakBranch",
+              "PineFirewood",
+              "BirchFirewood",
+              "OakFirewood",
+              "Bone",
+              "Peat",
+              "Charcoal",
+              "ResinTinder"
+            ],
+            "Keep": [
+              "Tinder",
+              "BirchBark",
+              "Amadou",
+              "Usnea",
+              "Chaga",
+              "Stick",
+              "PineBranch",
+              "BirchBranch",
+              "OakBranch",
+              "PineFirewood",
+              "BirchFirewood",
+              "OakFirewood",
+              "Bone",
+              "Peat",
+              "Charcoal",
+              "ResinTinder"
+            ],
+            "From": null,
+            "PerMinute": 0,
+            "Begun": false,
+            "Follows": null
+          },
+          {
             "Verb": "Fire",
             "At": "7,42",
-            "DueMinute": 244,
+            "DueMinute": 246,
             "Index": 0,
             "Focus": "General",
             "Kg": 0,
@@ -2267,7 +2325,7 @@
           }
         ],
         "Route": [
-          "7,42"
+          "7,41"
         ],
         "FailedSources": [
           {
@@ -3269,7 +3327,7 @@
       "State": 12312604483156130127
     },
     "focus:1": {
-      "State": 1431269897847158497
+      "State": 5785955462784003851
     },
     "make:0": {
       "State": 11656051548387474417
@@ -3281,10 +3339,10 @@
       "State": 5138320455032156723
     },
     "work:1": {
-      "State": 12239720905853848113
+      "State": 7492373588479999936
     },
     "yield:1": {
-      "State": 14785511194780257215
+      "State": 7739481940393904084
     }
   },
   "Fires": {
