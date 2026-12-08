@@ -84,7 +84,6 @@ public static class Clues
                 ClueKind.Negative => c.Weight,
                 ClueKind.Scavenge when c.Animals is { Count: > 0 } animals && !animals.Any(a => RangesNear(world, agent.Tile, a.Animal)) => 0,
                 ClueKind.Scavenge => c.Weight * (place.PredatorsNear ? c.PredatorBoost : 1),
-                _ => throw new ArgumentOutOfRangeException(nameof(c), c.Kind, null),
             };
             if (weight > 0) pool.Add((new Clue(i, c), weight));
         }
@@ -133,7 +132,6 @@ public static class Clues
             ClueWhen.Grazed => GrazedLevel > 0,
             ClueWhen.PredatorsNear => PredatorsNear,
             ClueWhen.BearsNear => Near.Any(a => IsBear(a.Species)),
-            _ => throw new ArgumentOutOfRangeException(nameof(when), when, null),
         };
     }
 

@@ -13,11 +13,11 @@ dotnet test rebuild/Sim.Tests --filter "FullyQualifiedName~EffectsPropertyTests|
 
 dotnet tool restore                                             # once: Stryker from .config/dotnet-tools.json
 cd rebuild/Sim.Tests
-dotnet stryker                                                  # Effects.cs and Deprivations.cs, fails under 90%
+dotnet stryker                                                  # Body/Effects/ and Deprivations.cs, fails under 90%
 dotnet stryker --config-file stryker-config.body.json           # BodySurvival.cs, report only
 ```
 
-Each Stryker run takes under a minute for `Effects.cs` and several minutes for
+Each Stryker run takes under a minute for `Body/Effects/` and several minutes for
 `BodySurvival.cs`. Reports land in `rebuild/Sim.Tests/StrykerOutput/` (ignored by git). Open
 `reports/mutation-report.html` to see the mutants that survived.
 

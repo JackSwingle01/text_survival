@@ -14,11 +14,6 @@ public class EnumCatchAllTests
     /// enums they switch on.
     static readonly Dictionary<string, (int Count, string Why)> EnumCatchAll = new()
     {
-        ["Carcass.cs:MinimumKg"] = (1, "Resource"),
-        ["Clues.cs:Holds"] = (1, "ClueWhen"),
-        ["Clues.cs:WeightedPool"] = (1, "ClueKind"),
-        ["Combat.cs:Awareness"] = (1, "FighterState"),
-        ["Combat.cs:DefenceChance"] = (1, "FighterState"),
         ["Combat.cs:DetectionChance"] = (1, "Awareness"),
         ["Combat.cs:OpeningAlertnessLevel"] = (1, "Awareness"),
         ["Combat.cs:OpeningState"] = (1, "Awareness"),

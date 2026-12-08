@@ -8,6 +8,9 @@ public static partial class Combat
         world.Encounters.Remove(enc); // first: members may be reordered from here on
         // A released unit's agent settled out of this fight already and may be in another now.
         var units = enc.Units.Where(u => !u.Released).ToList();
+        // The other side's living, as they stand when the fight ends.
+        List<Agent> Foes(int side) => [.. units.Where(u => u.Team != side).Select(u => u.Agent).Distinct()
+            .Where(world.Agents.ContainsKey).Select(world.Agent).Where(Sim.IsAlive)];
         // For dead no blow here names (they bled out of an earlier fight): read before weapons go home.
         var fellTo = new[] { KilledBy(world, enc, units, 0), KilledBy(world, enc, units, 1) };
 
@@ -60,7 +63,7 @@ public static partial class Combat
             var id = escaped.Agent;
             if (escaped.FledHeading is Direction heading) Drift(world, id, heading, escaped.FledTiles);
             events.Add(new WoundedEscaped(world.Minute, id, world.Agent(id).Species, 0.3 + WoundLevel(escapedBody!) * 0.5, enc.Tile, escaped.FledHeading));
-            Fauna.Escaped(world, id, world.Agent(id).Tile);
+            Fauna.Escaped(world, id, Foes(escaped.Team));
         }
 
         var teamOf = fought.ToDictionary(id => id, id => units.First(u => u.Agent == id).Team);
@@ -70,12 +73,17 @@ public static partial class Combat
             var own = side == 0 ? result : Mirror(result);
             var allies = fought.Where(o => o != id && teamOf[o] == side).ToList();
             events.Add(new EncounterEnded(world.Minute, id, enc.Tile, own, enc.Rounds, allies));
-            Fauna.AfterEncounter(world, id, own, killedOne: fell.Contains(1 - side), enc.Tile);
-            // Whatever a person was at when the fight found them is over.
-            if (world.Agents.TryGetValue(id, out var person) && Sim.LivesTheFullBody(person.Species)) Sim.EndDoing(world, person, events);
+            Ended(id, own, side);
         }
-        foreach (var (id, side) in watched)
-            Fauna.AfterEncounter(world, id, side == 0 ? result : Mirror(result), killedOne: fell.Contains(1 - side), enc.Tile);
+        foreach (var (id, side) in watched) Ended(id, side == 0 ? result : Mirror(result), side);
+
+        // Whatever it was at when the fight found it is over, and it weighs how it went.
+        void Ended(AgentId id, CombatResult own, int side)
+        {
+            if (!world.Agents.TryGetValue(id, out var agent)) return;
+            Sim.EndDoing(world, agent, events);
+            Fauna.AfterEncounter(world, id, own, Foes(side));
+        }
 
         // The wounded one that got away has drifted already.
         foreach (var (id, far) in drifts.Where(d => world.Agents.ContainsKey(d.Id) && d.Id != escaped?.Agent))

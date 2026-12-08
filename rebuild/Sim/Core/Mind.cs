@@ -45,7 +45,7 @@ public sealed record Mind
     public double Fear { get; set; }
     public long FledMinute { get; set; } = Never;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public TileId? FledFrom { get; set; }
+    public AgentId? FledFrom { get; set; }
     public long LastEncounterMinute { get; set; } = Never;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public long LastFedMinute { get; set; }

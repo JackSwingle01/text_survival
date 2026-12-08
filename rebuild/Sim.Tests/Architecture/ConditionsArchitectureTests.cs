@@ -62,7 +62,7 @@ public class ConditionsArchitectureTests
             DecisionsOutsideConditions(CapacityReadTests.Compiled.Value.Types.Where(t => IsOrIsIn(t, typeof(BreachingSample)))).Order(StringComparer.Ordinal));
     }
 
-    /// The effects layer: stored and stepped on bodies and things (Effects.cs, ItemEffects.cs).
+    /// The effects layer: stored and stepped on bodies and things (Effects/, ItemEffects.cs).
     static readonly Type[] EffectTypes = [typeof(Effects), typeof(ItemEffects), typeof(EffectKind), typeof(BodyEffect), typeof(EffectHolder),
         typeof(HeldEffect), typeof(EffectDrive), typeof(EffectGrowth), typeof(GrowthDef), typeof(FreezingDef), typeof(GrowthStep), typeof(AirBand),
         typeof(EffectDef), typeof(NauseaDef)];
