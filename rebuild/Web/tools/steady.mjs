@@ -1,7 +1,8 @@
-// The steadiness checks (documentation/ui-rules.md: the world holds still, nothing moves on its own, a lazy camera),
-// measured on one scripted run. shots.mjs --steady installs RECORDER in the page, plays the scenes by real input and
-// hands what it recorded to measure(); everything here but RECORDER is plain data in, verdicts out
-// (tools/steady.test.mjs).
+// The steadiness checks (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy
+// camera, one action, one motion). The world inside the map may live, so they measure the page and the camera, never
+// what the canvas draws. Measured on one scripted run: shots.mjs --steady installs RECORDER in the page, plays the
+// scenes by real input and hands what it recorded to measure(); everything here but RECORDER is plain data in,
+// verdicts out (tools/steady.test.mjs).
 
 /** The page's main boxes: opening, closing or switching a panel moves none of them. */
 export const REGIONS = { top: '#top', map: '#mapArea', panels: '#panels', dock: '#dock', narrative: '#narrative' };
