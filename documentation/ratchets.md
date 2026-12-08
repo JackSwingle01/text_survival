@@ -138,7 +138,7 @@ the counted types past the file's first. Give every counted type its own file, n
 Move only: keep the namespace, and change no code, name or comment beyond the `using` lines a move needs.
 Point every reference to an old file at the new one: entries in other tests' lists that name the file
 (`EnumCatchAll`'s `File.cs:Member` keys, `OverCommentLimit`,
-`SpeciesNamedInCode`, `MiddleDotLines`, and any list a failing test names), `SimFile("…")` lookups, the
+`SpeciesNamedInCode`, and any list a failing test names), `SimFile("…")` lookups, the
 `mutate` globs in `rebuild/Sim.Tests/stryker-config*.json` (widen a glob so every moved type is still
 mutated, e.g. `**/Effects.cs` becomes `**/Effects/*.cs`), `rebuild/Sim.Tests/mutation-paths.txt`, and
 docs in `documentation/` (not `old/`, `review/` or dated docs) that name the file's path. Then take the
