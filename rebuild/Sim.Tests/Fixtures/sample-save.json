@@ -1806,6 +1806,13 @@
       "Mind": {
         "kind": "npc",
         "TargetFatKg": 8.554727280554182,
+        "Asked": {
+          "0": {
+            "For": "Water",
+            "Minute": 0,
+            "Answered": false
+          }
+        },
         "Pack": {
           "Amounts": {
             "Tinder": 0.4158358068638828,

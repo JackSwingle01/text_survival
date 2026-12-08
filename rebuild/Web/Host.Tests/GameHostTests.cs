@@ -62,6 +62,19 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(Person(v).Menu, x => x.Kind == "together");
     }
 
+    /// A thirsty companion asks the player (#761): the line in the log, once, and the give named for it at the head of its menu.
+    [Fact]
+    public void A_thirsty_companion_asks_and_its_menu_leads_with_the_give()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "asked"));
+
+        Assert.Single(v.Log, l => l.Icon == "ui/ask" && l.Text.EndsWith("asks if you can spare some water."));
+        var person = v.LocationFeatures.Single(t => t.Kind == "agent" && t.Menu.Any(x => x.Kind == "together" || x.Kind == "part"));
+        Assert.Equal($"Give {person.Name} water", person.Menu[0].Label);
+    }
+
     /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked (spec 2026-11-24
     /// fire-and-rack-as-stations, "Verbs").
     [Fact]
