@@ -261,7 +261,7 @@ function apply(v, { keepDrawer = false } = {}) {
   sampleTrend(v);
   const hurt = hurtNews(S.hurt, v);
   S.hurt = hurt.marks;
-  if (hurt.flash) hurtFlash();
+  if (hurt.flash) hurtFlash(hurt.flash);
   if (pinned) hideTip();
   if (!S.busy || !S.walking) S.drawPos = { x: v.place.x, y: v.place.y };
   render();
@@ -1075,11 +1075,11 @@ function toast(ic, text) {
   renderNarrative();
   clearTimeout(noteT); noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
 }
-/** An injury landing: the screen's edge flashes red and the hurt sound plays (#773). */
-function hurtFlash() {
+/** An injury landing (#773): the screen's edge flashes and the hurt sound plays; for frostbite (kind 'cold'), white-blue and thinner (#878). */
+function hurtFlash(kind) {
   const f = $('hurt');
-  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-  play('hurt');
+  f.classList.remove('on'); void f.offsetWidth; f.classList.toggle('cold', kind === 'cold'); f.classList.add('on');
+  play(kind === 'cold' ? 'hurtCold' : 'hurt');
 }
 function shake(id) { const b = document.querySelector(`[data-verb="${id}"]`); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
 

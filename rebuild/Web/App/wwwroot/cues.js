@@ -33,6 +33,8 @@ export const CUES = {
   forageNothing: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 330, gain: 0.05, dur: 0.25, at: 0.3, lp: 1200 }); },
   // A blow landing: a heavy low thud under a short falling groan of a tone.
   hurt: () => { thud(0, { f0: 320, f1: 70, gain: 0.4, dur: 0.18 }); tone({ wave: 'triangle', f0: 190, f1: 95, gain: 0.18, attack: 0.01, dur: 0.3, at: 0.02, lp: 700 }); },
+  // Frostbite landing: no thud, a thin high falling whistle over a brittle crackle, like ice taking the skin.
+  hurtCold: () => { crunch(0, { n: 6, lo: 3000, hi: 6000, gain: [0.03, 0.07], span: 0.14 }); tone({ wave: 'sine', f0: 1500, f1: 700, gain: 0.12, attack: 0.02, dur: 0.45, at: 0.03, partials: [1, 3] }); },
   step: pan => { thud(0, { f0: rand(180, 240), f1: 80, gain: 0.22, dur: 0.11, pan, bus: 'ambient' }); crunch(0.03, { n: 5, lo: 1600, hi: 3200, gain: [0.02, 0.05], span: 0.07, pan, bus: 'ambient' }); },
 };
 

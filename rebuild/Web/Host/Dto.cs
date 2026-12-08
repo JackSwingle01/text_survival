@@ -151,9 +151,10 @@ public sealed record ProjectDto(string Recipe, string Name, double ProgressPct);
 public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesKcal, double HydrationMl, double RestedPct,
     IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<InjuryDto> Injuries,
     IReadOnlyList<SkillDto> Skills, double ClothingClo);
-/// Text: as the body screen lists it; Cause: what dealt it ("a fall on rock"); Dealt: the minute its latest blow landed, which the page
-/// marks as new until the body is looked at.
-public sealed record InjuryDto(string Text, string? Cause, long? Dealt);
+/// Text: as the body screen lists it; Kind: its InjuryKind as a code ("cut", "frostbite"), for the page's flash; Cause: what dealt
+/// it ("a fall on rock"); Dealt: the minute its latest blow landed or frostbite broke the skin, which the page marks as new until
+/// the body is looked at.
+public sealed record InjuryDto(string Text, string Kind, string? Cause, long? Dealt);
 public sealed record EffectDto(string Name, double Severity);
 
 /// The facts of a death, and no lesson. Cause: what ended the body; By: the attacker, where there was one. Injuries as

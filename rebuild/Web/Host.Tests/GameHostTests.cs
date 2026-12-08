@@ -422,6 +422,19 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
     }
 
+    /// The frostbite carries the minute it broke the skin and its kind, so the page flashes the cold for it (#878).
+    [Fact]
+    public void The_frostbite_scenarios_view_carries_the_minute_it_was_dealt()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frostbite"));
+        var bites = v.Body.Injuries.Where(i => i.Text.Contains("frostbitten", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(bites);
+        Assert.All(bites, i => Assert.Equal("frostbite", i.Kind));
+        Assert.All(bites, i => Assert.InRange(i.Dealt!.Value, 0, v.Minute));
+    }
+
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
     [Fact]
     public void A_festering_player_is_offered_cleansers_and_sees_the_infection()

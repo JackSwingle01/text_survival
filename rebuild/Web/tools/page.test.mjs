@@ -486,17 +486,30 @@ test('an injury flashes once when it lands, stays marked until the body is seen,
   const view = (dealts, outcome = 'surviving') => ({ outcome, body: { injuries: dealts.map(d => ({ text: 'a bruise', cause: 'a fall on rock', dealt: d })) } });
   // a run's first view (a new game, a load, a scenario): its injuries are old, nothing flashes
   let { flash, marks } = hurtNews(null, view([40, null]));
-  assert.deepEqual([flash, marks], [false, { seen: 40, flashed: 40 }]);
+  assert.deepEqual([flash, marks], [null, { seen: 40, flashed: 40 }]);
   ({ flash, marks } = hurtNews(marks, view([40, null])));
-  assert.equal(flash, false);
+  assert.equal(flash, null);
   ({ flash, marks } = hurtNews(marks, view([40, 90])));
-  assert.equal(flash, true);
+  assert.equal(flash, 'red');
   assert.deepEqual([isFreshHurt({ dealt: 90 }, marks.seen), isFreshHurt({ dealt: 40 }, marks.seen), isFreshHurt({ dealt: null }, marks.seen)], [true, false, false]);
   ({ flash, marks } = hurtNews(marks, view([40, 90])));
-  assert.equal(flash, false, 'once, not on every view after');
+  assert.equal(flash, null, 'once, not on every view after');
   // a blow that kills shows the death screen, not a flash
-  assert.equal(hurtNews(marks, view([40, 90, 120], 'dead')).flash, false);
+  assert.equal(hurtNews(marks, view([40, 90, 120], 'dead')).flash, null);
   // after a new game the marks start again, so an older run's late minutes hide nothing
   ({ flash, marks } = hurtNews(null, view([])));
-  assert.equal(hurtNews(marks, view([5])).flash, true);
+  assert.equal(hurtNews(marks, view([5])).flash, 'red');
+});
+
+test('frostbite landing asks for the cold flash, a cut for the red, and a blow beside it wins (#878)', () => {
+  const view = injuries => ({ outcome: 'surviving', body: { injuries } });
+  const bite = dealt => ({ text: 'frostbitten fingers on the left hand', kind: 'frostbite', cause: 'the cold', dealt });
+  const cut = dealt => ({ text: 'a cut on the left forearm', kind: 'cut', cause: 'a wolf', dealt });
+  const { marks } = hurtNews(null, view([]));
+  assert.equal(hurtNews(marks, view([bite(30)])).flash, 'cold');
+  assert.equal(hurtNews(marks, view([cut(30)])).flash, 'red');
+  assert.equal(hurtNews(marks, view([bite(30), cut(30)])).flash, 'red');
+  // an old cut under a fresh bite: the bite is the news
+  const after = hurtNews(marks, view([cut(10)])).marks;
+  assert.equal(hurtNews(after, view([cut(10), bite(30)])).flash, 'cold');
 });

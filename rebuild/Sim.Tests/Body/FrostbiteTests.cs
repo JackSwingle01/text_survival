@@ -177,6 +177,23 @@ public class FrostbiteTests
             Narration.ForPlayer(w, told.Single(e => e.Region == "Left Arm")) is { } s ? (s.Text, s.Tone) : default);
     }
 
+    /// The minute it breaks the skin is its Dealt minute, as a blow's is (#878); deepening after does not move it.
+    [Fact]
+    public void FrostbiteBreakingTheSkin_SetsItsDealtMinute()
+    {
+        var w = TestWorlds.Bare(17);
+        var player = w.Agents[AgentId.Player];
+        var events = new List<WorldEvent>();
+        for (int m = 0; m < 3 * 60; m++, w.Minute++)
+        {
+            player.Body.CoreTempF = Body.BaseCoreTempF;
+            Body.Tick(w, player, DeepCold(), events);
+        }
+        var told = events.OfType<Frostbitten>().Single(e => e.Region == "Left Arm");
+        Assert.Equal(told.Minute, TestKit.RegionOf(player.Body, "Left Arm").FrostbiteInjury!.Dealt);
+        Assert.True(told.Minute < w.Minute - 1);
+    }
+
     /// Up to the muscle, then back in the warm: a normal day's life heals it whole, leaving no injury and no effect,
     /// in its depth's share of the table's days (InjuryHealingTests: a normal day heals in the table's time, ±15%).
     [Fact]
