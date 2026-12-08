@@ -1,9 +1,7 @@
 namespace Survival;
 
-/// Flesh, bones, gone; a dead person is a body, a skeleton, then scattered bones (emergent-world-design §5).
 public enum RemainsStage { Flesh, Skeletal, Bones, Gone }
 
-/// What a deprivation that killed leaves a body looking like.
 public enum DeathLook { Starved, Parched, Frozen }
 
 /// Who left a wound, as its marks show: never who they were. No weapon: hands or a stone.
@@ -21,14 +19,12 @@ public sealed record RemainsReading(IReadOnlyList<WoundMaker> Wounds,
     public override int GetHashCode() => HashCode.Combine(Look, Wounds.Count, EatenBy.Count);
 }
 
-/// Stage reads the hours stepped each minute (ItemEffects.Minute); world changes settle only at the top of each clock
-/// hour (Hour), so they happen at the same minute however the clock is stepped and whoever looks.
-// A grave (not built yet) is exempt: Hour skips it once burial exists.
+/// Stage reads hours stepped each minute; world changes settle only at the top of each clock hour (Hour),
+/// so they happen at the same minute however the clock is stepped and whoever looks.
 public static class Remains
 {
     /// Effective hours to bones for a 70 kg body: ten days at a thaw. Three would leave scavengers nothing.
     public const double SkeletalHours70Kg = 240;
-    /// However stripped, the last of the flesh takes this share of the full time.
     public const double StrippedFloorPct = 0.1;
     public const double ScatterHours = 240;
     /// About sixty days at a thaw, two hundred and forty in a hard frost.
@@ -36,7 +32,7 @@ public static class Remains
 
     public static double SkeletalHours(double bodyKg) => SkeletalHours70Kg * Math.Cbrt(Math.Max(1, bodyKg) / 70);
 
-    /// A minute's rot, by Spoiling's air bands, so a carcass and the meat cut from it age alike.
+    /// By Spoiling's air bands, so a carcass and the meat cut from it age alike.
     public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
 
     public static bool LiesAsBody(Agent a) => SpeciesTable.Of(a.Species).Body == BodyKind.Human && !Sim.IsAlive(a);
@@ -65,7 +61,6 @@ public static class Remains
         return RemainsStage.Flesh;
     }
 
-    /// Null with none. Mended wounds took their marks with them.
     public static WoundMaker[]? WoundsOf(BodyState body)
     {
         var makers = body.Regions.SelectMany(r => r.Injuries).Select(i => i.Maker).OfType<WoundMaker>().Distinct().ToArray();
@@ -87,7 +82,6 @@ public static class Remains
     public static double MeatKg(World world, TileId tile, Carcass c) =>
         StageOf(world, tile, c) == RemainsStage.Flesh ? Carcasses.MeatKg(c) : 0;
 
-    /// By the carcass ledger's rule (Carcasses.Create).
     public static double FleshKg(BodyState body) => body.MuscleKg * 0.65 + body.FatKg * 0.6;
 
     public static RemainsStage StageOf(World world, Agent dead)
@@ -110,8 +104,7 @@ public static class Remains
         return bite;
     }
 
-    /// At the top of every clock hour. A scattered person leaves the world's agents; their gear lies
-    /// beside the bones as a pile, and a torch they carried goes out. The player's body stays (Map.Outcome reads it).
+    /// The player's body stays when scattered (Map.Outcome reads it).
     public static void Hour(World world)
     {
         if (world.Minute % 60 != 0) return;

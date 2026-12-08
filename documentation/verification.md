@@ -1,4 +1,4 @@
-Last modified: 2026-12-04
+Last modified: 2026-12-08
 
 # Effects verification
 
@@ -13,11 +13,11 @@ dotnet test rebuild/Sim.Tests --filter "FullyQualifiedName~EffectsPropertyTests|
 
 dotnet tool restore                                             # once: Stryker from .config/dotnet-tools.json
 cd rebuild/Sim.Tests
-dotnet stryker                                                  # Effects.cs, fails under 90%
+dotnet stryker                                                  # Body/Effects/ and Deprivations.cs, fails under 90%
 dotnet stryker --config-file stryker-config.body.json           # BodySurvival.cs, report only
 ```
 
-Each Stryker run takes under a minute for `Effects.cs` and several minutes for
+Each Stryker run takes under a minute for `Body/Effects/` and several minutes for
 `BodySurvival.cs`. Reports land in `rebuild/Sim.Tests/StrykerOutput/` (ignored by git). Open
 `reports/mutation-report.html` to see the mutants that survived.
 
@@ -26,10 +26,11 @@ suite and CI fail only when the code changes; a failure names the fixed case's s
 shrunk one, as `CsCheck_Seed=...`. PR CI runs only the fast suite (`Category!=Slow`), which holds a
 quick sibling of every `_Many` property. CI runs it as three checks:
 `rebuild quick` (everything untagged, with the tools' suites and the web page's node suites), `rebuild long-run` (`Category=LongRun`, the
-tests that step a world for hours or days) and `old game`. The nightly `nightly.yml` run has three test jobs: `slow` runs the
+tests that step a world for hours or days) and `old game`. The nightly `nightly.yml` run has five test jobs: `slow` runs the
 Slow tests outside Verification, `property-search` runs the property tests, `_Many` included,
-with fresh seeds and ten times the iterations, and `web` runs the web page in Chrome (`shots.mjs`,
-`rebuild/Web/README.md`). A run on main with failures opens one issue, labelled `nightly`, listing every failing test with its
+with fresh seeds and ten times the iterations, `web` runs the web page in Chrome (`shots.mjs`,
+`rebuild/Web/README.md`), `steady` plays that page by real input on each screen, and
+`quick-durations` fails any quick test over 5 s. A run on main with failures opens one issue, labelled `nightly`, listing every failing test with its
 seed for a property (and every failing web check with its command); while it is open, the next failing run rewrites it. Two more jobs, `npc-bench`
 and `food-bench` (kills and kcal by species over seeds), run the benches, and a run on
 main commits their numbers and the cohesion gate's lines to the `baselines` branch, the numbers a change is
@@ -101,8 +102,7 @@ can reach.
 never dries you slower. Warmer air never dries you slower. More cover or bedding never wets you
 more, and wetter ground never dries you. Colder air never warms the core faster, and more fire
 heat never cools it faster. Decay never raises a severity or starts an effect. Add never lowers
-one. "More fire or torch heat never dries slower" holds only at or below 60 °F air. The
-full-range version is skipped until the drying bug below is fixed.
+one. More fire or torch heat never dries you slower, in cool air and across the whole range.
 
 **Fixed point.** Left alone, every fading effect is gone, every effect that needs treatment rests
 at its floor, wetness holds, and further decay changes nothing (`Decay_SettlesAtAFixedPoint`).
@@ -117,14 +117,13 @@ added to `SurvivalContext` and nobody lists it, either with a way to vary it or 
 with a reason. This is the test that would have caught heavy snow that never wet you, bedding
 warmth that was never read, and shelter wind cover that was never read.
 
-**Merge.** `Add` with an existing effect keeps the worse of the two, except `Bleeding`, which
-sums and caps at 1. Both are commutative, including whether the effect needs treatment. The max
-always equals one of its inputs. The bleeding sum is at least the worse input and at most 1
+**Merge.** `Add` with an existing effect keeps the worse of the two. It is commutative, including
+whether the effect needs treatment, and the result always equals one of its inputs
 (`Add_Merges_Commutatively_WithinItsBounds`). `Set` is a level: the last write wins and zero
 removes the effect. An effect needs treatment once it has been strictly above its table's
 threshold, and it keeps needing it until it is removed (`Add_NeedsTreatment_...`,
 `Add_TreatmentThreshold_IsStrict`, `Set_IsTheLevel_...`). The readouts (the body functions' losses, read through the faculties,
-`CoreTempFPerHour`, `BleedMlPerHour`) are each effect's table row scaled by severity and summed
+`CoreTempFPerHour`, `MetabolicHeatFactor`, `HealingFactor`) are each effect's table row scaled by severity and summed
 (`Readouts_AreSeverityScaledSumsOfTheTable`).
 
 **Reference model.** `WetnessReference` restates the wetness physics: water from the sky and the
@@ -170,7 +169,7 @@ too.
 3. If it reads a new exposure input, add the input to `SurvivalContext` (or `Exposure`).
    `EveryInput_IsListed` then fails until the input has a variation in `Inputs`, and
    `EveryInput_ChangesSomething` proves that the input reaches the body.
-4. If it merges differently from max (as bleeding sums), add the rule to
+4. If it merges differently from max, add the rule to
    `Add_Merges_Commutatively_WithinItsBounds`.
 5. Run `dotnet stryker` and kill or excuse every survivor.
 

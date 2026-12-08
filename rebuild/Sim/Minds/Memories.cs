@@ -112,8 +112,7 @@ public static class Memories
         };
     }
 
-    /// An agent's activity as its declaration words it. Between two activities a mind that keeps its last choice reads by
-    /// it; one with somewhere to go reads as on the way there; else nothing yet.
+    /// Between two activities, a mind reads by the choice it keeps, or as on the way if it has somewhere to go.
     static SeenActivity? ActivityOf(World world, Agent agent)
     {
         var activity = Sim.ActivityOf(agent) ?? agent.Mind.Choice;
@@ -128,7 +127,21 @@ public static class Memories
         !person.Mind.Steps.Any(s => s.Verb is StepVerb.Gather or StepVerb.PickUp or StepVerb.TopUp or StepVerb.Butcher or StepVerb.Hunt)
         && Items.PackOf(person) is { } pack && Items.Totals(pack).Any(x => Fire.NeedsAFireGoing(x.Resource));
 
-    internal static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
+    /// What it ran from, as it was when it ran: a threat to it, whatever it made of them before.
+    internal static void Ran(World world, Agent agent, IReadOnlyList<Agent> from)
+    {
+        foreach (var group in from.GroupBy(a => (a.Tile, a.Species)))
+        {
+            var seen = group.ToList();
+            Of(agent).Sighted([.. seen.Select(a => a.Id)], SightingOf(world, seen) with { Threat = true }, matters: true);
+        }
+    }
+
+    /// The group holds the one it just ran from: whatever its kind, that one is a threat while the flight is fresh.
+    static bool RanFrom(World world, Mind mind, List<Agent> group) =>
+        mind.FledFrom is AgentId from && world.Minute - mind.FledMinute <= Fauna.JustRanMinutes && group.Exists(a => a.Id == from);
+
+    public static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
 
     /// True when a threat (Fauna.Threatens) came into sight, or nearer than last seen.
     public static bool Glance(World world, Agent agent)
@@ -142,7 +155,6 @@ public static class Memories
 
     static void SawFood(World world, Agent agent, IMemory memory, Noticing noticing)
     {
-        // The tile underfoot is taken in standing on it (IMemory.Visit).
         foreach (var (t, c) in noticing.Carcasses())
             if (t != agent.Tile) memory.SawCarcass(world, t, c);
         foreach (var t in noticing.FoodTiles())
@@ -160,7 +172,7 @@ public static class Memories
         {
             var first = group[0];
             herds.Add((first.Tile, first.Species));
-            bool threat = Fauna.Threatens(world, agent, first);
+            bool threat = Fauna.Threatens(world, agent, first) || RanFrom(world, agent.Mind, group);
             var was = memory.Sighted([.. group.Select(a => a.Id)], SightingOf(world, group) with { Threat = threat },
                 threat || Fauna.Hunts(agent, first));
             // Both measured from where it stands now: walking up to a pack is not the pack coming on.

@@ -27,7 +27,7 @@ internal sealed partial class Deciding
             || (Company.Destination(agent) ?? (mind.Plan != null && mind.Steps is [var head, ..] ? head.At : null)) is TileId goal && goal != Here)
             return null;
         if (Fauna.Flies(agent.Species) || !CanMove) return new(WaitHere, 1, 1);
-        Fauna.StartFleeing(world, mind, Here);
+        Fauna.StartFleeing(world, agent, Fauna.PredatorsAt(world, Here, agent.Species));
         return ToNext(Runner.Flee(Camp, FlightView)) ?? new(WaitHere, 1, 1);
     }
 }

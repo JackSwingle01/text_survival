@@ -168,11 +168,11 @@ static class TestKit
 
     public static bool Knows(Agent agent, Species species, TileId at) => SightingOf(agent, species, at) != null;
 
-    /// Running from a tile (Fauna.StartFleeing), or, from null, no longer.
-    public static void SetFleeing(World w, Agent animal, TileId? from)
+    /// Running from someone (Fauna.StartFleeing), or, from null, no longer.
+    public static void SetFleeing(World w, Agent animal, Agent? from)
     {
         var mind = animal.Mind;
-        if (from is TileId tile) { if (!Fauna.Fleeing(mind)) Fauna.StartFleeing(w, mind, tile); }
+        if (from != null) { if (!Fauna.Fleeing(mind)) Fauna.StartFleeing(w, animal, [from]); }
         else mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
     }
 

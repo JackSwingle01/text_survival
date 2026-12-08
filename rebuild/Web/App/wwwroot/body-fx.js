@@ -110,15 +110,16 @@ export function drawBody(ctx, w, h, feel, now, { pulse = 0, reduce = false } = {
   }
 }
 
-/** The heartbeat's clock, which the red pulse and the heartbeat's sound share: beat is true on the frame it lands. */
+/** The heartbeat's clock, which the red pulse and the heartbeat's sound share: beat is true on the frame it lands.
+ *  forced, true or false: whether a beat lands this frame, as a death's last beats set it. */
 export function createPulse() {
   let phase = 0,
     pulse = 0;
   return {
-    step(feel, dtS) {
+    step(feel, dtS, forced = null) {
       phase += (dtS * feel.heartBpm) / 60;
       pulse *= Math.exp(-dtS * 5);
-      const beat = phase >= 1;
+      const beat = forced ?? phase >= 1;
       if (beat) {
         phase %= 1;
         pulse = 1;

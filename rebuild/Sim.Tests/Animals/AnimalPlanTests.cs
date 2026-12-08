@@ -155,7 +155,7 @@ public class AnimalPlanTests(ITestOutputHelper output)
         foreach (var leg in caribou.Body.Regions.Where(r => r.Name.EndsWith("Leg")))
             foreach (var layer in leg.Layers) Body.SetCondition(caribou.Body, layer, 0);
         Assert.Equal(0, Body.Speed(caribou.Body));
-        Fauna.Escaped(w, caribou.Id, caribou.Tile);
+        Fauna.Escaped(w, caribou.Id, [Foe(w, T(12))]);
         Assert.True(Fauna.Fleeing(caribou.Mind));
         Minds.Decide(w, caribou, []);
         Assert.False(Fauna.Fleeing(caribou.Mind));
@@ -175,17 +175,51 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.All(caribou.Mind.Steps, s => Assert.True(s.DueMinute >= w.Minute, $"{s}"));
     }
 
-    /// Run from where it was hurt: it walks on, several tiles off, to a tile out of that tile's reach, not one tile and done.
+    /// The one it fought: a bison that cannot walk, so it stays where it is put.
+    static Agent Foe(World w, TileId at)
+    {
+        var foe = PlannerTests.Animal(w, Species.Bison, at, 1);
+        foreach (var leg in foe.Body.Regions.Where(r => r.Name.EndsWith("Leg")))
+            foreach (var layer in leg.Layers) Body.SetCondition(foe.Body, layer, 0);
+        return foe;
+    }
+
+    /// Run from the one that hurt it: it walks on, several tiles off, to a tile out of its reach, not one tile and done.
     [Fact]
     public void AFlee_WalksSeveralTiles_ToATileOutOfReach()
     {
         var w = Strip();
         var caribou = Caribou(w, T(12));
-        Fauna.AfterEncounter(w, caribou.Id, CombatResult.Fled, killedOne: false, T(12));
+        Fauna.AfterEncounter(w, caribou.Id, CombatResult.Fled, [Foe(w, T(12))]);
         Assert.True(Fauna.Fleeing(caribou.Mind));
         for (int i = 0; i < 60 && Fauna.Fleeing(caribou.Mind); i++) Sim.Advance(w, 1);
         Assert.False(Fauna.Fleeing(caribou.Mind));
         Assert.True(MapGen.Manhattan(caribou.Tile, T(12)) >= 2, $"at {caribou.Tile}");
+    }
+
+    /// It runs from its foe where it next sees it, not from the tile they fought on: the foe a step east, it runs west.
+    [Fact]
+    public void AFlee_RunsFromItsFoe_WhereItIsSeen()
+    {
+        var w = Strip();
+        var caribou = Caribou(w, T(12));
+        var foe = Foe(w, T(12));
+        Fauna.AfterEncounter(w, caribou.Id, CombatResult.Fled, [foe]);
+        foe.Tile = T(13);
+        Minds.Decide(w, caribou, []);
+        var flee = Assert.Single(caribou.Mind.Steps, s => s.Verb == StepVerb.Flee);
+        Assert.True(flee.At.X < 12, $"runs to {flee.At}, its foe at {foe.Tile}");
+    }
+
+    /// With no foe left standing it has nothing to run from.
+    [Fact]
+    public void AfterAFight_WithNoFoeLeft_ItDoesNotRun()
+    {
+        var w = Strip();
+        var caribou = Caribou(w, T(12));
+        Fauna.AfterEncounter(w, caribou.Id, CombatResult.Defeat, []);
+        Assert.False(Fauna.Fleeing(caribou.Mind));
+        Assert.True(caribou.Mind.Fear > 0);
     }
 
     /// One of a herd of two goes to water; the other, not thirsty, follows to where its company went, by a Follow step.
