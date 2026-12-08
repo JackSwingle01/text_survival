@@ -19,3 +19,4 @@ Revised (review): the person/animal split in SightingOf was a mind-kind check (d
 Revised (review): ui-rules "an icon means one thing" (hunting is not the fight's crossed swords) → Hunting takes ui/target, as the hunt verb's; Fighting keeps ui/spear.
 Revised (review): putting down and burying read "packing" → a Stowing word ("stowing things"); taking up a snare reads Packing, as its page kind.
 Revised (review): Fire's UnburnedKg check restated NeedsAFireGoing → it calls it.
+Follow-up: Slow gates Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps ("no tree felled") and Phase2GateTests.ThirtyDays_SaveAndLoadAtDay15 fail on origin/main ee5f82dd as well; the nightly run should own them.
