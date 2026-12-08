@@ -9,7 +9,7 @@ import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
 import { feelOf } from './body-feel.js';
-import { drawBody, createPulse, createTwitch, createShake, createBlink } from './body-fx.js';
+import { drawBody, createPulse, createTwitch, createShake, createBlink, createBob, packFill } from './body-fx.js';
 import { deathAt, beatsIn, washOf } from './death.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -32,7 +32,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   const touches = new Map();
   // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
   let feel = null, feelFor = null, feelWalking = null;
-  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink();
+  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink(), bob = createBob();
   // A death: where the walker stood when it came, and how far into it the last frame was (ms).
   let heldAt = null, dyingBeforeMs = 0;
 
@@ -171,10 +171,11 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     }
     for (const n of m.named) if (onScreen(n.x, n.y)) { const [px, py] = at(n.x, n.y); label(n.name, px + TS / 2, py + TS + 8); }
 
-    // the player, walking or standing
-    { const px = ox + pos.x * TS + twitch.at(feel, now, reduce || dead), py = oy + pos.y * TS, bob = walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
+    // the player, walking (bobbing under the pack's load) or standing
+    { const px = ox + pos.x * TS + twitch.at(feel, now, reduce || dead), py = oy + pos.y * TS;
+      const up = bob.at(packFill(v.pack), walking, dt * 1000, reduce || dead);
       ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(px + TS / 2 - 10, py + TS - 7, 20, 4);
-      sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - bob), sp); }
+      sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - up), sp); }
 
     if (S.selected) { const [px, py] = at(S.selected.x, S.selected.y); brackets(px, py, '#ffc93c'); }
     if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
