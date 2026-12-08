@@ -8,8 +8,9 @@ renames. Two kinds of change don't count: a commit whose message has the line "D
 mechanical move, or links rewritten after one), and a change to that line or to blank lines alone.
 An uncommitted change counts as today.
 
-  doc_dates.py check            names and the opening line are well formed (CI)
-  doc_dates.py fix [--since REF]   set each opening line from git: every doc, or those changed since REF
+  doc_dates.py check [PATH...]               names and the opening line are well formed (CI)
+  doc_dates.py fix [--since REF] [PATH...]   set each opening line from git: every doc, those changed
+                                             since REF, or only the PATHs named
 """
 import datetime
 import re
@@ -34,9 +35,9 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
 
-def docs():
+def docs(only=None):
     listed = git("ls-files", "--cached", "--others", "--exclude-standard", "--", DOCS).splitlines()
-    return sorted(p for p in listed if (ROOT / p).is_file())
+    return sorted(p for p in listed if (ROOT / p).is_file() and (not only or p in only))
 
 
 def name_problem(path):
@@ -90,9 +91,9 @@ def with_header(text, date):
     return f"Last modified: {date}\n\n" + "\n".join(lines)
 
 
-def check():
+def check(only=None):
     problems = []
-    for path in docs():
+    for path in docs(only):
         problem = name_problem(path)
         if problem:
             problems.append(f"{path}: {problem}")
@@ -107,8 +108,8 @@ def check():
     return 1 if problems else 0
 
 
-def fix(since=None):
-    paths = docs()
+def fix(since=None, only=None):
+    paths = docs(only)
     if since:
         changed = set(git("diff", "--name-only", f"{since}...HEAD").splitlines())
         changed |= set(git("diff", "--name-only", "HEAD").splitlines())
@@ -132,7 +133,12 @@ def fix(since=None):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["check"]:
-        sys.exit(check())
+        sys.exit(check(set(args[1:])))
     if args[:1] == ["fix"]:
-        sys.exit(fix(args[2] if args[1:2] == ["--since"] and len(args) > 2 else None))
+        since = None
+        if args[1:2] == ["--since"]:
+            if len(args) < 3:
+                sys.exit(__doc__)
+            since, args = args[2], args[2:]
+        sys.exit(fix(since, set(args[1:])))
     sys.exit(__doc__)

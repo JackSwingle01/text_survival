@@ -119,53 +119,59 @@ jobs:
       - if: steps.reach.outputs.skip != 'true'
         run: dotnet test text_survival.Tests -c Release --no-build --no-restore --filter "Category!=Slow"
 
-  # GitHub only reports a workflow it cannot parse; actionlint also catches bad expressions,
-  # unknown action inputs and shellcheck problems in run steps. Same version as the
-  # .githooks/pre-commit hook expects locally.
-  actionlint:
+  # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes, the blocker
+  # agent's rules, the cleanup agent's proof on the changes that need no build, the docs' dates, and the
+  # parenthetical lint's reading of comments.
+  scripts:
+    name: workflow scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - id: get_actionlint
-        shell: bash
-        run: bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
-      - shell: bash
-        run: ${{ steps.get_actionlint.outputs.executable }} -color
-      # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes, and
-      # the blocker agent's rules, and the cleanup agent's proof on the changes that need no build.
       - run: python3 .github/scripts/nightly_report_test.py
       - run: python3 .github/scripts/blocker_agent_test.py
       - run: python3 .github/scripts/node_test_durations_test.py
       - run: python3 .github/scripts/cleanup_proof_test.py
-      # The docs' names and opening "Last modified" lines; the format job keeps the dates current.
       - run: python3 .github/scripts/doc_dates_test.py
-      - run: python3 .github/scripts/doc_dates.py check
+      - run: python3 .github/scripts/parentheticals_test.py
 
-  # Formats the PR's C# whitespace, sets the "Last modified" line of each doc the PR changed from git
-  # history, and pushes the result to its branch as one commit, so nobody has to (locally: dotnet format
-  # whitespace . --folder; python3 .github/scripts/doc_dates.py fix). It checks out the PR's head, not the merge with main,
-  # and pushes without force: if the branch moved on since, the push is refused and the newer push's
-  # own run formats it. A fork's branch can't be pushed to, so there it only fails, with the diff.
+  # Every formatter and lint, through the one command agents and the pre-commit hook run:
+  # ./run lint (.github/scripts/lint.py). On a PR it formats first and pushes what it formatted to the
+  # branch as one commit, then fails on whatever no formatter fixes. The pre-commit hook should leave it
+  # nothing to push. On main it only checks.
+  # It checks out the PR's head, not the merge with main, and pushes without force: if the branch moved
+  # on since, the push is refused and the newer push's own run formats it. A fork's branch can't be
+  # pushed to, so there it only fails, with the diff.
   # Pushed with the workflow token, CI does not run on the new commit by itself (this repo has seen such
   # runs wait for "Approve workflows to run"). A FORMAT_PUSH_TOKEN secret (a fine-grained token or app
   # token with contents: write on this repo) is used instead when set, and CI then runs on the push;
   # its run finds nothing left to format, so it doesn't loop.
-  # Anyone with the branch checked out pulls before their next push.
-  format:
-    if: github.event_name == 'pull_request'
+  lint:
+    name: lint and format
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           token: ${{ secrets.FORMAT_PUSH_TOKEN || github.token }}
           fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Whitespace formatting of C# files, and the docs' dates
+      # Same version locally: the pre-commit hook skips the step with a warning when actionlint is missing.
+      - name: Install actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check main
+        if: github.event_name != 'pull_request'
+        run: ./run lint
+      - name: Format the PR and check it
+        if: github.event_name == 'pull_request'
         shell: bash
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
@@ -173,25 +179,25 @@ jobs:
           FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           set -euo pipefail
-          dotnet format whitespace . --folder
-          python3 .github/scripts/doc_dates.py fix --since "origin/$BASE_REF"
+          code=0
+          ./run lint --fix --since "origin/$BASE_REF" || code=$?
           if git diff --quiet; then
-            echo "Already formatted."
-            exit 0
+            exit "$code"
           fi
           git diff --stat
           if [ "$FROM_FORK" = true ]; then
             git diff
-            echo "::error::Formatting differs (diff above), and a fork's branch can't be pushed to. Run 'dotnet format whitespace . --folder' and 'python3 .github/scripts/doc_dates.py fix', and push."
+            echo "::error::Formatting differs (diff above), and a fork's branch can't be pushed to. Run './run lint --fix' and push."
             exit 1
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -a -q -m "Format C# whitespace and the docs' dates (dotnet format whitespace, doc_dates.py fix)"
+            commit -a -q -m "Format (./run lint --fix)"
           if ! git push origin "HEAD:refs/heads/$HEAD_REF"; then
             echo "::error::$HEAD_REF moved on since this run started; the run for its newer push formats it."
             exit 1
           fi
-          echo "::notice::Pushed the formatting to $HEAD_REF as $(git rev-parse --short HEAD). Pull before your next push."
+          echo "::notice::Pushed the formatting to $HEAD_REF as $(git rev-parse --short HEAD). Pull before your next push, and turn on the pre-commit hook: git config core.hooksPath .githooks"
+          exit "$code"
 
   # A red main reaches nobody by itself, and every PR branched from it inherits the red check (a report
   # test at 5.05 s against the 5 s limit did this on 2026-11-24). So each push to main keeps one issue,
@@ -201,7 +207,7 @@ jobs:
   # fixes a small, obvious break or parks it as `needs-user`.
   main-red:
     name: main is red
-    needs: [quick, long-run, old-game, actionlint]
+    needs: [quick, long-run, old-game, scripts, lint]
     if: always() && !cancelled() && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
