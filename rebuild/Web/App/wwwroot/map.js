@@ -178,7 +178,9 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     // the body, felt at the edges of the picture (body-fx.js)
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
     const shut = blink.at(feel, now, reduce);
-    if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${0.85 * shut})`; ctx.fillRect(0, 0, w, h); }
+    if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${shut})`; ctx.fillRect(0, 0, w, h); }
+    const shock = shake.shock(now);
+    if (shock && !reduce) { ctx.fillStyle = shock; ctx.fillRect(0, 0, w, h); }
     const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
     vg.addColorStop(0, 'rgba(13,18,22,0)'); vg.addColorStop(1, 'rgba(13,18,22,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   }
@@ -231,8 +233,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
 
   return {
     /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
-    /** A blow: the map shakes for a moment (reduced motion: it doesn't). */
-    shake: () => shake.start(performance.now()),
+    /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
+    shake: severity => shake.start(performance.now(), severity),
     screenOf: (x, y) => frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
     known: (x, y) => { const m = state().view.map; return m.known.charCodeAt(y * m.width + x) !== 46; },
     inSight: (x, y) => visible.has(y * state().view.map.width + x),
