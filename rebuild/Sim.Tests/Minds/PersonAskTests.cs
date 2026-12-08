@@ -97,6 +97,14 @@ public class PersonAskTests
     }
 
     [Fact]
+    public void ItAsks_OneItThinksNothingOf()
+    {
+        var (w, _, _) = Thirsty(opinion: 0);
+
+        Assert.Single(Wait(w).Events.OfType<Asked>());
+    }
+
+    [Fact]
     public void ItDoesNotAsk_OneWhoHoldsNoneToSpare()
     {
         var (w, _, _) = Thirsty(playerWaterL: 0.2);
@@ -118,6 +126,21 @@ public class PersonAskTests
 
         person.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         Assert.Empty(Wait(w).Events.OfType<Asked>());
+    }
+
+    /// The player gone off and come back within the ten minutes: the person, gone for its own, is offered no give.
+    [Fact]
+    public void Ignored_AndGoneForItsOwn_TheGiveIsNotOfferedAgain()
+    {
+        var (w, person, here) = Thirsty();
+        Wait(w);
+        var player = w.Agent(P);
+        player.Tile = Map.Step(here, Direction.North);
+        Wait(w);
+        Assert.Equal(Stat.Water, MindOf(person).Plan?.Stat);
+        player.Tile = person.Tile;
+
+        Assert.Null(OfferedGive(w, person));
     }
 
     [Fact]

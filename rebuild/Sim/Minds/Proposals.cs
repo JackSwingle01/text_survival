@@ -46,7 +46,7 @@ public static class Proposals
         if (pack == null) return [];
         if (world.Agent(person).Mind is PlayerMind && world.Agent(who).Mind is NpcMind) return Asking(who, person);
         if (world.Agent(person).Mind is not NpcMind) return [];
-        Stat? asked = OpenAsk(world, world.Agent(person)) is { } open && open.Of == who ? open.For : null;
+        Stat? asked = OpenAsk(world, world.Agent(person)) is { } open && open.Of == who ? open.Ask.For : null;
         string name = Cause.Describe(world, person);
         var gives = Items.Totals(pack)
             .Select(x => (ForAsk: asked != null && StatOf(x.Resource) == asked, x.Resource, x.Kg))
@@ -124,7 +124,7 @@ public static class Proposals
         {
             case Give g:
                 if (Hand(world, me, other, g.Resource, g.Kg, g.Pieces, events) > 0 && OpenAsk(world, other) is { } open
-                    && open.Of == me.Id && open.For == StatOf(g.Resource))
+                    && open.Of == me.Id && open.Ask.For == StatOf(g.Resource))
                     ((NpcMind)other.Mind).Asked![me.Id] = open.Ask with { Answered = true };
                 break;
             case AskFor a:
@@ -179,7 +179,7 @@ public static class Proposals
 
     /// One a person would ask for this: beside it, awake, thought at least nothing of, not asked within the hour, and holding spare.
     public static bool WouldAsk(World world, Agent me, Agent other, Stat stat) =>
-        other.Id != me.Id && other.Mind is PersonMind && other.Tile == me.Tile && Sim.InTheWorld(world, other) && Sim.Looks(other, Sim.ActivityOf(other))
+        other.Id != me.Id && other.Mind is PersonMind && Beside(world, me, other)
         && Opinion.Of(me, other) >= 0
         && !(me.Mind is NpcMind { Asked: { } asked } && asked.TryGetValue(other.Id, out var last) && world.Minute - last.Minute < AskEveryMinutes)
         && HoldsSpare(world, other, stat, AskAmount(stat));
@@ -187,7 +187,7 @@ public static class Proposals
     /// A person's spare is what Npc.Spares would hand over; the player keeps back no camp stock, so it holds spare when it carries what is asked.
     static bool HoldsSpare(World world, Agent holder, Stat stat, double amount) => holder.Mind is NpcMind
         ? Npc.Spares(world, holder, stat, amount).Count > 0
-        : Items.PackOf(holder) is { } pack && Npc.Held(pack, stat) >= amount;
+        : Items.PackOf(holder) is { } pack && Npc.StockHeld(pack, stat) >= amount;
 
     static void Made(World world, Agent me, AgentId of, Stat stat, bool answered, List<WorldEvent> events)
     {
@@ -198,16 +198,20 @@ public static class Proposals
         events.Add(new Asked(world.Minute, me.Id, of, me.Tile, stat));
     }
 
-    /// Its ask still open: unanswered, made within AskOpenMinutes, and the one asked still beside it, awake.
-    public static (AgentId Of, Stat For, Ask Ask)? OpenAsk(World world, Agent person)
+    /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and it not yet gone for its own.
+    public static (AgentId Of, Ask Ask)? OpenAsk(World world, Agent person)
     {
-        if (person.Mind is not NpcMind { Asked: { } asked }) return null;
+        if (person.Mind is not NpcMind { Asked: { } asked } mind) return null;
         foreach (var (of, ask) in asked)
-            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && world.Agents.TryGetValue(of, out var other)
-                && other.Tile == person.Tile && Sim.InTheWorld(world, other) && Sim.Looks(other, Sim.ActivityOf(other)))
-                return (of, ask.For, ask);
+            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && mind.Plan?.Stat != ask.For
+                && world.Agents.TryGetValue(of, out var other) && Beside(world, person, other))
+                return (of, ask);
         return null;
     }
+
+    /// On its tile, in the world and awake: one who can be proposed to.
+    static bool Beside(World world, Agent me, Agent other) =>
+        other.Tile == me.Tile && Sim.InTheWorld(world, other) && Sim.Looks(other, Sim.ActivityOf(other));
 
     internal static void Forget(World world, AgentId gone)
     {

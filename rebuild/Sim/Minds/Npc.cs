@@ -119,7 +119,7 @@ public static class Npc
         return spares;
     }
 
-    public static double Held(Inventory pack, Stat stat)
+    public static double StockHeld(Inventory pack, Stat stat)
     {
         var stock = stat == Stat.Water ? WaterStock : stat == Stat.Food ? FoodStock
             : throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are held as stock");
@@ -312,7 +312,7 @@ public static class Npc
                 || mind.Plan is { Priority: >= Priority.Need })
                 return null;
             var waiting = new Next(WaitHere, 1, 1);
-            if (Proposals.OpenAsk(world, agent) is { } open) return open.For == stat ? (waiting, stat) : null;
+            if (Proposals.OpenAsk(world, agent) is { } open) return open.Ask.For == stat ? (waiting, stat) : null;
             foreach (var other in Nearby.At(world, Here))
                 if (Proposals.WouldAsk(world, agent, other, stat) && Allowed<AskFor>(a => a.From == other.Id && a.For == stat) is { } ask)
                     return (new Next(ask, 1, 1), stat);
