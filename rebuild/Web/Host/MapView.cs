@@ -56,9 +56,10 @@ static class MapView
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
                 SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null));
         }
+        var camp = Memories.CampOf(world, person);
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                PersonSeen(world, s.Key, s.Value), s.Value.Activity is { } doing ? Names.Title(doing) : null,
+                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value, camp),
                 s.Value.Activity is { } shown ? Words.ActivityIcon(shown) : null)).ToList();
 
         // The prints on tiles in sight, as last noticed there.
@@ -73,7 +74,7 @@ static class MapView
         SeenSurface groundOf(TileId t) => inSight.Contains(t) ? SeenSurface.Of(Ground.Within(world, t)) : seen(t).Surface;
         UsedGround usedOf(TileId t) => UsedOf(memory.Places.GetValueOrDefault(t)?.Signs?.Select(s => (s.Kind, s.Level)) ?? []);
         var trails = Memory.Trails(world, person, inSight).Select(t => Trail(t.Edge, t.Tier)).ToList();
-        return Build(world, Memories.CampOf(world, person), explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
+        return Build(world, camp, explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
     }
 
     /// The map as it truly is: every tile explored and in sight, every print readable, every worn route.

@@ -287,6 +287,10 @@ const STATES = {
   'sheet-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`] },
   'hover-herd': { scenario: 'sheet', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => !s.name), r = document.getElementById('mapArea').getBoundingClientRect();
     window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`] },
+  // The companion walking back to camp with firewood (#775): the map's hover over her, and her sheet, say what she is doing.
+  'hover-person': { scenario: 'working', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => s.name), r = document.getElementById('mapArea').getBoundingClientRect();
+    window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`] },
+  'sheet-person': { scenario: 'working', steps: [`(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`] },
   // A hare dead eight hours beside the player (#430): the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
   // Mid-January (#434): the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.

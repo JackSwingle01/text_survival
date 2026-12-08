@@ -417,6 +417,56 @@ public class TileSheetTests
 
     static SheetEntryDto Entry(TileSheetDto s, World w, Agent who) => Group(s, "Animals").Entries.Single(e => e.Fact.Label == Names.Person(w, who.Id));
 
+    // ---- what a person is doing (#775) ----
+
+    /// The companion feeding the fire: the sheet's line and the map's hover read it, with the fire's icon.
+    [Fact]
+    public void A_person_in_sight_shows_what_they_are_doing_on_the_sheet_and_the_map()
+    {
+        var (h, w, p, her) = Fed();
+        her.Doing = new Doing { Plain = new AddFuel(her.Id, Resource.Stick, 0.3), MinutesLeft = 1 };
+        var line = Entry(Look(h, p.Tile), w, her).Lines.Single(l => l.Label == "Activity");
+        Assert.Equal(("ui/fire", "Tending the fire"), (line.Icon, line.Value));
+        var seen = Parse(h.View()).Map!.Sightings.Single(s => s.Name == Names.Person(w, her.Id));
+        Assert.Equal(("Tending the fire", "ui/fire"), (seen.Activity, seen.ActivityIcon));
+    }
+
+    /// Walking back to the player's camp with wood: "to camp"; walking out for more, the way they are headed.
+    [Fact]
+    public void A_person_walking_reads_where_they_are_headed()
+    {
+        var (h, w, p, her) = Fed();
+        var camp = Memories.CampOf(w, p)!.Value;
+        her.Tile = new TileId(camp.X - 1, camp.Y);
+        Items.AddPiece(Items.PackOf(her)!, Resource.PineFirewood, 2.4);
+        her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
+        her.Doing = new Doing { Plain = new Travel(her.Id, Direction.East), MinutesLeft = 20 };
+        Assert.Equal("Carrying fuel to camp", Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity").Value);
+        her.Mind.Steps = [new PlanStep(StepVerb.Gather, new TileId(camp.X - 1, camp.Y - 5))]; // going out for more
+        her.Doing = new Doing { Plain = new Travel(her.Id, Direction.North), MinutesLeft = 20 };
+        Assert.Equal("Traveling north", Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity").Value);
+    }
+
+    /// The scenario the page's hover frame is shot in: the companion a tile off, bringing wood home.
+    [Fact]
+    public void The_working_scenario_shows_the_companion_carrying_fuel_to_camp()
+    {
+        var (h, _, _) = Scenario("working");
+        var her = Parse(h.View()).Map!.Sightings.Single(s => s.Name != null);
+        Assert.Equal(("Carrying fuel to camp", "ui/fuel"), (her.Activity, her.ActivityIcon));
+    }
+
+    /// Every word a sighting can carry has its icon, so no activity breaks the hover or the sheet.
+    [Fact]
+    public void Every_seen_activity_has_an_icon_and_words()
+    {
+        foreach (var a in Enum.GetValues<SeenActivity>())
+        {
+            Assert.NotEmpty(Words.ActivityIcon(a));
+            Assert.NotEmpty(Names.Of(a));
+        }
+    }
+
     [Fact]
     public void A_person_on_your_tile_carries_their_opinion_of_you_and_what_moved_it_latest_first()
     {

@@ -34,6 +34,7 @@ public static class SmallGame
             Holds = Hold.Walking,
             Chunking = Chunking.InChunks,
             Page = _ => "huntsmallgame",
+            Seen = SeenActivity.Hunting,
             Offer = (world, agent, _, v) => v with
             {
                 Durations = Verbs.ForageDurations,

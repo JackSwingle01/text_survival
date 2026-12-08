@@ -78,44 +78,48 @@ public static class Work
     /// Each opens a work session (Begin), lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
-        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) =>
+        Worked<Gather>("gather", "gather", null, null, Chunking.HeldInChunks, (world, agent, g, v) =>
             Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? v with { Durations = Verbs.ForageDurations } : v,
-            (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
-        Worked<Butcher>("butcher", "butcher", Hold.Labouring, Chunking.HeldInChunks),
+            (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool)), (world, g) => SeenGathering(world, g)),
+        Worked<Butcher>("butcher", "butcher", Hold.Labouring, SeenActivity.Butchering, Chunking.HeldInChunks),
         Feeding.EatDef(offer: (world, agent, e, v) => e.From == null && Items.PackOf(agent) is { } pack ? v with
         {
             Resource = e.Food,
             Variants = Verbs.Ways(world, Verbs.PieceWays(pack, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
                 a => EatMinutesFor(pack, (Eat)a)),
         } : v with { Resource = e.Food }),
-        Worked<UseRemedy>("useremedy", "remedy", Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
+        Worked<UseRemedy>("useremedy", "remedy", Hold.Busy, SeenActivity.Healing, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
         Feeding.DrinkDef(),
-        Worked<Wash>("wash", "wash", Hold.Busy),
-        Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, Chunking.HeldInChunks),
-        Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
+        Worked<Wash>("wash", "wash", Hold.Busy, SeenActivity.Washing),
+        Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, SeenActivity.Searching, Chunking.HeldInChunks),
+        Worked<PutDown>("putdown", "putdown", Hold.Busy, SeenActivity.Packing, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<PickUp>("pickup", "take", Hold.Busy, offer: (world, agent, u, v) => v with
+        Worked<PickUp>("pickup", "take", Hold.Busy, SeenActivity.Packing, offer: (world, agent, u, v) => v with
         {
             Resource = u.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
                 kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<Bury>("bury", "putdown", Hold.Busy, offer: (world, agent, b, v) => v with
+        Worked<Bury>("bury", "putdown", Hold.Busy, SeenActivity.Packing, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<RepairCache>("repaircache", "repair", Hold.Busy),
-        Worked<DigOut>("digout", "dig", Hold.Labouring),
-        Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring),
-        Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
-        Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
-        Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
-        Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
+        Worked<RepairCache>("repaircache", "repair", Hold.Busy, SeenActivity.Building),
+        Worked<DigOut>("digout", "dig", Hold.Labouring, SeenActivity.Digging),
+        Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring, SeenActivity.Digging),
+        Worked<Wear>("wear", "wear", Hold.Busy, SeenActivity.Dressing, offer: (_, _, w, v) => v with { Gear = w.Gear }),
+        Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, SeenActivity.Dressing, offer: (_, _, t, v) => v with { Gear = t.Gear }),
+        Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, SeenActivity.Packing, offer: (_, _, p, v) => v with { Gear = p.Gear }),
+        Worked<PickUpGear>("pickupgear", "take", Hold.Busy, SeenActivity.Packing, offer: (_, _, u, v) => v with { Gear = u.Gear }),
     ];
+
+    /// Felling, or gathering for the fire, reads as fuel; any other gathering as foraging.
+    static SeenActivity SeenGathering(World world, Gather g) =>
+        g.Focus == ForageFocus.Fuel || Pools.Def(world, new PoolId(world.Agent(g.Who).Tile, g.Pool)) is TreePool ? SeenActivity.GatheringFuel : SeenActivity.Foraging;
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
     {
@@ -125,8 +129,8 @@ public static class Work
     };
 
     /// hold: the same wherever it is done; holdWhere, where the place decides it.
-    static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
-        Func<World, TileId, T, Hold>? holdWhere = null) where T : Activity => new(save)
+    static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, SeenActivity? seen, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
+        Func<World, TileId, T, Hold>? holdWhere = null, Func<World, T, SeenActivity>? seenWhere = null) where T : Activity => new(save)
         {
             Refuse = Refusal,
             Begin = (world, a, events) => new Begun(Work: Begin(world, a, events)),
@@ -134,6 +138,8 @@ public static class Work
             End = (world, agent, d, events) => { if (d.Work is { } s) End(world, agent, s, events); },
             Holds = hold,
             HoldWhere = holdWhere,
+            Seen = seen,
+            SeenWhere = seenWhere,
             Chunking = chunking,
             Page = _ => page,
             Offer = offer,

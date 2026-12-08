@@ -16,13 +16,32 @@ static class Words
     /// The species' icon basename under icons/animals (humans are drawn as people).
     public static string SpeciesIcon(Species s) => s == Species.Human ? "npc/male_0" : "animals/" + s.ToString().ToLowerInvariant();
 
-    /// The icon beside a herd's activity word, on the map's hover and the tile sheet.
+    /// The icon beside a herd's or a person's activity word, on the map's hover and the tile sheet.
     public static string ActivityIcon(SeenActivity a) => a switch
     {
         SeenActivity.Resting => "ui/moon",
         SeenActivity.Grazing => "ui/foraging",
         SeenActivity.Hunting => "ui/spear",
         SeenActivity.Traveling => "ui/follow",
+        SeenActivity.Sleeping => "ui/moon",
+        SeenActivity.Foraging => "ui/foraging",
+        SeenActivity.GatheringFuel => "ui/sticks",
+        SeenActivity.CarryingFuel => "ui/fuel",
+        SeenActivity.TendingFire => "ui/fire",
+        SeenActivity.Cooking => "ui/meat",
+        SeenActivity.Butchering => "ui/knife",
+        SeenActivity.Eating => "ui/food",
+        SeenActivity.Drinking => "ui/water",
+        SeenActivity.Fighting => "ui/spear",
+        SeenActivity.Making => "ui/project",
+        SeenActivity.Building => "construction",
+        SeenActivity.Digging => "construction",
+        SeenActivity.Packing => "ui/backpack",
+        SeenActivity.Dressing => "ui/equip",
+        SeenActivity.Washing => "ui/water",
+        SeenActivity.Healing => "ui/medicine",
+        SeenActivity.Searching => "ui/inspect",
+        SeenActivity.Talking => "ui/person",
         _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this activity"),
     };
 

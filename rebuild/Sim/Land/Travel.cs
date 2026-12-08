@@ -71,6 +71,7 @@ public static class Traversal
             Holds = Hold.Walking,
             Chunking = Chunking.InChunks,
             Page = _ => "walk",
+            Seen = SeenActivity.Traveling,
             Offer = (world, agent, t, v) => v.Refused != null ? v
                 : v with { Trip = Trip.Time(world, agent.Id, t.Dir), Risk = Trip.Risk(world, agent.Id, t.Dir) },
         },

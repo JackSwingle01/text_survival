@@ -8,11 +8,11 @@ public static class Feeding
 
     internal static IFeeding Of(Agent agent) => Fauna.HasHands(agent) ? WithHands : MouthAlone;
 
-    internal static ActivityDef EatDef(Func<World, Agent, Eat, Verb, Verb> offer) => Def<Eat>("eat", Refusal, offer);
+    internal static ActivityDef EatDef(Func<World, Agent, Eat, Verb, Verb> offer) => Def<Eat>("eat", SeenActivity.Eating, Refusal, offer);
 
-    internal static ActivityDef DrinkDef() => Def<Drink>("drink", Refusal, null);
+    internal static ActivityDef DrinkDef() => Def<Drink>("drink", SeenActivity.Drinking, Refusal, null);
 
-    static ActivityDef<T> Def<T>(string name, Func<World, T, Refusal?> refuse, Func<World, Agent, T, Verb, Verb>? offer) where T : Activity => new(name)
+    static ActivityDef<T> Def<T>(string name, SeenActivity seen, Func<World, T, Refusal?> refuse, Func<World, Agent, T, Verb, Verb>? offer) where T : Activity => new(name)
     {
         Refuse = refuse,
         Begin = (world, a, events) => Of(world.Agent(a.Who)).Begin(world, world.Agent(a.Who), a, events),
@@ -20,6 +20,7 @@ public static class Feeding
         End = (world, agent, d, events) => Of(agent).End(world, agent, d, events),
         Holds = Hold.Busy,
         Page = _ => name,
+        Seen = seen,
         Offer = offer,
     };
 

@@ -356,6 +356,8 @@ public class SaveFixtureTests
         // The pack remembered as last seen, hunting: a sighting's activity (#604).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
         Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Activity = SeenActivity.Hunting, Others = [.. pack.Skip(1)] };
+        // The companion remembered carrying fuel home before it slept, and where to (#775).
+        Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = SeenActivity.CarryingFuel, Toward = camp };
         return w;
     }
 

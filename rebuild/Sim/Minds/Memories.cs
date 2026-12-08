@@ -95,17 +95,38 @@ public static class Memories
     /// GlanceMinutes, so drawn from memory alone, someone in plain sight would read as seen minutes ago.
     public static List<KeyValuePair<AgentId, Sighting>> Seen(World world, Agent person)
     {
-        var now = Noticed(world, person, Noticing.Of(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(g, world.Minute))).ToList();
+        var now = Noticed(world, person, Noticing.Of(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(world, g))).ToList();
         var inView = now.SelectMany(s => s.Value.Others is { } others ? others.Prepend(s.Key) : [s.Key]).ToHashSet();
         return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
     }
 
-    static Sighting SightingOf(List<Agent> group, long minute) =>
-        new(group[0].Tile, group[0].Species, group.Count, minute)
+    static Sighting SightingOf(World world, List<Agent> group)
+    {
+        var first = group[0];
+        var activity = first.Mind is AnimalMind animal ? Fauna.ActivityOf(animal) : PersonActivityOf(world, first);
+        return new(first.Tile, first.Species, group.Count, world.Minute)
         {
-            Activity = group[0].Mind is AnimalMind animal ? Fauna.ActivityOf(animal) : null,
+            Activity = activity,
+            Toward = activity is SeenActivity.Traveling or SeenActivity.CarryingFuel ? Company.Destination(first) : null,
             Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null,
         };
+    }
+
+    /// A person's activity as its declaration words it. Between two activities (the minute one ends, the next is not yet
+    /// begun) one with somewhere to go reads as on the way there, and one without as nothing yet.
+    static SeenActivity? PersonActivityOf(World world, Agent person)
+    {
+        var activity = Sim.ActivityOf(person);
+        if (!Sim.Looks(person, activity)) return SeenActivity.Sleeping;
+        var seen = activity != null ? Activities.Of(activity).SeenAs(world, activity)
+            : Company.Destination(person) != null ? SeenActivity.Traveling : (SeenActivity?)null;
+        return seen == SeenActivity.Traveling && BringingFuel(person) ? SeenActivity.CarryingFuel : seen;
+    }
+
+    /// On the way back with fuel: nothing left to fetch, and wood (or the like) in the pack. Kindling alone, every pack's, is not.
+    static bool BringingFuel(Agent person) =>
+        !person.Mind.Steps.Any(s => s.Verb is StepVerb.Gather or StepVerb.PickUp or StepVerb.TopUp or StepVerb.Butcher or StepVerb.Hunt)
+        && Items.PackOf(person) is { } pack && Items.Totals(pack).Any(x => Fire.NeedsAFireGoing(x.Resource));
 
     internal static bool Holds(KeyValuePair<AgentId, Sighting> sighting, AgentId id) => sighting.Key == id || sighting.Value.Others?.Contains(id) == true;
 
@@ -140,7 +161,7 @@ public static class Memories
             var first = group[0];
             herds.Add((first.Tile, first.Species));
             bool threat = Fauna.Threatens(world, agent, first);
-            var was = memory.Sighted([.. group.Select(a => a.Id)], SightingOf(group, world.Minute) with { Threat = threat },
+            var was = memory.Sighted([.. group.Select(a => a.Id)], SightingOf(world, group) with { Threat = threat },
                 threat || Fauna.Hunts(agent, first));
             // Both measured from where it stands now: walking up to a pack is not the pack coming on.
             if (threat && (was.Count == 0 || MapGen.Manhattan(first.Tile, agent.Tile) < was.Min(s => MapGen.Manhattan(s.Tile, agent.Tile))))

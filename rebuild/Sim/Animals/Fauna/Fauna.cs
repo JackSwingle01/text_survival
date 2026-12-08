@@ -5,9 +5,6 @@ public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist }
 
 public enum Diet { Carnivore, Omnivore, Herbivore }
 
-/// What an animal is seen doing, in one word (Fauna.ActivityOf): what a player times a hunt or an escape by.
-public enum SeenActivity { Resting, Grazing, Hunting, Traveling }
-
 /// Every animal is its own agent and decides one minute at a time, in id order; a herd is its kin on its tile.
 public static partial class Fauna
 {
@@ -170,6 +167,7 @@ public static partial class Fauna
             Begin = (world, h, events) => new Begun(Minutes: Begin(world, h, events)),
             Holds = Hold.Fighting,
             Page = _ => "hunt",
+            Seen = SeenActivity.Hunting,
         },
     ];
 

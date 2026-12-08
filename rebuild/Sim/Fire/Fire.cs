@@ -87,6 +87,9 @@ public static class Fire
 
     public static bool IsFuel(Resource r) => Props.ContainsKey(r);
 
+    /// Catches only from a fire already burning (branches, firewood, peat, bone): what a fire is kept going on, not what lights it.
+    public static bool NeedsAFireGoing(Resource r) => Props.TryGetValue(r, out var p) && p.MinFireTempF > 0;
+
     const double BaseCatchRateKgPerMinute = 0.05;
     const double CharcoalYieldPct = 0.04;
     const double TorchFadeMinutes = 60;
@@ -614,6 +617,7 @@ public static class Fire
         Begin = (world, a, events) => new Begun(Acted: Act(world, a, events)),
         Holds = Hold.Busy,
         Page = _ => page,
+        Seen = SeenActivity.TendingFire,
         Offer = offer,
     };
 
@@ -737,7 +741,7 @@ public static class Fire
     /// Burns a copy forward: the burn has no weather or dice and later fuel only helps, so the answer at the action holds.
     static bool SureToTakeFuelNeedingHeat(FireState f)
     {
-        static bool LogBurning(FireState x) => x.BurningKg.Keys.Any(r => Props[r].MinFireTempF > 0);
+        static bool LogBurning(FireState x) => x.BurningKg.Keys.Any(NeedsAFireGoing);
         if (LogBurning(f)) return true;
         if (!f.UnburnedKg.Keys.Any(r => Props[r].MinFireTempF > 0)) return false;
         var copy = BurnCopy(f);

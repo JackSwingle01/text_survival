@@ -372,6 +372,8 @@ public sealed record Sighting(TileId Tile, Species Species, int Count, long Minu
     /// A threat to the one who saw it (Fauna.Threatens), judged as it was seen.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Threat { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SeenActivity? Activity { get; init; }
+    /// Where a person on the move was headed (Company.Destination); null for a herd and for anyone not on the way somewhere.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TileId? Toward { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<AgentId>? Others { get; init; }
 }
 
