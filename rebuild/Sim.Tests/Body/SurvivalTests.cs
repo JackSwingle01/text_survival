@@ -592,9 +592,36 @@ public class SurvivalTests
         bitten.WoundedBy = wolf;
         var leg = TestKit.RegionOf(bitten, "Left Leg");
         Body.SetCondition(bitten, leg.Skin, 0); Body.SetCondition(bitten, leg.Muscle, 0); Body.SetCondition(bitten, leg.Bone, 0); // a lost leg, not bleeding
+        foreach (var i in leg.Injuries) i.By = wolf; // the wolf took it
         Assert.True(MinutesToDeath(bitten, Room() with { AirTempF = -40, WindLevel = 2.5 }, 24 * 60) > 0);
         Assert.Equal(wolf, bitten.WoundedBy);
         Assert.Equal("the cold", Body.CauseOfDeath(bitten).What);
+    }
+
+    /// Once the wounds an attacker dealt have healed, a later bleed is not theirs, though other harm keeps the body unmended.
+    [Fact]
+    public void WhenAnAttackersWoundsHeal_ALaterBleedIsNotTheirs()
+    {
+        var wolf = new Cause(new AgentId(999), "a wolf pack");
+        var b = Baseline();
+        var rng = TestRng();
+        Body.Damage(b, new DamageInfo(0.05, DamageType.Sharp, BodyTarget.LeftArm, wolf), rng);
+        b.WoundedBy = wolf;
+        var leg = TestKit.RegionOf(b, "Left Leg");
+        Body.SetCondition(b, leg.Skin, 0); Body.SetCondition(b, leg.Muscle, 0); Body.SetCondition(b, leg.Bone, 0);
+        bool WolfsWoundsLeft() => b.Regions.Any(r => r.Injuries.Any(i => i.By == wolf));
+        for (int m = 0; m < 3 * 24 * 60 && WolfsWoundsLeft(); m++)
+        {
+            (b.HydrationMl, b.CaloriesKcal) = (3000, 1500);
+            Body.Update(b, Room(), rng);
+        }
+        Assert.False(WolfsWoundsLeft(), "the wolf's cut never healed");
+        Assert.False(Body.IsMended(b));
+        Assert.Null(b.WoundedBy);
+
+        Bleeding.Add(b, 1.0);
+        Assert.True(MinutesToDeath(b, Room(), 240) > 0);
+        Assert.Equal("blood loss", Body.CauseOfDeath(b).What);
     }
 
     /// A wound someone gave bleeds in their name; an unnamed bleed is blood loss.
@@ -604,7 +631,7 @@ public class SurvivalTests
         var spear = new Cause(new AgentId(3), "a person's stone spear");
         var named = Baseline();
         named.WoundedBy = spear;
-        Bleeding.Add(named, 1.0);
+        Bleeding.Add(named, 1.0, spear);
         Assert.True(MinutesToDeath(named, Room(), 240) > 0);
         Assert.Equal(spear, Body.CauseOfDeath(named));
 

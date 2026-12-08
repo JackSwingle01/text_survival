@@ -122,8 +122,11 @@ public static partial class Fauna
             if (Body.IsAlive(body)) Live(world, animal, body, doing is Sleep);
             // Dead of thirst its brain is gone, not mending: dead whether or not it reads as hurt.
             if (!Body.IsAlive(body)) anyDied = true;
-            else if (!Hurt(body)) body.WoundedBy = null;
-            else anyHurt = true;
+            else
+            {
+                Body.ForgetHealedAttacker(body);
+                anyHurt |= Hurt(body);
+            }
         }
         if (!anyHurt && !anyDied || Combat.EncounterOf(world, animal.Id) != null) return null;
         if (anyDied)
