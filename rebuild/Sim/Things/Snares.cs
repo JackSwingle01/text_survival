@@ -40,6 +40,7 @@ public static class Snares
             Begin = (world, s, events) => new Begun(Minutes: Set(world, s)),
             Holds = Hold.Busy,
             Page = _ => "setsnare",
+            Seen = SeenActivity.Hunting,
             Offer = (_, _, s, v) => v with { Gear = s.Gear },
         },
         new ActivityDef<CheckSnare>("checksnare")
@@ -48,6 +49,7 @@ public static class Snares
             Begin = (world, c, events) => new Begun(Minutes: Check(world, c, events)),
             Holds = Hold.Busy,
             Page = _ => "checksnare",
+            Seen = SeenActivity.Hunting,
         },
         new ActivityDef<TakeUpSnare>("takeupsnare")
         {
@@ -55,6 +57,7 @@ public static class Snares
             Begin = (world, t, events) => new Begun(Minutes: TakeUp(world, t, events)),
             Holds = Hold.Busy,
             Page = _ => "pack",
+            Seen = SeenActivity.Packing,
         },
     ];
 

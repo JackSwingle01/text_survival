@@ -26,6 +26,9 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
+    public static string? Doing(Sighting s, TileId? camp) => s.Activity is not { } activity ? null
+        : Title(activity) + (s.Toward is not { } to ? "" : to == camp ? " to camp" : " " + Of(Map.HeadingTo(s.Tile, to)));
+
     /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury) =>
         Wound(region, injury) + (injury.BleedingLevel <= 0 ? "" : injury.Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn ? ", bleeding" : ", bleeding inside");

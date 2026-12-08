@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent", "working"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -426,6 +426,20 @@ public static class Scenarios
                     host.Act("""{"stop":true}""");
                     if (Proposals.OpenAsk(w, person) == null)
                         throw new InvalidOperationException($"The asked scenario's companion does not ask on seed {w.Seed}");
+                    break;
+                }
+            // The companion a tile west of camp, walking back with firewood for the fire: the map's hover and her sheet
+            // read "Carrying fuel to camp".
+            case "working":
+                {
+                    var her = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a));
+                    var camp = p.Tile;
+                    her.Tile = Map.Step(camp, Direction.West);
+                    Items.AddPieces(Items.PackOf(her)!, Resource.PineFirewood, [2.4, 2.6]);
+                    her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
+                    var home = new Travel(her.Id, Direction.East);
+                    Traversal.Begin(w, home);
+                    her.Doing = new Doing { Plain = home, MinutesLeft = 30 };
                     break;
                 }
             default:

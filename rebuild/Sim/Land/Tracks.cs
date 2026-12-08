@@ -90,7 +90,7 @@ public static class Tracks
         if (individualDepth <= 0) throw new ArgumentOutOfRangeException(nameof(individualDepth), individualDepth, "a move needs feet");
         long now = world.Minute;
         SweepHourly(world, now);
-        var heading = HeadingOf(from, to);
+        var heading = Map.HeadingTo(from, to);
         Stamp(world, from, maker, heading, 1, individualDepth, now);
         Stamp(world, to, maker, heading, 1, individualDepth, now);
 
@@ -206,14 +206,6 @@ public static class Tracks
             case Direction.West: dx -= 1; ew += 1; break;
         }
         state.Tracks[maker] = new Track(now, lastHeading, traffic, heaviest, dx, dy, ns, ew, snowFallenM);
-    }
-
-    // A multi-tile hop reads by its larger axis.
-    static Direction HeadingOf(TileId from, TileId to)
-    {
-        int dx = to.X - from.X, dy = to.Y - from.Y;
-        if (Math.Abs(dx) >= Math.Abs(dy)) return dx >= 0 ? Direction.East : Direction.West;
-        return dy >= 0 ? Direction.South : Direction.North;
     }
 
     static Direction DominantHeading(Track t)

@@ -6,9 +6,6 @@ public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist, Fora
 
 public enum Diet { Carnivore, Omnivore, Herbivore }
 
-/// What an animal is seen doing, in one word (Fauna.ActivityOf): what a player times a hunt or an escape by.
-public enum SeenActivity { Resting, Grazing, Hunting, Traveling }
-
 /// Every animal is its own agent and decides one minute at a time, in id order; a herd is its kin on its tile.
 public static partial class Fauna
 {
@@ -48,17 +45,6 @@ public static partial class Fauna
 
     public static bool LyingUp(Mind mind) => mind.Choice is Rest or Sleep;
     public static bool Eating(Mind mind) => mind.Choice is Eat;
-
-    /// Every choice Decide makes, as the word a watcher reads it by; a flight is a Travel. Null before its first choice.
-    public static SeenActivity? ActivityOf(Mind mind) => mind.Choice switch
-    {
-        null => null,
-        Survival.Rest or Survival.Wait or Sleep => SeenActivity.Resting,
-        Eat or Drink => SeenActivity.Grazing,
-        Hunt or HuntSmallGame => SeenActivity.Hunting,
-        Travel => SeenActivity.Traveling,
-        var c => throw new InvalidOperationException($"No word for an animal's {c.GetType().Name}"),
-    };
 
     /// 0 fed to 1 starving: how far its calorie stores are from full, derived, so every minute lived costs it food.
     public static double Hunger(Agent animal)
@@ -164,6 +150,7 @@ public static partial class Fauna
             Begin = (world, h, events) => new Begun(Minutes: Begin(world, h, events)),
             Holds = Hold.Fighting,
             Page = _ => "hunt",
+            Seen = SeenActivity.Hunting,
         },
     ];
 
