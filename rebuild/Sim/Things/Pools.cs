@@ -620,8 +620,9 @@ public static class Pools
         double density = rememberedDensity ?? ForageDensity(world, id);
         if (minutes <= 0 || density <= 0) return new SortedDictionary<Resource, double>();
         var ungrazed = def.Items.Select(i => rememberedDensity == null ? 1 - GrazedLevel(world, id, i.Resource) : 1).ToArray();
-        var kg = ExpectedForageByMinute(def, density, ungrazed, effectivePct, focus).Skip(minutes - 1).First();
-        return new SortedDictionary<Resource, double>(kg.ToDictionary(k => k.Key, k => k.Value)); // a copy: the sequence's is live
+        var kg = ExpectedKgByMinute(def, density, ungrazed, effectivePct, focus).Skip(minutes - 1).First();
+        var resources = ForagedResources(def);
+        return new SortedDictionary<Resource, double>(Enumerable.Range(0, resources.Length).ToDictionary(r => resources[r], r => kg[r]));
     }
 
     /// ExpectedForage after each minute, on ground of the density given (ungrazed null: none grazed). One
@@ -630,6 +631,23 @@ public static class Pools
         ForageFocus focus = ForageFocus.General)
     {
         var kg = new SortedDictionary<Resource, double>();
+        var resources = ForagedResources(def);
+        foreach (var slotKg in ExpectedKgByMinute(def, density, ungrazed, effectivePct, focus))
+        {
+            for (int r = 0; r < resources.Length; r++) kg[resources[r]] = slotKg[r];
+            yield return kg;
+        }
+    }
+
+    static Resource[] ForagedResources(ForagePool def) => [.. def.Items.Select(i => i.Resource).Distinct()];
+
+    /// The kg of each of ForagedResources after each minute: one array, updated in place and never ending.
+    static IEnumerable<double[]> ExpectedKgByMinute(ForagePool def, double density, double[]? ungrazed, double effectivePct, ForageFocus focus)
+    {
+        var resources = ForagedResources(def);
+        var slotOf = def.Items.Select(i => Array.IndexOf(resources, i.Resource)).ToArray();
+        var focusFactors = def.Items.Select(i => Work.FocusAbundanceFactor(i.Resource, focus)).ToArray();
+        var kg = new double[resources.Length];
         double hours = HoursBehind(def, density), stepHours = effectivePct / 60;
         while (true)
         {
@@ -640,8 +658,8 @@ public static class Pools
                 for (int i = 0; i < def.Items.Count; i++)
                 {
                     var item = def.Items[i];
-                    double chance = d * item.Abundance * Work.FocusAbundanceFactor(item.Resource, focus) * (ungrazed?[i] ?? 1) * Luck[band].Factor * stepHours;
-                    kg[item.Resource] = kg.GetValueOrDefault(item.Resource) + bandPct * chance * (item.MinKg + item.MaxKg) / 2;
+                    double chance = d * item.Abundance * focusFactors[i] * (ungrazed?[i] ?? 1) * Luck[band].Factor * stepHours;
+                    kg[slotOf[i]] += bandPct * chance * (item.MinKg + item.MaxKg) / 2;
                     nonePct *= chance >= 1 ? 0 : 1 - chance;
                 }
                 findsPct += bandPct * (1 - nonePct);

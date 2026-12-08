@@ -59,6 +59,11 @@ public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(W
 public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Rack = null) : Activity(Who);
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
 
+public sealed record Give(AgentId Who, AgentId To, Resource Resource, double Kg, ChosenPieces? Pieces = null) : Activity(Who);
+public sealed record AskFor(AgentId Who, AgentId From, Stat For, double Amount) : Activity(Who);
+public sealed record ComeWithMe(AgentId Who, AgentId With) : Activity(Who);
+public sealed record GoYourOwnWay(AgentId Who, AgentId With) : Activity(Who);
+
 /// How an activity holds the body; ActivityFactor: burn over basal, the Compendium of Physical Activities' METs; Resting: where shock fades faster by a fire.
 public readonly record struct Hold(double ActivityFactor, double FireProximityFactor, bool Sleeping, bool Stationary, bool Resting)
 {
@@ -147,7 +152,8 @@ public static class Activities
     static readonly Lazy<(IReadOnlyList<ActivityDef> All, Dictionary<Type, ActivityDef> ByType)> Registry = new(() =>
     {
         ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
-            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities];
+            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities,
+            .. Proposals.Activities];
         var byType = new Dictionary<Type, ActivityDef>();
         foreach (var d in all) byType.TryAdd(d.Type, d);
         return (all, byType);

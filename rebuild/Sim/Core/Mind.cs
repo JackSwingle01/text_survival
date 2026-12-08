@@ -28,4 +28,6 @@ public abstract record Mind
     public required IMemory Memory { get; init; }
 
     public virtual bool KeepsWith(Agent me, Agent other) => false;
+
+    public virtual double FatUsedToKg(BodyState body) => Body.BaselineFatPct * body.WeightKg;
 }

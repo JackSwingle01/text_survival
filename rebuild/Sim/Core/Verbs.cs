@@ -294,13 +294,14 @@ public static class Verbs
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
-    /// A herd offers a hunt (of its weakest, Fauna.PersonHunt); location features nobody can act on yet (a person, a body, prints) are listed with no verbs.
+    /// A herd offers a hunt (of its weakest, Fauna.PersonHunt), a person the proposals; location features nobody can act on yet (a body, prints) are listed with no verbs.
     static (string Name, List<(string Label, Activity Activity, int Minutes)> Menu) Describe(World world, AgentId who, LocationFeature t, Inventory? pack)
     {
         var have = pack != null ? Items.KgByResource(pack) : [];
         return (NameOf(world, t), t.Kind switch
         {
-            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is AnimalMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)] : [],
+            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is AnimalMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)]
+                : Proposals.To(world, who, new AgentId(t.Index), pack),
             LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, who, t),
             LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),

@@ -76,6 +76,10 @@ static class Words
         TransformationFinished => "ui/meat",
         TransformationStopped { Why: TransformationStop.FireOut } => "embers",
         TransformationStopped => "ui/water",
+        Gave => "ui/give",
+        Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
+        Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
+        Answered => "ui/part",
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.GetType().Name, "Narration tells of it, but it has no icon"),
     };
 }
