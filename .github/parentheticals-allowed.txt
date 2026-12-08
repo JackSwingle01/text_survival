@@ -219,7 +219,7 @@
 1 rebuild/Sim/Body/Bleeding.cs
 10 rebuild/Sim/Body/Body.cs
 1 rebuild/Sim/Body/BodyMotion.cs
-7 rebuild/Sim/Body/BodyState.cs
+1 rebuild/Sim/Body/BodyState.cs
 17 rebuild/Sim/Body/BodySurvival.cs
 1 rebuild/Sim/Body/BodyTiers/Alive.cs
 1 rebuild/Sim/Body/BodyTiers/BloodAndBreath.cs
@@ -337,7 +337,7 @@
 17 rebuild/Sim/Things/Items.cs
 20 rebuild/Sim/Things/Make.cs
 41 rebuild/Sim/Things/Pools.cs
-6 rebuild/Sim/Things/Remains.cs
+2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
 24 rebuild/Sim/Things/Work.cs
