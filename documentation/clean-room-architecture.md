@@ -97,7 +97,7 @@ same folder under `Sim.Tests/`.
 | `Land` | The map and what is on it: `Map`, `MapGen`, `Ground`, `GroundMemory`, `Surface`, `Weather`, `Exposure`, `Shelter`, `Caches`, `Tracks`, `Signs`, `Scent`, `Travel`, `Trip`, `LocationFeatures`, `Conditions`, `Clues`, `Report` |
 | `Fire` | `Fire` and the work fires and racks do (`Stations`) |
 | `Things` | Items and the work done with them: `Items`, `ItemEffects`, `Make`, `Work`, `Pools`, `Carcass`, `Remains` |
-| `Animals` | The animal mind and its populations: `Fauna` and its partials (`Needs`: its goals and steps; `Kin`: who its kin are and when a pack splits; `Scavenging`), `AnimalMind`, `Species`, `Population` |
+| `Animals` | The animal mind and its populations: `Fauna` and its partials (`Needs`: its goals and steps; `Kin`: whom it flees and when a pack splits; `Scavenging`), `Species`, `Population`. Who keeps with whom is `Company`'s |
 | `Combat` | `Combat` and its `CombatAI`, `CombatFlight`, `CombatAftermath`, `CombatObserver` |
 | `Minds` | What every agent decides from: the plan runner every mind runs its plans on (`PlanRunner`, `IStepper`, `Plan`, `StepWork`, `Interruption`), the shared planner (`Planner`), the company it keeps (`Company`, `Travelling`), and the NPC's own mind (`Npc`), `Priorities`, `Memory`, `Sight`, `Noticing`, `Skills`, and the settling pass that sends a band of people across the valley before the game (`Settling`) |
 | `Text` | Words for the player: `Names`, `Narration`, `Tutorials` |
@@ -191,7 +191,7 @@ record World(int Seed, long Minute, WeatherState Weather,
 class Agent {
     AgentId Id; TileId Tile; Species Species;
     List<BodyState> Members;   // player and NPCs: one; a herd: many
-    Mind Mind;                 // PlayerMind | NpcMind | AnimalMind(Den, Plan, Sightings, Fear); every Mind holds LearnedOpinions
+    Mind Mind;                 // one sealed record for every agent: plan, memory (IMemory), camp, pack, fear; FromInput for the player
     BodyState Body => Members.Single();   // derived, for one-body agents
 }
 abstract record Activity(AgentId Who);  // Forage, Chop, Travel, TendFire, Sleep, Eat...
@@ -203,8 +203,8 @@ static StepResult Step(World w, Activity a, int minutes);
 - `Step` returns `Interrupted(reason)`: the player gets an event, an NPC or herd re-plans.
 - Threat response and cooperation come almost free, because NPCs run the player's code.
 - Splitting falls out: a wounded animal leaving its herd is a new agent with one member; a herd sends members, not itself, into a fight.
-- Kind-specific state lives in the `Mind` record, never as optional fields on `Agent`; shared code touches only `Tile` and `Members`.
-- Animal members do not run the full human survival model. They take damage, bleed and die; hunger and fear are on `AnimalMind`, as in the old game. Thermoregulation, wetness and needs are for human members.
+- An agent's state of mind lives in the one `Mind` record, never as optional fields on `Agent`; what differs between agents is read from the body, the memory behind `IMemory` and the company, never from a kind of mind. Shared code touches only `Tile` and `Members`.
+- Animal members do not run the full human survival model. They take damage, bleed and die; fear is on the `Mind`, as in the old game. Thermoregulation, wetness and needs are for human members.
 
 > **Superseded:** the NPC is a **priority ladder**, not utility AI (roadmap, NPC redesign decisions):
 > it works on the stat in the worst priority, commits to a goal, and uses only the Sim's public

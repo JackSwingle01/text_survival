@@ -54,7 +54,12 @@ public class MindsBuildNoActivityTests
     [Fact]
     public void NoMind_BuildsAnActivity() => Assert.Empty(Constructions(MindTypes()));
 
-    /// The rule can see a construction: Verbs, which builds every offer, is found building them.
+    /// The scan sees what it looks for: the verbs build every act they offer, in closures among them.
     [Fact]
-    public void TheRule_SeesAConstruction() => Assert.NotEmpty(Constructions([typeof(Verbs)]));
+    public void TheScan_FindsTheVerbsBuildingActivities()
+    {
+        var found = Constructions(WithNested(typeof(Verbs)));
+        Assert.Contains(found, f => f.EndsWith("builds Travel", StringComparison.Ordinal));
+        Assert.Contains(found, f => f.EndsWith("builds Rest", StringComparison.Ordinal));
+    }
 }

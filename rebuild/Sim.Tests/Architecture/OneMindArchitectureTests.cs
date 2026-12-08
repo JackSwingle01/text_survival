@@ -22,6 +22,13 @@ public class OneMindArchitectureTests
         Assert.True(typeof(Mind).IsSealed);
         var minds = typeof(Mind).Assembly.GetTypes().Where(t => t.Name.EndsWith("Mind", StringComparison.Ordinal) && !t.IsNested).Select(t => t.Name);
         Assert.Equal(["Mind"], minds);
+        // No herd-mind state, no territory, and no way of deciding per behaviour: roles gate rules, they do not switch minds.
+        Assert.Null(typeof(Mind).Assembly.GetType("Survival.HerdState"));
+        Assert.DoesNotContain(typeof(Mind).GetProperties().Select(p => p.Name), f => f is "State" or "StateSinceMinute" || f.Contains("Territory"));
+        foreach (var file in ArchitectureTests.SimFiles().Where(f => Name(f) is "Fauna.cs" or "Needs.cs" or "Kin.cs" or "Scavenging.cs" or "Npc.cs" or "Minds.cs"))
+            Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|SpeciesBehavior\.\w+\s*=>"), Code(file));
+        // Both bodies' pursuits weigh their sources through the one shared planner.
+        foreach (var file in new[] { "Needs.cs", "Npc.cs" }) Assert.Matches(@"Planner\.Choose\(", Code(ArchitectureTests.SimFile(file)));
     }
 
     /// No rule asks what kind of mind an agent has: a rule reads the property that makes the difference (the body, the
@@ -81,10 +88,11 @@ public class OneMindArchitectureTests
     {
         var holders = typeof(Mind).Assembly.GetTypes().Where(t => !typeof(WorldEvent).IsAssignableFrom(t)) // an event tells of a plan, holding none
             .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Where(p => p.PropertyType == typeof(Plan) || p.PropertyType == typeof(List<PlanStep>) || p.PropertyType == typeof(List<FailedSource>))
+                .Where(p => p.PropertyType == typeof(Plan) || p.PropertyType == typeof(List<PlanStep>) || p.PropertyType == typeof(List<FailedSource>)
+                    || p.Name == "Route" && p.PropertyType == typeof(List<TileId>))
                 .Select(p => $"{t.Name}.{p.Name}"))
             .Order();
-        Assert.Equal(["Mind.FailedSources", "Mind.Plan", "Mind.Steps"], holders);
+        Assert.Equal(["Mind.FailedSources", "Mind.Plan", "Mind.Route", "Mind.Steps", "Pick.Route"], holders); // Pick: the planner's answer, held by no one
 
         var found = new List<string>();
         foreach (var file in ArchitectureTests.SimFiles().Where(f => Name(f) is not ("PlanRunner.cs" or "Mind.cs")))
@@ -92,7 +100,8 @@ public class OneMindArchitectureTests
         Assert.True(found.Count == 0, string.Join("\n", found));
     }
 
-    static readonly Regex PlanWrite = new(@"\.(Plan|Route)\s*=(?!=|>)|\.(Steps|FailedSources|Route)\s*\[[^\]]*\]\s*=(?!=)|\.(Steps|FailedSources|Route)\.(Add|AddRange|Insert|InsertRange|Remove|RemoveAt|RemoveAll|Clear)\(");
+    static readonly Regex PlanWrite = new(@"\.(Plan|Route)\s*=(?!=|>)|\.(Steps|FailedSources|Route)\s*\[[^\]]*\]\s*=(?!=)|\.(Steps|FailedSources|Route)\.(Add|AddRange|Insert|InsertRange|Remove|RemoveAt|RemoveAll|Clear)\("
+        + @"|(\bnew\s+Mind\b|\bMind\s+with\b)\s*\{[^}]*\b(Plan|Steps|Route|FailedSources)\s*=(?!=|>)");
 
     [Fact]
     public void ThePlanRule_SeesAWrite()
@@ -100,6 +109,9 @@ public class OneMindArchitectureTests
         Assert.Matches(PlanWrite, "mind.Plan = new Plan(stat, priority, 0, 60);");
         Assert.Matches(PlanWrite, "mind.Steps[0] = step with { Begun = true };");
         Assert.Matches(PlanWrite, "mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);");
+        Assert.Matches(PlanWrite, "var mind = new Mind { Memory = memory, Plan = plan };");
+        Assert.Matches(PlanWrite, "agent.Mind with { Steps = [] }");
+        Assert.DoesNotMatch(PlanWrite, "go with { At = site, Steps = [new PlanStep(verb, site)] }");
         Assert.DoesNotMatch(PlanWrite, "if (mind.Plan == null) return;");
     }
 

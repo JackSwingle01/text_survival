@@ -312,7 +312,7 @@ public static class Sim
     static Refusal? ActivityRefusal(World world, Activity activity)
     {
         var def = Activities.Of(activity);
-        if (!def.MayAsleep(activity) && world.Agent(activity.Who) is { } person && Body.IsAsleep(person.Body)) return new(Asleep);
+        if (!def.MayAsleep(activity) && world.Agent(activity.Who) is { Members: [var body] } && Body.IsAsleep(body)) return new(Asleep);
         return def.Refuses(world, activity);
     }
 
@@ -603,13 +603,13 @@ public static class Scheduler
     /// A whole body dies at once; the members of any other leave the agent as they die (Fauna.Tick), so it is gone when none are left.
     static bool Gone(Agent agent) => Sim.LivesTheFullBody(agent.Species) ? !Sim.IsAlive(agent) : agent.Members.Count == 0;
 
-    /// The mind's next activity, started now. A person whose choice is refused waits out this
-    /// minute and chooses again; an animal's mind is ours and must not ask for the impossible.
+    /// The mind's next activity, started now. An agent whose choice is refused is told (PlanRefused), waits out this
+    /// minute and chooses again.
     static bool Plan(World world, Agent agent, List<WorldEvent> events)
     {
-        // A person asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
+        // A body asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
         // hunt in deciding); once awake, slept out or woken by a blow, the mind decides again.
-        var (activity, minutes) = Body.IsAsleep(agent.Body)
+        var (activity, minutes) = agent.Members is [var body] && Body.IsAsleep(body)
             ? (new Sleep(agent.Id), 1)
             : Minds.Decide(world, agent, events);
         // Deciding may have been a fight the agent started (an NPC's hunt): it may not have survived it.
