@@ -170,7 +170,7 @@ public class TravellingTests(ITestOutputHelper output)
         var (a, b, c) = (Person(w), Person(w), Person(w));
         Travelling.Agree(w, a.Id, b.Id);
         Travelling.Agree(w, a.Id, c.Id);
-        b.Body.BloodPct = 0;
+        TestKit.BleedTo(b.Body);
         Agents.Remove(w, c.Id);
         Assert.Equal([b.Id], MindOf(a).TravellingWith!);
 

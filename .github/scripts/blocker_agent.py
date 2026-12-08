@@ -25,7 +25,18 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from issue_queue import MAIN_RED, NEEDS_USER, READY, REPO, TRUSTED, WORKFLOW_BOT, WORKING, Repo, api, gh_api  # noqa: E402
+from issue_queue import (  # noqa: E402
+    MAIN_RED,
+    NEEDS_USER,
+    READY,
+    REPO,
+    TRUSTED,
+    WORKFLOW_BOT,
+    WORKING,
+    Repo,
+    api,
+    gh_api,
+)
 
 LABEL = "blocker-report"
 AGENT_LABEL = "agent:blocker"
@@ -81,16 +92,26 @@ def parked_candidate(issue, comments, ref_states):
     refs = refs_in(note["body"], issue["number"])
     if not refs or any(ref_states.get(r, {}).get("state") != "closed" for r in refs):
         return None
-    return {"number": issue["number"], "title": issue["title"], "key": f"note:{note['id']}",
-            "note": note["body"][:1500], "refs": [{"number": r, **ref_states[r]} for r in refs]}
+    return {
+        "number": issue["number"],
+        "title": issue["title"],
+        "key": f"note:{note['id']}",
+        "note": note["body"][:1500],
+        "refs": [{"number": r, **ref_states[r]} for r in refs],
+    }
 
 
 def finished_map(issue):
     """Check 1, maps: an open issue whose sub-issues are all closed."""
     s = issue.get("sub_issues_summary") or {}
     if s.get("total", 0) > 0 and s.get("completed") == s.get("total"):
-        return {"number": issue["number"], "title": issue["title"], "key": f"map:{s['total']}",
-                "note": f"All {s['total']} sub-issues are closed.", "refs": []}
+        return {
+            "number": issue["number"],
+            "title": issue["title"],
+            "key": f"map:{s['total']}",
+            "note": f"All {s['total']} sub-issues are closed.",
+            "refs": [],
+        }
     return None
 
 
@@ -99,12 +120,19 @@ def answered(issue, comments, now):
     if NEEDS_USER not in labels_of(issue) or not comments:
         return None
     last = comments[-1]
-    if (last["user"]["login"] == WORKFLOW_BOT or last.get("author_association") not in TRUSTED
-            or not DECIDED.search(last["body"] or "") or now - when(last["created_at"]) < ANSWERED_FOR):
+    if (
+        last["user"]["login"] == WORKFLOW_BOT
+        or last.get("author_association") not in TRUSTED
+        or not DECIDED.search(last["body"] or "")
+        or now - when(last["created_at"]) < ANSWERED_FOR
+    ):
         return None
-    return {"key": f"answered:{issue['number']}", "since": last["created_at"],
-            "text": f"#{issue['number']} {issue['title']}: your decision of {last['created_at'][:10]} "
-                    f"is its newest comment, and it is still `{NEEDS_USER}`."}
+    return {
+        "key": f"answered:{issue['number']}",
+        "since": last["created_at"],
+        "text": f"#{issue['number']} {issue['title']}: your decision of {last['created_at'][:10]} "
+        f"is its newest comment, and it is still `{NEEDS_USER}`.",
+    }
 
 
 def red_from_merge(pr, head_commit, ci_runs, branch_busy, now):
@@ -120,17 +148,26 @@ def red_from_merge(pr, head_commit, ci_runs, branch_busy, now):
     latest = max(ci, key=lambda r: r["created_at"])
     if latest["conclusion"] != "failure" or now - when(latest["updated_at"]) < RED_FOR:
         return None
-    return {"number": pr["number"], "branch": pr["head"]["ref"], "sha": pr["head"]["sha"], "run": latest["id"],
-            "since": latest["updated_at"]}
+    return {
+        "number": pr["number"],
+        "branch": pr["head"]["ref"],
+        "sha": pr["head"]["sha"],
+        "run": latest["id"],
+        "since": latest["updated_at"],
+    }
 
 
 def parked_pr(pr, events):
     """A PR an agent gave up on (the resolver's conflicts, this watcher's failed fix), or that a person
     parked: it waits on Jack until the label comes off."""
-    added = [e["created_at"] for e in events
-             if e["event"] == "labeled" and (e.get("label") or {}).get("name") == NEEDS_USER]
-    return {"key": f"pr-parked:{pr['number']}", "since": added[-1] if added else pr["updated_at"],
-            "text": f"PR #{pr['number']} {pr['title']} is `{NEEDS_USER}`: its last agent comment says why."}
+    added = [
+        e["created_at"] for e in events if e["event"] == "labeled" and (e.get("label") or {}).get("name") == NEEDS_USER
+    ]
+    return {
+        "key": f"pr-parked:{pr['number']}",
+        "since": added[-1] if added else pr["updated_at"],
+        "text": f"PR #{pr['number']} {pr['title']} is `{NEEDS_USER}`: its last agent comment says why.",
+    }
 
 
 def nightly(runs, now):
@@ -146,8 +183,11 @@ def nightly(runs, now):
         streak += 1
     report = None
     if streak >= NIGHTLY_STREAK:
-        report = {"key": "nightly-red", "since": done[streak - 1]["created_at"],
-                  "text": f"The nightly has failed {streak} runs in a row, the last [here]({done[0]['html_url']})."}
+        report = {
+            "key": "nightly-red",
+            "since": done[streak - 1]["created_at"],
+            "text": f"The nightly has failed {streak} runs in a row, the last [here]({done[0]['html_url']}).",
+        }
     return dispatch, report
 
 
@@ -158,8 +198,11 @@ def resolver_repeats(failed_jobs):
     for name in failed_jobs:
         if m := re.fullmatch(r"#(\d+)", name):
             counts[int(m[1])] = counts.get(int(m[1]), 0) + 1
-    return [{"key": f"resolver:{n}", "text": f"The conflict resolver failed on #{n} {c} times in a day."}
-            for n, c in sorted(counts.items()) if c >= RESOLVER_FAILS]
+    return [
+        {"key": f"resolver:{n}", "text": f"The conflict resolver failed on #{n} {c} times in a day."}
+        for n, c in sorted(counts.items())
+        if c >= RESOLVER_FAILS
+    ]
 
 
 def build_silent(runs, now):
@@ -167,9 +210,13 @@ def build_silent(runs, now):
     themselves within hours; this is the case where they didn't)."""
     recent = [r for r in runs if now - when(r["created_at"]) <= BUILD_SILENT and r["status"] == "completed"]
     if len([r for r in recent if r["conclusion"] == "failure"]) >= 3 and not any(
-            r["conclusion"] == "success" for r in recent):
-        return {"key": "build-silent", "since": iso(now - BUILD_SILENT),
-                "text": "No issue build has succeeded in 12 hours, and at least three failed."}
+        r["conclusion"] == "success" for r in recent
+    ):
+        return {
+            "key": "build-silent",
+            "since": iso(now - BUILD_SILENT),
+            "text": "No issue build has succeeded in 12 hours, and at least three failed.",
+        }
     return None
 
 
@@ -181,17 +228,23 @@ def stale_claim(issue, labeller, labelled_at, branch_pushed_at, now):
     last = max(t for t in (when(labelled_at), when(branch_pushed_at)) if t)
     if now - last < CLAIM_IDLE:
         return None
-    return {"key": f"claim:{issue['number']}", "since": iso(last),
-            "text": f"#{issue['number']} {issue['title']}: held with `{WORKING}` by {labeller} since "
-                    f"{labelled_at[:16]}, nothing pushed for a day."}
+    return {
+        "key": f"claim:{issue['number']}",
+        "since": iso(last),
+        "text": f"#{issue['number']} {issue['title']}: held with `{WORKING}` by {labeller} since "
+        f"{labelled_at[:16]}, nothing pushed for a day.",
+    }
 
 
 def waiting_run(run, now):
     """Check 7: a run waiting for approval. Approving is the owner's."""
     if run["status"] not in ("action_required", "waiting") or now - when(run["created_at"]) < WAITING_FOR:
         return None
-    return {"key": f"waiting:{run['id']}", "since": run["created_at"],
-            "text": f"[{run['name']} on `{run['head_branch']}`]({run['html_url']}) is waiting for approval."}
+    return {
+        "key": f"waiting:{run['id']}",
+        "since": run["created_at"],
+        "text": f"[{run['name']} on `{run['head_branch']}`]({run['html_url']}) is waiting for approval.",
+    }
 
 
 def unblocked(issue, blockers, now):
@@ -215,13 +268,22 @@ def red_main(issue, pr_url, agents_busy, now):
     n = issue["number"]
     held = f"#{n} {issue['title']}: every other build waits on it"
     if pr_url:
-        return {"key": f"main-red:{n}:pr", "since": issue["created_at"],
-                "text": f"{held}, and its fix is waiting for you: {pr_url}"}, None
+        return {
+            "key": f"main-red:{n}:pr",
+            "since": issue["created_at"],
+            "text": f"{held}, and its fix is waiting for you: {pr_url}",
+        }, None
     if NEEDS_USER in labels:
-        return {"key": f"main-red:{n}:parked", "since": issue["created_at"],
-                "text": f"{held}, and the build parked it without a PR: its last comment says why."}, None
-    item = {"key": f"main-red:{n}:open", "since": issue["created_at"],
-            "text": f"{held}. The issue agent is on it; a PR comes back to you."}
+        return {
+            "key": f"main-red:{n}:parked",
+            "since": issue["created_at"],
+            "text": f"{held}, and the build parked it without a PR: its last comment says why.",
+        }, None
+    item = {
+        "key": f"main-red:{n}:open",
+        "since": issue["created_at"],
+        "text": f"{held}. The issue agent is on it; a PR comes back to you.",
+    }
     if WORKING in labels or agents_busy or now - when(issue["created_at"]) < RED_MAIN_UNBUILT:
         return item, None
     return item, "build" if READY in labels else "triage"
@@ -271,8 +333,9 @@ def scan(now):
     state = read_state(standing_issue())
     issues = [i for i in api(f"repos/{REPO}/issues?state=open&per_page=100") if "pull_request" not in i]
     prs = api(f"repos/{REPO}/pulls?state=open&per_page=100")
-    active = runs(f"repos/{REPO}/actions/runs?status=in_progress&per_page=100") + \
-        runs(f"repos/{REPO}/actions/runs?status=queued&per_page=100")
+    active = runs(f"repos/{REPO}/actions/runs?status=in_progress&per_page=100") + runs(
+        f"repos/{REPO}/actions/runs?status=queued&per_page=100"
+    )
     busy_branches = {r["head_branch"] for r in active}
     # The resolver and the build run from main and push to other branches: while either runs, leave
     # every PR alone.
@@ -288,14 +351,24 @@ def scan(now):
         if n not in ref_cache:
             try:
                 i = api(f"repos/{REPO}/issues/{n}")
-                ref_cache[n] = {"state": i["state"], "closed_at": i.get("closed_at"),
-                                "merged": bool((i.get("pull_request") or {}).get("merged_at"))}
+                ref_cache[n] = {
+                    "state": i["state"],
+                    "closed_at": i.get("closed_at"),
+                    "merged": bool((i.get("pull_request") or {}).get("merged_at")),
+                }
             except subprocess.CalledProcessError:
                 ref_cache[n] = {"state": "unknown"}
         return ref_cache[n]
 
-    out = {"judge": [], "fix": [], "triage": [], "dispatch_nightly": False, "report": [],
-           "red_main": None, "red_dispatch": None}
+    out = {
+        "judge": [],
+        "fix": [],
+        "triage": [],
+        "dispatch_nightly": False,
+        "report": [],
+        "red_main": None,
+        "red_dispatch": None,
+    }
     for issue in issues:
         n = issue["number"]
         labels = labels_of(issue)
@@ -326,8 +399,11 @@ def scan(now):
             events = api(f"repos/{REPO}/issues/{n}/events?per_page=100")
             added = [e for e in events if e["event"] == "labeled" and (e.get("label") or {}).get("name") == WORKING]
             branch = next((b for b in branches() if b["name"].startswith(f"{n}-")), None)
-            pushed = api(f"repos/{REPO}/commits/{branch['commit']['sha']}")["commit"]["committer"]["date"] \
-                if branch else None
+            pushed = (
+                api(f"repos/{REPO}/commits/{branch['commit']['sha']}")["commit"]["committer"]["date"]
+                if branch
+                else None
+            )
             if added and (c := stale_claim(issue, added[-1]["actor"]["login"], added[-1]["created_at"], pushed, now)):
                 out["report"].append(c)
 
@@ -350,10 +426,18 @@ def scan(now):
 
     day_ago = iso(now - dt.timedelta(days=1))
     failed = []
-    for r in runs(f"repos/{REPO}/actions/workflows/resolve-conflicts.yml/runs?status=failure&created=>{day_ago}&per_page=50"):
-        failed += [j["name"] for j in listed(f"repos/{REPO}/actions/runs/{r['id']}/jobs", "jobs") if j["conclusion"] == "failure"]
+    for r in runs(
+        f"repos/{REPO}/actions/workflows/resolve-conflicts.yml/runs?status=failure&created=>{day_ago}&per_page=50"
+    ):
+        failed += [
+            j["name"]
+            for j in listed(f"repos/{REPO}/actions/runs/{r['id']}/jobs", "jobs")
+            if j["conclusion"] == "failure"
+        ]
     out["report"] += resolver_repeats(failed)
-    if b := build_silent(runs(f"repos/{REPO}/actions/workflows/issue-build.yml/runs?created=>{day_ago}&per_page=50"), now):
+    if b := build_silent(
+        runs(f"repos/{REPO}/actions/workflows/issue-build.yml/runs?created=>{day_ago}&per_page=50"), now
+    ):
         out["report"].append(b)
     for status in ("action_required", "waiting"):
         for r in runs(f"repos/{REPO}/actions/runs?status={status}&per_page=50"):
@@ -376,14 +460,19 @@ def load(path):
 
 def plan_report(scan_out, judged, fixed, state, now):
     """The issue body's sections, the new state, and the items to mention. Pure: no GitHub calls."""
-    state = {"judged": dict(state.get("judged", {})), "fixed": dict(state.get("fixed", {})),
-             "items": dict(state.get("items", {}))}
+    state = {
+        "judged": dict(state.get("judged", {})),
+        "fixed": dict(state.get("fixed", {})),
+        "items": dict(state.get("items", {})),
+    }
     keys = {c["number"]: c["key"] for c in scan_out.get("judge", [])}
     # A red main holds every build, so it heads the list.
     done, items = [], ([scan_out["red_main"]] if scan_out.get("red_main") else []) + list(scan_out.get("report", []))
     if d := scan_out.get("red_dispatch"):
-        done.append(f"Started the {'build' if d['workflow'] == 'build' else 'triage'} for #{d['issue']}: "
-                    f"main has been red over 2 hours with no PR.")
+        done.append(
+            f"Started the {'build' if d['workflow'] == 'build' else 'triage'} for #{d['issue']}: "
+            f"main has been red over 2 hours with no PR."
+        )
     for j in judged:
         if j["number"] in keys:
             state["judged"][str(j["number"])] = keys[j["number"]]
@@ -417,8 +506,13 @@ def plan_report(scan_out, judged, fixed, state, now):
 
 
 def render(items, done, state, now, run_url):
-    lines = [f"What the [blocker agent]({run_url}) found at {iso(now)}. It rewrites this list every hour;",
-             "close the items, not this issue.", "", "## Needs you", ""]
+    lines = [
+        f"What the [blocker agent]({run_url}) found at {iso(now)}. It rewrites this list every hour;",
+        "close the items, not this issue.",
+        "",
+        "## Needs you",
+        "",
+    ]
     lines += [f"- {i['text']} (since {i['since'][:16].replace('T', ' ')} UTC)" for i in items] or ["Nothing."]
     lines += ["", "## Done this run", ""]
     lines += [f"- {d}" for d in done] or ["Nothing."]
@@ -441,12 +535,53 @@ def report(scan_path, judged_path, fixed_path, now):
     body = render(items, done, state, now, os.environ["RUN_URL"])
     if issue is None:
         if not os.environ.get("DRY_RUN"):
-            subprocess.run(["gh", "label", "create", LABEL, "--repo", REPO, "--color", "BFD4F2",
-                            "--description", "The blocker agent's standing report"], capture_output=True)
-            subprocess.run(["gh", "label", "create", AGENT_LABEL, "--repo", REPO, "--color", "E99695",
-                            "--description", "Opened by the blocker agent"], capture_output=True)
-        url = gh("issue", "create", "--repo", REPO, "--title", TITLE, "--label", LABEL, "--label", AGENT_LABEL, "--label", NEEDS_USER,
-                 "--body-file", "-", stdin=body)
+            subprocess.run(
+                [
+                    "gh",
+                    "label",
+                    "create",
+                    LABEL,
+                    "--repo",
+                    REPO,
+                    "--color",
+                    "BFD4F2",
+                    "--description",
+                    "The blocker agent's standing report",
+                ],
+                capture_output=True,
+            )
+            subprocess.run(
+                [
+                    "gh",
+                    "label",
+                    "create",
+                    AGENT_LABEL,
+                    "--repo",
+                    REPO,
+                    "--color",
+                    "E99695",
+                    "--description",
+                    "Opened by the blocker agent",
+                ],
+                capture_output=True,
+            )
+        url = gh(
+            "issue",
+            "create",
+            "--repo",
+            REPO,
+            "--title",
+            TITLE,
+            "--label",
+            LABEL,
+            "--label",
+            AGENT_LABEL,
+            "--label",
+            NEEDS_USER,
+            "--body-file",
+            "-",
+            stdin=body,
+        )
         # Not from a label search: GitHub lists a new issue under its label only some seconds later.
         issue = {"number": int(url.strip().rsplit("/", 1)[-1])}
     else:
@@ -458,7 +593,7 @@ def report(scan_path, judged_path, fixed_path, now):
 
 
 def main(argv):
-    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    now = dt.datetime.now(dt.UTC).replace(microsecond=0)
     if argv[:1] == ["scan"]:
         print(json.dumps(scan(now), indent=1))
     elif argv[:1] == ["report"] and len(argv) == 4:

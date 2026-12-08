@@ -261,7 +261,7 @@ public class BodyTests
         var b = Baseline();
         b.BloodPct = 0.75;
         Assert.Equal(0.5, Body.Vision(b), 6); // whole eyes, half conscious
-        b.BloodPct = 0.5;
+        TestKit.BleedTo(b, 0.5);
         Assert.False(Body.IsAlive(b));
     }
 

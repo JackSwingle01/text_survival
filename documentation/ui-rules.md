@@ -90,10 +90,8 @@ player's hands. Under reduced motion the world keeps its colours and its light, 
 shaking and blinking.
 
 **The body is felt in the world.** The map is seen through the survivor's eyes, so the body's state colours and
-moves it within the limits above: cold closes in blue from the edges, a fire's warmth glows amber, exhaustion
-darkens and blinks, lost blood pulses red with the heart, a shiver twitches the walker a pixel, a blow shakes the
-picture (`body-feel.js`, `body-fx.js`). A shake moves only the world's drawing, never the camera, so a tap still
-lands where it was aimed. A vital bar with nothing to say steps back, dimmed and greyed, so the one that is
+moves it within the limits above, as `body-feel.js` and `body-fx.js` draw it. A shake moves only the world's
+drawing, never the camera, so a tap still lands where it was aimed. A vital bar with nothing to say steps back, dimmed and greyed, so the one that is
 falling is the one that shows.
 
 **A panel holds the page (modality).** A menu, a sheet, a running job or a dialog, once open, is the only thing on the
