@@ -64,7 +64,7 @@ public class TroddenTilesTests
         int passedThrough = Tracks.Read(w, Forest).Single(s => s.Maker == Species.Caribou).Traffic;
 
         var grazers = Animals.Spawn(w, Species.Caribou, Rock, 10);
-        SetDoing(w, grazers, id => new Graze(id), 8 * 60);
+        SetDoing(w, grazers, id => TestKit.Graze(w, id), 8 * 60);
         Sim.Advance(w, 8 * 60);
         foreach (var id in grazers.Ids) Agents.Remove(w, id);
         Assert.True(Tracks.TroddenAt(w, Rock) >= Tracks.TroddenTileAt, $"grazed: {Tracks.TroddenAt(w, Rock):0.00}");

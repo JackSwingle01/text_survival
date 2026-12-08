@@ -18,5 +18,9 @@ rebuild/Sim.Tests/Verification/
 # Content data: Effects.cs reads Content.Tables.Effects; BodySurvival.cs reads effects only
 # through Effects.
 rebuild/Sim/Content/effects.json
-# BodySurvival.cs is mutated, and it reads capacities and body state from Body.cs.
+# BodySurvival.cs is mutated, and it reads capacities and body state from Body.cs and the types beside it.
 rebuild/Sim/Body/Body.cs
+rebuild/Sim/Body/BodyState.cs
+rebuild/Sim/Body/Region.cs
+rebuild/Sim/Body/Tissue.cs
+rebuild/Sim/Body/DamageResult.cs

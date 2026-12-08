@@ -42,7 +42,7 @@ public class AnimalBudgetTests
     public void Grazing_FillsTheStores()
     {
         var (w, animal) = Caribou(0.6);
-        Minutes(w, animal, new Graze(animal.Id), 30);
+        Minutes(w, animal, TestKit.Graze(w, animal.Id), 30);
         Assert.True(Fauna.Hunger(animal) < 0.6, $"thirty minutes of grazing left it at {Fauna.Hunger(animal):0.000}");
     }
 
@@ -76,7 +76,7 @@ public class AnimalBudgetTests
         foreach (var b in pack.Members) { b.CaloriesKcal = 0; b.FatKg *= 0.6; }
         double lean = pack.Members.Sum(b => b.FatKg);
         for (int i = 0; i < 3; i++) Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
-        Minutes(w, pack, new Feed(pack.Id), 120);
+        Minutes(w, pack, TestKit.Feed(w, pack.Id), 120);
         Assert.True(pack.Members.Sum(b => b.FatKg) > lean + 0.5, $"fat {lean:0.00} → {pack.Members.Sum(b => b.FatKg):0.00} kg");
         Assert.True(pack.Members.All(b => b.FatPct <= SpeciesTable.Of(Species.Wolf).FatPct + 1e-9), "gorged past its build");
     }
@@ -88,7 +88,7 @@ public class AnimalBudgetTests
         var w = TestWorlds.New(3);
         var cat = w.Agent(Agents.Spawn(w, Species.SaberTooth, Open(w)));
         TestKit.SetHunger(cat, 0.8);
-        Assert.NotNull(Sim.Refusal(w, new Graze(cat.Id)));
+        Assert.NotNull(Sim.Refusal(w, TestKit.Graze(w, cat.Id)));
     }
 
     /// Winter lichen at about 13 kcal a minute (research §4.1) against a burn of under 3: a caribou eats
@@ -109,7 +109,7 @@ public class AnimalBudgetTests
         var pack = w.Agent(Agents.Spawn(w, Species.Wolf, tile));
         TestKit.SetHunger(pack, 0.9);
         Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
-        Minutes(w, pack, new Feed(pack.Id), 30);
+        Minutes(w, pack, TestKit.Feed(w, pack.Id), 30);
         Assert.True(Fauna.Hunger(pack) < 0.1, $"half an hour on a carcass left the wolf at {Fauna.Hunger(pack):0.000}");
     }
 

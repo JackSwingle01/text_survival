@@ -262,6 +262,28 @@ static class TestKit
             Give(pack, r, kg);
         return world;
     }
+
+    /// The act offered the agent where it stands (Verbs.At) that matches, as a mind takes it; throws where none is offered.
+    public static T Offered<T>(World w, AgentId who, Func<T, bool>? match = null) where T : Activity =>
+        Verbs.At(w, who).All.Select(v => v.Activity).OfType<T>().FirstOrDefault(a => match == null || match(a))
+            ?? throw new InvalidOperationException($"{who} is offered no {typeof(T).Name} here");
+
+    /// The offered Graze: eating the forage pool where it stands.
+    public static Eat Graze(World w, AgentId who) => Offered<Eat>(w, who, e => e.From is { Kind: LocationFeatureKind.Pool });
+
+    /// The offered meal where food lies but forage (a kill, a body, a pile, a station, a cache): one it may take, else the first.
+    public static Eat Feed(World w, AgentId who)
+    {
+        var meals = Verbs.At(w, who).All.Where(v => v.Activity is Eat { From.Kind: not LocationFeatureKind.Pool }).ToList();
+        return (Eat)(meals.FirstOrDefault(v => v.Allowed) ?? meals.FirstOrDefault()
+            ?? throw new InvalidOperationException($"{who} is offered nothing to eat here")).Activity;
+    }
+
+    public static Drink Drink(World w, AgentId who) => Offered<Drink>(w, who);
+
+    /// A grazing or feeding choice for a watcher to read, whatever lies on the tile.
+    public static Eat Grazing(AgentId who, TileId tile) => new(who, Fauna.Grazes(Species.Caribou)[0], 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0));
+    public static Eat Feeding(AgentId who, TileId tile) => new(who, Resource.RawMeat, 1, From: new LocationFeature(LocationFeatureKind.Carcass, tile, 0));
 }
 
 /// A warm-up world several tests build alike, built once per test run (even under parallel tests) and
@@ -285,4 +307,5 @@ readonly record struct Animals(List<AgentId> Ids)
     /// How many of them are still in the world.
     public int Living(World world) => Ids.Count(world.Agents.ContainsKey);
     public IEnumerable<Agent> In(World world) => Ids.Where(world.Agents.ContainsKey).Select(world.Agent);
+
 }

@@ -67,7 +67,7 @@ public class SaveTests
         Assert.Contains("enum Hare=0,Wolf=1 by name\n", d);                // enum names and numbers, written by name through the options
         Assert.Contains("enum Calm=0,Storm=1 via System.Text.Json.Serialization.JsonStringEnumConverter`1[", d); // and its own converter
         Assert.Contains("converter Survival.AgentIdConverter", d); // a type written by its own converter
-        Assert.Contains("feed=Survival.Feed", d);                 // a derived activity by its discriminator
+        Assert.Contains("hunt=Survival.Hunt", d);                 // a derived activity by its discriminator
         Assert.Contains("Minute:System.Int32", d);                // the element type inside a map of lists
     }
 
@@ -91,7 +91,7 @@ public class SaveTests
         Sim.Advance(w, 30);
         Assert.True(bear.Mind.Memory.KnowsPile(tile));
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "the bear has not begun to eat");
-        Assert.IsType<Feed>(Fauna.MindOf(bear).Choice);
+        Assert.True(Fauna.MindOf(bear).Choice is Eat { From.Kind: LocationFeatureKind.Pile }, $"{Fauna.MindOf(bear).Choice}");
 
         var loaded = Save.FromJson(Save.ToJson(w));
         Assert.Equal(Save.ToJson(w), Save.ToJson(loaded));

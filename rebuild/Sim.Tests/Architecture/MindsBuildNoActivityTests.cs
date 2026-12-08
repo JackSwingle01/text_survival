@@ -3,10 +3,10 @@ using System.Reflection.Emit;
 
 namespace Survival.Tests;
 
-/// The NPC mind chooses among the verbs' offers (Verbs.At) and builds no activity itself: its walks, its work and
-/// the forecasts it judges trips by never construct one. Read from the compiled code, so closures, iterators and local
+/// Every agent acts through Verbs.At: the NPC mind and the animal mind choose among the verbs' offers and build no
+/// activity themselves; their walks, their work and the forecasts they judge trips by never construct one. Read from the compiled code, so closures, iterators and local
 /// functions count. An amount set on an offered act (a `with` copy, as a verb's own ways set one) is not a construction.
-public class NpcBuildsNoActivityTests
+public class MindsBuildNoActivityTests
 {
     const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
@@ -50,6 +50,11 @@ public class NpcBuildsNoActivityTests
     [Fact]
     public void TheNpcMind_BuildsNoActivity() =>
         Assert.Empty(Constructions(WithNested(typeof(Npc)).Concat(WithNested(typeof(Planner))).Append(typeof(NpcMind))));
+
+    /// Fauna is the animal's mind and the hunt it begins: neither builds an act, the animal's every act is offered it.
+    [Fact]
+    public void TheAnimalMind_BuildsNoActivity() =>
+        Assert.Empty(Constructions(WithNested(typeof(Fauna)).Append(typeof(AnimalMind))));
 
     /// The scan sees what it looks for: the verbs build every act they offer, in closures among them.
     [Fact]

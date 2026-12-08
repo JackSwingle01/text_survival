@@ -322,7 +322,7 @@ public sealed class Fights
             var g = ArmPlayer();
             var species = c.Setup.Contains("bison") ? Species.Bison : Species.Caribou;
             var herd = Agents.SpawnGroup(w, species, tile, 4);
-            foreach (var id in herd) ((AnimalMind)w.Agent(id).Mind).Choice = c.Setup.Contains("grazing") ? new Graze(id) : new Rest(id);
+            foreach (var id in herd) ((AnimalMind)w.Agent(id).Mind).Choice = c.Setup.Contains("grazing") ? new Eat(id, Fauna.Grazes(Species.Caribou)[0], 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0)) : new Rest(id);
             var enc = Fauna.BeginHunt(w, P, herd[0], g);
             Observe(enc);
             return DrivePlayer(enc, HuntPolicy);

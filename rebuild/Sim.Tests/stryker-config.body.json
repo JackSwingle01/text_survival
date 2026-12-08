@@ -2,7 +2,7 @@
   "stryker-config": {
     "project": "Sim.csproj",
     "test-projects": ["Sim.Tests.csproj"],
-    "mutate": ["**/BodySurvival.cs"],
+    "mutate": ["**/BodySurvival.cs", "**/SurvivalContext.cs", "**/SurvivalDelta.cs", "**/HeatBalance.cs"],
     "test-case-filter": "FullyQualifiedName~Survival.Tests.Verification&Category!=Slow",
     "coverage-analysis": "perTest",
     "reporters": ["progress", "cleartext", "html", "json"],

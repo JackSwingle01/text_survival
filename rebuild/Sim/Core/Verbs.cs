@@ -1,7 +1,8 @@
 namespace Survival;
 
 /// GLOSSARY: Refusal. Missing is what getting would help, as data a planner reads; null where nothing fetched would.
-public sealed record Refusal(string Reason, Missing? Missing = null)
+/// Never: the asking body can do it at no time (a person grazing), so a page leaves it off.
+public sealed record Refusal(string Reason, Missing? Missing = null, bool Never = false)
 {
     public override string ToString() => Reason;
 }
@@ -48,23 +49,44 @@ public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal?
 public sealed record Variant(string Label, Activity Activity, Refusal? Refused, int Minutes);
 
 /// Conditions are outermost first. Action is the one shown (emergent-world-design §3.5): the outermost
-/// blocking condition's clearing verb; otherwise the only verb; otherwise null, which is
-/// Interact when there are several (open Menu) and nothing to do when there are none.
-public sealed record LocationFeatureVerbs(LocationFeature LocationFeature, string Name, IReadOnlyList<Condition> Conditions, IReadOnlyList<Verb> Menu)
+/// blocking condition's clearing verb; otherwise the only verb its body could ever do; otherwise null, which is
+/// Interact when there are several (open Menu) and nothing to do when there are none. Worked out when first read.
+public sealed class LocationFeatureVerbs(LocationFeature locationFeature, Func<string> name, Func<IReadOnlyList<Condition>> conditions, Func<Offers> menu)
 {
-    public Verb? Action => Conditions.FirstOrDefault(c => c.Blocking && c.Clear != null)?.Clear ?? (Menu.Count == 1 ? Menu[0] : null);
-    public bool Interact => Action == null && Menu.Count > 1;
+    readonly Lazy<string> name = new(name, LazyThreadSafetyMode.None);
+    readonly Lazy<IReadOnlyList<Condition>> conditions = new(conditions, LazyThreadSafetyMode.None);
+    readonly Lazy<Offers> menu = new(menu, LazyThreadSafetyMode.None);
+
+    public LocationFeature LocationFeature => locationFeature;
+    public string Name => name.Value;
+    public IReadOnlyList<Condition> Conditions => conditions.Value;
+    public Offers Menu => menu.Value;
+    public Verb? Action => Conditions.FirstOrDefault(c => c.Blocking && c.Clear != null)?.Clear ?? (Possible is [var only] ? only : null);
+    public bool Interact => Action == null && Possible.Count > 1;
     public IEnumerable<Verb> Verbs => Conditions.Select(c => c.Clear).OfType<Verb>().Concat(Menu);
+    List<Verb> Possible => [.. Menu.Where(v => v.Refused?.Never != true).Take(2)];
 }
 
 /// What a person can do where they stand (Verbs.At). Location features leave the person out, in LocationFeatures.At's order.
 /// Walk is a crossing each way. Tile is what needs nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
 /// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
 /// Fight is the person's moves in the encounter they are in (Combat.Moves), empty outside one: Move is refused until its cell
-/// is chosen, one variant per cell in reach.
-public sealed record Here(AgentId Who, TileId At, IReadOnlyList<LocationFeatureVerbs> LocationFeatures, IReadOnlyList<Verb> Walk, IReadOnlyList<Verb> Tile,
-    IReadOnlyList<Verb> Pack, IReadOnlyList<Verb> Make, IReadOnlyList<Verb> Fight)
+/// is chosen, one variant per cell in reach. Each section is worked out when first read, as a mind reads one.
+public sealed class Here(AgentId who, TileId at, Func<IReadOnlyList<LocationFeatureVerbs>> locationFeatures, Func<Offers> walk,
+    Func<Offers> tile, Func<Offers> pack, Func<Offers> make, Func<Offers> fight)
 {
+    readonly Lazy<IReadOnlyList<LocationFeatureVerbs>> locationFeatures = new(locationFeatures, LazyThreadSafetyMode.None);
+    readonly Lazy<Offers> walk = new(walk, LazyThreadSafetyMode.None), tile = new(tile, LazyThreadSafetyMode.None),
+        pack = new(pack, LazyThreadSafetyMode.None), make = new(make, LazyThreadSafetyMode.None), fight = new(fight, LazyThreadSafetyMode.None);
+
+    public AgentId Who => who;
+    public TileId At => at;
+    public IReadOnlyList<LocationFeatureVerbs> LocationFeatures => locationFeatures.Value;
+    public Offers Walk => walk.Value;
+    public Offers Tile => tile.Value;
+    public Offers Pack => pack.Value;
+    public Offers Make => make.Value;
+    public Offers Fight => fight.Value;
     public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make).Concat(Fight);
 }
 
@@ -88,95 +110,109 @@ public static class Verbs
     {
         var agent = world.Agent(who);
         var pack = Items.PackOf(agent);
-        var features = new List<LocationFeatureVerbs>();
-        foreach (var t in LocationFeatures.At(world, agent.Tile))
-            if (Seen(world, who, t))
+        return new Here(who, agent.Tile, Features, Walk, Tile, Carried, Made, () => new Offers(FightMoves(world, who)));
+
+        IReadOnlyList<LocationFeatureVerbs> Features()
+        {
+            var features = new List<LocationFeatureVerbs>();
+            foreach (var t in LocationFeatures.At(world, agent.Tile))
+                if (Seen(world, who, t))
+                    features.Add(new LocationFeatureVerbs(t, () => NameOf(world, t),
+                        // Buried is cleared by digging out, Frozen in by breaking it free (Work's DigOut, BreakFree).
+                        () => [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
+                        {
+                            ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
+                            ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
+                            _ => c,
+                        })],
+                        () => new Offers(world, agent, Describe(world, agent, t, pack))));
+            return features;
+        }
+
+        Offers Walk() => new(world, agent, [.. Directions.Select(dir => ($"Walk {Names.Of(dir)}", (Activity)new Travel(who, dir), UntilDoneMinutes))]);
+
+        Offers Tile()
+        {
+            var tile = new List<(string, Activity, int)>
             {
-                var (name, menu) = Describe(world, who, t, pack);
-                // Buried is cleared by digging out, Frozen in by breaking it free (Work's DigOut, BreakFree).
-                List<Condition> conditions = [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
-                {
-                    ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
-                    ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
-                    _ => c,
-                })];
-                features.Add(new LocationFeatureVerbs(t, name, conditions, [.. menu.Select(Ready)]));
+                ("Wait", new Wait(who), WaitMinutes),
+                ("Sleep", new Sleep(who), SleepMinutes),
+            };
+            // Every agent lies down to rest but the player, who is offered Sleep and Wait instead (VerbsTests).
+            if (who != AgentId.Player) tile.Add(("Rest", new Rest(who), WaitMinutes));
+            if (pack != null)
+            {
+                if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(world, who, pack, PitType.Open), 1));
+                if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             }
-
-        var walk = new List<Verb>();
-        foreach (var dir in Directions) walk.Add(Ready(($"Walk {Names.Of(dir)}", new Travel(who, dir), UntilDoneMinutes)));
-
-        var tile = new List<(string, Activity, int)>
-        {
-            ("Wait", new Wait(who), WaitMinutes),
-            ("Sleep", new Sleep(who), SleepMinutes),
-        };
-        // An NPC rests by its fire, lying down; the player is never offered Rest (VerbsTests).
-        if (agent.Mind is NpcMind) tile.Add(("Rest", new Rest(who), WaitMinutes));
-        if (pack != null)
-        {
-            if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(world, who, pack, PitType.Open), 1));
-            if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
-            if (Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
-            if (Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
+            if (Feeding.WaterHere(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
+            if (pack != null && Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
+            if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
+            return new(world, agent, tile);
         }
-        if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
-        var carried = new List<(string, Activity, int)>();
-        if (pack != null)
-        {
-            foreach (var (r, kg) in Items.Totals(pack))
-                if (kg > 0 && Items.Resources[r].Category == ResourceCategory.Food)
-                {
-                    var eat = new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg)));
-                    carried.Add(($"Eat {Names.Of(r)}", eat, Work.EatMinutesFor(pack, eat)));
-                }
-            // By remedy, then by injury, the worst it acts on first: only what would help.
-            foreach (var (r, kg) in Items.Totals(pack))
-                if (Remedies.HasADose(pack, r))
-                    foreach (var (region, i) in Remedies.Targets(agent.Body, r))
-                        carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
-            foreach (var (r, kg) in Items.Totals(pack))
-                if (Remedies.HasADose(pack, r) && Remedies.Helps(agent.Body, r))
-                    carried.Add(($"{(Remedies.IsDrunk(r) ? "Drink" : "Chew")} {Names.Dose(r)}", new UseRemedy(who, r), Work.DraughtMinutes));
-            foreach (var (r, kg) in Items.Totals(pack))
-                if (kg > 0)
-                {
-                    carried.Add(($"Put down {Names.Of(r)}", new PutDown(who, r, kg), 1));
-                    foreach (var c in Caches.At(world, agent.Tile))
-                        if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.Of(r)} in the {Names.Of(world.Caches[c].Kind)}", new PutDown(who, r, kg, c), 1));
-                    if (Items.Resources[r].Category == ResourceCategory.Food) carried.Add(($"Bury {Names.Of(r)} in the snow", new Bury(who, r, kg), 1));
-                }
-            // By kind: Wear, TakeOff and PutDownGear name a kind, so two of one kind are one verb.
-            foreach (var kind in pack.Gear.Where(g => Items.Def(g).Slot != null).Select(g => g.Kind).Distinct())
-                carried.Add(($"Wear {Names.GearWords(kind)}", new Wear(who, kind), 1));
-            foreach (var kind in pack.Gear.Where(g => Items.Def(g).Snare != null).Select(g => g.Kind).Distinct())
-                carried.Add(($"Set {Names.A(Names.GearWords(kind))}", new SetSnare(who, kind), Snares.SetMinutes));
-            foreach (var kind in pack.Gear.Select(g => g.Kind).Distinct())
-                carried.Add(($"Put down {Names.GearWords(kind)}", new PutDownGear(who, kind), 1));
-        }
-        foreach (var kind in agent.Body.Worn.Select(g => g.Kind).Distinct()) carried.Add(($"Take off {Names.GearWords(kind)}", new TakeOff(who, kind), 1));
 
-        var make = new List<(string, Activity, int)>();
-        if (pack != null)
+        Offers Carried()
         {
-            foreach (var r in Recipes.ByHand)
-                if (r.Result.Repair is { } repair)
-                {
-                    // One per held kind it takes with condition to restore, and per piece already under the work.
-                    var begun = (pack.Projects ?? []).Where(p => p.Recipe == r.Id).Select(p => p.Target!).ToList();
-                    foreach (var kind in begun)
-                        make.Add(($"Go on {Making.Doing(r)} {Names.GearWords(kind)}", new Make(who, r.Id, kind), UntilDoneMinutes));
-                    foreach (var kind in Making.Held(agent, pack).Select(g => g.Kind).Distinct()
-                        .Where(k => repair.Kinds.Contains(k) && !begun.Contains(k) && Making.RepairTarget(agent, pack, k) != null))
-                        make.Add((Making.Label(r, kind), new Make(who, r.Id, kind), UntilDoneMinutes));
-                }
-                else make.Add((MakeLabel(r, Making.MinutesDone(world, agent, r) != null), new Make(who, r.Id), UntilDoneMinutes));
-            foreach (var p in pack.Projects ?? [])
-                make.Add((p.Target is { } kind ? $"Abandon {Making.Doing(Recipes.Get(p.Recipe))} {Names.GearWords(kind)}"
-                    : $"Abandon the unfinished {Names.Lower(Recipes.Get(p.Recipe).Name)}", new Abandon(who, p.Recipe, p.Target), 1));
+            var carried = new List<(string, Activity, int)>();
+            if (pack != null)
+            {
+                foreach (var (r, kg) in Items.Totals(pack))
+                    if (kg > 0 && Items.Resources[r].Category == ResourceCategory.Food)
+                    {
+                        var eat = new Eat(who, r, Items.WouldMoveKg(pack, r, Portion(agent.Body, r, kg)));
+                        carried.Add(($"Eat {Names.Of(r)}", eat, Work.EatMinutesFor(pack, eat)));
+                    }
+                // By remedy, then by injury, the worst it acts on first: only what would help.
+                foreach (var (r, kg) in Items.Totals(pack))
+                    if (Remedies.HasADose(pack, r))
+                        foreach (var (region, i) in Remedies.Targets(agent.Body, r))
+                            carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
+                foreach (var (r, kg) in Items.Totals(pack))
+                    if (Remedies.HasADose(pack, r) && Remedies.Helps(agent.Body, r))
+                        carried.Add(($"{(Remedies.IsDrunk(r) ? "Drink" : "Chew")} {Names.Dose(r)}", new UseRemedy(who, r), Work.DraughtMinutes));
+                foreach (var (r, kg) in Items.Totals(pack))
+                    if (kg > 0)
+                    {
+                        carried.Add(($"Put down {Names.Of(r)}", new PutDown(who, r, kg), 1));
+                        foreach (var c in Caches.At(world, agent.Tile))
+                            if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.Of(r)} in the {Names.Of(world.Caches[c].Kind)}", new PutDown(who, r, kg, c), 1));
+                        if (Items.Resources[r].Category == ResourceCategory.Food) carried.Add(($"Bury {Names.Of(r)} in the snow", new Bury(who, r, kg), 1));
+                    }
+                // By kind: Wear, TakeOff and PutDownGear name a kind, so two of one kind are one verb.
+                foreach (var kind in pack.Gear.Where(g => Items.Def(g).Slot != null).Select(g => g.Kind).Distinct())
+                    carried.Add(($"Wear {Names.GearWords(kind)}", new Wear(who, kind), 1));
+                foreach (var kind in pack.Gear.Where(g => Items.Def(g).Snare != null).Select(g => g.Kind).Distinct())
+                    carried.Add(($"Set {Names.A(Names.GearWords(kind))}", new SetSnare(who, kind), Snares.SetMinutes));
+                foreach (var kind in pack.Gear.Select(g => g.Kind).Distinct())
+                    carried.Add(($"Put down {Names.GearWords(kind)}", new PutDownGear(who, kind), 1));
+            }
+            foreach (var kind in agent.Body.Worn.Select(g => g.Kind).Distinct()) carried.Add(($"Take off {Names.GearWords(kind)}", new TakeOff(who, kind), 1));
+            return new(world, agent, carried);
         }
-        return new Here(who, agent.Tile, features, walk, [.. tile.Select(Ready)], [.. carried.Select(Ready)], [.. make.Select(Ready)],
-            FightMoves(world, who));
+
+        Offers Made()
+        {
+            var make = new List<(string, Activity, int)>();
+            if (pack != null)
+            {
+                foreach (var r in Recipes.ByHand)
+                    if (r.Result.Repair is { } repair)
+                    {
+                        // One per held kind it takes with condition to restore, and per piece already under the work.
+                        var begun = (pack.Projects ?? []).Where(p => p.Recipe == r.Id).Select(p => p.Target!).ToList();
+                        foreach (var kind in begun)
+                            make.Add(($"Go on {Making.Doing(r)} {Names.GearWords(kind)}", new Make(who, r.Id, kind), UntilDoneMinutes));
+                        foreach (var kind in Making.Held(agent, pack).Select(g => g.Kind).Distinct()
+                            .Where(k => repair.Kinds.Contains(k) && !begun.Contains(k) && Making.RepairTarget(agent, pack, k) != null))
+                            make.Add((Making.Label(r, kind), new Make(who, r.Id, kind), UntilDoneMinutes));
+                    }
+                    else make.Add((MakeLabel(r, Making.MinutesDone(world, agent, r) != null), new Make(who, r.Id), UntilDoneMinutes));
+                foreach (var p in pack.Projects ?? [])
+                    make.Add((p.Target is { } kind ? $"Abandon {Making.Doing(Recipes.Get(p.Recipe))} {Names.GearWords(kind)}"
+                        : $"Abandon the unfinished {Names.Lower(Recipes.Get(p.Recipe).Name)}", new Abandon(who, p.Recipe, p.Target), 1));
+            }
+            return new(world, agent, make);
+        }
 
         static string MakeLabel(Recipe r, bool begun) => r.Result.Camp ? (begun ? "Go on making camp" : "Make camp") : (r.Result.Placed, r.Requires.Contains(Requirement.Tent), begun) switch
         {
@@ -294,26 +330,68 @@ public static class Verbs
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
-    /// A herd offers a hunt (of its weakest, Fauna.PersonHunt), a person the proposals; location features nobody can act on yet (a body, prints) are listed with no verbs.
-    static (string Name, List<(string Label, Activity Activity, int Minutes)> Menu) Describe(World world, AgentId who, LocationFeature t, Inventory? pack)
+    /// Another agent of another kind offers a hunt (of a herd, its weakest), a person the proposals; food lying here offers Eat to every body, its
+    /// feeding allowing or refusing it (Feeding); location features nobody can act on yet (prints, trodden ground) have no verbs.
+    static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
+        var who = agent.Id;
         var have = pack != null ? Items.KgByResource(pack) : [];
-        return (NameOf(world, t), t.Kind switch
+        List<(string Label, Activity Activity, int Minutes)> menu = t.Kind switch
         {
-            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Mind is AnimalMind ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)]
-                : Proposals.To(world, who, new AgentId(t.Index), pack),
-            LocationFeatureKind.Body or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
-            LocationFeatureKind.Pool => PoolVerbs(world, who, t),
-            LocationFeatureKind.Carcass => CarcassVerbs(world, who, t),
+            LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
+            LocationFeatureKind.Body => [("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
+            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
+            LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
+            LocationFeatureKind.Carcass => [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
             LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
             LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
-            LocationFeatureKind.Snare => world.Snares[new SnareId(t.Index)].SetBy != who ? []
-                : [("Check the snare", new CheckSnare(who, new SnareId(t.Index)), Snares.CheckMinutes),
-                    ("Take up the snare", new TakeUpSnare(who, new SnareId(t.Index)), Snares.TakeUpMinutes)],
-        });
+            LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
+        };
+        if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
+        return menu;
+    }
+
+    static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>
+        world.Agent(other).Species != agent.Species ? [("Hunt", new Hunt(agent.Id, other), 1)]
+        : world.Agent(other).Mind is AnimalMind ? []
+        : Proposals.To(world, agent.Id, other, pack);
+
+    /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take (breaking the snare: Snares.Taken).
+    static List<(string, Activity, int)> SnareVerbs(World world, Agent agent, LocationFeature t)
+    {
+        var id = new SnareId(t.Index);
+        var snare = world.Snares[id];
+        List<(string, Activity, int)> menu = snare.SetBy != agent.Id ? []
+            : [("Check the snare", new CheckSnare(agent.Id, id), Snares.CheckMinutes), ("Take up the snare", new TakeUpSnare(agent.Id, id), Snares.TakeUpMinutes)];
+        if (snare.Held is int held && !snare.Broken)
+            menu.Add(("Eat", EatAt(agent, new LocationFeature(LocationFeatureKind.Carcass, t.Tile, held), Resource.RawMeat), 1));
+        return menu;
+    }
+
+    static Eat EatAt(Agent agent, LocationFeature t, Resource food) =>
+        new(agent.Id, food, Math.Max(Body.CaloriesCapacityKcal(agent.Body) - agent.Body.CaloriesKcal, MealKcal) / Math.Max(1, Items.Resources[food].KcalPerKg), From: t);
+
+    /// The first of its diet's foods on a pile, cache, or a station where no pile is (with the pile, one store), else the first food.
+    static Resource? StoreFood(World world, Agent agent, LocationFeature t)
+    {
+        var eats = Fauna.Eats(agent.Species);
+        Inventory? store = t.Kind switch
+        {
+            LocationFeatureKind.Pile => Stations.ExposedFood(world, t.Tile),
+            LocationFeatureKind.Cache => world.Caches[new CacheId(t.Index)].Contents,
+            LocationFeatureKind.Fire or LocationFeatureKind.Rack when LocationFeatures.PileAt(world, t.Tile) == null
+                && Stations.FeatureWith(world, t.Tile, eats) == t => Stations.ExposedFood(world, t.Tile),
+            LocationFeatureKind.Fire or LocationFeatureKind.Rack or LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool
+                or LocationFeatureKind.Carcass or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => null,
+        };
+        if (store == null) return null;
+        foreach (var r in eats) if (Items.Have(store, r) > 0) return r;
+        foreach (var (r, kg) in Items.Totals(store)) if (kg > 0 && Items.Resources[r].Category == ResourceCategory.Food) return r;
+        return null;
     }
 
     static List<(string, Activity, int)> PileVerbs(AgentId who, Inventory pile) =>
@@ -334,10 +412,11 @@ public static class Verbs
     static int StockPressMinutes(World world, AgentId who, int pool) =>
         Work.StockMinutesLeft(world, world.Agent(who), new Gather(who, pool)) is int left and > 0 ? Math.Min(StockMinutes, left) : StockMinutes;
 
-    static List<(string, Activity, int)> PoolVerbs(World world, AgentId who, LocationFeature t)
+    static List<(string, Activity, int)> PoolVerbs(World world, Agent agent, LocationFeature t)
     {
+        var who = agent.Id;
         var def = Pools.Def(world, new PoolId(t.Tile, t.Index));
-        if (def is ForagePool forage) return ForageVerbs(world, who, t, forage);
+        if (def is ForagePool forage) return [.. ForageVerbs(world, who, t, forage), ("Graze", EatAt(agent, t, Grazed(agent, forage)), 1)];
         (string, Activity, int)? verb = def switch
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
@@ -350,6 +429,14 @@ public static class Verbs
             _ => throw new NotSupportedException($"No verb for a {def.GetType().Name}"),
         };
         return verb is { } v ? [v] : [];
+    }
+
+    /// The first thing growing there it grazes; for a body that grazes none of it, the first thing growing there.
+    static Resource Grazed(Agent agent, ForagePool forage)
+    {
+        var grazes = Fauna.Grazes(agent.Species);
+        foreach (var item in forage.Items) if (grazes.Contains(item.Resource)) return item.Resource;
+        return forage.Items[0].Resource;
     }
 
     /// A general search (worded by the ground once foraged here), one per focus that grows here, and Keep Walking.

@@ -17,4 +17,7 @@ public sealed record AnimalMind : Mind
     public double Fear { get; set; }
     public long LastEncounterMinute { get; set; } = Never;
     public long LastFedMinute { get; set; }
+    /// The verbs offered it while it decides (Fauna.Offered), never kept past the decision.
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Here? Offered { get; set; }
 }
