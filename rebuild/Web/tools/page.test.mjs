@@ -513,3 +513,12 @@ test('frostbite landing asks for the cold flash, a cut for the red, and a blow b
   const after = hurtNews(marks, view([cut(10)])).marks;
   assert.equal(hurtNews(after, view([cut(10), bite(30)])).flash, 'cold');
 });
+
+test('a blow lands as hard as its worst new injury, and as hard as a blow can at the brink', () => {
+  const view = (injuries, vitality = 1) => ({ outcome: 'surviving', vitals: [{ stat: 'vitality', pct: vitality }],
+    body: { injuries: injuries.map(([dealt, severity]) => ({ text: 'a cut', dealt, severity })) } });
+  const { marks } = hurtNews(null, view([[40, 0.9]]));
+  assert.equal(hurtNews(marks, view([[40, 0.9], [90, 0.1], [90, 0.3]])).severity, 0.3, 'the old wound does not count');
+  assert.equal(hurtNews(marks, view([[40, 0.9], [90, 0.1]], 0.1)).severity, 1);
+  assert.equal(hurtNews(marks, view([[40, 0.9]])).severity, 0, 'no new blow');
+});
