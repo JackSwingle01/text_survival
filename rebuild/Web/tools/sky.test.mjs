@@ -6,11 +6,12 @@ import { lightOf, createSky } from '../App/wwwroot/sky.js';
 
 // A night as the Sim's clock gives it, a minute at a time from 18:00: dusk, last light, night, dawn, day.
 const DUSK_FROM = 19 * 60, DARK_AT = 21 * 60, LIGHT_AT = 29 * 60, DAY_AT = 31 * 60;
+// The clock turns to night at a dim of 0.9 (Weather.IsDark), not at 1.
 const dimAt = m => m < DUSK_FROM ? 0 : m < DARK_AT ? (m - DUSK_FROM) / (DARK_AT - DUSK_FROM)
   : m < LIGHT_AT ? 1 : m < DAY_AT ? (DAY_AT - m) / (DAY_AT - LIGHT_AT) : 0;
 const phaseAt = m => {
   const dim = dimAt(m);
-  if (dim >= 1) return 'night';
+  if (dim > 0.9) return 'night';
   if (dim <= 0) return 'day';
   if (m >= LIGHT_AT) return 'dawn';
   return dim < 0.5 ? 'dusk' : 'lastlight';
@@ -28,7 +29,7 @@ test('the light is the clock\'s: night with the dim, warm at dusk and at dawn, w
   for (const [phase, k] of [['dawn', 'dawn'], ['dusk', 'dusk']]) {
     const warm = d => lightOf({ dimLevel: d, light: phase })[k];
     assert.ok(warm(0.5) > warm(0.9) && warm(0.5) > warm(0.1), phase);
-    assert.ok(warm(0.99) < 0.01 && warm(0.01) < 0.01, `${phase} warms from nothing and fades to nothing`);
+    assert.ok(warm(0.9) < 1e-9 && warm(0.01) < 0.01, `${phase} warms from nothing at full sight and fades to nothing at night`);
   }
 });
 

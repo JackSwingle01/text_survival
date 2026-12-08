@@ -61,7 +61,8 @@ for. Two at once, such as the map jumping down and then gliding back up, read as
 
 **The body is felt in the map, never in the controls.** The map is the world seen through the survivor's
 eyes, so the body's state may colour and move it: cold closes in blue from the edges, a fire's warmth
-glows amber, exhaustion darkens and blinks, lost blood pulses red with the heart, a shiver twitches the
+glows amber, exhaustion darkens and blinks, sleep shuts the eyes (the map fades nearly to black and the world's sound dulls,
+clearing within a second or two of waking), lost blood pulses red with the heart, a shiver twitches the
 walker a pixel, a blow shakes the picture (`body-feel.js`, `body-fx.js`). The controls around it never
 move or tint for the body: they are the player's hands, and hold still. A shake moves only the world's
 drawing, never the camera, so a tap still lands on the tile it was aimed at. Under reduced motion nothing

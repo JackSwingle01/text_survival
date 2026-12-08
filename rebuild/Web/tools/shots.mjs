@@ -246,7 +246,7 @@ const STATES = {
     page.run(`v.kind === 'walk' && v.dir === 'west'`), page.idle] },
   // asleep: the map nearly black (body-fx.js createSleep); fails if the sleep has ended or the map is not dark
   asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
-  // waking eases out of the sleep's dark (body-fx.js createSleep): the shot waits it out, to read the body as it is
+  // waking eases out of the sleep's dark (body-fx.js createSleep, SLEEP_FADE_S): the shot waits it out, to read the body as it is
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1500))`] },
   // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
   'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },

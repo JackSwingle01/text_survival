@@ -29,7 +29,7 @@ const SHELTER_WIND_PCT = 0.35;
 const WHISTLE_FROM = 0.35;
 /** A fire on the tile is heard at this share of the fire popup's loudness. */
 const FIRE_ON_TILE_PCT = 1 / 3;
-/** Asleep, the world is heard faintly. */
+/** Asleep, the world is heard faintly (and dull: body-feel.js SLEEP_MUFFLE_LEVEL). */
 const ASLEEP_PCT = 0.3;
 /** How long the world takes to fade as sleep comes, and to come back on waking (time constants, s). */
 const FALL_ASLEEP_S = 2, WAKE_S = 0.4;
@@ -50,6 +50,7 @@ export function mixOf(a) {
     fireLoudnessPct: a.fireLevel ? FIRE_ON_TILE_PCT : 0,
     steps: a.walking,
     busGain: a.asleep ? ASLEEP_PCT : 1,
+    busFadeS: a.asleep ? FALL_ASLEEP_S : WAKE_S,
   };
 }
 
@@ -72,7 +73,7 @@ export function createAmbience() {
   const gust = () => { gusting = { gainFactor: rand(0.45, 1.15), hzFactor: rand(0.6, 1.1), whistleFactor: rand(0.2, 1), whistleHz: rand(500, 950) }; blow(); };
   function apply() {
     if (!L) return;
-    glide(L.bus.gain, mix.busGain, mix.busGain < 1 ? FALL_ASLEEP_S : WAKE_S);
+    glide(L.bus.gain, mix.busGain, mix.busFadeS);
     fire.set(mix.fireLevel, mix.fireLoudnessPct);
     glide(L.hiss.g.gain, mix.rainGain * 0.5, FADE_S);
     glide(L.wash.g.gain, mix.rainGain, FADE_S);

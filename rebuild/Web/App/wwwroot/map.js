@@ -30,7 +30,6 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
   let feel = null, feelFor = null, feelWalking = null;
   const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink(), sleep = createSleep();
-  // The light, eased between views by the minute played (sky.js).
   const sky = createSky();
 
   function resize() {
@@ -67,7 +66,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     requestAnimationFrame(frame);
     const S = state(), v = S.view;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    const asleep = sleep.step(!!v && asleepIn(v), dt, reduce); // stepped while the map is hidden too, so it is never stale
+    const sleepDark = sleep.step(!!v && asleepIn(v), dt, reduce); // stepped while the map is hidden too, so it is never stale
     const r = canvas.getBoundingClientRect(), w = r.width, h = r.height;
     if (!v || canvas.hidden || w === 0) return;
     const m = v.map, W = m.width, H = m.height;
@@ -183,7 +182,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     // the body, felt at the edges of the picture (body-fx.js)
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
     // eyes shut: a blink, or sleep, over the body, so waking shows the body as it is
-    const shut = Math.max(blink.at(feel, now, reduce), asleep);
+    const shut = Math.max(blink.at(feel, now, reduce), sleepDark);
     if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${0.85 * shut})`; ctx.fillRect(0, 0, w, h); }
     const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
     vg.addColorStop(0, 'rgba(13,18,22,0)'); vg.addColorStop(1, 'rgba(13,18,22,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);

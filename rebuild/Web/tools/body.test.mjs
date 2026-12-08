@@ -2,7 +2,7 @@
 //   node --test tools/body.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { feelOf, NOTHING, createNoticing, STEPS, asleepIn, SLEEP_MUFFLE } from '../App/wwwroot/body-feel.js';
+import { feelOf, NOTHING, createNoticing, STEPS, asleepIn, SLEEP_MUFFLE_LEVEL } from '../App/wwwroot/body-feel.js';
 import { LAYERS, drawBody, createTwitch, createShake, createPulse, createSleep } from '../App/wwwroot/body-fx.js';
 import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
@@ -164,8 +164,8 @@ test('the breath turns hard and calm again with a margin, never flickering betwe
 test('asleep, the world is muffled to its sleep level, through a chosen sleep or one the body fell into; awake, not', () => {
   const sleeping = { ...view(), job: { kind: 'sleep', label: 'Asleep', finished: false } };
   assert.ok(asleepIn(sleeping));
-  assert.equal(feelOf(sleeping).muffle, SLEEP_MUFFLE);
-  assert.equal(createListener().step(feelOf(sleeping), false, 0.016).muffle, SLEEP_MUFFLE);
+  assert.equal(feelOf(sleeping).muffle, SLEEP_MUFFLE_LEVEL);
+  assert.equal(createListener().step(feelOf(sleeping), false, 0.016).muffle, SLEEP_MUFFLE_LEVEL);
   for (const awake of [{ ...sleeping, job: { ...sleeping.job, finished: true } }, { ...view(), job: { kind: 'wait', finished: false } }, view()]) {
     assert.ok(!asleepIn(awake));
     assert.equal(feelOf(awake).muffle, 0);
