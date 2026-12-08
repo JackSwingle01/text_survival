@@ -7,10 +7,17 @@ internal sealed partial class Deciding
     /// Kept on the mind for the minute: the forecasts read what it is offered here too (Fauna.SmallGameHere).
     Here Offered => mind.Offered ??= Verbs.At(world, Id);
 
-    /// The walks (Here.Walk, Travel alone) are passed over for any other act: a walk's verb is built with its trip's forecasts.
-    Verb? Offer<T>(Func<T, bool>? match = null) where T : Activity =>
-        (typeof(T).IsAssignableFrom(typeof(Travel)) ? Offered.All : Offered.LocationFeatures.SelectMany(t => t.Verbs).Concat(Offered.Tile).Concat(Offered.Pack).Concat(Offered.Make).Concat(Offered.Fight))
-        .FirstOrDefault(v => v.Activity is T a && (match == null || match(a)));
+    /// The first offered act that matches, in Here.All's order, built alone: a verb passed over is never built, its
+    /// refusal and forecasts unread (a walk's trip, a fire's pack, which a body without one is never asked).
+    Verb? Offer<T>(Func<T, bool>? match = null) where T : Activity
+    {
+        bool Is(Activity a) => a is T t && (match == null || match(t));
+        foreach (var feature in Offered.LocationFeatures)
+            if ((feature.Conditions.Select(c => c.Clear).OfType<Verb>().FirstOrDefault(c => Is(c.Activity)) ?? feature.Menu.First(Is)) is { } v) return v;
+        foreach (var offers in new[] { Offered.Walk, Offered.Tile, Offered.Pack, Offered.Make, Offered.Fight })
+            if (offers.First(Is) is { } v) return v;
+        return null;
+    }
 
     /// The offered act and its refusal; given an amount (its own choice, as a verb's ways choose one), refused at that amount.
     (T Act, Refusal? Refused)? Pick<T>(Func<T, bool>? match = null, Func<T, T>? amount = null) where T : Activity
