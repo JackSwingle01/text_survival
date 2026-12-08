@@ -169,12 +169,12 @@ async function run(id, extra = {}) {
           const job = v.job, from = walked, upTo = Math.min(doneFrom + chunk, job.totalMinutes ?? doneFrom);
           while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
         }
-        const was = v.job;
+        const jobBefore = v.job;
         v = await asked;
         // The chunk shows as it comes (the fuel on the fire, the finds, each heard as it lands); its minutes then play out as its animation.
         S.displayMinute = before;
         apply(v, { keepDrawer: true });
-        hearFinds(was, v.job);
+        hearFinds(jobBefore, v.job);
         if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire') fireFx().feed(fuelSize(verb.resource));
         const left = (v.minute - before) / rate - (performance.now() - t0);
         await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames

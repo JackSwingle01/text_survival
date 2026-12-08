@@ -39,12 +39,12 @@ public static class Save
                 p.ShouldSerialize = (_, value) => value is System.Collections.ICollection { Count: > 0 };
     }
 
-    /// An interface is written as the kind behind it (IMemory as a Memory or a NativeMemory), never as its own members. Left in,
-    /// they would have the serializer work out types no save holds, and the trimmed web build cannot (a KeyValuePair, whose
-    /// constructor's parameter names are trimmed), so nothing could be saved there.
+    /// A polymorphic interface is written as the kind behind it, never as its own members. Left in, they would have the
+    /// serializer work out types no save holds, and the trimmed web build cannot (a KeyValuePair, whose constructor's
+    /// parameter names are trimmed), so nothing could be saved there.
     static void NoInterfaceMembers(JsonTypeInfo info)
     {
-        if (info.Type.IsInterface && info.Kind == JsonTypeInfoKind.Object) info.Properties.Clear();
+        if (info.Type.IsInterface && info.PolymorphismOptions != null) info.Properties.Clear();
     }
 
     /// A hash of the saved types (Describe) and MeaningChange: no branch picks a number, so no two clash.

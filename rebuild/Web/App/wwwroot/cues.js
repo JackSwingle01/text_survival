@@ -65,7 +65,7 @@ export const chooseCue = names => names.find(n => n !== 'tick') ?? names[0];
 const TICK_GAP_MS = 120;
 let asked = [], lastMs = -Infinity;
 
-/** Plays a cue at once. */
+/** Plays a cue now; its arguments may start it a moment later (forageFind's at). */
 export function play(name, ...args) {
   const fn = CUES[name];
   if (!fn) throw new Error(`No sound named "${name}"`);
@@ -88,7 +88,7 @@ function flush() {
 }
 
 /** How far apart the finds of one chunk sound: one at once, the rest after it, so each is heard. */
-const FIND_GAP_S = 0.11;
+const FIND_GAP_S = 0.05;
 
 /** How many finds a forage made between two of its views: each find of a resource adds one to its count. */
 export function findsAdded(before, after) {

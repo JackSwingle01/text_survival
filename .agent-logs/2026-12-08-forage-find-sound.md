@@ -17,7 +17,7 @@ after)` (the rise in counts) and `hearFinds(before, after)` (one `play` per new 
 - Revised: the end-of-search `forageFound` chime goes. The issue says the find sound plays as each find appears, "not
   at the end"; a chime at the end on top of the finds heard would say the same thing twice. `forageNothing` stays: a
   whole search that found nothing still ends on its sound (unchanged behaviour, not asked to change).
-- Revised: several finds in one chunk are staggered 0.11 s apart rather than played at once, so each is heard as its
+- Revised: several finds in one chunk are staggered 0.05 s apart (0.11 at first; the review noted a chunk shows in about 70 ms, so a long stagger runs into the next chunk's finds) rather than played at once, so each is heard as its
   own; the first plays at the moment the chunk shows.
 - Revised: no scout or design-review sub-agents. The change is two small functions and one call; I read the files
   myself (cues.js, sound.js, main.js's run loop, ViewBuilder's finds).
@@ -35,6 +35,12 @@ after)` (the rise in counts) and `hearFinds(before, after)` (one `play` per new 
 - Revised: the fix changes `Save.Format`'s hash (IMemory's line loses its members), so saves made since #864 stop
   loading. Nothing in the fixture moves (the written JSON is the same; `SaveFixtureTests` pass) and the no-migrations
   decision accepts an old save no longer loading; in the web build no save could be made since #864 anyway.
+- Revised (review): `NoInterfaceMembers` clears only a polymorphic interface's members, so a plain interface-typed field
+  added later still fails loudly instead of being written as `{}`. save-format.md says interfaces give only their kinds.
+- Kept (review): `findsAdded` stays in cues.js beside `hearFinds`, its one caller; the fake AudioContext is copied from
+  ambience.test.mjs rather than shared, two copies being tolerable, each recording a different thing.
+- Known edge (review): if the last chunk ends with the host handing over a sleep job, that chunk's finds are not heard
+  (`after.kind` is no longer gather). The end-of-search cue had the same blind spot before.
 
 ## Checks
 

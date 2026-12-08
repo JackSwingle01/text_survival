@@ -80,9 +80,8 @@ public class SaveTests
     }
     record ToyKnower(IToyKnowing Knowing);
 
-    /// An interface is written as the kind behind it, never as its own members, so the format names its kinds and not its
-    /// members. The web build trims the constructor parameter names off a KeyValuePair, so asking the serializer to describe
-    /// one there throws, and the save could not start at all (as after #864's IMemory.Sightings).
+    /// A polymorphic interface is written as the kind behind it, never as its own members, so neither the save nor its format
+    /// asks about them: the web build trims the constructor parameter names off a KeyValuePair, and asking there throws.
     [Fact]
     public void TheFormat_DescribesAnInterfaceByItsKinds_NotItsMembers()
     {
