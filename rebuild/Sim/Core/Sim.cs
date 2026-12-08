@@ -158,15 +158,18 @@ public static class Sim
         bool nearer = false;
         if (person != null && world.Agents.ContainsKey(person.Id))
         {
+            // An animal is not stopped: it decides again at its step's end and reads what it saw then (Fauna.Looked).
             if (Looks(person, activity))
-                nearer = person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
+                nearer = (person.Mind is PlayerMind ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person))
+                    && person.Mind is PersonMind;
             else if (person.Mind is PlayerMind && IsAlive(person)) Memories.Hear(world, person, events, filed);
         }
         Journal.File(world, events, ref filed);
         return nearer;
     }
 
-    public static bool Looks(Agent agent, Activity? activity) => agent.Mind is PersonMind && Awake(agent, activity);
+    /// A person looks while awake; an animal keeps watch lying up too, its attention by what it does (Noticing).
+    public static bool Looks(Agent agent, Activity? activity) => agent.Mind is AnimalMind || Awake(agent, activity);
 
     /// Not sleeping, by its activity or its body: an agent is awake while any of its living is.
     static bool Awake(Agent agent, Activity? activity) =>
@@ -579,9 +582,10 @@ public static class Scheduler
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
-            // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about.
-            bool nearer = agent.Mind is NpcMind && Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent);
-            if (stop == null && nearer) stop = Sim.PredatorInSight;
+            // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about. An animal
+            // decides again at each step's end and reads what it saw then (Fauna.Looked); a person stops for a predator.
+            bool nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent);
+            if (stop == null && nearer && agent.Mind is NpcMind) stop = Sim.PredatorInSight;
             if (stop == null && agent.Mind is NpcMind && Sim.IsAlive(agent) && Npc.StopsForCompany(world, agent, doing.Activity)) stop = Sim.CompanySettingOut;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);

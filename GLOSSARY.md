@@ -500,8 +500,9 @@ purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's p
 _Avoid_: home, base
 
 **Memory**:
-What a person has seen and remembers of the world: their map, the ground as last seen, piles and caches,
-fires, dangers. It can be out of date or wrong.
+What an agent has seen and remembers of the world, kept through one interface for every agent. A person's
+holds their map, the ground as last seen, piles and caches, fires, dangers; an agent that knows the land
+reads the slow world as it is and keeps only what moves. It can be out of date or wrong.
 _Avoid_: beliefs, knowledge, explored
 
 **Opinion**:

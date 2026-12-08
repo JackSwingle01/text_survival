@@ -1,59 +1,15 @@
 namespace Survival;
 
-/// What a Sensed is of: a threat (Who), a carcass (Carcass), a herd of quarry (Quarry, Count), a pile, or a cache (Cache).
-public enum SensedKind { Threat, Carcass, Quarry, Pile, Cache }
-
-/// A threat or quarry, kept KeepSightingMinutes; a carcass, a pile or a cache, until seen bare or gone. Its Kind says which field it fills.
-public sealed record Sensed(
-    [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SensedKind>))]
-    SensedKind Kind, TileId Tile, long Minute,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    AgentId? Who = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    int? Carcass = null,
-    [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Species>))]
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    Species? Quarry = null, int Count = 0,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    CacheId? Cache = null);
-
 /// Water, rest and food on the shared planner: the top stat at Need or above gets a plan.
 public static partial class Fauna
 {
-    const int SenseEveryMinutes = 5, KeepSightingMinutes = 180;
     /// Asleep away from its den, a denning animal sleeps lighter (D).
     const double OpenSleepFactor = 0.75;
     /// Off its hours it lies down from this share of a waking day owed.
     const double OffHoursRestWakingDayPct = 0.2;
 
-    // Sightings are read by loops here and below: these run per tile or per minute, where a lambda costs an object each.
-    /// since: only threats sensed from this minute count; sensed false leaves them out. flights: where it ran from (StartFleeing) lately.
-    sealed class AnimalView(World world, AnimalMind mind, long since = long.MinValue, bool sensed = true, bool flights = false) : WorldView
-    {
-        IReadOnlyList<TileId>? threats;
-        protected override int ThreatReachTiles => 1;
-        protected override IReadOnlyList<TileId> Threats => threats ??= Sensed();
-        IReadOnlyList<TileId> Sensed()
-        {
-            List<TileId>? tiles = null;
-            if (mind.Sightings is { } seen)
-                for (int i = 0; i < seen.Count; i++)
-                    if (seen[i].Kind == SensedKind.Threat && (seen[i].Who == null ? flights && world.Minute - seen[i].Minute <= JustRanMinutes : sensed && seen[i].Minute >= since))
-                        (tiles ??= []).Add(seen[i].Tile);
-            return tiles ?? (IReadOnlyList<TileId>)[];
-        }
-        public override bool OpenWater(TileId tile) => Work.HasUnfrozenWater(world, tile);
-        public override GroundSeen Ground(TileId tile)
-        {
-            var surface = Survival.Ground.Underfoot(world, tile);
-            return new GroundSeen(surface.SnowDepthM, surface.DrinkableWaterM);
-        }
-    }
+    public static Source? WaterHere(World world, Agent animal) => Work.WaterAt(new WorldView(world, animal.Mind.Memory), animal.Tile, animal.Body);
 
-    /// A forecast: what an animal drinks a minute where it stands (Work.WaterAt, from what it knows).
-    public static Source? WaterHere(World world, Agent animal) => Work.WaterAt(new AnimalView(world, MindOf(animal)), animal.Tile, animal.Body);
-
-    /// A forecast: the debt a minute's sleep here repays, at the debt as it stands.
     public static double RestPerMinute(Agent animal, TileId tile) =>
         SleepDebt.RepayPerMinute(SpeciesTable.Of(animal.Species), animal.Body.SleepDebtMinutes) * SleepFactor(animal, tile);
 
@@ -75,8 +31,7 @@ public static partial class Fauna
         return new StatPriorities(Priority.None, water == Priority.Want ? Priority.None : water, food, rest == Priority.Want ? Priority.None : rest);
     }
 
-    /// The top stat due gets a plan (PlanFor) on the shared runner; its own interrupts are read on arrival and on its sensing clock.
-    static (Activity, int)? Needs(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now, Sensing sensing)
+    static (Activity, int)? Needs(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
     {
         if (Priorities.Top(now, Priority.Want) is not var (stat, priority))
         {
@@ -95,14 +50,13 @@ public static partial class Fauna
             if (runner.OnTheWay(plan.Priority < Priority.Critical && now.Worst == Priority.Critical) is { } walk) return Act(walk);
             var ends = runner.Interrupt(now, _ => true);
             if (ends == null && runner.FollowSteps() is { } doing) return Act(doing);
-            // News of its own (kin leaving, food sensed) remakes the plan for the same goal; the runner's own rules end it.
+            // News of its own (kin leaving, better food noticed) remakes the plan for the same goal; the runner's own rules end it.
             if (ends is { Fires: not null }) (stat, priority) = (plan.Stat, plan.Priority);
             // Kin setting out: following them is weighed against staying, not a search of everywhere.
             if (ends != null && LeavingFar(world, animal) is { } lead) only = Company.Headed(lead);
             if (ends == null && mind.Plan != null && mind.Steps.Count > 0) return null;
             runner.ClearPlan();
         }
-        if (!sensing.Sensed) Sense(world, animal, mind);
         if (stat == Stat.Food) Disperse(world, animal, mind);
         var pick = PlanFor(world, animal, mind, runner, stat, priority, only);
         var steps = StepsFor(animal, pick);
@@ -117,16 +71,9 @@ public static partial class Fauna
 
     static InvalidOperationException NoPlanFor(Stat stat) => new($"An animal makes no plan for {stat}");
 
-    readonly record struct Sensing(bool Sensed, bool FoodSeen);
-
-    /// With something due: with no plan, on arrival, and on its sensing clock; with nothing due, a pack on its clock (rivals).
-    static Sensing SenseNow(World world, Agent animal, AnimalMind mind, StatPriorities now)
-    {
-        bool arrived = mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == animal.Tile;
-        bool clock = world.Minute % SenseEveryMinutes == 0;
-        bool sense = Priorities.Top(now, Priority.Want) != null ? mind.Plan == null || arrived || clock : ShunsStrangers(animal.Species) && clock;
-        return sense ? new Sensing(true, Sense(world, animal, mind)) : default;
-    }
+    /// Whether it looked about at the end of the last minute (Memories.Watch): its interrupts read what it took in only then.
+    static bool Looked(World world, Agent animal, AnimalMind mind) =>
+        mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == animal.Tile || (world.Minute - 1) % Memories.GlanceMinutes == 0;
 
     static (Activity, int) Act(Move move) => (move.Activity, move.Minutes);
     static Move AsMove((Activity Activity, int Minutes) act) => new(act.Activity, act.Minutes, act.Minutes);
@@ -161,12 +108,11 @@ public static partial class Fauna
     /// Eat, drink or rest until the plan's goal is met, the source gone (marked unless it is quarry) or thinned past its forecast.
     sealed class Stepper(World world, Agent animal, AnimalMind mind) : IStepper
     {
-        public Sensing Sensing { get; set; }
+        public bool Looked { get; set; }
 
         static readonly Interruption[] Own =
         [
             new("its kin are leaving", s => ((Stepper)s).KinLeaving(), OnTheWay: true),
-            new("food sensed", s => ((Stepper)s).Head(Stat.Food) is { PerMinute: <= 0 } && ((Stepper)s).Sensing.FoodSeen, OnTheWay: true),
             new("better food sensed", s => ((Stepper)s).BetterFoodSensed(), OnTheWay: true),
             new("a packmate set out", s => ((Stepper)s).PackmateSetOut(), OnTheWay: true),
             new("a threat on the way", s => ((Stepper)s).ThreatOnItsWay(), OnTheWay: true),
@@ -174,7 +120,7 @@ public static partial class Fauna
 
         public IReadOnlyList<Interruption> Interrupts => Own;
 
-        PlanStep? Head(Stat? stat = null) => Sensing.Sensed && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
+        PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
             && (stat == null || mind.Plan?.Stat == stat) ? head : null;
 
         bool KinLeaving() => LeavingFar(world, animal) != null;
@@ -185,8 +131,8 @@ public static partial class Fauna
         bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && ShunsStrangers(animal.Species)
             && PackmatesTrip(world, animal) is TileId trip && trip != head.At;
 
-        bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical && mind.Sightings != null
-            && ThreatOnTheWay(new AnimalView(world, mind), mind.Route, head.At, animal.Tile);
+        bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical
+            && ThreatOnTheWay(new WorldView(world, mind.Memory), mind.Route, head.At, animal.Tile);
 
         /// It crosses where its body may; onto a tile with people a predator would not enter, it waits there (HeldOff).
         public Move? Cross(Direction dir)
@@ -260,11 +206,7 @@ public static partial class Fauna
     {
         if (IsPrey(animal.Species)) return 0;
         if (tile == animal.Tile) return CanFeed(world, animal) && !HeldKill(world, animal) ? FeedKcalPerMinute : 0;
-        if (WalkerKeepsOff(world, animal, tile)) return 0;
-        if (mind.Sightings is not { } seen) return 0;
-        for (int i = 0; i < seen.Count; i++)
-            if (seen[i].Kind == SensedKind.Carcass && seen[i].Tile == tile) return FeedKcalPerMinute;
-        return 0;
+        return !WalkerKeepsOff(world, animal, tile) && mind.Memory.KnowsCarcass(tile) ? FeedKcalPerMinute : 0;
     }
 
     /// A forecast: what the pile or cache it would feed at on the tile pays it (StoreAt), its break-in the source's setup.
@@ -277,38 +219,20 @@ public static partial class Fauna
     static Store? StoreAt(World world, Agent animal, AnimalMind mind, TileId tile)
     {
         bool here = tile == animal.Tile;
-        if (here ? StoreRefusal(world, animal) != null : !AnyStoreSensed(mind, tile)) return null;
+        if (here ? StoreRefusal(world, animal) != null : !mind.Memory.KnowsStore(tile)) return null;
         Store? best = null;
         foreach (var (feature, cache) in StoresOn(world, animal, tile))
         {
-            if (here ? Conditions.Refusal(world, animal.Id, feature) != null : !StoreSensed(mind, tile, cache) || Conditions.Blocked(world, animal.Id, feature)) continue;
+            if (here ? Conditions.Refusal(world, animal.Id, feature) != null : !(cache is CacheId id ? mind.Memory.KnowsCache(tile, id) : mind.Memory.KnowsPile(tile)) || Conditions.Blocked(world, animal.Id, feature)) continue;
             double kcal = 0;
             foreach (var (r, kg) in Bite(StoreContents(world, tile, cache)!, animal, double.PositiveInfinity)) kcal += kg * Items.Resources[r].KcalPerKg;
-            int breakIn = cache is CacheId id ? Caches.BreakInLeft(world, world.Caches[id], animal) : 0;
+            int breakIn = cache is CacheId c ? Caches.BreakInLeft(world, world.Caches[c], animal) : 0;
             if (kcal > 0 && (best is not { } b || FillMinutes(animal, kcal, breakIn) < FillMinutes(animal, b.KcalPerMinute, b.BreakInLeft)))
                 best = new Store(cache, kcal, breakIn);
         }
         return best != null && !here && !WouldFeedAmong(world, animal, tile) ? null : best;
     }
 
-    /// Any pile or cache sensed on the tile: read before listing its stores, on every tile a food plan weighs.
-    static bool AnyStoreSensed(AnimalMind mind, TileId tile)
-    {
-        if (mind.Sightings is not { } seen) return false;
-        for (int i = 0; i < seen.Count; i++)
-            if (seen[i].Tile == tile && seen[i].Kind is SensedKind.Pile or SensedKind.Cache) return true;
-        return false;
-    }
-
-    static bool StoreSensed(AnimalMind mind, TileId tile, CacheId? cache)
-    {
-        if (mind.Sightings is not { } seen) return false;
-        for (int i = 0; i < seen.Count; i++)
-            if (seen[i].Tile == tile && (cache == null ? seen[i].Kind == SensedKind.Pile : seen[i].Kind == SensedKind.Cache && seen[i].Cache == cache)) return true;
-        return false;
-    }
-
-    /// The most a minute at a pile could pay it: FeedKgPerMinute of the richest food its diet takes.
     static double RichestBiteKcal(Species s) => Eats(s) is [var richest, ..] ? FeedKgPerMinute * Items.Resources[richest].KcalPerKg : 0;
 
     static Source? FoodAt(World world, Agent animal, AnimalMind mind, TileId tile, HuntingParty? hunting = null, bool smallGame = true,
@@ -330,7 +254,7 @@ public static partial class Fauna
         // Weighed where it stands only: it draws no one across the valley, nor costs a search of it.
         if (smallGame && tile == animal.Tile) Weigh(FoodKind.Quarry, SmallGameHere(world, animal));
         // Quarry away from its tile is a source only when its pack is ready to go together.
-        if (mind.Sightings != null && Combat.Hunts(animal.Species) && (hunting ?? Hunting(world, animal)) is var party && (party.Together || tile == animal.Tile))
+        if (Combat.Hunts(animal.Species) && (hunting ?? Hunting(world, animal)) is var party && (party.Together || tile == animal.Tile))
             Weigh(FoodKind.Quarry, HuntAt(world, animal, mind, tile, party));
         return best;
     }
@@ -357,7 +281,6 @@ public static partial class Fauna
         return hunger >= t.StarvingAt ? 1 : (hunger - t.HungryAt) / (t.StarvingAt - t.HungryAt);
     }
 
-    /// Whether a hunt with these chances (Combat.KillChance, Combat.InjuryChance) is a food source to the animal.
     public static bool HuntPays(Agent animal, double killChance, double injuryChance) =>
         killChance >= KillChanceFloor
         && injuryChance <= CalmInjuryTolerance + (DesperateInjuryTolerance - CalmInjuryTolerance) * Desperation(animal);
@@ -372,11 +295,12 @@ public static partial class Fauna
     /// A forecast: the best gated kill chance (GatedKillChance) of the herds sensed there x the feeding rate x its share; none while afraid.
     static double HuntAt(World world, Agent animal, AnimalMind mind, TileId tile, HuntingParty hunting)
     {
-        if (mind.Fear > AfraidLevel || mind.Sightings is not { } seen) return 0;
+        if (mind.Fear > AfraidLevel) return 0;
         double best = 0;
-        for (int i = 0; i < seen.Count; i++)
+        foreach (var (_, s) in mind.Memory.Sightings)
         {
-            if (seen[i] is not { Quarry: Species quarry } s || s.Tile != tile) continue;
+            if (s.Tile != tile || !IsQuarrySighting(s)) continue;
+            var quarry = s.Species;
             double chance = GatedKillChance(animal, hunting.Hunters, quarry, s.Count);
             best = Math.Max(best, chance * FeedKcalPerMinute * Math.Min(1, Carcasses.MeatKcalOf(quarry) / (hunting.Hunters * hunting.RoomKcal)));
         }
@@ -398,14 +322,12 @@ public static partial class Fauna
         return best;
     }
 
-    /// Whether a predator that comes for people (ComeForPeople) senses one it would come for now.
     static bool WouldComeForSomeone(World world, Agent predator)
     {
         if (BehaviorOf(predator.Species) != SpeciesBehavior.Pack || Hunger(predator) <= ComesForPeopleHunger || MindOf(predator).Fear > AfraidLevel) return false;
         return PeopleSensed(world, predator).Count > 0;
     }
 
-    /// Its species' sight on open ground in clear weather (Sight.OpenGroundTiles x perception): how far a roam goes.
     static int RoamTiles(Species s) => Math.Max(1, (int)(Sight.OpenGroundTiles * SpeciesTable.Of(s).PerceptionFactor));
 
     /// A meat-eater that hunts and grazes nothing roams when nothing it senses would keep it (KeepsIt).
@@ -476,16 +398,16 @@ public static partial class Fauna
     /// beats its pack's for its share (GatedKillChance); it and they are strangers from then on. A pair stays a pack.
     static void Disperse(World world, Agent animal, AnimalMind mind)
     {
-        if (!ShunsStrangers(animal.Species) || mind.Sightings == null || !Combat.Hunts(animal.Species)) return;
+        if (!ShunsStrangers(animal.Species) || !Combat.Hunts(animal.Species)) return;
         double roomKcal = Math.Max(1, RoomKcal(animal, animal.Body));
         var side = Combat.Side(world, animal);
         if (side.Count < 3 || side.MaxBy(a => a.Id)!.Id != animal.Id || !side.TrueForAll(FoodDue)) return;
         int pack = Math.Min(MaxHunters, side.Count);
         double cohesion = SpeciesTable.Of(animal.Species).Cohesion;
-        foreach (var s in mind.Sightings)
+        foreach (var (_, s) in mind.Memory.Sightings)
         {
-            if (s.Kind != SensedKind.Quarry) continue;
-            var quarry = s.Quarry!.Value;
+            if (!IsQuarrySighting(s)) continue;
+            var quarry = s.Species;
             double meat = Carcasses.MeatKcalOf(quarry);
             double with = GatedKillChance(animal, pack, quarry, s.Count) * Math.Min(1, meat / (pack * roomKcal));
             double alone = GatedKillChance(animal, 1, quarry, s.Count) * Math.Min(1, meat / roomKcal) / (1 + cohesion);
@@ -498,14 +420,11 @@ public static partial class Fauna
     /// Food sensed off its tile that pays more than its plan: a carcass its holders have left, a herd come near, while it takes small game.
     static bool BetterSensed(World world, Agent animal, AnimalMind mind, double perMinute)
     {
-        if (mind.Sightings is not { } seen) return false;
-        for (int i = 0; i < seen.Count; i++)
-            if (seen[i].Kind != SensedKind.Threat && seen[i].Tile != animal.Tile
-                && (FoodAt(world, animal, mind, seen[i].Tile)?.PerMinute ?? 0) > perMinute * Planner.StayFactor) return true;
+        foreach (var tile in FoodKnown(mind.Memory))
+            if (tile != animal.Tile && (FoodAt(world, animal, mind, tile)?.PerMinute ?? 0) > perMinute * Planner.StayFactor) return true;
         return false;
     }
 
-    /// Kin setting out for further than the tiles around its own: a step beside it keeps them together (Company.CompanyAt).
     static Agent? LeavingFar(World world, Agent animal) =>
         Company.SettingOut(world, animal) is { } lead && MapGen.Chebyshev(Company.Headed(lead), animal.Tile) > 1 ? lead : null;
 
@@ -520,7 +439,6 @@ public static partial class Fauna
         return false;
     }
 
-    /// A source it failed at is passed over (PlanRunner.FailedSourceMinutes).
     static Pick PlanFor(World world, Agent animal, AnimalMind mind, PlanRunner runner, Stat stat, Priority priority, TileId? only = null)
     {
         var view = runner.View;
@@ -542,7 +460,7 @@ public static partial class Fauna
         bool routeAway = CanMove(animal) && stat switch
         {
             Stat.Water => true,
-            Stat.Food => row.GrazeKcalPerMinute > 0 || mind.Sightings?.Exists(s => s.Kind != SensedKind.Threat) == true,
+            Stat.Food => row.GrazeKcalPerMinute > 0 || FoodKnown(mind.Memory).Any(),
             _ => den != null && den != animal.Tile,
         };
         // Together: one whose food is due joins the food trip kin beside it have set out on, a pack's hunt or a herd's grazing.
@@ -564,95 +482,22 @@ public static partial class Fauna
         return false;
     }
 
-    /// Prey sense predators and people, a pack its rivals, hunters quarry, meat-eaters carcasses and piles (Noticing); true: food anew.
-    static bool Sense(World world, Agent animal, AnimalMind mind)
+    static IEnumerable<TileId> FoodKnown(IMemory memory)
     {
-        mind.Sightings?.RemoveAll(s => s.Kind is SensedKind.Threat or SensedKind.Quarry && world.Minute - s.Minute > KeepSightingMinutes);
-        var behavior = BehaviorOf(animal.Species);
-        bool prey = behavior == SpeciesBehavior.Prey, foodSeen = false;
-        bool rivals = ShunsStrangers(animal.Species), hunts = !prey && Combat.Hunts(animal.Species);
-        var noticing = Noticing.Of(world, animal);
-        if (!prey)
-        {
-            mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Carcass && noticing.Sees(s.Tile) && !HasMeat(world, s.Tile, s.Carcass!.Value));
-            foreach (var (t, c) in noticing.Carcasses())
-            {
-                if (Remains.MeatKg(world, t, c) <= 0 || mind.Sightings?.Exists(s => s.Kind == SensedKind.Carcass && s.Carcass == c.Id) == true) continue;
-                (mind.Sightings ??= []).Add(new Sensed(SensedKind.Carcass, t, world.Minute, Carcass: c.Id));
-                foodSeen = true;
-            }
-            if (Eats(animal.Species).Count > 0) foodSeen |= SensePiles(world, animal, mind, noticing) | SenseCaches(world, animal, mind, noticing);
-        }
-        if (!prey && !rivals && !hunts) return Done();
-        List<Sensed>? herds = null;
-        foreach (var other in noticing.Agents(Matters)) Consider(other);
-        if (hunts)
-        {
-            foreach (var h in herds ?? [])
-                if (mind.Sightings?.Exists(s => s.Kind == SensedKind.Quarry && s.Quarry == h.Quarry && s.Tile == h.Tile) != true) foodSeen = true;
-            mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Quarry && s.Quarry!.Value is var q && (noticing.WouldNotice(s.Tile, q) || herds?.Exists(h => h.Tile == s.Tile && h.Quarry == q) == true));
-            if (herds != null) (mind.Sightings ??= []).AddRange(herds);
-        }
-        return Done();
-
-        bool Threat(Agent other) => (prey || rivals) && IsThreatTo(world, animal, other);
-        bool Quarry(Agent other) => hunts && IsQuarry(other.Species) && other.Mind is AnimalMind && Sim.IsAlive(other);
-        bool Matters(Agent other) => (prey || other.Mind is not PersonMind) && (Threat(other) || Quarry(other));
-
-        void Consider(Agent other)
-        {
-            if (Threat(other))
-            {
-                mind.Sightings ??= [];
-                mind.Sightings.RemoveAll(s => s.Kind == SensedKind.Threat && s.Who == other.Id);
-                mind.Sightings.Add(new Sensed(SensedKind.Threat, other.Tile, world.Minute, Who: other.Id));
-                return;
-            }
-            herds ??= [];
-            int at = herds.FindIndex(h => h.Tile == other.Tile && h.Quarry == other.Species);
-            if (at < 0) herds.Add(new Sensed(SensedKind.Quarry, other.Tile, world.Minute, Quarry: other.Species, Count: 1));
-            else herds[at] = herds[at] with { Count = herds[at].Count + 1 };
-        }
-
-        bool Done()
-        {
-            if (mind.Sightings?.Count == 0) mind.Sightings = null;
-            return foodSeen;
-        }
+        foreach (var t in memory.FoodTiles) yield return t;
+        foreach (var (_, s) in memory.Sightings)
+            if (IsQuarrySighting(s)) yield return s.Tile;
     }
 
-    static bool SensePiles(World world, Agent animal, AnimalMind mind, Noticing noticing)
-    {
-        mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Pile && noticing.Sees(s.Tile) && !EatsFrom(StoreContents(world, s.Tile, null), animal));
-        bool found = false;
-        foreach (var t in noticing.FoodTiles())
-        {
-            if (StoreSensed(mind, t, null) || !EatsFrom(Stations.ExposedFood(world, t)!, animal)) continue;
-            (mind.Sightings ??= []).Add(new Sensed(SensedKind.Pile, t, world.Minute));
-            found = true;
-        }
-        return found;
-    }
+    static bool IsQuarrySighting(Sighting s) => !s.Threat && IsQuarry(s.Species);
 
-    /// Caches it gets into holding what it eats, by scent (Scent.OfCache) or on its tile; one gone, shut, or seen empty of it is forgotten.
-    static bool SenseCaches(World world, Agent animal, AnimalMind mind, Noticing noticing)
-    {
-        mind.Sightings?.RemoveAll(s => s.Kind == SensedKind.Cache && s.Cache!.Value is var id && (Caches.Find(world, id) is not { } c
-            || Conditions.Blocked(world, animal.Id, Feature(id, c)) || noticing.Sees(c.Tile) && !EatsFrom(c.Contents, animal)));
-        bool found = false;
-        foreach (var (id, c) in noticing.Caches())
-        {
-            if (StoreSensed(mind, c.Tile, id) || !EatsFrom(c.Contents, animal) || Conditions.Blocked(world, animal.Id, Feature(id, c))) continue;
-            (mind.Sightings ??= []).Add(new Sensed(SensedKind.Cache, c.Tile, world.Minute, Cache: id));
-            found = true;
-        }
-        return found;
-    }
+    /// A threat in a watcher's memory: to an animal, what IsThreatTo says (people only to prey); to a person, a predator.
+    public static bool Threatens(World world, Agent watcher, Agent other) => watcher.Mind is AnimalMind
+        ? IsThreatTo(world, watcher, other) && (IsPrey(watcher.Species) || other.Mind is not PersonMind)
+        : other.Mind is AnimalMind && IsPredator(other.Species);
 
-    static LocationFeature Feature(CacheId id, CacheState c) => new(LocationFeatureKind.Cache, c.Tile, id.Value);
-
-    static bool HasMeat(World world, TileId tile, int carcass) =>
-        world.Tiles.GetValueOrDefault(tile)?.Carcasses?.Find(c => c.Id == carcass) is { } c && Remains.MeatKg(world, tile, c) > 0;
+    public static bool Hunts(Agent watcher, Agent other) => !IsPrey(watcher.Species) && Combat.Hunts(watcher.Species)
+        && IsQuarry(other.Species) && other.Mind is AnimalMind && Sim.IsAlive(other);
 
     /// To prey, one it flees (a person in the world, a predator of another species); to one that shuns strangers of its kind, those (rivals).
     static bool IsThreatTo(World world, Agent animal, Agent other) => other.Id != animal.Id && Sim.IsAlive(other)
@@ -661,7 +506,7 @@ public static partial class Fauna
                 : other.Species == animal.Species && ShunsStrangers(animal.Species) && !IsKin(animal, other)
             : Flees(animal, other) && Sim.InTheWorld(world, other));
 
-    static bool ThreatOnTheWay(AnimalView view, List<TileId> route, TileId at, TileId here)
+    static bool ThreatOnTheWay(WorldView view, List<TileId> route, TileId at, TileId here)
     {
         foreach (var t in route) if (view.Avoids(t, here)) return true;
         return view.Threat(at);

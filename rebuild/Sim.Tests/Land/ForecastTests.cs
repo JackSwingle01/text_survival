@@ -479,7 +479,7 @@ public class ForecastTests
     public void Routes_ForAPerson_StayOnGroundItHasSeen()
     {
         var w = Bare(-5);
-        var explored = Memories.Of(Me(w)).Explored!;
+        var explored = Memory.Of(Me(w)).Explored!;
         var routes = Trip.Routes(w, P);
         Assert.Contains(routes.Reached, t => t != Camp(w));
         Assert.All(routes.Reached, t => Assert.True(t == Camp(w) || explored.Contains(t), $"{t} is unexplored"));

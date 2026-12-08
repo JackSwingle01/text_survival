@@ -7,7 +7,7 @@ static class TileSheet
     public static TileSheetDto Of(World world, Agent person, TileId t)
     {
         var m = Map.Of(world);
-        var memory = Memories.Of(person);
+        var memory = Memory.Of(person);
         bool inSight = t == person.Tile || Sight.InSight(world, person, t);
         RememberedGround? seen = inSight ? null : memory.Explored?.At(t) ?? throw new InvalidOperationException($"Tile {t} is out of sight and was never seen");
         long minute = seen?.SeenMinute ?? world.Minute;
@@ -68,7 +68,7 @@ static class TileSheet
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         // As last checked, even underfoot: what it holds now is learned by checking it.
         if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare.Found), snare.Minute));
-        var discovered = Memories.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
+        var discovered = Memory.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
         if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
         foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
         if (glimpse.Den) entries.Add(One("danger", "Den"));

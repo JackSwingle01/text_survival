@@ -97,7 +97,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
     {
         var (w, here) = Open(Night);
         var pack = Pack(w, here);
-        if (sawIt) Memories.Of(w.Agent(P)).Sightings[pack] = new Sighting(East(here, 1), Species.Wolf, 3, w.Minute);
+        if (sawIt) Memory.Of(w.Agent(P)).Sightings[pack] = new Sighting(East(here, 1), Species.Wolf, 3, w.Minute);
         Sim.Step(w, doing, 5);
         var enc = Assert.IsType<Encounter>(Combat.EncounterOf(w, P));
         var me = Combat.UnitOf(enc, P);

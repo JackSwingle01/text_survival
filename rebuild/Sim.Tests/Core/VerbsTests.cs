@@ -229,7 +229,7 @@ public class VerbsTests
         var (tile, pool) = Enumerable.Range(1, 60).SelectMany(r => new[] { new TileId(camp.X + r, camp.Y), new TileId(camp.X - r, camp.Y), new TileId(camp.X, camp.Y + r) })
             .Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable())
             .Select(t => (t, Pools.At(w, t).ToList().FindIndex(p => p is StockPool { RevealAtHours: > 0 }))).First(x => x.Item2 >= 0);
-        ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(tile, pool));
+        Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(tile, pool));
         w.Agent(P).Tile = tile;
         Sim.Step(w, new Wait(P), 1);
         var feature = new LocationFeature(LocationFeatureKind.Pool, tile, pool);

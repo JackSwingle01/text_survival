@@ -28,7 +28,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         Give(pack, Resource.Tinder, 0.3);
         Give(Items.PileAt(w, camp), Resource.OakBranch, 40);
         Give(Items.PileAt(w, camp), Resource.Stick, 10);
-        Memories.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.OakBranch] = 40, [Resource.Stick] = 10 } };
+        Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.OakBranch] = 40, [Resource.Stick] = 10 } };
         return npc;
     }
 
@@ -36,7 +36,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     static void Pile(World w, Agent npc, TileId at, Resource r, double kg)
     {
         Give(Items.PileAt(w, at), r, kg);
-        Memories.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
+        Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
     }
 
     /// Lives the world on a minute at a time; each decision made, once.
@@ -129,8 +129,8 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.Equal(near, TargetOf(npc));
         // There, the pile is gone but not yet taken in (its memory says berries): the pick-up finds none.
         npc.Tile = near;
-        mind.LookedFrom = near;
-        Memories.Of(npc).Places[near].VisitedMinute = w.Minute;
+        mind.Memory.LookedFrom = near;
+        Memory.Of(npc).Places[near].VisitedMinute = w.Minute;
         ClearResources(Items.PileAt(w, near));
         Npc.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
@@ -212,7 +212,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         var (camp, to, water) = (new TileId(5, 2), new TileId(9, 2), new TileId(20, 2));
         var w = Strip(water: [water]);
         var npc = Person(w, camp, camp);
-        Memories.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var mind = MindOf(npc);
         mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Go, to, w.Minute + 600));
@@ -302,7 +302,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         var (camp, start) = (new TileId(4, 2), new TileId(5, 2));
         var npc = Person(w, start, camp);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
-        foreach (var t in new[] { near, far }) Memories.Of(npc).Places[t] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        foreach (var t in new[] { near, far }) Memory.Of(npc).Places[t] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var mind = MindOf(npc);
         Npc.Decide(w, npc, []);
         var bank = Assert.IsType<TileId>(TargetOf(npc));
@@ -345,7 +345,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         var camp = new TileId(20, 2);
         var npc = Person(w, camp, camp);
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
-        Memories.Of(npc).Explored = null;
+        Memory.Of(npc).Explored = null;
         var stood = new HashSet<TileId>();
         int explored = 0;
         for (int i = 0; i < 8 * 60 && Sim.IsAlive(npc); i++)

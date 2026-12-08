@@ -60,7 +60,7 @@ public class LazyCatchUpTests
         ["Narrated.Minute"] = "when a line was told",
         ["WorldEvent.Minute"] = "when it happened",
         ["Receipt.SinceMinute"] = "since when a memory holds",
-        ["Sensed.Minute"] = "when it was sensed",
+        ["SeenFood.Minute"] = "when it was noticed",
         ["Sighting.Minute"] = "when it was seen",
         ["Sign.MadeMinute"] = "when a sign was made",
         ["SeenSign.MadeMinute"] = "when a sign was made, as read",

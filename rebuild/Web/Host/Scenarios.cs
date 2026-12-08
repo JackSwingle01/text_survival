@@ -191,7 +191,7 @@ public static class Scenarios
                         .SelectMany(t => Pools.At(w, t).Select((def, i) => (Tile: t, Index: i, Def: def)))
                         .FirstOrDefault(x => x.Def is StockPool { RevealAtHours: > 0 } s && Ground.SnowOverPlacementsM(w, x.Tile) >= s.PlacementHeightM);
                     if (found.Def == null) throw new InvalidOperationException($"The buried scenario needs a hidden stock under the snow near camp; seed {w.Seed} has none");
-                    ((PersonMind)p.Mind).Memory.Discovered.Add(new PoolId(found.Tile, found.Index));
+                    Memory.Of(p).Discovered.Add(new PoolId(found.Tile, found.Index));
                     p.Tile = found.Tile;
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
@@ -262,7 +262,7 @@ public static class Scenarios
                     Items.AddPieces(Items.PileAt(w, store), Resource.Stone, [0.3]);
                     var far = Open(Sight.MaxTiles + 2, 0);
                     Lay(far, Species.Caribou).EffectiveHours = Remains.GoneHours / 2;
-                    var memory = ((PersonMind)p.Mind).Memory;
+                    var memory = Memory.Of(p);
                     var discovery = Enumerable.Range(2, 12).SelectMany(r => new[] { At(0, r), At(0, -r), At(-r, 0) })
                         .Where(t => m.InBounds(t))
                         .SelectMany(t => Pools.At(w, t).Select((def, i) => (Id: new PoolId(t, i), Def: def)))
@@ -420,7 +420,7 @@ public static class Scenarios
     static void UsedGround(World w, Agent p)
     {
         var m = Map.Of(w);
-        var memory = ((PersonMind)p.Mind).Memory;
+        var memory = Memory.Of(p);
         var rng = w.Rng("scenario");
         Terrain[] terrains = [Terrain.Forest, Terrain.Plain, Terrain.Marsh, Terrain.Hills];
         SignKind[][] columns = [[SignKind.WorkedGround], [SignKind.Grazed], [SignKind.Felled], [SignKind.Picked], [SignKind.Felled, SignKind.WorkedGround],
