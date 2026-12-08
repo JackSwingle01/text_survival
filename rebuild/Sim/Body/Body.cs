@@ -509,7 +509,7 @@ public static partial class Body
                 TissueKind.Skin => BleedingPerSkinLost,
                 TissueKind.Muscle => BleedingPerMuscleLost,
                 TissueKind.Bone => BleedingPerBoneLost,
-                _ => BleedingPerOrganLost,
+                TissueKind.Organ => BleedingPerOrganLost,
             });
         }
         return Math.Min(1, severity);
@@ -682,13 +682,14 @@ public static partial class Body
             BodyTarget.RightArm => "Right Arm",
             BodyTarget.LeftLeg => "Left Leg",
             BodyTarget.RightLeg => "Right Leg",
-            _ => null,
+            BodyTarget.Random or BodyTarget.AnyLeg or BodyTarget.AnyArm or BodyTarget.Blood or BodyTarget.Heart or BodyTarget.Brain or BodyTarget.Lungs or BodyTarget.Liver or BodyTarget.Stomach or BodyTarget.LeftKidney or BodyTarget.RightKidney or BodyTarget.LeftEye or BodyTarget.RightEye or BodyTarget.LeftEar or BodyTarget.RightEar => null,
         };
         return target switch
         {
             BodyTarget.AnyLeg => Pick("Leg"),
             BodyTarget.AnyArm => Pick("Arm"),
-            _ => name == null ? null : body.Regions.FirstOrDefault(r => r.Name == name),
+            BodyTarget.Head or BodyTarget.Chest or BodyTarget.Abdomen or BodyTarget.LeftArm or BodyTarget.RightArm or BodyTarget.LeftLeg or BodyTarget.RightLeg
+                or BodyTarget.Random or BodyTarget.Blood or BodyTarget.Heart or BodyTarget.Brain or BodyTarget.Lungs or BodyTarget.Liver or BodyTarget.Stomach or BodyTarget.LeftKidney or BodyTarget.RightKidney or BodyTarget.LeftEye or BodyTarget.RightEye or BodyTarget.LeftEar or BodyTarget.RightEar => name == null ? null : body.Regions.FirstOrDefault(r => r.Name == name),
         };
     }
 

@@ -287,7 +287,8 @@ public static class Carcasses
 
     static void AddPending(Carcass c, Resource r, double kg) => c.Pending[r] = c.Pending.GetValueOrDefault(r) + kg;
 
-    static double BareHandsPct(Resource r) => r switch { Resource.RawMeat => 0.5, Resource.Bone => 0.67, _ => 0 };
+    static double BareHandsPct(Resource r) => r switch { Resource.RawMeat => 0.5, Resource.Bone => 0.67,
+        Resource.Tinder or Resource.BirchBark or Resource.Amadou or Resource.Usnea or Resource.Chaga or Resource.Stick or Resource.PineBranch or Resource.BirchBranch or Resource.OakBranch or Resource.PineFirewood or Resource.BirchFirewood or Resource.OakFirewood or Resource.Peat or Resource.CookedMeat or Resource.DriedMeat or Resource.RawFish or Resource.CookedFish or Resource.DriedFish or Resource.Berries or Resource.DriedBerries or Resource.Nuts or Resource.Roots or Resource.Honey or Resource.Water or Resource.Stone or Resource.Hide or Resource.PlantFiber or Resource.Sinew or Resource.Obsidian or Resource.Flint or Resource.Pyrite or Resource.ScrapedHide or Resource.CuredHide or Resource.RawFat or Resource.Tallow or Resource.Charcoal or Resource.Rope or Resource.Ivory or Resource.MammothHide or Resource.Feather or Resource.BirchPolypore or Resource.RoseHip or Resource.JuniperBerry or Resource.WillowBark or Resource.PineNeedles or Resource.PineResin or Resource.SphagnumMoss or Resource.ResinTinder or Resource.HideStrip or Resource.ScrapedMammothHide or Resource.CuredMammothHide or Resource.FibreWrap or Resource.PolyporePoultice or Resource.MossBandage or Resource.SealedBandage or Resource.UsneaPoultice or Resource.ResinSeal or Resource.WillowBarkTea or Resource.ChagaTea or Resource.PineNeedleTea => 0 };
 
     /// Judged on everything the carcass gave, never one session's share, so how the work was split cannot change the yield.
     static void Settle(Carcass c)
