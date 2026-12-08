@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- the trip kit ----
-
     /// Setting out from camp: what lies above the kit goes on the camp pile, heaviest first, then the gear outside it;
     /// a kit piece the pack lacks is taken off the pile. Gear that carries (a bag, a waterskin) stays and is never taken.
     Next? PackKit(IReadOnlyList<Leaf> trip)

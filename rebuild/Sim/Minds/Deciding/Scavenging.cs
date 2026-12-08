@@ -2,8 +2,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- carrion: ravens and foxes (Opportunist) and hyenas (Scavenger) ----
-
     const int CarrionLookEveryMinutes = 10;
 
     bool Scavenges => Fauna.BehaviorOf(agent.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger;
@@ -22,8 +20,7 @@ internal sealed partial class Deciding
         return GoToNearest(new HashSet<TileId> { goal }) is { } walk ? WalkOfItsOwn(walk) : null;
     }
 
-    /// A scavenger at a kill a predator holds keeps off it unless starving or passing on to somewhere else: a flyer waits
-    /// where it is, a walker runs from it.
+    /// A scavenger keeps off a kill a predator holds unless starving or passing on: a flyer waits, a walker runs.
     Next? KeepOff()
     {
         if (!Fauna.HeldKill(world, agent) || PrioritiesNow.Food == Priority.Critical

@@ -9,19 +9,15 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     /// Each mind's fire forecasts, kept while the mind lives and never saved.
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mind, FireForecastCache> FireForecasts = new();
 
-    // A source is planned for MaxStintMinutes at a time, worked StintMinutes between decisions.
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
     const double KeepCampOpinion = 0.5;
-    /// Half an hour short of the night is a night: the fire forecast is rough.
     const double NightSlackHours = 0.5;
     const double SharpenAtPct = 0.5;
-    /// Tinder for StrikesPerFire expected fires at the strike's odds.
     const double StrikesPerFire = 1.5, LeastStrikePct = 0.05;
     const int MinStrikes = 2, MaxStrikes = 8;
     const int WakeBeforeOutMinutes = 30, MaxSleepMinutes = 240, MinSleepMinutes = 15;
     /// A sleeper with no fire wakes this far above the Critical line, with hands still good enough to strike with.
     const double ColdSleepBufferF = 0.9;
-    /// A core forecast at or below this on the walk home: the body cannot make it back warm.
     const double ColdLineF = HypothermiaCoreF + ColdSleepBufferF;
     const double DustKg = 0.01;
     /// Closer than the walk to camp plus this to the collapse onset, it sleeps where it is.
@@ -31,10 +27,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     const double KitWaterL = 1.5, KitFoodKcal = 500;
     const int KitStrikes = 5;
 
-    // ---- the tree ----
-
-    /// Steps: the plan's steps from here (Commit); null, one step to At, or the trip's one source.
-    /// Route: the planner's way to the first step, walked as found (RouteMinutes its walk).
+    /// Steps: the plan's steps from here (Commit), else one step to At or the trip's one source; Route: the planner's way there.
     readonly record struct Next(Activity Activity, int Minutes, double ForecastMinutes, TileId? At = null, IReadOnlyList<Leaf>? Trip = null,
         IReadOnlyList<PlanStep>? Steps = null, IReadOnlyList<TileId>? Route = null, double RouteMinutes = 0);
 
@@ -47,16 +40,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : null;
     }
 
-    /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units of it. Counted: what is
-    /// to hand is already in the amount, so only sources away fill it. UsedPerHour: what the time spent getting it
-    /// uses up of it, so a source must bring more than its trip takes. Dry: only what is dry enough to take a spark (tinder).
+    /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units. Counted: what is to hand is in the
+    /// amount already. UsedPerHour: what getting it uses up, so a source must bring more than its trip takes. Dry: tinder.
     internal sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
         bool Counted = false, double UsedPerHour = 0, bool Dry = false);
 
     enum Via { PickUp, Gather, Butcher, Hunt }
 
-    /// PieceKg: the lightest piece it brings, so the least room it can use.
-    sealed record Leaf(Via Via, TileId Tile, int Index, Req For, double Units, double Kg, int WorkMinutes, double PieceKg);
+    sealed record Leaf(Via Via, TileId Tile, int Index, Req For, double Units, double Kg, int WorkMinutes, double LightestPieceKg);
 
     sealed class Tree(TileId site)
     {
@@ -64,7 +55,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         public List<Leaf> Leaves { get; } = [];
         public List<string> Lacking { get; } = [];
         public List<string> NoRoom { get; } = [];
-        /// Every requirement's resources and every fuel carried: what making room in the field keeps.
         public HashSet<Resource> Wants { get; } = [];
         public double FreeKg { get; set; }
         public IReadOnlyList<string> Missing => [.. Lacking, .. NoRoom];
@@ -75,12 +65,10 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
 
     static readonly Resource[] FoodResources = [.. Items.Resources.Where(x => x.Value.Category == ResourceCategory.Food).Select(x => x.Key).Order()];
 
-    /// The fire's recipes as its verbs offer them: those that cook food from a piece put on, and the one that melts snow.
     static IEnumerable<Recipe> CookRecipes => Stations.FireRecipes.Where(r => !Stations.FromSnow(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food);
     static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromSnow(r) && r.Result.Resource == Resource.Water);
     static bool Cookable(Resource r) => CookRecipes.Any(c => Stations.InputOf(c) == r);
 
-    /// What the fire forecast says is missing, to fetch: any of its fuels, by weight. Counted: the pack and pile are in the forecast.
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
         new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);
     static Req FoodReq(double kcal) => new("food", FoodResources, r => Items.Resources[r].KcalPerKg, kcal, ForageFocus.Food);
@@ -117,12 +105,9 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     StatPriorities PrioritiesNow => priorities ??= Priorities();
 
 
-    // ---- the decision ----
-
     public PlanRunner Runner => runner ??= new(world, agent, View, this);
 
-    /// Hands carry a pack, keep a fire and a camp's stock, and fetch what they eat; a body without them eats and drinks where
-    /// food and water lie (Feeding.WhereItLies).
+    /// Hands carry a pack, keep a fire and a camp's stock, and fetch what they eat.
     bool Hands => Fauna.HasHands(agent);
     bool WhereItLies => Feeding.WhereItLies(agent);
     bool CanMove => Survival.Body.Speed(Body) > 0;
@@ -164,20 +149,15 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         Runner.Retier(PrioritiesNow);
         if (Runner.Interrupt(PrioritiesNow, ActsOn) is { } ends)
         {
-            // News of its own (company leaving, better food sensed) remakes the plan for the same goal first.
             if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
             ClearPlan(ends);
             (priorities, bodyWants) = (null, null);
-            // Its company setting out: following them is weighed against staying, not a search of everywhere.
             if (ends == KinLeaving && LeavingFar() is { } lead) only = Company.Headed(lead);
         }
         ranked = [.. Ranked()];
-        // A sharpen begun holds the blade: it goes on before anything else needs the blade.
         if (GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
-        // A Need met from what is in hand costs minutes, not a trip: it is met on the spot, before the plan goes on.
         foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
             if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
-        // With nothing at Need, a blade at half its uses or less is sharpened on the spot, even with a Want plan held.
         if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
             return Chose(edge, null, "nothing at Need");
         if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
@@ -186,14 +166,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             ClearPlan(MarchingOn);
             return Chose(on, null, "on toward the pass");
         }
-        // People a pack would come for are its food before any plan in force: a hunt here, or a stalk of its own.
         if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkOfItsOwn(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
         string heldTo = $"held to its {kept?.Stat.ToString().ToLowerInvariant()} plan";
         if (kept != null && FollowSteps() is { } onward) return Chose(onward, kept.Stat, heldTo);
         // A wait in force (WaitOn): what else it does, its plan kept.
         if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(Idling(), kept.Stat, heldTo);
-        // Out of steps, the goal not met: the next trip's steps, same plan.
         if (mind.Plan is { } still && Pursue(still.Stat, still.Priority).Step is { } step)
             return Chose(Commit(step), still.Stat, heldTo);
         if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);

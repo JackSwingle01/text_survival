@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- water: drink to the satisfied line, or carry a day's water ----
-
     /// Water here first; then, with hands, snow melted on a fire at camp or the camp's pile, or, to drink now, a walk to water
     /// it remembers (the planner's choice). At Want with the body content, hands stock the camp.
     Pursuit ForWater(Priority priority)
@@ -142,8 +140,7 @@ internal sealed partial class Deciding
         return new(stat, priority, Math.Max(1, amount), EarnKcalPerMinute, Stats.Cohesion, t => Company.CompanyAt(world, agent, t));
     }
 
-    /// A grazer earns what it grazes, a mouth no more than it burns; hands bring food home by the kilo, so a walk's kcal is
-    /// not weighed against its minutes.
+    /// A grazer earns what it grazes, a mouth no more than it burns; hands bring food home by the kilo, so it is not weighed.
     double EarnKcalPerMinute => Stats.GrazeKcalPerMinute > 0 ? Stats.GrazeKcalPerMinute
         : WhereItLies ? Fauna.BurnKcalPerMinute(Body) : double.PositiveInfinity;
 }

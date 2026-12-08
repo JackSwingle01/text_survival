@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- the verbs offered here, asked once a decision (deciding changes nothing): every act here is one ----
-
     /// Kept on the mind for the minute: the forecasts read what it is offered here too (Fauna.SmallGameHere).
     Here Offered => mind.Offered ??= Verbs.At(world, Id);
 

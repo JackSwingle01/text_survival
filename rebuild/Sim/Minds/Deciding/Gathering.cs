@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- building the tree ----
-
     static Tree Impossible(TileId site, string what)
     {
         var plan = new Tree(site) { Impossible = what };
@@ -102,7 +100,7 @@ internal sealed partial class Deciding
         return null;
     }
 
-    static bool Fits(Leaf leaf, double roomKg) => leaf.PieceKg <= roomKg + 1e-9;
+    static bool Fits(Leaf leaf, double roomKg) => leaf.LightestPieceKg <= roomKg + 1e-9;
 
     double? PileLightestKg(TileId t, Resource r) =>
         t == Here ? (PileHere is { } pile ? Items.LightestKg(pile, r) : null) : memory.Place(world, t)?.PileLightestKg?.GetValueOrDefault(r) is double kg and > 0 ? kg : null;
@@ -215,8 +213,6 @@ internal sealed partial class Deciding
         double tripF = CoreAfterF(legs);
         return tripF > HypothermiaCoreF || tripF >= CoreAfterF([(Activities.HoldOf<Rest>(), Here, legs.Sum(l => l.Item3))]);
     }
-
-    // ---- doing the plan ----
 
     /// The leaves away whose pieces fit in the pack, nearest first and each next nearest the last, then the site (end:
     /// the fire's own step for a warmth plan): the steps of one trip. With none that fit, back to the site.

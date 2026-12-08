@@ -375,7 +375,7 @@ public class WhereThingsGoTests
         AssertNone(problems);
     }
 
-    // ---- NpcUsesOnlyThePublicInterface ----
+    // ---- TheMindUsesOnlyThePublicInterface ----
 
     static readonly Regex NpcForbiddenCalls = new(@"\bSim\.Start\b|\bFauna\.BeginHunt\b|\bCombat\.ResolveHeadless\b");
 
@@ -442,7 +442,7 @@ public class WhereThingsGoTests
             $"Choose an activity and let Sim.Step run it; read the world through verbs, refusals, forecasts and memory ({Guide}, Agent behaviour)")]);
     }
 
-    // ---- NpcNamesNoFuel ----
+    // ---- TheMindNamesNoFuel ----
 
     static readonly Regex FireTables = new(@"\bFire\.(?:Props|Tinders|FuelHours)\b");
 

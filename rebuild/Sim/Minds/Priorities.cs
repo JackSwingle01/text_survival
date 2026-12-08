@@ -29,8 +29,8 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
     }
 }
 
-/// seeingTo is the caller's hysteresis: the NPC holds a stat at Need until it is back over its satisfied line,
-/// and keeps that state itself (Npc); the player has none. Decision record 2026-11-21-stat-tiers.
+/// seeingTo is the caller's hysteresis: a mind holds a stat at Need until it is back over its satisfied line; the player has
+/// none. Decision record 2026-11-21-stat-tiers.
 public static class Priorities
 {
     public const double HypothermiaCoreF = Body.HypothermiaThresholdF, WarmNeedCoreF = 97.5, WarmAgainCoreF = 97.8;
@@ -81,9 +81,7 @@ public static class Priorities
 
     public const double FedPct = 0.8;
 
-    /// By its own build (targetFatKg: the fat it is used to), the shortfall lines a person's scaled to its weight: under its floor,
-    /// short of its build or past the hunger pang's line (Deprivations.HungerOnsetPct, read off the body: an animal feels no deprivation) is Need, and a meal is seen to until FedPct full and its fat back. Fat under the floor is
-    /// Need, not Critical: at the floor a person holds weeks of reserve.
+    /// By its own build (targetFatKg), a person's lines scaled to its weight; Need, not Critical, under the floor (weeks of reserve).
     public static Priority FoodPriority(BodyState body, Species species, double targetFatKg, bool seeingTo)
     {
         if (Starving(body, species)) return Priority.Critical;
@@ -111,7 +109,6 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body) => FatFloorPct * body.WeightKg;
 
-    /// The floor as a share of its kind's build: a person's FatFloorPct of a person's.
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
     public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Dirty];

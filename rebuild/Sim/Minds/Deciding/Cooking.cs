@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- the fire's work ----
-
     FireId? FireIdHere => Fire.PitAt(world, Here);
     StationState? StationHere => FireIdHere is FireId id ? Stations.At(world, id) : null;
     static bool MeltSet(StationState st) => st.Ongoing.Any(o => o.Recipe == MeltRecipe.Id);

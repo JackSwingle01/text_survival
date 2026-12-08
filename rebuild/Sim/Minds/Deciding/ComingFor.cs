@@ -2,10 +2,7 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- a pack's other quarry: people it would come for (Combat.ResolveToward) ----
-
-    /// Hunger past which a pack comes for a person on its tile, goes after one it senses (on its stalking clock), and stalks
-    /// every few minutes; out of its hours it comes only past StalksHunger.
+    /// Hunger past which a pack comes for a person here, goes after one it senses, and stalks; out of hours only past StalksHunger.
     const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
     const int StalkEveryMinutes = 30, StarvingStalkEveryMinutes = 5;
 
@@ -26,7 +23,7 @@ internal sealed partial class Deciding
     /// Someone it would come for in sight: walking on is weighed again (Decide), as a hunt here or a stalk.
     bool WouldComeForSomeone() => ComesForPeople && PeopleSensed().Count > 0;
 
-    /// The person here it has the most resolve toward and would come for, the first in id order on a tie.
+    /// The person here it has the most resolve toward and would come for, first in id order.
     Agent? PersonHere()
     {
         Agent? best = null;
@@ -48,7 +45,6 @@ internal sealed partial class Deciding
 
     HashSet<TileId>? peopleSensed;
 
-    /// The tiles of the people it notices (Noticing) and would come for now.
     HashSet<TileId> PeopleSensed()
     {
         if (peopleSensed != null) return peopleSensed;

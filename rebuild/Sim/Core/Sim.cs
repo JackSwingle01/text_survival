@@ -262,7 +262,7 @@ public static class Sim
 
     /// Whether a fight holds this agent: it has a member still in the field. A fled member is out.
     /// Asked of every animal every minute, nearly always with no fight on: loops, so that costs no object.
-    internal static bool Held(World world, AgentId id)
+    public static bool Held(World world, AgentId id)
     {
         foreach (var fight in world.Encounters)
             foreach (var unit in fight.Units)

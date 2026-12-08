@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- dirty: wash here, or where the view says there is water or snow to wash in ----
-
     Next? WashHere() => Allowed<Wash>() is { } wash ? new(wash, Work.WashMinutes, Work.WashMinutes) : null;
 
     /// Refused for want of water only, a trip to where it forecasts washing water (Work.WashingWaterAt).

@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- the ladder: one for every body, read off its stats; what it keeps (a fire, a camp's stock) only where it has hands ----
-
     StatPriorities? bodyWants;
 
     /// The body's own ladder; water and food are seen to (their hysteresis) only by a plan at Need: at Want it tops up where it is.

@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- food: eat what is in hand or where it lies, or go and get it ----
-
     /// Hunger (Fauna.Hunger) at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
@@ -106,8 +104,6 @@ internal sealed partial class Deciding
         int minutes = Work.EatMinutesFor(pack, eat);
         return new(eat, minutes, minutes);
     }
-
-    // ---- where food lies: grazing, a carcass, a store, a hunt ----
 
     const int WaitStepMinutes = 45;
 

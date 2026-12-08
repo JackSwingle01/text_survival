@@ -1,7 +1,6 @@
 namespace Survival;
 
-/// What food, water and rest pay a body where they lie: the forecasts a mind weighs its sources by (Deciding), read off the body,
-/// its memory and the world.
+/// What food, water and rest pay a body where they lie: the forecasts a mind weighs its sources by.
 public static partial class Fauna
 {
     /// Asleep away from its den, a denning animal sleeps lighter (D).
@@ -14,10 +13,10 @@ public static partial class Fauna
 
     internal static double SleepFactor(Agent animal, TileId tile) => animal.Mind.Camp is TileId den && den != tile ? OpenSleepFactor : 1;
 
-    internal static bool EatsMeat(Species s) => Eats(s).Contains(Resource.RawMeat);
+    public static bool EatsMeat(Species s) => Eats(s).Contains(Resource.RawMeat);
 
     /// A forecast: the meat of a catch it has room for, over the minutes to take one (SmallGame.HuntRate) and eat it.
-    internal static double SmallGameHere(World world, Agent animal)
+    public static double SmallGameHere(World world, Agent animal)
     {
         if (!EatsMeat(animal.Species) || (animal.Mind.Offered ??= Verbs.At(world, animal.Id)).Tile.Pick(a => a is HuntSmallGame) is not { Refused: null }) return 0;
         var (catches, kcal) = SmallGame.HuntRate(world, animal);
@@ -26,14 +25,13 @@ public static partial class Fauna
         return eaten / (1 / catches + eaten / FeedKcalPerMinute);
     }
 
-    /// Minutes to fill its room at a rate after a setup: the planner's weighing of sources on one tile (Planner.Choose).
-    internal static double FillMinutes(Agent animal, double kcalPerMinute, int setupMinutes = 0) =>
+    public static double FillMinutes(Agent animal, double kcalPerMinute, int setupMinutes = 0) =>
         kcalPerMinute > 0 ? Math.Max(1, RoomKcal(animal)) / kcalPerMinute + setupMinutes : double.PositiveInfinity;
 
-    internal static double FeedKcalPerMinute => FeedKgPerMinute * MeatKcalPerKg;
+    public static double FeedKcalPerMinute => FeedKgPerMinute * MeatKcalPerKg;
 
     /// A forecast: the kcal a minute a carcass pays a meat-eater on the tile, here from what it can reach, elsewhere from what it has sensed.
-    internal static double MeatAt(World world, Agent animal, Mind mind, TileId tile)
+    public static double MeatAt(World world, Agent animal, Mind mind, TileId tile)
     {
         if (IsPrey(animal.Species)) return 0;
         if (tile == animal.Tile) return CanFeed(world, animal) && !HeldKill(world, animal) ? FeedKcalPerMinute : 0;
@@ -44,10 +42,10 @@ public static partial class Fauna
     public static Source? PileOrCacheSource(World world, Agent animal, TileId tile) =>
         StoreAt(world, animal, animal.Mind, tile) is { } s ? new Source(s.KcalPerMinute, SetupMinutes: s.BreakInLeft) : null;
 
-    internal readonly record struct Store(CacheId? Cache, double KcalPerMinute, int BreakInLeft);
+    public readonly record struct Store(CacheId? Cache, double KcalPerMinute, int BreakInLeft);
 
     /// The pile or cache on the tile that fills it soonest (FillMinutes), the pile on a tie: here what it reaches, elsewhere what it sensed and gets into.
-    internal static Store? StoreAt(World world, Agent animal, Mind mind, TileId tile)
+    public static Store? StoreAt(World world, Agent animal, Mind mind, TileId tile)
     {
         bool here = tile == animal.Tile;
         if (here ? StoreRefusal(world, animal) != null : !mind.Memory.KnowsStore(tile)) return null;
@@ -64,12 +62,12 @@ public static partial class Fauna
         return best != null && !here && !WouldFeedAmong(world, animal, tile) ? null : best;
     }
 
-    internal static double RichestBiteKcal(Species s) => Eats(s) is [var richest, ..] ? FeedKgPerMinute * Items.Resources[richest].KcalPerKg : 0;
+    public static double RichestBiteKcal(Species s) => Eats(s) is [var richest, ..] ? FeedKgPerMinute * Items.Resources[richest].KcalPerKg : 0;
 
-    internal static Source? FoodAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty? hunting = null, bool smallGame = true,
+    public static Source? FoodAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty? hunting = null, bool smallGame = true,
         Func<FoodKind, bool>? failed = null) => BestFoodAt(world, animal, mind, tile, hunting, smallGame, failed).Source;
 
-    internal static (Source? Source, FoodKind Kind) BestFoodAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty? hunting = null,
+    public static (Source? Source, FoodKind Kind) BestFoodAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty? hunting = null,
         bool smallGame = true, Func<FoodKind, bool>? failed = null)
     {
         (Source? Source, FoodKind Kind) best = default;
@@ -82,7 +80,6 @@ public static partial class Fauna
         Weigh(FoodKind.Meat, MeatAt(world, animal, mind, tile));
         if (StoreAt(world, animal, mind, tile) is { } store) Weigh(FoodKind.Store, store.KcalPerMinute, store.BreakInLeft);
         Weigh(FoodKind.Graze, GrazeAt(world, animal, tile)?.PerMinute ?? 0);
-        // Weighed where it stands only: it draws no one across the valley, nor costs a search of it.
         if (smallGame && tile == animal.Tile) Weigh(FoodKind.Quarry, SmallGameHere(world, animal));
         // Quarry away from its tile is a source only when its pack is ready to go together.
         if (Combat.Hunts(animal.Species) && (hunting ?? Hunting(world, animal)) is var party && (party.Together || tile == animal.Tile))
@@ -93,15 +90,14 @@ public static partial class Fauna
     /// An Eat step's Index. Only grazing and a store are marked failed: a carcass eaten out is gone of itself, quarry moves.
     public enum FoodKind { Quarry, Meat, Store, Graze }
 
-    internal static bool Marks(FoodKind kind) => kind is FoodKind.Store or FoodKind.Graze;
+    public static bool Marks(FoodKind kind) => kind is FoodKind.Store or FoodKind.Graze;
 
-    /// Who would hunt with it (Hunters), the room it has to eat into a kill, and whether its pack would set out with it (PackReady).
-    internal readonly record struct HuntingParty(int Hunters, double RoomKcal, bool Together = true);
+    public readonly record struct HuntingParty(int Hunters, double RoomKcal, bool Together = true);
 
     /// The gate on a hunt (HuntPays): a kill chance floor at any hunger, and the injury chance it risks, fed to starving (Desperation).
     internal const double KillChanceFloor = 0.10, CalmInjuryTolerance = 0.15, DesperateInjuryTolerance = 0.75;
 
-    internal static HuntingParty Hunting(World world, Agent animal) => new(Hunters(world, animal).Count, Math.Max(1, RoomKcal(animal, animal.Body)));
+    public static HuntingParty Hunting(World world, Agent animal) => new(Hunters(world, animal).Count, Math.Max(1, RoomKcal(animal, animal.Body)));
 
     /// 0 at or below its species' hungryAt to 1 at or above its starvingAt (temperament), from its own hunger; read, never kept.
     public static double Desperation(Agent animal)
@@ -116,15 +112,14 @@ public static partial class Fauna
         killChance >= KillChanceFloor
         && injuryChance <= CalmInjuryTolerance + (DesperateInjuryTolerance - CalmInjuryTolerance) * Desperation(animal);
 
-    internal static double GatedKillChance(Agent animal, int hunters, Species quarry, int herd) =>
+    public static double GatedKillChance(Agent animal, int hunters, Species quarry, int herd) =>
         Combat.KillChance(animal.Species, hunters, quarry, herd) is var kill
         && HuntPays(animal, kill, Combat.InjuryChance(animal.Species, hunters, quarry, herd)) ? kill : 0;
 
-    /// A forecast: the kcal a minute a hunt on the tile pays it, from the herds it has sensed there (HuntAt, its hunters as they are).
     public static double HuntSource(World world, Agent animal, TileId tile) => HuntAt(world, animal, animal.Mind, tile, Hunting(world, animal));
 
     /// A forecast: the best gated kill chance (GatedKillChance) of the herds sensed there x the feeding rate x its share; none while afraid.
-    internal static double HuntAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty hunting)
+    public static double HuntAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty hunting)
     {
         if (mind.Fear > AfraidLevel) return 0;
         double best = 0;
@@ -139,7 +134,7 @@ public static partial class Fauna
     }
 
     /// The quarry on its tile it has the best kill chance against of those that pass the gate (HuntPays), the first in id order on a tie.
-    internal static Agent? QuarryHere(World world, Agent predator)
+    public static Agent? QuarryHere(World world, Agent predator)
     {
         int hunters = Hunters(world, predator).Count;
         Agent? best = null;
@@ -153,12 +148,12 @@ public static partial class Fauna
         return best;
     }
 
-    internal static IEnumerable<TileId> FoodKnown(IMemory memory)
+    public static IEnumerable<TileId> FoodKnown(IMemory memory)
     {
         foreach (var t in memory.FoodTiles) yield return t;
         foreach (var (_, s) in memory.Sightings)
             if (IsQuarrySighting(s)) yield return s.Tile;
     }
 
-    internal static bool IsQuarrySighting(Sighting s) => !s.Threat && IsQuarry(s.Species);
+    public static bool IsQuarrySighting(Sighting s) => !s.Threat && IsQuarry(s.Species);
 }

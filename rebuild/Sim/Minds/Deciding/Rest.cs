@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- rest: sleep at camp, by its fire where there is one ----
-
     /// Out of its hours, sleep owed; at camp by its fire where there is one. Away, the planner weighs camp against here: a
     /// body that lives the full body (its warmth) sleeps out only when it cannot walk back; others sleep where they stand
     /// at a share (Fauna.RestPerMinute).
@@ -28,8 +26,7 @@ internal sealed partial class Deciding
         return SleepHere() is { } sleep ? sleep : Pursuit.Cannot("sleep, too cold with no fire");
     }
 
-    /// As long as the fire allows, or with no fire, as the cold allows; a body whose warmth is not lived (Sim.LivesTheFullBody)
-    /// sleeps until it decides again.
+    /// As long as the fire allows, or with no fire, as the cold allows; a body whose warmth is not lived, until it decides again.
     Next? SleepHere()
     {
         if ((mind.Choice as Sleep ?? Allowed<Sleep>()) is not { } sleep) return null;

@@ -33,6 +33,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     {
         if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Stat} plan over its {inForce.Stat} plan in force, with no news to end it");
         Mind.Plan = plan;
+        Mind.Steps.RemoveAll(s => s.Verb != StepVerb.Flee);
     }
 
     public void Worked(PlanStep head)

@@ -2,8 +2,7 @@ using static Survival.Priorities;
 
 namespace Survival;
 
-/// People: who is put in the world (Spawn), the fat a body is used to, when one stops for its company, and what it can spare.
-/// How a person decides is every agent's decide (Deciding).
+/// People: who is put in the world, the fat a body is used to, when one stops for its company, and what it can spare.
 public static class Npc
 {
     const double CompanionOpinion = 0.8;
@@ -41,8 +40,7 @@ public static class Npc
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
     }
 
-    /// The interrupt (Sim.CompanySettingOut): one it travels with set out from its tile, and it is not under way itself, on a plan
-    /// at Need or worse, nor asleep where it dropped. It stops what it does, a sleep too, and decides (Follow).
+    /// One it travels with set out from its tile, and it is not under way, on a plan at Need, nor asleep where it dropped.
     public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
         agent.Mind is { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
         && !Body.IsAsleep(agent.Body) && Company.SettingOut(world, agent) != null;
@@ -73,7 +71,6 @@ public static class Npc
         return spares;
     }
 
-    /// Lightest first, as Items.Move takes them: up to kg, or one piece up to mostKg.
     static double WholePiecesKg(Inventory pack, Resource r, double kg, double mostKg)
     {
         double load = 0;

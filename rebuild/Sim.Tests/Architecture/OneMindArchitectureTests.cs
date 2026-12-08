@@ -27,7 +27,7 @@ public class OneMindArchitectureTests
         Assert.DoesNotContain(typeof(Mind).GetProperties().Select(p => p.Name), f => f is "State" or "StateSinceMinute" || f.Contains("Territory"));
         foreach (var file in MindsFiles()) Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|SpeciesBehavior\.\w+\s*=>"), Code(file));
         // Every goal's sources are weighed through the one shared planner.
-        foreach (var file in new[] { "Food.cs", "Water.cs", "Rest.cs", "Gathering.cs" }) Assert.Matches(@"Planner\.Choose\(", Code(ArchitectureTests.SimFile(file)));
+        foreach (var file in new[] { "Food.cs", "Water.cs", "Rest.cs", "Wash.cs" }) Assert.Matches(@"Planner\.Choose\(", Code(ArchitectureTests.SimFile(file)));
     }
 
     /// The decide's files, Fauna's partials and the one decide's entry.

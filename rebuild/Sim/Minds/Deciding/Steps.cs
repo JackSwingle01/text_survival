@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- the plan's steps: made when it sets out, walked to and done as chosen, never chosen again on the way ----
-
     void ClearPlan(Interruption why) => Runner.ClearPlan(why);
 
     static readonly Interruption MarchingOn = new("on toward the pass");

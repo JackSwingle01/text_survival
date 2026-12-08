@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- the march (SettlingPass): by day toward the crossing, its camp wherever it stops ----
-
     readonly SettlingPass? march = SettlingPass.MarchOf(world, agent.Id);
     const double MarchCampHours = 3, PassWaterSlackPct = 0.2;
     const int KinSenseTiles = 16;

@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- warmth: a fire at the site that lasts the night, and a core warmed beside it; at a new site with all at hand, it waits for the dark ----
-
     Pursuit ForWarmth(Priority priority)
     {
         var plan = FirePlan(FireSite, HoursWanted(priority));
@@ -77,7 +75,6 @@ internal sealed partial class Deciding
     /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march.
     Next? MakeCamp()
     {
-        // Hands make a camp: a body without them weighs no night out.
         if (!Hands || march != null || PrioritiesNow.Worst >= Priority.Need || Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is not { } make) return null;
         return mind.Camp != null && !CampOutOfReachTonight() ? null : new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes);
     }

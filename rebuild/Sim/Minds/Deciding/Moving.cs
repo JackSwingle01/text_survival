@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- moving ----
-
     RouteMap FromHere() => Runner.FromHere();
 
     RouteMap ToSite(TileId site) => Runner.ToSite(site);
@@ -15,8 +13,7 @@ internal sealed partial class Deciding
 
     /// Toward a far edge of explored ground: the most unseen ground near it (within UnseenTiles) for the walk there and
     /// back, back before dark where any edge allows, on the last hop's heading where any edge is, and not back onto the
-    /// tile it just left while any other way leads to one. Done on arrival, or
-    /// once the tile is an edge no longer: it need not stand on an edge to see past it, and one at a dead end means stepping back.
+    /// tile it just left while any other way leads to one. Done on arrival, or once the tile is an edge no longer.
     Next? Explore()
     {
         int lightLeft = Weather.MinutesUntilDark(world, world.Minute);
@@ -48,7 +45,6 @@ internal sealed partial class Deciding
     const int TurnaroundMinutes = 30;
     TileId? justLeft;
 
-    /// A tile never stood on with a neighbour unknown and open to it: one stood on shows nothing more from there.
     bool IsEdge(TileId t) => memory.Place(world, t)?.Visited != true
         && MapGen.Neighbors(t).Any(n => map.InBounds(n) && !memory.KnowsGround(n) && Map.Blocked(map, t, n) == null);
 

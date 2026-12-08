@@ -4,8 +4,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    // ---- health: dress a bleed or cleanse a festering wound from the pack, mend asleep by the fire, keep dressings made ----
-
     const int DressingsKept = 2;
 
     /// Bleeding out with no dressing: asleep by the fire at camp, or home to it while it bleeds, unless another stat is

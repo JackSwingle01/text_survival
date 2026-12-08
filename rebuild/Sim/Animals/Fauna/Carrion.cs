@@ -17,7 +17,7 @@ public static partial class Fauna
     internal const int ShadowTiles = 1;
 
     /// What a hyena shadows: the nearest predator of another kind holding a kill, else the nearest pack, within CarrionRangeTiles.
-    internal static TileId? Shadowed(World world, Agent animal)
+    public static TileId? Shadowed(World world, Agent animal)
     {
         var near = Nearby.Within(world, animal.Tile, CarrionRangeTiles)
             .Where(a => a.Species != animal.Species && !HasHands(a) && Sim.IsAlive(a)).ToList();
@@ -26,7 +26,7 @@ public static partial class Fauna
     }
 
     /// The open tiles a tile off what it shadows, to go to; none when it is there already.
-    internal static HashSet<TileId>? BesideShadowed(World world, Agent animal, TileId shadowed)
+    public static HashSet<TileId>? BesideShadowed(World world, Agent animal, TileId shadowed)
     {
         if (MapGen.Manhattan(shadowed, animal.Tile) <= ShadowTiles) return null;
         var m = Map.Of(world);
@@ -35,12 +35,12 @@ public static partial class Fauna
 
 
     /// A scavenger (an opportunist, a hyena) gives the meat here up to a predator of another kind, occupied or not.
-    internal static bool HeldKill(World world, Agent animal) =>
+    public static bool HeldKill(World world, Agent animal) =>
         BehaviorOf(animal.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger && (MeatHere(world, animal.Tile) > 0 || CanFeed(world, animal))
         && PredatorAt(world, animal.Tile, animal.Species);
 
     /// Flesh, else (a flyer's) a predator, else a burning fire, or a hyena's Shadowed; a walker shuns held flesh. Ties go to the lower tile.
-    internal static TileId? Attractor(World world, Agent animal)
+    public static TileId? Attractor(World world, Agent animal)
     {
         bool flies = Flies(animal.Species);
         var flesh = MeatKnown(animal, CarrionRangeTiles);
@@ -58,10 +58,10 @@ public static partial class Fauna
         return Nearest(animal.Tile, fires);
     }
 
-    internal static TileId? Nearest(TileId from, HashSet<TileId> tiles) =>
+    public static TileId? Nearest(TileId from, HashSet<TileId> tiles) =>
         tiles.Count == 0 ? null : tiles.OrderBy(t => MapGen.Manhattan(t, from)).ThenBy(t => t).First();
 
-    internal static bool PredatorAt(World world, TileId tile, Species? other = null) =>
+    public static bool PredatorAt(World world, TileId tile, Species? other = null) =>
         AnimalsAt(world, tile).Any(h => IsPredator(h.Species) && h.Species != other && Sim.IsAlive(h));
 
     public static Agent? RavensAt(World world, TileId tile) =>

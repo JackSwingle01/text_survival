@@ -90,10 +90,10 @@ public static partial class Fauna
     const double MendMinCaloriesPct = 0.10;
 
     /// Its store's room plus the fat lost below its kind's build: a starved wolf gorges, and the surplus goes back on as fat.
-    internal static double RoomKcal(Agent animal, BodyState b) =>
+    public static double RoomKcal(Agent animal, BodyState b) =>
         Math.Max(0, Body.CaloriesCapacityKcal(b) - b.CaloriesKcal) + Math.Max(0, SpeciesTable.Of(animal.Species).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat;
 
-    internal static double RoomKcal(Agent animal) => animal.Members.Where(Body.IsAlive).Sum(b => RoomKcal(animal, b));
+    public static double RoomKcal(Agent animal) => animal.Members.Where(Body.IsAlive).Sum(b => RoomKcal(animal, b));
 
     static void Nourish(Agent animal, double kcal)
     {
@@ -538,7 +538,7 @@ public static partial class Fauna
         Nearby.At(world, animal.Tile).Where(d => Pickable(world, d)
             && Conditions.Refusal(world, animal.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
 
-    internal static bool CanFeed(World world, Agent animal) =>
+    public static bool CanFeed(World world, Agent animal) =>
         Edible(world, animal).Any() || BehaviorOf(animal.Species) == SpeciesBehavior.Opportunist && PickableBodies(world, animal).Any();
 
 
@@ -566,7 +566,7 @@ public static partial class Fauna
 
     static IEnumerable<Agent> HuntingSide(World world, Agent lead) => Combat.Side(world, lead).Where(a => a == lead || Combat.Hunts(a.Species));
 
-    internal static bool FoodDue(Agent a) => Priorities.FoodPriority(a, seeingTo: a.Mind.Plan?.Stat == Stat.Food) >= Priority.Need;
+    public static bool FoodDue(Agent a) => Priorities.FoodPriority(a, seeingTo: a.Mind.Plan?.Stat == Stat.Food) >= Priority.Need;
 
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
@@ -634,10 +634,10 @@ public static partial class Fauna
         animal.Doing = null;
     }
 
-    internal const int JustRanMinutes = 30;
+    public const int JustRanMinutes = 30;
 
     /// Where it ran from stands as a threat for JustRanMinutes (FlightView): the flee detour takes it out of that reach.
-    internal static void StartFleeing(World world, Mind mind, TileId from)
+    public static void StartFleeing(World world, Mind mind, TileId from)
     {
         mind.FledFrom = from;
         mind.FledMinute = world.Minute;
