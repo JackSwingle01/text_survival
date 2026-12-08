@@ -54,26 +54,6 @@ the list entries. `CommentHygieneTests` passes.
 When empty: delete `OverCommentLimit` and its branch in `SimComments_StayUnderTheRatchet`, so every
 Sim file is held to the 10% limit.
 
-## not-in-actiongen
-
-- **batch:** 2
-
-```bash
-awk '/NotInActionGenYet = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs |
-  { grep -oP '\["\K[^"]+' || true; }
-```
-
-Each item is an Activity named on `NotInActionGenYet` in
-`rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs`, with no Act that makes it. Add the Act for it
-and resolve it in `ActionGen.Resolve` (`rebuild/Sim.Tests/Verification/ActionGen.cs`), and in
-`Splittable` there if its minutes split, so the action-sequence law drives it. Then take its entry
-off `NotInActionGenYet`. `EveryActivity_HasEveryFacet` passes, and the action-sequence law's tests
-(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~ActionSequence"`) stay green.
-
-When empty: delete `NotInActionGenYet` and the `SetRatchet` call that reads it in
-`EveryActivity_HasEveryFacet`, and assert there that no Activity is missing from `ActionGen` with no
-exception list.
-
 ## middle-dot-facts
 
 - **batch:** 3
