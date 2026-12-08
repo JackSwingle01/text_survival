@@ -26,7 +26,6 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
-    /// What a sighting was doing, and where a walk was headed, as the watcher reads it: "Carrying fuel to camp", "Traveling north".
     public static string? Doing(Sighting s, TileId? camp) => s.Activity is not { } activity ? null
         : Title(activity) + (s.Toward is not { } to ? "" : to == camp ? " to camp" : " " + Of(Map.HeadingTo(s.Tile, to)));
 
