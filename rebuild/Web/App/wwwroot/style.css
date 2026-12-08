@@ -2474,6 +2474,12 @@ button {
 .veil {
   z-index: 7;
 } /* above the drawer it may be asked from (the new-game confirm, over the save drawer) */
+.veil.dying {
+  background: none;
+} /* a death being played: the map held and washed under it, no input through it */
+.veil.washed {
+  background: rgba(8, 10, 14, 0.35);
+} /* a death's facts, its wash still seen around them */
 .receipt header,
 .end header {
   background: transparent;

@@ -134,6 +134,8 @@ const SCREENS = [
   [640, 430, '-zoom200', false],
 ];
 
+/** Waits for a death to play out (death.js) to its facts, their buttons awake. */
+const ENDED = `new Promise(r => { const t = setInterval(() => { if (document.querySelector('#veil .plate.end.died button:not([disabled])')) { clearInterval(t); r(true); } }, 100); })`;
 /** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const placeSheet = (which) =>
@@ -370,7 +372,11 @@ const STATES = {
     scenario: 'fight',
     steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle],
   },
-  dead: { scenario: 'dead', steps: [] },
+  // The death played out (death.js): the map washed in the cause's colour, then the facts over it.
+  dead: { scenario: 'dead', steps: [ENDED] },
+  // The other washes, the cause swapped on the page before the wash comes: white-blue for the cold, grey for hunger.
+  'dead-cold': { scenario: 'dead', steps: [`(window.ui.S.view.death.cause = 'The cold', true)`, ENDED] },
+  'dead-starved': { scenario: 'dead', steps: [`(window.ui.S.view.death.cause = 'Starvation', true)`, ENDED] },
   'nauseous-pack': { scenario: 'nauseous', steps: [page.open('pack')] },
   // The same pack scrolled to what it carries: the meat's line says how spoiled it is.
   'nauseous-carried': {

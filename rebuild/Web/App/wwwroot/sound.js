@@ -1,6 +1,6 @@
 // The page's one sound engine: a single AudioContext, three buses of the world (ambient, actions, fire) through one
-// muffle (a lowpass the body's state closes: cold, exhaustion, blood loss dull what you hear) and a fourth, the body's
-// own (breath, heart), which nothing muffles, all under one master,
+// muffle (a lowpass the body's state closes: cold, exhaustion, blood loss dull what you hear) and the world's level,
+// which a death fades, and a fourth, the body's own (breath, heart), which nothing muffles, all under one master,
 // the noise buffers every sound is filtered from (made by noise.js), the building blocks they are made of, and the one mute.
 // Nothing here knows the game: cues.js names the one-shots, ambience.js the loops, fire-fx.js the fire popup.
 // Browsers start audio only from a gesture, so the context is made on the first press (unlock).
@@ -72,10 +72,13 @@ export function unlock() {
   const master = ctx.createGain();
   master.gain.value = isMuted() ? 0 : MASTER;
   master.connect(comp);
+  // the world's level under the muffle: a death fades it out while the body's last heartbeats are still heard
+  const world = ctx.createGain();
+  world.connect(master);
   const muffle = ctx.createBiquadFilter();
   muffle.type = 'lowpass';
   muffle.frequency.value = OPEN_HZ;
-  muffle.connect(master);
+  muffle.connect(world);
   const bus = (to = muffle) => {
     const g = ctx.createGain();
     g.connect(to);
@@ -92,6 +95,7 @@ export function unlock() {
   E = {
     ctx,
     master,
+    world,
     muffle,
     bus: { ambient: bus(), actions: bus(), fire: bus(), body: bus(master) },
     buf: { white, brown, pink },
@@ -109,6 +113,11 @@ export function unlock() {
 /** How muffled the world sounds, 0 (clear) to 1; eased over a second or so. */
 export function muffleWorld(k) {
   if (E) E.muffle.frequency.setTargetAtTime(SHUT_HZ + (OPEN_HZ - SHUT_HZ) * (1 - k) ** 2, E.ctx.currentTime, 0.4);
+}
+
+/** How loud the world is, 0 to 1, under the body's own sounds; eased over a tenth of a second. */
+export function fadeWorld(k) {
+  if (E) E.world.gain.setTargetAtTime(k, E.ctx.currentTime, 0.1);
 }
 
 export const rand = (a, b) => a + Math.random() * (b - a);

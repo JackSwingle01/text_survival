@@ -370,7 +370,7 @@
 4 rebuild/Web/App/wwwroot/fire-sound.js
 7 rebuild/Web/App/wwwroot/ground-state.js
 56 rebuild/Web/App/wwwroot/main.js
-15 rebuild/Web/App/wwwroot/map.js
+13 rebuild/Web/App/wwwroot/map.js
 4 rebuild/Web/App/wwwroot/noise.js
 12 rebuild/Web/App/wwwroot/observe-core.js
 6 rebuild/Web/App/wwwroot/observe-map.js
