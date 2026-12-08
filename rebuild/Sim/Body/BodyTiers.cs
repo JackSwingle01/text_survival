@@ -18,10 +18,12 @@ internal static class TissueReads
             c[i] = Clamp01(Clamp01(c[i]) + Math.Clamp(effectDeltas[i], -1, 1));
     }
 
-    static bool IsWhole(BodyState body)
+    /// A region with no injuries has every tissue whole (Region.Recount sums its injuries), so only injured ones are walked.
+    internal static bool IsWhole(BodyState body)
     {
         foreach (var r in body.Regions)
         {
+            if (r.Injuries.Count == 0) continue;
             if (r.Skin.Condition != 1 || r.Muscle.Condition != 1 || r.Bone.Condition != 1) return false;
             foreach (var o in r.Organs) if (o.Condition != 1) return false;
         }

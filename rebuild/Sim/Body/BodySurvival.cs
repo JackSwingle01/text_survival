@@ -492,7 +492,7 @@ public static partial class Body
     static double HealingPace(BodyState body) => LethalRates(body, Species.Human) != (0, 0, 0) ? 0
         : Deprivations.HealingPct(body) * TissueReads.Digestion(body) * Effects.HealingFactor(body);
 
-    internal static bool IsWhole(BodyState body) => body.Regions.All(r => r.Condition >= 1.0 && r.Organs.All(o => o.Condition >= 1.0));
+    internal static bool IsWhole(BodyState body) => TissueReads.IsWhole(body);
 
     /// A forecast, healing awake as now and nothing else changing; bleeding that never stops is followed for a day.
     public static double LowestBloodPct(BodyState body)
