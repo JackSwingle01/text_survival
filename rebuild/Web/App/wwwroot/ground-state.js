@@ -8,15 +8,15 @@ import { USED } from './terrain-core.js';
 
 /** Every threshold between the Sim's numbers and the art. */
 export const GROUND = Object.freeze({
-  dustCm: 0.5,          // less than this reads as bare ground; from here a dusting
-  patchyCm: 5,          // from here patches spread, and the dusting lies only between them
-  patchedCm: 10,        // patches lie everywhere, so no dusting; from here full cover spreads over them
-  fullCm: 15,           // from here the ground is covered
-  ladenCm: 5,           // trees and shrubs carry snow from this depth
-  wetFullCm: 5,         // standing water this deep wets the whole cell
-  wetMin: 0.1,          // mud or standing water below this does not show
-  thickIceCm: 5,        // a frozen pond at least this deep is thick ice
-  steps: 20,            // cover is drawn in twentieths, so small changes do not rebake the map
+  dustCm: 0.5, // less than this reads as bare ground; from here a dusting
+  patchyCm: 5, // from here patches spread, and the dusting lies only between them
+  patchedCm: 10, // patches lie everywhere, so no dusting; from here full cover spreads over them
+  fullCm: 15, // from here the ground is covered
+  ladenCm: 5, // trees and shrubs carry snow from this depth
+  wetFullCm: 5, // standing water this deep wets the whole cell
+  wetMin: 0.1, // mud or standing water below this does not show
+  thickIceCm: 5, // a frozen pond at least this deep is thick ice
+  steps: 20, // cover is drawn in twentieths, so small changes do not rebake the map
 });
 
 /** Lake and deep-water terrain: ice when the Sim says so (MapDto.FrozenWater), else open water. */
@@ -35,13 +35,13 @@ export const SEASONS = Object.freeze({
 });
 
 const ICE_RANK = { none: 0, thin: 1, thick: 2 };
-const quantise = v => Math.round(Math.min(1, Math.max(0, v)) * GROUND.steps) / GROUND.steps;
+const quantise = (v) => Math.round(Math.min(1, Math.max(0, v)) * GROUND.steps) / GROUND.steps;
 const states = new Map();
 function intern(patches, snow, dust, laden, mud, water, ice, trodden, used) {
-  const usedKey = USED.map(k => used[k] ? `${k[0]}${used[k].toFixed(2)}` : '').join('');
+  const usedKey = USED.map((k) => (used[k] ? `${k[0]}${used[k].toFixed(2)}` : '')).join('');
   const key = `d${dust}p${patches.toFixed(2)}s${snow.toFixed(2)}${laden ? 'l' : ''}m${mud.toFixed(2)}w${water.toFixed(2)}${ice}t${trodden.toFixed(2)}${usedKey}`;
   let s = states.get(key);
-  if (!s) states.set(key, s = Object.freeze({ patches, snow, dust, laden, mud, water, ice, trodden, ...used, key }));
+  if (!s) states.set(key, (s = Object.freeze({ patches, snow, dust, laden, mud, water, ice, trodden, ...used, key })));
   return s;
 }
 
@@ -56,15 +56,29 @@ function intern(patches, snow, dust, laden, mud, water, ice, trodden, used) {
  */
 export function cellState(surface, terrain, frozen = false) {
   if (frozen && !WATER.has(terrain)) throw new Error(`frozen water on ${terrain}`);
-  const snowCm = surface?.snowCm ?? 0, waterCm = surface?.waterCm ?? 0, mudLevel = surface?.mudLevel ?? 0;
+  const snowCm = surface?.snowCm ?? 0,
+    waterCm = surface?.waterCm ?? 0,
+    mudLevel = surface?.mudLevel ?? 0;
   const patches = quantise((snowCm - GROUND.patchyCm) / (GROUND.patchedCm - GROUND.patchyCm));
   const snow = quantise((snowCm - GROUND.patchedCm) / (GROUND.fullCm - GROUND.patchedCm));
   const dust = snowCm >= GROUND.dustCm && snowCm < GROUND.patchedCm ? 1 : 0;
-  const shown = v => { const q = quantise(v); return q < GROUND.wetMin ? 0 : q; };
+  const shown = (v) => {
+    const q = quantise(v);
+    return q < GROUND.wetMin ? 0 : q;
+  };
   const pond = surface?.ice ? (waterCm >= GROUND.thickIceCm ? 'thick' : 'thin') : 'none';
   const lake = frozen ? 'thick' : 'none';
-  return intern(patches, snow, dust, snowCm >= GROUND.ladenCm, shown(mudLevel), shown(waterCm / GROUND.wetFullCm), ICE_RANK[pond] > ICE_RANK[lake] ? pond : lake,
-    quantise(surface?.troddenLevel ?? 0), Object.fromEntries(USED.map(k => [k, quantise(surface?.[`${k}Level`] ?? 0)])));
+  return intern(
+    patches,
+    snow,
+    dust,
+    snowCm >= GROUND.ladenCm,
+    shown(mudLevel),
+    shown(waterCm / GROUND.wetFullCm),
+    ICE_RANK[pond] > ICE_RANK[lake] ? pond : lake,
+    quantise(surface?.troddenLevel ?? 0),
+    Object.fromEntries(USED.map((k) => [k, quantise(surface?.[`${k}Level`] ?? 0)])),
+  );
 }
 
 export const BARE = cellState(null, null);
@@ -84,9 +98,13 @@ export function worldState(clock) {
  * terrainOf(code) -> terrain name for a MapDto.Known code.
  */
 export function createGround(terrainOf) {
-  let keys = [], cells = [], width = 0, version = 0, seen = null;
+  let keys = [],
+    cells = [],
+    width = 0,
+    version = 0,
+    seen = null;
   const bare = new Map();
-  const terrain = code => {
+  const terrain = (code) => {
     const t = terrainOf(code);
     if (!t) throw new Error(`terrain "${code}" is not known`);
     return t;
@@ -97,16 +115,22 @@ export function createGround(terrainOf) {
       if (m === seen) return;
       seen = m;
       if (!Array.isArray(m.frozenWater)) throw new Error('the view has no frozenWater');
-      const n = m.width * m.height, surface = new Map(), frozen = new Set(m.frozenWater);
+      const n = m.width * m.height,
+        surface = new Map(),
+        frozen = new Set(m.frozenWater);
       for (const s of m.surface) {
         if (m.known[s.i] === '.') throw new Error(`surface for tile ${s.i}, which has never been seen`);
         surface.set(s.i, s);
       }
-      for (const i of frozen) if (m.known[i] === '.' || !WATER.has(terrain(m.known[i]))) throw new Error(`frozen water on tile ${i}, which is not known water`);
+      for (const i of frozen)
+        if (m.known[i] === '.' || !WATER.has(terrain(m.known[i])))
+          throw new Error(`frozen water on tile ${i}, which is not known water`);
       const next = new Array(n);
       let changed = n !== keys.length;
       for (let i = 0; i < n; i++) {
-        const code = m.known[i], s = surface.get(i), ice = frozen.has(i);
+        const code = m.known[i],
+          s = surface.get(i),
+          ice = frozen.has(i);
         let state = BARE;
         if (s) state = cellState(s, terrain(code), ice);
         else if (code !== '.') {
@@ -117,11 +141,15 @@ export function createGround(terrainOf) {
         next[i] = state;
         if (!changed && state.key !== keys[i]) changed = true;
       }
-      cells = next; keys = next.map(c => c.key); width = m.width;
+      cells = next;
+      keys = next.map((c) => c.key);
+      width = m.width;
       if (changed) version++;
     },
     stateAt: (x, y) => cells[y * width + x] ?? BARE,
-    keyAt: i => keys[i] ?? BARE.key,
-    get version() { return version; },
+    keyAt: (i) => keys[i] ?? BARE.key,
+    get version() {
+      return version;
+    },
   };
 }

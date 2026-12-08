@@ -2,7 +2,41 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, clearOf, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, hurtNews, isFreshHurt, frontSymbol, FRONT_SYMBOL, SYMBOL, img, KIND_ICON, pressGate, DOUBLE_MS, DOUBLE_PX } from '../App/wwwroot/util.js';
+import {
+  veilKey,
+  paceMs,
+  walkerAt,
+  walkedSoFar,
+  cameraTarget,
+  lazyCamera,
+  clearOf,
+  gridFit,
+  oddsWhy,
+  cardPlace,
+  feltButton,
+  feelsShares,
+  drawerAfter,
+  startsAtOnce,
+  settles,
+  settlingProgress,
+  stackIcon,
+  sheetHtml,
+  sleepForecast,
+  placeIcons,
+  fireIcon,
+  MARK_ICON,
+  deathFacts,
+  hurtNews,
+  isFreshHurt,
+  frontSymbol,
+  FRONT_SYMBOL,
+  SYMBOL,
+  img,
+  KIND_ICON,
+  pressGate,
+  DOUBLE_MS,
+  DOUBLE_PX,
+} from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -58,7 +92,7 @@ test('the last chunk of a walk carries the walker onto the tile it reached, and 
 test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {
   assert.ok(paceMs(60, 'gather') > paceMs(15, 'gather'));
   assert.equal(paceMs(1000, 'wait'), 30000); // capped
-  assert.equal(paceMs(1, 'wait'), 1000);     // at least a second
+  assert.equal(paceMs(1, 'wait'), 1000); // at least a second
   assert.ok(paceMs(480, 'sleep') < paceMs(480, 'rest'));
   assert.ok(paceMs(3, 'walk') <= 1200 && paceMs(3, 'walk') >= 500);
 });
@@ -76,20 +110,34 @@ test('the camera centres the player in the part of the map nothing covers', () =
 
 test('given the map size, the camera moves off the player only as far as keeps it clear of the drawer', () => {
   // 1200 x 800 px, a 480 px drawer on the right: the player in the middle (600) is already clear of it (720 - 96).
-  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 1200, h: 800 }), { x: 10.5, y: 20.5 });
+  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 1200, h: 800 }), {
+    x: 10.5,
+    y: 20.5,
+  });
   // 800 px wide: the clear part ends at 800 - 480 - 96 = 224 px, so the camera moves 400 - 224 = 176 px right.
-  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 800, h: 800 }), { x: 10.5 + 176 / 48, y: 20.5 });
+  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 800, h: 800 }), {
+    x: 10.5 + 176 / 48,
+    y: 20.5,
+  });
   // Too little room for the margin: the player is centred in what is uncovered, as without the size.
-  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 560, h: 800 }), { x: 15.5, y: 20.5 });
+  assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 560, h: 800 }), {
+    x: 15.5,
+    y: 20.5,
+  });
 });
 
 // A 400 × 800 px map of 48 px cells, the player at cell (10, 20): its centre (10.5, 20.5).
-const MAP = { w: 400, h: 800 }, NONE = { top: 0, right: 0, bottom: 0 }, ME = { x: 10, y: 20 };
+const MAP = { w: 400, h: 800 },
+  NONE = { top: 0, right: 0, bottom: 0 },
+  ME = { x: 10, y: 20 };
 
 test('a lazy camera stays where it is while the player is clear of every cover', () => {
   assert.deepEqual(lazyCamera({ x: 11.5, y: 22 }, [ME], NONE, 48, MAP), { x: 11.5, y: 22 });
   // Clear of a 400 px sheet, though nearer it than the margin: drawn at 352 px, its foot 24 px above the sheet.
-  assert.deepEqual(lazyCamera({ x: 10.5, y: 21.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP), { x: 10.5, y: 21.5 });
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 21.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP), {
+    x: 10.5,
+    y: 21.5,
+  });
 });
 
 test('a lazy camera moves only as far as keeps the player clear of a sheet, and stays when it closes', () => {
@@ -111,7 +159,10 @@ test('a lazy camera keeps the picked tile clear too, and the picked tile first w
 
 test('with too little room for the margin, a lazy camera centres the tile in what is clear', () => {
   // 800 tall, a 640 px sheet: 160 px clear, its middle 80 px down; the player there is 320 px above the map's middle.
-  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 640 }, 48, MAP), { x: 10.5, y: 20.5 + 320 / 48 });
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 640 }, 48, MAP), {
+    x: 10.5,
+    y: 20.5 + 320 / 48,
+  });
 });
 
 test('a lazy camera stays put while the player is clear of the panel itself, though not in the largest part it leaves', () => {
@@ -128,46 +179,97 @@ test('a lazy camera stays put while the player is clear of the panel itself, tho
 
 test('a lazy camera stays put where what is clear could not show a tile with the map around it', () => {
   // A drawer leaving 100 px of a 400 px map clear: under three cells, so the camera does not chase the player into it.
-  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 300, bottom: 0 }, 48, MAP), { x: 10.5, y: 20.5 });
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 300, bottom: 0 }, 48, MAP), {
+    x: 10.5,
+    y: 20.5,
+  });
 });
 
 test('a cover on the left keeps the player right of it', () => {
   // 200 px covered on the left: the clear part starts at 200 + 96, and the player at 200 px moves 96 px right on screen.
-  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 0, left: 200 }, 48, MAP), { x: 10.5 - 2, y: 20.5 });
+  assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 0, left: 200 }, 48, MAP), {
+    x: 10.5 - 2,
+    y: 20.5,
+  });
 });
 
 // A 400 × 800 map at the page's top left, a status strip 60 px deep along its top.
 const MAP_BOX = { left: 0, top: 0, right: 400, bottom: 800 };
 test("a drawer's cover is the largest part of the map it leaves clear, wherever it sits", () => {
   // A sheet from below that runs on past the map, over the dock: the map above it.
-  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 500, right: 400, bottom: 1000 }, 60), { top: 60, right: 0, bottom: 300, left: 0 });
+  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 500, right: 400, bottom: 1000 }, 60), {
+    top: 60,
+    right: 0,
+    bottom: 300,
+    left: 0,
+  });
   // A panel on the right that runs on past it: the map left of it.
-  assert.deepEqual(clearOf(MAP_BOX, { left: 250, top: 8, right: 600, bottom: 792 }, 60), { top: 60, right: 150, bottom: 0, left: 0 });
+  assert.deepEqual(clearOf(MAP_BOX, { left: 250, top: 8, right: 600, bottom: 792 }, 60), {
+    top: 60,
+    right: 150,
+    bottom: 0,
+    left: 0,
+  });
   // A panel on the left: the map right of it.
-  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 8, right: 150, bottom: 792 }, 60), { top: 60, right: 0, bottom: 0, left: 150 });
+  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 8, right: 150, bottom: 792 }, 60), {
+    top: 60,
+    right: 0,
+    bottom: 0,
+    left: 150,
+  });
   // A modal over the middle: the largest strip around it, the 60 px on its left, though too narrow to use (lazyCamera
   // stays put).
-  assert.deepEqual(clearOf(MAP_BOX, { left: 60, top: 80, right: 370, bottom: 760 }, 60), { top: 60, right: 340, bottom: 0, left: 0 });
+  assert.deepEqual(clearOf(MAP_BOX, { left: 60, top: 80, right: 370, bottom: 760 }, 60), {
+    top: 60,
+    right: 340,
+    bottom: 0,
+    left: 0,
+  });
   // A sheet from the top, under the strip: the map below it.
-  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 0, right: 400, bottom: 300 }, 60), { top: 300, right: 0, bottom: 0, left: 0 });
+  assert.deepEqual(clearOf(MAP_BOX, { left: 0, top: 0, right: 400, bottom: 300 }, 60), {
+    top: 300,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  });
   // Nothing over the map: only the strip.
-  assert.deepEqual(clearOf(MAP_BOX, { left: 500, top: 0, right: 700, bottom: 800 }, 60), { top: 60, right: 0, bottom: 0, left: 0 });
+  assert.deepEqual(clearOf(MAP_BOX, { left: 500, top: 0, right: 700, bottom: 800 }, 60), {
+    top: 60,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  });
 });
 
 test('an odds line names only what moves it, each as the whole percent shown', () => {
   // A fall on rock at seed 17: ground 2%, light snow +0.9%, bad legs +0.04%.
-  const fall = { base: 'Ground', basePct: 0.02, totalPct: 0.029,
-    terms: [{ factor: 'Light snow', deltaPct: 0.009 }, { factor: 'Bad legs', deltaPct: 0.0004 }] };
+  const fall = {
+    base: 'Ground',
+    basePct: 0.02,
+    totalPct: 0.029,
+    terms: [
+      { factor: 'Light snow', deltaPct: 0.009 },
+      { factor: 'Bad legs', deltaPct: 0.0004 },
+    ],
+  };
   assert.deepEqual(oddsWhy(fall), ['ground 2%', 'light snow +1%']);
   // A minute's search at dusk with an axe: no base worth naming (it is the whole search), two factors.
-  const search = { base: 'Search', basePct: 1, totalPct: 0.88,
-    terms: [{ factor: 'Eyes', deltaPct: -0.2 }, { factor: 'Axe', deltaPct: 0.08 }, { factor: 'Shovel', deltaPct: 0 }] };
+  const search = {
+    base: 'Search',
+    basePct: 1,
+    totalPct: 0.88,
+    terms: [
+      { factor: 'Eyes', deltaPct: -0.2 },
+      { factor: 'Axe', deltaPct: 0.08 },
+      { factor: 'Shovel', deltaPct: 0 },
+    ],
+  };
   assert.deepEqual(oddsWhy(search, { base: false }), ['eyes −20%', 'axe +8%']);
   assert.deepEqual(oddsWhy({ base: 'Search', basePct: 1, totalPct: 1, terms: [] }, { base: false }), []);
 });
 
 test('a trip card sits on the side of its tile away from the player, inside the map', () => {
-  const area = { w: 402, h: 470, top: 50 };          // the map, and the bottom of the status strip
+  const area = { w: 402, h: 470, top: 50 }; // the map, and the bottom of the status strip
   const card = { w: 320, h: 120 };
   // South of the player: below the tile, centred on it.
   assert.deepEqual(cardPlace({ x: 177, y: 200, size: 48 }, card, area, 'below'), { left: 41, top: 256, side: 'below' });
@@ -181,17 +283,30 @@ test('a trip card sits on the side of its tile away from the player, inside the 
 
 test('on a short map a trip card goes to an edge, over neither the player nor its tile', () => {
   // A phone on its side: the map is 634 x 346, the strip ends at 40, the player's tile at (293, 169).
-  const area = { w: 634, h: 346, top: 40 }, card = { w: 320, h: 112 }, me = { x: 293, y: 169, size: 48 };
+  const area = { w: 634, h: 346, top: 40 },
+    card = { w: 320, h: 112 },
+    me = { x: 293, y: 169, size: 48 };
   const north = { x: 293, y: 121, size: 48 };
   const p = cardPlace(north, card, area, 'above', me);
-  const over = t => p.left < t.x + t.size && p.left + card.w > t.x && p.top < t.y + t.size && p.top + card.h > t.y;
+  const over = (t) => p.left < t.x + t.size && p.left + card.w > t.x && p.top < t.y + t.size && p.top + card.h > t.y;
   assert.equal(over(me), false, JSON.stringify(p));
   assert.equal(over(north), false, JSON.stringify(p));
-  assert.ok(p.left >= 8 && p.left + card.w <= area.w - 8 && p.top >= area.top + 8 && p.top + card.h <= area.h - 8, JSON.stringify(p));
+  assert.ok(
+    p.left >= 8 && p.left + card.w <= area.w - 8 && p.top >= area.top + 8 && p.top + card.h <= area.h - 8,
+    JSON.stringify(p),
+  );
   assert.equal(p.side, 'bottom'); // above the tile there is no room, below it the player, so the map's bottom edge
 });
 
-const FEELS = { totalF: -12, terms: [{ name: 'Air', deltaF: 5 }, { name: 'Place', deltaF: -6 }, { name: 'Wind', deltaF: -14.4 }, { name: 'Sun', deltaF: 3.4 }] };
+const FEELS = {
+  totalF: -12,
+  terms: [
+    { name: 'Air', deltaF: 5 },
+    { name: 'Place', deltaF: -6 },
+    { name: 'Wind', deltaF: -14.4 },
+    { name: 'Sun', deltaF: 3.4 },
+  ],
+};
 
 test('a tap on the felt-air number opens its shares in a popup, and a second tap closes it', () => {
   const button = feltButton(FEELS);
@@ -205,7 +320,9 @@ test('a tap on the felt-air number opens its shares in a popup, and a second tap
 });
 
 test('the popup lists the air, then each share signed and coloured by which way it moves the felt air', () => {
-  const rows = feelsShares(FEELS).split('</div>').filter(r => r.includes('kv'));
+  const rows = feelsShares(FEELS)
+    .split('</div>')
+    .filter((r) => r.includes('kv'));
   assert.equal(rows.length, 4);
   assert.match(rows[0], /Air[\s\S]*5°F/);
   assert.match(rows[1], /class="kv minus"[\s\S]*Place[\s\S]*−6°/);
@@ -240,17 +357,38 @@ test('gridFit keeps the fight grid clear of what covers the canvas', () => {
 });
 
 test('the popup rows sum to the shown felt temperature, rounded by largest remainder', () => {
-  const f = { totalF: 5, terms: [{ name: 'Air', deltaF: 10 }, { name: 'Place', deltaF: -2.5 }, { name: 'Wind', deltaF: -2.5 }] };
-  const rows = feelsShares(f).split('</div>').filter(r => r.includes('kv'));
-  const nums = rows.map(r => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-').replace('+', '')));
-  assert.equal(nums.reduce((a, b) => a + b, 0), 5);
+  const f = {
+    totalF: 5,
+    terms: [
+      { name: 'Air', deltaF: 10 },
+      { name: 'Place', deltaF: -2.5 },
+      { name: 'Wind', deltaF: -2.5 },
+    ],
+  };
+  const rows = feelsShares(f)
+    .split('</div>')
+    .filter((r) => r.includes('kv'));
+  const nums = rows.map((r) => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-').replace('+', '')));
+  assert.equal(
+    nums.reduce((a, b) => a + b, 0),
+    5,
+  );
 });
 
 test('the air row shows its own rounded value and the other shares make up the rest', () => {
-  const f = { totalF: 4, terms: [{ name: 'Air', deltaF: 9.6 }, { name: 'Place', deltaF: -2.8 }, { name: 'Wind', deltaF: -2.8 }] };
-  const rows = feelsShares(f).split('</div>').filter(r => r.includes('kv'));
+  const f = {
+    totalF: 4,
+    terms: [
+      { name: 'Air', deltaF: 9.6 },
+      { name: 'Place', deltaF: -2.8 },
+      { name: 'Wind', deltaF: -2.8 },
+    ],
+  };
+  const rows = feelsShares(f)
+    .split('</div>')
+    .filter((r) => r.includes('kv'));
   assert.match(rows[0], /10°F/);
-  const nums = rows.slice(1).map(r => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-')));
+  const nums = rows.slice(1).map((r) => Number(/class="v">([^<]*)°/.exec(r)[1].replace('−', '-')));
   assert.equal(10 + nums[0] + nums[1], 4);
 });
 
@@ -258,29 +396,65 @@ test('the air row shows its own rounded value and the other shares make up the r
 // facts beneath it; one fact to a line; "As you last saw it" only out of sight.
 const fact = (label, value = null, minute = null, icon = 'ui/inspect') => ({ icon, label, value, minute });
 const SHEET = {
-  x: 3, y: 4, title: 'Forest', seenMinute: null, groups: [
-    { title: 'The place', open: true, entries: [{ fact: fact('Terrain', 'Forest'), lines: [] }, { fact: fact('To cross', '12 min'), lines: [] }] },
-    { title: 'Here', open: true, entries: [{ fact: fact('Fire pit', 'Cold', null, 'embers'), lines: [fact('Fuel', '3 h', 500)] }, { fact: fact('Shelter', 'Lean-to'), lines: [] }] },
+  x: 3,
+  y: 4,
+  title: 'Forest',
+  seenMinute: null,
+  groups: [
+    {
+      title: 'The place',
+      open: true,
+      entries: [
+        { fact: fact('Terrain', 'Forest'), lines: [] },
+        { fact: fact('To cross', '12 min'), lines: [] },
+      ],
+    },
+    {
+      title: 'Here',
+      open: true,
+      entries: [
+        { fact: fact('Fire pit', 'Cold', null, 'embers'), lines: [fact('Fuel', '3 h', 500)] },
+        { fact: fact('Shelter', 'Lean-to'), lines: [] },
+      ],
+    },
     { title: 'Animals', open: true, entries: [] },
     { title: 'Forage', open: true, entries: [] },
-    { title: 'Ground', open: false, entries: [{ fact: fact('Snow', '31 cm'), lines: [] }, { fact: fact('Footing', 'Heavy'), lines: [] }] },
+    {
+      title: 'Ground',
+      open: false,
+      entries: [
+        { fact: fact('Snow', '31 cm'), lines: [] },
+        { fact: fact('Footing', 'Heavy'), lines: [] },
+      ],
+    },
     { title: 'Shelter from the weather', open: false, entries: [{ fact: fact('Wind cut', '70%'), lines: [] }] },
   ],
 };
 
 test('the sheet shows its groups in order, Ground and Shelter as closed expanders', () => {
   const html = sheetHtml(SHEET, 600);
-  const titles = [...html.matchAll(/<span class="label">([^<]*)<\/span>/g)].map(m => m[1]);
+  const titles = [...html.matchAll(/<span class="label">([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(titles, ['The place', 'Here', 'Animals', 'Forage', 'Ground', 'Shelter from the weather']);
-  const closed = [...html.matchAll(/<details class="sec sheet-g"( open)?><summary class="sec-h"><span class="label">([^<]*)/g)];
-  assert.deepEqual(closed.map(m => [m[2], !!m[1]]), [['Ground', false], ['Shelter from the weather', false]]);
+  const closed = [
+    ...html.matchAll(/<details class="sec sheet-g"( open)?><summary class="sec-h"><span class="label">([^<]*)/g),
+  ];
+  assert.deepEqual(
+    closed.map((m) => [m[2], !!m[1]]),
+    [
+      ['Ground', false],
+      ['Shelter from the weather', false],
+    ],
+  );
 });
 
 test('each fact is a line of its own, a sub-line inside its entry, with no separator', () => {
   const html = sheetHtml(SHEET, 600);
   assert.equal((html.match(/class="se"/g) ?? []).length, 7);
   assert.equal((html.match(/class="sf( sub)?"/g) ?? []).length, 8);
-  assert.match(html, /<div class="se"><div class="sf">[^]*?Fire pit[^]*?<div class="sf sub">[^]*?Fuel[^]*?2h ago[^]*?<\/div><\/div>/);
+  assert.match(
+    html,
+    /<div class="se"><div class="sf">[\s\S]*?Fire pit[\s\S]*?<div class="sf sub">[\s\S]*?Fuel[\s\S]*?2h ago[\s\S]*?<\/div><\/div>/,
+  );
   assert.doesNotMatch(html, /·/);
 });
 
@@ -292,25 +466,57 @@ test('out of sight the sheet says it is as last seen, and when; in sight it does
 });
 
 // A person's opinion of you on their entry (#759): the number, a bar from the middle, then what moved it, the latest first.
-const withPerson = opinion => ({ ...SHEET, groups: SHEET.groups.map(g => g.title !== 'Animals' ? g
-  : { ...g, entries: [{ fact: fact('Aki', null, null, 'animals/human'), lines: [fact('Seen', null, 600)], opinion }] }) });
+const withPerson = (opinion) => ({
+  ...SHEET,
+  groups: SHEET.groups.map((g) =>
+    g.title !== 'Animals'
+      ? g
+      : {
+          ...g,
+          entries: [{ fact: fact('Aki', null, null, 'animals/human'), lines: [fact('Seen', null, 600)], opinion }],
+        },
+  ),
+});
 
 test('a person on your tile shows their opinion of you as a number, a bar right of the middle, and its causes newest first', () => {
-  const html = sheetHtml(withPerson({ value: 0.42, causes: [fact('You took from her pile', null, 590, 'ui/storage'), fact('You fed the fire at her camp', null, 420, 'ui/fuel')] }), 600);
+  const html = sheetHtml(
+    withPerson({
+      value: 0.42,
+      causes: [
+        fact('You took from her pile', null, 590, 'ui/storage'),
+        fact('You fed the fire at her camp', null, 420, 'ui/fuel'),
+      ],
+    }),
+    600,
+  );
   assert.match(html, /Opinion of you<\/span><span class="v">\+0\.42</);
   assert.match(html, /<div class="opbar plus"><i style="left:50%;width:21%"><\/i><\/div>/);
-  const order = ['Aki', 'Seen', 'Opinion of you', 'opbar', 'You took from her pile', 'You fed the fire at her camp'].map(s => html.indexOf(s));
-  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), order.join());
+  const order = [
+    'Aki',
+    'Seen',
+    'Opinion of you',
+    'opbar',
+    'You took from her pile',
+    'You fed the fire at her camp',
+  ].map((s) => html.indexOf(s));
+  assert.ok(
+    order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])),
+    order.join(),
+  );
   assert.match(html, /You took from her pile<\/span><span class="v"><span class="when">10m ago/);
   assert.match(html, /You fed the fire at her camp<\/span><span class="v"><span class="when">3h ago/);
-  assert.equal((html.match(/<div class="se">/g) ?? []).length, 8, 'the opinion and its causes share the person\'s band');
+  assert.equal((html.match(/<div class="se">/g) ?? []).length, 8, "the opinion and its causes share the person's band");
 });
 
 test('a bad opinion reads negative with its bar left of the middle; with no causes only the number and the bar show', () => {
   const html = sheetHtml(withPerson({ value: -0.3, causes: [] }), 600);
   assert.match(html, /Opinion of you<\/span><span class="v">−0\.30</);
   assert.match(html, /<div class="opbar minus"><i style="left:35%;width:15%"><\/i><\/div>/);
-  assert.match(html, /<div class="opbar minus"><i style="[^"]*"><\/i><\/div><\/div>/, 'the bar ends the entry: no cause lines');
+  assert.match(
+    html,
+    /<div class="opbar minus"><i style="[^"]*"><\/i><\/div><\/div>/,
+    'the bar ends the entry: no cause lines',
+  );
 });
 
 test('an entry with no opinion (a herd, a person elsewhere) has no bar', () => {
@@ -319,28 +525,66 @@ test('an entry with no opinion (a herd, a person elsewhere) has no bar', () => {
 
 test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {
   const death = {
-    cause: 'Blood loss', by: 'a wolf', place: 'Pine forest', day: 3, minuteOfDay: 1085,
-    injuries: ['a deep cut on the left thigh, bleeding'], effects: [{ name: 'Bleeding', severity: 0.8 }, { name: 'Pain', severity: 0.42 }],
+    cause: 'Blood loss',
+    by: 'a wolf',
+    place: 'Pine forest',
+    day: 3,
+    minuteOfDay: 1085,
+    injuries: ['a deep cut on the left thigh, bleeding'],
+    effects: [
+      { name: 'Bleeding', severity: 0.8 },
+      { name: 'Pain', severity: 0.42 },
+    ],
     needs: [{ label: 'Blood', value: '50%' }],
   };
   assert.deepEqual(deathFacts(death), [
-    [null, [['Cause', 'Blood loss'], ['By', 'A wolf'], ['Where', 'Pine forest'], ['When', 'Day 3, 6:05 PM']]],
+    [
+      null,
+      [
+        ['Cause', 'Blood loss'],
+        ['By', 'A wolf'],
+        ['Where', 'Pine forest'],
+        ['When', 'Day 3, 6:05 PM'],
+      ],
+    ],
     ['Injuries', [['A deep cut on the left thigh, bleeding', '']]],
-    ['Effects', [['Bleeding', '80%'], ['Pain', '42%']]],
+    [
+      'Effects',
+      [
+        ['Bleeding', '80%'],
+        ['Pain', '42%'],
+      ],
+    ],
     ['Needs', [['Blood', '50%']]],
   ]);
 });
 
 test('a death with no attacker, injury, effect or need in a bad state gives no row or heading for them', () => {
-  const death = { cause: 'The cold', by: null, place: 'Lake shore', day: 1, minuteOfDay: 0, injuries: [], effects: [], needs: [{ label: 'Core temperature', value: '81.9°F' }] };
+  const death = {
+    cause: 'The cold',
+    by: null,
+    place: 'Lake shore',
+    day: 1,
+    minuteOfDay: 0,
+    injuries: [],
+    effects: [],
+    needs: [{ label: 'Core temperature', value: '81.9°F' }],
+  };
   assert.deepEqual(deathFacts(death), [
-    [null, [['Cause', 'The cold'], ['Where', 'Lake shore'], ['When', 'Day 1, 12:00 AM']]],
+    [
+      null,
+      [
+        ['Cause', 'The cold'],
+        ['Where', 'Lake shore'],
+        ['When', 'Day 1, 12:00 AM'],
+      ],
+    ],
     ['Needs', [['Core temperature', '81.9°F']]],
   ]);
 });
 
 test('a place on the map gets one icon for each thing remembered there, each its own', () => {
-  const names = p => placeIcons(p).map(i => i.name);
+  const names = (p) => placeIcons(p).map((i) => i.name);
   assert.deepEqual(names({ fire: 'Cold' }), ['fire_pit_cold']);
   assert.deepEqual(names({ fire: 'Embers' }), ['embers']);
   assert.deepEqual(names({ fire: 'Roaring' }), ['fire']);
@@ -357,7 +601,18 @@ test('a place on the map gets one icon for each thing remembered there, each its
 });
 
 test('a place out of sight is drawn dimmed, as last seen; a station is bright only when something is ready', () => {
-  const all = { fire: 'Cold', bones: true, carcass: true, body: true, rack: true, cache: true, pile: true, discovery: true, shelter: 'Lean-to', den: true };
+  const all = {
+    fire: 'Cold',
+    bones: true,
+    carcass: true,
+    body: true,
+    rack: true,
+    cache: true,
+    pile: true,
+    discovery: true,
+    shelter: 'Lean-to',
+    den: true,
+  };
   for (const i of placeIcons(all, { vis: true })) assert.equal(i.alpha, 1, i.name);
   for (const i of placeIcons(all, { vis: false })) assert.ok(i.alpha < 1, i.name);
   assert.equal(placeIcons({ station: 'ready' }, { vis: false })[0].alpha, 1);
@@ -365,30 +620,61 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
 });
 
 test('each icon keeps to its corner and inside the cell, however many share a corner', () => {
-  const cell = 48, all = { fire: 'Steady', bones: true, carcass: true, body: true, rack: true, cache: true, pile: true, discovery: true, shelter: 'Lean-to', den: true, station: 'ready' };
+  const cell = 48,
+    all = {
+      fire: 'Steady',
+      bones: true,
+      carcass: true,
+      body: true,
+      rack: true,
+      cache: true,
+      pile: true,
+      discovery: true,
+      shelter: 'Lean-to',
+      den: true,
+      station: 'ready',
+    };
   const icons = placeIcons(all, { cell, sp: 32 });
   for (const i of icons) {
-    assert.ok(i.x >= 0 && i.y >= 0 && i.x + i.size <= cell && i.y + i.size <= cell, `${i.name} at ${i.x},${i.y} size ${i.size}`);
+    assert.ok(
+      i.x >= 0 && i.y >= 0 && i.x + i.size <= cell && i.y + i.size <= cell,
+      `${i.name} at ${i.x},${i.y} size ${i.size}`,
+    );
   }
-  const at = name => icons.find(i => i.name === name);
-  const top = i => i.y + i.size / 2 < cell / 2, left = i => i.x + i.size / 2 < cell / 2;
+  const at = (name) => icons.find((i) => i.name === name);
+  const top = (i) => i.y + i.size / 2 < cell / 2,
+    left = (i) => i.x + i.size / 2 < cell / 2;
   for (const n of ['shelter', 'curing']) assert.ok(top(at(n)) && left(at(n)), n);
   for (const n of ['danger', 'ui/inspect']) assert.ok(top(at(n)) && !left(at(n)), n);
   for (const n of ['loot', 'cache']) assert.ok(!top(at(n)) && left(at(n)), n);
   for (const n of ['fire', 'body', 'bones', 'carcass']) assert.ok(!top(at(n)), n);
   assert.ok(!left(at('fire')), 'the fire keeps the bottom right');
   // however full, no two icons on a row lie one on the other
-  for (const p of [all, { fire: 'Steady', carcass: true, pile: true }, { pile: true, cache: true }, { fire: 'Cold', bones: true, carcass: true, cache: true, pile: true }]) {
+  for (const p of [
+    all,
+    { fire: 'Steady', carcass: true, pile: true },
+    { pile: true, cache: true },
+    { fire: 'Cold', bones: true, carcass: true, cache: true, pile: true },
+  ]) {
     const drawn = placeIcons(p, { cell, sp: 32 });
-    for (const a of drawn) for (const b of drawn) {
-      if (a === b || (a.y < cell / 2) !== (b.y < cell / 2)) continue;
-      assert.ok(a.x + a.size <= b.x + 1 || b.x + b.size <= a.x + 1, `${a.name} and ${b.name} overlap in ${JSON.stringify(p)}`);
-    }
+    for (const a of drawn)
+      for (const b of drawn) {
+        if (a === b || a.y < cell / 2 !== b.y < cell / 2) continue;
+        assert.ok(
+          a.x + a.size <= b.x + 1 || b.x + b.size <= a.x + 1,
+          `${a.name} and ${b.name} overlap in ${JSON.stringify(p)}`,
+        );
+      }
   }
 });
 
 test('the place lines name each mark with the icon the map draws it with', () => {
-  for (const [mark, name] of Object.entries(MARK_ICON)) assert.deepEqual(placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map(i => i.name), [name], mark);
+  for (const [mark, name] of Object.entries(MARK_ICON))
+    assert.deepEqual(
+      placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map((i) => i.name),
+      [name],
+      mark,
+    );
   assert.equal(new Set(Object.values(MARK_ICON)).size, Object.keys(MARK_ICON).length, 'every mark its own icon');
 });
 
@@ -403,7 +689,7 @@ test('a failed strike dies past the first fifth of the bar, and mostly late', as
   assert.equal(failPoint(0), 0.2);
   assert.ok(failPoint(0.999999) <= 0.95);
   const pts = Array.from({ length: 1000 }, (_, i) => failPoint(i / 1000));
-  assert.ok(pts.filter(p => p > 0.7).length > pts.length / 2, 'more than half land past 70%');
+  assert.ok(pts.filter((p) => p > 0.7).length > pts.length / 2, 'more than half land past 70%');
 });
 
 test('the fire is deep red cold and warm yellow at its hottest, and redder for less heat', async () => {
@@ -419,17 +705,27 @@ test("a fire's glow on the map grows with its heat and the night, and a cold fir
   const { fireGlow, GLOW_REACH, phaseHeatK } = await import('../App/wwwroot/fire-fx.js');
   for (const dim of [0, 0.5, 1]) assert.deepEqual(fireGlow(0, dim), { radius: 0, alpha: 0 }, `cold at dim ${dim}`);
   const steps = [0, 0.1, 0.25, 0.5, 0.75, 1];
-  for (const dim of steps) for (let i = 1; i < steps.length; i++) {
-    const a = fireGlow(steps[i - 1], dim), b = fireGlow(steps[i], dim);
-    assert.ok(b.radius > a.radius && b.alpha > a.alpha, `hotter glows wider and stronger at dim ${dim}, heat ${steps[i]}`);
-  }
-  for (const k of steps.slice(1)) for (let i = 1; i < steps.length; i++) {
-    const a = fireGlow(k, steps[i - 1]), b = fireGlow(k, steps[i]);
-    assert.ok(b.alpha > a.alpha && b.radius >= a.radius, `darker glows stronger at heat ${k}, dim ${steps[i]}`);
-  }
+  for (const dim of steps)
+    for (let i = 1; i < steps.length; i++) {
+      const a = fireGlow(steps[i - 1], dim),
+        b = fireGlow(steps[i], dim);
+      assert.ok(
+        b.radius > a.radius && b.alpha > a.alpha,
+        `hotter glows wider and stronger at dim ${dim}, heat ${steps[i]}`,
+      );
+    }
+  for (const k of steps.slice(1))
+    for (let i = 1; i < steps.length; i++) {
+      const a = fireGlow(k, steps[i - 1]),
+        b = fireGlow(k, steps[i]);
+      assert.ok(b.alpha > a.alpha && b.radius >= a.radius, `darker glows stronger at heat ${k}, dim ${steps[i]}`);
+    }
   assert.equal(GLOW_REACH, 1, "the fire's tile and a half-tile around it");
   assert.ok(fireGlow(1, 1).radius <= GLOW_REACH, 'never past the light');
-  assert.ok(fireGlow(1, 1, 3).radius <= 3 && fireGlow(1, 1, 3).radius > GLOW_REACH, 'a lit radius, once the Sim gives one, is the reach');
+  assert.ok(
+    fireGlow(1, 1, 3).radius <= 3 && fireGlow(1, 1, 3).radius > GLOW_REACH,
+    'a lit radius, once the Sim gives one, is the reach',
+  );
   assert.ok(fireGlow(1, 1).alpha <= 1);
   assert.equal(phaseHeatK('Cold'), 0);
   assert.ok(phaseHeatK('Embers') > 0 && phaseHeatK('Embers') < phaseHeatK('Low'), 'embers glow, least');
@@ -444,7 +740,9 @@ test('a fuel flares by its size: tinder least, oak most', async () => {
 });
 
 test('each front the Sim words has its own glyph, and a clear spell is no storm (#769)', () => {
-  const names = JSON.parse(readFileSync(new URL('../../Sim/Content/names.json', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  const names = JSON.parse(
+    readFileSync(new URL('../../Sim/Content/names.json', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''),
+  );
   for (const word of Object.values(names.FrontType)) assert.ok(FRONT_SYMBOL[word], `no glyph for "${word}"`);
   assert.equal(frontSymbol('Clear Spell'), 'clear_day');
   assert.notEqual(frontSymbol('Clear Spell'), 'storm');
@@ -453,11 +751,17 @@ test('each front the Sim words has its own glyph, and a clear spell is no storm 
 // The page ships no pixel file for its interface (App.csproj leaves out icons/ui and icons/tracks), so a `ui/` or `tracks/` name
 // the page or the host writes with no Material glyph in SYMBOL would be a broken image. No list of exceptions: a new name needs its glyph.
 test('every ui/ and tracks/ icon name written in the page or the host has a Material glyph', () => {
-  const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
   const dirs = ['../App/wwwroot', '../Host'];
-  const files = dirs.flatMap(d => readdirSync(new URL(d + '/', import.meta.url)).filter(f => /\.(js|cs)$/.test(f)).map(f => `${d}/${f}`));
+  const files = dirs.flatMap((d) =>
+    readdirSync(new URL(d + '/', import.meta.url))
+      .filter((f) => /\.(js|cs)$/.test(f))
+      .map((f) => `${d}/${f}`),
+  );
   const missing = new Set();
-  for (const f of files) for (const [, name] of read(f).matchAll(/["'`]((?:ui|tracks)\/[a-z-]+)["'`]/g)) if (!SYMBOL[name]) missing.add(`${name} (${f})`);
+  for (const f of files)
+    for (const [, name] of read(f).matchAll(/["'`]((?:ui|tracks)\/[a-z-]+)["'`]/g))
+      if (!SYMBOL[name]) missing.add(`${name} (${f})`);
   assert.deepEqual([...missing], []);
 });
 
@@ -465,19 +769,33 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
 // so a new verb does not fall back to the inspect glass. A fight move takes its icon by label.
 test('each page kind the Sim declares has its own verb icon, with a glyph', () => {
   const sim = new URL('../../Sim/', import.meta.url);
-  const files = readdirSync(sim, { recursive: true }).filter(f => f.endsWith('.cs') && !/(^|\/)(obj|bin)\//.test(f));
+  const files = readdirSync(sim, { recursive: true }).filter((f) => f.endsWith('.cs') && !/(^|\/)(obj|bin)\//.test(f));
   const kinds = new Set();
-  for (const f of files) for (const [, k1, k2] of readFileSync(new URL(f, sim), 'utf8').matchAll(/\w+<\w+>\("[a-z]+", "([a-z]+)"|Page = \w+ => "([a-z]+)"/g)) kinds.add(k1 ?? k2);
+  for (const f of files)
+    for (const [, k1, k2] of readFileSync(new URL(f, sim), 'utf8').matchAll(
+      /\w+<\w+>\("[a-z]+", "([a-z]+)"|Page = \w+ => "([a-z]+)"/g,
+    ))
+      kinds.add(k1 ?? k2);
   kinds.delete('fight');
   for (const k of ['give', 'ask', 'together', 'part']) assert.ok(kinds.has(k), `the Sim declares no "${k}"`);
-  const missing = [...kinds].filter(k => !KIND_ICON[k] || (/^ui\//.test(KIND_ICON[k]) && !SYMBOL[KIND_ICON[k]]));
+  const missing = [...kinds].filter((k) => !KIND_ICON[k] || (/^ui\//.test(KIND_ICON[k]) && !SYMBOL[KIND_ICON[k]]));
   assert.deepEqual(missing, []);
-  assert.equal(new Set(['give', 'ask', 'together', 'part'].map(k => KIND_ICON[k])).size, 4, 'each proposal has an icon of its own');
+  assert.equal(
+    new Set(['give', 'ask', 'together', 'part'].map((k) => KIND_ICON[k])).size,
+    4,
+    'each proposal has an icon of its own',
+  );
 });
 
 test('an icon with no glyph is reported, not drawn as a file; a portrait is pixel art', () => {
-  const errors = [], was = console.error; console.error = (...a) => errors.push(a.join(' '));
-  try { assert.match(img('ui/nothing-here'), /question_mark/); } finally { console.error = was; }
+  const errors = [],
+    was = console.error;
+  console.error = (...a) => errors.push(a.join(' '));
+  try {
+    assert.match(img('ui/nothing-here'), /question_mark/);
+  } finally {
+    console.error = was;
+  }
   assert.equal(errors.length, 1);
   assert.match(img('animals/wolf'), /<img[^>]*icons\/animals\/wolf\.png/);
   assert.match(img('tracks/hoof'), />pets</);
@@ -485,26 +803,38 @@ test('an icon with no glyph is reported, not drawn as a file; a portrait is pixe
 
 test('every icon the map draws as pixel art is shipped, and no ui/ file is shipped for the interface', () => {
   const csproj = readFileSync(new URL('../App/App.csproj', import.meta.url), 'utf8');
-  const shipped = name => existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) && (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
+  const shipped = (name) =>
+    existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) &&
+    (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
   const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
-  assert.deepEqual(marks.filter(n => !shipped(n)), []);
+  assert.deepEqual(
+    marks.filter((n) => !shipped(n)),
+    [],
+  );
 });
 
 test('a press that doubles the last one, at the same point or of the same key, does not count; another press does', () => {
   const counts = pressGate();
   assert.equal(counts({ at: 0, x: 100, y: 100 }), true);
   assert.equal(counts({ at: 120, x: 104, y: 98 }), false, 'a double click');
-  assert.equal(counts({ at: 240, x: 100, y: 100 }), false, 'a third press, still within the first one\'s window');
+  assert.equal(counts({ at: 240, x: 100, y: 100 }), false, "a third press, still within the first one's window");
   assert.equal(counts({ at: DOUBLE_MS, x: 100, y: 100 }), true, 'a press after the window');
   assert.equal(counts({ at: DOUBLE_MS + 50, x: 100 + DOUBLE_PX + 1, y: 100 }), true, 'a quick press elsewhere');
   assert.equal(counts({ at: DOUBLE_MS + 100, key: 'Escape' }), true, 'a key after a click');
   assert.equal(counts({ at: DOUBLE_MS + 200, key: 'Escape' }), false, 'the same key again');
   assert.equal(counts({ at: DOUBLE_MS + 250, key: 'x' }), true, 'another key');
-  assert.equal(counts({ at: DOUBLE_MS + 300, x: 100 + DOUBLE_PX + 1, y: 100 }), true, 'a click after a key, at the last click\'s point');
+  assert.equal(
+    counts({ at: DOUBLE_MS + 300, x: 100 + DOUBLE_PX + 1, y: 100 }),
+    true,
+    "a click after a key, at the last click's point",
+  );
 });
 
 test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {
-  const view = (dealts, outcome = 'surviving') => ({ outcome, body: { injuries: dealts.map(d => ({ text: 'a bruise', cause: 'a fall on rock', dealt: d })) } });
+  const view = (dealts, outcome = 'surviving') => ({
+    outcome,
+    body: { injuries: dealts.map((d) => ({ text: 'a bruise', cause: 'a fall on rock', dealt: d })) },
+  });
   // a run's first view (a new game, a load, a scenario): its injuries are old, nothing flashes
   let { flash, marks } = hurtNews(null, view([40, null]));
   assert.deepEqual([flash, marks], [null, { seen: 40, flashed: 40 }]);
@@ -512,7 +842,14 @@ test('an injury flashes once when it lands, stays marked until the body is seen,
   assert.equal(flash, null);
   ({ flash, marks } = hurtNews(marks, view([40, 90])));
   assert.equal(flash, 'red');
-  assert.deepEqual([isFreshHurt({ dealt: 90 }, marks.seen), isFreshHurt({ dealt: 40 }, marks.seen), isFreshHurt({ dealt: null }, marks.seen)], [true, false, false]);
+  assert.deepEqual(
+    [
+      isFreshHurt({ dealt: 90 }, marks.seen),
+      isFreshHurt({ dealt: 40 }, marks.seen),
+      isFreshHurt({ dealt: null }, marks.seen),
+    ],
+    [true, false, false],
+  );
   ({ flash, marks } = hurtNews(marks, view([40, 90])));
   assert.equal(flash, null, 'once, not on every view after');
   // a blow that kills shows the death screen, not a flash
@@ -523,9 +860,14 @@ test('an injury flashes once when it lands, stays marked until the body is seen,
 });
 
 test('frostbite landing asks for the cold flash, a cut for the red, and a blow beside it wins (#878)', () => {
-  const view = injuries => ({ outcome: 'surviving', body: { injuries } });
-  const bite = dealt => ({ text: 'frostbitten fingers on the left hand', kind: 'frostbite', cause: 'the cold', dealt });
-  const cut = dealt => ({ text: 'a cut on the left forearm', kind: 'cut', cause: 'a wolf', dealt });
+  const view = (injuries) => ({ outcome: 'surviving', body: { injuries } });
+  const bite = (dealt) => ({
+    text: 'frostbitten fingers on the left hand',
+    kind: 'frostbite',
+    cause: 'the cold',
+    dealt,
+  });
+  const cut = (dealt) => ({ text: 'a cut on the left forearm', kind: 'cut', cause: 'a wolf', dealt });
   const { marks } = hurtNews(null, view([]));
   assert.equal(hurtNews(marks, view([bite(30)])).flash, 'cold');
   assert.equal(hurtNews(marks, view([cut(30)])).flash, 'red');
@@ -536,10 +878,36 @@ test('frostbite landing asks for the cold flash, a cut for the red, and a blow b
 });
 
 test('a blow lands as hard as its worst new injury, and as hard as a blow can at the brink', () => {
-  const view = (injuries, vitality = 1) => ({ outcome: 'surviving', vitals: [{ stat: 'vitality', pct: vitality }],
-    body: { injuries: injuries.map(([dealt, severity]) => ({ text: 'a cut', dealt, severity })) } });
+  const view = (injuries, vitality = 1) => ({
+    outcome: 'surviving',
+    vitals: [{ stat: 'vitality', pct: vitality }],
+    body: { injuries: injuries.map(([dealt, severity]) => ({ text: 'a cut', dealt, severity })) },
+  });
   const { marks } = hurtNews(null, view([[40, 0.9]]));
-  assert.equal(hurtNews(marks, view([[40, 0.9], [90, 0.1], [90, 0.3]])).severity, 0.3, 'the old wound does not count');
-  assert.equal(hurtNews(marks, view([[40, 0.9], [90, 0.1]], 0.1)).severity, 1);
+  assert.equal(
+    hurtNews(
+      marks,
+      view([
+        [40, 0.9],
+        [90, 0.1],
+        [90, 0.3],
+      ]),
+    ).severity,
+    0.3,
+    'the old wound does not count',
+  );
+  assert.equal(
+    hurtNews(
+      marks,
+      view(
+        [
+          [40, 0.9],
+          [90, 0.1],
+        ],
+        0.1,
+      ),
+    ).severity,
+    1,
+  );
   assert.equal(hurtNews(marks, view([[40, 0.9]])).severity, 0, 'no new blow');
 });

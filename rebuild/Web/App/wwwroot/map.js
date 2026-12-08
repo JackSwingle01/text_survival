@@ -9,7 +9,16 @@ import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
 import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
 import { feelOf, asleepIn } from './body-feel.js';
-import { drawBody, createPulse, createTwitch, createShake, createBlink, createSleep, createBob, packFill } from './body-fx.js';
+import {
+  drawBody,
+  createPulse,
+  createTwitch,
+  createShake,
+  createBlink,
+  createSleep,
+  createBob,
+  packFill,
+} from './body-fx.js';
 import { createSky } from './sky.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -18,46 +27,86 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
  * map's red pulses with it). */
 export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }) {
   const ctx = canvas.getContext('2d');
-  const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
+  const TS = CELL,
+    terrain = createTerrain(),
+    ground = createGround((code) => TERRAIN[code]);
   // `rest` is where the camera means to look (cells), `cam` where it looks this frame, easing toward it.
-  let dpr = 1, cam = null, rest = null, hover = null, flakes = [], last = performance.now();
-  let visible = new Set(), visibleFor = null;
+  let dpr = 1,
+    cam = null,
+    rest = null,
+    hover = null,
+    flakes = [],
+    last = performance.now();
+  let visible = new Set(),
+    visibleFor = null;
   // A drag pans the view off the player by `pan` cells; it snaps back when the player moves.
-  let pan = { x: 0, y: 0 }, panFor = null, drag = null, dragged = false;
+  let pan = { x: 0, y: 0 },
+    panFor = null,
+    drag = null,
+    dragged = false;
   // The wheel or a pinch steps the zoom; the world is drawn at CELL and scaled, so the art keeps its pixels.
   const ZOOMS = [0.5, 0.75, 1, 1.5, 2];
-  let zoomIndex = ZOOMS.indexOf(1), pinch = null;
+  let zoomIndex = ZOOMS.indexOf(1),
+    pinch = null;
   const touches = new Map();
   // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
-  let feel = null, feelFor = null, feelWalking = null;
-  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink(), sleep = createSleep(), bob = createBob();
+  let feel = null,
+    feelFor = null,
+    feelWalking = null;
+  const pulse = createPulse(),
+    twitch = createTwitch(),
+    shake = createShake(),
+    blink = createBlink(),
+    sleep = createSleep(),
+    bob = createBob();
   const sky = createSky();
 
   function resize() {
     const r = canvas.getBoundingClientRect();
     dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
-    flakes = Array.from({ length: Math.round(r.width * r.height / 9000) }, () => ({ x: Math.random() * r.width, y: Math.random() * r.height, s: 1 + Math.random() * 1.5, v: 12 + Math.random() * 20 }));
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    flakes = Array.from({ length: Math.round((r.width * r.height) / 9000) }, () => ({
+      x: Math.random() * r.width,
+      y: Math.random() * r.height,
+      s: 1 + Math.random() * 1.5,
+      v: 12 + Math.random() * 20,
+    }));
   }
   new ResizeObserver(resize).observe(canvas);
 
   const sprite = (name, px, py, size, alpha = 1) => {
-    const im = icon(name); if (!im) return;
-    ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, px, py, size, size); ctx.globalAlpha = 1;
+    const im = icon(name);
+    if (!im) return;
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, px, py, size, size);
+    ctx.globalAlpha = 1;
   };
   function label(text, px, py, color = '#eadfc8') {
     ctx.font = '600 15px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
     const w = ctx.measureText(text).width + 10;
-    ctx.fillStyle = 'rgba(22,17,13,.88)'; ctx.fillRect(Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20);
-    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, Math.round(px), Math.round(py));
+    ctx.fillStyle = 'rgba(22,17,13,.88)';
+    ctx.fillRect(Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, Math.round(px), Math.round(py));
   }
   /** Labels stacked a fact to a line, the last centred at py. */
   function labels(texts, px, py, color) {
     texts.forEach((t, i) => label(t, px, py - (texts.length - 1 - i) * 20, color));
   }
   function brackets(px, py, color) {
-    ctx.fillStyle = color; const L = 9, k = 2;
-    for (const [a, b, sx, sy] of [[px, py, 1, 1], [px + TS, py, -1, 1], [px, py + TS, 1, -1], [px + TS, py + TS, -1, -1]]) {
+    ctx.fillStyle = color;
+    const L = 9,
+      k = 2;
+    for (const [a, b, sx, sy] of [
+      [px, py, 1, 1],
+      [px + TS, py, -1, 1],
+      [px, py + TS, 1, -1],
+      [px + TS, py + TS, -1, -1],
+    ]) {
       ctx.fillRect(sx > 0 ? a : a - L, sy > 0 ? b : b - k, L, k);
       ctx.fillRect(sx > 0 ? a : a - k, sy > 0 ? b : b - L, k, L);
     }
@@ -65,87 +114,142 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const S = state(), v = S.view;
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const S = state(),
+      v = S.view;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
     const sleepDark = sleep.step(!!v && asleepIn(v), dt, reduce); // stepped while the map is hidden too, so it is never stale
-    const r = canvas.getBoundingClientRect(), w = r.width, h = r.height;
+    const r = canvas.getBoundingClientRect(),
+      w = r.width,
+      h = r.height;
     if (!v || canvas.hidden || w === 0) return;
-    const m = v.map, W = m.width, H = m.height;
-    if (visibleFor !== m.visible) { visible = new Set(m.visible); visibleFor = m.visible; }
+    const m = v.map,
+      W = m.width,
+      H = m.height;
+    if (visibleFor !== m.visible) {
+      visible = new Set(m.visible);
+      visibleFor = m.visible;
+    }
     const known = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m.known.charCodeAt(y * W + x) !== 46; // '.'
     const inSight = (x, y) => visible.has(y * W + x);
-    if (feelFor !== v || feelWalking !== S.walking) { feel = feelOf(v, { walking: S.walking }); feelFor = v; feelWalking = S.walking; }
+    if (feelFor !== v || feelWalking !== S.walking) {
+      feel = feelOf(v, { walking: S.walking });
+      feelFor = v;
+      feelWalking = S.walking;
+    }
     const beat = pulse.step(feel, dt);
     onBody({ feel, dtS: dt, beat: beat.beat });
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
-    const z = ZOOMS[zoomIndex], vw = w / z, vh = h / z;
+    ctx.fillStyle = '#0d1216';
+    ctx.fillRect(0, 0, w, h);
+    const z = ZOOMS[zoomIndex],
+      vw = w / z,
+      vh = h / z;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0);
-    const cover = { top: S.coverPx.top / z, right: S.coverPx.right / z, bottom: S.coverPx.bottom / z, left: S.coverPx.left / z,
-      rects: (S.coverPx.rects ?? []).map(r => r.map(v => v / z)) };
+    const cover = {
+      top: S.coverPx.top / z,
+      right: S.coverPx.right / z,
+      bottom: S.coverPx.bottom / z,
+      left: S.coverPx.left / z,
+      rects: (S.coverPx.rects ?? []).map((r) => r.map((v) => v / z)),
+    };
     const standing = `${S.drawPos.x},${S.drawPos.y}`;
     const moved = panFor !== standing;
-    if (moved) { pan = { x: 0, y: 0 }; panFor = standing; }
+    if (moved) {
+      pan = { x: 0, y: 0 };
+      panFor = standing;
+    }
     // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
     // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
     const view = { w: vw, h: vh };
-    rest = !rest || moved || S.walking ? cameraTarget(S.drawPos, cover, TS, view) : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
-    const tx = rest.x + pan.x, ty = rest.y + pan.y;
+    rest =
+      !rest || moved || S.walking
+        ? cameraTarget(S.drawPos, cover, TS, view)
+        : lazyCamera(rest, [S.selected, S.drawPos].filter(Boolean), cover, TS, view);
+    const tx = rest.x + pan.x,
+      ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
-    cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
-    const ox = Math.round(vw / 2 - cam.x * TS), oy = Math.round(vh / 2 - cam.y * TS);
-    const x0 = Math.max(0, Math.floor(-ox / TS)), y0 = Math.max(0, Math.floor(-oy / TS));
-    const x1 = Math.min(W - 1, Math.ceil((vw - ox) / TS)), y1 = Math.min(H - 1, Math.ceil((vh - oy) / TS));
+    cam.x += (tx - cam.x) * Math.min(1, dt * 5);
+    cam.y += (ty - cam.y) * Math.min(1, dt * 5);
+    const ox = Math.round(vw / 2 - cam.x * TS),
+      oy = Math.round(vh / 2 - cam.y * TS);
+    const x0 = Math.max(0, Math.floor(-ox / TS)),
+      y0 = Math.max(0, Math.floor(-oy / TS));
+    const x1 = Math.min(W - 1, Math.ceil((vw - ox) / TS)),
+      y1 = Math.min(H - 1, Math.ceil((vh - oy) / TS));
     const at = (x, y) => [ox + x * TS, oy + y * TS];
-    frame.ox = ox * z; frame.oy = oy * z; frame.TS = TS * z;
+    frame.ox = ox * z;
+    frame.oy = oy * z;
+    frame.TS = TS * z;
     // A blow shakes the world's drawing only: the camera, and what a tap picks, stay where they are.
-    const jolt = shake.at(now, reduce); ctx.translate(jolt.x / z, jolt.y / z);
+    const jolt = shake.at(now, reduce);
+    ctx.translate(jolt.x / z, jolt.y / z);
 
     // ground: only what is known is drawn at all
     ground.see(m);
     terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, ground, world: worldState(v.clock) });
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const [px, py] = at(x, y);
-      if (!known(x, y)) { ctx.fillStyle = 'rgba(13,18,22,.96)'; ctx.fillRect(px, py, TS, TS); }
-      else if (!inSight(x, y)) {
-        ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.85)'; ctx.fillRect(px, py, TS, TS);
-        ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(30,44,58,.34)'; ctx.fillRect(px, py, TS, TS);
-      }
-    }
-    // a dithered edge where the known meets the unknown
-    ctx.fillStyle = 'rgba(13,18,22,.6)';
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (known(x, y)) continue;
-      const [px, py] = at(x, y);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (!known(x + dx, y + dy)) continue;
-        for (let i = 0; i < TS; i += 4) for (let j = 0; j < 8; j += 4) {
-          if (((i + j) / 4) % 2) continue;
-          const ex = dx === 1 ? px + TS - 8 + j : dx === -1 ? px + j : px + i;
-          const ey = dy === 1 ? py + TS - 8 + j : dy === -1 ? py + j : py + i;
-          ctx.fillRect(ex, ey, 4, 4);
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const [px, py] = at(x, y);
+        if (!known(x, y)) {
+          ctx.fillStyle = 'rgba(13,18,22,.96)';
+          ctx.fillRect(px, py, TS, TS);
+        } else if (!inSight(x, y)) {
+          ctx.globalCompositeOperation = 'saturation';
+          ctx.fillStyle = 'rgba(128,128,128,.85)';
+          ctx.fillRect(px, py, TS, TS);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = 'rgba(30,44,58,.34)';
+          ctx.fillRect(px, py, TS, TS);
         }
       }
-    }
+    // a dithered edge where the known meets the unknown
+    ctx.fillStyle = 'rgba(13,18,22,.6)';
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (known(x, y)) continue;
+        const [px, py] = at(x, y);
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          if (!known(x + dx, y + dy)) continue;
+          for (let i = 0; i < TS; i += 4)
+            for (let j = 0; j < 8; j += 4) {
+              if (((i + j) / 4) % 2) continue;
+              const ex = dx === 1 ? px + TS - 8 + j : dx === -1 ? px + j : px + i;
+              const ey = dy === 1 ? py + TS - 8 + j : dy === -1 ? py + j : py + i;
+              ctx.fillRect(ex, ey, 4, 4);
+            }
+        }
+      }
 
     const sp = 32; // 16 px art at an exact 2x on 48 px cells
     const onScreen = (x, y) => x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1;
     // prints, pressed into the ground they lie on
     terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
     // the camp: always known
-    if (m.campX != null && onScreen(m.campX, m.campY)) { const [px, py] = at(m.campX, m.campY); sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
+    if (m.campX != null && onScreen(m.campX, m.campY)) {
+      const [px, py] = at(m.campX, m.campY);
+      sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6);
+    }
     const glows = []; // drawn after the night, which they light
     for (const p of m.places) {
       if (!onScreen(p.x, p.y)) continue;
-      const [px, py] = at(p.x, p.y), vis = inSight(p.x, p.y), age = v.minute - p.seenMinute;
+      const [px, py] = at(p.x, p.y),
+        vis = inSight(p.x, p.y),
+        age = v.minute - p.seenMinute;
       const lit = p.fire && p.fire !== 'Cold';
       if (vis && lit) {
         // the fire at the player's feet is known to the degree; any other only by its phase
         const here = v.fire && p.x === v.place.x && p.y === v.place.y;
         const k = here ? heatK(v.fire.temperatureF) : phaseHeatK(p.fire);
         const { radius, alpha } = fireGlow(k, v.clock.dimLevel);
-        if (alpha > 0) glows.push({ x: px + TS / 2, y: py + TS / 2, r: radius * TS, alpha, rgb: fireRGB(0.5 + 0.5 * k) });
+        if (alpha > 0)
+          glows.push({ x: px + TS / 2, y: py + TS / 2, r: radius * TS, alpha, rgb: fireRGB(0.5 + 0.5 * k) });
       }
       // the camp's shelter is drawn above
       const mark = p.x === m.campX && p.y === m.campY ? { ...p, shelter: null } : p;
@@ -155,109 +259,226 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     // what was seen, where it was seen
     for (const s of m.sightings) {
       if (!onScreen(s.x, s.y)) continue;
-      const [px, py] = at(s.x, s.y), now_ = s.minute === v.minute && inSight(s.x, s.y);
+      const [px, py] = at(s.x, s.y),
+        now_ = s.minute === v.minute && inSight(s.x, s.y);
       sprite(s.species, px + TS / 2 - sp / 2, py + TS / 2 - sp / 2, sp, now_ ? 1 : 0.55);
-      if (!now_) labels([`${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''}`, ago(v.minute - s.minute)], px + TS / 2, py - 6, '#cf6f4c');
+      if (!now_)
+        labels(
+          [
+            `${s.name ?? s.species.split('/').pop().replace(/_\d$/, '')}${s.count > 1 ? ` ×${s.count}` : ''}`,
+            ago(v.minute - s.minute),
+          ],
+          px + TS / 2,
+          py - 6,
+          '#cf6f4c',
+        );
       else if (s.name) label(s.name, px + TS / 2, py - 6);
       else if (s.count > 1) label(`×${s.count}`, px + TS - 10, py + 10);
     }
-    for (const n of m.named) if (onScreen(n.x, n.y)) { const [px, py] = at(n.x, n.y); label(n.name, px + TS / 2, py + TS + 8); }
+    for (const n of m.named)
+      if (onScreen(n.x, n.y)) {
+        const [px, py] = at(n.x, n.y);
+        label(n.name, px + TS / 2, py + TS + 8);
+      }
 
     // the player, walking (bobbing under the pack's load) or standing
-    { const px = ox + S.drawPos.x * TS + twitch.at(feel, now, reduce), py = oy + S.drawPos.y * TS;
+    {
+      const px = ox + S.drawPos.x * TS + twitch.at(feel, now, reduce),
+        py = oy + S.drawPos.y * TS;
       const up = bob.at(packFill(v.pack), S.walking, dt * 1000, reduce);
-      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(px + TS / 2 - 10, py + TS - 7, 20, 4);
-      sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - up), sp); }
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.fillRect(px + TS / 2 - 10, py + TS - 7, 20, 4);
+      sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - up), sp);
+    }
 
-    if (S.selected) { const [px, py] = at(S.selected.x, S.selected.y); brackets(px, py, '#ffc93c'); }
-    if (hover) { const [px, py] = at(hover.x, hover.y); brackets(px, py, '#eadfc8'); }
+    if (S.selected) {
+      const [px, py] = at(S.selected.x, S.selected.y);
+      brackets(px, py, '#ffc93c');
+    }
+    if (hover) {
+      const [px, py] = at(hover.x, hover.y);
+      brackets(px, py, '#eadfc8');
+    }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
     // the light, eased across the minutes a job plays
     const light = sky.at(v.clock, v.minute, S.displayMinute);
-    if (light.night > 0) { ctx.fillStyle = `rgba(14,22,40,${light.night})`; ctx.fillRect(0, 0, w, h); }
-    if (light.dusk > 0) { ctx.fillStyle = `rgba(140,80,50,${light.dusk})`; ctx.fillRect(0, 0, w, h); }
-    if (light.dawn > 0) { ctx.fillStyle = `rgba(205,135,70,${light.dawn})`; ctx.fillRect(0, 0, w, h); }
+    if (light.night > 0) {
+      ctx.fillStyle = `rgba(14,22,40,${light.night})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (light.dusk > 0) {
+      ctx.fillStyle = `rgba(140,80,50,${light.dusk})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (light.dawn > 0) {
+      ctx.fillStyle = `rgba(205,135,70,${light.dawn})`;
+      ctx.fillRect(0, 0, w, h);
+    }
     if (glows.length) {
-      ctx.setTransform(dpr * z, 0, 0, dpr * z, jolt.x * dpr, jolt.y * dpr); ctx.globalCompositeOperation = 'screen'; // with the world, shake and all
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, jolt.x * dpr, jolt.y * dpr);
+      ctx.globalCompositeOperation = 'screen'; // with the world, shake and all
       const fl = reduce ? 1 : 0.88 + Math.sin(now / 90) * 0.06 + Math.random() * 0.06; // never past the reach
-      for (const { x, y, r, alpha, rgb: [cr, cg, cb] } of glows) {
-        const R = r * fl, g = ctx.createRadialGradient(x, y, 2, x, y, R);
-        g.addColorStop(0, `rgba(${cr},${cg},${cb},${alpha})`); g.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha * 0.45})`);
+      for (const {
+        x,
+        y,
+        r,
+        alpha,
+        rgb: [cr, cg, cb],
+      } of glows) {
+        const R = r * fl,
+          g = ctx.createRadialGradient(x, y, 2, x, y, R);
+        g.addColorStop(0, `rgba(${cr},${cg},${cb},${alpha})`);
+        g.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha * 0.45})`);
         g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+        ctx.fillStyle = g;
+        ctx.fillRect(x - R, y - R, R * 2, R * 2);
       }
-      ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     if (!reduce && /snow|blizzard|whiteout/i.test(v.clock.sky)) {
       ctx.fillStyle = 'rgba(240,246,248,.75)';
       const heavy = /heavy|blizzard|whiteout/i.test(v.clock.sky);
-      for (const f of flakes) { f.y += f.v * dt * (heavy ? 2 : 1); f.x -= f.v * 0.35 * dt * (heavy ? 3 : 1); if (f.y > h) { f.y = -4; f.x = Math.random() * (w + 60); } if (f.x < -4) f.x = w; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+      for (const f of flakes) {
+        f.y += f.v * dt * (heavy ? 2 : 1);
+        f.x -= f.v * 0.35 * dt * (heavy ? 3 : 1);
+        if (f.y > h) {
+          f.y = -4;
+          f.x = Math.random() * (w + 60);
+        }
+        if (f.x < -4) f.x = w;
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      }
     }
     // the body, felt at the edges of the picture (body-fx.js)
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
     // eyes shut by a blink or by sleep, drawn over the body, so waking shows the body as it is
     const shut = Math.max(blink.at(feel, now, reduce), 0.85 * sleepDark);
-    if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${shut})`; ctx.fillRect(0, 0, w, h); }
+    if (shut > 0) {
+      ctx.fillStyle = `rgba(4,6,8,${shut})`;
+      ctx.fillRect(0, 0, w, h);
+    }
     const shock = shake.shock(now);
-    if (shock && !reduce) { ctx.fillStyle = shock; ctx.fillRect(0, 0, w, h); }
+    if (shock && !reduce) {
+      ctx.fillStyle = shock;
+      ctx.fillRect(0, 0, w, h);
+    }
     const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-    vg.addColorStop(0, 'rgba(13,18,22,0)'); vg.addColorStop(1, 'rgba(13,18,22,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    vg.addColorStop(0, 'rgba(13,18,22,0)');
+    vg.addColorStop(1, 'rgba(13,18,22,.55)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
   }
   requestAnimationFrame(frame);
 
-  const tileAt = e => {
+  const tileAt = (e) => {
     const r = canvas.getBoundingClientRect();
     if (frame.TS == null) return null;
-    const x = Math.floor((e.clientX - r.left - frame.ox) / frame.TS), y = Math.floor((e.clientY - r.top - frame.oy) / frame.TS);
+    const x = Math.floor((e.clientX - r.left - frame.ox) / frame.TS),
+      y = Math.floor((e.clientY - r.top - frame.oy) / frame.TS);
     const m = state().view?.map;
     return m && x >= 0 && y >= 0 && x < m.width && y < m.height ? { x, y } : null;
   };
   // Dragging pans (by finger or mouse); a press that moves under 6 px is a tap, and picks the tile.
-  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const zoomBy = step => { zoomIndex = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex + step)); };
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
-  canvas.addEventListener('pointerdown', e => {
+  const spread = () => {
+    const [a, b] = [...touches.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const zoomBy = (step) => {
+    zoomIndex = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex + step));
+  };
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1 : -1);
+    },
+    { passive: false },
+  );
+  canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.size === 2) { pinch = spread(); drag = null; dragged = true; return; }
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; dragged = false;
+    if (touches.size === 2) {
+      pinch = spread();
+      drag = null;
+      dragged = true;
+      return;
+    }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    dragged = false;
   });
-  canvas.addEventListener('pointermove', e => {
+  canvas.addEventListener('pointermove', (e) => {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch != null && touches.size === 2) {
       const d = spread();
-      if (d > pinch * 1.35) { zoomBy(1); pinch = d; } else if (d < pinch / 1.35) { zoomBy(-1); pinch = d; }
+      if (d > pinch * 1.35) {
+        zoomBy(1);
+        pinch = d;
+      } else if (d < pinch / 1.35) {
+        zoomBy(-1);
+        pinch = d;
+      }
       return;
     }
     if (drag && drag.id === e.pointerId) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      const dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-      if (!drag.moved) { drag.moved = true; canvas.setPointerCapture(e.pointerId); hover = null; onHover(null); }
+      if (!drag.moved) {
+        drag.moved = true;
+        canvas.setPointerCapture(e.pointerId);
+        hover = null;
+        onHover(null);
+      }
       const cell = TS * ZOOMS[zoomIndex];
-      pan.x -= dx / cell; pan.y -= dy / cell;
-      if (cam) { cam.x -= dx / cell; cam.y -= dy / cell; } // the ground follows the finger, no easing
-      drag.x = e.clientX; drag.y = e.clientY;
+      pan.x -= dx / cell;
+      pan.y -= dy / cell;
+      if (cam) {
+        cam.x -= dx / cell;
+        cam.y -= dy / cell;
+      } // the ground follows the finger, no easing
+      drag.x = e.clientX;
+      drag.y = e.clientY;
       return;
     }
     if (e.pointerType !== 'mouse') return;
-    hover = tileAt(e); onHover(hover, e);
+    hover = tileAt(e);
+    onHover(hover, e);
   });
-  const endDrag = e => {
-    touches.delete(e.pointerId); if (touches.size < 2) pinch = null;
-    if (drag && drag.id === e.pointerId) { dragged = drag.moved; drag = null; }
+  const endDrag = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+    if (drag && drag.id === e.pointerId) {
+      dragged = drag.moved;
+      drag = null;
+    }
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('mouseleave', () => { hover = null; onHover(null); });
-  canvas.addEventListener('click', e => { if (dragged) { dragged = false; return; } const t = tileAt(e); if (t) onClick(t); });
+  canvas.addEventListener('mouseleave', () => {
+    hover = null;
+    onHover(null);
+  });
+  canvas.addEventListener('click', (e) => {
+    if (dragged) {
+      dragged = false;
+      return;
+    }
+    const t = tileAt(e);
+    if (t) onClick(t);
+  });
 
   return {
     /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
     /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
-    shake: severity => shake.start(performance.now(), severity),
-    screenOf: (x, y) => frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
-    known: (x, y) => { const m = state().view.map; return m.known.charCodeAt(y * m.width + x) !== 46; },
+    shake: (severity) => shake.start(performance.now(), severity),
+    screenOf: (x, y) =>
+      frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
+    known: (x, y) => {
+      const m = state().view.map;
+      return m.known.charCodeAt(y * m.width + x) !== 46;
+    },
     inSight: (x, y) => visible.has(y * state().view.map.width + x),
-    terrainName: code => ({ c: 'cave', e: 'cave mouth' })[code] ?? TERRAIN[code],
+    terrainName: (code) => ({ c: 'cave', e: 'cave mouth' })[code] ?? TERRAIN[code],
   };
 }

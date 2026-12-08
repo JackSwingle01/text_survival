@@ -40,10 +40,22 @@
 // The palette sets colour only; every snow, mud and ice layer follows the cell, except the mountains'
 // snow, which follows the season's snowline because the Sim keeps no snow on them.
 
-export const CELL = 48, SRC = 96, VARIANTS = 4, STEP = 6;
+export const CELL = 48,
+  SRC = 96,
+  VARIANTS = 4,
+  STEP = 6;
 /** The kinds of used ground a cell's state may carry, each 0..1. */
 export const USED = Object.freeze(['worked', 'grazed', 'felled', 'picked']);
-export const WINTER = Object.freeze({ dust: 0, patches: 1, snow: 1, laden: true, mud: 0, water: 0, ice: 'thick', trodden: 0 });
+export const WINTER = Object.freeze({
+  dust: 0,
+  patches: 1,
+  snow: 1,
+  laden: true,
+  mud: 0,
+  water: 0,
+  ice: 'thick',
+  trodden: 0,
+});
 export const WINTER_WORLD = Object.freeze({ palette: 'winter', snowline: 0.34 });
 
 // ---------------------------------------------------------------- the art that exists
@@ -56,9 +68,12 @@ export const PAINTED = Object.freeze({
   layers: ['ground', 'mud', 'snow', 'sprites'],
 });
 
-const layerOf = name => name.startsWith('terrain/') ? name.slice(8).split(/[/_]/)[0] : null;
+const layerOf = (name) => (name.startsWith('terrain/') ? name.slice(8).split(/[/_]/)[0] : null);
 /** A terrain name ends in its palette, or in its variant number when its colours never change. */
-const paletteOf = name => { const p = name.slice(name.lastIndexOf('_') + 1); return /^\d+$/.test(p) ? null : p; };
+const paletteOf = (name) => {
+  const p = name.slice(name.lastIndexOf('_') + 1);
+  return /^\d+$/.test(p) ? null : p;
+};
 
 /** `name`, if it is art that has been painted. Anything else is a bug in the caller, so it throws. */
 export function resolveArt(name) {
@@ -70,27 +85,46 @@ export function resolveArt(name) {
   return name;
 }
 
-const WET = t => t === 'water' || t === 'deepwater';
-const CAVE = t => t === 'cavefloor' || t === 'caveentrance';
+const WET = (t) => t === 'water' || t === 'deepwater';
+const CAVE = (t) => t === 'cavefloor' || t === 'caveentrance';
 /** Rock for height: a cave runs under the mountain, so the range stays whole over it. */
-const ROCKY = t => t === 'mountain' || CAVE(t);
-const OPEN = t => t && !ROCKY(t) && !WET(t);
+const ROCKY = (t) => t === 'mountain' || CAVE(t);
+const OPEN = (t) => t && !ROCKY(t) && !WET(t);
 const FLAVOUR = { hills: 'rugged', rock: 'crag' };
-const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-const C = Object.fromEntries(Object.entries({
-  s0: '#f4f6f4', s1: '#e3eaec', s2: '#ccd7dd', s3: '#b0c0ca', s4: '#8fa3b2', s5: '#6c8193',
-  r0: '#b6b8b5', r1: '#8a8d8d', r2: '#646a6e', r3: '#454b52', r4: '#2b3037',
-  e3: '#463a2c', sc: '#7d7a6b',
-  i0: '#cfe4ea', i1: '#aecfda', i2: '#89b3c4', i3: '#5f8ea3', i4: '#3f6f86',
-  ti0: '#9db4bc', ti1: '#7f9aa6', ti2: '#647f8d', ti3: '#4f6a7a',
-}).map(([k, v]) => [k, hex(v)]));
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+const C = Object.fromEntries(
+  Object.entries({
+    s0: '#f4f6f4',
+    s1: '#e3eaec',
+    s2: '#ccd7dd',
+    s3: '#b0c0ca',
+    s4: '#8fa3b2',
+    s5: '#6c8193',
+    r0: '#b6b8b5',
+    r1: '#8a8d8d',
+    r2: '#646a6e',
+    r3: '#454b52',
+    r4: '#2b3037',
+    e3: '#463a2c',
+    sc: '#7d7a6b',
+    i0: '#cfe4ea',
+    i1: '#aecfda',
+    i2: '#89b3c4',
+    i3: '#5f8ea3',
+    i4: '#3f6f86',
+    ti0: '#9db4bc',
+    ti1: '#7f9aa6',
+    ti2: '#647f8d',
+    ti3: '#4f6a7a',
+  }).map(([k, v]) => [k, hex(v)]),
+);
 /** A sprite's shadow on bare ground, by palette (the build script's `sh`; winter's bare ground is autumn's). */
 const SHADOW = { summer: hex('#323d2b'), autumn: hex('#3a3126'), winter: hex('#3a3126') };
 const SNOW_LAYERS = ['dust', 'patches', 'snow'];
-const SNOW = ['s0', 's1', 's2', 's3', 's4', 's5'].map(k => C[k]);
-const ROCK = ['r0', 'r1', 'r2', 'r3', 'r4'].map(k => C[k]);
-const ICE = ['i0', 'i1', 'i2', 'i3'].map(k => C[k]);
-const THIN = ['ti0', 'ti1', 'ti2', 'ti3'].map(k => C[k]);
+const SNOW = ['s0', 's1', 's2', 's3', 's4', 's5'].map((k) => C[k]);
+const ROCK = ['r0', 'r1', 'r2', 'r3', 'r4'].map((k) => C[k]);
+const ICE = ['i0', 'i1', 'i2', 'i3'].map((k) => C[k]);
+const THIN = ['ti0', 'ti1', 'ti2', 'ti3'].map((k) => C[k]);
 /** A cave floor: dry dust and grit, darker toward the walls. */
 const CAVE_FLOOR = ['#5a4d40', '#4a3f35', '#3d342c', '#302924', '#25201c', '#1b1815'].map(hex);
 const CLEFT = hex('#191c20');
@@ -108,7 +142,7 @@ const PACKED = ['#e2e1db', '#cfcdc5', '#b8b5ab', '#9c988d', '#7f7a6f'].map(hex);
 const STRAW = { summer: hex('#a49a62'), autumn: hex('#9b8a62'), winter: hex('#9b8a62') };
 /** A fresh cut's pale wood. */
 const CHIP = hex('#e6d29c');
-const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
+const mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
 
 // ---------------------------------------------------------------- world noise
 // 32-bit integer hashes, so every platform draws the same pixels.
@@ -118,11 +152,18 @@ export function lattice(ix, iy, seed) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 export function vnoise(x, y, scale, seed) {
-  x /= scale; y /= scale;
-  const ix = Math.floor(x), iy = Math.floor(y);
-  let fx = x - ix, fy = y - iy;
-  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-  const a = lattice(ix, iy, seed), b = lattice(ix + 1, iy, seed), c = lattice(ix, iy + 1, seed), d = lattice(ix + 1, iy + 1, seed);
+  x /= scale;
+  y /= scale;
+  const ix = Math.floor(x),
+    iy = Math.floor(y);
+  let fx = x - ix,
+    fy = y - iy;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const a = lattice(ix, iy, seed),
+    b = lattice(ix + 1, iy, seed),
+    c = lattice(ix, iy + 1, seed),
+    d = lattice(ix + 1, iy + 1, seed);
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 const hash01 = (px, py, salt) => lattice(px, py, 7000 + salt);
@@ -133,11 +174,14 @@ function ramp(cols, v, px, py, salt) {
   return cols[Math.min(cols.length - 1, lo + (v - lo > t ? 1 : 0))];
 }
 /** The world mask snow lies by: where it is high, snow lies first and longest. */
-export const snowField = (px, py) => vnoise(px, py, 60, 31) * 0.55 + vnoise(px, py, 22, 32) * 0.3 + vnoise(px, py, 7, 33) * 0.15;
+export const snowField = (px, py) =>
+  vnoise(px, py, 60, 31) * 0.55 + vnoise(px, py, 22, 32) * 0.3 + vnoise(px, py, 7, 33) * 0.15;
 /** Which of `count` texture variants a 96px source square uses (same hash as the old TileRenderer). */
 export function variant(sx, sy, count) {
   let h = Math.imul(sx, 73856093) ^ Math.imul(sy, 19349663);
-  h ^= h >> 13; h = Math.imul(h, 1274126177); h ^= h >> 16;
+  h ^= h >> 13;
+  h = Math.imul(h, 1274126177);
+  h ^= h >> 16;
   return (h >>> 0) % count;
 }
 
@@ -149,7 +193,8 @@ export function variant(sx, sy, count) {
  * powdering of snow, thicker where the wind drops it.
  */
 export function ice(px, py, level) {
-  const X = px + (vnoise(px, py, 50, 81) - 0.5) * 60, Y = py + (vnoise(px, py, 50, 82) - 0.5) * 60;
+  const X = px + (vnoise(px, py, 50, 81) - 0.5) * 60,
+    Y = py + (vnoise(px, py, 50, 82) - 0.5) * 60;
   if (level === 'thin') {
     if (Math.abs(vnoise(X, Y, 40, 83) - 0.5) < 0.016 || Math.abs(vnoise(Y, X, 15, 84) - 0.5) < 0.01) return null;
     if (vnoise(px, py, 90, 85) * 0.7 + vnoise(px, py, 30, 86) * 0.3 > 0.66) return null;
@@ -167,17 +212,20 @@ export function ice(px, py, level) {
 // ---------------------------------------------------------------- textures
 /** Art names a world state draws from. */
 export function wantedArt(world) {
-  const p = world.palette, names = [];
+  const p = world.palette,
+    names = [];
   for (let n = 1; n <= VARIANTS; n++) {
-    for (const t of ['forest', 'clearing', 'plain', 'hills', 'rock', 'marsh', 'water', 'deepwater']) names.push(`terrain/ground/${t}_${n}_${p}`);
-    for (const level of ['dust', 'patchy', 'full']) for (const f of ['flat', 'rugged', 'crag']) names.push(`terrain/snow/${level}_${f}_${n}`);
+    for (const t of ['forest', 'clearing', 'plain', 'hills', 'rock', 'marsh', 'water', 'deepwater'])
+      names.push(`terrain/ground/${t}_${n}_${p}`);
+    for (const level of ['dust', 'patchy', 'full'])
+      for (const f of ['flat', 'rugged', 'crag']) names.push(`terrain/snow/${level}_${f}_${n}`);
     names.push(`terrain/mud_${n}_${p}`);
   }
   for (const s of SPRITE_NAMES) for (const laden of [true, false]) names.push(spriteArt(s, p, laden));
   return names;
 }
 /** Texture files a world state draws from. */
-export const textureNames = world => [...new Set(wantedArt(world).map(n => resolveArt(n)))];
+export const textureNames = (world) => [...new Set(wantedArt(world).map((n) => resolveArt(n)))];
 const SPRITE_NAMES = ['spruce_l', 'spruce_m', 'spruce_s', 'shrub', 'boulder', 'reed_2', 'reed_3', 'reed_4'];
 /**
  * A bare plant draws its season's palette. Winter's palette is autumn's colours (dead needles and
@@ -189,19 +237,27 @@ const spriteArt = (name, palette, laden) => `terrain/sprites/${name}_${laden ? '
 
 /** Sprite art from rows of palette keys, '.' clear. */
 function pixelArt(rows, keys) {
-  const h = rows.length, w = rows[0].length, data = new Uint8ClampedArray(w * h * 4);
-  rows.forEach((r, y) => [...r].forEach((k, x) => {
-    if (k === '.') return;
-    const [cr, cg, cb] = hex(keys[k]), i = (y * w + x) * 4;
-    data[i] = cr; data[i + 1] = cg; data[i + 2] = cb; data[i + 3] = 255;
-  }));
+  const h = rows.length,
+    w = rows[0].length,
+    data = new Uint8ClampedArray(w * h * 4);
+  rows.forEach((r, y) =>
+    [...r].forEach((k, x) => {
+      if (k === '.') return;
+      const [cr, cg, cb] = hex(keys[k]),
+        i = (y * w + x) * 4;
+      data[i] = cr;
+      data[i + 1] = cg;
+      data[i + 2] = cb;
+      data[i + 3] = 255;
+    }),
+  );
   return { w, h, data };
 }
 /**
  * A felled tree's stump, in the spruces' own palette: the trunk's one pixel alone, or with a pale cut
  * face above it that still shows in snow. Felled ground mixes the two about half each.
  */
-const STUMPS = [['t'], ['c', 't']].map(rows => pixelArt(rows, { t: '#3b2b20', c: '#c9a877' }));
+const STUMPS = [['t'], ['c', 't']].map((rows) => pixelArt(rows, { t: '#3b2b20', c: '#c9a877' }));
 
 // ---------------------------------------------------------------- footprints
 /**
@@ -212,11 +268,125 @@ const STUMPS = [['t'], ['c', 't']].map(rows => pixelArt(rows, { t: '#3b2b20', c:
  * forward and one back.
  */
 const PRINTS = {
-  boot: { step: 16, side: 4, shape: [[-1, -4], [0, -4], [-2, -3], [-1, -3], [0, -3], [1, -3], [-2, -2], [-1, -2], [0, -2], [1, -2], [-2, -1], [-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [-1, 2], [0, 2], [-1, 3], [0, 3]] },
-  paw: { step: 12, side: 2, shape: [[-2, -3], [1, -3], [-3, -2], [2, -2], [-1, -1], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2]] },
-  hoof: { step: 13, side: 3, shape: [[-2, -2], [2, -2], [-2, -1], [-1, -1], [1, -1], [2, -1], [-2, 0], [-1, 0], [1, 0], [2, 0], [-2, 1], [-1, 1], [1, 1], [2, 1], [-1, 2], [1, 2]] },
-  hare: { step: 15, side: 0, shape: [[-4, -4], [-3, -4], [2, -4], [3, -4], [-4, -3], [-3, -3], [2, -3], [3, -3], [-4, -2], [-3, -2], [2, -2], [3, -2], [-4, -1], [-3, -1], [2, -1], [3, -1], [-4, 0], [-3, 0], [2, 0], [3, 0], [-1, 2], [0, 2], [-1, 3], [0, 3], [-1, 5], [0, 5], [-1, 6], [0, 6]] },
-  bird: { step: 8, side: 1, shape: [[-2, -3], [0, -3], [2, -3], [-1, -2], [0, -2], [1, -2], [0, -1], [0, 0], [0, 1]] },
+  boot: {
+    step: 16,
+    side: 4,
+    shape: [
+      [-1, -4],
+      [0, -4],
+      [-2, -3],
+      [-1, -3],
+      [0, -3],
+      [1, -3],
+      [-2, -2],
+      [-1, -2],
+      [0, -2],
+      [1, -2],
+      [-2, -1],
+      [-1, -1],
+      [0, -1],
+      [1, -1],
+      [-1, 0],
+      [0, 0],
+      [-1, 2],
+      [0, 2],
+      [-1, 3],
+      [0, 3],
+    ],
+  },
+  paw: {
+    step: 12,
+    side: 2,
+    shape: [
+      [-2, -3],
+      [1, -3],
+      [-3, -2],
+      [2, -2],
+      [-1, -1],
+      [0, -1],
+      [-2, 0],
+      [-1, 0],
+      [0, 0],
+      [1, 0],
+      [-2, 1],
+      [-1, 1],
+      [0, 1],
+      [1, 1],
+      [-1, 2],
+      [0, 2],
+    ],
+  },
+  hoof: {
+    step: 13,
+    side: 3,
+    shape: [
+      [-2, -2],
+      [2, -2],
+      [-2, -1],
+      [-1, -1],
+      [1, -1],
+      [2, -1],
+      [-2, 0],
+      [-1, 0],
+      [1, 0],
+      [2, 0],
+      [-2, 1],
+      [-1, 1],
+      [1, 1],
+      [2, 1],
+      [-1, 2],
+      [1, 2],
+    ],
+  },
+  hare: {
+    step: 15,
+    side: 0,
+    shape: [
+      [-4, -4],
+      [-3, -4],
+      [2, -4],
+      [3, -4],
+      [-4, -3],
+      [-3, -3],
+      [2, -3],
+      [3, -3],
+      [-4, -2],
+      [-3, -2],
+      [2, -2],
+      [3, -2],
+      [-4, -1],
+      [-3, -1],
+      [2, -1],
+      [3, -1],
+      [-4, 0],
+      [-3, 0],
+      [2, 0],
+      [3, 0],
+      [-1, 2],
+      [0, 2],
+      [-1, 3],
+      [0, 3],
+      [-1, 5],
+      [0, 5],
+      [-1, 6],
+      [0, 6],
+    ],
+  },
+  bird: {
+    step: 8,
+    side: 1,
+    shape: [
+      [-2, -3],
+      [0, -3],
+      [2, -3],
+      [-1, -2],
+      [0, -2],
+      [1, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+    ],
+  },
 };
 const HEADINGS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 /**
@@ -228,7 +398,7 @@ export const MARKS = {
   earth: { s: [[30, 24, 16], 0.62], d: [[30, 24, 16], 0.42], l: [[255, 244, 220], 0.16] },
 };
 /** Whether prints in a cell are pressed into snow (else into the ground under it). */
-export const snowyCell = state => state.snow + state.patches * 0.5 >= 0.5;
+export const snowyCell = (state) => state.snow + state.patches * 0.5 >= 0.5;
 /**
  * The marks of a cell's prints: [[x, y, kind, strength]] in art pixels from the cell's top-left, kind
  * a key of MARKS.snow. track: { x, y, print: 'boot' | 'paw' | 'hoof' | 'hare' | 'bird', heading: 'north' | ..., pattern:
@@ -237,10 +407,22 @@ export const snowyCell = state => state.snow + state.patches * 0.5 >= 0.5;
  * three; old prints fill in and go missing.
  */
 export function trackMarks(t) {
-  const pr = PRINTS[t.print], h = HEADINGS[t.heading];
+  const pr = PRINTS[t.print],
+    h = HEADINGS[t.heading];
   if (!pr) throw new Error(`no print drawn "${t.print}"`);
   if (!h) throw new Error(`no heading "${t.heading}"`);
-  const dirs = { heading: [h], northsouth: [[0, -1], [0, 1]], eastwest: [[1, 0], [-1, 0]], mixed: [h, [-h[1], h[0]]] }[t.pattern];
+  const dirs = {
+    heading: [h],
+    northsouth: [
+      [0, -1],
+      [0, 1],
+    ],
+    eastwest: [
+      [1, 0],
+      [-1, 0],
+    ],
+    mixed: [h, [-h[1], h[0]]],
+  }[t.pattern];
   if (!dirs) throw new Error(`no traffic pattern "${t.pattern}"`);
   const f = Math.max(0, Math.min(1, t.freshness));
   const strength = 0.4 + 0.6 * f; // a print fades, but a print you can see at all you can see
@@ -248,22 +430,27 @@ export function trackMarks(t) {
   const dent = new Map();
   dirs.forEach(([hx, hy], di) => {
     for (let lane = 0; lane < lanes; lane++) {
-      const seed = di * 7 + lane, lx = -hy, ly = hx;
+      const seed = di * 7 + lane,
+        lx = -hy,
+        ly = hx;
       const off = lanes === 1 && dirs.length === 1 ? 0 : Math.round((lattice(t.x, t.y, 400 + seed) - 0.5) * 22);
       const phase = Math.floor(lattice(t.x, t.y, 410 + seed) * pr.step);
       for (let k = 0, s = -24 + phase; s < 24; s += pr.step, k++) {
         if (lattice(t.x * 64 + k, t.y * 64 + seed, 420) > 0.35 + 0.65 * f) continue; // drifted over
         const side = (k % 2 ? 1 : -1) * pr.side;
-        const cx = 24 + hx * s + lx * (side + off), cy = 24 + hy * s + ly * (side + off);
+        const cx = 24 + hx * s + lx * (side + off),
+          cy = 24 + hy * s + ly * (side + off);
         for (const [sx, sy] of pr.shape) {
-          const x = Math.round(cx + sx * lx - sy * hx), y = Math.round(cy + sx * ly - sy * hy);
+          const x = Math.round(cx + sx * lx - sy * hx),
+            y = Math.round(cy + sx * ly - sy * hy);
           if (x >= 1 && x < CELL - 1 && y >= 1 && y < CELL - 1) dent.set(y * CELL + x, [x, y]);
         }
       }
     }
   });
   // Old prints fill with snow: their edges soften before they go.
-  const sharp = f > 0.4, out = [];
+  const sharp = f > 0.4,
+    out = [];
   for (const [k, [x, y]] of dent) {
     out.push([x, y, sharp && !dent.has(k - CELL - 1) ? 's' : 'd', strength]);
     if (sharp && !dent.has(k + CELL + 1)) out.push([x + 1, y + 1, 'l', strength]);
@@ -279,7 +466,9 @@ export function trackMarks(t) {
 export function printPixels(t, baker, snowy) {
   const out = [];
   for (const [x, y, kind, strength] of trackMarks(t)) {
-    const px = t.x * CELL + x, py = t.y * CELL + y, p = baker.classify(px, py);
+    const px = t.x * CELL + x,
+      py = t.y * CELL + y,
+      p = baker.classify(px, py);
     if (!p || p.water || p.mountain || (p.feature && p.feature !== 'cliffshadow') || baker.covered(px, py)) continue;
     const [tint, k] = MARKS[snowy ? 'snow' : 'earth'][kind];
     out.push([x, y, tint, k * strength]);
@@ -298,20 +487,35 @@ export function printPixels(t, baker, snowy) {
 export function edgePieces(edges) {
   const pieces = [];
   for (const type of ['ravine', 'cliff']) {
-    const at = new Map(), key = (x, y) => `${x},${y}`, segs = [];
+    const at = new Map(),
+      key = (x, y) => `${x},${y}`,
+      segs = [];
     for (const e of edges) {
       if (e.type !== type) continue;
       const side = e.bx !== e.ax; // neighbours side by side share a vertical boundary
-      const bx = Math.max(e.ax, e.bx), by = Math.max(e.ay, e.by);
-      const g = side ? [[bx, e.ay], [bx, e.ay + 1]] : [[e.ax, by], [e.ax + 1, by]];
+      const bx = Math.max(e.ax, e.bx),
+        by = Math.max(e.ay, e.by);
+      const g = side
+        ? [
+            [bx, e.ay],
+            [bx, e.ay + 1],
+          ]
+        : [
+            [e.ax, by],
+            [e.ax + 1, by],
+          ];
       segs.push(g);
-      for (const v of g) { const k = key(...v); if (!at.has(k)) at.set(k, []); at.get(k).push(g); }
+      for (const v of g) {
+        const k = key(...v);
+        if (!at.has(k)) at.set(k, []);
+        at.get(k).push(g);
+      }
     }
     const used = new Set();
-    const walk = start => {
+    const walk = (start) => {
       const pts = [start];
-      for (let v = start; ;) {
-        const next = (at.get(key(...v)) ?? []).find(g => !used.has(g));
+      for (let v = start; ; ) {
+        const next = (at.get(key(...v)) ?? []).find((g) => !used.has(g));
         if (!next) break;
         used.add(next);
         v = next[0][0] === v[0] && next[0][1] === v[1] ? next[1] : next[0];
@@ -320,7 +524,8 @@ export function edgePieces(edges) {
       return pts;
     };
     const chains = [];
-    for (const [k, list] of at) if (list.length === 1 && !used.has(list[0])) chains.push({ pts: walk(k.split(',').map(Number)), open: true });
+    for (const [k, list] of at)
+      if (list.length === 1 && !used.has(list[0])) chains.push({ pts: walk(k.split(',').map(Number)), open: true });
     for (const g of segs) if (!used.has(g)) chains.push({ pts: walk(g[0]), open: false });
     for (const { pts: raw, open } of chains) {
       // A closed chain ends on its first point; corner cutting goes round it, so it is cut as a ring
@@ -330,20 +535,30 @@ export function edgePieces(edges) {
         const out = open ? [pts[0]] : [];
         for (let i = 0; i < (open ? pts.length - 1 : pts.length); i++) {
           const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
-          out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+          out.push(
+            [a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25],
+            [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75],
+          );
         }
         if (open) out.push(pts[pts.length - 1]);
         pts = out;
       }
       if (!open) pts.push(pts[0]);
-      let run = 0, total = 0;
-      for (let i = 0; i < pts.length - 1; i++) total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      let run = 0,
+        total = 0;
+      for (let i = 0; i < pts.length - 1; i++)
+        total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
       for (let i = 0; i < pts.length - 1; i++) {
-        const [[x1, y1], [x2, y2]] = [pts[i], pts[i + 1]], len = Math.hypot(x2 - x1, y2 - y1);
+        const [[x1, y1], [x2, y2]] = [pts[i], pts[i + 1]],
+          len = Math.hypot(x2 - x1, y2 - y1);
         if (len === 0) continue;
         // The normal that points to the lower right: a cliff drops that way, so its face is in shadow.
-        let nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
-        if (nx + ny < 0) { nx = -nx; ny = -ny; }
+        let nx = -(y2 - y1) / len,
+          ny = (x2 - x1) / len;
+        if (nx + ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
         pieces.push({ x1, y1, x2, y2, len, nx, ny, type, start: run, total, open });
         run += len;
       }
@@ -354,8 +569,11 @@ export function edgePieces(edges) {
 
 /** The cells a piece is drawn from: every cell within one of either end. */
 function pieceCells(p, fn) {
-  for (const [x, y] of [[p.x1, p.y1], [p.x2, p.y2]]) for (let oy = -2; oy <= 1; oy++) for (let ox = -2; ox <= 1; ox++)
-    fn(Math.floor(x) + ox, Math.floor(y) + oy);
+  for (const [x, y] of [
+    [p.x1, p.y1],
+    [p.x2, p.y2],
+  ])
+    for (let oy = -2; oy <= 1; oy++) for (let ox = -2; ox <= 1; ox++) fn(Math.floor(x) + ox, Math.floor(y) + oy);
 }
 
 /**
@@ -364,14 +582,20 @@ function pieceCells(p, fn) {
  * sides of the cells around a neighbour).
  */
 export function trailsNear(trails, cx, cy) {
-  return trails.filter(t => Math.max(Math.abs(t.ax - cx), Math.abs(t.ay - cy)) <= REACH || Math.max(Math.abs(t.bx - cx), Math.abs(t.by - cy)) <= REACH);
+  return trails.filter(
+    (t) =>
+      Math.max(Math.abs(t.ax - cx), Math.abs(t.ay - cy)) <= REACH ||
+      Math.max(Math.abs(t.bx - cx), Math.abs(t.by - cy)) <= REACH,
+  );
 }
 
 /** The pieces drawn from any cell within REACH of (cx, cy), in the map's order: all a cell's pixels need. */
 export function piecesNear(pieces, cx, cy) {
-  return pieces.filter(p => {
+  return pieces.filter((p) => {
     let near = false;
-    pieceCells(p, (x, y) => { if (Math.abs(x - cx) <= REACH && Math.abs(y - cy) <= REACH) near = true; });
+    pieceCells(p, (x, y) => {
+      if (Math.abs(x - cx) <= REACH && Math.abs(y - cy) <= REACH) near = true;
+    });
     return near;
   });
 }
@@ -400,8 +624,12 @@ export function createBaker(map, stateAt, world, tex) {
   for (const t of map.trails ?? []) {
     const tier = TRAIL_TIERS.indexOf(t.tier) + 1;
     if (!tier) throw new Error(`no trail tier "${t.tier}"`);
-    if (Math.abs(t.ax - t.bx) + Math.abs(t.ay - t.by) !== 1) throw new Error(`trail (${t.ax}, ${t.ay})-(${t.bx}, ${t.by}) joins cells that are not neighbours`);
-    for (const [x, y, dx, dy] of [[t.ax, t.ay, t.bx - t.ax, t.by - t.ay], [t.bx, t.by, t.ax - t.bx, t.ay - t.by]]) {
+    if (Math.abs(t.ax - t.bx) + Math.abs(t.ay - t.by) !== 1)
+      throw new Error(`trail (${t.ax}, ${t.ay})-(${t.bx}, ${t.by}) joins cells that are not neighbours`);
+    for (const [x, y, dx, dy] of [
+      [t.ax, t.ay, t.bx - t.ax, t.by - t.ay],
+      [t.bx, t.by, t.ax - t.bx, t.ay - t.by],
+    ]) {
       const k = y * W + x;
       if (!links.has(k)) links.set(k, []);
       links.get(k).push([dx, dy, tier]);
@@ -419,7 +647,8 @@ export function createBaker(map, stateAt, world, tex) {
     let v = churns.get(k);
     if (v !== undefined) return v;
     let sum = 0;
-    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) sum += links.get((y + oy) * W + x + ox)?.length ?? 0;
+    for (let oy = -1; oy <= 1; oy++)
+      for (let ox = -1; ox <= 1; ox++) sum += links.get((y + oy) * W + x + ox)?.length ?? 0;
     v = Math.max(0, Math.min(1, (sum - 13) / 13), stateAt(x, y)?.trodden ?? 0);
     churns.set(k, v);
     return v;
@@ -431,31 +660,46 @@ export function createBaker(map, stateAt, world, tex) {
     let c = cells.get(key);
     if (c) return c;
     const own = map.terrainAt(cx, cy);
-    const nb = new Array(25), st = new Array(25), mine = own ? stateAt(cx, cy) : null;
-    let wet = false, mtn = false, cave = false;
-    for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
-      const x = Math.min(W - 1, Math.max(0, cx + ox)), y = Math.min(H - 1, Math.max(0, cy + oy));
-      const t = map.terrainAt(x, y);
-      nb[(oy + 2) * 5 + ox + 2] = t ?? own;
-      st[(oy + 2) * 5 + ox + 2] = t ? stateAt(x, y) : mine;
-      if (WET(t ?? own)) wet = true;
-      if (ROCKY(t ?? own)) mtn = true;
-      if (Math.abs(ox) <= 1 && Math.abs(oy) <= 1 && CAVE(t ?? own)) cave = true;
-    }
-    const tl = new Array(9), churn = new Array(9);
+    const nb = new Array(25),
+      st = new Array(25),
+      mine = own ? stateAt(cx, cy) : null;
+    let wet = false,
+      mtn = false,
+      cave = false;
+    for (let oy = -2; oy <= 2; oy++)
+      for (let ox = -2; ox <= 2; ox++) {
+        const x = Math.min(W - 1, Math.max(0, cx + ox)),
+          y = Math.min(H - 1, Math.max(0, cy + oy));
+        const t = map.terrainAt(x, y);
+        nb[(oy + 2) * 5 + ox + 2] = t ?? own;
+        st[(oy + 2) * 5 + ox + 2] = t ? stateAt(x, y) : mine;
+        if (WET(t ?? own)) wet = true;
+        if (ROCKY(t ?? own)) mtn = true;
+        if (Math.abs(ox) <= 1 && Math.abs(oy) <= 1 && CAVE(t ?? own)) cave = true;
+      }
+    const tl = new Array(9),
+      churn = new Array(9);
     let trails = false;
-    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-      const x = cx + ox, y = cy + oy, inside = x >= 0 && x < W && y >= 0 && y < H, list = inside ? links.get(y * W + x) : undefined;
-      tl[(oy + 1) * 3 + ox + 1] = list ?? null;
-      churn[(oy + 1) * 3 + ox + 1] = inside ? churnAt(x, y) : 0;
-      if (list) trails = true;
-    }
+    for (let oy = -1; oy <= 1; oy++)
+      for (let ox = -1; ox <= 1; ox++) {
+        const x = cx + ox,
+          y = cy + oy,
+          inside = x >= 0 && x < W && y >= 0 && y < H,
+          list = inside ? links.get(y * W + x) : undefined;
+        tl[(oy + 1) * 3 + ox + 1] = list ?? null;
+        churn[(oy + 1) * 3 + ox + 1] = inside ? churnAt(x, y) : 0;
+        if (list) trails = true;
+      }
     // Used ground anywhere in the 3x3 around: every used-ground mark a pixel here can show lies within it.
     let used = false;
-    for (let oy = -1; oy <= 1 && !used; oy++) for (let ox = -1; ox <= 1; ox++) {
-      const v = st[(oy + 2) * 5 + ox + 2];
-      if (v && USED.some(k => v[k] > 0)) { used = true; break; }
-    }
+    for (let oy = -1; oy <= 1 && !used; oy++)
+      for (let ox = -1; ox <= 1; ox++) {
+        const v = st[(oy + 2) * 5 + ox + 2];
+        if (v && USED.some((k) => v[k] > 0)) {
+          used = true;
+          break;
+        }
+      }
     c = { own, nb, st, wet, mtn, cave, edges: [...(edgeIndex.get(key) ?? [])], tl, churn, trails, used };
     cells.set(key, c);
     return c;
@@ -463,21 +707,29 @@ export function createBaker(map, stateAt, world, tex) {
   const at = (c, ox, oy) => c.nb[(oy + 2) * 5 + ox + 2];
 
   function height(c, cx, cy, fx, fy) {
-    const rx = fx - cx - 0.5, ry = fy - cy - 0.5;
-    let acc = 0, norm = 1e-6;
-    for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
-      const d2 = (rx - ox) ** 2 + (ry - oy) ** 2;
-      const k = Math.max(0, Math.min(1, 1 - d2 / 4)) ** 2;
-      if (ROCKY(at(c, ox, oy))) acc += k;
-      norm += k;
-    }
-    const m = acc / norm, lift = Math.max(0, Math.min(1, m * 1.6 - 0.3));
+    const rx = fx - cx - 0.5,
+      ry = fy - cy - 0.5;
+    let acc = 0,
+      norm = 1e-6;
+    for (let oy = -2; oy <= 2; oy++)
+      for (let ox = -2; ox <= 2; ox++) {
+        const d2 = (rx - ox) ** 2 + (ry - oy) ** 2;
+        const k = Math.max(0, Math.min(1, 1 - d2 / 4)) ** 2;
+        if (ROCKY(at(c, ox, oy))) acc += k;
+        norm += k;
+      }
+    const m = acc / norm,
+      lift = Math.max(0, Math.min(1, m * 1.6 - 0.3));
     if (lift === 0) return [0, m];
-    const X = fx * CELL, Y = fy * CELL;
+    const X = fx * CELL,
+      Y = fy * CELL;
     // Ridged value noise crests along lattice lines; rotate and warp it so ridges wander.
-    const wx = X + (vnoise(X, Y, 90, 61) - 0.5) * 120, wy = Y + (vnoise(X, Y, 90, 62) - 0.5) * 120;
-    const ax1 = wx * 0.866 - wy * 0.5, ay1 = wx * 0.5 + wy * 0.866;
-    const ax2 = wx * 0.6 + wy * 0.8, ay2 = -wx * 0.8 + wy * 0.6;
+    const wx = X + (vnoise(X, Y, 90, 61) - 0.5) * 120,
+      wy = Y + (vnoise(X, Y, 90, 62) - 0.5) * 120;
+    const ax1 = wx * 0.866 - wy * 0.5,
+      ay1 = wx * 0.5 + wy * 0.866;
+    const ax2 = wx * 0.6 + wy * 0.8,
+      ay2 = -wx * 0.8 + wy * 0.6;
     const r1 = (1 - Math.abs(vnoise(ax1, ay1, 150, 21) * 2 - 1)) ** 1.6;
     const r2 = (1 - Math.abs(vnoise(ax2, ay2, 60, 22) * 2 - 1)) ** 1.6;
     const r3 = vnoise(X, Y + 11, 16, 23);
@@ -491,135 +743,250 @@ export function createBaker(map, stateAt, world, tex) {
    * frozen with the lake and snow follows the same organic borders as the ground under it.
    */
   function classify(px, py) {
-    const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+    const cx = Math.floor(px / CELL),
+      cy = Math.floor(py / CELL);
     const c = cell(cx, cy);
     if (!c.own) return null;
-    const fxc = (px + 0.5) / CELL, fyc = (py + 0.5) / CELL;
+    const fxc = (px + 0.5) / CELL,
+      fyc = (py + 0.5) / CELL;
     // Borders: terrain through a smooth displacement (under half a cell) plus a fine jitter.
-    const dx = (vnoise(px, py, 26, 51) - 0.5) * 0.62 + (vnoise(px, py, 8, 52) - 0.5) * 0.16 + (hash01(px, py, 53) - 0.5) * 0.06;
-    const dy = (vnoise(px, py, 26, 54) - 0.5) * 0.62 + (vnoise(px, py, 8, 55) - 0.5) * 0.16 + (hash01(px, py, 56) - 0.5) * 0.06;
-    const lx = Math.min(1, Math.max(-1, Math.floor(fxc + dx) - cx)), ly = Math.min(1, Math.max(-1, Math.floor(fyc + dy) - cy));
+    const dx =
+      (vnoise(px, py, 26, 51) - 0.5) * 0.62 + (vnoise(px, py, 8, 52) - 0.5) * 0.16 + (hash01(px, py, 53) - 0.5) * 0.06;
+    const dy =
+      (vnoise(px, py, 26, 54) - 0.5) * 0.62 + (vnoise(px, py, 8, 55) - 0.5) * 0.16 + (hash01(px, py, 56) - 0.5) * 0.06;
+    const lx = Math.min(1, Math.max(-1, Math.floor(fxc + dx) - cx)),
+      ly = Math.min(1, Math.max(-1, Math.floor(fyc + dy) - cy));
     const pick = at(c, lx, ly);
 
-    let water = false, pool = false, bank = false, kind = pick, sx = lx, sy = ly;
+    let water = false,
+      pool = false,
+      bank = false,
+      kind = pick,
+      sx = lx,
+      sy = ly;
     // The meandered position relative to the cell centre, shared by water and the land fallback.
     const mx = (vnoise(px, py, 40, 11) - 0.5) * 0.24 + (vnoise(px, py, 13, 12) - 0.5) * 0.06;
     const my = (vnoise(px, py, 40, 13) - 0.5) * 0.24 + (vnoise(px, py, 13, 14) - 0.5) * 0.06;
-    const qx = fxc - cx - 0.5 + mx, qy = fyc - cy - 0.5 + my;
+    const qx = fxc - cx - 0.5 + mx,
+      qy = fyc - cy - 0.5 + my;
     if (c.wet) {
       const w5 = (ox, oy) => WET(at(c, ox, oy));
       const wobble = (vnoise(px, py, 30, 15) - 0.5) * 0.08;
-      let sdist = 9, lone = false, wtype = 'water', wx = 0, wy = 0, kb = 0, kn = 1e-6, kbest = 0, btype = 'deepwater', bx = 0, by = 0;
-      for (let coy = -1; coy <= 1; coy++) for (let cox = -1; cox <= 1; cox++) {
-        const here = w5(cox, coy);
-        let body = false;
-        if (here) for (const bx of [-1, 0]) for (const by of [-1, 0])
-          if (w5(cox + bx, coy + by) && w5(cox + bx + 1, coy + by) && w5(cox + bx, coy + by + 1) && w5(cox + bx + 1, coy + by + 1)) body = true;
-        const rx = qx - cox, ry = qy - coy;
-        const kc = Math.max(0, Math.min(1, 1 - (rx * rx + ry * ry) / 1.5)) ** 2;
-        if (body) kb += kc;
-        kn += kc;
-        if (body && kc > kbest) { kbest = kc; btype = at(c, cox, coy); bx = cox; by = coy; }
-        if (!here || body) continue;
-        const conn = { e: w5(cox + 1, coy), w: w5(cox - 1, coy), s: w5(cox, coy + 1), n: w5(cox, coy - 1) };
-        const count = conn.e + conn.w + conn.s + conn.n;
-        let chan = 9;
-        for (const [ddx, ddy, ok] of [[1, 0, conn.e], [-1, 0, conn.w], [0, 1, conn.s], [0, -1, conn.n]]) {
-          if (!ok) continue;
-          const t = Math.max(0, Math.min(1, (rx * ddx + ry * ddy) / 0.5));
-          chan = Math.min(chan, Math.hypot(rx - ddx * 0.5 * t, ry - ddy * 0.5 * t));
+      let sdist = 9,
+        lone = false,
+        wtype = 'water',
+        wx = 0,
+        wy = 0,
+        kb = 0,
+        kn = 1e-6,
+        kbest = 0,
+        btype = 'deepwater',
+        bx = 0,
+        by = 0;
+      for (let coy = -1; coy <= 1; coy++)
+        for (let cox = -1; cox <= 1; cox++) {
+          const here = w5(cox, coy);
+          let body = false;
+          if (here)
+            for (const bx of [-1, 0])
+              for (const by of [-1, 0])
+                if (
+                  w5(cox + bx, coy + by) &&
+                  w5(cox + bx + 1, coy + by) &&
+                  w5(cox + bx, coy + by + 1) &&
+                  w5(cox + bx + 1, coy + by + 1)
+                )
+                  body = true;
+          const rx = qx - cox,
+            ry = qy - coy;
+          const kc = Math.max(0, Math.min(1, 1 - (rx * rx + ry * ry) / 1.5)) ** 2;
+          if (body) kb += kc;
+          kn += kc;
+          if (body && kc > kbest) {
+            kbest = kc;
+            btype = at(c, cox, coy);
+            bx = cox;
+            by = coy;
+          }
+          if (!here || body) continue;
+          const conn = { e: w5(cox + 1, coy), w: w5(cox - 1, coy), s: w5(cox, coy + 1), n: w5(cox, coy - 1) };
+          const count = conn.e + conn.w + conn.s + conn.n;
+          let chan = 9;
+          for (const [ddx, ddy, ok] of [
+            [1, 0, conn.e],
+            [-1, 0, conn.w],
+            [0, 1, conn.s],
+            [0, -1, conn.n],
+          ]) {
+            if (!ok) continue;
+            const t = Math.max(0, Math.min(1, (rx * ddx + ry * ddy) / 0.5));
+            chan = Math.min(chan, Math.hypot(rx - ddx * 0.5 * t, ry - ddy * 0.5 * t));
+          }
+          if (count === 2)
+            for (const sx of [1, -1])
+              for (const sy of [1, -1]) {
+                if (!((sx > 0 ? conn.e : conn.w) && (sy > 0 ? conn.s : conn.n))) continue;
+                const kx = sx * 0.5,
+                  ky = sy * 0.5;
+                const inq = (rx - kx) * -sx >= 0 && (ry - ky) * -sy >= 0;
+                chan = inq
+                  ? Math.abs(Math.hypot(rx - kx, ry - ky) - 0.5)
+                  : Math.min(Math.hypot(rx - kx, ry), Math.hypot(rx, ry - ky));
+              }
+          const kindC = at(c, cox, coy);
+          // A lone pool is a plain oval about the cell's centre, unmeandered, its shape and lean the cell's own.
+          const ox = fxc - cx - 0.5 - cox,
+            oy = fyc - cy - 0.5 - coy,
+            lean = lattice(cx + cox, cy + coy, 178) * Math.PI;
+          const along = ox * Math.cos(lean) + oy * Math.sin(lean),
+            across = oy * Math.cos(lean) - ox * Math.sin(lean),
+            stretch = 1 + lattice(cx + cox, cy + coy, 177) * 0.5;
+          const s =
+            count === 0
+              ? Math.hypot(along / stretch, across) - (kindC === 'deepwater' ? 0.26 : 0.22)
+              : chan - ((kindC === 'deepwater' ? 0.19 : 0.14) + wobble);
+          if (s < sdist) {
+            sdist = s;
+            wtype = kindC;
+            wx = cox;
+            wy = coy;
+            lone = count === 0;
+          }
         }
-        if (count === 2) for (const sx of [1, -1]) for (const sy of [1, -1]) {
-          if (!((sx > 0 ? conn.e : conn.w) && (sy > 0 ? conn.s : conn.n))) continue;
-          const kx = sx * 0.5, ky = sy * 0.5;
-          const inq = (rx - kx) * -sx >= 0 && (ry - ky) * -sy >= 0;
-          chan = inq ? Math.abs(Math.hypot(rx - kx, ry - ky) - 0.5) : Math.min(Math.hypot(rx - kx, ry), Math.hypot(rx, ry - ky));
-        }
-        const kindC = at(c, cox, coy);
-        // A lone pool is a plain oval about the cell's centre, unmeandered, its shape and lean the cell's own.
-        const ox = fxc - cx - 0.5 - cox, oy = fyc - cy - 0.5 - coy, lean = lattice(cx + cox, cy + coy, 178) * Math.PI;
-        const along = ox * Math.cos(lean) + oy * Math.sin(lean), across = oy * Math.cos(lean) - ox * Math.sin(lean), stretch = 1 + lattice(cx + cox, cy + coy, 177) * 0.5;
-        const s = count === 0 ? Math.hypot(along / stretch, across) - (kindC === 'deepwater' ? 0.26 : 0.22)
-          : chan - ((kindC === 'deepwater' ? 0.19 : 0.14) + wobble);
-        if (s < sdist) { sdist = s; wtype = kindC; wx = cox; wy = coy; lone = count === 0; }
-      }
       const lake = kb / kn + (vnoise(px, py, 20, 16) - 0.5) * 0.25 + (vnoise(px, py, 6, 17) - 0.5) * 0.08;
       const sLake = (0.5 - lake) * 0.7;
-      if (sLake < sdist) { wtype = btype; wx = bx; wy = by; sdist = sLake; lone = false; }
+      if (sLake < sdist) {
+        wtype = btype;
+        wx = bx;
+        wy = by;
+        sdist = sLake;
+        lone = false;
+      }
       water = sdist < 0;
       pool = water && lone;
       bank = sdist >= 0 && sdist < 2.5 / CELL;
-      if (water) { kind = wtype; sx = wx; sy = wy; }
+      if (water) {
+        kind = wtype;
+        sx = wx;
+        sy = wy;
+      }
     }
     if (!water && WET(pick)) {
       // Land the lookup gave to a water cell belongs to the nearest land cell instead.
-      let best = 9; kind = null;
-      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-        const t = at(c, ox, oy), d = Math.hypot(qx - ox, qy - oy);
-        if (!WET(t) && d < best) { best = d; kind = t; sx = ox; sy = oy; }
-      }
+      let best = 9;
+      kind = null;
+      for (let oy = -1; oy <= 1; oy++)
+        for (let ox = -1; ox <= 1; ox++) {
+          const t = at(c, ox, oy),
+            d = Math.hypot(qx - ox, qy - oy);
+          if (!WET(t) && d < best) {
+            best = d;
+            kind = t;
+            sx = ox;
+            sy = oy;
+          }
+        }
       kind ??= 'marsh'; // a cell wholly surrounded by water
     }
 
-    let mountain = false, h = 0, h1 = 0, h2 = 0;
+    let mountain = false,
+      h = 0,
+      h1 = 0,
+      h2 = 0;
     if (c.mtn) {
       let m;
       [h, m] = height(c, cx, cy, fxc, fyc);
       mountain = m > 0.375 && m + (vnoise(px, py, 14, 24) - 0.5) * 0.25 > 0.5;
-      if (mountain) { h1 = height(c, cx, cy, fxc + 1 / CELL, fyc)[0]; h2 = height(c, cx, cy, fxc, fyc + 1 / CELL)[0]; }
+      if (mountain) {
+        h1 = height(c, cx, cy, fxc + 1 / CELL, fyc)[0];
+        h2 = height(c, cx, cy, fxc, fyc + 1 / CELL)[0];
+      }
       if (ROCKY(kind) && !mountain) {
-        let best = 9; kind = 'plain';
-        for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-          const t = at(c, ox, oy), d = Math.hypot(qx - ox, qy - oy);
-          if (OPEN(t) && d < best) { best = d; kind = t; sx = ox; sy = oy; }
-        }
+        let best = 9;
+        kind = 'plain';
+        for (let oy = -1; oy <= 1; oy++)
+          for (let ox = -1; ox <= 1; ox++) {
+            const t = at(c, ox, oy),
+              d = Math.hypot(qx - ox, qy - oy);
+            if (OPEN(t) && d < best) {
+              best = d;
+              kind = t;
+              sx = ox;
+              sy = oy;
+            }
+          }
       }
     }
     // Caves: a passage through the rock along the cave's cells, out of the mouth onto open ground.
-    let feature = null, across = 0, lit = false, mouth = 0;
+    let feature = null,
+      across = 0,
+      lit = false,
+      mouth = 0;
     if (c.cave && !water) {
       const open = (ox, oy) => OPEN(at(c, ox, oy));
       const wx = qx + (vnoise(px, py, 80, 130) - 0.5) * 0.9 + (vnoise(px, py, 26, 128) - 0.5) * 0.16,
         wy = qy + (vnoise(px, py, 80, 129) - 0.5) * 0.9 + (vnoise(px, py, 26, 127) - 0.5) * 0.16;
       let best = 9;
-      for (let coy = -1; coy <= 1; coy++) for (let cox = -1; cox <= 1; cox++) {
-        const t = at(c, cox, coy);
-        if (!CAVE(t)) continue;
-        const links = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) =>
-          CAVE(at(c, cox + dx, coy + dy)) || (t === 'caveentrance' && open(cox + dx, coy + dy)));
-        const rx = wx - cox, ry = wy - coy;
-        let d = links.length ? 9 : Math.hypot(rx, ry) - 0.1, near = [0, 0];
-        for (const [dx, dy] of links) {
-          const k = Math.max(0, Math.min(1, (rx * dx + ry * dy) / (open(cox + dx, coy + dy) ? 0.75 : 0.5)));
-          const ex = dx * (open(cox + dx, coy + dy) ? 0.75 : 0.5) * k, ey = dy * (open(cox + dx, coy + dy) ? 0.75 : 0.5) * k;
-          const dd = Math.hypot(rx - ex, ry - ey);
-          if (dd < d) { d = dd; near = [ex, ey]; }
+      for (let coy = -1; coy <= 1; coy++)
+        for (let cox = -1; cox <= 1; cox++) {
+          const t = at(c, cox, coy);
+          if (!CAVE(t)) continue;
+          const links = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].filter(([dx, dy]) => CAVE(at(c, cox + dx, coy + dy)) || (t === 'caveentrance' && open(cox + dx, coy + dy)));
+          const rx = wx - cox,
+            ry = wy - coy;
+          let d = links.length ? 9 : Math.hypot(rx, ry) - 0.1,
+            near = [0, 0];
+          for (const [dx, dy] of links) {
+            const k = Math.max(0, Math.min(1, (rx * dx + ry * dy) / (open(cox + dx, coy + dy) ? 0.75 : 0.5)));
+            const ex = dx * (open(cox + dx, coy + dy) ? 0.75 : 0.5) * k,
+              ey = dy * (open(cox + dx, coy + dy) ? 0.75 : 0.5) * k;
+            const dd = Math.hypot(rx - ex, ry - ey);
+            if (dd < d) {
+              d = dd;
+              near = [ex, ey];
+            }
+          }
+          // Ragged walls, and a chamber where passages meet or turn.
+          const chamber =
+            links.length > 2 || (links.length === 2 && links[0][0] !== -links[1][0])
+              ? 0.1 * Math.max(0, 1 - Math.hypot(rx, ry) / 0.45)
+              : 0;
+          const r = 0.2 + chamber + (vnoise(px, py, 26, 131) - 0.5) * 0.14 + (vnoise(px, py, 6, 126) - 0.5) * 0.07;
+          if (d - r < best) {
+            best = d - r;
+            across = Math.min(1, d / r);
+            lit = rx - near[0] + (ry - near[1]) > 0; // the wall on the lower right faces the light
+            mouth = t === 'caveentrance' ? Math.max(0, 1 - Math.hypot(rx, ry) / 0.8) : 0;
+          }
         }
-        // Ragged walls, and a chamber where passages meet or turn.
-        const chamber = links.length > 2 || (links.length === 2 && links[0][0] !== -links[1][0]) ? 0.1 * Math.max(0, 1 - Math.hypot(rx, ry) / 0.45) : 0;
-        const r = 0.2 + chamber + (vnoise(px, py, 26, 131) - 0.5) * 0.14 + (vnoise(px, py, 6, 126) - 0.5) * 0.07;
-        if (d - r < best) {
-          best = d - r;
-          across = Math.min(1, d / r);
-          lit = (rx - near[0]) + (ry - near[1]) > 0; // the wall on the lower right faces the light
-          mouth = t === 'caveentrance' ? Math.max(0, 1 - Math.hypot(rx, ry) / 0.8) : 0;
-        }
-      }
-      if (best < 0) { feature = 'cave'; mountain = false; }
-      else if (best < 1.5 / CELL && mountain) feature = 'caverim';
+      if (best < 0) {
+        feature = 'cave';
+        mountain = false;
+      } else if (best < 1.5 / CELL && mountain) feature = 'caverim';
     }
     // Ravines and cliffs, along the boundaries between cells.
     if (!feature && c.edges.length && !water) {
       const ex = qx + cx + 0.5 + (vnoise(px, py, 80, 121) - 0.5) * 0.8 + (vnoise(px, py, 25, 119) - 0.5) * 0.14,
         ey = qy + cy + 0.5 + (vnoise(px, py, 80, 122) - 0.5) * 0.8 + (vnoise(px, py, 25, 120) - 0.5) * 0.14;
       // The nearest ravine and the nearest cliff, then which part of either the pixel is in.
-      let rav = null, cliff = null;
+      let rav = null,
+        cliff = null;
       for (const g of c.edges) {
-        const tx = (g.x2 - g.x1) / g.len, ty = (g.y2 - g.y1) / g.len;
-        const raw = (ex - g.x1) * tx + (ey - g.y1) * ty, along = Math.max(0, Math.min(g.len, raw));
-        const ox = ex - g.x1 - tx * along, oy = ey - g.y1 - ty * along, d = Math.hypot(ox, oy);
+        const tx = (g.x2 - g.x1) / g.len,
+          ty = (g.y2 - g.y1) / g.len;
+        const raw = (ex - g.x1) * tx + (ey - g.y1) * ty,
+          along = Math.max(0, Math.min(g.len, raw));
+        const ox = ex - g.x1 - tx * along,
+          oy = ey - g.y1 - ty * along,
+          d = Math.hypot(ox, oy);
         // An open chain narrows to nothing over its last 0.6 cell.
-        const pos = g.start + along, taper = g.open ? Math.max(0, Math.min(1, (pos + 0.1) / 0.6, (g.total - pos + 0.1) / 0.6)) : 1;
+        const pos = g.start + along,
+          taper = g.open ? Math.max(0, Math.min(1, (pos + 0.1) / 0.6, (g.total - pos + 0.1) / 0.6)) : 1;
         if (g.type === 'ravine') {
           const r = (0.19 + (vnoise(px, py, 40, 123) - 0.5) * 0.16 + (vnoise(px, py, 7, 125) - 0.5) * 0.05) * taper;
           if (!rav || d - r < rav.s) rav = { s: d - r, across: r > 0 ? Math.min(1, d / r) : 1, lit: ox + oy > 0 };
@@ -627,64 +994,118 @@ export function createBaker(map, stateAt, world, tex) {
           cliff = { d, side: ox * g.nx + oy * g.ny, w: (0.34 + (vnoise(px, py, 24, 124) - 0.5) * 0.14) * taper, taper };
         }
       }
-      if (rav && rav.s < 0) { feature = 'ravine'; across = rav.across; lit = rav.lit; }
-      else if (rav && rav.s < 2 / CELL) feature = 'ravinerim';
+      if (rav && rav.s < 0) {
+        feature = 'ravine';
+        across = rav.across;
+        lit = rav.lit;
+      } else if (rav && rav.s < 2 / CELL) feature = 'ravinerim';
       else if (cliff && cliff.w > 0 && Math.abs(cliff.side) >= cliff.d - 0.02) {
-        if (cliff.side >= 0 && cliff.side < cliff.w) { feature = 'cliff'; across = cliff.side / cliff.w; }
-        else if (cliff.side >= cliff.w && cliff.side < cliff.w + 0.22 * cliff.taper) { feature = 'cliffshadow'; across = (cliff.side - cliff.w) / (0.22 * cliff.taper); }
-        else if (cliff.side < 0 && cliff.side > -2.5 / CELL) feature = 'clifflip';
+        if (cliff.side >= 0 && cliff.side < cliff.w) {
+          feature = 'cliff';
+          across = cliff.side / cliff.w;
+        } else if (cliff.side >= cliff.w && cliff.side < cliff.w + 0.22 * cliff.taper) {
+          feature = 'cliffshadow';
+          across = (cliff.side - cliff.w) / (0.22 * cliff.taper);
+        } else if (cliff.side < 0 && cliff.side > -2.5 / CELL) feature = 'clifflip';
       }
     }
     // Worn routes: a line from each cell's centre to each worn side, a quarter arc where it turns (the
     // river channel's geometry), meandered in world space so it joins its neighbour's line at the border.
-    let tr = 0, trAcross = 1, trLit = false, churn = 0;
+    let tr = 0,
+      trAcross = 1,
+      trLit = false,
+      churn = 0;
     if (c.trails && !water && !feature) {
-      const fx = fxc - cx - 0.5, fy = fyc - cy - 0.5, ox = Math.floor(fx), oy = Math.floor(fy), ax = fx - ox, ay = fy - oy;
+      const fx = fxc - cx - 0.5,
+        fy = fyc - cy - 0.5,
+        ox = Math.floor(fx),
+        oy = Math.floor(fy),
+        ax = fx - ox,
+        ay = fy - oy;
       const dn = (dx, dy) => c.churn[(oy + dy + 1) * 3 + ox + dx + 1];
       churn = (dn(0, 0) * (1 - ax) + dn(1, 0) * ax) * (1 - ay) + (dn(0, 1) * (1 - ax) + dn(1, 1) * ax) * ay;
       const tx = qx + (vnoise(px, py, 70, 150) - 0.5) * 0.3 + (vnoise(px, py, 17, 151) - 0.5) * 0.07,
         ty = qy + (vnoise(px, py, 70, 152) - 0.5) * 0.3 + (vnoise(px, py, 17, 153) - 0.5) * 0.07;
       const wobble = (vnoise(px, py, 20, 154) - 0.5) * 0.03;
       let best = 9;
-      for (let coy = -1; coy <= 1; coy++) for (let cox = -1; cox <= 1; cox++) {
-        const L = c.tl[(coy + 1) * 3 + cox + 1];
-        if (!L) continue;
-        const rx = tx - cox, ry = ty - coy;
-        // Lines thin out over grazing ground, where the trampling takes over.
-        const thin = Math.max(0, 1 - c.churn[(coy + 1) * 3 + cox + 1] * 1.6);
-        const consider = (d, offx, offy, tier) => {
-          if (thin <= 0) return;
-          const s = d - (TRAIL_WIDTH[tier] * thin + wobble);
-          if (s < best) { best = s; tr = tier; trAcross = Math.min(1, d / Math.max(1e-6, TRAIL_WIDTH[tier] * thin + wobble)); trLit = offx + offy > 0; }
-        };
-        const turn = L.length === 2 && L[0][0] !== -L[1][0] && L[0][1] !== -L[1][1] ? L : null;
-        if (turn) {
-          const kx = (turn[0][0] + turn[1][0]) * 0.5, ky = (turn[0][1] + turn[1][1]) * 0.5;
-          const sx = Math.sign(kx), sy = Math.sign(ky);
-          if ((rx - kx) * -sx >= 0 && (ry - ky) * -sy >= 0) {
-            const r0 = Math.hypot(rx - kx, ry - ky), k = (r0 - 0.5) / Math.max(1e-6, r0);
-            consider(Math.abs(r0 - 0.5), (rx - kx) * k, (ry - ky) * k, Math.min(turn[0][2], turn[1][2]));
-            continue;
+      for (let coy = -1; coy <= 1; coy++)
+        for (let cox = -1; cox <= 1; cox++) {
+          const L = c.tl[(coy + 1) * 3 + cox + 1];
+          if (!L) continue;
+          const rx = tx - cox,
+            ry = ty - coy;
+          // Lines thin out over grazing ground, where the trampling takes over.
+          const thin = Math.max(0, 1 - c.churn[(coy + 1) * 3 + cox + 1] * 1.6);
+          const consider = (d, offx, offy, tier) => {
+            if (thin <= 0) return;
+            const s = d - (TRAIL_WIDTH[tier] * thin + wobble);
+            if (s < best) {
+              best = s;
+              tr = tier;
+              trAcross = Math.min(1, d / Math.max(1e-6, TRAIL_WIDTH[tier] * thin + wobble));
+              trLit = offx + offy > 0;
+            }
+          };
+          const turn = L.length === 2 && L[0][0] !== -L[1][0] && L[0][1] !== -L[1][1] ? L : null;
+          if (turn) {
+            const kx = (turn[0][0] + turn[1][0]) * 0.5,
+              ky = (turn[0][1] + turn[1][1]) * 0.5;
+            const sx = Math.sign(kx),
+              sy = Math.sign(ky);
+            if ((rx - kx) * -sx >= 0 && (ry - ky) * -sy >= 0) {
+              const r0 = Math.hypot(rx - kx, ry - ky),
+                k = (r0 - 0.5) / Math.max(1e-6, r0);
+              consider(Math.abs(r0 - 0.5), (rx - kx) * k, (ry - ky) * k, Math.min(turn[0][2], turn[1][2]));
+              continue;
+            }
+          }
+          for (const [dx, dy, tier] of L) {
+            const t = Math.max(0, Math.min(1, (rx * dx + ry * dy) / 0.5));
+            const offx = rx - dx * 0.5 * t,
+              offy = ry - dy * 0.5 * t;
+            consider(Math.hypot(offx, offy), offx, offy, tier);
           }
         }
-        for (const [dx, dy, tier] of L) {
-          const t = Math.max(0, Math.min(1, (rx * dx + ry * dy) / 0.5));
-          const offx = rx - dx * 0.5 * t, offy = ry - dy * 0.5 * t;
-          consider(Math.hypot(offx, offy), offx, offy, tier);
-        }
-      }
       if (best >= 0) tr = 0;
       // A route through a pass cuts the rock it crosses.
-      if (tr && mountain) { mountain = false; if (ROCKY(kind)) kind = 'rock'; }
+      if (tr && mountain) {
+        mountain = false;
+        if (ROCKY(kind)) kind = 'rock';
+      }
     }
-    return { kind, water, pool, bank, mountain: mountain && !water, h, h1, h2, feature, across, lit, mouth, tr, trAcross, trLit, churn, state: c.st[(sy + 2) * 5 + sx + 2] };
+    return {
+      kind,
+      water,
+      pool,
+      bank,
+      mountain: mountain && !water,
+      h,
+      h1,
+      h2,
+      feature,
+      across,
+      lit,
+      mouth,
+      tr,
+      trAcross,
+      trLit,
+      churn,
+      state: c.st[(sy + 2) * 5 + sx + 2],
+    };
   }
 
   const art = new Map();
-  const texture = name => { let a = art.get(name); if (!a) art.set(name, a = tex(resolveArt(name))); return a; };
+  const texture = (name) => {
+    let a = art.get(name);
+    if (!a) art.set(name, (a = tex(resolveArt(name))));
+    return a;
+  };
   function sample(name, px, py) {
-    const t = texture(name), sx = Math.floor(px / SRC), sy = Math.floor(py / SRC);
-    const x = Math.floor((px - sx * SRC) * t.w / SRC), y = Math.floor((py - sy * SRC) * t.h / SRC);
+    const t = texture(name),
+      sx = Math.floor(px / SRC),
+      sy = Math.floor(py / SRC);
+    const x = Math.floor(((px - sx * SRC) * t.w) / SRC),
+      y = Math.floor(((py - sy * SRC) * t.h) / SRC);
     const i = (y * t.w + x) * 4;
     return t.data[i + 3] ? [t.data[i], t.data[i + 1], t.data[i + 2]] : null;
   }
@@ -693,16 +1114,24 @@ export function createBaker(map, stateAt, world, tex) {
   function colour(px, py) {
     const p = classify(px, py);
     if (!p) return null;
-    const s = p.state, pal = world.palette;
+    const s = p.state,
+      pal = world.palette;
     const n = variant(Math.floor(px / SRC), Math.floor(py / SRC), VARIANTS) + 1;
     if (p.feature === 'cave') {
       // The walls: the far one catches what light there is, the near one is black.
-      if (p.across > 0.78) return p.lit ? ramp(ROCK, 2.4 - (p.across - 0.78) * 3 + (vnoise(px, py, 5, 132) - 0.5), px, py, 7) : C.r4;
+      if (p.across > 0.78)
+        return p.lit ? ramp(ROCK, 2.4 - (p.across - 0.78) * 3 + (vnoise(px, py, 5, 132) - 0.5), px, py, 7) : C.r4;
       // Fallen rock and grit on the floor.
       if (vnoise(px, py, 5, 125) > 0.76) return ramp(ROCK, 3 + (vnoise(px, py, 3, 133) - 0.5) * 1.2, px, py, 11);
       if (hash01(px, py, 133) < 0.03) return CAVE_FLOOR[0];
       // Dark toward the walls, and darkest where the mouth gives way to the unlit inside.
-      return ramp(CAVE_FLOOR, 1.8 + p.across * 2.4 + (1 - p.mouth) * 1.1 + (vnoise(px, py, 9, 134) - 0.5) * 1.2, px, py, 8);
+      return ramp(
+        CAVE_FLOOR,
+        1.8 + p.across * 2.4 + (1 - p.mouth) * 1.1 + (vnoise(px, py, 9, 134) - 0.5) * 1.2,
+        px,
+        py,
+        8,
+      );
     }
     if (p.feature === 'caverim') return hash01(px, py, 135) < 0.85 ? C.r4 : C.r3;
     if (p.feature === 'ravine') {
@@ -723,7 +1152,7 @@ export function createBaker(map, stateAt, world, tex) {
       return ramp(ROCK, (strata ? 1.8 : 2.6) + p.across * 0.9 + (vnoise(px, py, 7, 143) - 0.5) * 0.6, px, py, 10);
     }
     if (p.mountain) {
-      const shade = Math.max(-1.4, Math.min(1.4, ((p.h1 - p.h) + (p.h2 - p.h)) * 40));
+      const shade = Math.max(-1.4, Math.min(1.4, (p.h1 - p.h + (p.h2 - p.h)) * 40));
       let rock = ramp(ROCK, 2.1 - shade * 2.2 + (vnoise(px, py, 9, 25) - 0.5) * 0.4, px, py, 1);
       const line = world.snowline + (vnoise(px, py, 16, 26) - 0.5) * 0.12;
       const holds = p.h > line && shade > -0.35 + (p.h - line) * 1.5; // steep shaded faces shed snow
@@ -735,21 +1164,23 @@ export function createBaker(map, stateAt, world, tex) {
     }
     if (p.pool) return s.ice === 'none' ? C.i3 : C.s0; // a puddle: plain water, or white ice
     if (WET(p.kind)) {
-      let col = sample(`terrain/ground/${p.kind}_${n}_${pal}`, px, py);
+      const col = sample(`terrain/ground/${p.kind}_${n}_${pal}`, px, py);
       return (s.ice === 'none' ? null : ice(px, py, s.ice)) ?? col;
     }
     if (CAVE(p.kind)) p.kind = 'rock'; // the ground around a cave mouth, outside the rock
     let col = sample(`terrain/ground/${p.kind}_${n}_${pal}`, px, py);
-    const flav = FLAVOUR[p.kind] ?? 'flat', [dust, patches, cover] = between(px, py, SNOW_LAYERS);
+    const flav = FLAVOUR[p.kind] ?? 'flat',
+      [dust, patches, cover] = between(px, py, SNOW_LAYERS);
     const lies = snowed(px, py, cover);
     // Mud, and standing water in the wettest of it: wet ground while liquid, ice where it has frozen.
     // One mask for both, so water lies in the lowest of the mud. Its noise lies almost wholly within
     // 0.15..0.85, so its threshold spans that range: the least wetness shows, and a soaked cell shows
     // all of the (itself sparse) mud art.
     const wet = vnoise(px, py, 34, 41) * 0.65 + vnoise(px, py, 11, 42) * 0.35;
-    const shows = level => level > 0 && !lies && wet > 0.85 - level * 0.7;
+    const shows = (level) => level > 0 && !lies && wet > 0.85 - level * 0.7;
     if (shows(s.mud)) col = sample(`terrain/mud_${n}_${pal}`, px, py) ?? col;
-    if (shows(s.water)) col = (s.ice === 'none' ? null : ice(px, py, s.ice)) ?? sample(`terrain/mud_${n}_${pal}`, px, py) ?? col;
+    if (shows(s.water))
+      col = (s.ice === 'none' ? null : ice(px, py, s.ice)) ?? sample(`terrain/mud_${n}_${pal}`, px, py) ?? col;
     const patched = snowed(px, py, patches);
     if (snowed(px, py, dust) && !patched) col = sample(`terrain/snow/dust_${flav}_${n}`, px, py) ?? col;
     if (patched && !lies) col = sample(`terrain/snow/patchy_${flav}_${n}`, px, py) ?? col;
@@ -760,7 +1191,8 @@ export function createBaker(map, stateAt, world, tex) {
     if (p.bank && hash01(px, py, 5) < (cover >= 1 ? 0.8 : 0.75)) col = cover >= 1 ? C.s4 : C.e3;
     if (p.feature === 'ravinerim' && hash01(px, py, 140) < 0.7) col = C.r4; // a broken dark lip
     if (p.feature === 'clifflip') col = cover >= 0.5 ? C.s0 : C.r0;
-    if (p.feature === 'cliffshadow' && hash01(px, py, 144) < 1 - p.across * 0.7) col = col.map(v => Math.round(v * 0.66));
+    if (p.feature === 'cliffshadow' && hash01(px, py, 144) < 1 - p.across * 0.7)
+      col = col.map((v) => Math.round(v * 0.66));
     return col;
   }
 
@@ -783,30 +1215,36 @@ export function createBaker(map, stateAt, world, tex) {
       if (snowy) {
         if (pit(px, py)) return pit(px - 1, py - 1) ? PACKED[2] : PACKED[3];
         if (pit(px - 1, py - 1)) return C.s0;
-        return vnoise(px, py, 6, 164) > 0.55 ? ramp(PACKED, 0.6 + (vnoise(px, py, 3, 168) - 0.5) * 1.2, px, py, 16) : col;
+        return vnoise(px, py, 6, 164) > 0.55
+          ? ramp(PACKED, 0.6 + (vnoise(px, py, 3, 168) - 0.5) * 1.2, px, py, 16)
+          : col;
       }
-      if (pit(px, py)) return muddy ? mud().map(v => Math.round(v * 0.8)) : E[pit(px - 1, py - 1) ? 3 : 4];
-      if (vnoise(px, py, 9, 165) > 0.62) return muddy ? mud() : ramp(E, 1.5 + (vnoise(px, py, 4, 166) - 0.5) * 1.5, px, py, 12);
-      return hash01(px, py, 167) < 0.4 ? col.map(v => Math.round(v * 0.86)) : col;
+      if (pit(px, py)) return muddy ? mud().map((v) => Math.round(v * 0.8)) : E[pit(px - 1, py - 1) ? 3 : 4];
+      if (vnoise(px, py, 9, 165) > 0.62)
+        return muddy ? mud() : ramp(E, 1.5 + (vnoise(px, py, 4, 166) - 0.5) * 1.5, px, py, 12);
+      return hash01(px, py, 167) < 0.4 ? col.map((v) => Math.round(v * 0.86)) : col;
     }
-    const a = p.trAcross, wall = a > 0.55;
+    const a = p.trAcross,
+      wall = a > 0.55;
     if (snowy) {
       // A trace is a broken line of prints, not yet a trench.
       if (p.tr === 1 && vnoise(px, py, 3.2, 170) < 0.48) return col;
       if (wall && !p.trLit) return a > 0.8 ? C.s4 : PACKED[3];
       if (wall && p.trLit) return a > 0.75 ? C.s0 : PACKED[0];
-      if (p.tr === 3 && vnoise(px, py, 6, 171) > 0.68 - (1 - a) * 0.1) return ramp(E, 2 + (vnoise(px, py, 3, 172) - 0.5), px, py, 13); // trodden through
+      if (p.tr === 3 && vnoise(px, py, 6, 171) > 0.68 - (1 - a) * 0.1)
+        return ramp(E, 2 + (vnoise(px, py, 3, 172) - 0.5), px, py, 13); // trodden through
       // The floor: packed snow, dimpled with prints.
       if (vnoise(px, py, 2.2, 173) > 0.74) return PACKED[3];
       return ramp(PACKED, 1.2 + a * 0.8 + (vnoise(px, py, 4, 169) - 0.5) * 1.1, px, py, 14);
     }
-    if (p.tr === 1) return hash01(px, py, 174) < 0.55 ? col.map(v => Math.round(v * 0.82)) : col;
+    if (p.tr === 1) return hash01(px, py, 174) < 0.55 ? col.map((v) => Math.round(v * 0.82)) : col;
     if (wall) {
-      if (p.tr === 2) return col.map(v => Math.round(v * (p.trLit ? 0.9 : 0.76)));
+      if (p.tr === 2) return col.map((v) => Math.round(v * (p.trLit ? 0.9 : 0.76)));
       return p.trLit ? E[0] : E[4];
     }
     if (muddy && vnoise(px, py, 8, 175) < 0.4 + s.mud * 0.6) {
-      if (s.water > 0.2 && vnoise(px, py, 11, 176) > 0.72) return (s.ice === 'none' ? null : ice(px, py, s.ice)) ?? C.i4; // a puddle in the rut
+      if (s.water > 0.2 && vnoise(px, py, 11, 176) > 0.72)
+        return (s.ice === 'none' ? null : ice(px, py, s.ice)) ?? C.i4; // a puddle in the rut
       return mud();
     }
     if (p.tr === 3 && hash01(px, py, 177) < 0.03) return hash01(px, py, 178) < 0.5 ? C.r1 : C.r3; // stones
@@ -819,14 +1257,21 @@ export function createBaker(map, stateAt, world, tex) {
   const usedNear = (px, py) => cell(Math.floor(px / CELL), Math.floor(py / CELL)).used;
   /** One kind's used-ground level at a pixel, interpolated between cell centres like the snow. */
   function usedAt(px, py, key) {
-    const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), st = cell(cx, cy).st;
-    const fx = (px + 0.5) / CELL - cx - 0.5, fy = (py + 0.5) / CELL - cy - 0.5;
-    const ox = Math.floor(fx), oy = Math.floor(fy), tx = fx - ox, ty = fy - oy;
+    const cx = Math.floor(px / CELL),
+      cy = Math.floor(py / CELL),
+      st = cell(cx, cy).st;
+    const fx = (px + 0.5) / CELL - cx - 0.5,
+      fy = (py + 0.5) / CELL - cy - 0.5;
+    const ox = Math.floor(fx),
+      oy = Math.floor(fy),
+      tx = fx - ox,
+      ty = fy - oy;
     const v = (dx, dy) => st[(oy + dy + 2) * 5 + ox + dx + 2]?.[key] ?? 0;
     return (v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - ty) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * ty;
   }
   /** Patchy where little is used, solid where much is: the same rule as grazing ground's trampling. */
-  const inRegion = (px, py, level, seed) => level > 0 && vnoise(px, py, 14, seed) * 0.5 + vnoise(px, py, 45, seed + 1) * 0.5 > 1.02 - level * 0.97;
+  const inRegion = (px, py, level, seed) =>
+    level > 0 && vnoise(px, py, 14, seed) * 0.5 + vnoise(px, py, 45, seed + 1) * 0.5 > 1.02 - level * 0.97;
   /** Each grid point's mark, worked out once: { x, y }, or null where none lies. */
   const markAt = new Map();
   /**
@@ -835,23 +1280,30 @@ export function createBaker(map, stateAt, world, tex) {
    */
   function marks(px, py, step, seed, reach, key, density) {
     const out = [];
-    const gx0 = Math.floor((px - reach) / step), gx1 = Math.floor((px + reach) / step);
-    const gy0 = Math.floor((py - reach) / step), gy1 = Math.floor((py + reach) / step);
-    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const k = (seed * 65536 + gy) * 65536 + gx;
-      let m = markAt.get(k);
-      if (m === undefined) {
-        const x = gx * step + lattice(gx, gy, seed + 1) * step, y = gy * step + lattice(gx, gy, seed + 2) * step;
-        m = null;
-        if (x >= 0 && y >= 0 && x < W * CELL && y < H * CELL) {
-          const level = usedAt(Math.floor(x), Math.floor(y), key);
-          const p = inRegion(x, y, level, seed + 50) && lattice(gx, gy, seed) < density(level) ? classify(Math.floor(x), Math.floor(y)) : null;
-          if (p && !p.water && !p.mountain && !p.tr) m = { x, y };
+    const gx0 = Math.floor((px - reach) / step),
+      gx1 = Math.floor((px + reach) / step);
+    const gy0 = Math.floor((py - reach) / step),
+      gy1 = Math.floor((py + reach) / step);
+    for (let gy = gy0; gy <= gy1; gy++)
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const k = (seed * 65536 + gy) * 65536 + gx;
+        let m = markAt.get(k);
+        if (m === undefined) {
+          const x = gx * step + lattice(gx, gy, seed + 1) * step,
+            y = gy * step + lattice(gx, gy, seed + 2) * step;
+          m = null;
+          if (x >= 0 && y >= 0 && x < W * CELL && y < H * CELL) {
+            const level = usedAt(Math.floor(x), Math.floor(y), key);
+            const p =
+              inRegion(x, y, level, seed + 50) && lattice(gx, gy, seed) < density(level)
+                ? classify(Math.floor(x), Math.floor(y))
+                : null;
+            if (p && !p.water && !p.mountain && !p.tr) m = { x, y };
+          }
+          markAt.set(k, m);
         }
-        markAt.set(k, m);
+        if (m) out.push({ dx: px - m.x, dy: py - m.y });
       }
-      if (m) out.push({ dx: px - m.x, dy: py - m.y });
-    }
     return out;
   }
   /** A pit lit from the top left: its upper-left wall in shadow, the rim below-right catching light. */
@@ -859,7 +1311,7 @@ export function createBaker(map, stateAt, world, tex) {
     const pit = (x, y) => vnoise(x, y, scale, seed) > cut;
     return pit(px, py) ? (pit(px - 1, py - 1) ? 'floor' : 'wall') : pit(px - 1, py - 1) ? 'rim' : null;
   };
-  const snowPit = k => k === 'floor' ? PACKED[2] : k === 'wall' ? PACKED[3] : C.s0;
+  const snowPit = (k) => (k === 'floor' ? PACKED[2] : k === 'wall' ? PACKED[3] : C.s0);
 
   /**
    * Used ground over the ground's own colour, under worn routes, lit from the top left like the rest,
@@ -877,11 +1329,11 @@ export function createBaker(map, stateAt, world, tex) {
     if (felled > 0 && (p.kind === 'forest' || p.kind === 'clearing') && inRegion(px, py, felled, 370)) {
       const drag = Math.abs(vnoise(px * 0.9 + py * 0.3, py * 0.15, 9, 371) - 0.5);
       if (drag < 0.025) return snowy ? PACKED[3] : E[3];
-      if (drag < 0.045) return snowy ? PACKED[1] : col.map(v => Math.round(v * 0.85));
+      if (drag < 0.045) return snowy ? PACKED[1] : col.map((v) => Math.round(v * 0.85));
       if (hash01(px, py, 372) < 0.004) return CHIP;
     }
 
-    for (const m of marks(px, py, 6, 430, 2, 'worked', l => 0.1 + l * 0.35)) {
+    for (const m of marks(px, py, 6, 430, 2, 'worked', (l) => 0.1 + l * 0.35)) {
       const d = Math.hypot(m.dx, m.dy);
       if (d < 1.1) return snowy ? E[3] : E[4];
       if (d < 1.9 && m.dx + m.dy > 0) return snowy ? C.s0 : E[0];
@@ -889,7 +1341,7 @@ export function createBaker(map, stateAt, world, tex) {
     }
     const worked = usedAt(px, py, 'worked');
     if (worked > 0 && inRegion(px, py, worked, 431) && Math.abs(vnoise(px, py, 16, 432) - 0.5) < 0.03)
-      return snowy ? PACKED[2] : col.map(v => Math.round(v * 0.8));
+      return snowy ? PACKED[2] : col.map((v) => Math.round(v * 0.8));
 
     const grazed = usedAt(px, py, 'grazed');
     if (grazed > 0 && inRegion(px, py, grazed, 473)) {
@@ -898,17 +1350,26 @@ export function createBaker(map, stateAt, world, tex) {
         return k ? snowPit(k) : mix(col, ramp(PACKED, 1.1 + (vnoise(px, py, 5, 475) - 0.5) * 1.4, px, py, 42), 0.6);
       }
       const straw = STRAW[world.palette];
-      col = mix(mix(col, straw, 0.55), straw.map(v => v * 0.9), hash01(px, py, 476) * 0.25);
+      col = mix(
+        mix(col, straw, 0.55),
+        straw.map((v) => v * 0.9),
+        hash01(px, py, 476) * 0.25,
+      );
     }
 
-    for (const m of marks(px, py, 12, 520, 4, 'picked', l => 0.2 + l * 0.6)) {
+    for (const m of marks(px, py, 12, 520, 4, 'picked', (l) => 0.2 + l * 0.6)) {
       const d = Math.hypot(m.dx, m.dy);
       if (d < 2.4) return snowy ? (m.dx + m.dy < 0 ? PACKED[3] : PACKED[2]) : mix(col, E[1], 0.5);
-      if (d < 3.2) return snowy ? (m.dx + m.dy > 0 ? C.s0 : PACKED[1]) : col.map(v => Math.round(v * 0.82));
+      if (d < 3.2) return snowy ? (m.dx + m.dy > 0 ? C.s0 : PACKED[1]) : col.map((v) => Math.round(v * 0.82));
     }
     const picked = usedAt(px, py, 'picked');
-    if (picked > 0 && inRegion(px, py, picked, 521) && Math.abs(vnoise(px, py, 13, 522) - 0.5) < 0.022
-      && hash01(Math.floor(px / 2), Math.floor(py / 2), 523) < 0.7) return snowy ? PACKED[3] : col.map(v => Math.round(v * 0.72));
+    if (
+      picked > 0 &&
+      inRegion(px, py, picked, 521) &&
+      Math.abs(vnoise(px, py, 13, 522) - 0.5) < 0.022 &&
+      hash01(Math.floor(px / 2), Math.floor(py / 2), 523) < 0.7
+    )
+      return snowy ? PACKED[3] : col.map((v) => Math.round(v * 0.72));
     return col;
   }
 
@@ -917,10 +1378,16 @@ export function createBaker(map, stateAt, world, tex) {
    * cell to cell rather than stepping at their borders.
    */
   function between(px, py, keys) {
-    const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), st = cell(cx, cy).st;
-    const fx = (px + 0.5) / CELL - cx - 0.5, fy = (py + 0.5) / CELL - cy - 0.5;
-    const ox = Math.floor(fx), oy = Math.floor(fy), tx = fx - ox, ty = fy - oy;
-    return keys.map(key => {
+    const cx = Math.floor(px / CELL),
+      cy = Math.floor(py / CELL),
+      st = cell(cx, cy).st;
+    const fx = (px + 0.5) / CELL - cx - 0.5,
+      fy = (py + 0.5) / CELL - cy - 0.5;
+    const ox = Math.floor(fx),
+      oy = Math.floor(fy),
+      tx = fx - ox,
+      ty = fy - oy;
+    return keys.map((key) => {
       const v = (dx, dy) => {
         const x = st[(oy + dy + 2) * 5 + ox + dx + 2][key];
         if (!Number.isFinite(x)) throw new Error(`cell state near (${cx}, ${cy}) has no number "${key}": ${x}`);
@@ -933,7 +1400,7 @@ export function createBaker(map, stateAt, world, tex) {
   // One world mask decides where the dusting, patches and full cover lie, so deeper snow grows from
   // the same hollows. Its noise lies almost wholly within 0.2..0.8, so a cover's threshold spans that range:
   // a little snow shows a little, and half cover is world.py's half.
-  const threshold = cover => 0.8 - cover * 0.6;
+  const threshold = (cover) => 0.8 - cover * 0.6;
   const snowed = (px, py, cover) => cover >= 1 || (cover > 0 && snowField(px, py) > threshold(cover));
 
   /**
@@ -942,26 +1409,38 @@ export function createBaker(map, stateAt, world, tex) {
    */
   function bakeCell(out, x0, y0, x1, cx, cy) {
     const stride = (x1 - x0) * CELL;
-    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
-      const px = cx * CELL + x, py = cy * CELL + y, col = colour(px, py);
-      const i = (((cy - y0) * CELL + y) * stride + (cx - x0) * CELL + x) * 4;
-      if (!col) { out[i + 3] = 0; continue; }
-      out[i] = col[0]; out[i + 1] = col[1]; out[i + 2] = col[2]; out[i + 3] = 255;
-    }
+    for (let y = 0; y < CELL; y++)
+      for (let x = 0; x < CELL; x++) {
+        const px = cx * CELL + x,
+          py = cy * CELL + y,
+          col = colour(px, py);
+        const i = (((cy - y0) * CELL + y) * stride + (cx - x0) * CELL + x) * 4;
+        if (!col) {
+          out[i + 3] = 0;
+          continue;
+        }
+        out[i] = col[0];
+        out[i + 1] = col[1];
+        out[i + 2] = col[2];
+        out[i + 3] = 255;
+      }
   }
 
-  const solid = p => !p || p.water || p.mountain || p.tr || (p.feature && p.feature !== 'cliffshadow');
+  const solid = (p) => !p || p.water || p.mountain || p.tr || (p.feature && p.feature !== 'cliffshadow');
   /**
    * The sprite standing at grid point (gx, gy) of the jittered world grid: { x, y, art, shadow, laden }
    * with (x, y) its bottom-centre pixel, or null. One rule, for baking sprites and for what they cover.
    */
   function spriteAt(gx, gy) {
-    const ax = gx * STEP + Math.floor(lattice(gx, gy, 101) * STEP), ay = gy * STEP + Math.floor(lattice(gx, gy, 102) * STEP);
-    const roll = lattice(gx, gy, 103), r = lattice(gx, gy, 104);
+    const ax = gx * STEP + Math.floor(lattice(gx, gy, 101) * STEP),
+      ay = gy * STEP + Math.floor(lattice(gx, gy, 102) * STEP);
+    const roll = lattice(gx, gy, 103),
+      r = lattice(gx, gy, 104);
     const dens = vnoise(ax, ay, 40, 105) * 0.7 + vnoise(ax, ay, 12, 106) * 0.3;
     const p = classify(ax, ay);
     if (solid(p)) return null;
-    const t = p.kind, laden = p.state.laden;
+    const t = p.kind,
+      laden = p.state.laden;
     let what = null;
     if (t === 'forest' && dens > 0.2 && roll < 0.92) what = 'LLMMS'[Math.floor(r * 5)];
     else if (t === 'clearing' && dens > 0.6 && roll < 0.14) what = 'MSS'[Math.floor(r * 3)];
@@ -979,59 +1458,105 @@ export function createBaker(map, stateAt, world, tex) {
         return { x: ax, y: ay, art: STUMPS[lattice(gx, gy, 316) < 0.5 ? 0 : 1], shadow: true, laden };
     }
     let name, shadow;
-    if ('LMS'.includes(what)) { name = `spruce_${what.toLowerCase()}`; shadow = true; }
-    else if (what === 'B') { name = 'boulder'; shadow = false; }
-    else if (what === 'H') { name = 'shrub'; shadow = !laden; }
-    else { name = `reed_${2 + (ax * 7 + ay * 3) % 3}`; shadow = false; }
+    if ('LMS'.includes(what)) {
+      name = `spruce_${what.toLowerCase()}`;
+      shadow = true;
+    } else if (what === 'B') {
+      name = 'boulder';
+      shadow = false;
+    } else if (what === 'H') {
+      name = 'shrub';
+      shadow = !laden;
+    } else {
+      name = `reed_${2 + ((ax * 7 + ay * 3) % 3)}`;
+      shadow = false;
+    }
     return { x: ax, y: ay, art: texture(spriteArt(name, world.palette, laden)), shadow, laden };
   }
   // Sprites are at most 12 rows tall and 9 wide, standing on their bottom-centre pixel.
-  const SPRITE_UP = 12, SPRITE_SIDE = 5;
+  const SPRITE_UP = 12,
+    SPRITE_SIDE = 5;
 
   /** Whether a tree, shrub, boulder or reed stands over a world pixel. */
   function covered(px, py) {
-    const MW = W * CELL, MH = H * CELL;
+    const MW = W * CELL,
+      MH = H * CELL;
     if (px < 0 || py < 0 || px >= MW || py >= MH) return false;
-    const gx0 = Math.max(0, Math.floor((px - SPRITE_SIDE) / STEP)), gx1 = Math.min(MW / STEP - 1, Math.floor((px + SPRITE_SIDE) / STEP));
-    const gy0 = Math.max(0, Math.floor(py / STEP)), gy1 = Math.min(MH / STEP - 1, Math.floor((py + SPRITE_UP) / STEP));
-    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const s = spriteAt(gx, gy);
-      if (!s) continue;
-      const i = px - (s.x - Math.floor(s.art.w / 2)), j = py - (s.y - s.art.h + 1);
-      if (i >= 0 && i < s.art.w && j >= 0 && j < s.art.h && s.art.data[(j * s.art.w + i) * 4 + 3]) return true;
-    }
+    const gx0 = Math.max(0, Math.floor((px - SPRITE_SIDE) / STEP)),
+      gx1 = Math.min(MW / STEP - 1, Math.floor((px + SPRITE_SIDE) / STEP));
+    const gy0 = Math.max(0, Math.floor(py / STEP)),
+      gy1 = Math.min(MH / STEP - 1, Math.floor((py + SPRITE_UP) / STEP));
+    for (let gy = gy0; gy <= gy1; gy++)
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const s = spriteAt(gx, gy);
+        if (!s) continue;
+        const i = px - (s.x - Math.floor(s.art.w / 2)),
+          j = py - (s.y - s.art.h + 1);
+        if (i >= 0 && i < s.art.w && j >= 0 && j < s.art.h && s.art.data[(j * s.art.w + i) * 4 + 3]) return true;
+      }
     return false;
   }
 
   function bakeSprites(out, x0, y0, x1, y1) {
-    const stride = (x1 - x0) * CELL, X0 = x0 * CELL, Y0 = y0 * CELL, X1 = x1 * CELL, Y1 = y1 * CELL;
-    const MW = W * CELL, MH = H * CELL, pal = world.palette;
+    const stride = (x1 - x0) * CELL,
+      X0 = x0 * CELL,
+      Y0 = y0 * CELL,
+      X1 = x1 * CELL,
+      Y1 = y1 * CELL;
+    const MW = W * CELL,
+      MH = H * CELL,
+      pal = world.palette;
     const put = (x, y, col) => {
       if (x < X0 || x >= X1 || y < Y0 || y >= Y1) return;
       const i = ((y - Y0) * stride + (x - X0)) * 4;
-      out[i] = col[0]; out[i + 1] = col[1]; out[i + 2] = col[2]; out[i + 3] = 255;
+      out[i] = col[0];
+      out[i + 1] = col[1];
+      out[i + 2] = col[2];
+      out[i + 3] = 255;
     };
     const blocked = (x, y) => solid(classify(x, y));
     const found = [];
     // Any anchor whose sprite (up to 12 rows tall, 9 wide, a 2-row shadow) can reach this area.
-    const gx0 = Math.max(0, Math.floor((X0 - 8) / STEP)), gx1 = Math.min(MW / STEP - 1, Math.floor((X1 + 8) / STEP));
-    const gy0 = Math.max(0, Math.floor((Y0 - 4) / STEP)), gy1 = Math.min(MH / STEP - 1, Math.floor((Y1 + 14) / STEP));
-    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const s = spriteAt(gx, gy);
-      if (s) found.push(s);
-    }
+    const gx0 = Math.max(0, Math.floor((X0 - 8) / STEP)),
+      gx1 = Math.min(MW / STEP - 1, Math.floor((X1 + 8) / STEP));
+    const gy0 = Math.max(0, Math.floor((Y0 - 4) / STEP)),
+      gy1 = Math.min(MH / STEP - 1, Math.floor((Y1 + 14) / STEP));
+    for (let gy = gy0; gy <= gy1; gy++)
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const s = spriteAt(gx, gy);
+        if (s) found.push(s);
+      }
     found.sort((a, b) => a.y - b.y || a.x - b.x);
     for (const { x, y, art: sp, shadow, laden } of found) {
       const shadowTones = laden ? [C.s4, C.s3] : [SHADOW[pal]];
-      if (shadow) for (let xx = 0; xx < Math.floor(sp.w / 2) + 2; xx++) shadowTones.forEach((tone, yy) => {
-        const sx = x + xx - 1, sy = y + yy;
-        if (sx >= 0 && sx < MW && sy >= 0 && sy < MH && sx >= X0 && sx < X1 && sy >= Y0 && sy < Y1 && !blocked(sx, sy)) put(sx, sy, tone);
-      });
-      const left = x - Math.floor(sp.w / 2), top = y - sp.h + 1;
-      for (let j = 0; j < sp.h; j++) for (let i = 0; i < sp.w; i++) {
-        const k = (j * sp.w + i) * 4, sx = left + i, sy = top + j;
-        if (sp.data[k + 3] && sx >= 0 && sx < MW && sy >= 0 && sy < MH) put(sx, sy, [sp.data[k], sp.data[k + 1], sp.data[k + 2]]);
-      }
+      if (shadow)
+        for (let xx = 0; xx < Math.floor(sp.w / 2) + 2; xx++)
+          shadowTones.forEach((tone, yy) => {
+            const sx = x + xx - 1,
+              sy = y + yy;
+            if (
+              sx >= 0 &&
+              sx < MW &&
+              sy >= 0 &&
+              sy < MH &&
+              sx >= X0 &&
+              sx < X1 &&
+              sy >= Y0 &&
+              sy < Y1 &&
+              !blocked(sx, sy)
+            )
+              put(sx, sy, tone);
+          });
+      const left = x - Math.floor(sp.w / 2),
+        top = y - sp.h + 1;
+      for (let j = 0; j < sp.h; j++)
+        for (let i = 0; i < sp.w; i++) {
+          const k = (j * sp.w + i) * 4,
+            sx = left + i,
+            sy = top + j;
+          if (sp.data[k + 3] && sx >= 0 && sx < MW && sy >= 0 && sy < MH)
+            put(sx, sy, [sp.data[k], sp.data[k + 1], sp.data[k + 2]]);
+        }
     }
   }
 
@@ -1043,14 +1568,19 @@ export function createBaker(map, stateAt, world, tex) {
  * How far a cell's finished pixels reach for their inputs: sprites anchored in the next cell read
  * that cell's 5x5 neighbourhood, so terrain three cells away and ground state two cells away.
  */
-export const REACH = 3, GROUND_REACH = 2;
+export const REACH = 3,
+  GROUND_REACH = 2;
 const SIDE = 2 * REACH + 1;
 
 /** fn(x, y) for every cell within REACH of (cx, cy), row by row, clamped to the map as the baker clamps. */
 export function around(width, height, cx, cy, fn) {
   const out = new Array(SIDE * SIDE);
-  for (let oy = -REACH; oy <= REACH; oy++) for (let ox = -REACH; ox <= REACH; ox++)
-    out[(oy + REACH) * SIDE + ox + REACH] = fn(Math.min(width - 1, Math.max(0, cx + ox)), Math.min(height - 1, Math.max(0, cy + oy)));
+  for (let oy = -REACH; oy <= REACH; oy++)
+    for (let ox = -REACH; ox <= REACH; ox++)
+      out[(oy + REACH) * SIDE + ox + REACH] = fn(
+        Math.min(width - 1, Math.max(0, cx + ox)),
+        Math.min(height - 1, Math.max(0, cy + oy)),
+      );
   return out;
 }
 
@@ -1063,11 +1593,18 @@ export function around(width, height, cx, cy, fn) {
  */
 export function bakeAlone({ width, height, cx, cy, world, terrain, states, pieces = [], trails = [] }, tex) {
   const look = (arr, x, y) => {
-    const dx = x - cx + REACH, dy = y - cy + REACH;
-    if (dx < 0 || dy < 0 || dx >= SIDE || dy >= SIDE) throw new Error(`cell (${cx}, ${cy}) read (${x}, ${y}), beyond its reach`);
+    const dx = x - cx + REACH,
+      dy = y - cy + REACH;
+    if (dx < 0 || dy < 0 || dx >= SIDE || dy >= SIDE)
+      throw new Error(`cell (${cx}, ${cy}) read (${x}, ${y}), beyond its reach`);
     return arr[dy * SIDE + dx];
   };
-  const baker = createBaker({ width, height, terrainAt: (x, y) => look(terrain, x, y), pieces, trails }, (x, y) => look(states, x, y), world, tex);
+  const baker = createBaker(
+    { width, height, terrainAt: (x, y) => look(terrain, x, y), pieces, trails },
+    (x, y) => look(states, x, y),
+    world,
+    tex,
+  );
   const out = new Uint8ClampedArray(CELL * CELL * 4);
   baker.bakeCell(out, cx, cy, cx + 1, cx, cy);
   baker.bakeSprites(out, cx, cy, cx + 1, cy + 1);

@@ -7,53 +7,173 @@ export function icon(name) {
   if (!e) {
     const im = new Image();
     e = { im, ok: false };
-    im.onload = () => { e.ok = true; };
+    im.onload = () => {
+      e.ok = true;
+    };
     im.onerror = () => console.error('Missing icon', name);
     im.src = `icons/${name}.png`;
     images.set(name, e);
   }
   return e.ok ? e.im : null;
 }
-export const src = name => `icons/${name}.png`;
+export const src = (name) => `icons/${name}.png`;
 
 /** The old web game's icons (its modules/icons.js): Material Symbols glyphs for the interface's own icons. The map
  *  and what lives on it (species, the player) keep their pixel art, and so do the portraits of people and animals. */
 export const SYMBOL = {
-  'ui/back': 'arrow_back', 'ui/backpack': 'backpack', 'ui/block': 'shield', 'ui/blocked': 'block', 'ui/blood': 'bloodtype', 'ui/bone': 'skeleton',
-  'ui/call-help': 'campaign', 'ui/call-retreat': 'logout', 'ui/cancel': 'close', 'ui/capacities': 'accessibility_new', 'ui/charcoal': 'fireplace',
-  'ui/clock': 'schedule', 'ui/confirm': 'check_circle', 'ui/continue': 'arrow_forward', 'ui/dodge': 'directions_run', 'ui/drop': 'download',
-  'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
-  'ui/follow': 'arrow_forward', 'ui/give': 'volunteer_activism', 'ui/ask': 'front_hand', 'ui/together': 'group_add', 'ui/part': 'group_remove',
-  'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/help': 'help',
-  'ui/hide': 'texture', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
-  'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime', 'ui/opinion': 'thumbs_up_down',
-  'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
-  'ui/storage': 'inventory_2', 'ui/sun': 'wb_sunny', 'ui/target': 'my_location', 'ui/temperature': 'thermostat', 'ui/throw': 'sports_handball',
-  'ui/tinder': 'grass', 'ui/torch': 'emoji_objects', 'ui/tracks': 'footprint', 'ui/vitality': 'monitor_heart', 'ui/warning': 'warning',
-  'ui/water': 'water_drop', 'ui/wind': 'air',
-  construction: 'construction', fire: 'local_fire_department', embers: 'fireplace', shelter: 'cabin', cache: 'inventory_2', carcass: 'set_meal',
-  danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
-  ice: 'ac_unit', 'ui/precipitation': 'weather_snowy', 'ui/beasts': 'numbers', trap: 'phishing',
-  'tracks/boot': 'footprint', 'tracks/paw': 'pets', 'tracks/hoof': 'pets',
+  'ui/back': 'arrow_back',
+  'ui/backpack': 'backpack',
+  'ui/block': 'shield',
+  'ui/blocked': 'block',
+  'ui/blood': 'bloodtype',
+  'ui/bone': 'skeleton',
+  'ui/call-help': 'campaign',
+  'ui/call-retreat': 'logout',
+  'ui/cancel': 'close',
+  'ui/capacities': 'accessibility_new',
+  'ui/charcoal': 'fireplace',
+  'ui/clock': 'schedule',
+  'ui/confirm': 'check_circle',
+  'ui/continue': 'arrow_forward',
+  'ui/dodge': 'directions_run',
+  'ui/drop': 'download',
+  'ui/effects': 'error',
+  'ui/energy': 'bolt',
+  'ui/equip': 'checkroom',
+  'ui/fire': 'local_fire_department',
+  'ui/flee': 'directions_run',
+  'ui/follow': 'arrow_forward',
+  'ui/give': 'volunteer_activism',
+  'ui/ask': 'front_hand',
+  'ui/together': 'group_add',
+  'ui/part': 'group_remove',
+  'ui/food': 'restaurant',
+  'ui/foraging': 'eco',
+  'ui/fuel': 'layers',
+  'ui/gear': 'handyman',
+  'ui/help': 'help',
+  'ui/hide': 'texture',
+  'ui/inspect': 'search',
+  'ui/intimidate': 'record_voice_over',
+  'ui/journal': 'menu_book',
+  'ui/knife': 'content_cut',
+  'ui/location': 'location_on',
+  'ui/materials': 'category',
+  'ui/meat': 'set_meal',
+  'ui/medicine': 'healing',
+  'ui/moon': 'bedtime',
+  'ui/opinion': 'thumbs_up_down',
+  'ui/person': 'person',
+  'ui/project': 'construction',
+  'ui/shelter': 'cabin',
+  'ui/shove': 'pan_tool',
+  'ui/spear': 'swords',
+  'ui/sticks': 'park',
+  'ui/storage': 'inventory_2',
+  'ui/sun': 'wb_sunny',
+  'ui/target': 'my_location',
+  'ui/temperature': 'thermostat',
+  'ui/throw': 'sports_handball',
+  'ui/tinder': 'grass',
+  'ui/torch': 'emoji_objects',
+  'ui/tracks': 'footprint',
+  'ui/vitality': 'monitor_heart',
+  'ui/warning': 'warning',
+  'ui/water': 'water_drop',
+  'ui/wind': 'air',
+  construction: 'construction',
+  fire: 'local_fire_department',
+  embers: 'fireplace',
+  shelter: 'cabin',
+  cache: 'inventory_2',
+  carcass: 'set_meal',
+  danger: 'warning',
+  body: 'person_off',
+  overlook: 'landscape',
+  forest: 'forest',
+  bed: 'bed',
+  bones: 'skeleton',
+  curing: 'kebab_dining',
+  ice: 'ac_unit',
+  'ui/precipitation': 'weather_snowy',
+  'ui/beasts': 'numbers',
+  trap: 'phishing',
+  'tracks/boot': 'footprint',
+  'tracks/paw': 'pets',
+  'tracks/hoof': 'pets',
 };
 /** A verb's icon, by its kind (VerbDto.Kind: the Sim's page kind of its activity). */
 export const KIND_ICON = {
-  wait: 'ui/clock', rest: 'ui/energy', sleep: 'ui/moon', fire: 'ui/fire', fuel: 'ui/fuel', torch: 'ui/torch', charcoal: 'ui/charcoal',
-  gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', remedy: 'ui/medicine', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
-  take: 'ui/storage', wear: 'ui/equip', takeoff: 'ui/equip', walk: 'ui/follow', build: 'construction', improve: 'ui/shelter', pack: 'ui/backpack',
-  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/target', huntsmallgame: 'ui/target', setsnare: 'trap', checksnare: 'ui/inspect', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction',
-  give: 'ui/give', ask: 'ui/ask', together: 'ui/together', part: 'ui/part', other: 'ui/inspect',
+  wait: 'ui/clock',
+  rest: 'ui/energy',
+  sleep: 'ui/moon',
+  fire: 'ui/fire',
+  fuel: 'ui/fuel',
+  torch: 'ui/torch',
+  charcoal: 'ui/charcoal',
+  gather: 'ui/foraging',
+  butcher: 'ui/knife',
+  eat: 'ui/food',
+  remedy: 'ui/medicine',
+  drink: 'ui/water',
+  wash: 'ui/water',
+  cook: 'ui/meat',
+  melt: 'ui/water',
+  putdown: 'ui/storage',
+  take: 'ui/storage',
+  wear: 'ui/equip',
+  takeoff: 'ui/equip',
+  walk: 'ui/follow',
+  build: 'construction',
+  improve: 'ui/shelter',
+  pack: 'ui/backpack',
+  make: 'ui/project',
+  abandon: 'ui/cancel',
+  hunt: 'ui/target',
+  huntsmallgame: 'ui/target',
+  setsnare: 'trap',
+  checksnare: 'ui/inspect',
+  walkabout: 'ui/continue',
+  puton: 'ui/meat',
+  takeback: 'ui/back',
+  stopwork: 'ui/cancel',
+  repair: 'construction',
+  dig: 'construction',
+  breakfree: 'construction',
+  give: 'ui/give',
+  ask: 'ui/ask',
+  together: 'ui/together',
+  part: 'ui/part',
+  other: 'ui/inspect',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
-export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',
-  rainy: 'rainy', 'freezing rain': 'weather_mix', blizzard: 'ac_unit', whiteout: 'ac_unit', stormy: 'thunderstorm' };
-export const skySymbol = sky => SKY_SYMBOL[String(sky).toLowerCase()] ?? 'partly_cloudy_day';
+export const SKY_SYMBOL = {
+  clear: 'wb_sunny',
+  cloudy: 'cloud',
+  misty: 'foggy',
+  'light snow': 'weather_snowy',
+  'heavy snow': 'ac_unit',
+  rainy: 'rainy',
+  'freezing rain': 'weather_mix',
+  blizzard: 'ac_unit',
+  whiteout: 'ac_unit',
+  stormy: 'thunderstorm',
+};
+export const skySymbol = (sky) => SKY_SYMBOL[String(sky).toLowerCase()] ?? 'partly_cloudy_day';
 /** The front's word (Weather's FrontType, as Names words it) by what it brings. */
-export const FRONT_SYMBOL = { 'clear spell': 'clear_day', 'storm system': 'thunderstorm', 'cold snap': 'severe_cold', warming: 'heat',
-  'unsettled period': 'partly_cloudy_day', 'prolonged blizzard': 'weather_snowy', 'ice storm': 'weather_mix' };
-export const frontSymbol = front => FRONT_SYMBOL[String(front).toLowerCase()] ?? 'partly_cloudy_day';
+export const FRONT_SYMBOL = {
+  'clear spell': 'clear_day',
+  'storm system': 'thunderstorm',
+  'cold snap': 'severe_cold',
+  warming: 'heat',
+  'unsettled period': 'partly_cloudy_day',
+  'prolonged blizzard': 'weather_snowy',
+  'ice storm': 'weather_mix',
+};
+export const frontSymbol = (front) => FRONT_SYMBOL[String(front).toLowerCase()] ?? 'partly_cloudy_day';
 /** A glyph by its Material Symbols name. */
-export const sym = (glyph, cls = 'ico') => `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
+export const sym = (glyph, cls = 'ico') =>
+  `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
 /** A person's or animal's portrait, which the page draws as pixel art wherever it names one (the host's `animals/wolf`, `npc/male_0`). */
 const PORTRAIT = /^(animals|npc)\//;
 /** An icon by its name: a portrait is pixel art, everything else a Material Symbols glyph from SYMBOL. A name with
@@ -67,18 +187,27 @@ export function img(name, cls = 'ico') {
 
 /** 12-hour clock: "1:05 PM". */
 export function clock(minuteOfDay) {
-  const m = ((Math.round(minuteOfDay) % 1440) + 1440) % 1440, h = Math.floor(m / 60);
+  const m = ((Math.round(minuteOfDay) % 1440) + 1440) % 1440,
+    h = Math.floor(m / 60);
   return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
-export const dur = m => m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m` : `${Math.round(m)} min`;
-export const ago = m => m < 2 ? 'just now' : m < 60 ? `${Math.round(m)}m ago` : m < 2880 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
-export const pct = v => `${Math.round(v * 100)}%`;
-export const deg = f => `${Math.round(f)}°F`;
+export const dur = (m) =>
+  m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m` : `${Math.round(m)} min`;
+export const ago = (m) =>
+  m < 2
+    ? 'just now'
+    : m < 60
+      ? `${Math.round(m)}m ago`
+      : m < 2880
+        ? `${Math.round(m / 60)}h ago`
+        : `${Math.round(m / 1440)}d ago`;
+export const pct = (v) => `${Math.round(v * 100)}%`;
+export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
-export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /** The latest minute an injury landed on the body (InjuryDto.dealt), or -1 when none did. */
-export const lastHurt = body => Math.max(-1, ...body.injuries.map(i => i.dealt ?? -1));
+export const lastHurt = (body) => Math.max(-1, ...body.injuries.map((i) => i.dealt ?? -1));
 /** An injury dealt since the body was last looked at (#773): marked until the Body tab is opened. */
 export const isFreshHurt = (injury, seen) => injury.dealt != null && injury.dealt > seen;
 /** What a view brings of new injuries: the flash it asks for, how hard the blow was (0 to 1), and the marks after it. The flash is
@@ -88,16 +217,20 @@ export const isFreshHurt = (injury, seen) => injury.dealt != null && injury.deal
 export function hurtNews(marks, v) {
   const last = lastHurt(v.body);
   if (!marks) return { flash: null, severity: 0, marks: { seen: last, flashed: last } };
-  const landed = v.outcome === 'surviving' ? v.body.injuries.filter(i => isFreshHurt(i, marks.flashed)) : [];
-  const flash = landed.length === 0 ? null : landed.every(i => i.kind === 'frostbite') ? 'cold' : 'red';
-  return { flash, severity: flash ? hitSeverity(marks.flashed, v) : 0, marks: { ...marks, flashed: Math.max(marks.flashed, last) } };
+  const landed = v.outcome === 'surviving' ? v.body.injuries.filter((i) => isFreshHurt(i, marks.flashed)) : [];
+  const flash = landed.length === 0 ? null : landed.every((i) => i.kind === 'frostbite') ? 'cold' : 'red';
+  return {
+    flash,
+    severity: flash ? hitSeverity(marks.flashed, v) : 0,
+    marks: { ...marks, flashed: Math.max(marks.flashed, last) },
+  };
 }
 /** Below this share of vitality, a blow has left the body at the brink: it lands as hard as a blow can. */
 const BRINK_VITALITY_PCT = 0.2;
 /** How hard the new blows landed, 0 to 1: the worst new injury's severity (Region.SeverityOf), or 1 at the brink. */
 function hitSeverity(flashed, v) {
-  const worst = Math.max(0, ...v.body.injuries.filter(i => (i.dealt ?? -1) > flashed).map(i => i.severity ?? 0));
-  const vitality = v.vitals?.find(x => x.stat === 'vitality')?.pct ?? 1;
+  const worst = Math.max(0, ...v.body.injuries.filter((i) => (i.dealt ?? -1) > flashed).map((i) => i.severity ?? 0));
+  const vitality = v.vitals?.find((x) => x.stat === 'vitality')?.pct ?? 1;
   return vitality < BRINK_VITALITY_PCT ? 1 : worst;
 }
 
@@ -105,37 +238,58 @@ function hitSeverity(flashed, v) {
  *  first group unheaded. A group with nothing in it is left out. */
 export function deathFacts(d) {
   return [
-    [null, [['Cause', d.cause], ...(d.by ? [['By', cap(d.by)]] : []), ['Where', d.place], ['When', `Day ${d.day}, ${clock(d.minuteOfDay)}`]]],
-    ['Injuries', d.injuries.map(i => [cap(i), ''])],
-    ['Effects', d.effects.map(e => [e.name, pct(e.severity)])],
-    ['Needs', d.needs.map(n => [n.label, n.value])],
+    [
+      null,
+      [
+        ['Cause', d.cause],
+        ...(d.by ? [['By', cap(d.by)]] : []),
+        ['Where', d.place],
+        ['When', `Day ${d.day}, ${clock(d.minuteOfDay)}`],
+      ],
+    ],
+    ['Injuries', d.injuries.map((i) => [cap(i), ''])],
+    ['Effects', d.effects.map((e) => [e.name, pct(e.severity)])],
+    ['Needs', d.needs.map((n) => [n.label, n.value])],
   ].filter(([, rows]) => rows.length);
 }
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
-export const px = s => esc(s).replace(/f(?=[il])/g, 'f‌');
+export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
 
 /** A hover tip: title, then lines; a line may start g: (good), b: (bad) or m: (muted). */
 export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].join('|'))}"`;
 
 /** A URL that names a seed or a scenario (a test, a screenshot, a replay) starts that game at once; any other opens
  *  the start screen. */
-export const startsAtOnce = params => params.has('seed') || params.has('scenario');
+export const startsAtOnce = (params) => params.has('seed') || params.has('scenario');
 
 /** ?settle=1 asks for the settling pass before a new game. Off otherwise: the pass takes minutes. */
-export const settles = params => params.get('settle') === '1';
+export const settles = (params) => params.get('settle') === '1';
 
 /** A settling pass's progress on the loading plate: the line under the title, and the bar's width. */
-export const settlingProgress = p => ({ line: `Day ${p.day} of ${p.days}`, width: `${Math.round(Math.min(1, p.donePct) * 100)}%` });
+export const settlingProgress = (p) => ({
+  line: `Day ${p.day} of ${p.days}`,
+  width: `${Math.round(Math.min(1, p.donePct) * 100)}%`,
+});
 
 /** What a key does while a popup covers the page. A receipt is news to read and go on from: Escape,
  * Space or Enter close it ('close'); an action key (a letter or an arrow) closes it and goes on to do
  * what it does ('pass'). Other keys (Shift, Tab) and the end of the run leave it be ('keep'). The question
  * before a new game closes only on Escape, as Keep playing: no key answers it the other way. */
-export const veilKey = (kind, key) => kind === 'confirm' ? (key === 'Escape' ? 'close' : 'keep') : kind !== 'receipt' ? 'keep' : key === 'Escape' || key === ' ' || key === 'Enter' ? 'close'
-  : key.length === 1 || key.startsWith('Arrow') ? 'pass' : 'keep';
+export const veilKey = (kind, key) =>
+  kind === 'confirm'
+    ? key === 'Escape'
+      ? 'close'
+      : 'keep'
+    : kind !== 'receipt'
+      ? 'keep'
+      : key === 'Escape' || key === ' ' || key === 'Enter'
+        ? 'close'
+        : key.length === 1 || key.startsWith('Arrow')
+          ? 'pass'
+          : 'keep';
 
 /** How long a job's minutes play on screen, in ms, as the old game paced them (Pacing): 0.3 s a game minute,
  *  1 to 30 s; a sleep four times faster; a crossing half a second to a second. */
@@ -151,7 +305,8 @@ const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
  *  where it is (not a walk, or a walk that ended without crossing). */
 export function walkerAt(job, k, doneFrom, place) {
   if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
-  const [dx, dy] = STEP[job.dir], from = doneFrom / job.totalMinutes;
+  const [dx, dy] = STEP[job.dir],
+    from = doneFrom / job.totalMinutes;
   let f;
   if (job.finished) {
     if (place.x === job.fromX && place.y === job.fromY) return null;
@@ -171,11 +326,13 @@ export const walkedSoFar = (doneFrom, upTo, rate, ms) => Math.min(upTo, doneFrom
  *  `coverPx` is how far in from the map's top, right and bottom edges the drawer and the status strip reach;
  *  `cellPx` is a cell's width. Where the uncovered part is too small for the margin, the player is centred in it. */
 export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2) {
-  const cx = pos.x + 0.5, cy = pos.y + 0.5, { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
+  const cx = pos.x + 0.5,
+    cy = pos.y + 0.5,
+    { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
   if (!view) return { x: cx + (right - left) / 2 / cellPx, y: cy + (bottom - top) / 2 / cellPx };
   const m = marginCells * cellPx;
   // How far the camera moves (px) so the player, drawn at the middle less that, lies in [lo, hi].
-  const shift = (mid, lo, hi) => lo > hi ? mid - (lo + hi) / 2 : mid - Math.min(hi, Math.max(lo, mid));
+  const shift = (mid, lo, hi) => (lo > hi ? mid - (lo + hi) / 2 : mid - Math.min(hi, Math.max(lo, mid)));
   const dx = shift(view.w / 2, left + m, view.w - right - m);
   const dy = shift(view.h / 2, top + m, view.h - bottom - m);
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
@@ -191,20 +348,30 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
 export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
   const span = (p, lo, hi, size, margin) => {
-    const m = Math.min(margin, (hi - lo) / 2), mid = size / 2;
+    const m = Math.min(margin, (hi - lo) / 2),
+      mid = size / 2;
     return [p - (hi - m - mid) / cellPx, p - (lo + m - mid) / cellPx];
   };
-  const both = spans => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
+  const both = (spans) => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
   const { top = 0, right = 0, bottom = 0, left = 0, rects } = coverPx;
   // Each tile whole in view and under nothing (with no rects given, inside the insets): the camera stays.
-  const drawn = t => { const x = view.w / 2 + (t.x - at.x) * cellPx, y = view.h / 2 + (t.y - at.y) * cellPx; return [x, y, x + cellPx, y + cellPx]; };
-  const seen = ([l, t, r, b]) => rects
-    ? l >= 0 && t >= 0 && r <= view.w && b <= view.h && !rects.some(([L, T, R, B]) => l < R && r > L && t < B && b > T)
-    : l >= left && t >= top && r <= view.w - right && b <= view.h - bottom;
-  if (cells.every(c => seen(drawn(c)))) return at;
+  const drawn = (t) => {
+    const x = view.w / 2 + (t.x - at.x) * cellPx,
+      y = view.h / 2 + (t.y - at.y) * cellPx;
+    return [x, y, x + cellPx, y + cellPx];
+  };
+  const seen = ([l, t, r, b]) =>
+    rects
+      ? l >= 0 &&
+        t >= 0 &&
+        r <= view.w &&
+        b <= view.h &&
+        !rects.some(([L, T, R, B]) => l < R && r > L && t < B && b > T)
+      : l >= left && t >= top && r <= view.w - right && b <= view.h - bottom;
+  if (cells.every((c) => seen(drawn(c)))) return at;
   const axis = (c, key, lo, hi, size) => {
     if (hi - lo < 3 * cellPx) return c;
-    const spans = cells.map(t => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
+    const spans = cells.map((t) => span(t[key] + 0.5, lo, hi, size, marginCells * cellPx));
     let [a, b] = both(spans);
     if (a > b) [a, b] = spans[0];
     return Math.min(b, Math.max(a, c));
@@ -216,7 +383,9 @@ export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
  *  `top` px deep along the map's top, as insets from each edge (cameraTarget, lazyCamera): the largest part of the map
  *  the panel leaves clear, above, left of, right of or below it, wherever the layout put it. */
 export function clearOf(map, panel, top = 0) {
-  const t = map.top + top, h = map.bottom - t, w = map.right - map.left;
+  const t = map.top + top,
+    h = map.bottom - t,
+    w = map.right - map.left;
   const none = { top, right: 0, bottom: 0, left: 0 };
   if (panel.right <= map.left || panel.left >= map.right || panel.bottom <= t || panel.top >= map.bottom) return none;
   const parts = [
@@ -225,14 +394,15 @@ export function clearOf(map, panel, top = 0) {
     [h * (map.right - panel.right), { ...none, left: panel.right - map.left }],
     [w * (map.bottom - panel.bottom), { ...none, top: panel.bottom - map.top }],
   ];
-  return parts.reduce((best, p) => p[0] > best[0] ? p : best, [0, none])[1];
+  return parts.reduce((best, p) => (p[0] > best[0] ? p : best), [0, none])[1];
 }
 
 /** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
  *  cell that fits clear of `coverPx` (top, right, bottom, left, as for cameraTarget) with 16 px around, centred in what is left. */
 export function gridFit(w, h, size, coverPx) {
   const { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
-  const aw = w - right - left, ah = h - top - bottom;
+  const aw = w - right - left,
+    ah = h - top - bottom;
   const cell = Math.max(6, Math.floor(Math.min((aw - 32) / size, (ah - 32) / size)));
   return { cell, ox: Math.round(left + (aw - cell * size) / 2), oy: Math.round(top + (ah - cell * size) / 2) };
 }
@@ -240,8 +410,9 @@ export function gridFit(w, h, size, coverPx) {
 /** The words of an odds line (an Odds as one line under its buttons): the base, unless `base` is false,
  *  then each factor that moves it by a whole percent or more as shown, in lower case. */
 export function oddsWhy(o, { base = true } = {}) {
-  const terms = o.terms.filter(t => Math.round(t.deltaPct * 100) !== 0)
-    .map(t => `${t.factor.toLowerCase()} ${signed(Math.round(t.deltaPct * 100), '%')}`);
+  const terms = o.terms
+    .filter((t) => Math.round(t.deltaPct * 100) !== 0)
+    .map((t) => `${t.factor.toLowerCase()} ${signed(Math.round(t.deltaPct * 100), '%')}`);
   return base ? [`${o.base.toLowerCase()} ${Math.round(o.basePct * 100)}%`, ...terms] : terms;
 }
 
@@ -257,15 +428,25 @@ export function sleepForecast(coreF, vb, mins) {
  *  that fits and covers neither the player's tile (`me`) nor its own wins; if none, the first that fits.
  *  `area.top` is where the map stops being covered (the status strip's bottom). */
 export function cardPlace(tile, card, area, prefer, me = null) {
-  const lo = area.top + 8, hi = area.h - 8 - card.h, clampX = x => Math.max(8, Math.min(area.w - card.w - 8, x)), clampY = y => Math.max(lo, Math.min(hi, y));
-  const cx = clampX(tile.x + tile.size / 2 - card.w / 2), cy = clampY(tile.y + tile.size / 2 - card.h / 2);
+  const lo = area.top + 8,
+    hi = area.h - 8 - card.h,
+    clampX = (x) => Math.max(8, Math.min(area.w - card.w - 8, x)),
+    clampY = (y) => Math.max(lo, Math.min(hi, y));
+  const cx = clampX(tile.x + tile.size / 2 - card.w / 2),
+    cy = clampY(tile.y + tile.size / 2 - card.h / 2);
   const vertical = { below: [cx, tile.y + tile.size + 8], above: [cx, tile.y - 8 - card.h] };
   const order = prefer === 'above' ? ['above', 'below'] : ['below', 'above'];
-  const spots = [...order.map(s => [s, ...vertical[s]]), ['top', cx, lo], ['bottom', cx, hi],
-    ['right', tile.x + tile.size + 8, cy], ['left', tile.x - 8 - card.w, cy]];
+  const spots = [
+    ...order.map((s) => [s, ...vertical[s]]),
+    ['top', cx, lo],
+    ['bottom', cx, hi],
+    ['right', tile.x + tile.size + 8, cy],
+    ['left', tile.x - 8 - card.w, cy],
+  ];
   const fits = ([, x, y]) => x >= 8 && x + card.w <= area.w - 8 && y >= lo && y <= hi;
   const over = ([, x, y], t) => t && x < t.x + t.size && x + card.w > t.x && y < t.y + t.size && y + card.h > t.y;
-  const [side, left, top] = spots.find(s => fits(s) && !over(s, me) && !over(s, tile)) ?? spots.find(fits) ?? spots[0];
+  const [side, left, top] =
+    spots.find((s) => fits(s) && !over(s, me) && !over(s, tile)) ?? spots.find(fits) ?? spots[0];
   return { left: Math.round(left), top: Math.round(top), side };
 }
 
@@ -284,7 +465,8 @@ export function setHtml(el, html) {
 function morphChildren(to, from) {
   const want = [...from.childNodes];
   for (let i = 0; i < want.length; i++) {
-    const have = to.childNodes[i], w = want[i];
+    const have = to.childNodes[i],
+      w = want[i];
     if (!have) to.appendChild(w);
     else if (have.nodeType !== w.nodeType || have.nodeName !== w.nodeName) to.replaceChild(w, have);
     else if (have.nodeType === Node.ELEMENT_NODE) morphElement(have, w);
@@ -300,79 +482,135 @@ function morphElement(have, w) {
 }
 
 /** The felt-air number in the top strip: a button, no hover tip, whose tap opens its shares (feelsShares). */
-export const feltButton = f => `<button class="feels-btn" data-open="feels" aria-label="Feels like ${deg(f.totalF)}: why">
+export const feltButton = (
+  f,
+) => `<button class="feels-btn" data-open="feels" aria-label="Feels like ${deg(f.totalF)}: why">
   ${img('ui/temperature')}<span class="num" style="color:${f.totalF < 20 ? 'var(--frost)' : 'var(--bone)'}">${deg(f.totalF)}</span><span class="muted">feels like</span></button>`;
 
-const SHARE_ICON = { Air: 'ui/temperature', Place: 'ui/location', Wind: 'ui/wind', Sun: 'ui/sun', Rain: 'ui/water', Snow: 'ui/water',
-  Shelter: 'ui/shelter', Fire: 'ui/fire', Torch: 'ui/torch', Bedding: 'ui/energy' };
+const SHARE_ICON = {
+  Air: 'ui/temperature',
+  Place: 'ui/location',
+  Wind: 'ui/wind',
+  Sun: 'ui/sun',
+  Rain: 'ui/water',
+  Snow: 'ui/water',
+  Shelter: 'ui/shelter',
+  Fire: 'ui/fire',
+  Torch: 'ui/torch',
+  Bedding: 'ui/energy',
+};
 /** The shares in whole degrees: the air as it reads, then the rest rounded by largest remainder to make up the
  *  shown felt temperature. */
-const roundShares = f => {
+const roundShares = (f) => {
   const [air, ...rest] = f.terms;
-  const floors = rest.map(t => Math.floor(t.deltaF));
+  const floors = rest.map((t) => Math.floor(t.deltaF));
   let extra = Math.round(f.totalF) - Math.round(air.deltaF) - floors.reduce((x, y) => x + y, 0);
-  const byRemainder = rest.map((t, i) => i).sort((x, y) => (rest[y].deltaF - floors[y]) - (rest[x].deltaF - floors[x]) || x - y);
+  const byRemainder = rest
+    .map((t, i) => i)
+    .sort((x, y) => rest[y].deltaF - floors[y] - (rest[x].deltaF - floors[x]) || x - y);
   for (const i of byRemainder) if (extra-- > 0) floors[i]++;
   return [Math.round(air.deltaF), ...floors];
 };
 /** The felt air's shares as rows: the sky's air as it is, then each share signed, green where it warms and
  *  red where it cools, as the old hover tip coloured them. */
-export const feelsShares = f => roundShares(f).map((n, i) => [f.terms[i], n]).map(([t, n], i) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
-  <span class="v">${i === 0 ? `${n}°F` : signed(n, '°')}</span></div>`).join('');
+export const feelsShares = (f) =>
+  roundShares(f)
+    .map((n, i) => [f.terms[i], n])
+    .map(
+      (
+        [t, n],
+        i,
+      ) => `<div class="kv ${i === 0 ? '' : t.deltaF > 0 ? 'plus' : 'minus'}">${img(SHARE_ICON[t.name])}<span>${esc(t.name)}</span>
+  <span class="v">${i === 0 ? `${n}°F` : signed(n, '°')}</span></div>`,
+    )
+    .join('');
 
 /** A second press this soon after the first, at the same point or of the same key, is the same press doubled: a double
  *  click, a double tap, a bounced key. */
-export const DOUBLE_MS = 400, DOUBLE_PX = 24;
+export const DOUBLE_MS = 400,
+  DOUBLE_PX = 24;
 /** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key (`at`
  *  in ms). A press that doubles the last one that counted does not count, so pressing twice does what pressing once
  *  does: the second never undoes the first, nor presses what the first brought up under the same point. */
 export function pressGate() {
   let last = null;
-  return p => {
-    const doubled = last && p.at - last.at < DOUBLE_MS
-      && (p.key != null ? p.key === last.key : last.key == null && Math.hypot(p.x - last.x, p.y - last.y) <= DOUBLE_PX);
+  return (p) => {
+    const doubled =
+      last &&
+      p.at - last.at < DOUBLE_MS &&
+      (p.key != null ? p.key === last.key : last.key == null && Math.hypot(p.x - last.x, p.y - last.y) <= DOUBLE_PX);
     if (!doubled) last = p;
     return !doubled;
   };
 }
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
-export const drawerAfter = (drawer, open) => drawer?.kind === open ? null : { kind: open };
+export const drawerAfter = (drawer, open) => (drawer?.kind === open ? null : { kind: open });
 
 /** A stack's icon: its own when the resource has one (by the view's `resource` id), else its category's (the view's `kind`: fuel, tinder, food, water, medicine or material). */
-const OWN_ICON = { Hide: 'ui/hide', ScrapedHide: 'ui/hide', CuredHide: 'ui/hide', MammothHide: 'ui/hide', Bone: 'ui/bone', Charcoal: 'ui/charcoal' };
-export const stackIcon = (category, resource) => OWN_ICON[resource] ?? ({ fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' })[category] ?? 'ui/materials';
-
+const OWN_ICON = {
+  Hide: 'ui/hide',
+  ScrapedHide: 'ui/hide',
+  CuredHide: 'ui/hide',
+  MammothHide: 'ui/hide',
+  Bone: 'ui/bone',
+  Charcoal: 'ui/charcoal',
+};
+export const stackIcon = (category, resource) =>
+  OWN_ICON[resource] ??
+  { fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' }[category] ??
+  'ui/materials';
 
 /** The tile sheet (ViewDto.Sheet) as the drawer shows it (documentation/ui-rules.md): each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
  *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
 export function sheetHtml(sheet, now) {
-  const when = f => f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '';
-  const line = (f, cls) => `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
-  const entry = e => `<div class="se">${line(e.fact, 'sf')}${e.lines.map(l => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion) : ''}</div>`;
-  const opinionHtml = o => `${line({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub')}${opinionBar(o.value)}${o.causes.map(c => line(c, 'sf sub')).join('')}`;
-  const body = g => g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
-  const head = g => `<span class="label">${esc(g.title)}</span>`;
-  const group = g => g.open ? `<div class="sec sheet-g"><div class="sec-h">${head(g)}</div>${body(g)}</div>`
-    : `<details class="sec sheet-g"><summary class="sec-h">${head(g)}</summary>${body(g)}</details>`;
-  const stale = sheet.seenMinute != null ? `<p class="stale">As you last saw it</p><p class="note">Seen ${ago(now - sheet.seenMinute)}</p>` : '';
+  const when = (f) => (f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '');
+  const line = (f, cls) =>
+    `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
+  const entry = (e) =>
+    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion) : ''}</div>`;
+  const opinionHtml = (o) =>
+    `${line({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub')}${opinionBar(o.value)}${o.causes.map((c) => line(c, 'sf sub')).join('')}`;
+  const body = (g) =>
+    g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
+  const head = (g) => `<span class="label">${esc(g.title)}</span>`;
+  const group = (g) =>
+    g.open
+      ? `<div class="sec sheet-g"><div class="sec-h">${head(g)}</div>${body(g)}</div>`
+      : `<details class="sec sheet-g"><summary class="sec-h">${head(g)}</summary>${body(g)}</details>`;
+  const stale =
+    sheet.seenMinute != null
+      ? `<p class="stale">As you last saw it</p><p class="note">Seen ${ago(now - sheet.seenMinute)}</p>`
+      : '';
   return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
 }
 
 /** A person's opinion of the player (OpinionDto.value, -1 to 1) as a signed number to two places: "+0.42", "−0.30", "0.00". */
-export const opinionWord = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
+export const opinionWord = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
 /** The opinion as a bar from its middle: right and green for a good one, left and red for a bad one. */
-export const opinionBar = v => {
+export const opinionBar = (v) => {
   const w = Math.abs(v) * 50;
   return `<div class="opbar ${v < 0 ? 'minus' : 'plus'}"><i style="left:${v < 0 ? 50 - w : 50}%;width:${w}%"></i></div>`;
 };
 
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
-export const fireIcon = phase => phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire';
+export const fireIcon = (phase) => (phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire');
 /** Each mark a remembered place carries (a view.map.places flag) and its icon, on the map and in the place's lines. */
-export const MARK_ICON = { shelter: 'shelter', rack: 'curing', station: 'ui/meat', den: 'danger', discovery: 'ui/inspect', pile: 'loot', cache: 'cache', bedding: 'bed', snare: 'trap',
-  body: 'body', bones: 'bones', carcass: 'carcass' };
+export const MARK_ICON = {
+  shelter: 'shelter',
+  rack: 'curing',
+  station: 'ui/meat',
+  den: 'danger',
+  discovery: 'ui/inspect',
+  pile: 'loot',
+  cache: 'cache',
+  bedding: 'bed',
+  snare: 'trap',
+  body: 'body',
+  bones: 'bones',
+  carcass: 'carcass',
+};
 
 /** The icons a remembered place (a view.map.places entry) is drawn with, in the map's corner scheme: shelter, rack and
  *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones and carcass bottom right.
@@ -380,17 +618,38 @@ export const MARK_ICON = { shelter: 'shelter', rack: 'curing', station: 'ui/meat
  *  other corner of its row. Out of sight (vis false) they are dimmed, as last seen. Each: { name, x, y, size, alpha },
  *  x and y within the cell. */
 export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
-  const dim = a => vis ? 1 : a, pad = 4;
+  const dim = (a) => (vis ? 1 : a),
+    pad = 4;
   const mark = (key, k, alpha) => p[key] && [MARK_ICON[key], k, alpha];
   const rows = [
-    [[mark('shelter', 0.8, dim(0.6)), mark('rack', 0.5, dim(0.6)), mark('station', 0.5, p.station === 'ready' ? 1 : 0.4)],
-      [mark('den', 0.5, dim(0.7)), mark('discovery', 0.5, dim(0.6))]],
-    [[mark('pile', 0.5, dim(0.6)), mark('cache', 0.5, dim(0.6)), mark('bedding', 0.5, dim(0.6)), mark('snare', 0.5, dim(0.6))],
-      [p.fire && [fireIcon(p.fire), 0.75, dim(0.55)], mark('body', 0.5, dim(0.6)), mark('bones', 0.5, dim(0.6)), mark('carcass', 0.6, dim(0.6))]],
+    [
+      [
+        mark('shelter', 0.8, dim(0.6)),
+        mark('rack', 0.5, dim(0.6)),
+        mark('station', 0.5, p.station === 'ready' ? 1 : 0.4),
+      ],
+      [mark('den', 0.5, dim(0.7)), mark('discovery', 0.5, dim(0.6))],
+    ],
+    [
+      [
+        mark('pile', 0.5, dim(0.6)),
+        mark('cache', 0.5, dim(0.6)),
+        mark('bedding', 0.5, dim(0.6)),
+        mark('snare', 0.5, dim(0.6)),
+      ],
+      [
+        p.fire && [fireIcon(p.fire), 0.75, dim(0.55)],
+        mark('body', 0.5, dim(0.6)),
+        mark('bones', 0.5, dim(0.6)),
+        mark('carcass', 0.6, dim(0.6)),
+      ],
+    ],
   ];
   const out = [];
   rows.forEach(([left, right], bottom) => {
-    const l = left.filter(Boolean), r = right.filter(Boolean), across = cell - 2 * pad;
+    const l = left.filter(Boolean),
+      r = right.filter(Boolean),
+      across = cell - 2 * pad;
     const lay = (icons, fromRight, room) => {
       const fit = Math.min(1, room / icons.reduce((a, [, k]) => a + k * sp, 0));
       let x = fromRight ? cell - pad : pad;
