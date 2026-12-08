@@ -145,7 +145,11 @@ export function createObserverMap(canvas, get) {
       const tx = (a.toX != null ? a.x + (a.toX - a.x) * a.crossingPct : a.x) + fan,
         ty = (a.toY != null ? a.y + (a.toY - a.y) * a.crossingPct : a.y) + Math.abs(fan) * 0.5;
       let d = drawn.get(a.id);
-      if (!d || Math.abs(d.x - tx) + Math.abs(d.y - ty) > 6) drawn.set(a.id, (d = { x: tx, y: ty })); // a jump, not a walk
+      // a jump, not a walk
+      if (!d || Math.abs(d.x - tx) + Math.abs(d.y - ty) > 6) {
+        d = { x: tx, y: ty };
+        drawn.set(a.id, d);
+      }
       d.x += (tx - d.x) * ease;
       d.y += (ty - d.y) * ease;
       if (d.x < x0 - 2 || d.x > x1 + 2 || d.y < y0 - 2 || d.y > y1 + 2) continue;

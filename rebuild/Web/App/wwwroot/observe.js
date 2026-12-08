@@ -66,7 +66,7 @@ function refreshMap(force) {
   if (!S.view || S.mapMinute === S.view.minute) return Promise.resolve();
   if (!force && performance.now() - S.mapAt < MAP_EVERY_MS) return Promise.resolve();
   const gen = S.gen;
-  return (S.mapLoading = call(async () => {
+  S.mapLoading = call(async () => {
     const minute = S.view.minute,
       map = await obs.map(); // calls run one at a time: nothing moves the clock between
     if (gen !== S.gen) return;
@@ -75,7 +75,8 @@ function refreshMap(force) {
     S.mapAt = performance.now();
   }).finally(() => {
     S.mapLoading = null;
-  }));
+  });
+  return S.mapLoading;
 }
 
 /** One call to the world at a time: a click while time runs waits its turn behind the call in flight.

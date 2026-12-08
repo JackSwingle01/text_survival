@@ -95,7 +95,9 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   }
   /** Labels stacked a fact to a line, the last centred at py. */
   function labels(texts, px, py, color) {
-    texts.forEach((t, i) => label(t, px, py - (texts.length - 1 - i) * 20, color));
+    texts.forEach((t, i) => {
+      label(t, px, py - (texts.length - 1 - i) * 20, color);
+    });
   }
   function brackets(px, py, color) {
     ctx.fillStyle = color;

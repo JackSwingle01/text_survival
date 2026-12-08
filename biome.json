@@ -23,30 +23,21 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended",
-      "style": {
-        "useTemplate": "off",
-        "useExponentiationOperator": "off",
-        "noDescendingSpecificity": "off"
-      },
-      "suspicious": {
-        "noAssignInExpressions": "off",
-        "useIterableCallbackReturn": "off"
-      },
-      "correctness": {
-        "noUnusedFunctionParameters": "off"
-      },
-      "complexity": {
-        "noImportantStyles": "off",
-        "noCommaOperator": "off",
-        "noAdjacentSpacesInRegex": "off"
-      }
+      "preset": "recommended"
     }
   },
   "overrides": [
     {
       "includes": ["rebuild/Tools/TuneViewer/wwwroot/app.js"],
       "linter": { "rules": { "suspicious": { "noRedundantUseStrict": "off" } } }
+    },
+    {
+      "includes": [
+        "rebuild/Web/App/wwwroot/style.css",
+        "rebuild/Web/App/wwwroot/old-web.css",
+        "rebuild/Tools/TuneViewer/wwwroot/style.css"
+      ],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
     }
   ]
 }

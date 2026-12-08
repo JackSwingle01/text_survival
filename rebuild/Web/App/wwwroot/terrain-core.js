@@ -240,7 +240,7 @@ function pixelArt(rows, keys) {
   const h = rows.length,
     w = rows[0].length,
     data = new Uint8ClampedArray(w * h * 4);
-  rows.forEach((r, y) =>
+  rows.forEach((r, y) => {
     [...r].forEach((k, x) => {
       if (k === '.') return;
       const [cr, cg, cb] = hex(keys[k]),
@@ -249,8 +249,8 @@ function pixelArt(rows, keys) {
       data[i + 1] = cg;
       data[i + 2] = cb;
       data[i + 3] = 255;
-    }),
-  );
+    });
+  });
   return { w, h, data };
 }
 /**
@@ -1097,7 +1097,10 @@ export function createBaker(map, stateAt, world, tex) {
   const art = new Map();
   const texture = (name) => {
     let a = art.get(name);
-    if (!a) art.set(name, (a = tex(resolveArt(name))));
+    if (!a) {
+      a = tex(resolveArt(name));
+      art.set(name, a);
+    }
     return a;
   };
   function sample(name, px, py) {

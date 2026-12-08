@@ -506,7 +506,7 @@ const roundShares = (f) => {
   const floors = rest.map((t) => Math.floor(t.deltaF));
   let extra = Math.round(f.totalF) - Math.round(air.deltaF) - floors.reduce((x, y) => x + y, 0);
   const byRemainder = rest
-    .map((t, i) => i)
+    .map((_t, i) => i)
     .sort((x, y) => rest[y].deltaF - floors[y] - (rest[x].deltaF - floors[x]) || x - y);
   for (const i of byRemainder) if (extra-- > 0) floors[i]++;
   return [Math.round(air.deltaF), ...floors];

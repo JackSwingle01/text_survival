@@ -618,9 +618,7 @@ async function launch() {
       );
     }
     if (m.method === 'Runtime.exceptionThrown')
-      problems.push(
-        'exception: ' + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text),
-      );
+      problems.push(`exception: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
     if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !/fonts\.g/.test(m.params.entry.url ?? ''))
       problems.push(`log: ${m.params.entry.text} ${m.params.entry.url ?? ''}`);
   });
@@ -1509,10 +1507,10 @@ try {
 } finally {
   cdp.close();
 }
-for (const n of cdp.notes) console.log('  ' + n);
+for (const n of cdp.notes) console.log(`  ${n}`);
 if (cdp.problems.length) {
   console.error('Console errors:');
-  for (const p of cdp.problems) console.error('  ' + p);
+  for (const p of cdp.problems) console.error(`  ${p}`);
   failed = true;
 }
 process.exit(failed ? 1 : 0);

@@ -30,7 +30,7 @@ export function serve(rootDir, port = 0) {
       'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
       'Cache-Control': 'no-store',
     };
-    if ((req.headers['accept-encoding'] ?? '').includes('br') && fs.existsSync(file + '.br')) {
+    if ((req.headers['accept-encoding'] ?? '').includes('br') && fs.existsSync(`${file}.br`)) {
       headers['Content-Encoding'] = 'br';
       file += '.br';
     }

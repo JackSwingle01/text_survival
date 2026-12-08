@@ -94,6 +94,7 @@
   box-sizing: border-box;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the hidden attribute hides an element whatever display its class gives it */
   display: none !important;
 }
 html,

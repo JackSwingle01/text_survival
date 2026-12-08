@@ -89,7 +89,7 @@ export const LAYERS = [
   {
     name: 'Lost blood pulses red with the heart',
     from: 'bleed',
-    paint: (ctx, w, h, k, now, o) =>
+    paint: (ctx, w, h, k, _now, o) =>
       ramp(
         ctx,
         w,

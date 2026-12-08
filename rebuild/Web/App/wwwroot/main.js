@@ -261,7 +261,7 @@ async function run(id, extra = {}) {
   let over = false; // the job has ended and been shown: the page may already be running the next by the time this one's save is written
   try {
     let v = await client.act({ verb: id, ...extra });
-    apply(v, { keepDrawer: true });
+    apply(v);
     if (!v.job.finished) {
       const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
@@ -291,7 +291,7 @@ async function run(id, extra = {}) {
         if (S.stop) {
           S.stop = false;
           v = await client.act({ stop: true });
-          apply(v, { keepDrawer: true });
+          apply(v);
           continue;
         }
         const before = S.displayMinute ?? v.minute,
@@ -324,7 +324,7 @@ async function run(id, extra = {}) {
         v = await asked;
         // The chunk shows as it comes (the fuel on the fire, the finds, each heard as it lands); its minutes then play out as its animation.
         S.displayMinute = before;
-        apply(v, { keepDrawer: true });
+        apply(v);
         hearFinds(jobBefore, v.job);
         if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire')
           fireFx().feed(fuelSize(verb.resource));
@@ -339,7 +339,7 @@ async function run(id, extra = {}) {
       fireFx().resolve(!!v.fire?.burning);
       await shown;
       S.held = null;
-      apply(v, { keepDrawer: true });
+      apply(v);
     }
     if (S.drawer?.kind === 'fire') S.drawer.striking = false;
     jobOver();
@@ -461,7 +461,7 @@ const trendMark = (stat) => {
   return d ? `<span class="trend ${d}">${d === 'up' ? '▲' : '▼'}</span>` : '';
 };
 
-function apply(v, { keepDrawer = false } = {}) {
+function apply(v) {
   if (S.held) {
     S.held = v;
     return;
@@ -703,7 +703,6 @@ function renderNarrative() {
             .map(
               (
                 l,
-                i,
               ) => `<div class="narrative-line ${l.kind === 'bad' ? 'bad' : l.kind === 'rare' ? 'rare' : ''} ${l.seq > 0 && performance.now() - l.at < NOTE_MS ? 'fresh' : ''}">
       <span class="t">${clock(minuteOfDay(l.minute))}</span>${img(l.icon)}<span>${esc(l.text)}</span></div>`,
             )
@@ -1126,7 +1125,7 @@ function hereFeature(v, t) {
 
 /** What is here, as information only: no button acts in it (ui-rules.md, "Here is for looking"). Each thing's actions are
  *  its dock button's own menu, and the fire's the popup's. */
-function renderHere(d, v) {
+function renderHere(_d, v) {
   const p = v.place,
     f = v.fire;
   head(
@@ -1169,7 +1168,7 @@ function renderFeature(d, v) {
   );
 }
 
-function renderCamp(d, v) {
+function renderCamp(_d, v) {
   head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
   setHtml(
     $('sideBody'),
@@ -1407,14 +1406,14 @@ async function openSheet(x, y) {
   S.selected = { x, y };
   openDrawer({ kind: 'place', x, y });
   try {
-    apply(await client.act({ look: { x, y } }), { keepDrawer: true });
+    apply(await client.act({ look: { x, y } }));
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
   }
 }
 
-function renderMake(d, v) {
+function renderMake(_d, v) {
   head('ui/project', 'Make', '');
   const makes = v.make.filter((x) => x.kind === 'make'),
     abandons = v.make.filter((x) => x.kind === 'abandon'),
@@ -1528,12 +1527,12 @@ function renderBody(d, v) {
 }
 
 /** The felt air's shares, opened from its number in the top strip. */
-function renderFeels(d, v) {
+function renderFeels(_d, v) {
   head('ui/temperature', 'Feels like', `<span class="cost num">${deg(v.feels.totalF)}</span>`);
   setHtml($('sideBody'), section('What makes it', `<div class="factors">${feelsShares(v.feels)}</div>`));
 }
 
-function renderPack(d, v) {
+function renderPack(_d, v) {
   const p = v.pack;
   head('ui/backpack', 'Pack', `<span class="cost num">${p.packKg.toFixed(1)} / ${p.capacityKg} kg</span>`);
   // One list of everything carried and worn; a click opens a row: what it is, then what you can do with it.
@@ -1594,7 +1593,7 @@ function renderPack(d, v) {
 }
 const Names = { kg: (kg) => (kg >= 1 ? `${kg.toFixed(1)} kg` : `${Math.round(kg * 1000)} g`) };
 
-function renderLog(d, v) {
+function renderLog(_d, v) {
   head('ui/journal', 'Journal', '');
   let day = null;
   const rows = [...v.log]
@@ -1614,19 +1613,19 @@ const dayOf = (m) => S.view.clock.day + Math.floor((S.view.clock.minuteOfDay + (
 
 async function renderSave(d) {
   head('ui/storage', 'Save', '');
-  const slot =
-    d.slot === undefined
-      ? ((d.slot = null),
-        getSave()
-          .then((s) => {
-            d.slot = s ?? false;
-            if (S.drawer === d) renderDrawer();
-          })
-          .catch(() => {
-            d.slot = false;
-          }),
-        null)
-      : d.slot;
+  let slot = d.slot;
+  if (slot === undefined) {
+    d.slot = null;
+    slot = null;
+    getSave()
+      .then((s) => {
+        d.slot = s ?? false;
+        if (S.drawer === d) renderDrawer();
+      })
+      .catch(() => {
+        d.slot = false;
+      });
+  }
   setHtml(
     $('sideBody'),
     `

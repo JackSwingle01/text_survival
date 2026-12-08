@@ -61,7 +61,7 @@ const strikeRGB = (t) => {
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 /** Where on the bar a failed strike dies: anywhere past the first fifth, mostly late (u is uniform in [0, 1)). */
-export const failPoint = (u) => 0.2 + 0.75 * Math.pow(u, 0.35);
+export const failPoint = (u) => 0.2 + 0.75 * u ** 0.35;
 /** How big a piece of fuel is, for how hard the fire flares when it goes on. */
 export const fuelSize = (resource) =>
   /Tinder|Bark|Amadou|Usnea|Chaga/.test(resource ?? '')
@@ -285,7 +285,7 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     const { s, y0, size } = geo(),
       lit = F.burning || F.embers,
       live = F.burning;
-    F.punch *= Math.pow(0.02, dt); // a feed's flare is gone in about a second
+    F.punch *= 0.02 ** dt; // a feed's flare is gone in about a second
     const pu = F.punch,
       k = heatK(F.heat),
       kk = Math.min(1, k + 0.2 * pu);
@@ -369,8 +369,8 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     if (st.fade != null) {
       // it died: the glow and smoke fall away
       st.fade -= dt;
-      F.glow *= Math.pow(0.08, dt);
-      F.smoke *= Math.pow(0.3, dt);
+      F.glow *= 0.08 ** dt;
+      F.smoke *= 0.3 ** dt;
       if (Math.random() < dt * 4 * F.smoke) spawn('smoke', 1, F.smoke);
       if (A) {
         set(A.scrape.g.gain, 0, 0.03);
@@ -387,8 +387,8 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
     st.t += dt;
     // Until the sim answers, the bar may not pass 95%.
     const p = Math.min(st.ok == null ? 0.95 : 1, st.len ? st.t / st.len : 1);
-    F.smoke = Math.pow(p, 1.3);
-    F.glow = Math.pow(p, 2.2) * (0.8 + Math.random() * 0.4);
+    F.smoke = p ** 1.3;
+    F.glow = p ** 2.2 * (0.8 + Math.random() * 0.4);
     onStrike(p, strikeWord(p));
     if (Math.random() < dt * (1 + 12 * F.smoke)) spawn('smoke', 1, F.smoke);
     if (A) {
@@ -415,9 +415,9 @@ export function createFireFx(canvas, { onStrike = () => {} } = {}) {
           gain: 0.015 + Math.random() * 0.035,
           dur: 0.006 + Math.random() * 0.012,
         });
-      set(A.hiss.g.gain, isMuted() ? 0 : 0.18 * Math.pow(p, 2.2));
+      set(A.hiss.g.gain, isMuted() ? 0 : 0.18 * p ** 2.2);
       set(A.bed.g.gain, isMuted() ? 0 : 0.1 * F.glow);
-      if (!isMuted() && Math.random() < dt * 9 * Math.pow(p, 3)) crackle(0.5);
+      if (!isMuted() && Math.random() < dt * 9 * p ** 3) crackle(0.5);
     }
     if (st.ok === false && p >= st.failAt) {
       fizzle();

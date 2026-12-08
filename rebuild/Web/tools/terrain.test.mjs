@@ -384,11 +384,11 @@ test('dust, patches, mud and pond ice each draw their own art', () => {
     ['dusting', { ...dry, snowCm: 2 }, art((n) => `terrain/snow/dust_flat_${n}`), 0.95],
     ['patchy snow', { ...dry, snowCm: GROUND.patchedCm }, art((n) => `terrain/snow/patchy_flat_${n}`), 0.8],
     ['soaked ground', { ...dry, mudLevel: 1 }, art((n) => `terrain/mud_${n}_summer`), 0.95],
-    ['thick pond ice', { ...dry, waterCm: 5, ice: true }, (n, px, py) => ice(px, py, 'thick'), 0.95],
+    ['thick pond ice', { ...dry, waterCm: 5, ice: true }, (_n, px, py) => ice(px, py, 'thick'), 0.95],
     [
       'thin ice on a flooded cell',
       { ...dry, waterCm: GROUND.thickIceCm - 0.1, ice: true },
-      (n, px, py) => ice(px, py, 'thin'),
+      (_n, px, py) => ice(px, py, 'thin'),
       0.95,
     ],
   ];
@@ -408,7 +408,7 @@ test('dust, patches, mud and pond ice each draw their own art', () => {
 test('saturated mud under a thin frozen film draws mostly mud, not a sheet of ice', () => {
   const [x, y] = openLand('plain').concat(openLand('forest'))[0];
   const m = mapDto(() => ({ ...dry, mudLevel: 1, waterCm: 1, ice: true }));
-  const film = shownShare(m, x, y, SUMMER_WORLD, (n, px, py) => ice(px, py, 'thin')),
+  const film = shownShare(m, x, y, SUMMER_WORLD, (_n, px, py) => ice(px, py, 'thin')),
     mud = shownShare(
       m,
       x,
@@ -707,7 +707,7 @@ test("the ground is the view's own, out of sight too: the page keeps nothing bet
   g.see({ ...away, surface: [] });
   assert.equal(g.stateAt(3, 3), cellState(null, TERRAIN[m.known[i]]), 'a known tile the view does not list is bare');
   assert.ok(g.version > before);
-  const unseen = { ...away, known: m.known.slice(0, i) + '.' + m.known.slice(i + 1), surface: [] };
+  const unseen = { ...away, known: `${m.known.slice(0, i)}.${m.known.slice(i + 1)}`, surface: [] };
   g.see(unseen);
   assert.equal(g.stateAt(3, 3), BARE);
   assert.throws(() => g.see({ ...unseen, surface: [{ i, ...deep }] }), /never been seen/);

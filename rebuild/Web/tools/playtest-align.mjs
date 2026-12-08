@@ -29,7 +29,7 @@ export function parseTranscript(text) {
     const m = line.match(/^(\d{1,2}(?::\d{2}){1,2})\s+(.*)$/);
     if (!m) {
       if (!lines.length) throw new Error(`The transcript does not start with a time: "${line}"`);
-      lines.at(-1).text += ' ' + line;
+      lines.at(-1).text += ` ${line}`;
       continue;
     }
     const parts = m[2].split(/\s{2,}|\t+/);
@@ -220,7 +220,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fs.readFileSync(files[1], 'utf8'),
       { manual },
     );
-    for (const w of warnings) console.error('warning: ' + w);
+    for (const w of warnings) console.error(`warning: ${w}`);
     if (outFile) {
       fs.writeFileSync(outFile, markdown);
       console.error(`${outFile}: ${anchors.length} anchor(s)`);

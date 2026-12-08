@@ -9,7 +9,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const fmt = (v, d = 3) =>
   v == null || Number.isNaN(v) ? '-' : Math.abs(v) >= 100 ? v.toFixed(0) : (+v.toFixed(d)).toString();
-const pct = (v) => (v == null ? '-' : (v * 100).toFixed(v < 0.1 && v > 0 ? 1 : 0) + '%');
+const pct = (v) => (v == null ? '-' : `${(v * 100).toFixed(v < 0.1 && v > 0 ? 1 : 0)}%`);
 
 // How fights end, in the order the bars stack. The colour belongs to the ending everywhere; the
 // words come from the scenario's sides (endingLabel).
@@ -82,10 +82,10 @@ const COND = {
 };
 
 // A side: name (on cards), the (as a subject), obj (as an object), you (the player drives it).
-const one = (species, extra = '') => ({ name: species + extra, the: 'the ' + species, obj: 'it', subj: 'it' });
-const many = (n, species, plural, pack) => ({
+const one = (species, extra = '') => ({ name: species + extra, the: `the ${species}`, obj: 'it', subj: 'it' });
+const many = (n, plural, pack) => ({
   name: pack ? `pack of ${n} ${plural}` : `${n} ${plural}`,
-  the: pack ? 'the pack' : 'the ' + plural,
+  the: pack ? 'the pack' : `the ${plural}`,
   obj: 'them',
   subj: 'they',
   pack,
@@ -98,28 +98,32 @@ const you = (weapon) => ({
   you: true,
 });
 const PLURAL = { wolf: 'wolves', caribou: 'caribou', bison: 'bison', bear: 'bears', person: 'people' };
-const side = (n, species, pack) => (n === 1 ? one(species) : many(n, species, PLURAL[species] ?? species + 's', pack));
+const side = (n, species, pack) => (n === 1 ? one(species) : many(n, PLURAL[species] ?? `${species}s`, pack));
 
 function sidesOf(name) {
   const info = state.header.scenarios[name];
   if (info.sides) return info.sides; // a display name per side, when the spec gives one
   const s = info.setup;
-  let m;
-  if ((m = s.match(/^hunt_([a-z]+)_/))) return { a: you(info.weapon), b: one(m[1]), hunt: true };
-  if ((m = s.match(/^wolf1_/))) return { a: you(info.weapon), b: one('wolf') };
-  if ((m = s.match(/^pack(\d+)_/))) return { a: you(info.weapon), b: side(+m[1], 'wolf', true) };
+  let m = s.match(/^hunt_([a-z]+)_/);
+  if (m) return { a: you(info.weapon), b: one(m[1]), hunt: true };
+  if (/^wolf1_/.test(s)) return { a: you(info.weapon), b: one('wolf') };
+  m = s.match(/^pack(\d+)_/);
+  if (m) return { a: you(info.weapon), b: side(+m[1], 'wolf', true) };
   if (s === 'bear_den') return { a: you(info.weapon), b: { ...one('bear'), name: 'bear at its den' } };
   if (s.startsWith('bear_')) return { a: you(info.weapon), b: one('bear') };
-  if ((m = s.match(/^wolves(\d+)_vs_([a-z]+?)(\d+)/))) return { a: side(+m[1], 'wolf', true), b: side(+m[3], m[2]) };
-  if ((m = s.match(/^(one|two)_people?_vs_wolves(\d+)/))) {
+  m = s.match(/^wolves(\d+)_vs_([a-z]+?)(\d+)/);
+  if (m) return { a: side(+m[1], 'wolf', true), b: side(+m[3], m[2]) };
+  m = s.match(/^(one|two)_people?_vs_wolves(\d+)/);
+  if (m) {
     const n = m[1] === 'two' ? 2 : 1;
     const a = n === 1 ? { name: 'a person', the: 'the person', obj: 'them', subj: 'they' } : side(2, 'person');
     if (info.weapon !== 'none') a.name += ` (${WEAPON[info.weapon] ?? info.weapon})`;
     return { a, b: side(+m[2], 'wolf') };
   }
-  if ((m = s.match(/^(.+)_vs_(.+)$/)))
+  m = s.match(/^(.+)_vs_(.+)$/);
+  if (m)
     return {
-      a: { ...one(m[1].replace(/_/g, ' ')), the: 'the ' + m[1].replace(/_/g, ' ') },
+      a: { ...one(m[1].replace(/_/g, ' ')), the: `the ${m[1].replace(/_/g, ' ')}` },
       b: one(m[2].replace(/_/g, ' ')),
     };
   return { a: you(info.weapon), b: one(s.replace(/_/g, ' ')) };
@@ -388,7 +392,7 @@ const genAt = () => state.gens[state.gen - 1];
 
 function renderStatus() {
   const s = $('status');
-  s.className = 'status' + (state.finished ? '' : ' live');
+  s.className = `status${state.finished ? '' : ' live'}`;
   s.textContent = state.finished ? 'finished' : 'live';
   const last = state.gens.at(-1);
   $('headline').textContent = last
@@ -458,7 +462,7 @@ function linTicks(lo, hi, n = 4) {
   return out;
 }
 function niceStep(raw) {
-  const p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const p = 10 ** Math.floor(Math.log10(raw || 1));
   const f = raw / p;
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
 }
@@ -466,7 +470,7 @@ function logTicks(lo, hi) {
   const out = [];
   for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
     for (const m of [1, 2, 5]) {
-      const t = m * Math.pow(10, e);
+      const t = m * 10 ** e;
       if (t >= lo * 0.999 && t <= hi * 1.001) out.push(t);
     }
   return out.length >= 2 ? out : [lo, hi];
@@ -539,7 +543,7 @@ function bandSpark(name, band) {
   s += `<polyline fill="none" stroke="var(--ink-soft)" stroke-width="1.3" vector-effect="non-scaling-stroke" points="${vals.map((v, i) => (v == null ? '' : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).join(' ')}"/>`;
   const v = vals[state.gen - 1];
   if (v != null) s += `<circle cx="${X(state.gen - 1)}" cy="${Y(v)}" r="2.6" fill="var(--ink)"/>`;
-  return s + '</svg>';
+  return `${s}</svg>`;
 }
 
 function bandTarget(b) {
@@ -561,13 +565,13 @@ function renderScenarios() {
     const sel = name === state.scenario ? ' sel' : '';
     const head = `<div class="title"><h3 title="${esc(versus(sides))}">${esc(versus(sides))}</h3>`;
     if (!sc) {
-      el.className = 'scen' + sel;
-      el.innerHTML = head + `</div><p class="setup">${esc(name)}: not fought this generation</p>`;
+      el.className = `scen${sel}`;
+      el.innerHTML = `${head}</div><p class="setup">${esc(name)}: not fought this generation</p>`;
       continue;
     }
     const scored = info.bands.filter((b) => b.scored);
     const misses = scored.filter((b) => (sc.bands.find((r) => r.name === b.name)?.distance ?? 0) > 0).length;
-    el.className = 'scen' + (scored.length ? (misses ? ' miss' : ' hit') : '') + sel;
+    el.className = `scen${scored.length ? (misses ? ' miss' : ' hit') : ''}${sel}`;
     const tally = scored.length
       ? `<span class="tally ${misses ? 'miss' : 'hit'}">${scored.length - misses} of ${scored.length} bands hit</span>`
       : '<span class="tally none">no bands</span>';
@@ -720,18 +724,18 @@ function describe(code, sides) {
     flags & 2 && e !== 'V' ? `${sides.b.the} killed` : null,
     flags & 4 && e !== 'F' ? `${sides.a.the} fled` : null,
   ].filter(Boolean);
-  return `${label}${bits.length ? ' (' + bits.join(', ') + ')' : ''}, ${rounds} rounds`;
+  return `${label}${bits.length ? ` (${bits.join(', ')})` : ''}, ${rounds} rounds`;
 }
 
 function setMessage(text, kind = '') {
   const m = $('r-message');
-  m.className = 'r-message' + (kind ? ' ' + kind : '');
+  m.className = `r-message${kind ? ` ${kind}` : ''}`;
   m.textContent = text;
 }
 function setArenaState(text, kind = '') {
   const a = $('arena-state');
   a.hidden = text == null;
-  a.className = 'arena-state' + (kind ? ' ' + kind : '');
+  a.className = `arena-state${kind ? ` ${kind}` : ''}`;
   a.textContent = text ?? '';
 }
 
@@ -742,7 +746,8 @@ async function replay() {
     cand = candidateIndex(),
     fight = +$('r-fight').value,
     sides = sidesOf(name);
-  const ticket = (state.ticket = (state.ticket || 0) + 1);
+  state.ticket = (state.ticket || 0) + 1;
+  const ticket = state.ticket;
   setMessage(`Fighting ${versus(sides)}, fight ${fight}, again...`, 'busy');
   setArenaState('Fighting it again...');
   const res = await fetch(
@@ -753,7 +758,7 @@ async function replay() {
     let detail = await res.text();
     try {
       const j = JSON.parse(detail);
-      detail = (j.title ? j.title + ': ' : '') + (j.detail || '');
+      detail = (j.title ? `${j.title}: ` : '') + (j.detail || '');
     } catch {
       /* plain text */
     }
@@ -770,7 +775,7 @@ async function replay() {
   const info = lines[0],
     frames = lines.slice(1);
   state.replay = { frames, index: 0, playing: null, info, grid: info.gridSize, sides };
-  let text = `Generation ${info.gen}, ${info.mean ? 'the mean' : 'candidate #' + info.candidate}, fight ${info.fight} (seed ${info.seed}): ${describe(info.outcome, sides)}.`;
+  let text = `Generation ${info.gen}, ${info.mean ? 'the mean' : `candidate #${info.candidate}`}, fight ${info.fight} (seed ${info.seed}): ${describe(info.outcome, sides)}.`;
   if (info.matchesRecord === true) text += ' Matches the logged ending.';
   if (info.matchesRecord === false) text += ` Does not match the logged ending (${describe(info.recorded, sides)}).`;
   if (info.mean)
@@ -831,11 +836,11 @@ function fighterNames(units, sides) {
   const counts = {},
     totals = {};
   for (const u of units) {
-    const k = u.team + ':' + u.species;
+    const k = `${u.team}:${u.species}`;
     totals[k] = (totals[k] || 0) + 1;
   }
   return units.map((u) => {
-    const k = u.team + ':' + u.species;
+    const k = `${u.team}:${u.species}`;
     counts[k] = (counts[k] || 0) + 1;
     if (sides.a.you && u.team === 0 && u.species === 'Human' && counts[k] === 1) return { name: 'you', you: true };
     const sp = u.species === 'Human' ? 'person' : u.species.toLowerCase();
@@ -848,7 +853,7 @@ const HEAD =
   '<tr><th>Fighter</th><th>State</th><th>Action</th><th>Resolve</th><th>Fitness</th><th>Blood</th><th>Reserve</th><th>Wounds</th></tr>';
 function emptyUnits() {
   $('r-units').innerHTML =
-    HEAD + '<tr><td colspan="8" style="color:var(--ink-soft)">Fighters show here once a fight is loaded.</td></tr>';
+    `${HEAD}<tr><td colspan="8" style="color:var(--ink-soft)">Fighters show here once a fight is loaded.</td></tr>`;
 }
 
 function showFrame(i) {
@@ -969,5 +974,5 @@ function drawArena(f, r) {
 
 boot().catch((e) => {
   $('notice').hidden = false;
-  $('notice').textContent = 'The viewer could not load this run: ' + e.message;
+  $('notice').textContent = `The viewer could not load this run: ${e.message}`;
 });

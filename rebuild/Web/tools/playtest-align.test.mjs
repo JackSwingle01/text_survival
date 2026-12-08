@@ -88,7 +88,7 @@ test("each line is placed by the mark it is nearest, in the player's own clock, 
   const [, first, forage, refused, , last] = markdown.split('\n## ');
   assert.match(first, /^22:31:05 · Day 1 09:00 · Forest Camp \(00:05\)/);
   assert.match(forage, /^22:31:30 · Day 1 09:30 · Forest Camp \(00:30\)/);
-  assert.match(forage, /- Forage: finished\n  - "You find some sticks."\n- Looked at: forage/);
+  assert.match(forage, /- Forage: finished\n {2}- "You find some sticks."\n- Looked at: forage/);
   assert.equal(forage.match(/Forage: finished/g).length, 1, 'the view after the job does not repeat it');
   assert.match(refused, /- Refused: No verb bad/);
   assert.match(last, /^22:36:10/);
@@ -107,7 +107,7 @@ test('a pause in the recording is said, and only moves the lines until the next 
 
 test('with no mark said, it says which lines mention one, and takes an anchor by hand', () => {
   const unsaid = TRANSCRIPT.replace('Marked 22:31:05.', 'Marked twenty-two thirty-one.').replace('Mark 10:36.', 'ok');
-  assert.throws(() => align(RECORD, unsaid), /00:05  Marked twenty-two thirty-one[\s\S]*--anchor/);
+  assert.throws(() => align(RECORD, unsaid), /00:05 {2}Marked twenty-two thirty-one[\s\S]*--anchor/);
   const { anchors } = align(RECORD, unsaid, { manual: [{ at: 5, shown: '22:31:05' }] });
   assert.deepEqual(
     anchors.map((a) => a.shown),

@@ -41,7 +41,10 @@ function intern(patches, snow, dust, laden, mud, water, ice, trodden, used) {
   const usedKey = USED.map((k) => (used[k] ? `${k[0]}${used[k].toFixed(2)}` : '')).join('');
   const key = `d${dust}p${patches.toFixed(2)}s${snow.toFixed(2)}${laden ? 'l' : ''}m${mud.toFixed(2)}w${water.toFixed(2)}${ice}t${trodden.toFixed(2)}${usedKey}`;
   let s = states.get(key);
-  if (!s) states.set(key, (s = Object.freeze({ patches, snow, dust, laden, mud, water, ice, trodden, ...used, key })));
+  if (!s) {
+    s = Object.freeze({ patches, snow, dust, laden, mud, water, ice, trodden, ...used, key });
+    states.set(key, s);
+  }
   return s;
 }
 

@@ -32,6 +32,7 @@ body {
   margin: 0;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the hidden attribute hides an element whatever display its class gives it */
   display: none !important;
 }
 body {
@@ -221,16 +222,6 @@ button {
   border-right: 1px solid var(--seam);
   flex: none;
   white-space: nowrap;
-}
-.clock {
-  display: grid !important;
-  gap: 6px;
-  min-width: 240px;
-}
-.clock-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
 }
 .clock-time {
   font: 600 25px / 1 var(--f-num);
@@ -1415,7 +1406,9 @@ button {
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion stops every animation, however a rule sets it */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion stops every transition, however a rule sets it */
     transition: none !important;
   }
 }
@@ -2077,7 +2070,7 @@ button {
   overflow: hidden;
   flex: none;
   vertical-align: middle;
-  font-feature-settings: "liga" 1 !important;
+  font-feature-settings: "liga" 1;
   font-variant-ligatures: common-ligatures;
   -webkit-font-smoothing: antialiased;
   font-variation-settings:
@@ -2356,21 +2349,21 @@ button {
   letter-spacing: 1px;
   text-transform: uppercase;
 }
-.t-weather {
-  gap: 16px !important;
+.top > .t-weather {
+  gap: 16px;
 }
 /* The weather takes the room the clock, the light and the feels-like leave, and shows as many of its items as fit, in
    order, never a part of one: the rest wrap onto lines that are cut off (each item is the strip's full height). Its tip
    says them all. */
-.t-weather {
-  flex: 1 1 0 !important;
+.top > .t-weather {
+  flex: 1 1 0;
   min-width: 0;
   contain: size;
   flex-wrap: wrap;
   align-content: flex-start;
   overflow: hidden;
-  padding-block: 0 !important;
-  row-gap: 0 !important;
+  padding-block: 0;
+  row-gap: 0;
 }
 .t-weather .weather-item {
   height: 100%;
@@ -2963,10 +2956,10 @@ button {
   }
   .panels,
   .dock-h,
-  .t-weather,
+  .top > .t-weather,
   .clock-day,
   .t-clock .ms {
-    display: none !important;
+    display: none;
   }
   .status {
     display: flex;
@@ -3030,8 +3023,8 @@ button {
 @media (max-width: 860px) and (min-height: 501px) {
   /* The daylight gives way when the upright strip runs short (a later hour, a longer daylight, a colder number):
      its bar shrinks first, and its words end in an ellipsis only after that. */
-  .t-light {
-    flex: 1 1 0 !important;
+  .top > .t-light {
+    flex: 1 1 0;
     min-width: 0;
   } /* the daylight takes what the clock and the temperature leave */
   .t-light .lbar {

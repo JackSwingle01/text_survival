@@ -87,7 +87,7 @@ ws.addEventListener('message', (ev) => {
     pending.delete(m.id);
   }
   if (m.method === 'Runtime.exceptionThrown')
-    logs.push('EXCEPTION ' + JSON.stringify(m.params.exceptionDetails).slice(0, 600));
+    logs.push(`EXCEPTION ${JSON.stringify(m.params.exceptionDetails).slice(0, 600)}`);
 });
 const send = (method, params = {}) =>
   new Promise((r) => {
@@ -97,7 +97,7 @@ const send = (method, params = {}) =>
   });
 const evaluate = async (expr) => {
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
-  if (r.result?.exceptionDetails) throw new Error('page: ' + JSON.stringify(r.result.exceptionDetails).slice(0, 400));
+  if (r.result?.exceptionDetails) throw new Error(`page: ${JSON.stringify(r.result.exceptionDetails).slice(0, 400)}`);
   return r.result?.result?.value;
 };
 const VK = { ' ': 32, ArrowLeft: 37, ArrowRight: 39, '[': 219, ']': 221 };
@@ -118,7 +118,7 @@ const waitFor = async (expr, ms = 60000) => {
     if (await evaluate(expr)) return true;
     await sleep(150);
   }
-  throw new Error('timed out waiting for ' + expr);
+  throw new Error(`timed out waiting for ${expr}`);
 };
 
 await send('Runtime.enable');
@@ -164,7 +164,7 @@ const sideLabels = () =>
 
 const shot = async (name) => {
   const s = await send('Page.captureScreenshot', { format: 'png' });
-  const file = path.join(outDir, name + '.png');
+  const file = path.join(outDir, `${name}.png`);
   fs.writeFileSync(file, Buffer.from(s.result.data, 'base64'));
   return file;
 };
@@ -252,7 +252,7 @@ await step(5, 'scrub the generation', async () => {
     `(() => { const g = document.getElementById('gen'); g.value = 2; g.dispatchEvent(new Event('input')); })()`,
   );
   await key(']', 'BracketRight');
-  return 'generation ' + (await evaluate(`document.getElementById('gen-out').textContent`));
+  return `generation ${await evaluate(`document.getElementById('gen-out').textContent`)}`;
 });
 await step(6, 'pick a headless scenario and fight', async () => {
   await evaluate(`document.querySelector('.scen[data-s="wolves_vs_caribou"]').click()`);
@@ -275,7 +275,7 @@ await step(9, 'follow the newest', async () => {
   await evaluate(
     `(() => { const s = document.getElementById('r-candidate'); s.value = 'best'; s.dispatchEvent(new Event('change')); document.getElementById('follow').click(); })()`,
   );
-  return 'generation ' + (await evaluate(`document.getElementById('gen-out').textContent`));
+  return `generation ${await evaluate(`document.getElementById('gen-out').textContent`)}`;
 });
 if (append) {
   await step(10, 'wait for a live update', async () => {
@@ -283,7 +283,7 @@ if (append) {
     const src = fs.readFileSync(append.from, 'utf8').split('\n').filter(Boolean);
     if (src.length <= have) return 'no newer line in the live log to copy';
     const before = await evaluate(`document.getElementById('gen-out').textContent`);
-    fs.appendFileSync(append.to, src[have] + '\n');
+    fs.appendFileSync(append.to, `${src[have]}\n`);
     await waitFor(`document.getElementById('gen-out').textContent !== ${JSON.stringify(before)}`, 10000);
     return `generation ${before} -> ${await evaluate(`document.getElementById('gen-out').textContent`)}`;
   });
@@ -292,11 +292,11 @@ if (append) {
 const labels = await sideLabels();
 if (labels.length) failures.push(...labels.map((l) => `side label in page text: "...${l}..."`));
 console.log(`${labels.length ? 'FAIL' : 'ok  '} no bare A/B side labels in the page text`);
-for (const l of logs) failures.push('page: ' + l);
+for (const l of logs) failures.push(`page: ${l}`);
 
-console.log('screenshots:\n  ' + shots.join('\n  '));
+console.log(`screenshots:\n  ${shots.join('\n  ')}`);
 if (failures.length) {
-  console.log('\nFAILED:\n  ' + failures.join('\n  '));
+  console.log(`\nFAILED:\n  ${failures.join('\n  ')}`);
 } else console.log('\nPASS: no region moved or resized by more than 1 px');
 ws.close();
 proc.kill();

@@ -754,7 +754,7 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
   const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
   const dirs = ['../App/wwwroot', '../Host'];
   const files = dirs.flatMap((d) =>
-    readdirSync(new URL(d + '/', import.meta.url))
+    readdirSync(new URL(`${d}/`, import.meta.url))
       .filter((f) => /\.(js|cs)$/.test(f))
       .map((f) => `${d}/${f}`),
   );

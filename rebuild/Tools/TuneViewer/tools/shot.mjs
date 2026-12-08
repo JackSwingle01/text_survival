@@ -43,7 +43,7 @@ ws.addEventListener('message', (ev) => {
   }
   if (m.method === 'Runtime.consoleAPICalled') logs.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
   if (m.method === 'Runtime.exceptionThrown')
-    logs.push('EXCEPTION ' + JSON.stringify(m.params.exceptionDetails).slice(0, 600));
+    logs.push(`EXCEPTION ${JSON.stringify(m.params.exceptionDetails).slice(0, 600)}`);
 });
 const send = (method, params = {}) =>
   new Promise((r) => {
@@ -63,7 +63,7 @@ await send('Page.navigate', { url });
 await sleep(+waitMs);
 if (script) {
   const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
-  logs.push('script: ' + JSON.stringify(r.result?.result?.value ?? r.result?.exceptionDetails?.text));
+  logs.push(`script: ${JSON.stringify(r.result?.result?.value ?? r.result?.exceptionDetails?.text)}`);
   await sleep(+waitMs);
 }
 const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: area === 'full' });

@@ -55,7 +55,8 @@ export function trailsOf(m) {
   list.forEach((t, k) => {
     for (const i of [t.ay * m.width + t.ax, t.by * m.width + t.bx]) at.set(i, (at.get(i) ?? '') + codes[k]);
   });
-  trailCache.set(m.trails, (r = { list, at, key: codes.join('') }));
+  r = { list, at, key: codes.join('') };
+  trailCache.set(m.trails, r);
   return r;
 }
 
@@ -141,17 +142,20 @@ export function createTerrain() {
     if (!/[^.]/.test(codes)) return null;
     let sig = world.key + codes;
     for (const p of piecesAround(cx, cy)) sig += `|${p.type}${p.x1},${p.y1},${p.x2},${p.y2},${p.start},${p.total}`;
-    sig += '|' + trailsSignature(trails, W, H, cx, cy);
+    sig += `|${trailsSignature(trails, W, H, cx, cy)}`;
     for (let y = Math.max(0, cy - GROUND_REACH); y <= Math.min(H - 1, cy + GROUND_REACH); y++)
       for (let x = Math.max(0, cx - GROUND_REACH); x <= Math.min(W - 1, cx + GROUND_REACH); x++)
-        sig += '|' + ground.keyAt(y * W + x);
+        sig += `|${ground.keyAt(y * W + x)}`;
     return sig;
   }
 
   function piecesAround(cx, cy) {
     const i = cy * W + cx;
     let list = near.get(i);
-    if (!list) near.set(i, (list = piecesNear(pieces, cx, cy)));
+    if (!list) {
+      list = piecesNear(pieces, cx, cy);
+      near.set(i, list);
+    }
     return list;
   }
 
@@ -167,7 +171,8 @@ export function createTerrain() {
       key = `${cx0},${cy0}`;
     let canvas = chunks.get(key);
     if (!canvas) {
-      chunks.set(key, (canvas = document.createElement('canvas')));
+      canvas = document.createElement('canvas');
+      chunks.set(key, canvas);
       canvas.width = Math.min(CHUNK, W - cx0) * CELL;
       canvas.height = Math.min(CHUNK, H - cy0) * CELL;
     }
@@ -218,7 +223,10 @@ export function createTerrain() {
       for (let x = x0; x <= x1; x++) {
         const i = y * W + x;
         let sig = sigs.get(i);
-        if (sig === undefined) sigs.set(i, (sig = signature(m, ground, world, x, y)));
+        if (sig === undefined) {
+          sig = signature(m, ground, world, x, y);
+          sigs.set(i, sig);
+        }
         if (sig !== null && drawn.get(i)?.sig !== sig && asked.get(i)?.sig !== sig) todo.push(i);
       }
     ctx.imageSmoothingEnabled = false;
