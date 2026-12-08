@@ -77,13 +77,13 @@ export const deg = f => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
-/** The latest minute a blow landed on the body (InjuryDto.dealt), or -1 when none did. */
+/** The latest minute an injury landed on the body (InjuryDto.dealt), or -1 when none did. */
 export const lastHurt = body => Math.max(-1, ...body.injuries.map(i => i.dealt ?? -1));
 /** An injury dealt since the body was last looked at (#773): marked until the Body tab is opened. */
 export const isFreshHurt = (injury, seen) => injury.dealt != null && injury.dealt > seen;
 /** What a view brings of new injuries: the flash it asks for, and the marks after it. The flash is null, 'red' for a blow, or
  *  'cold' when all that landed is frostbite (#878): a blow beside it is the news. Marks are null on a run's first view
- *  (a new game, a load, a scenario), whose injuries are old news; otherwise { seen, flashed }: the latest blow the Body tab has
+ *  (a new game, a load, a scenario), whose injuries are old news; otherwise { seen, flashed }: the latest injury the Body tab has
  *  shown, and the latest flashed. A death screen does not flash. */
 export function hurtNews(marks, v) {
   const last = lastHurt(v.body);

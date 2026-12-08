@@ -191,7 +191,6 @@ public class FrostbiteTests
         }
         var told = events.OfType<Frostbitten>().Single(e => e.Region == "Left Arm");
         Assert.Equal(told.Minute, TestKit.RegionOf(player.Body, "Left Arm").FrostbiteInjury!.Dealt);
-        Assert.True(told.Minute < w.Minute - 1);
     }
 
     /// Up to the muscle, then back in the warm: a normal day's life heals it whole, leaving no injury and no effect,

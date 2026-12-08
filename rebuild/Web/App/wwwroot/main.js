@@ -48,7 +48,7 @@ const S = {
   run: null,             // the job under way, which Esc stops: { label, startMinute, total }
   pressed: null,         // the verb under way, { kind, label }: its buttons show the press (markPressed)
   notes: [],             // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
-  hurt: null,            // hurtNews's marks: the latest blow the Body tab has shown and the latest flashed; null until a run's first view
+  hurt: null,            // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
 };
 // Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room (style.css).

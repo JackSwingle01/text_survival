@@ -75,8 +75,8 @@ public static class Scenarios
                     p.Crossing = new Crossing { From = p.Tile, Dir = Direction.East, Covered = Crossing.Whole - 1, RiskPct = 1 };
                     break;
                 }
-            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349). Its minutes go
-            // through Body.Tick, which stamps the minute the frostbite broke the skin (#878).
+            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349). The two hours
+            // pass on the clock's one minute, which is the frostbite's Dealt.
             case "frostbite":
                 {
                     ToWinter(w);
