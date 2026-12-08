@@ -38,3 +38,4 @@ each node-tested; map.js, ambience.js and main.js wire them.
   after `844x390 fight` (run side by side) and were stopped at 25 minutes.
 - Not shown: the bob and the sounds are motion and audio, which a screenshot cannot show; the node tests are the
   evidence. Listen with `?scenario=fed-pack` and a walk.
+- Review: dropped an unused `pan` from the weighed thud.

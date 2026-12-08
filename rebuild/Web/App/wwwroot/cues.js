@@ -18,9 +18,9 @@ export function thudOf(kg) {
   const along = (a, b) => a + (b - a) * t;
   return { f0: along(1000, 180), f1: along(320, 55), dur: along(0.07, 0.3), gain: along(0.18, 0.34) };
 }
-const weighed = (kg, pitch, pan = 0) => {
+const weighed = (kg, pitch) => {
   const t = thudOf(kg);
-  thud(0, { ...t, f0: t.f0 * pitch * rand(0.9, 1.1), f1: t.f1 * pitch, pan });
+  thud(0, { ...t, f0: t.f0 * pitch * rand(0.9, 1.1), f1: t.f1 * pitch });
 };
 
 const rustle = (at, { len = 0.35, f = 1200, gain = 0.14 } = {}) => {
