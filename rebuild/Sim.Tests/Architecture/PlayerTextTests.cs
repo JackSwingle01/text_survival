@@ -21,11 +21,6 @@ public class PlayerTextTests
         Assert.True(found.Count == 0, "Em dashes in player-facing text:\n" + string.Join("\n", found));
     }
 
-    /// Lines that still join facts with a middle dot, by file: the count only shrinks (documentation/ratchets.md, "middle-dot-facts").
-    static readonly Dictionary<string, int> MiddleDotLines = new()
-    {
-    };
-
     [Fact]
     public void PlayerText_JoinsNoFactsWithMiddleDots()
     {
@@ -33,18 +28,11 @@ public class PlayerTextTests
         char sep = Path.DirectorySeparatorChar;
         var found = Roots.SelectMany(r => Directory.EnumerateFiles(Path.Combine(rebuild, r), "*", SearchOption.AllDirectories))
             .Where(f => Extensions.Contains(Path.GetExtension(f)) && !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}"))
-            .Select(f => (file: Path.GetRelativePath(rebuild, f).Replace(sep, '/'), lines: File.ReadLines(f)
-                .Select((line, i) => (i, text: OutsideComments(line))).Where(x => x.text.Contains('·')).ToList()))
-            .Where(x => x.lines.Count > 0 || MiddleDotLines.ContainsKey(x.file))
+            .SelectMany(f => File.ReadLines(f).Select((line, i) => (f, i, text: OutsideComments(line))))
+            .Where(x => x.text.Contains('·'))
+            .Select(x => $"{Path.GetRelativePath(rebuild, x.f)}:{x.i + 1}: {x.text.Trim()}")
             .ToList();
-
-        var over = found.Where(x => x.lines.Count > MiddleDotLines.GetValueOrDefault(x.file))
-            .SelectMany(x => x.lines.Select(l => $"{x.file}:{l.i + 1}: {l.text.Trim()}")).ToList();
-        Assert.True(over.Count == 0, "Facts joined with · in player-facing text (one fact to a line):\n" + string.Join("\n", over));
-
-        var counts = found.ToDictionary(x => x.file, x => x.lines.Count);
-        var fixedFiles = MiddleDotLines.Where(e => e.Value > counts.GetValueOrDefault(e.Key)).Select(e => e.Key).ToList();
-        Assert.True(fixedFiles.Count == 0, "Fewer middle dots than MiddleDotLines allows; lower its count:\n" + string.Join("\n", fixedFiles));
+        Assert.True(found.Count == 0, "Facts joined with · in player-facing text (one fact to a line):\n" + string.Join("\n", found));
     }
 
     /// A percent reads "70%" everywhere: Names.Pct writes it. The "P" format follows the culture, and the
