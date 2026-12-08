@@ -1,8 +1,11 @@
-// The sounds that hold as long as their conditions do: wind (deadened by falling snow), rain, the fire on the tile, footsteps.
+// The sounds that hold as long as their conditions do: wind (deadened by falling snow), rain, the fire on the tile,
+// footsteps (on the ground underfoot, slowing with the bob under a load).
 // ambienceOf reads them from the view (what the player perceives, nothing more); mixOf turns them into levels;
 // createAmbience plays those levels on beds started once, fading slowly so a day passing under Wait changes the air smoothly.
 import { onReady, loop, glide, every, rand, hit } from './sound.js';
 import { CUES } from './cues.js';
+import { GROUND } from './ground-state.js';
+import { bobOf, packFill } from './body-fx.js';
 import { createFireSound } from './fire-sound.js';
 import { heatK } from './fire-fx.js';
 
@@ -17,7 +20,30 @@ export function ambienceOf(v, { walking = false, firePopup = false } = {}) {
     fireLevel: v.fire?.burning && !firePopup ? Math.max(0.1, heatK(v.fire.temperatureF)) : 0,
     asleep: v.job?.kind === 'sleep' && !v.job.finished,
     walking,
+    ground: groundUnder(v),
+    packFill: packFill(v.pack),
   };
+}
+
+/** What the player stands on, as the view has its tile (MapDto.Surface, which leaves out a bare tile): 'snow' from
+ *  where the map draws patches of it, else 'earth'. */
+export function groundUnder(v) {
+  const m = v.map, p = v.place;
+  if (!m || !p) return 'earth';
+  const i = p.y * m.width + p.x, here = m.surface.find(s => s.i === i);
+  return (here?.snowCm ?? 0) >= GROUND.patchyCm ? 'snow' : 'earth';
+}
+
+/** A footstep on each ground: snow crunches, high and many, over a soft thud; earth is a duller, fuller thud with
+ *  hardly a crunch. */
+const STEPS = {
+  snow: { thud: { f0: 260, f1: 110, gain: 0.12, dur: 0.09 }, crunch: { n: 9, lo: 1800, hi: 4200, gain: [0.03, 0.07], span: 0.11 } },
+  earth: { thud: { f0: 170, f1: 65, gain: 0.26, dur: 0.12 }, crunch: { n: 2, lo: 900, hi: 1800, gain: [0.01, 0.025], span: 0.05 } },
+};
+export function stepOf(ground) {
+  const s = STEPS[ground];
+  if (!s) throw new Error(`No step for ground "${ground}"`);
+  return s;
 }
 
 /** The wind's speed at which its sound is loudest. */
@@ -46,13 +72,18 @@ export function mixOf(a) {
     fireLevel: a.fireLevel,
     fireLoudnessPct: a.fireLevel ? FIRE_ON_TILE_PCT : 0,
     steps: a.walking,
+    stepGround: a.ground ?? 'earth',
+    // The steps slow as the bob does (bobOf), so the walker and its feet keep time.
+    stepGapPct: bobOf(a.packFill ?? 0).msPerRad / bobOf(0).msPerRad,
     busGain: a.asleep ? ASLEEP_PCT : 1,
   };
 }
 
 /** The whistle's pitch between gusts. */
 const WHISTLE_HZ = 700;
-const SILENT = mixOf({ windMph: 0, sheltered: false, falling: 'none', fallingPct: 0, fireLevel: 0, asleep: false, walking: false });
+const SILENT = mixOf({ windMph: 0, sheltered: false, falling: 'none', fallingPct: 0, fireLevel: 0, asleep: false, walking: false, ground: 'earth', packFill: 0 });
+/** The time between footsteps with an empty pack, in ms. */
+const STEP_MS = [480, 580];
 const FADE_S = 1.5;
 /** How often the rain's drops roll for a sound. */
 const ROLL_MS = 50;
@@ -84,7 +115,8 @@ export function createAmbience() {
       if (Math.random() < mix.dropsPerSec * ROLL_MS / 1000) hit({ f0: rand(1500, 4500), q: 3, gain: rand(0.02, 0.07), dur: 0.02, pan: rand(-0.6, 0.6), bus: 'ambient' });
     });
     let side = 1;
-    every(480, 580, () => { if (mix.steps) { side = -side; CUES.step(0.15 * side); } });
+    every(() => STEP_MS[0] * mix.stepGapPct, () => STEP_MS[1] * mix.stepGapPct,
+      () => { if (mix.steps) { side = -side; CUES.step(0.15 * side, stepOf(mix.stepGround)); } });
     apply();
   });
   return {
