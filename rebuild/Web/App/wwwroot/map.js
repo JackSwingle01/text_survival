@@ -7,6 +7,7 @@ import { icon, ago, cameraTarget, lazyCamera, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
+import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
 import { feelOf } from './body-feel.js';
 import { drawBody, createPulse, createTwitch, createShake, createBlink } from './body-fx.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -131,15 +132,17 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
     // the camp: always known
     if (m.campX != null && onScreen(m.campX, m.campY)) { const [px, py] = at(m.campX, m.campY); sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
+    const glows = []; // drawn after the night, which they light
     for (const p of m.places) {
       if (!onScreen(p.x, p.y)) continue;
       const [px, py] = at(p.x, p.y), vis = inSight(p.x, p.y), age = v.minute - p.seenMinute;
       const lit = p.fire && p.fire !== 'Cold';
-      if (vis && lit && p.fire !== 'Embers') {
-        const fl = reduce ? 1 : 0.85 + Math.sin(now / 90) * 0.08 + Math.random() * 0.07;
-        const g = ctx.createRadialGradient(px + TS / 2, py + TS * 0.62, 2, px + TS / 2, py + TS * 0.62, TS * 1.4 * fl);
-        g.addColorStop(0, 'rgba(255,170,60,.42)'); g.addColorStop(1, 'rgba(255,120,30,0)');
-        ctx.fillStyle = g; ctx.fillRect(px - TS, py - TS, TS * 3, TS * 3);
+      if (vis && lit) {
+        // the fire at the player's feet is known to the degree; any other only by its phase
+        const here = v.fire && p.x === v.place.x && p.y === v.place.y;
+        const k = here ? heatK(v.fire.temperatureF) : phaseHeatK(p.fire);
+        const { radius, alpha } = fireGlow(k, v.clock.dimLevel);
+        if (alpha > 0) glows.push({ x: px + TS / 2, y: py + TS / 2, r: radius * TS, alpha, rgb: fireRGB(0.5 + 0.5 * k) });
       }
       // the camp's shelter is drawn above
       const mark = p.x === m.campX && p.y === m.campY ? { ...p, shelter: null } : p;
@@ -170,6 +173,17 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const night = 0.6 * v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
     if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
     if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
+    if (glows.length) {
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, jolt.x * dpr, jolt.y * dpr); ctx.globalCompositeOperation = 'screen'; // with the world, shake and all
+      const fl = reduce ? 1 : 0.88 + Math.sin(now / 90) * 0.06 + Math.random() * 0.06; // never past the reach
+      for (const { x, y, r, alpha, rgb: [cr, cg, cb] } of glows) {
+        const R = r * fl, g = ctx.createRadialGradient(x, y, 2, x, y, R);
+        g.addColorStop(0, `rgba(${cr},${cg},${cb},${alpha})`); g.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha * 0.45})`);
+        g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     if (!reduce && /snow|blizzard|whiteout/i.test(v.clock.sky)) {
       ctx.fillStyle = 'rgba(240,246,248,.75)';
       const heavy = /heavy|blizzard|whiteout/i.test(v.clock.sky);
