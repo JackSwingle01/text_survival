@@ -129,7 +129,7 @@ internal static class TissueReads
                 BodyFunction.Moving or BodyFunction.Manipulation => c,
                 BodyFunction.Breath => 0.8 + 0.2 * c,
                 BodyFunction.Blood => 0.9 + 0.1 * c,
-                _ => 1.0,
+                BodyFunction.Consciousness or BodyFunction.Sight or BodyFunction.Hearing or BodyFunction.Digestion => 1.0,
             },
             // Squared: a cracked leg bone barely slows you, a shattered one stops you.
             TissueKind.Bone => function switch
@@ -137,9 +137,9 @@ internal static class TissueReads
                 BodyFunction.Moving => c * c,
                 BodyFunction.Manipulation => c,
                 BodyFunction.Blood => 0.8 + 0.2 * c,
-                _ => 1.0,
+                BodyFunction.Breath or BodyFunction.Consciousness or BodyFunction.Sight or BodyFunction.Hearing or BodyFunction.Digestion => 1.0,
             },
-            _ => throw new ArgumentOutOfRangeException(nameof(t), t.Kind, "Not a layer"),
+            TissueKind.Organ => throw new ArgumentOutOfRangeException(nameof(t), t.Kind, "Not a layer"),
         };
     }
 
@@ -413,7 +413,6 @@ internal static class Faculties
             Faculty.Dexterity => Dexterity,
             Faculty.Perception => Perception,
             Faculty.Vision => Vision,
-            _ => throw new ArgumentOutOfRangeException(nameof(f), f, null),
         };
     }
 
