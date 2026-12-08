@@ -71,6 +71,27 @@ public class SaveTests
         Assert.Contains("Minute:System.Int32", d);                // the element type inside a map of lists
     }
 
+    [System.Text.Json.Serialization.JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+    [System.Text.Json.Serialization.JsonDerivedType(typeof(ToyKnows), "knows")]
+    interface IToyKnowing { IEnumerable<KeyValuePair<AgentId, ToyV1>> Seen { get; } }
+    record ToyKnows(List<ToyV1> Held) : IToyKnowing
+    {
+        IEnumerable<KeyValuePair<AgentId, ToyV1>> IToyKnowing.Seen => [];
+    }
+    record ToyKnower(IToyKnowing Knowing);
+
+    /// A polymorphic interface is written as the kind behind it, never as its own members, so neither the save nor its format
+    /// asks about them: the web build trims the constructor parameter names off a KeyValuePair, and asking there throws.
+    [Fact]
+    public void TheFormat_DescribesAnInterfaceByItsKinds_NotItsMembers()
+    {
+        string d = Describe(typeof(ToyKnower));
+        Assert.Contains("knows=Survival.Tests.SaveTests+ToyKnows", d);
+        Assert.Contains("Held:System.Collections.Generic.List`1[Survival.Tests.SaveTests+ToyV1]", d);
+        Assert.DoesNotContain("KeyValuePair", d);
+        Assert.DoesNotContain("KeyValuePair", Describe(typeof(World)));
+    }
+
     [Fact]
     public void TheFormat_ChangesWithAChangeOfMeaning()
     {
@@ -186,6 +207,7 @@ public class SaveFixtureTests
         mind.Steps.Add(new PlanStep(StepVerb.Fire, camp, w.Minute + 90));
         mind.FailedSources.Add(new FailedSource(StepVerb.Gather, east, 0, w.Minute));
         mind.Memory.LookedFrom = camp;
+        mind.Asked = new() { [P] = new Ask(Stat.Water, w.Minute) }; // and asked the player for water
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)

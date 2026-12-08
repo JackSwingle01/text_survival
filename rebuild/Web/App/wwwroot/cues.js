@@ -29,10 +29,13 @@ export const CUES = {
     tone({ f0: 270 * rand(0.95, 1.05), f1: 150, gain: 0.16, attack: 0.015, dur: 0.15, at, lp: 900 });
     swell({ buf: 'brown', type: 'lowpass', f: [[0, 300], [0.12, 160]], g: [[0.03, 0.12], [0.14, 0]], at });
   }),
-  forageFound: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 523, gain: 0.07, dur: 0.22, at: 0.3, partials: [1, 4], lp: 3000 }); tone({ f0: 659, gain: 0.07, dur: 0.35, at: 0.42, partials: [1, 4], lp: 3000 }); },
+  // A find dropped in the pack, heard as it turns up in the search (hearFinds): a soft knock and a small bright note.
+  forageFind: (at = 0) => { thud(at, { f0: 750 * rand(0.92, 1.08), f1: 260, gain: 0.16, dur: 0.08 }); tone({ f0: 660 * rand(0.97, 1.03), gain: 0.06, dur: 0.16, at, lp: 3000 }); },
   forageNothing: () => { rustle(0, { len: 0.35, f: 1100, gain: 0.12 }); tone({ f0: 330, gain: 0.05, dur: 0.25, at: 0.3, lp: 1200 }); },
   // A blow landing: a heavy low thud under a short falling groan of a tone.
   hurt: () => { thud(0, { f0: 320, f1: 70, gain: 0.4, dur: 0.18 }); tone({ wave: 'triangle', f0: 190, f1: 95, gain: 0.18, attack: 0.01, dur: 0.3, at: 0.02, lp: 700 }); },
+  // Frostbite landing: no thud, a thin high falling whistle over a brittle crackle, like ice taking the skin.
+  hurtCold: () => { crunch(0, { n: 6, lo: 3000, hi: 6000, gain: [0.03, 0.07], span: 0.14 }); tone({ wave: 'sine', f0: 1500, f1: 700, gain: 0.12, attack: 0.02, dur: 0.45, at: 0.03, partials: [1, 3] }); },
   step: pan => { thud(0, { f0: rand(180, 240), f1: 80, gain: 0.22, dur: 0.11, pan, bus: 'ambient' }); crunch(0.03, { n: 5, lo: 1600, hi: 3200, gain: [0.02, 0.05], span: 0.07, pan, bus: 'ambient' }); },
 };
 
@@ -64,7 +67,7 @@ export const chooseCue = names => names.find(n => n !== 'tick') ?? names[0];
 const TICK_GAP_MS = 120;
 let asked = [], lastMs = -Infinity;
 
-/** Plays a cue at once. */
+/** Plays a cue now; its arguments may start it a moment later (forageFind's at). */
 export function play(name, ...args) {
   const fn = CUES[name];
   if (!fn) throw new Error(`No sound named "${name}"`);
@@ -84,4 +87,20 @@ function flush() {
   asked = [];
   if (name === 'tick' && performance.now() - lastMs < TICK_GAP_MS) return;
   play(name);
+}
+
+/** How far apart the finds of one chunk sound: one at once, the rest after it, so each is heard. */
+const FIND_GAP_S = 0.05;
+
+/** How many finds a forage made between two of its views: each find of a resource adds one to its count. */
+export function findsAdded(before, after) {
+  const had = new Map((before?.finds ?? []).map(f => [f.resource, f.count]));
+  return (after?.finds ?? []).reduce((n, f) => n + Math.max(0, f.count - (had.get(f.resource) ?? 0)), 0);
+}
+
+/** Sounds each find a forage chunk brought, as the chunk shows: the first at once, the rest a moment apart. */
+export function hearFinds(before, after) {
+  if (after?.kind !== 'gather') return;
+  const n = findsAdded(before, after);
+  for (let i = 0; i < n; i++) play('forageFind', i * FIND_GAP_S);
 }

@@ -1,4 +1,4 @@
-Last modified: 2026-12-07
+Last modified: 2026-12-08
 
 # The rebuild's save format
 
@@ -9,7 +9,7 @@ half of it.
 
 The format is not a number anyone picks. `Save.Format` is a hash of every type a save holds as the serializer
 sees it (`Save.Describe`: each object's properties and their types and converters, each polymorphic base's
-discriminators, each collection's key and element, each enum's names and numbers, each type written by its
+discriminators (and, for a polymorphic interface, only those: its own members are never written), each collection's key and element, each enum's names and numbers, each type written by its
 own converter), plus `Save.MeaningChange`. A field added, renamed, dropped or retyped changes it by itself, so
 two branches that both change the format never race for the same number, and none can forget to raise it.
 
@@ -45,7 +45,7 @@ If they touch the same lines, regenerate the fixture on the merged branch. There
 `git log -- rebuild/Sim.Tests/Fixtures/sample-save.json` is the history.
 
 The sample world has a little of most saved state: a fire, a pile, a shelter and bedding, a
-crossing, an NPC with an opinion of the player and its causes, a gift to it and its answer to a request, a wolf pack, memory (the pack remembered hunting, and the prints and camp the player noticed, held as read), explored and remembered ground, a remembered route, rng streams, a journal, a made spear
+crossing, an NPC with an opinion of the player and its causes, a gift to it and its answer to a request, its own ask of the player for water, a wolf pack, memory (the pack remembered hunting, and the prints and camp the player noticed, held as read), explored and remembered ground, a remembered route, rng streams, a journal, a made spear
 with its recorded parts and an unfinished one in the pack, a flint axe held mid-making with its chosen branch and sinew (Doing), a well-fed, sore player with a festering cut on the arm, a fever, eased by willow bark tea and carrying a cup of chaga tea, and harm to the heart, and an NPC asleep and stiff where it dropped,
 a caribou part way across a tile on its way to water with a wolf in its native memory, and a wolf with a caribou herd,
 the camp's pile and a cache in its own.

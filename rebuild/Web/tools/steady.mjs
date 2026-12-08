@@ -1,7 +1,8 @@
-// The steadiness checks (documentation/ui-rules.md: the world holds still, nothing moves on its own, a lazy camera),
-// measured on one scripted run. shots.mjs --steady installs RECORDER in the page, plays the scenes by real input and
-// hands what it recorded to measure(); everything here but RECORDER is plain data in, verdicts out
-// (tools/steady.test.mjs).
+// The steadiness checks (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy
+// camera, one action, one motion). The world inside the map may live, so they measure the page and the camera, never
+// what the canvas draws. Measured on one scripted run: shots.mjs --steady installs RECORDER in the page, plays the
+// scenes by real input and hands what it recorded to measure(); everything here but RECORDER is plain data in,
+// verdicts out (tools/steady.test.mjs).
 
 /** The page's main boxes: opening, closing or switching a panel moves none of them. */
 export const REGIONS = { top: '#top', map: '#mapArea', panels: '#panels', dock: '#dock', narrative: '#narrative' };
@@ -147,7 +148,7 @@ export function unpressed(offered, presses) {
 /** What a step left the page in, as twiceDiff compares it: read in the page after the step settles. */
 export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElementById('veil');
   return { drawer: S.drawer?.kind ?? null, trip: S.trip ?? null, veil: veil.hidden ? null : veil.dataset.kind || 'open',
-    row: S.openItem ?? (S.openFeature != null ? 'feature ' + S.openFeature : null),
+    row: S.openItem ?? (S.drawer?.kind === 'feature' ? 'feature ' + S.drawer.of : null),
     minute: S.view.minute, at: S.view.place.x + ',' + S.view.place.y, sent: window.__steady.presses.filter(p => p.sent).map(p => p.what) }; })()`;
 
 /** How a step played with each press doubled left the page otherwise than played once: [] when pressing twice did what

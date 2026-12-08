@@ -62,6 +62,19 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(Person(v).Menu, x => x.Kind == "together");
     }
 
+    /// A thirsty companion asks the player (#761): the line in the log, once, and the give named for it at the head of its menu.
+    [Fact]
+    public void A_thirsty_companion_asks_and_its_menu_leads_with_the_give()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "asked"));
+
+        Assert.Single(v.Log, l => l.Icon == "ui/ask" && l.Text.EndsWith("asks if you can spare some water."));
+        var person = v.LocationFeatures.Single(t => t.Kind == "agent" && t.Menu.Any(x => x.Kind == "together" || x.Kind == "part"));
+        Assert.Equal($"Give {person.Name} water", person.Menu[0].Label);
+    }
+
     /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked (spec 2026-11-24
     /// fire-and-rack-as-stations, "Verbs").
     [Fact]
@@ -420,6 +433,38 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(Scenarios.Apply(h, "frostbite"));
         Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten fingers on the left hand", StringComparison.Ordinal));
         Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
+    }
+
+    /// The frostbite carries the minute it broke the skin and its kind, so the page flashes the cold for it (#878).
+    [Fact]
+    public void The_frostbite_scenarios_view_carries_the_minute_it_was_dealt()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "frostbite"));
+        var bites = v.Body.Injuries.Where(i => i.Text.Contains("frostbitten", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(bites);
+        Assert.All(bites, i => Assert.Equal("frostbite", i.Kind));
+        Assert.All(bites, i => Assert.InRange(i.Dealt!.Value, 0, v.Minute));
+    }
+
+    /// An injury says how bad it is, so the page lands a graze lightly and a spear through the chest as hard as it can: a
+    /// light cut under a deep one, a deep one under a puncture to the lung.
+    [Fact]
+    public void An_injury_carries_how_bad_it_is_deeper_and_bleeding_worse()
+    {
+        double SeverityAfter(double amount, DamageType type, BodyTarget target)
+        {
+            var h = new GameHost(); h.NewGame(Seed);
+            Body.Damage(h.World.Agent(AgentId.Player).Body, new DamageInfo(amount, type, target), Rng.ForSystem(1, "severity"));
+            return Assert.Single(Parse(h.View()).Body.Injuries).Severity;
+        }
+        double light = SeverityAfter(0.1, DamageType.Sharp, BodyTarget.LeftArm), bite = SeverityAfter(0.75, DamageType.Sharp, BodyTarget.LeftLeg),
+            spear = SeverityAfter(2.0, DamageType.Pierce, BodyTarget.Chest);
+        output.WriteLine($"light {light}, bite {bite}, spear {spear}");
+        Assert.InRange(light, 0.01, 0.1);
+        Assert.True(bite > light && spear > bite);
+        Assert.Equal(1, spear);
     }
 
     /// The page feels the body from the view's own effects (body-feel.js): the cold scenario shivers and is hypothermic, the
