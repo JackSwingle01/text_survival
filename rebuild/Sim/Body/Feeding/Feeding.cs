@@ -23,20 +23,22 @@ public static class Feeding
         Offer = offer,
     };
 
-    /// Its mouth first, the same refusal for every body (Crippled.ToEat), then what its gut takes, then its feeding's.
+    /// A Never of its gut's or feeding's outranks its mouth (Crippled.ToEat), so a crippled body is not offered it.
     public static Refusal? Refusal(World world, Eat eat)
     {
         if (eat.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(eat), eat.Kg, "Eat a positive amount");
         var agent = world.Agent(eat.Who);
-        return Mouth(world, agent) ?? Gut(agent, eat) ?? Of(agent).Refusal(world, agent, eat);
+        return NeverOrMouth(world, agent, Gut(agent, eat) ?? Of(agent).Refusal(world, agent, eat));
     }
 
     public static Refusal? Refusal(World world, Drink drink)
     {
         if (drink.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(drink), drink.Liters, "Drink a positive amount");
         var agent = world.Agent(drink.Who);
-        return Mouth(world, agent) ?? Of(agent).Refusal(world, agent, drink);
+        return NeverOrMouth(world, agent, Of(agent).Refusal(world, agent, drink));
     }
+
+    static Refusal? NeverOrMouth(World world, Agent agent, Refusal? body) => body is { Never: true } ? body : Mouth(world, agent) ?? body;
 
     /// Water some body drinks here (snow a mouth takes as it lies), so every body is offered Drink and its own refuses it.
     public static bool WaterHere(World world, Agent agent) => Of(agent).FindsWater(world, agent) || Stations.SnowToMelt(world, agent.Tile);
