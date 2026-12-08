@@ -167,6 +167,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # Same version locally, from ruff.toml's required-version.
+      - name: Install ruff
+        run: pipx install ruff==0.16.9
       - name: Check main
         if: github.event_name != 'pull_request'
         run: ./run lint
