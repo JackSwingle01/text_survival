@@ -136,7 +136,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Time passes per activity; every agent lives every minute | `GameContext.Update`, `Pacing.PassTime` | Done | `Sim.Step`, `Scheduler.Minute` (`Sim.cs`); `CoreTests.Wait_DrainsAndAdvancesClock`, `HerdTests.EveryBody_LivesEveryMinuteOnce_*` | | |
+| Time passes per activity; every agent lives every minute | `GameContext.Update`, `Pacing.PassTime` | Done | `Sim.Step`, `Scheduler.Minute` (`Sim.cs`); `CoreTests.Wait_DrainsAndAdvancesClock`, `AnimalTests.EveryBody_LivesEveryMinuteOnce_*` | | |
 | Deterministic, headless simulation | (none; old used the process RNG in places) | Done | Seeded stream per system (`Rng.cs`, `World.Rng`); `CoreTests.SameSeedAndActions_GiveIdenticalWorld`, `Phase2GateTests.ThirtyDays_SameSeedAndActions_SameWorld` | | |
 | New game with the starting kit | `GameContext.CreateNewGame`, `Persistence/GameInitializer.cs` | Done | `World.New`, `Items.StartingPack/StartingClothes`; `ItemsTests.StartingKit_MatchesOld_CloWeightAndLoad` | | |
 | Save and load | `Core/SaveManager.cs`, `Persistence/SaveManager.cs` | Changed | Death offers "Load your save" and there is no autosave; the old game deleted the save on death (decision "Death is final"). Sim: `Save.cs` (the World as JSON, terrain regenerated); CLI `save`/`load`; `CoreTests.SaveRoundTrips_AndResumesRngExactly`, `Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps_IsByteIdenticalToAStraightRun` | | |
@@ -207,7 +207,7 @@ Ranked by how much of the game is unplayable without it, then by how much else w
 | Physical impairment: SprainedAnkle, Sore, Stiff, Clumsy, Exhausted (effect) | `EffectFactory` (applied by events and accident variants) | Missing | Travel injuries do tissue damage only. A sprain from a quick crossing or a fall is the obvious carrier | S | |
 | Burn | `EffectFactory.Burn` (camp events) | Missing | Nothing in the rebuild burns you; natural home is a fire mishap or cooking | S | moments |
 | Buffs from consumption: Energized (honey), Nourished (rose hip tea) | `ConsumptionHandler.EatHoney`, tea recipes | Missing | `Honey` is food with calories only | S | crafting (teas) |
-| Fear, Shaken, Paranoid | `EffectFactory` (events, tensions) | Replaced | emergent-world-design §1: "Disturbed, Shaken → fear effects on your body". Not yet built for people (herds have learned fear, `HerdMind.Fear`) | | moments |
+| Fear, Shaken, Paranoid | `EffectFactory` (events, tensions) | Replaced | emergent-world-design §1: "Disturbed, Shaken → fear effects on your body". Not yet built as an effect on a body; every mind keeps its learned fear in `Mind.Fear` | | moments |
 | Event buffs: Warmed, Rested, Focused, Hardened | `EffectFactory` (event outcomes) | Replaced | Outcome templates and events are cut (plan Keep/Port/Cut); warmth and rest are the real body state | | |
 | "Cold" exposure outcome | `EffectFactory.Cold` (events) | Replaced | Real cold comes from the heat balance; the event-only cold hit goes with outcome templates (plan Keep/Port/Cut) | | |
 
@@ -281,7 +281,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Forage by density, with focus, depletion and regrowth | `ForageStrategy`, `ForageFeature`, `ForageDensity` | Reduced | The page always forages General for 60 min; no focus, time choice, clues, quality word, live finds or luck line; focus rule changed (`FocusGain` 1.3). Sim: `Gather` on a `ForagePool`; CLI `forage`; `PoolsTests.Forage_YieldsAndThins_AtTheHaulRates`, `WorkTests.AFocusedSearch_KeepsItsFocus_AndDropsAboutHalfTheRest` | | |
+| Forage by density, with focus, depletion and regrowth | `ForageStrategy`, `ForageFeature`, `ForageDensity` | Reduced | The page always forages General for 60 min; no focus, time choice, clues, quality word, live finds or luck line; focus rule changed (`Work.InFocusFindsFactor`). Sim: `Gather` on a `ForagePool`; CLI `forage`; `PoolsTests.Forage_YieldsAndThins_AtTheHaulRates`, `WorkTests.AFocusedSearch_KeepsItsFocus_AndDropsAboutHalfTheRest` | | |
 | Harvest a visible stock, tool-gated, with regrowth | `HarvestStrategy`, `HarvestableFeature` | Done | `StockPool` Harvest; CLI `harvest`; `WorkTests.Harvesting_TakesAUnitACycle_UntilPickedClean`, `AHarvestThatNeedsATool_IsRefusedWithoutIt` (old bug fixed) | | |
 | Chop: progress persists, trees fell and regrow, needs an axe | `ChoppingStrategy`, `WoodedAreaFeature` | Done | `TreePool`; CLI `chop`; `WorkTests.Chopping_NeedsAnAxe_FellsTheTree_ThenCutsFirewoodUntilTheTrunkIsGone`, `PoolsTests.ALimitedStand_ClearsAndRegrowsOneTreeAWeek` | | |
 | Salvage: a loot table rolled once | `SalvageStrategy`, `SalvageFeature`, `RewardGenerator` | Done | `StockPool` Salvage, `Content/loot.json`; CLI `salvage`; `WorkTests.Salvage_ComesAllAtOnce_GearIncluded`, `PoolsTests.ASalvage_IsRolledOnce_FromTheSeedAndTile` | | |
@@ -293,7 +293,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Hidden features revealed by perception-weighted search hours | `HiddenFeature`, `DiscoveryGenerator` | Done | `Knowledge.SearchHours`, `Pools.Search`; `PoolsTests.Discoveries_SpawnAndRevealLikeTheOldPools`, `AHiddenPool_CannotBeWorkedUntilFound_AndOnlyItsFinderKnowsIt` | | |
+| Hidden features revealed by perception-weighted search hours | `HiddenFeature`, `DiscoveryGenerator` | Done | `Memory.SearchHours`, `Pools.Search`; `PoolsTests.Discoveries_SpawnAndRevealLikeTheOldPools`, `AHiddenPool_CannotBeWorkedUntilFound_AndOnlyItsFinderKnowsIt` | | |
 | Natural shelters found by searching | `DiscoveryFeatureFactory` | Done | `ShelterFind`; `PoolsTests.HiddenShelter_IsPlacedWhenFound` | | |
 | Snow over a find slows the search, earned effort kept | `HiddenFeature.EffectiveSearchHours` | Done | `PoolsTests.Snow_SlowsTheSearch_ButKeepsEffortAlreadySpent`, `GroundTests.BurialReducesNewSearchProgressToAFloorButNeverToNothing` | | |
 | Tile visibility: unexplored, explored, visible; sight rays | `TileVisibility`, `Perception/Sight.cs`, `GameMap.UpdateVisibility` | Missing | `Map.cs:114`: "No tile visibility / fog of war yet". Belongs in the agent knowledge model (plan decision 7) | M | |
@@ -313,7 +313,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Multi-session building projects | `CraftingProjectFeature`, `CraftingProjectStrategy` | Done | `Project`; `ShelterTests.Project_PersistsAcrossSteps_AndBlocksAnotherBuild` | | |
 | Tent: pitch anywhere, pack up, keep improvements | `CampHandler.DeployTent/PackTent` | Done | The hide and mammoth hide tents are sewn (#151). Sim: `Build(Tent)`, `PackTent`; CLI `build tent`, `pack`; `ShelterTests.Tent_PitchesAndPacks_ThroughASave`, `Tent_KeepsItsImprovements_WhenPackedAndPitchedAgain` | | |
 | The starting camp: overhang and sleeping area | `GridWorldGenerator.CreateCampLocation` | Done | `World.New`; `PoolsTests.SiteShelters_StandFromTheStart_CampKeepsOneOverhang` | | |
-| Make camp elsewhere (moves "camp") | `CampHandler.MakeCamp`, `GameContext.EstablishCamp` | Done | The `make_camp` recipe (#748): 45 min, a shovel halves it, a makeshift bed, and the tile becomes the maker's camp (`PersonMind.Camp`), which the camp receipt, the UI's camp marker and an NPC's stocks read; storage is the tile's pile. `CampTests`. The rebuild has no "return to camp" verb | S | knowledge model |
+| Make camp elsewhere (moves "camp") | `CampHandler.MakeCamp`, `GameContext.EstablishCamp` | Done | The `make_camp` recipe (#748): 45 min, a shovel halves it, a makeshift bed, and the tile becomes the maker's camp (`Mind.Camp`), which the camp receipt, the UI's camp marker and an NPC's stocks read; storage is the tile's pile. `CampTests`. The rebuild has no "return to camp" verb | S | knowledge model |
 | NPCs decide to build or improve shelter | `NPCActions` building | Partial | NPCs use a shelter and bedding where they sleep, but never build or improve one (overnight review, phase 4b decision) | S | |
 
 
@@ -388,12 +388,12 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Herds as multi-member agents with minds: prey, pack, solitary, scavenger | `Herd`, `Behaviors/` | Done | `Fauna.cs`, `HerdMind`; `HerdTests.Gate_HerdsMoveGrazeAndWearTrails` (plan "Merge Herd into Agent") | | |
-| Grazing depletes forage by diet | `Herd` grazing | Done | `HerdTests.GrazingThinsWhatThisDietEats_AndNotTheRest` | | |
-| Pack hunts on the combat grid; carcass held and fed on | `PackPredatorBehavior`, `HerdVigilance` | Done | `HerdTests.Gate_WolvesKillACaribouInScheduledTime_AndFeedOnTheCarcass`, `CombatTests.PackHunt_LeavesConsistentWorldWhateverHappened` | | |
-| Wounded animals split off as their own agent, leaving prints | `Herd` wounded split | Done | `HerdTests.Gate_AWoundedAnimalThatGetsAway_RunsOnItsOwn_AndLeavesPrints`, `ALameAnimal_StaysBehind_AndTheHerdMovesOn` | | |
-| Valley population; dens and caves anchor packs, bears, mammoths | `HerdPopulator` | Done | `Populate.cs`; `HerdTests.TheValley_IsPopulatedLikeTheOldGame`, `EveryWolfDen_HasAPackLivingOnIt`, `TheBearCave_HasItsBear` | | |
-| Learned fear, starving packs range wider | `Herd` fear and hunger | Done | `HerdTests.AFrightenedPack_LeavesPreyAlone`, `AStarvingPack_EatsTheCarcassItStandsOn_RatherThanRoaming` | | |
+| Herds as multi-member agents with minds: prey, pack, solitary, scavenger | `Herd`, `Behaviors/` | Done | `Fauna.cs`, `Mind`; `AnimalTests.Gate_HerdsMoveGrazeAndWearTrails` (plan "Merge Herd into Agent") | | |
+| Grazing depletes forage by diet | `Herd` grazing | Done | `AnimalTests.GrazingThinsWhatThisDietEats_AndNotTheRest` | | |
+| Pack hunts on the combat grid; carcass held and fed on | `PackPredatorBehavior`, `HerdVigilance` | Done | `AnimalTests.Gate_WolvesKillACaribouInScheduledTime_AndFeedOnTheCarcass`, `CombatTests.PackHunt_LeavesConsistentWorldWhateverHappened` | | |
+| Wounded animals split off as their own agent, leaving prints | `Herd` wounded split | Done | `AnimalTests.Gate_AWoundedAnimalThatGetsAway_RunsOnItsOwn_AndLeavesPrints`, `ALameAnimal_StaysBehind_AndTheHerdMovesOn` | | |
+| Valley population; dens and caves anchor packs, bears, mammoths | `HerdPopulator` | Done | `Population.Populate`; `AnimalTests.TheValley_IsPopulatedLikeTheOldGame`, `EveryWolfDen_HasAPackLivingOnIt`, `TheBearCave_HasItsBear` | | |
+| Learned fear, starving packs range wider | `Herd` fear and hunger | Done | `AnimalTests.AFrightenedPack_LeavesPreyAlone`, `AStarvingPack_EatsTheCarcassItStandsOn_RatherThanRoaming` | | |
 | Predators engage the player and NPCs (stalking, boldness to engage, ambush) | `PredatorInteraction`, `Herd.BoldnessToward`, `ShouldEngagePlayer`, `GameContext` pending encounter | Missing | `Fauna.cs:47`: "Herds never come for the player or an NPC yet". `Combat.Boldness` is ready (`CombatGoldenTests.HerdBoldness_MatchesOld`). This is also the emergent replacement for Stalked/Hunted | M | |
 | Meat, blood and scent draw predators | `Situations.AttractiveToPredators` | Partial | `Bloody` and carcass `Scent` are modelled (`Carcass.Scent`, `Work.cs:344`); scavengers smell carcasses (`Fauna.cs:654`). Missing: anything that smells the player | S | the row above |
 | Ptarmigan, rat, fish as animal bodies | `AnimalType` | Cut | `Species.cs:3`: birds lost their body plan (plan Keep/Port/Cut); the others are small-game pools | | |
@@ -402,7 +402,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Player hunts a herd member: stalk, then the grid | `HuntRunner`, `HuntStrategy`, `CombatOrchestrator.RunHunt` | Core, no FE | `Hunt` activity, `Fauna.BeginHunt`; `HerdTests.ThePlayer_CanHuntAHerdMember_ButcherItAndEat`. The CLI has no `hunt` command | | |
+| Player hunts a herd member: stalk, then the grid | `HuntRunner`, `HuntStrategy`, `CombatOrchestrator.RunHunt` | Core, no FE | `Hunt` activity, `Fauna.BeginHunt`; `AnimalTests.ThePlayer_CanHuntAHerdMember_ButcherItAndEat`. The CLI has no `hunt` command | | |
 | Tactical combat: zones, attack, throw, dodge, block, shove, intimidate, flee, call help | `CombatScenario`, `CombatActionRules`, `CombatFormulas` | Core, no FE | `Combat.cs`, `Fight`; `CombatTests.ActionsDependOnTheZone`, `CombatGoldenTests.*_MatchOld`. The CLI has no `fight` command | | |
 | Combat AI and morale | `CombatAI` | Core, no FE | `CombatAI.cs`; `CombatGoldenTests.Intimidation_MatchesOld`, `CombatTests.APressingWolf_ClosesAtFullSpeed_AndAFrightenedOne_GivesGround` | | |
 | Headless fights for NPCs and herds | `CombatOrchestrator.ResolveHeadless` | Core, no FE | `CombatTests.HeadlessFightsAreDeterministic` | | |
@@ -427,7 +427,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Mammoth and saber-tooth as herds; a dead megafauna herd stays dead | `HerdPopulator`, `Herd` | Done | `HerdTests.BoneHollow_HasTheMammoths_AndAKilledHerdStaysDead` | | |
+| Mammoth and saber-tooth as herds; a dead megafauna herd stays dead | `HerdPopulator`, `Herd` | Done | `AnimalTests.BoneHollow_HasTheMammoths_AndAKilledHerdStaysDead` | | |
 | Scout, track, approach (staged by the hunt tension) | `MegafaunaStrategy` | Replaced | The tension is cut (emergent-world-design §1). The replacement is reading the herd's real prints and following them (`Tracks.Read`), then `Hunt`. Neither the player's print-following nor its UI exists yet | | tracks reading in the front end |
 
 ## 24. NPCs and companions
@@ -437,7 +437,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 | Needs-based utility AI (warmth, water, rest, food), fire keeping, forage, chop, harvest | `NPC.cs`, `NPCActions` | Core, no FE | `Npc.cs`; `NpcTests.Freezing_WithAFireOnHand_TendsItBeforeFetchingWater`, `NoTinder_ItGathersThenLights_WithoutPingPonging`; `NpcBenchReport` (reports only). Open review items: `documentation/review/2026-11-20-rebuild-npc-food-and-forage-review.md` (including a fire-keeping bug, seed 8) | | |
 | Resource memory, stale beliefs | `ResourceMemory` | Core, no FE | `Memory.Places`; `NpcTests.Memory_IsOnePlacePerTile` | | |
 | Threat response: flee or fight | `NPC` (old had none) | Core, no FE | `NpcTests.APredatorSeenNextToIt_ItStepsAway`, `BesideALitFire_WithAPredatorNextDoor_ItSleeps` | | |
-| Joins the player's fight | `NPC.DecideToHelpInCombat`, `CompanionCombat` | Core, no FE | `HerdTests.AnNpcJoiningThePlayersFight_LivesItsJoiningMinuteOnce` | | |
+| Joins the player's fight | `NPC.DecideToHelpInCombat`, `CompanionCombat` | Core, no FE | `AnimalTests.AnNpcJoiningThePlayersFight_LivesItsJoiningMinuteOnce` | | |
 | NPCs placed in a new game (starting ally near camp, groups) | `NPCFactory.SpawnNearCamp`, `PopulateGroups` | Missing | `World.New` spawns none; only tests call `Npc.Spawn` | S | |
 | NPC hunting by following prints | (old: none effective) | Partial | NPCs hunt only prey already within 3 tiles; in gate runs they never did (issue #379) | M | |
 | NPC crafts its own tools | `NPCActions` crafting | Missing | The spawn kit's axe and knife stand in (`Npc.cs:55-57`) | S | crafting |
