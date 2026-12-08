@@ -10,11 +10,15 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 # The web app needs an SDK with the wasm-tools workload; the system SDK usually can't take a workload
 # (root-owned), so it gets a private one, as rebuild/Web/README.md does.
 wasm_root="${DOTNET_WASM_ROOT:-$HOME/.dotnet-wasm}"
-web_out="${TMPDIR:-/tmp}"; web_out="${web_out%/}/text-survival-web"
+web_out="${TMPDIR:-/tmp}"
+web_out="${web_out%/}/text-survival-web"
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 step() { printf '\033[36m==>\033[0m %s\n' "$*"; }
-die()  { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+die() {
+  printf '\033[31merror:\033[0m %s\n' "$*" >&2
+  exit 1
+}
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed. $2"; }
 
 usage() {
@@ -48,7 +52,10 @@ wasm_ready() {
 }
 
 setup_wasm() {
-  if wasm_ready; then step "wasm SDK ready in $wasm_root"; return; fi
+  if wasm_ready; then
+    step "wasm SDK ready in $wasm_root"
+    return
+  fi
   need curl "Install curl, then try again."
   local sdk installer
   sdk="$(sdk_version)"
@@ -64,9 +71,12 @@ setup_wasm() {
 }
 
 open_url() {
-  if command -v open >/dev/null 2>&1 && [ "$(uname)" = Darwin ]; then open "$1"
-  elif command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then xdg-open "$1" >/dev/null 2>&1
-  else return 0
+  if command -v open >/dev/null 2>&1 && [ "$(uname)" = Darwin ]; then
+    open "$1"
+  elif command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    xdg-open "$1" >/dev/null 2>&1
+  else
+    return 0
   fi
 }
 
@@ -75,9 +85,18 @@ cmd_web() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --aot) aot=1 ;;
-      --port) port="${2:?--port needs a number}"; shift ;;
-      --seed) query="$query&seed=${2:?--seed needs a number}"; shift ;;
-      --scenario) query="$query&scenario=${2:?--scenario needs a name}"; shift ;;
+      --port)
+        port="${2:?--port needs a number}"
+        shift
+        ;;
+      --seed)
+        query="$query&seed=${2:?--seed needs a number}"
+        shift
+        ;;
+      --scenario)
+        query="$query&scenario=${2:?--scenario needs a name}"
+        shift
+        ;;
       --no-build) build=0 ;;
       --no-open) open=0 ;;
       *) die "unknown option for web: $1 (see ./run help)" ;;
@@ -89,8 +108,11 @@ cmd_web() {
   if [ "$build" = 1 ]; then
     setup_wasm
     local args=()
-    if [ "$aot" = 1 ]; then step "Publishing the AOT build (about 2 min)"
-    else step "Publishing the quick build (--aot for the shipping one)"; args=(-p:Aot=false)
+    if [ "$aot" = 1 ]; then
+      step "Publishing the AOT build (about 2 min)"
+    else
+      step "Publishing the quick build (--aot for the shipping one)"
+      args=(-p:Aot=false)
     fi
     DOTNET_ROOT="$wasm_root" bash rebuild/Web/tools/publish.sh "$web_out" ${args[@]+"${args[@]}"}
   elif [ ! -f "$web_out/wwwroot/index.html" ]; then
@@ -101,7 +123,10 @@ cmd_web() {
   [ -n "$query" ] && url="$url?${query#&}"
   echo
   bold "Playing at $url   (Ctrl-C stops the server)"
-  if [ "$open" = 1 ]; then (sleep 1; open_url "$url") & fi
+  if [ "$open" = 1 ]; then (
+    sleep 1
+    open_url "$url"
+  ) & fi
   exec node rebuild/Web/tools/serve.mjs "$web_out/wwwroot" "$port"
 }
 
@@ -142,14 +167,36 @@ cmd_old() {
 }
 
 case "${1:-web}" in
-  web) [ $# -gt 0 ] && shift; cmd_web "$@" ;;
-  cli) shift; cmd_cli "$@" ;;
-  build) shift; cmd_build "$@" ;;
-  test) shift; cmd_test "$@" ;;
-  lint) shift; cmd_lint "$@" ;;
+  web)
+    [ $# -gt 0 ] && shift
+    cmd_web "$@"
+    ;;
+  cli)
+    shift
+    cmd_cli "$@"
+    ;;
+  build)
+    shift
+    cmd_build "$@"
+    ;;
+  test)
+    shift
+    cmd_test "$@"
+    ;;
+  lint)
+    shift
+    cmd_lint "$@"
+    ;;
   setup) setup_wasm ;;
-  old) shift; cmd_old "$@" ;;
-  help|-h|--help) usage ;;
+  old)
+    shift
+    cmd_old "$@"
+    ;;
+  help | -h | --help) usage ;;
   -*) cmd_web "$@" ;;
-  *) usage; echo; die "unknown command: $1" ;;
+  *)
+    usage
+    echo
+    die "unknown command: $1"
+    ;;
 esac
