@@ -13,6 +13,7 @@ import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx
 import { isMuted, setMuted, unlock } from './sound.js';
 import { cue, play, cueForVerb, drawerCue } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
+import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, KIND_ICON, pressGate } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -300,13 +301,16 @@ function renderTop() {
 const LIGHT_WORD = { dawn: 'Dawn', dusk: 'Dusk', lastlight: 'Dusk', night: 'Night' };
 /** A bar's class by how low it is (ui-design, Vitals): orange-red below 35%, pulsing red below 15%. */
 const LOW = pct => pct < 0.15 ? 'crit' : pct < 0.35 ? 'low' : '';
+/** A vital with nothing to say steps back, dimmed and greyed, so the one that is falling stands out (ui-rules.md). The
+ *  warmth bar idles near full, so only near full is it fine. */
+const FINE = (stat, pct) => pct >= (stat === 'warmth' ? 0.9 : 0.75) ? 'fine' : '';
 const VITAL = { warmth: ['Warmth', 'ui/temperature'], food: ['Food', 'ui/food'], water: ['Water', 'ui/water'], rest: ['Rest', 'ui/energy'], vitality: ['Vitality', 'ui/vitality'] };
 function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some(t => t.name === 'Fire');
   // The old survival bars' colours (old-web.css): warmth orange by a fire, else the old body-temperature red.
   const color = { warmth: warming ? 'var(--fire-orange)' : 'var(--vital-red)', food: 'var(--fire-orange)', water: 'var(--water-blue)', rest: 'var(--energy-yellow)', vitality: 'var(--health-green)' };
-  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+  const bars = v.vitals.map(x => `<div class="vbar ${LOW(x.pct)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`).join('');
   const al = v.alerts, shown = al.slice(0, 3), rest = al.slice(3);
   setHtml($('status'), `<div class="plate vitals" aria-label="Vitals">${bars}</div>
@@ -323,7 +327,7 @@ const panel = (glyph, title, body, cls = '') => `<div class="panel ${cls}"><div 
 const statRow = (glyph, label, value, cls = '') => `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
 /** A bar's class by how full it is: a load warns only as it nears full, as LOW does as a store nears empty. */
 const FULL = pct => LOW(1 - pct);
-const statBar = (kind, glyph, pct, tipText, level = LOW(pct)) => `<div class="survival-stat" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
+const statBar = (kind, glyph, pct, tipText, level = LOW(pct), quiet = '') => `<div class="survival-stat ${quiet}" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
   <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[level] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
 
 function renderPanels() {
@@ -342,11 +346,11 @@ function renderPanels() {
   const list = (items, none, cls) => items.length ? items.join('') : `<div class="${cls}">${none}</div>`;
   setHtml($('panels'), `
     ${panel('local_fire_department', 'Fire', fire)}
-    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]))}
+    ${panel('thermostat', 'Temperature', `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), LOW(warm.pct), FINE('warmth', warm.pct))}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`)}
-    ${panel('favorite', 'Survival', `${['vitality', 'food', 'water', 'rest'].map(k => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]))).join('')}
+    ${panel('favorite', 'Survival', `${['vitality', 'food', 'water', 'rest'].map(k => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), LOW(vit[k].pct), FINE(k, vit[k].pct))).join('')}
       ${v.alerts.map(a => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`, 'survival-section')}
     ${panel('error', 'Effects', `<div class="effects-list">${list(b.effects.map(e => `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`), 'None', 'effect-item')}</div>`)}
     ${panel('healing', 'Injuries', `<div class="injuries-list">${list(b.injuries.map(i => `<div class="injury-item moderate${freshCls(i, S.hurt?.seen ?? -1)}">${injuryText(i)}</div>`), 'None', 'injury-item')}</div>`)}
@@ -1075,10 +1079,11 @@ function toast(ic, text) {
   renderNarrative();
   clearTimeout(noteT); noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
 }
-/** An injury landing (#773): the screen's edge flashes and the hurt sound plays; for frostbite (kind 'cold'), white-blue and thinner (#878). */
+/** An injury landing (#773): the screen's edge flashes, the map shakes and the hurt sound plays; for frostbite (kind 'cold'), white-blue and thinner (#878). */
 function hurtFlash(kind) {
   const f = $('hurt');
   f.classList.remove('on'); void f.offsetWidth; f.classList.toggle('cold', kind === 'cold'); f.classList.add('on');
+  map.shake();
   play(kind === 'cold' ? 'hurtCold' : 'hurt');
 }
 function shake(id) { const b = document.querySelector(`[data-verb="${id}"]`); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
@@ -1168,7 +1173,13 @@ function mapCoverPx() {
   const r = d.getBoundingClientRect();
   return { ...clearOf(m, r, top), rects: [...strip, [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]] };
 }
-const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile });
+// The body heard (body-sound.js), on the map's clock: the heart beats with the red at the map's edge.
+const bodySound = createBodySound(), listener = createListener();
+const hearBody = ({ feel, dtS, beat }) => {
+  bodySound.update(S.view?.outcome === 'surviving' ? listener.step(feel, S.walking, dtS) : SILENCE);
+  if (beat) bodySound.beat();
+};
+const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile, onBody: hearBody });
 createGrid($('grid'), () => S, {
   cover: mapCoverPx,
   onCell: c => {

@@ -435,6 +435,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(bites, i => Assert.InRange(i.Dealt!.Value, 0, v.Minute));
     }
 
+    /// The page feels the body from the view's own effects (body-feel.js): the cold scenario shivers and is hypothermic, the
+    /// spent one is tired past half.
+    [Fact]
+    public void The_cold_and_spent_scenarios_carry_the_effects_the_map_is_drawn_from()
+    {
+        var cold = new GameHost(); cold.NewGame(Seed);
+        var c = Parse(Scenarios.Apply(cold, "cold"));
+        Assert.InRange(c.Body.CoreTempF, 92, 95);
+        Assert.Contains(c.Body.Effects, e => e.Name == "Shivering" && e.Severity > 0.5);
+        Assert.Contains(c.Body.Effects, e => e.Name == "Hypothermic" && e.Severity > 0);
+        var spent = new GameHost(); spent.NewGame(Seed);
+        var s = Parse(Scenarios.Apply(spent, "spent"));
+        Assert.Contains(s.Body.Effects, e => e.Name == "Tired" && e.Severity > 0.5);
+    }
+
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
     [Fact]
     public void A_festering_player_is_offered_cleansers_and_sees_the_infection()

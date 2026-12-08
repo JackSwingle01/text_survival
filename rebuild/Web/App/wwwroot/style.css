@@ -287,6 +287,9 @@ button { font: inherit; color: inherit; }
 .vtrack i { position: absolute; inset: 0 auto 0 0; background: var(--c); }
 .vbar.low .vtrack i { background: var(--minus); }
 .vbar.crit .vtrack i { background: var(--blood); animation: pulse 1s steps(2) infinite; }
+/* a vital with nothing to say steps back (main.js, FINE) */
+.vbar, .survival-stat { transition: opacity .8s, filter .8s; }
+.vbar.fine, .survival-stat.fine { opacity: .6; filter: saturate(.3); }
 .alerts { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
 .alert { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 10px; font: 600 14px/1 var(--f-body); cursor: pointer;
   background: var(--ink); border: 2px solid var(--seam); clip-path: var(--notch-s); }

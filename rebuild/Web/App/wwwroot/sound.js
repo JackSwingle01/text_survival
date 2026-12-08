@@ -1,4 +1,6 @@
-// The page's one sound engine: a single AudioContext, three buses (ambient, actions, fire) under one master,
+// The page's one sound engine: a single AudioContext, three buses of the world (ambient, actions, fire) through one
+// muffle (a lowpass the body's state closes: cold, exhaustion, blood loss dull what you hear) and a fourth, the body's
+// own (breath, heart), which nothing muffles, all under one master,
 // the noise buffers every sound is filtered from (made by noise.js), the building blocks they are made of, and the one mute.
 // Nothing here knows the game: cues.js names the one-shots, ambience.js the loops, fire-fx.js the fire popup.
 // Browsers start audio only from a gesture, so the context is made on the first press (unlock).
@@ -10,6 +12,9 @@ const MASTER = 0.9;
 const NOISE_S = 10;
 /** How long a noise buffer's end fades into its start. */
 const SEAM_S = 0.08;
+
+/** The muffle's cutoff open, and shut as far as it goes. */
+const OPEN_HZ = 16000, SHUT_HZ = 500;
 
 let E = null;
 let muted = null;
@@ -42,15 +47,21 @@ export function unlock() {
   const ctx = new Ctx();
   const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
   const master = ctx.createGain(); master.gain.value = isMuted() ? 0 : MASTER; master.connect(comp);
-  const bus = () => { const g = ctx.createGain(); g.connect(master); return g; };
+  const muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = OPEN_HZ; muffle.connect(master);
+  const bus = (to = muffle) => { const g = ctx.createGain(); g.connect(to); return g; };
   const buffer = next => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_S), ctx.sampleRate); noise.loopable(next, b.length, Math.floor(ctx.sampleRate * SEAM_S), b.getChannelData(0)); return b; };
   const white = buffer(noise.white(Math.random)), brown = buffer(noise.brown(Math.random)), pink = buffer(noise.pink(Math.random));
-  E = { ctx, master, bus: { ambient: bus(), actions: bus(), fire: bus() }, buf: { white, brown, pink } };
+  E = { ctx, master, muffle, bus: { ambient: bus(), actions: bus(), fire: bus(), body: bus(master) }, buf: { white, brown, pink } };
   // A hidden tab is silent, and costs nothing.
   globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
   for (const fn of listeners) fn(E);
   listeners.clear();
   return E;
+}
+
+/** How muffled the world sounds, 0 (clear) to 1; eased over a second or so. */
+export function muffleWorld(k) {
+  if (E) E.muffle.frequency.setTargetAtTime(SHUT_HZ + (OPEN_HZ - SHUT_HZ) * (1 - k) ** 2, E.ctx.currentTime, 0.4);
 }
 
 export const rand = (a, b) => a + Math.random() * (b - a);
