@@ -159,5 +159,6 @@ public static partial class Body
             _ => InjuryKind.Bruise,
         };
         region.Record(new Injury { Kind = kind, Site = kind == InjuryKind.Internal ? null : InjurySite.Whole }, tissue, 1 - Math.Max(0, condition));
+        NameDeathIfDead(body, UnnamedInjuries);
     }
 }

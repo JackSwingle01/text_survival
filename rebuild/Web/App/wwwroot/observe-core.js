@@ -5,12 +5,23 @@
 // cells filling it, and its centre never leaves the map.
 
 /** Pixels per cell all the way out (the whole valley fits) and all the way in (four times the art). */
-export const MIN_SCALE = 2, MAX_SCALE = 192;
+export const MIN_SCALE = 2,
+  MAX_SCALE = 192;
 
 /** The zoomed-out map's colour for each terrain name (terrain.js TERRAIN), one pixel a tile. */
-export const FLAT = { forest: [47, 74, 44], clearing: [111, 122, 69], plain: [138, 138, 90], hills: [123, 107, 74], water: [60, 106, 138],
-  marsh: [79, 95, 69], rock: [106, 100, 96], mountain: [154, 148, 140], deepwater: [36, 74, 102], cavefloor: [58, 51, 44],
-  caveentrance: [74, 62, 50] };
+export const FLAT = {
+  forest: [47, 74, 44],
+  clearing: [111, 122, 69],
+  plain: [138, 138, 90],
+  hills: [123, 107, 74],
+  water: [60, 106, 138],
+  marsh: [79, 95, 69],
+  rock: [106, 100, 96],
+  mountain: [154, 148, 140],
+  deepwater: [36, 74, 102],
+  cavefloor: [58, 51, 44],
+  caveentrance: [74, 62, 50],
+};
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const onMap = (cam, map) => ({ ...cam, x: clamp(cam.x, 0, map.width), y: clamp(cam.y, 0, map.height) });
@@ -22,11 +33,15 @@ export function createCamera(map, view) {
 }
 
 /** The cell (fractional) under screen point (sx, sy). */
-export const cellAt = (cam, sx, sy, view) => ({ x: cam.x + (sx - view.w / 2) / cam.scale, y: cam.y + (sy - view.h / 2) / cam.scale });
+export const cellAt = (cam, sx, sy, view) => ({
+  x: cam.x + (sx - view.w / 2) / cam.scale,
+  y: cam.y + (sy - view.h / 2) / cam.scale,
+});
 
 /** Zooms by factor about (sx, sy): the cell under that point stays under it. */
 export function zoomAt(cam, factor, sx, sy, view, map) {
-  const c = cellAt(cam, sx, sy, view), scale = clamp(cam.scale * factor, MIN_SCALE, MAX_SCALE);
+  const c = cellAt(cam, sx, sy, view),
+    scale = clamp(cam.scale * factor, MIN_SCALE, MAX_SCALE);
   return onMap({ x: c.x - (sx - view.w / 2) / scale, y: c.y - (sy - view.h / 2) / scale, scale }, map);
 }
 
@@ -40,7 +55,9 @@ export const panBy = (cam, dx, dy, map) => onMap({ ...cam, x: cam.x - dx / cam.s
  * a call stays near targetMs and pause or a click is never stuck behind a long one.
  */
 export function createPacer({ targetMs = 100, windowMs = 3000 } = {}) {
-  let debt = 0, minutesPerMs = null, start = null;
+  let debt = 0,
+    minutesPerMs = null,
+    start = null;
   const history = [];
   return {
     /** Minutes to advance now, after dtSeconds at rate minutes per second. */
@@ -63,9 +80,13 @@ export function createPacer({ targetMs = 100, windowMs = 3000 } = {}) {
     achieved(now = performance.now()) {
       const span = start == null ? 0 : Math.min(windowMs, now - start);
       if (span <= 0) return 0;
-      return history.filter(h => h.t > now - windowMs).reduce((s, h) => s + h.minutes, 0) / (span / 1000);
+      return history.filter((h) => h.t > now - windowMs).reduce((s, h) => s + h.minutes, 0) / (span / 1000);
     },
     /** Forgets banked time and the achieved rate (on play, pause, or a new rate); keeps what calls cost. */
-    reset() { debt = 0; start = null; history.length = 0; },
+    reset() {
+      debt = 0;
+      start = null;
+      history.length = 0;
+    },
   };
 }

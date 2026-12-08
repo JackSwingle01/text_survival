@@ -119,7 +119,7 @@ public static partial class Body
     public static double Vision(BodyState body) => Faculties.Vision(body);
     public static double Fitness(BodyState body, Species species) => Survival.Fitness.Of(body, species);
     public static double Share(BodyState body, Species species, Faculty faculty) => Survival.Fitness.Share(body, species, faculty);
-    public static bool IsAlive(BodyState body) => Alive.Is(body);
+    public static bool IsAlive(BodyState body) => body.DeathCause == null;
     public static double Vitality(BodyState body) => Alive.Vitality(body);
     public static (BodyFunction Function, double Pct) VitalityLimit(BodyState body) => Alive.Limit(body);
 
@@ -135,11 +135,17 @@ public static partial class Body
 
     public static readonly Cause UnnamedInjuries = new(null, "its injuries");
 
+    /// Every change that can take a body's vitality to nothing ends here, so IsAlive can read the death and not the tissue.
+    internal static void NameDeathIfDead(BodyState body, Cause cause)
+    {
+        if (body.DeathCause == null && !Alive.Is(body)) body.DeathCause = cause;
+    }
+
     /// Kept as the fatal damage lands, so a person who freezes days after a wolf bite died of the cold.
     public static Cause CauseOfDeath(BodyState body)
     {
         if (IsAlive(body)) throw new InvalidOperationException("This body is alive: it has no cause of death");
-        return body.DeathCause ?? UnnamedInjuries; // made dead by setting its state, not by damage: nothing to name
+        return body.DeathCause!.Value;
     }
 
     /// Whole again: every layer, every organ not lost for good, and the blood. Whoever hurt it no longer counts.
@@ -168,9 +174,8 @@ public static partial class Body
     /// The one way anything hurts or kills a body (IsAlive), so the damage over the line names its death.
     public static DamageResult Damage(BodyState body, DamageInfo hit, Rng rng)
     {
-        bool wasAlive = body.DeathCause == null && IsAlive(body);
         var result = Wound(body, hit, rng);
-        if (wasAlive && !IsAlive(body)) body.DeathCause = hit.By ?? UnnamedInjuries;
+        NameDeathIfDead(body, hit.By ?? UnnamedInjuries);
         return result;
     }
 

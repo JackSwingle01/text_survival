@@ -32,6 +32,12 @@ For the clean-room rebuild (`rebuild/`):
   the Slow tests, the random property search and the web page in Chrome (`shots.mjs`) run nightly
   (`.github/workflows/nightly.yml`; `gh workflow run nightly.yml --ref <branch>` runs them on a branch),
   and Stryker at most daily (`.github/workflows/mutation.yml`).
+- `./run lint` runs every formatter and lint CI runs; `./run lint --fix` formats first. The pre-commit
+  hook runs it on the staged files, formatting them and failing the commit on what no formatter fixes.
+  Claude Code sessions turn the hook on at start; anywhere else run `git config core.hooksPath .githooks`
+  once per clone. Never commit with `--no-verify` to get past it. JS, JSON and CSS go through Biome,
+  pinned in `package.json`: run `npm ci` once per container, or the hook skips that step. Which files
+  Biome reads, and which of its rules are off, is in `biome.json`.
 - Ratchets (a check with an exception list that only shrinks) are burned down by one daily run that
   files a batch at a time for the issue agent. When you add one, add its section to `documentation/ratchets.md`.
 - SonarAnalyzer runs in `rebuild/Sim`'s build, at suggestion level: it fails nothing and costs a normal
@@ -114,8 +120,7 @@ a test run is not this check.
   `rebuild/` (the rebuild's design, roadmap, research and reports), `old/` (the old game) and
   `review/` (ideas and open notes Jack has yet to go through). Every doc but the evergreen ones is named
   `yyyy-mm-dd-name`, the day it was written, and every Markdown doc opens with `Last modified:
-  yyyy-mm-dd`, from git: CI's format job sets it on a PR, or run `python3 .github/scripts/doc_dates.py
-  fix`. A commit that only moves docs, or rewrites links after a move, says `Doc-dates: skip` in its
+  yyyy-mm-dd`, from git: `./run lint --fix` sets it. A commit that only moves docs, or rewrites links after a move, says `Doc-dates: skip` in its
   message. There is no `dev/` folder and no deferred list: open work is an issue.
 - Before adding any feature to the rebuild, read "Where things go" in
   `documentation/clean-room-architecture.md`: the home, rule and touch points for each kind.
