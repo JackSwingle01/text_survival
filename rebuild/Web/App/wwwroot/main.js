@@ -1179,7 +1179,7 @@ const hearBody = ({ feel, dtS, beat }) => {
   bodySound.update(S.view?.outcome === 'surviving' ? listener.step(feel, S.walking, dtS) : SILENCE);
   if (beat) bodySound.beat();
 };
-const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), displayMinuteOfDay: S.displayMinute != null ? minuteOfDay(S.displayMinute) : null }), { onHover: hoverTile, onClick: clickTile, onBody: hearBody });
+const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx() }), { onHover: hoverTile, onClick: clickTile, onBody: hearBody });
 createGrid($('grid'), () => S, {
   cover: mapCoverPx,
   onCell: c => {

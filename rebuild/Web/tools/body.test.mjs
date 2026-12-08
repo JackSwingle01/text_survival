@@ -2,8 +2,8 @@
 //   node --test tools/body.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { feelOf, NOTHING, createNoticing, STEPS } from '../App/wwwroot/body-feel.js';
-import { LAYERS, drawBody, createTwitch, createShake, createPulse } from '../App/wwwroot/body-fx.js';
+import { feelOf, NOTHING, createNoticing, STEPS, asleepIn, SLEEP_MUFFLE } from '../App/wwwroot/body-feel.js';
+import { LAYERS, drawBody, createTwitch, createShake, createPulse, createSleep } from '../App/wwwroot/body-fx.js';
 import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
 const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0 } = {}) => ({
@@ -159,4 +159,28 @@ test('the breath turns hard and calm again with a margin, never flickering betwe
   assert.equal(breathKind('calm', 0.7), 'hard');
   assert.equal(breathKind('hard', 0.5), 'hard');
   assert.equal(breathKind('hard', 0.3), 'calm');
+});
+
+test('asleep, the world is muffled to its sleep level, through a chosen sleep or one the body fell into; awake, not', () => {
+  const sleeping = { ...view(), job: { kind: 'sleep', label: 'Asleep', finished: false } };
+  assert.ok(asleepIn(sleeping));
+  assert.equal(feelOf(sleeping).muffle, SLEEP_MUFFLE);
+  assert.equal(createListener().step(feelOf(sleeping), false, 0.016).muffle, SLEEP_MUFFLE);
+  for (const awake of [{ ...sleeping, job: { ...sleeping.job, finished: true } }, { ...view(), job: { kind: 'wait', finished: false } }, view()]) {
+    assert.ok(!asleepIn(awake));
+    assert.equal(feelOf(awake).muffle, 0);
+  }
+  // a body worse off than sleep's muffle is heard as it is
+  assert.equal(feelOf({ ...view({ core: 86 }), job: sleeping.job }).muffle, 1);
+});
+
+test('the sleep darkens the map nearly to black in a second or so, and waking clears it within a second or two', () => {
+  const sleep = createSleep(), play = (asleep, s) => { let k = 0; for (let t = 0; t < s; t += 1 / 60) k = sleep.step(asleep, 1 / 60, false); return k; };
+  assert.equal(sleep.step(false, 1 / 60, false), 0);
+  const dozing = sleep.step(true, 1 / 60, false);
+  assert.ok(dozing > 0 && dozing < 0.1, 'it eases in, not at once');
+  assert.ok(play(true, 1.5) > 0.95);
+  assert.ok(play(false, 1.5) < 0.05);
+  assert.equal(sleep.step(true, 1 / 60, true), 1, 'reduced motion: at once');
+  assert.equal(sleep.step(false, 1 / 60, true), 0);
 });

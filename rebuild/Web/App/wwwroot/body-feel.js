@@ -12,6 +12,12 @@ const COLD_FROM_F = 98.2, COLD_FULL_F = 89.5;
 /** A fire warming the body by this much (the Fire term of how the air feels) shows fully. */
 const FULL_WARMTH_F = 20;
 
+/** Asleep, the world is heard through sleep: wind and fire, dull (sound.js muffleWorld). */
+export const SLEEP_MUFFLE = 0.7;
+
+/** Whether the player is asleep: a sleep chosen, or one the body fell into, still under way. */
+export const asleepIn = v => v.job?.kind === 'sleep' && !v.job.finished;
+
 /** What the body feels like now. walking: the walk being shown on the map. */
 export function feelOf(v, { walking = false } = {}) {
   const core = v.body.coreTempF, c = smooth(COLD_FROM_F, COLD_FULL_F, core), cold = 1 - (1 - c) ** 2;
@@ -21,7 +27,7 @@ export function feelOf(v, { walking = false } = {}) {
   const bleed = smooth(0.98, 0.5, v.body.bloodPct);
   return {
     frost: cold * (1 - 0.6 * warm), warm, severe, shiver, spent, thirst, starve, bleed,
-    muffle: Math.max(smooth(95.5, 88, core), spent * 0.55, bleed * 0.45, thirst * 0.2),
+    muffle: Math.max(smooth(95.5, 88, core), spent * 0.55, bleed * 0.45, thirst * 0.2, asleepIn(v) ? SLEEP_MUFFLE : 0),
     heartBpm: 72 + 70 * bleed + 25 * thirst + 18 * spent + 10 * shiver - 42 * smooth(93, 86, core),
     heart: Math.max(bleed, severe, smooth(0.7, 0.96, spent) * 0.7, thirst * 0.45),
     // a fit body breathes about 12 a minute at rest and 16 on an easy walk

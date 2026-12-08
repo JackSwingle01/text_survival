@@ -5,6 +5,7 @@ import { onReady, loop, glide, every, rand, hit } from './sound.js';
 import { CUES } from './cues.js';
 import { createFireSound } from './fire-sound.js';
 import { heatK } from './fire-fx.js';
+import { asleepIn } from './body-feel.js';
 
 /** What the ambient sound follows, from the view and the page: page.walking is the walk being shown on the map,
  *  page.firePopup the fire popup open (it sounds the fire itself). */
@@ -15,7 +16,7 @@ export function ambienceOf(v, { walking = false, firePopup = false } = {}) {
     falling: v.clock.falling,
     fallingPct: v.clock.fallingPct,
     fireLevel: v.fire?.burning && !firePopup ? Math.max(0.1, heatK(v.fire.temperatureF)) : 0,
-    asleep: v.job?.kind === 'sleep' && !v.job.finished,
+    asleep: asleepIn(v),
     walking,
   };
 }
@@ -30,6 +31,8 @@ const WHISTLE_FROM = 0.35;
 const FIRE_ON_TILE_PCT = 1 / 3;
 /** Asleep, the world is heard faintly. */
 const ASLEEP_PCT = 0.3;
+/** How long the world takes to fade as sleep comes, and to come back on waking (time constants, s). */
+const FALL_ASLEEP_S = 2, WAKE_S = 0.4;
 
 /** Each layer's level from what it follows. Gusts, drops and crackles vary around these. */
 export function mixOf(a) {
@@ -69,7 +72,7 @@ export function createAmbience() {
   const gust = () => { gusting = { gainFactor: rand(0.45, 1.15), hzFactor: rand(0.6, 1.1), whistleFactor: rand(0.2, 1), whistleHz: rand(500, 950) }; blow(); };
   function apply() {
     if (!L) return;
-    glide(L.bus.gain, mix.busGain, 2);
+    glide(L.bus.gain, mix.busGain, mix.busGain < 1 ? FALL_ASLEEP_S : WAKE_S);
     fire.set(mix.fireLevel, mix.fireLoudnessPct);
     glide(L.hiss.g.gain, mix.rainGain * 0.5, FADE_S);
     glide(L.wash.g.gain, mix.rainGain, FADE_S);

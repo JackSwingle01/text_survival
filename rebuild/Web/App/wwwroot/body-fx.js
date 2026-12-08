@@ -99,3 +99,20 @@ export function createBlink() {
     },
   };
 }
+
+/** How long the sleep's dark takes to come in or clear to a third, s: nearly black within a second or so of falling
+ *  asleep, and clear within a second or two of waking. */
+const SLEEP_FADE_S = 0.35;
+
+/** The sleep's dark over the map, 0 to 1: step(asleep, dtS, reduce) each frame eases it in and out; reduced motion
+ *  puts it there at once. */
+export function createSleep() {
+  let level = 0;
+  return {
+    step(asleep, dtS, reduce) {
+      const want = asleep ? 1 : 0;
+      level = reduce ? want : want + (level - want) * Math.exp(-dtS / SLEEP_FADE_S);
+      return level;
+    },
+  };
+}
