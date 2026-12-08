@@ -47,14 +47,14 @@ public static class Feeding
     static Refusal? Gut(Agent agent, Eat eat) => eat.From is not { } from
         ? Items.Resources[eat.Food].Category == ResourceCategory.Food ? null : new($"{Names.Cap(Names.Of(eat.Food))} is not food")
         : from.Kind switch
-    {
-        LocationFeatureKind.Pool => Takes(Fauna.Grazes(agent.Species), eat.Food, "its gut takes no forage: it grazes nothing", "it does not graze"),
-        LocationFeatureKind.Carcass or LocationFeatureKind.Body => Fauna.Eats(agent.Species).Contains(Resource.RawMeat) ? null
-            : new("its gut takes no meat", Never: true),
-        LocationFeatureKind.Pile or LocationFeatureKind.Cache or LocationFeatureKind.Fire or LocationFeatureKind.Rack
-            or LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => Takes(Fauna.Eats(agent.Species), eat.Food, "its gut takes none of it", "it does not eat"),
-    };
+        {
+            LocationFeatureKind.Pool => Takes(Fauna.Grazes(agent.Species), eat.Food, "its gut takes no forage: it grazes nothing", "it does not graze"),
+            LocationFeatureKind.Carcass or LocationFeatureKind.Body => Fauna.Eats(agent.Species).Contains(Resource.RawMeat) ? null
+                : new("its gut takes no meat", Never: true),
+            LocationFeatureKind.Pile or LocationFeatureKind.Cache or LocationFeatureKind.Fire or LocationFeatureKind.Rack
+                or LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => Takes(Fauna.Eats(agent.Species), eat.Food, "its gut takes none of it", "it does not eat"),
+        };
 
     static Refusal? Takes(IReadOnlyList<Resource> takes, Resource food, string none, string not) =>
         takes.Contains(food) ? null : takes.Count == 0 ? new(none, Never: true) : new($"{not} {Names.Of(food)}");
