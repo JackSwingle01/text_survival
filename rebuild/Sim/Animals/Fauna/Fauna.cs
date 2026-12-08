@@ -1,7 +1,8 @@
 namespace Survival;
 
-/// An opportunist (ravens, foxes) neither hunts nor holds a carcass, and eats what it finds (Scavenging.cs).
-public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist }
+/// An opportunist (ravens, foxes) neither hunts nor holds a carcass, and eats what it finds (Scavenging.cs). A forager (people)
+/// lives from a camp and carries food home.
+public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist, Forager }
 
 public enum Diet { Carnivore, Omnivore, Herbivore }
 
@@ -13,7 +14,7 @@ public static partial class Fauna
 {
     public static SpeciesBehavior BehaviorOf(Species s) => SpeciesTable.Of(s).Behavior;
 
-    public static bool IsPredator(Species s) => BehaviorOf(s) is not (SpeciesBehavior.Prey or SpeciesBehavior.Opportunist);
+    public static bool IsPredator(Species s) => BehaviorOf(s) is SpeciesBehavior.Pack or SpeciesBehavior.Solitary or SpeciesBehavior.Scavenger;
 
     public static bool IsPrey(Species s) => BehaviorOf(s) == SpeciesBehavior.Prey;
 

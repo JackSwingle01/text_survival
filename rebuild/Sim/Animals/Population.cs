@@ -111,7 +111,7 @@ public static class Population
     static void PopulateOpportunists(World world, GeneratedMap m, List<TileId> interior)
     {
         var rng = world.Rng("populate carrion");
-        foreach (var species in Enum.GetValues<Species>().Where(s => s != Species.Human && Fauna.BehaviorOf(s) == SpeciesBehavior.Opportunist).OrderBy(s => !Fauna.Flies(s)))
+        foreach (var species in Enum.GetValues<Species>().Where(s => Fauna.BehaviorOf(s) == SpeciesBehavior.Opportunist).OrderBy(s => !Fauna.Flies(s)))
         {
             if (RenewalOf(species)?.Arrival is not ArrivalRow arrival) continue;
             for (int i = 0, groups = Math.Max(2, interior.Count / 1500); i < groups && interior.Count > 0; i++)
