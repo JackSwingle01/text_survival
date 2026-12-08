@@ -101,11 +101,12 @@ public sealed record ConditionDto(string Name, bool Blocking);
 /// CoreAfterDurationsF: on a sleep, the core forecast after each of Durations (Sim.CoreAfterF), as things stand now.
 /// Progress: on a Take back, how the piece on the station is going.
 /// Does: what it would do, a line a fact (a meal's weight, kcal and water; a remedy's effect; where a drink comes from).
+/// Icon: a fight move's icon, the screen's choice for its action; other verbs take theirs from Kind.
 public sealed record VerbDto(string Id, string Label, string Kind, int? Minutes, string? Refused,
     OddsDto? Odds = null, TripDto? Trip = null, MakeDto? Make = null, string? Dir = null,
     IReadOnlyList<string>? Uses = null, IReadOnlyList<int>? Durations = null, ProgressDto? Progress = null, IReadOnlyList<string>? Does = null,
     string? Resource = null, string? Gear = null, IReadOnlyList<VariantDto>? Variants = null,
-    IReadOnlyList<double>? CoreAfterDurationsF = null);
+    IReadOnlyList<double>? CoreAfterDurationsF = null, string? Icon = null);
 /// One way to do a verb (Verb.Variants), posted back by its index as ActDto.Choice.
 public sealed record VariantDto(string Label, string? Refused, int? Minutes);
 

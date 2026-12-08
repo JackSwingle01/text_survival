@@ -162,22 +162,6 @@ const walkVerb = (v, dir) => v.walk.find((w) => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find((d) => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
 
-const FIGHT_ICON = {
-  Wait: 'ui/clock',
-  Advance: 'ui/follow',
-  Retreat: 'ui/back',
-  Attack: 'ui/spear',
-  Throw: 'ui/throw',
-  'Throw stone': 'ui/throw',
-  Dodge: 'ui/dodge',
-  Block: 'ui/block',
-  Shove: 'ui/shove',
-  Intimidate: 'ui/intimidate',
-  Flee: 'ui/flee',
-  'Call help': 'ui/call-help',
-  'Call retreat': 'ui/call-retreat',
-  Move: 'ui/target',
-};
 /** A location feature's icon, by its kind (LocationFeatureKind). */
 const FEATURE_ICON = {
   agent: 'ui/person',
@@ -194,12 +178,7 @@ const FEATURE_ICON = {
   bedding: 'bed',
   snare: 'ui/target',
 };
-const verbIcon = (vb) =>
-  vb.kind.startsWith('fight')
-    ? (FIGHT_ICON[vb.label] ?? 'ui/target')
-    : vb.label.startsWith('Chop')
-      ? 'forest'
-      : (KIND_ICON[vb.kind] ?? 'ui/inspect');
+const verbIcon = (vb) => vb.icon ?? (vb.label.startsWith('Chop') ? 'forest' : (KIND_ICON[vb.kind] ?? 'ui/inspect'));
 /** What a verb costs in time, in words. */
 /** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
 const shortDur = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);

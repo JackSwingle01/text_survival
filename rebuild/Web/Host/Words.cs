@@ -16,6 +16,23 @@ static class Words
     /// The species' icon basename under icons/animals (humans are drawn as people).
     public static string SpeciesIcon(Species s) => s == Species.Human ? "npc/male_0" : "animals/" + s.ToString().ToLowerInvariant();
 
+    /// A fight move's icon on the fight screen's buttons.
+    public static string FightIcon(CombatAction a) => a switch
+    {
+        CombatAction.Wait => "ui/clock",
+        CombatAction.Advance => "ui/follow",
+        CombatAction.Retreat => "ui/back",
+        CombatAction.Attack => "ui/spear",
+        CombatAction.Throw or CombatAction.ThrowStone => "ui/throw",
+        CombatAction.Shove => "ui/shove",
+        CombatAction.Intimidate => "ui/intimidate",
+        CombatAction.Flee => "ui/flee",
+        CombatAction.CallHelp => "ui/call-help",
+        CombatAction.CallRetreat => "ui/call-retreat",
+        CombatAction.Move or CombatAction.Turn or CombatAction.PickUp or CombatAction.Chase => "ui/target",
+        _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this move"),
+    };
+
     /// The icon beside a herd's activity word, on the map's hover and the tile sheet.
     public static string ActivityIcon(SeenActivity a) => a switch
     {
