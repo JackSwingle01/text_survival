@@ -23,15 +23,17 @@ with open(f"{sys.argv[1]}/env.sh", "w") as f:
 schema = re.search(r"--json-schema '(.*?)'", step["with"]["claude_args"], re.S).group(1)
 json.dump(json.loads(schema), open(f"{sys.argv[1]}/schema.json", "w"))
 PY
-echo "The ${1:-implement} step's env:"; sed 's/^export /  /' "$out/env.sh"
+echo "The ${1:-implement} step's env:"
+sed 's/^export /  /' "$out/env.sh"
 # shellcheck disable=SC1091
 source "$out/env.sh"
+# shellcheck disable=SC2016 # the backticks are Markdown for the model, not command substitution
 prompt='This is a test of a harness, not real work. Do exactly these steps in order, then answer.
 1. Use the Agent tool (subagent_type general-purpose) to have a sub-agent run `sleep 45; echo scout-done` in Bash and report the output. You need its report for step 3.
 2. Run `sleep 150; echo long-done` in Bash yourself. A command is stopped at two minutes unless you pass Bash a `timeout`; pass what it needs.
 3. Answer through the structured output: outcome "built" if you saw both scout-done and long-done, else "needs_user"; note says which you saw.'
 (cd "$out" && timeout 900 claude -p "$prompt" --model claude-haiku-5-5 --allowedTools "Bash,Agent,Task" \
-  --json-schema "$(cat schema.json)" --output-format stream-json --verbose < /dev/null > events.jsonl) || true
+  --json-schema "$(cat schema.json)" --output-format stream-json --verbose </dev/null >events.jsonl) || true
 python3 - "$out/events.jsonl" <<'PY'
 import json, sys
 outcome = None

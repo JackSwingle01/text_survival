@@ -133,6 +133,9 @@ jobs:
           # clear), and git sends it ahead of the action's credential helper: the merge was pushed as
           # github-actions and CI on it waited for approval. With none kept, the push is the app's.
           persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
 
       # Try the merge without Claude: the files that conflict, and the two commits being merged.
       # Left unmerged; Claude runs the merge again itself.

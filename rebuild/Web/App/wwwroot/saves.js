@@ -1,6 +1,9 @@
 // Saves: a slot the player saves to and one the page saves to after each job, in IndexedDB, plus download and
 // upload of the same bytes.
-const DB = 'text-survival', STORE = 'saves', SLOT = 'slot1', AUTO = 'auto';
+const DB = 'text-survival',
+  STORE = 'saves',
+  SLOT = 'slot1',
+  AUTO = 'auto';
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -12,19 +15,29 @@ function open() {
 }
 
 function tx(mode, fn) {
-  return open().then(db => new Promise((resolve, reject) => {
-    const t = db.transaction(STORE, mode);
-    const req = fn(t.objectStore(STORE));
-    t.oncomplete = () => { db.close(); resolve(req?.result); };
-    t.onerror = () => { db.close(); reject(t.error); };
-  }));
+  return open().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const t = db.transaction(STORE, mode);
+        const req = fn(t.objectStore(STORE));
+        t.oncomplete = () => {
+          db.close();
+          resolve(req?.result);
+        };
+        t.onerror = () => {
+          db.close();
+          reject(t.error);
+        };
+      }),
+  );
 }
 
 /** meta: what the save list shows (day, time, place). */
-export const putSave = (bytes, meta, slot = SLOT) => tx('readwrite', s => s.put({ bytes, meta, savedAt: Date.now() }, slot));
-export const getSave = (slot = SLOT) => tx('readonly', s => s.get(slot));
+export const putSave = (bytes, meta, slot = SLOT) =>
+  tx('readwrite', (s) => s.put({ bytes, meta, savedAt: Date.now() }, slot));
+export const getSave = (slot = SLOT) => tx('readonly', (s) => s.get(slot));
 export const putAutosave = (bytes, meta) => putSave(bytes, meta, AUTO);
-export const clearAutosave = () => tx('readwrite', s => s.delete(AUTO));
+export const clearAutosave = () => tx('readwrite', (s) => s.delete(AUTO));
 
 /** Both saves, newest first, those there are: Continue loads the first, and the second if the first will not load. */
 export async function savesNewestFirst() {
@@ -42,7 +55,7 @@ export function download(bytes, name) {
 }
 
 export function upload() {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
     input.onchange = async () => resolve(input.files[0] ? new Uint8Array(await input.files[0].arrayBuffer()) : null);
     input.click();
