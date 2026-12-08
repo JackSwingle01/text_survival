@@ -12,25 +12,30 @@ internal sealed partial class Deciding
         if (priority == Priority.Want && Fauna.ActiveNow(world, agent.Species)) return default;
         if (!AtFireSite)
         {
-            double walk = ToSite(Camp).MinutesTo(Here, double.PositiveInfinity);
+            bool full = Sim.LivesTheFullBody(agent.Species);
+            double walk = full ? ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) : 0;
             bool canWalk = CanMove && priority < Priority.Critical && Body.SleepDebtMinutes + walk + WalkReserveMinutes < SleepDebt.CollapseOnsetMinutes(Stats);
-            bool hereServes = !canWalk || !Sim.LivesTheFullBody(agent.Species);
-            FromHere();
+            bool hereServes = !canWalk || !full;
+            if (full) FromHere();
             Source Rest(TileId t) => new(Fauna.RestPerMinute(agent, t) * Survival.Body.CoughSleepPct(Body));
             var ask = Ask(Stat.Rest, priority, Body.SleepDebtMinutes);
             var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && hereServes ? Rest(t) : null, routeAway: CanMove && Camp != Here, only: Camp);
-            if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = walk, At = Camp };
+            if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = full ? walk : plan.Minutes, At = Camp };
             return SleepHere() is { } there ? there : Pursuit.Cannot("sleep here, too cold with no fire");
         }
         if (Hands && LightOrTend(HoursToDaylight()) is { } fire) return fire;
         return SleepHere() is { } sleep ? sleep : Pursuit.Cannot("sleep, too cold with no fire");
     }
 
-    /// As long as the fire allows, or with no fire, as the cold allows; a body whose warmth is not lived, until it decides again.
+    /// As long as the fire allows, or with no fire, as the cold allows; a body whose warmth is not lived, on a Rest step until repaid.
     Next? SleepHere()
     {
         if ((mind.Choice as Sleep ?? Allowed<Sleep>()) is not { } sleep) return null;
-        if (!Sim.LivesTheFullBody(agent.Species)) return new(sleep, 1, Body.SleepDebtMinutes / Math.Max(1e-6, Fauna.RestPerMinute(agent, Here)));
+        if (!Sim.LivesTheFullBody(agent.Species))
+        {
+            int owed = (int)Math.Min(int.MaxValue / 4, Body.SleepDebtMinutes / Math.Max(1e-6, Fauna.RestPerMinute(agent, Here)));
+            return new(sleep, 1, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
+        }
         if (BurningHere)
         {
             int minutes = Math.Clamp((int)(FireHereHours * 60) - WakeBeforeOutMinutes, MinSleepMinutes, MaxSleepMinutes);

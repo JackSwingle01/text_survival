@@ -12,18 +12,18 @@ internal sealed partial class Deciding
         if (InHand(Stat.Water) is { } quick) return quick;
         var fire = Hands ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
-        var water = priority == Priority.Want ? null : WaterSource(priority);
+        var (water, waterMinutes) = priority == Priority.Want ? (null, 0) : WaterSource(priority);
         double pileMinutes = Hands && priority > Priority.Want && !AtCamp && memory.Place(world, Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
             ? FromHere().MinutesTo(Camp, double.PositiveInfinity) : double.PositiveInfinity;
-        if (water is TileId w && RoundTripMinutes(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = RoundTripMinutes(w), At = w } : null;
+        double trip = water is TileId to ? Hands ? RoundTripMinutes(to) : waterMinutes : double.PositiveInfinity;
+        if (water is TileId w && trip < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = trip, At = w, Steps = [DrinkStep(w)] } : null;
         if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
         if (fire != null && meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
-        if (Allowed<Drink>() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes);
+        if (Allowed<Drink>() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes, Here, Steps: [DrinkStep(Here)]);
         return LookFor("water", priority);
     }
 
-    /// Where it drinks where water lies, the water here is snow: eaten slowly, at a cost.
-    bool SnowHereOnly => WhereItLies && Fauna.WaterHere(world, agent) is { KcalPerUnit: > 0 };
+    static PlanStep DrinkStep(TileId at) => new(StepVerb.Drink, at, WorkMinutes: Work.DrinkMinutes);
 
     double MeltTripMinutes(Tree fire) => fire.Missing.Count > 0 || !SnowAt(Camp) ? double.PositiveInfinity
         : FromHere().MinutesTo(Camp, double.PositiveInfinity) + fire.ForecastMinutes + MeltMinutes();
@@ -99,16 +99,15 @@ internal sealed partial class Deciding
     }
 
     /// Water as remembered (Work.WaterAt): snow too where it drinks where water lies; hands melt it at camp. The planner's choice.
-    TileId? WaterSource(Priority priority)
+    (TileId? At, double Minutes) WaterSource(Priority priority)
     {
-        var here = FromHere();
-        Source? At(TileId t) => here.Reaches(t) && !Runner.Failed(StepVerb.Drink, t, 0) && Work.WaterAt(View, t, Body) is { } s
+        Source? At(TileId t) => !Runner.Failed(StepVerb.Drink, t, 0) && Work.WaterAt(View, t, Body) is { } s
             && (WhereItLies || s.KcalPerUnit == 0) ? s : null;
         bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
-        ToSite(Camp);
+        if (Sim.LivesTheFullBody(Kind)) ToSite(Camp);
         var ask = Ask(Stat.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
         var plan = Planner.Choose(world, Id, View, ask, At, routeAway: CanMove, accept: Passes);
-        return plan.At is TileId t && t != Here ? t : null;
+        return plan.At is TileId t && t != Here ? (t, plan.Minutes) : (null, 0);
     }
 
     /// For a plan away from water: its time limit's water, at least a draught, from camp or a fire already burning.

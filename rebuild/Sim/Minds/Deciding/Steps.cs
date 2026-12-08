@@ -98,6 +98,8 @@ internal sealed partial class Deciding
             case StepVerb.Eat: return EatWhereItLies(head);
             // A wait in force (WaitOn) hands back to Decide, which goes on to what else it does.
             case StepVerb.Wait: return StepWork.HandBack;
+            case StepVerb.Drink: return Allowed<Drink>() is { } drink ? StepWork.Do(new Move(drink, Work.DrinkMinutes, Work.DrinkMinutes)) : StepWork.Failed(mark: true);
+            case StepVerb.Rest: return SleepHere() is { } rest ? StepWork.Do(AsMove(rest)) : StepWork.HandBack;
             case StepVerb.Pack when (PackKit(TripLeaves()) ?? WaterForTrip()) is { } packing: return StepWork.Do(AsMove(packing));
             case StepVerb.TopUp when TopUp() is { } topUp: return StepWork.Do(AsMove(topUp));
             case StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt:
@@ -199,15 +201,26 @@ internal sealed partial class Deciding
     /// A worse stat with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
     bool ActsOn(Stat stat) => Pursue(stat, PrioritiesNow[stat]).Step != null;
 
+    /// Ranked once for the priorities it holds: they are kept until news ends a plan.
+    List<(Stat Stat, Priority Priority)> Ranking()
+    {
+        if (rankedFor != PrioritiesNow) (rankedFor, rankedNow) = (PrioritiesNow, [.. Ranked()]);
+        return rankedNow;
+    }
+
+    StatPriorities? rankedFor;
+    List<(Stat Stat, Priority Priority)> rankedNow = [];
+
     IEnumerable<(Stat Stat, Priority Priority)> Ranked() =>
         Ladder.Select(s => (Stat: s, Priority: PrioritiesNow[s])).Where(x => x.Priority > Priority.None).OrderByDescending(x => x.Priority).ThenBy(x => Array.IndexOf(Ladder, x.Stat));
 
-    /// Water where it stands, for any body (snow, slow to eat, is weighed against water elsewhere: ForWater); with hands, a fire's warmth, water off the pile or melted, and food to hand.
+    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, and food to hand. A mouth's water
+    /// here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
     Next? InHand(Stat stat) => stat switch
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
-        Stat.Water => Allowed<Drink>() is { } drink && !SnowHereOnly ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
-            : !Hands ? null
+        Stat.Water => !Hands ? null
+            : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
         Stat.Food => Hands ? EatToHand() : null,

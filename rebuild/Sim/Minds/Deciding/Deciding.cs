@@ -126,14 +126,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     public Move? Flee()
     {
         Settle();
-        ranked = [.. Ranked()];
+        ranked = Ranking();
         return FleeThreats() is { } flee ? AsMove(Chose(flee, null, "a threat close by")) : null;
     }
 
     public Move? KeepWith()
     {
         if (Follow() is not { } keepUp) return null;
-        ranked = [.. Ranked()];
+        ranked = Ranking();
         return AsMove(Chose(keepUp, null, "keeping with its company"));
     }
 
@@ -144,7 +144,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
     Next Decide()
     {
-        ranked = [.. Ranked()];
+        ranked = Ranking();
         if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
         Runner.Retier(PrioritiesNow);
         if (Runner.Interrupt(PrioritiesNow, ActsOn) is { } ends)
@@ -154,11 +154,11 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             (priorities, bodyWants) = (null, null);
             if (ends == KinLeaving && LeavingFar() is { } lead) only = Company.Headed(lead);
         }
-        ranked = [.. Ranked()];
-        if (GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
+        ranked = Ranking();
+        if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
         foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
             if (InHand(stat) is { } quick) return Chose(quick, stat, $"{stat.ToString().ToLowerInvariant()} met first from what is in hand");
-        if (PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
+        if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
             return Chose(edge, null, "nothing at Need");
         if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
         if (March() is { } on)

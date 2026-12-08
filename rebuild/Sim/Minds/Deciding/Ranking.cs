@@ -13,16 +13,20 @@ internal sealed partial class Deciding
     /// Off its hours it lies down from this share of a waking day owed, until repaid.
     const double OffHoursRestWakingDayPct = 0.2;
 
-    /// A fire and a camp's water are kept by hands, off the march; wounds are dressed and dirt washed off by hands, a body
-    /// without them mending and wearing them as they come; out of its active hours, sleep owed is a Need.
+    /// A fire and a camp's water are kept by hands, off the march, and a Want of water or rest is topped up by hands; wounds are
+    /// dressed and dirt washed off by hands, a body without them mending and wearing them as they come; out of its active hours,
+    /// sleep owed is a Need.
     StatPriorities Priorities() => BodyWants with
     {
         Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Warmth,
-        Water = Hands && !OnTheMarch && BodyWants.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Water,
-        Rest = OffHoursRest(BodyWants.Rest),
+        Water = !Hands ? NoWant(BodyWants.Water)
+            : !OnTheMarch && BodyWants.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Water,
+        Rest = OffHoursRest(Hands ? BodyWants.Rest : NoWant(BodyWants.Rest)),
         Health = Hands ? BodyWants.Health : Priority.None,
         Dirty = Hands ? BodyWants.Dirty : Priority.None,
     };
+
+    static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 
     Priority OffHoursRest(Priority rest)
     {

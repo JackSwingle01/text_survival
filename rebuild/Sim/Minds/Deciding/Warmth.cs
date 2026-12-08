@@ -64,7 +64,7 @@ internal sealed partial class Deciding
     /// The camp of the person it thinks best of (above KeepCampOpinion) with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
     TileId? KeptCamp()
     {
-        if (mind.LearnedOpinions is not { } learned) return null;
+        if (!Hands || mind.LearnedOpinions is not { } learned) return null;
         var best = learned.Keys.Where(k => k.CompareTo(Id) < 0).Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => Fauna.HasHands(a) && Sim.IsAlive(a))
             .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > KeepCampOpinion)
             .OrderByDescending(x => x.Opinion).ThenBy(x => x.Who.Id).FirstOrDefault();
