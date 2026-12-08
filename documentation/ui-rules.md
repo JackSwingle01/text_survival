@@ -69,10 +69,13 @@ flickers small), so it isn't a motion the player must have asked for. It has thr
 - It stays in place: it never moves a thing to somewhere new, the camera, or the tile a tap would pick.
 - It says something true, and never more than the survivor perceives: a glow as big as the fire's heat, not a
   pulse for attention.
-- It is as subtle as it can be and still be felt. The shiver is the yardstick: a one-pixel twitch, now and
-  then, that you notice without looking for it. Every flicker, pulse and sway is tuned down to the least that
-  still reads, so nothing in the world competes with what the player is doing. A bigger movement is only for an
-  event that is itself sudden and big (a heavy blow), and is over in a moment.
+- How loud it is depends on whether it lasts. What goes on as long as a state does (a shiver, a fire's glow,
+  warmth at the edges, a heartbeat's pulse, falling snow) is passive, and is as subtle as it can be and still
+  be felt. The shiver is the yardstick: a one-pixel twitch, now and then, that you notice without looking for
+  it. What happens once (a blow landing, skin breaking, nearly dying) is momentary, and may be loud, as loud as
+  it matters: a graze a small jolt, a heavy blow a hard shake and flash, the brink of death the loudest of all.
+  It is over in a moment and the world settles back. A momentary effect that repeats while a state lasts (a
+  spent body's blinks) is passive, and stays subtle.
 
 The controls around the world (the dock, panels, bars, buttons) never move or tint for it: they are the
 player's hands. Under reduced motion the world keeps its colours and its light, and stops flickering, twitching,
