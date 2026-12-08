@@ -47,9 +47,9 @@ public class MindsBuildNoActivityTests
         _ => 4,
     };
 
-    /// The one decide and both bodies' pursuits behind it (Minds, IPursuits' implementations in Npc and Fauna), and the planner.
+    /// The one decide and the class behind it (Minds, Deciding), the animals' forecasts (Fauna), the planner and the runner.
     internal static IEnumerable<Type> MindTypes() =>
-        new[] { typeof(Minds), typeof(Npc), typeof(Fauna), typeof(Planner), typeof(PlanRunner), typeof(Mind) }.SelectMany(WithNested);
+        new[] { typeof(Minds), typeof(Minds).Assembly.GetType("Survival.Deciding")!, typeof(Npc), typeof(Fauna), typeof(Planner), typeof(PlanRunner), typeof(Mind) }.SelectMany(WithNested);
 
     [Fact]
     public void NoMind_BuildsAnActivity() => Assert.Empty(Constructions(MindTypes()));

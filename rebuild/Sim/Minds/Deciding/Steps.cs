@@ -1,0 +1,230 @@
+using static Survival.Priorities;
+
+namespace Survival;
+
+internal sealed partial class Deciding
+{
+    // ---- the plan's steps: made when it sets out, walked to and done as chosen, never chosen again on the way ----
+
+    void ClearPlan(Interruption why) => Runner.ClearPlan(why);
+
+    static readonly Interruption MarchingOn = new("on toward the pass");
+
+    static Next? ToNext(Move? move) => move is { } m ? new Next(m.Activity, m.Minutes, m.ForecastMinutes) : null;
+
+    /// Setting out, or given its steps: with hands, Pack first when leaving camp, a TopUp at each pile on the way home with nothing
+    /// at Need. Returns the head step's act; the planner's route to the first step is walked as found.
+    Next Commit(Next step)
+    {
+        if (step.Steps == null && step.Activity is not Travel) return step;
+        var steps = (step.Steps
+            ?? (step.Trip is [var leaf] && step.At == leaf.Tile ? [StepOf(leaf, leaf.For.AnyOf)]
+            : step.At is TileId at ? [new PlanStep(StepVerb.Go, at)] : [])).ToList();
+        if (steps.Count == 0) return step;
+        if (Hands && AtCamp && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
+        if (Hands && steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && PrioritiesNow.Worst < Priority.Need)
+            steps.InsertRange(0, FromHere().RouteTo(Camp).Prepend(Here)
+                .Where(t => t != Camp && (t == Here ? PileHere != null : memory.Place(world, t)?.Pile is { Count: > 0 }))
+                .Select(t => new PlanStep(StepVerb.TopUp, t)));
+        return ToNext(Runner.Commit(steps, step.Route, step.RouteMinutes)) ?? step;
+    }
+
+    static Leaf LeafOf(PlanStep step)
+    {
+        var via = step.Verb switch
+        {
+            StepVerb.PickUp => Via.PickUp,
+            StepVerb.Gather => Via.Gather,
+            StepVerb.Butcher => Via.Butcher,
+            StepVerb.Hunt => Via.Hunt,
+            StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee or StepVerb.Eat or StepVerb.Drink
+                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow
+                => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
+        };
+        return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
+    }
+
+    static StepVerb VerbOf(Via via) => via switch
+    {
+        Via.PickUp => StepVerb.PickUp,
+        Via.Gather => StepVerb.Gather,
+        Via.Butcher => StepVerb.Butcher,
+        Via.Hunt => StepVerb.Hunt,
+    };
+
+    static PlanStep StepOf(Leaf leaf, IEnumerable<Resource> keep) =>
+        new(VerbOf(leaf.Via), leaf.Tile, Index: leaf.Index, Focus: leaf.For.Focus, Kg: leaf.Kg, WorkMinutes: leaf.WorkMinutes,
+            Fetches: [.. leaf.For.AnyOf.Distinct().Order()], Keep: [.. keep.Distinct().Order()]);
+
+    static bool IsSource(PlanStep step) => step.Verb is StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt;
+
+    IReadOnlyList<Leaf> TripLeaves() => [.. mind.Steps.Where(IsSource).Select(LeafOf)];
+
+    double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
+
+    /// Walking is not deciding: on the way to the head step, only danger, the time limit, a Critical stat over a plan below
+    /// Critical, and its own news read on the way (PlanRunner); a pack that would come for someone weighs that first (Decide).
+    Next? OnTheWay()
+    {
+        if (march != null || mind.Plan is not { } plan || WouldComeForSomeone()) return null;
+        Runner.Retier(PrioritiesNow);
+        bool criticalOver = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical;
+        return ToNext(Runner.OnTheWay(criticalOver));
+    }
+
+    Next? FollowSteps() => ToNext(Runner.FollowSteps());
+
+    /// It crosses where its body may; onto a tile with people a predator would not come at, it waits where it is (HeldOff).
+    Move? IStepper.Cross(Direction dir)
+    {
+        if (!Fauna.Fleeing(mind) && HeldOff(Map.Step(Here, dir))) return new Move(WaitHere, 1, 1);
+        return Offered.Walk.FirstOrDefault(v => v.Allowed && v.Activity is Travel t && t.Dir == dir) is { } go
+            ? new Move(go.Activity, Verbs.UntilDoneMinutes, go.Trip?.TotalMinutes ?? 0) : null;
+    }
+
+    bool HeldOff(TileId to) => Fauna.IsPredator(agent.Species) && Nearby.At(world, to).Any(a => Fauna.HasHands(a) && Sim.InTheWorld(world, a))
+        && !Combat.WouldEnter(world, agent, to);
+
+    bool IStepper.IsSource(PlanStep step) => IsSource(step);
+
+    /// An explore hop is handed back once its tile is an edge no longer: it need not stand on one to see past it.
+    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !IsEdge(step.At);
+
+    /// The step's verb on arrival: a source's done test is carrying CarryKg of what it fetches; eating where food lies goes on
+    /// until the goal is met or the source is gone (marked, unless it is quarry) or thinned past its forecast.
+    StepWork IStepper.Work(PlanStep head)
+    {
+        switch (head.Verb)
+        {
+            case StepVerb.Fire or StepVerb.Explore: return StepWork.HandBack;
+            case StepVerb.Eat: return EatWhereItLies(head);
+            // A wait in force (WaitOn) hands back to Decide, which goes on to what else it does.
+            case StepVerb.Wait: return StepWork.HandBack;
+            case StepVerb.Pack when (PackKit(TripLeaves()) ?? WaterForTrip()) is { } packing: return StepWork.Do(AsMove(packing));
+            case StepVerb.TopUp when TopUp() is { } topUp: return StepWork.Do(AsMove(topUp));
+            case StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt:
+                if (head.CarryKg == null) Runner.Worked(head = head with { CarryKg = Carried(head) + head.Kg });
+                if (Carried(head) >= head.CarryKg - DustKg) break;
+                if (head.WorkMinutes > 0) return DoStep(head);
+                if (Carried(head) > head.CarryKg - head.Kg + DustKg) break;
+                return StepWork.Failed(mark: true);
+        }
+        return StepWork.Done;
+    }
+
+    static Move AsMove(Next next) => new(next.Activity, next.Minutes, next.ForecastMinutes);
+
+    StepWork EatWhereItLies(PlanStep step)
+    {
+        double rate = Fauna.FoodAt(world, agent, mind, Here)?.PerMinute ?? 0;
+        if (rate <= 0) return StepWork.Failed(mark: Fauna.Marks((Fauna.FoodKind)step.Index));
+        if (!step.Begun) Runner.Worked(step = step with { Begun = true, PerMinute = rate });
+        // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
+        if (rate * Planner.StayFactor < step.PerMinute) return StepWork.Failed(mark: false);
+        return StepWork.Do(AsMove(Meal() ?? new(WaitHere, 1, 1)));
+    }
+
+    StepWork DoStep(PlanStep step)
+    {
+        if (Do(LeafOf(step), step.Keep ?? []) is not { } next) return StepWork.Failed(mark: true);
+        switch (next.Activity)
+        {
+            case PickUp when step.Verb == StepVerb.PickUp:
+            case Butcher:
+                return StepWork.Finish(AsMove(next));
+            case Gather or HuntSmallGame:
+                Runner.Worked(step with { WorkMinutes = Math.Max(0, step.WorkMinutes - next.Minutes) });
+                break;
+        }
+        return StepWork.Do(AsMove(next));
+    }
+
+    bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
+
+    List<(Stat Stat, Priority Priority)> ranked = [];
+    readonly HashSet<Stat> dropped = [];
+
+    void Drop(Stat stat, Priority priority, string reason)
+    {
+        if (dropped.Add(stat)) events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
+    }
+
+    /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
+    Next Chose(Next next, Stat? serves, string? reason)
+    {
+        foreach (var (stat, priority) in ranked.TakeWhile(x => x.Stat != serves).Where(x => x.Priority >= Priority.Need && !dropped.Contains(x.Stat)))
+            Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
+        mind.LastDecision = new Decision(world.Minute, serves, ranked);
+        return next;
+    }
+
+    static readonly Interruption KinLeaving = new("its company is leaving", s => ((Deciding)s).LeavingFar() != null, OnTheWay: true);
+
+    /// Its own news, read after the runner's own rules: out of camp on any but a warmth plan, its core at camp Critical by the
+    /// time it would get there; and, read on what it took in at its last look, its company leaving, better food sensed, a
+    /// packmate setting out, a threat on its way.
+    static readonly Interruption[] Own =
+    [
+        new("the way to camp", s => ((Deciding)s).ColdByCamp()),
+        KinLeaving,
+        new("better food sensed", s => ((Deciding)s).BetterFoodSensed(), OnTheWay: true),
+        new("a packmate set out", s => ((Deciding)s).PackmateSetOut(), OnTheWay: true),
+        new("a threat on the way", s => ((Deciding)s).ThreatOnItsWay(), OnTheWay: true),
+    ];
+
+    IReadOnlyList<Interruption> IStepper.Interrupts => Own;
+
+    bool ColdByCamp() => Sim.LivesTheFullBody(agent.Species) && !AtCamp && mind.Plan?.Stat != Stat.Warmth
+        && CorePriority(CoreAtCampF(), false) == Priority.Critical;
+
+    /// Whether it looked about at the end of the last minute (Memories.Watch): its news is read on what it took in only then.
+    bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here || (world.Minute - 1) % Memories.GlanceMinutes == 0;
+
+    PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
+        && (stat == null || mind.Plan?.Stat == stat) ? head : null;
+
+    bool BetterFoodSensed() => WhereItLies && Head(Stat.Food) is { } head
+        && (head.PerMinute < Fauna.FeedKcalPerMinute && Fauna.EatsMeat(agent.Species) && BetterSensed(head.PerMinute)
+            || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside());
+
+    bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
+        && PackmatesTrip() is TileId trip && trip != head.At;
+
+    bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical && ThreatOnTheWay(mind.Route, head.At);
+
+    bool ThreatOnTheWay(List<TileId> route, TileId at)
+    {
+        foreach (var t in route) if (View.Avoids(t, Here)) return true;
+        return View.Threat(at);
+    }
+
+    /// A worse stat with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
+    bool ActsOn(Stat stat) => Pursue(stat, PrioritiesNow[stat]).Step != null;
+
+    IEnumerable<(Stat Stat, Priority Priority)> Ranked() =>
+        Ladder.Select(s => (Stat: s, Priority: PrioritiesNow[s])).Where(x => x.Priority > Priority.None).OrderByDescending(x => x.Priority).ThenBy(x => Array.IndexOf(Ladder, x.Stat));
+
+    /// Water where it stands, for any body; with hands, a fire's warmth, water off the pile or melted, and food to hand.
+    Next? InHand(Stat stat) => stat switch
+    {
+        Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
+        Stat.Water => Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
+            : !Hands ? null
+            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
+            : MeltHere(),
+        Stat.Food => Hands ? EatToHand() : null,
+        Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
+        _ => null,
+    };
+
+    Pursuit Pursue(Stat stat, Priority priority) => stat switch
+    {
+        Stat.Warmth => ForWarmth(priority),
+        Stat.Water => ForWater(priority),
+        Stat.Rest => ForRest(priority),
+        Stat.Food => ForFood(priority),
+        Stat.Dirty => ForWash(priority),
+        Stat.Health => ForHealth(priority),
+        _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),
+    };
+}

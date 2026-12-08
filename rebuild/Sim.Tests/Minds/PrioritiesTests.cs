@@ -137,17 +137,17 @@ public class PrioritiesTests
     {
         var b = BodyState.BaselineHuman();
         double target = b.FatKg;
-        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, target, false));
+        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, Species.Human, target, false));
         b.CaloriesKcal = 0;
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, target, false)); // stomach empty
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, Species.Human, target, false)); // stomach empty
         b.CaloriesKcal = 1500;
         b.FatKg = 0.09 * b.WeightKg; // under the 10% floor: weeks of reserve, Need
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg, false));
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, Species.Human, b.FatKg, false));
         b.MuscleKg = (Priorities.StarvingMuscleOfFreshPct - 0.01) * SpeciesTable.FreshMuscleKg(Species.Human, b); // wasted, but fed today
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg + 1, false));
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, Species.Human, b.FatKg + 1, false));
         b.CaloriesKcal = 0;
         Assert.True(Priorities.Starving(b, Species.Human));
-        Assert.Equal(Priority.Critical, Priorities.FoodPriority(b, b.FatKg, false));
+        Assert.Equal(Priority.Critical, Priorities.FoodPriority(b, Species.Human, b.FatKg, false));
     }
 
     /// With fat at its target: Need exactly while the hunger pang is felt.
@@ -159,10 +159,10 @@ public class PrioritiesTests
         for (double kcal = capacity; kcal >= 0; kcal -= capacity / 1000)
         {
             b.CaloriesKcal = kcal;
-            bool need = Priorities.FoodPriority(b, b.FatKg, seeingTo: false) == Priority.Need;
+            bool need = Priorities.FoodPriority(b, Species.Human, b.FatKg, seeingTo: false) == Priority.Need;
             Assert.True(need == Deprivations.Has(b, Deprivation.Hungry), $"{kcal:0} kcal: need {need}, pang {Deprivations.Severity(b, Deprivation.Hungry):0.000}");
         }
         b.CaloriesKcal = 0.30 * capacity - 1;
-        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, b.FatKg, false));
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(b, Species.Human, b.FatKg, false));
     }
 }

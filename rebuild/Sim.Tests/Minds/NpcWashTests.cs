@@ -125,7 +125,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Dirty(npc, 0.3);
         var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
-        Assert.IsType<Rest>(a);
+        Assert.True(a is Rest or Wait, $"idles: {a}"); // up in its hours (Wait), lying up out of them
         Assert.Null(MindOf(npc).Plan);
     }
 

@@ -25,10 +25,30 @@ public class OneMindArchitectureTests
         // No herd-mind state, no territory, and no way of deciding per behaviour: roles gate rules, they do not switch minds.
         Assert.Null(typeof(Mind).Assembly.GetType("Survival.HerdState"));
         Assert.DoesNotContain(typeof(Mind).GetProperties().Select(p => p.Name), f => f is "State" or "StateSinceMinute" || f.Contains("Territory"));
-        foreach (var file in ArchitectureTests.SimFiles().Where(f => Name(f) is "Fauna.cs" or "Needs.cs" or "Kin.cs" or "Scavenging.cs" or "Npc.cs" or "Minds.cs"))
-            Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|SpeciesBehavior\.\w+\s*=>"), Code(file));
-        // Both bodies' pursuits weigh their sources through the one shared planner.
-        foreach (var file in new[] { "Needs.cs", "Npc.cs" }) Assert.Matches(@"Planner\.Choose\(", Code(ArchitectureTests.SimFile(file)));
+        foreach (var file in MindsFiles()) Assert.DoesNotMatch(new Regex(@"BehaviorOf\([^)]*\)\s*switch|SpeciesBehavior\.\w+\s*=>"), Code(file));
+        // Every goal's sources are weighed through the one shared planner.
+        foreach (var file in new[] { "Food.cs", "Water.cs", "Rest.cs", "Gathering.cs" }) Assert.Matches(@"Planner\.Choose\(", Code(ArchitectureTests.SimFile(file)));
+    }
+
+    /// The decide's files, Fauna's partials and the one decide's entry.
+    static IEnumerable<string> MindsFiles() => ArchitectureTests.DecidingFiles()
+        .Concat(ArchitectureTests.SimFiles().Where(f => Name(f) is "Fauna.cs" or "Forecasts.cs" or "Kin.cs" or "Carrion.cs" or "Npc.cs" or "Minds.cs"));
+
+    /// One decide for every agent, pursuits written once by goal: the one class that decides (Deciding) is the one
+    /// stepper, Minds makes it for whoever decides, and nothing chooses a body's set of pursuits (no IPursuits, no body
+    /// switch). A source or rule a body lacks is gated where it is weighed, by the property (Hands, Feeding.WhereItLies).
+    [Fact]
+    public void OneDecide_ForEveryBody()
+    {
+        var asm = typeof(Mind).Assembly;
+        Assert.Null(asm.GetType("Survival.IPursuits"));
+        var steppers = asm.GetTypes().Where(t => typeof(IStepper).IsAssignableFrom(t) && !t.IsInterface).Select(t => t.Name);
+        Assert.Equal(["Deciding"], steppers);
+        Assert.Matches(@"new\s+Deciding\(world,\s*agent,\s*events\)", Code(ArchitectureTests.SimFile("Minds.cs")));
+        Assert.DoesNotMatch(@"HasHands\(", Code(ArchitectureTests.SimFile("Minds.cs")));
+        // Each goal is pursued by one method, its name the goal's.
+        var pursue = Code(ArchitectureTests.SimFile("Steps.cs"));
+        foreach (var goal in new[] { "Warmth", "Water", "Rest", "Food", "Wash", "Health" }) Assert.Matches($@"\bFor{goal}\(priority\)", pursue);
     }
 
     /// No rule asks what kind of mind an agent has: a rule reads the property that makes the difference (the body, the
@@ -64,12 +84,12 @@ public class OneMindArchitectureTests
         Assert.DoesNotMatch(MindKind, "agent.Mind is { TravellingWith: not null } mind");
     }
 
-    /// Population (births, renewal, world placement) is its own module, outside the mouth's pursuits (#464): Fauna's partials
+    /// Population (births, renewal, world placement) is its own module, outside the mouth's forecasts (#464): Fauna's partials
     /// are exactly these files, none of them declares Population, and Fauna holds none of its members.
     [Fact]
     public void Population_IsNotAmongTheMindsFiles()
     {
-        string[] faunaFiles = ["Fauna.cs", "Kin.cs", "Needs.cs", "Scavenging.cs"];
+        string[] faunaFiles = ["Carrion.cs", "Fauna.cs", "Forecasts.cs", "Kin.cs"];
         var found = ArchitectureTests.SimFiles().Where(f => Regex.IsMatch(Code(f), @"\bpartial\s+class\s+Fauna\b")).Select(Name).Order();
         Assert.Equal(faunaFiles.Order(), found);
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;

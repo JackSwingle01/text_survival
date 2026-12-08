@@ -1,0 +1,145 @@
+using static Survival.Priorities;
+
+namespace Survival;
+
+internal sealed partial class Deciding
+{
+    // ---- water: drink to the satisfied line, or carry a day's water ----
+
+    /// Water here first; then, with hands, snow melted on a fire at camp or the camp's pile, or, to drink now, a walk to water
+    /// it remembers (the planner's choice). At Want with the body content, hands stock the camp.
+    Pursuit ForWater(Priority priority)
+    {
+        if (priority == Priority.Want && BodyWants.Water == Priority.None) return Hands ? StockCamp(WaterStock, Stat.Water) : default;
+        if (InHand(Stat.Water) is { } quick) return quick;
+        var fire = Hands ? FirePlan(Camp, MeltFireHours) : null;
+        double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
+        var water = priority == Priority.Want ? null : WaterSource(priority);
+        double pileMinutes = Hands && priority > Priority.Want && !AtCamp && memory.Place(world, Camp)?.Pile?.GetValueOrDefault(Resource.Water) > DustKg
+            ? FromHere().MinutesTo(Camp, double.PositiveInfinity) : double.PositiveInfinity;
+        if (water is TileId w && RoundTripMinutes(w) < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = RoundTripMinutes(w), At = w } : null;
+        if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
+        if (fire != null && meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
+        return LookFor("water", priority);
+    }
+
+    double MeltTripMinutes(Tree fire) => fire.Missing.Count > 0 || !SnowAt(Camp) ? double.PositiveInfinity
+        : FromHere().MinutesTo(Camp, double.PositiveInfinity) + fire.ForecastMinutes + MeltMinutes();
+
+    /// What is carried goes on the camp pile, the shortfall is fetched (water melted at camp too), and what it carries goes home.
+    Pursuit StockCamp(Req stock, Stat stat)
+    {
+        if (AtCamp && Unload(stock) is { } put) return put;
+        Next? home = Units(stock, Items.KgByResource(pack)) > 1e-6 ? Home() : null;
+        double shortUnits = StockShort(stock);
+        if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
+        var fire = stat == Stat.Water ? FirePlan(Camp, MeltFireHours) : null;
+        double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
+        if (GatherSite(stock with { Amount = shortUnits }, stat, Priority.Want, site: Camp) is var (tile, leaf)
+            && RoundTripMinutes(tile) + leaf.WorkMinutes is var tripMinutes && tripMinutes < meltMinutes)
+        {
+            if (Fits(leaf, RoomKg)) return (tile == Here ? Do(leaf) : WalkTo(tile)) is { } s ? s with { ForecastMinutes = tripMinutes, At = tile, Trip = [leaf] } : home;
+            if (!AtCamp) return home;
+            return MakeRoom(stock.AnyOf.ToHashSet()) is { } room ? room : NoStep();
+        }
+        if (fire != null && meltMinutes < double.PositiveInfinity)
+            return ((AtCamp ? MeltHere() : null) ?? Light(MeltFireHours) ?? NextLeaf(fire)) is { } m ? m with { ForecastMinutes = meltMinutes } : NoStep();
+        return home ?? LookFor(stock.Name, Priority.Want);
+    }
+
+    double RoundTripMinutes(TileId t) => FromHere().Minutes[t] + ToSite(Camp).MinutesTo(t, FromHere().Minutes[t]);
+
+    Next? Unload(Req stock) => Items.KgByResource(pack).Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
+        .Select(x => Allowed<PutDown>(p => p.Resource == x.Key && p.Into == null)).FirstOrDefault(p => p != null) is { } down ? new(down, 1, 1) : null;
+
+    Next? Home() => GoTo(Camp);
+
+    Next? GoTo(TileId site, StepVerb verb = StepVerb.Go) => Here != site && WalkTo(site) is { } go
+        ? go with { At = site, ForecastMinutes = ToSite(site).MinutesTo(Here, double.PositiveInfinity), Steps = [new PlanStep(verb, site)] } : null;
+
+    /// The camp's shortfalls in ladder order (warmth's fuel while warmth wants it, water, food); CampShort leaves out what is carried.
+    IEnumerable<(Stat Stat, Req Req, double ShortUnits, double CampShortUnits)> CampShortfalls()
+    {
+        var carried = Items.KgByResource(pack);
+        var fuel = PrioritiesNow[Stat.Warmth] > Priority.None ? ForecastAt(Camp, HoursWanted(Priority.Want)).Missing : [];
+        foreach (var need in fuel.Where(n => n.Kind != FireNeedKind.Starter))
+        {
+            var req = NeedReq(need, need.Kg, 0);
+            yield return (Stat.Warmth, req, need.Kg, need.Kg + Units(req, carried));
+        }
+        yield return (Stat.Water, WaterStock, StockShort(WaterStock), WaterStock.Amount - Units(WaterStock, CampPile));
+        yield return (Stat.Food, FoodStock, StockShort(FoodStock), FoodStock.Amount - Units(FoodStock, CampPile));
+    }
+
+    /// Walking home with nothing at Need: the room left filled from the pile underfoot, the camp's shortfalls in ladder
+    /// order; something carried goes down only for what ranks a whole rung above it (strike makings and the trip kit never), so nothing swaps back.
+    Next? TopUp()
+    {
+        if (PileHere is not { } pile) return null;
+        var shortfalls = CampShortfalls().ToList();
+        int RungOf(Resource r) => shortfalls.Where(x => x.CampShortUnits > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => Array.IndexOf(Ladder, x.Stat)).DefaultIfEmpty(int.MaxValue).Min();
+        foreach (var (stat, req, shortUnits, _) in shortfalls.Where(x => x.ShortUnits > 1e-6))
+            foreach (var r in req.AnyOf.Where(r => Items.Have(pile, r) > DustKg).OrderByDescending(req.PerKg).ThenBy(r => r))
+            {
+                double kg = Math.Min(Items.Have(pile, r), shortUnits / req.PerKg(r));
+                if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
+                if (refused == null && RoomKg > DustKg) return new(take, 1, 1);
+                if (refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) continue;
+                int rung = Array.IndexOf(Ladder, stat);
+                var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
+                    .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
+                if (lower is not Resource down) continue;
+                double spareKg = SpareKg(down), freeKg = Math.Min(spareKg, kg - RoomKg);
+                if (freeKg <= 0 || Items.WouldMoveKg(pack, down, freeKg) <= 0) freeKg = spareKg;
+                if (Allowed<PutDown>(p => p.Resource == down && p.Into == null, p => p with { Kg = freeKg }) is { } put) return new(put, 1, 1);
+            }
+        return null;
+    }
+
+    /// Water as remembered (Work.WaterAt): snow too where it drinks where water lies; hands melt it at camp. The planner's choice.
+    TileId? WaterSource(Priority priority)
+    {
+        var here = FromHere();
+        Source? At(TileId t) => here.Reaches(t) && !Runner.Failed(StepVerb.Drink, t, 0) && Work.WaterAt(View, t, Body) is { } s
+            && (WhereItLies || s.KcalPerUnit == 0) ? s : null;
+        bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
+        ToSite(Camp);
+        var ask = Ask(Stat.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
+        var plan = Planner.Choose(world, Id, View, ask, At, routeAway: CanMove, accept: Passes);
+        return plan.At is TileId t && t != Here ? t : null;
+    }
+
+    /// For a plan away from water: its time limit's water, at least a draught, from camp or a fire already burning.
+    Next? WaterForTrip()
+    {
+        if (mind.Plan is not { } plan || plan.Stat == Stat.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Place(world, to.At)?.Water == true) return null;
+        double shortL = TripWaterL(plan) - Items.Have(pack, Resource.Water);
+        if (shortL <= DustKg) return null;
+        if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);
+        if (StationHere is { } st && TakeWater(st) is { } take) return take;
+        return BurningHere && PrioritiesNow.Worst < Priority.Critical ? MeltHere() : null;
+    }
+
+    double TripWaterL(Plan plan) => Math.Min(KitWaterL, Math.Max(Work.MaxDrinkLiters, Survival.Body.WaterLossMlPerMinute(Body, sleeping: false) * plan.TimeLimitMinutes / 1000));
+
+    /// Its minutes, and the kcal its walk burns paid at what it earns (EarnKcalPerMinute); away from its company dearer by its
+    /// cohesion: those it travels with, its kin on the march, else its kind's company. Build FromHere and ToSite(Camp) first:
+    /// a route search inside the planner's callbacks would take a fresh scratch.
+    Asking Ask(Stat stat, Priority priority, double amount)
+    {
+        if (march == null && Travelling.Companions(world, agent).Count > 0)
+            return new(stat, priority, Math.Max(1, amount), EarnKcalPerMinute, Travelling.Cohesion, CompanyAt: t => Company.CompanyAt(world, agent, t));
+        if (march != null)
+        {
+            var kin = KinNear();
+            return new(stat, priority, Math.Max(1, amount), EarnKcalPerMinute, Cohesion: kin.Count > 0 ? Travelling.Cohesion : 0,
+                CompanyAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1));
+        }
+        return new(stat, priority, Math.Max(1, amount), EarnKcalPerMinute, Stats.Cohesion, t => Company.CompanyAt(world, agent, t));
+    }
+
+    /// A grazer earns what it grazes, a mouth no more than it burns; hands bring food home by the kilo, so a walk's kcal is
+    /// not weighed against its minutes.
+    double EarnKcalPerMinute => Stats.GrazeKcalPerMinute > 0 ? Stats.GrazeKcalPerMinute
+        : WhereItLies ? Fauna.BurnKcalPerMinute(Body) : double.PositiveInfinity;
+}

@@ -37,6 +37,10 @@ public class ArchitectureTests
     /// between folders without the checks that read it by name.
     internal static string SimFile(string name) => SimFiles().Single(f => Path.GetFileName(f) == name);
 
+    /// The one decide's files (Deciding's partials, one a goal or a stage).
+    internal static IEnumerable<string> DecidingFiles() =>
+        SimFiles().Where(f => f.Contains($"{Path.DirectorySeparatorChar}Minds{Path.DirectorySeparatorChar}Deciding{Path.DirectorySeparatorChar}"));
+
     [Fact]
     public void SimFileNames_AreUniqueAcrossFolders()
     {
@@ -170,7 +174,7 @@ public class ArchitectureTests
     public void ExposureRules_CatchASecondModel(string body)
     {
         string[] lines = ["    static double Forecast(World world, TileId tile)", "    {", body, "    }"];
-        Assert.NotEmpty(ExposureViolations("Npc.cs", lines));
+        Assert.NotEmpty(ExposureViolations("Warmth.cs", lines));
         // Allowed in Noticing.WindNow, which reads the wind's heading; not in another member of the same file.
         string[] scent = ["    static double WindNow(World world, long minute)", "    {", "        var sky = Weather.At(world, minute);", "    }",
                           "    static double Other(World world)", "    {", "        var sky = Weather.At(world, 0);", "    }"];
@@ -199,7 +203,7 @@ public class ArchitectureTests
         (@"\bCarcasses\.Scent\(", "reads a carcass's scent", []),
         (@"\.SmellFactor\b", "reads a nose", SpeciesLoading),
         (@"\.PerceptionFactor\b", "reads a sight's perception",
-            [.. SpeciesLoading, ("Needs.cs", "RoamTiles", "how far an animal roams, not noticing")]),
+            [.. SpeciesLoading, ("Food.cs", "RoamTiles", "how far an animal roams, not noticing")]),
         (@"\.StealthFactor\b", "reads a target's stealth",
             [.. SpeciesLoading, ("Fauna.cs", "PreyNotices", "combat's pack-hunt roll, until the combat rebuild (#59)")]),
     ];
@@ -227,7 +231,7 @@ public class ArchitectureTests
     public void NoticingRules_CatchASecondModel(string body)
     {
         string[] lines = ["    static bool Spots(World world, Agent animal, Agent threat)", "    {", body, "    }"];
-        Assert.NotEmpty(Violations(NoticingRules, "Needs.cs", lines));
+        Assert.NotEmpty(Violations(NoticingRules, "Food.cs", lines));
         // Allowed in PreyNotices, combat's roll until the combat rebuild; not in another member of the same file.
         string[] fauna = ["    public static bool PreyNotices(World world, Agent predator, Agent prey)", "    {", "        stealth *= row.StealthFactor;", "    }",
                           "    static bool Other(World world)", "    {", "        stealth *= row.StealthFactor;", "    }"];

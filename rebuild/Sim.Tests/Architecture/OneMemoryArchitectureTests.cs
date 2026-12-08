@@ -37,5 +37,5 @@ public class OneMemoryArchitectureTests
     }
 
     [Fact]
-    public void TheMindsFilesAreFound() => Assert.Contains(MindFiles(), f => Path.GetFileName(f) is "Npc.cs" or "Needs.cs" or "Planner.cs" or "Memories.cs");
+    public void TheMindsFilesAreFound() => Assert.Contains(MindFiles(), f => Path.GetFileName(f) is "Deciding.cs" or "Forecasts.cs" or "Planner.cs" or "Memories.cs");
 }

@@ -35,7 +35,7 @@ public sealed record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedSet<AgentId>? TravellingWith { get; set; }
 
-    /// The fat this body is used to (Npc.AdaptTargetFat); 0: its kind's baseline, never adapted.
+    /// The fat this body is used to (Npc.AdaptTargetFat); 0: its kind's build, never adapted.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double TargetFatKg { get; set; }
 
@@ -54,5 +54,5 @@ public sealed record Mind
     [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }
     [JsonIgnore] internal Here? Offered { get; set; }
 
-    public double FatUsedToKg(BodyState body) => TargetFatKg > 0 ? TargetFatKg : Body.BaselineFatPct * body.WeightKg;
+    public double FatUsedToKg(BodyState body, Species species) => TargetFatKg > 0 ? TargetFatKg : SpeciesTable.Of(species).FatPct * body.WeightKg;
 }

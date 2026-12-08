@@ -87,7 +87,7 @@ public class FoodTests
         for (int i = 0; i < 60; i++)
         {
             Sim.Advance(w, 1);
-            Assert.All(herd, a => Assert.True(Priorities.AnimalFoodPriority(a.Body, a.Species, seeingTo: false) < Priority.Need, "food became a Need"));
+            Assert.All(herd, a => Assert.True(Priorities.FoodPriority(a, seeingTo: false) < Priority.Need, "food became a Need"));
             Assert.All(herd, a => Assert.True(a.Mind.Plan is null or { Priority: Priority.Want }, $"a plan above Want: {a.Mind.Plan}"));
             left |= herd.All(a => a.Tile != T(20));
         }
@@ -111,7 +111,7 @@ public class FoodTests
         for (int i = 0; i < 60; i++)
         {
             Sim.Advance(w, 1);
-            Assert.True(Priorities.AnimalFoodPriority(animal.Body, species, seeingTo: false) < Priority.Need, "food became a Need");
+            Assert.True(Priorities.FoodPriority(animal, seeingTo: false) < Priority.Need, "food became a Need");
             Assert.True(animal.Mind.Plan is null or { Priority: Priority.Want }, $"a plan above Want: {animal.Mind.Plan}");
             left |= animal.Tile != T(20);
         }

@@ -1,0 +1,140 @@
+using static Survival.Priorities;
+
+namespace Survival;
+
+internal sealed partial class Deciding
+{
+    // ---- the ladder: one for every body, read off its stats; what it keeps (a fire, a camp's stock) only where it has hands ----
+
+    StatPriorities? bodyWants;
+
+    /// The body's own ladder; water and food are seen to (their hysteresis) only by a plan at Need: at Want it tops up where it is.
+    StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
+        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need));
+
+    /// Off its hours it lies down from this share of a waking day owed, until repaid.
+    const double OffHoursRestWakingDayPct = 0.2;
+
+    /// A fire and a camp's water are kept by hands, off the march; wounds are dressed and dirt washed off by hands, a body
+    /// without them mending and wearing them as they come; out of its active hours, sleep owed is a Need.
+    StatPriorities Priorities() => BodyWants with
+    {
+        Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Warmth,
+        Water = Hands && !OnTheMarch && BodyWants.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Water,
+        Rest = OffHoursRest(BodyWants.Rest),
+        Health = Hands ? BodyWants.Health : Priority.None,
+        Dirty = Hands ? BodyWants.Dirty : Priority.None,
+    };
+
+    Priority OffHoursRest(Priority rest)
+    {
+        bool resting = mind.Plan?.Stat == Stat.Rest;
+        bool owed = Body.SleepDebtMinutes > (resting ? 0 : OffHoursRestWakingDayPct * SleepDebt.WakingDayMinutes(Stats));
+        return rest < Priority.Need && owed && !Fauna.ActiveNow(world, agent.Species) ? Priority.Need : rest;
+    }
+
+    /// The core and the fire at the fire site; short of tonight's fire, a Need only when gathering the shortfall takes the light left.
+    Priority WarmthNow()
+    {
+        var site = FireSite;
+        bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
+        double fireHours = RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
+        int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
+        double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
+        return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
+    }
+
+    double GatheringMinutes(TileId site)
+    {
+        var plan = FirePlan(site, TonightHours());
+        if (plan.Impossible == null && plan.Lacking.Count > 0) return double.PositiveInfinity;
+        return plan.ForecastMinutes + ToSite(site).MinutesTo(Here, double.PositiveInfinity);
+    }
+
+    bool StockWanted(Req stock) => StockShort(stock) > 1e-6 && !Weather.IsDarkOut(world, world.Minute);
+
+    IReadOnlyDictionary<Resource, double>? CampPile => AtCamp ? (PileHere is { } p ? Items.KgByResource(p) : null) : memory.Place(world, Camp)?.Pile;
+
+    static double Units(Req req, IReadOnlyDictionary<Resource, double>? kg) => kg == null ? 0 : req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r));
+
+    internal double StockShort(Req stock) => stock.Amount - Units(stock, CampPile) - Units(stock, Items.KgByResource(pack));
+
+    /// Hours until the sky is next light enough to see by, through the coming night if it is still day.
+    double HoursToDaylight() => (Weather.MinutesUntilDark(world, world.Minute) + TonightMinutes()) / 60.0;
+
+    double TonightHours() => TonightMinutes() / 60.0;
+
+    int TonightMinutes()
+    {
+        long dusk = world.Minute + Weather.MinutesUntilDark(world, world.Minute);
+        return Weather.MinutesUntilDaylight(world, dusk);
+    }
+
+    readonly Dictionary<(TileId, double), (FireForecast Forecast, bool Lit)> forecasts = [];
+
+    FireForecast ForecastAt(TileId site, double hoursWanted) => SiteForecast(site, hoursWanted).Forecast;
+
+    /// From away, a new pit and the pile as remembered, for the hours the fire remembered there leaves wanting; lit if it outlasts the walk back.
+    (FireForecast Forecast, bool Lit) SiteForecast(TileId site, double hoursWanted)
+    {
+        hoursWanted = Math.Max(0, hoursWanted - RememberedLeftAt(site));
+        if (forecasts.TryGetValue((site, hoursWanted), out var known)) return known;
+        FireState? pit;
+        Inventory fuel;
+        if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
+        else (pit, fuel) = (null, PackWithRemembered(memory.Place(world, site)));
+        bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
+        var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, Reckoned: true);
+        // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
+        if (lit && pit == null && FireForecasts.GetValue(mind, _ => new()).Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
+            Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
+        return forecasts[(site, hoursWanted)] = (FireForecasts.GetValue(mind, _ => new()).Of(ask), lit);
+    }
+
+    ToolType? starter;
+    bool starterRead;
+    ToolType? Starter
+    {
+        get
+        {
+            if (!starterRead) (starter, starterRead) = (Fire.BestStarter(world, agent, pack, pack.Gear) is { } g ? Items.Def(g).Tool : null, true);
+            return starter;
+        }
+    }
+
+    Inventory PackWith(Inventory? pile)
+    {
+        var all = Items.CopyResources(pack);
+        if (pile != null) Items.AddAll(all, Items.CopyResources(pile));
+        return all;
+    }
+
+    /// The pack with a pile as remembered, its weights in the pieces they would be fetched in.
+    Inventory PackWithRemembered(TileMemory? seen)
+    {
+        var all = Items.CopyResources(pack);
+        foreach (var (r, kg) in seen?.Pile ?? new SortedDictionary<Resource, double>())
+            Items.AddKg(all, r, kg, seen!.PileWet?.GetValueOrDefault(r) is double wet and > 0 ? [new HeldEffect(EffectKind.Wet, wet, false)] : null);
+        return all;
+    }
+
+    double CoreAtCampF() => AtCamp ? Body.CoreTempF : CoreAfterF(WalkLegs(Here, Camp));
+
+    double CoreAfterF(IEnumerable<(Hold, TileId, int)> legs) => Sim.CoreAfterF(world, Id, legs.ToList());
+
+    /// A leg on each tile it leaves: from here by the routes out, from elsewhere by the routes in to where it goes.
+    IEnumerable<(Hold, TileId, int)> WalkLegs(TileId from, TileId to)
+    {
+        if (from == to) yield break;
+        var routes = from == Here ? FromHere() : ToSite(to);
+        var end = from == Here ? to : from;
+        if (!routes.Reaches(end)) yield break;
+        var path = from == Here ? routes.RouteTo(end) : routes.RouteBack(end);
+        var at = from;
+        foreach (var next in path)
+        {
+            yield return (Activities.HoldOf<Travel>(), at, Trip.StepMinutes(world, Id, at, next));
+            at = next;
+        }
+    }
+}
