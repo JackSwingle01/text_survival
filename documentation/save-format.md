@@ -9,7 +9,7 @@ half of it.
 
 The format is not a number anyone picks. `Save.Format` is a hash of every type a save holds as the serializer
 sees it (`Save.Describe`: each object's properties and their types and converters, each polymorphic base's
-discriminators, each collection's key and element, each enum's names and numbers, each type written by its
+discriminators (and, for a polymorphic interface, only those: its own members are never written), each collection's key and element, each enum's names and numbers, each type written by its
 own converter), plus `Save.MeaningChange`. A field added, renamed, dropped or retyped changes it by itself, so
 two branches that both change the format never race for the same number, and none can forget to raise it.
 

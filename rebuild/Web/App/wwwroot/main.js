@@ -11,7 +11,7 @@ import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, downloa
 import { logOptions, withLog } from './playtest.js';
 import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
 import { isMuted, setMuted, unlock } from './sound.js';
-import { cue, play, cueForVerb, drawerCue } from './cues.js';
+import { cue, play, cueForVerb, drawerCue, hearFinds } from './cues.js';
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { walkerAt, walkedSoFar, startsAtOnce, settles, settlingProgress, icon, img, sym, skySymbol, frontSymbol, src, clock, dur, ago, pct, deg, signed, cap, esc, px, tip, veilKey, deathFacts, lastHurt, isFreshHurt, hurtNews, paceMs, oddsWhy, cardPlace, setHtml, feltButton, feelsShares, drawerAfter, clearOf, stackIcon, sheetHtml, sleepForecast, KIND_ICON, pressGate } from './util.js';
@@ -170,10 +170,12 @@ async function run(id, extra = {}) {
           const job = v.job, from = walked, upTo = Math.min(doneFrom + chunk, job.totalMinutes ?? doneFrom);
           while (!answered) { walked = walkedSoFar(from, upTo, rate, performance.now() - t0); S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos; await frameP(); }
         }
+        const jobBefore = v.job;
         v = await asked;
-        // The chunk shows as it comes (the fuel on the fire, the finds); its minutes then play out as its animation.
+        // The chunk shows as it comes (the fuel on the fire, the finds, each heard as it lands); its minutes then play out as its animation.
         S.displayMinute = before;
         apply(v, { keepDrawer: true });
+        hearFinds(jobBefore, v.job);
         if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire') fireFx().feed(fuelSize(verb.resource));
         const left = (v.minute - before) / rate - (performance.now() - t0);
         await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
@@ -235,7 +237,7 @@ function finishJob(verb, v, startMinute, logFrom) {
     // end is: its grid is gone, and the round's reason is how it ended.
     toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
   }
-  if (job.kind === 'gather' && job.outcome !== 'refused') play(job.finds?.length ? 'forageFound' : 'forageNothing');
+  if (job.kind === 'gather' && job.outcome !== 'refused' && !job.finds?.length) play('forageNothing'); // the finds were heard as they landed
   if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
   render();
   if (v.receipt) showReceipt(v.receipt);
