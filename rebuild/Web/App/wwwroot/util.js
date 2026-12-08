@@ -23,7 +23,8 @@ export const SYMBOL = {
   'ui/call-help': 'campaign', 'ui/call-retreat': 'logout', 'ui/cancel': 'close', 'ui/capacities': 'accessibility_new', 'ui/charcoal': 'fireplace',
   'ui/clock': 'schedule', 'ui/confirm': 'check_circle', 'ui/continue': 'arrow_forward', 'ui/dodge': 'directions_run', 'ui/drop': 'download',
   'ui/effects': 'error', 'ui/energy': 'bolt', 'ui/equip': 'checkroom', 'ui/fire': 'local_fire_department', 'ui/flee': 'directions_run',
-  'ui/follow': 'arrow_forward', 'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/give': 'volunteer_activism', 'ui/help': 'help',
+  'ui/follow': 'arrow_forward', 'ui/give': 'volunteer_activism', 'ui/ask': 'front_hand', 'ui/together': 'group_add', 'ui/part': 'group_remove',
+  'ui/food': 'restaurant', 'ui/foraging': 'eco', 'ui/fuel': 'layers', 'ui/gear': 'handyman', 'ui/help': 'help',
   'ui/hide': 'texture', 'ui/inspect': 'search', 'ui/intimidate': 'record_voice_over', 'ui/journal': 'menu_book', 'ui/knife': 'content_cut',
   'ui/location': 'location_on', 'ui/materials': 'category', 'ui/meat': 'set_meal', 'ui/medicine': 'healing', 'ui/moon': 'bedtime', 'ui/opinion': 'thumbs_up_down',
   'ui/person': 'person', 'ui/project': 'construction', 'ui/shelter': 'cabin', 'ui/shove': 'pan_tool', 'ui/spear': 'swords', 'ui/sticks': 'park',
@@ -34,6 +35,14 @@ export const SYMBOL = {
   danger: 'warning', body: 'person_off', overlook: 'landscape', forest: 'forest', bed: 'bed', bones: 'skeleton', curing: 'kebab_dining',
   ice: 'ac_unit', 'ui/precipitation': 'weather_snowy', 'ui/beasts': 'numbers', trap: 'phishing',
   'tracks/boot': 'footprint', 'tracks/paw': 'pets', 'tracks/hoof': 'pets',
+};
+/** A verb's icon, by its kind (VerbDto.Kind: the Sim's page kind of its activity). */
+export const KIND_ICON = {
+  wait: 'ui/clock', rest: 'ui/energy', sleep: 'ui/moon', fire: 'ui/fire', fuel: 'ui/fuel', torch: 'ui/torch', charcoal: 'ui/charcoal',
+  gather: 'ui/foraging', butcher: 'ui/knife', eat: 'ui/food', remedy: 'ui/medicine', drink: 'ui/water', wash: 'ui/water', cook: 'ui/meat', melt: 'ui/water', putdown: 'ui/storage',
+  take: 'ui/storage', wear: 'ui/equip', takeoff: 'ui/equip', walk: 'ui/follow', build: 'construction', improve: 'ui/shelter', pack: 'ui/backpack',
+  make: 'ui/project', abandon: 'ui/cancel', hunt: 'ui/target', huntsmallgame: 'ui/target', setsnare: 'trap', checksnare: 'ui/inspect', walkabout: 'ui/continue', puton: 'ui/meat', takeback: 'ui/back', stopwork: 'ui/cancel', repair: 'construction', dig: 'construction', breakfree: 'construction',
+  give: 'ui/give', ask: 'ui/ask', together: 'ui/together', part: 'ui/part', other: 'ui/inspect',
 };
 /** The sky's word (Weather's condition) as the old weather strip drew it. */
 export const SKY_SYMBOL = { clear: 'wb_sunny', cloudy: 'cloud', misty: 'foggy', 'light snow': 'weather_snowy', 'heavy snow': 'ac_unit',

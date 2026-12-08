@@ -10,6 +10,7 @@ public sealed partial record NpcMind
     public TileId? LookedFrom { get; set; }
     /// The fat this body is used to (Npc.AdaptTargetFat): falling short of it makes food a Need.
     public double TargetFatKg { get; set; }
+    public override double FatUsedToKg(BodyState body) => TargetFatKg;
     [JsonIgnore] public NpcDecision? LastDecision { get; internal set; }
     internal readonly FireForecastCache FireForecasts = new();
 }
@@ -88,6 +89,44 @@ public static class Npc
     public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
         agent.Mind is NpcMind { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
         && !Body.IsAsleep(agent.Body) && Company.SettingOut(world, agent) != null;
+
+    /// What it hands over when asked for water (litres) or food (kcal): its pack beyond its camp stock, the least dense food first
+    /// (its kit keeps the densest). A piece larger than was asked goes when it is within what it can spare.
+    public static List<(Resource Resource, double Kg)> Spares(World world, Agent agent, Stat stat, double amount)
+    {
+        var mind = agent.Mind as NpcMind ?? throw new ArgumentException($"{agent.Id} has no NPC mind", nameof(agent));
+        var stock = stat switch
+        {
+            Stat.Water => WaterStock,
+            Stat.Food => FoodStock,
+            Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+        };
+        double spare = -new Mind(world, agent, mind, []).StockShort(stock), asked = Math.Min(amount, spare);
+        var spares = new List<(Resource, double)>();
+        foreach (var r in stock.AnyOf.Where(r => stock.PerKg(r) > 0).OrderBy(stock.PerKg).ThenBy(r => r))
+        {
+            if (asked <= 0) break;
+            double perKg = stock.PerKg(r);
+            double kg = Items.IsDiscrete(r) ? WholePiecesKg(mind.Pack, r, asked / perKg, spare / perKg) : Math.Min(Items.Have(mind.Pack, r), asked / perKg);
+            if (kg <= 0) continue;
+            spares.Add((r, kg));
+            asked -= kg * perKg;
+            spare -= kg * perKg;
+        }
+        return spares;
+    }
+
+    /// Lightest first, as Items.Move takes them: up to kg, or one piece up to mostKg.
+    static double WholePiecesKg(Inventory pack, Resource r, double kg, double mostKg)
+    {
+        double load = 0;
+        foreach (var piece in Items.PiecesOf(pack, r))
+        {
+            if (load + piece.Kg > (load == 0 ? mostKg : kg)) break;
+            load += piece.Kg;
+        }
+        return load;
+    }
 
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
@@ -509,7 +548,7 @@ public static class Npc
 
         static double Units(Req req, IReadOnlyDictionary<Resource, double>? kg) => kg == null ? 0 : req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r));
 
-        double StockShort(Req stock) => stock.Amount - Units(stock, CampPile) - Units(stock, Items.KgByResource(pack));
+        internal double StockShort(Req stock) => stock.Amount - Units(stock, CampPile) - Units(stock, Items.KgByResource(pack));
 
         /// Hours until the sky is next light enough to see by, through the coming night if it is still day.
         double HoursToDaylight() => (Weather.MinutesUntilDark(world, world.Minute) + TonightMinutes()) / 60.0;

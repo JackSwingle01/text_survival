@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, clearOf, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, hurtNews, isFreshHurt, frontSymbol, FRONT_SYMBOL, SYMBOL, img, pressGate, DOUBLE_MS, DOUBLE_PX } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, clearOf, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, hurtNews, isFreshHurt, frontSymbol, FRONT_SYMBOL, SYMBOL, img, KIND_ICON, pressGate, DOUBLE_MS, DOUBLE_PX } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -438,6 +438,20 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
   const missing = new Set();
   for (const f of files) for (const [, name] of read(f).matchAll(/["'`]((?:ui|tracks)\/[a-z-]+)["'`]/g)) if (!SYMBOL[name]) missing.add(`${name} (${f})`);
   assert.deepEqual([...missing], []);
+});
+
+// A verb's kind is its activity's page kind in the Sim (an ActivityDef's Page): each one declared plainly has its own icon,
+// so a new verb does not fall back to the inspect glass. A fight move takes its icon by label.
+test('each page kind the Sim declares has its own verb icon, with a glyph', () => {
+  const sim = new URL('../../Sim/', import.meta.url);
+  const files = readdirSync(sim, { recursive: true }).filter(f => f.endsWith('.cs') && !/(^|\/)(obj|bin)\//.test(f));
+  const kinds = new Set();
+  for (const f of files) for (const [, k1, k2] of readFileSync(new URL(f, sim), 'utf8').matchAll(/\w+<\w+>\("[a-z]+", "([a-z]+)"|Page = \w+ => "([a-z]+)"/g)) kinds.add(k1 ?? k2);
+  kinds.delete('fight');
+  for (const k of ['give', 'ask', 'together', 'part']) assert.ok(kinds.has(k), `the Sim declares no "${k}"`);
+  const missing = [...kinds].filter(k => !KIND_ICON[k] || (/^ui\//.test(KIND_ICON[k]) && !SYMBOL[KIND_ICON[k]]));
+  assert.deepEqual(missing, []);
+  assert.equal(new Set(['give', 'ask', 'together', 'part'].map(k => KIND_ICON[k])).size, 4, 'each proposal has an icon of its own');
 });
 
 test('an icon with no glyph is reported, not drawn as a file; a portrait is pixel art', () => {
