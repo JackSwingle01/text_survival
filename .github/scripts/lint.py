@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Every formatter and lint in the repository, behind one command: ./run lint.
+
+  lint.py                    check everything; change nothing
+  lint.py --fix              format what a formatter can, then check everything
+  lint.py --fix --staged     the pre-commit hook: format the staged files, stage the result, check them
+  lint.py --fix --since REF  CI on a PR: as --fix, with the docs' dates set for the docs changed since REF
+
+Each step formats or checks one kind of file. A step whose tool is missing is skipped with a warning,
+except under CI, where it fails. A staged file with unstaged changes as well is checked but not
+formatted, so the hook never stages work you left out.
+"""
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Optional
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ".github/scripts"
+ALLOWED = ".github/parentheticals-allowed.txt"
+IN_CI = os.environ.get("CI") == "true"
+
+
+@dataclass
+class Step:
+    name: str
+    tool: str
+    applies: Callable[[str], bool]
+    check: Callable[[Optional[list]], list]
+    fix: Optional[Callable[[Optional[list]], list]] = None
+
+
+def dotnet_whitespace(verify):
+    def command(files):
+        include = ["--include", *files] if files is not None else []
+        return ["dotnet", "format", "whitespace", ".", "--folder", *(["--verify-no-changes"] if verify else []), *include]
+    return command
+
+
+def is_doc(path):
+    return path.startswith("documentation/")
+
+
+def is_workflow(path):
+    return path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml"))
+
+
+STEPS = [
+    Step("C# whitespace", "dotnet", lambda p: p.endswith(".cs"),
+         check=dotnet_whitespace(verify=True), fix=dotnet_whitespace(verify=False)),
+    Step("docs' dates", "python3", is_doc,
+         check=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "check"],
+         fix=lambda files: ["python3", f"{SCRIPTS}/doc_dates.py", "fix", "--since", SINCE]),
+    Step("workflows", "actionlint", is_workflow,
+         check=lambda files: ["actionlint", "-color", *(files or [])]),
+    Step("parentheticals", "python3", lambda p: True,
+         check=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "check", *(files or [])],
+         fix=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "lower", *(files or [])]),
+]
+SINCE = "HEAD"
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+def run(command):
+    return subprocess.run(command, cwd=ROOT).returncode
+
+
+def main(args):
+    global SINCE
+    fix, staged = "--fix" in args, "--staged" in args
+    if "--since" in args:
+        SINCE = args[args.index("--since") + 1]
+    unknown = [a for a in args if a not in ("--fix", "--staged", "--since", SINCE)]
+    if unknown or (staged and not fix):
+        sys.exit(__doc__)
+
+    files = whole = None
+    if staged:
+        files = [p for p in git("diff", "--cached", "--name-only", "--diff-filter=ACMR") if (ROOT / p).is_file()]
+        partly = set(git("diff", "--name-only"))
+        whole = [p for p in files if p not in partly]
+        if ALLOWED not in partly and git("ls-files", ALLOWED):
+            whole.append(ALLOWED)
+
+    failed = []
+    for step in STEPS:
+        mine = None if files is None else [p for p in files if step.applies(p)]
+        if mine == []:
+            continue
+        if not shutil.which(step.tool):
+            print(f"lint: {step.name}: {step.tool} is not installed, so this step did not run")
+            if IN_CI:
+                failed.append(step.name)
+            continue
+        if fix and step.fix:
+            to_fix = None if whole is None else [p for p in whole if step.applies(p)]
+            if to_fix != []:
+                run(step.fix(to_fix))
+        if run(step.check(mine)) != 0:
+            failed.append(step.name)
+
+    if staged and whole:
+        git("add", "--", *whole)
+    if failed:
+        print(f"\nlint: failed: {', '.join(failed)}. ./run lint --fix formats what a formatter can; "
+              "the rest is yours to fix.")
+        return 1
+    print("lint: all clean")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

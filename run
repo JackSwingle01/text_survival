@@ -26,12 +26,13 @@ $(bold "./run") - build and run Text Survival (the rebuild)
       --aot                    Shipping build (about 2 min) instead of the quick interpreter build (about 15 s)
       --port N                 Serve on port N (default 8183)
       --seed N                 Start the world from seed N
-      --scenario NAME          Start in a prepared state: supplied, fight, dead, won, winter, trails, bleeding, frostbite
+      --scenario NAME          Start in a prepared state, one named in rebuild/Web/Host/Scenarios.cs
       --no-build               Serve the last build as it is
       --no-open                Don't open a browser tab
   ./run cli [args...]        Play in the terminal (e.g. ./run cli --seed 3, or ./run cli --seed 3 "verbs" "status")
   ./run build                Build the Sim and the CLI (Release)
   ./run test [Class...]      The fast suite as PR CI runs it, or only the named test classes
+  ./run lint [--fix]         Every formatter and lint CI runs; --fix formats what it can first
   ./run setup                Install the web build's SDK and wasm-tools workload (into $wasm_root)
   ./run old                  The old game
   ./run help                 This list
@@ -130,6 +131,11 @@ cmd_test() {
   node --test rebuild/Web/tools/*.test.mjs
 }
 
+cmd_lint() {
+  need python3 "Install Python 3."
+  exec python3 .github/scripts/lint.py "$@"
+}
+
 cmd_old() {
   need dotnet "Install the .NET SDK $(sdk_version): https://dotnet.microsoft.com/download"
   exec dotnet run --project text_survival.csproj -- "$@"
@@ -140,6 +146,7 @@ case "${1:-web}" in
   cli) shift; cmd_cli "$@" ;;
   build) shift; cmd_build "$@" ;;
   test) shift; cmd_test "$@" ;;
+  lint) shift; cmd_lint "$@" ;;
   setup) setup_wasm ;;
   old) shift; cmd_old "$@" ;;
   help|-h|--help) usage ;;

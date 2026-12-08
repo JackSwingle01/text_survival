@@ -130,3 +130,27 @@ no test changed except list entries and file references. For a file under `rebui
 
 When empty: delete `MultiTypeFiles` and pass `CountRatchet` an empty list in its place, so
 `RebuildFiles_HoldOneTypeEach` fails on any file in the rebuild with more than one counted type.
+
+## parentheticals
+
+- **batch:** 1
+
+```bash
+python3 .github/scripts/parentheticals.py remaining
+```
+
+Each item is a file with an allowance in `.github/parentheticals-allowed.txt`: an evergreen doc, or
+code under `rebuild/` whose comments hold parentheticals. `python3 .github/scripts/parentheticals.py
+show <file>` lists them. For each one, follow `principles-code.md`, "Self-documenting": decide whether
+what it says should exist at all. Delete examples of a set that will grow, or name the one place that
+lists them. Delete a number or name that the code or another file already holds, and keep only the
+why. Delete history and answers to review points. Where a rules doc catalogues cases, state the rule
+and name where the cases live. Write a real why with no other home as plain prose. Never move an aside
+out of its parentheses into a colon, a dash or a new sentence: that keeps the copy, and the review
+turns it down. Keep every fact a reader needs that has no other home. Then run `./run lint --fix`,
+which drops the file's entry from the allowance list once it holds none. `./run lint` passes, the
+file's `show` prints nothing, and for code `python3 .github/scripts/cleanup_proof.py --base origin/main
+--out /tmp/proof` proves the change touches comments alone.
+
+When empty: delete `.github/parentheticals-allowed.txt` and make `parentheticals.py check` allow no
+parenthetical in any file, with no allowance list.
