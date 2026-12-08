@@ -4,6 +4,9 @@ public enum Proposal { AskForWater, AskForFood, ComeWithMe, GoYourOwnWay }
 
 public enum Answer { Agreed, ThinksTooLittle, NoneToSpare, SeeingToItself }
 
+/// Answered: given, or put to a person, who answers at once; an ask of the player is open until then, for Proposals.AskOpenMinutes.
+public sealed record Ask(Stat For, long Minute, bool Answered = false);
+
 /// What one person proposes to another on its tile. The other decides from its own needs and its opinion of the one proposing
 /// (proposals, not commands: the design on #704); its answer is an event the log tells, and nothing waits on it.
 public static class Proposals
@@ -12,6 +15,8 @@ public static class Proposals
     public const double SharesAtOpinion = 0.25, ComesAtOpinion = 0.25;
     /// What may be asked for at once: water in litres, food in kcal.
     public static readonly double[] WaterAsks = [0.5, 1, 2], FoodAsks = [250, 500, 1000];
+    /// A person's ask of the player is offered as a give this long; one person asks another at most once an hour.
+    public const int AskOpenMinutes = 10, AskEveryMinutes = 60;
 
     internal static readonly ActivityDef[] Activities =
     [
@@ -35,14 +40,33 @@ public static class Proposals
     };
 
     /// A person's menu, offered by Verbs: what the proposer carries to give, water and food to ask for, and travelling together.
-    internal static List<(string Label, Activity Activity, int Minutes)> To(World world, AgentId who, AgentId person, Inventory? pack) =>
-        pack == null || Answers(world.Agent(person)) is false ? [] :
+    /// While the person's ask of the proposer is open, the gives that would answer it lead, named for it: "Give Ilva water".
+    internal static List<(string Label, Activity Activity, int Minutes)> To(World world, AgentId who, AgentId person, Inventory? pack)
+    {
+        if (pack == null) return [];
+        if (world.Agent(person).Mind.FromInput && Answers(world.Agent(who))) return Asking(who, person);
+        if (!Answers(world.Agent(person))) return [];
+        Stat? asked = OpenAsk(world, world.Agent(person)) is { } open && open.Of == who ? open.Ask.For : null;
+        string name = Cause.Describe(world, person);
+        var gives = Items.Totals(pack)
+            .Select(x => (ForAsk: asked != null && StatOf(x.Resource) == asked, x.Resource, x.Kg))
+            .OrderBy(x => !x.ForAsk)
+            .Select(x => (x.ForAsk ? $"Give {name} {Names.Of(x.Resource)}" : $"Give {Names.Held(pack, x.Resource)}", (Activity)new Give(who, person, x.Resource, x.Kg), 1));
+        return
         [
-            .. Items.Totals(pack).Select(x => ($"Give {Names.Held(pack, x.Resource)}", (Activity)new Give(who, person, x.Resource, x.Kg), 1)),
-            ("Ask for water", new AskFor(who, person, Stat.Water, WaterAsks[1]), 1),
-            ("Ask for food", new AskFor(who, person, Stat.Food, FoodAsks[1]), 1),
+            .. gives,
+            .. Asking(who, person),
             Travelling.With(world.Agent(who), person) ? ("Go your own way", new GoYourOwnWay(who, person), 1) : ("Come with me", new ComeWithMe(who, person), 1),
         ];
+    }
+
+    static List<(string, Activity, int)> Asking(AgentId who, AgentId person) =>
+    [
+        ("Ask for water", new AskFor(who, person, Stat.Water, AskAmount(Stat.Water)), 1),
+        ("Ask for food", new AskFor(who, person, Stat.Food, AskAmount(Stat.Food)), 1),
+    ];
+
+    static Stat? StatOf(Resource r) => r == Resource.Water ? Stat.Water : Items.Resources[r].Category == ResourceCategory.Food ? Stat.Food : null;
 
     static IEnumerable<(string, Activity)> Asks(AskFor a) => a.For == Stat.Water
         ? WaterAsks.Select(l => (Names.Amount(Resource.Water, l, 0), (Activity)(a with { Amount = l })))
@@ -63,9 +87,12 @@ public static class Proposals
         var id = Other(activity);
         if (id == me.Id) throw new ArgumentException($"{me.Id} cannot propose to itself", nameof(activity));
         string name = Names.Cap(Cause.Describe(world, id));
+        var other = world.Agents.GetValueOrDefault(id);
         // Parting needs no one's consent, nor anyone there.
         if (activity is GoYourOwnWay) return Travelling.With(me, id) ? null : new($"{name} is not travelling with you");
-        if (!world.Agents.TryGetValue(id, out var other) || !Answers(other) || other.Tile != me.Tile || !Sim.InTheWorld(world, other))
+        // A person asks the player as it would anyone; nothing else a person proposes goes to the player.
+        bool proposable = other != null && (Answers(other) || activity is AskFor && Answers(me) && other.Mind.FromInput);
+        if (other == null || !proposable || other.Tile != me.Tile || !Sim.InTheWorld(world, other))
             return new($"{name} is not here");
         if (!Sim.Looks(other, Sim.ActivityOf(other))) return new($"{name} is asleep");
         switch (activity)
@@ -96,10 +123,14 @@ public static class Proposals
         switch (activity)
         {
             case Give g:
-                Hand(world, me, other, g.Resource, g.Kg, g.Pieces, events);
+                if (Hand(world, me, other, g.Resource, g.Kg, g.Pieces, events) > 0 && OpenAsk(world, other) is { } open
+                    && open.Of == me.Id && open.Ask.For == StatOf(g.Resource))
+                    other.Mind.Asked![me.Id] = open.Ask with { Answered = true };
                 break;
             case AskFor a:
-                if (AnswerToAsking(world, me, other, a, events) is { } no) Tell(a.For == Stat.Water ? Proposal.AskForWater : Proposal.AskForFood, no);
+                if (Answers(me)) Made(world, me, other.Id, a.For, answered: Answers(other), events);
+                if (Answers(other) && AnswerToAsking(world, me, other, a, events) is { } no)
+                    Tell(a.For == Stat.Water ? Proposal.AskForWater : Proposal.AskForFood, no);
                 break;
             case ComeWithMe:
                 var answer = Opinion.Of(other, me) < ComesAtOpinion ? Answer.ThinksTooLittle
@@ -140,4 +171,53 @@ public static class Proposals
 
     /// One with hands the Sim answers for: the player's answers are their own.
     static bool Answers(Agent other) => Fauna.HasHands(other) && !other.Mind.FromInput;
+    /// The middle of the player's own asks.
+    public static double AskAmount(Stat stat) => stat switch
+    {
+        Stat.Water => WaterAsks[1],
+        Stat.Food => FoodAsks[1],
+        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+    };
+
+    /// One a person would ask for this: beside it, awake, thought at least nothing of, not asked within the hour, and holding spare.
+    public static bool WouldAsk(World world, Agent me, Agent other, Stat stat) =>
+        other.Id != me.Id && Fauna.HasHands(other) && Beside(world, me, other)
+        && Opinion.Of(me, other) >= 0
+        && !(me.Mind is { Asked: { } asked } && asked.TryGetValue(other.Id, out var last) && world.Minute - last.Minute < AskEveryMinutes)
+        && HoldsSpare(world, other, stat, AskAmount(stat));
+
+    /// A person's spare is what Npc.Spares would hand over; the player keeps back no camp stock, so it holds spare when it carries what is asked.
+    static bool HoldsSpare(World world, Agent holder, Stat stat, double amount) => Answers(holder)
+        ? Npc.Spares(world, holder, stat, amount).Count > 0
+        : Items.PackOf(holder) is { } pack && Npc.StockHeld(pack, stat) >= amount;
+
+    static void Made(World world, Agent me, AgentId of, Stat stat, bool answered, List<WorldEvent> events)
+    {
+        var mind = me.Mind;
+        var asked = mind.Asked ??= [];
+        foreach (var old in asked.Where(x => world.Minute - x.Value.Minute >= AskEveryMinutes).Select(x => x.Key).ToList()) asked.Remove(old);
+        asked[of] = new Ask(stat, world.Minute, answered);
+        events.Add(new Asked(world.Minute, me.Id, of, me.Tile, stat));
+    }
+
+    /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and it not yet gone for its own.
+    public static (AgentId Of, Ask Ask)? OpenAsk(World world, Agent person)
+    {
+        if (person.Mind is not { Asked: { } asked } mind) return null;
+        foreach (var (of, ask) in asked)
+            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && mind.Plan?.Stat != ask.For
+                && world.Agents.TryGetValue(of, out var other) && Beside(world, person, other))
+                return (of, ask);
+        return null;
+    }
+
+    /// On its tile, in the world and awake: one who can be proposed to.
+    static bool Beside(World world, Agent me, Agent other) =>
+        other.Tile == me.Tile && Sim.InTheWorld(world, other) && Sim.Looks(other, Sim.ActivityOf(other));
+
+    internal static void Forget(World world, AgentId gone)
+    {
+        foreach (var a in world.Agents.Values)
+            if (a.Mind is { Asked: { } asked } mind && asked.Remove(gone) && asked.Count == 0) mind.Asked = null;
+    }
 }

@@ -63,6 +63,8 @@ namespace Survival;
 [JsonDerivedType(typeof(SnareBroken), "snarebroken")]
 [JsonDerivedType(typeof(Gave), "gave")]
 [JsonDerivedType(typeof(Answered), "answered")]
+[JsonDerivedType(typeof(Asked), "asked")]
+[JsonDerivedType(typeof(GoesFor), "goesfor")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
@@ -145,3 +147,7 @@ public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Rece
 public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);
 public sealed record Gave(long Minute, AgentId Who, AgentId To, TileId Tile, Resource Resource, double Kg, int Pieces, bool Needed) : WorldEvent(Minute, Tile);
 public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer) : WorldEvent(Minute, Tile);
+/// A person at Need asked another for water or food before going for its own (Proposals.Made).
+public sealed record Asked(long Minute, AgentId Who, AgentId Of, TileId Tile, Stat For) : WorldEvent(Minute, Tile);
+/// A person travelling with others set out from Tile on a plan at Need or worse: it says what for.
+public sealed record GoesFor(long Minute, AgentId Who, TileId Tile, Stat For) : WorldEvent(Minute, Tile);

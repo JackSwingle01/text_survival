@@ -65,6 +65,7 @@ public static class Agents
         if (!world.Agents.Remove(id)) throw new InvalidOperationException($"No agent {id} to remove");
         Opinion.Forget(world, id);
         Travelling.Forget(world, id);
+        Proposals.Forget(world, id);
         foreach (var name in world.Rngs.Keys.Where(k => k.IsFor(id)).ToList()) world.Rngs.Remove(name);
     }
 

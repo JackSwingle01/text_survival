@@ -137,8 +137,8 @@ public class SurfaceTests
         var still = new SurfaceWeather(25, 0.1, 0, 0, 0);
         (string, SubstrateProfile)[] subs =
         [
-            ("loam", SubstrateProfile.Loam), ("forestFloor", SubstrateProfile.ForestFloor), ("slope", SubstrateProfile.Slope),
-            ("rock", SubstrateProfile.Rock), ("peat", SubstrateProfile.Peat), ("iceSheet", SubstrateProfile.IceSheet),
+            ("loam", TestKit.Loam), ("forestFloor", TestKit.ForestFloor), ("slope", TestKit.Slope),
+            ("rock", SubstrateProfile.Rock), ("peat", TestKit.Peat), ("iceSheet", TestKit.IceSheet),
         ];
         foreach (var (name, sub) in subs)
         {
@@ -153,7 +153,7 @@ public class SurfaceTests
         }
         foreach (double frozenMinutes in new[] { 0.0, 60, 600 })
         {
-            var peat = SubstrateProfile.Peat;
+            var peat = TestKit.Peat;
             var p = Ground.Baseline(peat, 0);
             new Ground.Column(p, peat).AddWater(0.12);
             Ground.Advance(p, peat, 1, still);
@@ -168,9 +168,9 @@ public class SurfaceTests
             new Ground.Column(p, peat).Compact(0.6);
             yield return ($"pond-under-packed-snow-{frozenMinutes}", Clone(p), peat);
         }
-        var deep = Ground.Baseline(SubstrateProfile.IceSheet);
+        var deep = Ground.Baseline(TestKit.IceSheet);
         deep.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = Ground.MaxStandingWaterDepthM, WaterSaturationPct = 1 });
-        yield return ("open-water", deep, SubstrateProfile.IceSheet);
+        yield return ("open-water", deep, TestKit.IceSheet);
     }
 
     static GroundState Clone(GroundState s) => new()

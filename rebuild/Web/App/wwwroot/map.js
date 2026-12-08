@@ -7,10 +7,15 @@ import { icon, ago, cameraTarget, lazyCamera, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
+import { fireGlow, fireRGB, heatK, phaseHeatK } from './fire-fx.js';
+import { feelOf } from './body-feel.js';
+import { drawBody, createPulse, createTwitch, createShake, createBlink } from './body-fx.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }. */
-export function createMap(canvas, state, { onHover, onClick }) {
+/** state(): { view, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects} (cameraTarget, lazyCamera), selected: {x,y}|null }.
+ * onBody({ feel, dtS, beat }): each frame, how the body feels and whether its heart beat (body-sound.js hears it; the
+ * map's red pulses with it). */
+export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }) {
   const ctx = canvas.getContext('2d');
   const TS = CELL, terrain = createTerrain(), ground = createGround(code => TERRAIN[code]);
   // `rest` is where the camera means to look (cells), `cam` where it looks this frame, easing toward it.
@@ -22,6 +27,9 @@ export function createMap(canvas, state, { onHover, onClick }) {
   const ZOOMS = [0.5, 0.75, 1, 1.5, 2];
   let zoomIndex = ZOOMS.indexOf(1), pinch = null;
   const touches = new Map();
+  // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
+  let feel = null, feelFor = null, feelWalking = null;
+  const pulse = createPulse(), twitch = createTwitch(), shake = createShake(), blink = createBlink();
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -63,6 +71,9 @@ export function createMap(canvas, state, { onHover, onClick }) {
     if (visibleFor !== m.visible) { visible = new Set(m.visible); visibleFor = m.visible; }
     const known = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m.known.charCodeAt(y * W + x) !== 46; // '.'
     const inSight = (x, y) => visible.has(y * W + x);
+    if (feelFor !== v || feelWalking !== S.walking) { feel = feelOf(v, { walking: S.walking }); feelFor = v; feelWalking = S.walking; }
+    const beat = pulse.step(feel, dt);
+    onBody({ feel, dtS: dt, beat: beat.beat });
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1216'; ctx.fillRect(0, 0, w, h);
@@ -85,6 +96,8 @@ export function createMap(canvas, state, { onHover, onClick }) {
     const x1 = Math.min(W - 1, Math.ceil((vw - ox) / TS)), y1 = Math.min(H - 1, Math.ceil((vh - oy) / TS));
     const at = (x, y) => [ox + x * TS, oy + y * TS];
     frame.ox = ox * z; frame.oy = oy * z; frame.TS = TS * z;
+    // A blow shakes the world's drawing only: the camera, and what a tap picks, stay where they are.
+    const jolt = shake.at(now, reduce); ctx.translate(jolt.x / z, jolt.y / z);
 
     // ground: only what is known is drawn at all
     ground.see(m);
@@ -119,15 +132,17 @@ export function createMap(canvas, state, { onHover, onClick }) {
     terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
     // the camp: always known
     if (m.campX != null && onScreen(m.campX, m.campY)) { const [px, py] = at(m.campX, m.campY); sprite('shelter', px + 2, py + 2, sp * 0.8, inSight(m.campX, m.campY) ? 1 : 0.6); }
+    const glows = []; // drawn after the night, which they light
     for (const p of m.places) {
       if (!onScreen(p.x, p.y)) continue;
       const [px, py] = at(p.x, p.y), vis = inSight(p.x, p.y), age = v.minute - p.seenMinute;
       const lit = p.fire && p.fire !== 'Cold';
-      if (vis && lit && p.fire !== 'Embers') {
-        const fl = reduce ? 1 : 0.85 + Math.sin(now / 90) * 0.08 + Math.random() * 0.07;
-        const g = ctx.createRadialGradient(px + TS / 2, py + TS * 0.62, 2, px + TS / 2, py + TS * 0.62, TS * 1.4 * fl);
-        g.addColorStop(0, 'rgba(255,170,60,.42)'); g.addColorStop(1, 'rgba(255,120,30,0)');
-        ctx.fillStyle = g; ctx.fillRect(px - TS, py - TS, TS * 3, TS * 3);
+      if (vis && lit) {
+        // the fire at the player's feet is known to the degree; any other only by its phase
+        const here = v.fire && p.x === v.place.x && p.y === v.place.y;
+        const k = here ? heatK(v.fire.temperatureF) : phaseHeatK(p.fire);
+        const { radius, alpha } = fireGlow(k, v.clock.dimLevel);
+        if (alpha > 0) glows.push({ x: px + TS / 2, y: py + TS / 2, r: radius * TS, alpha, rgb: fireRGB(0.5 + 0.5 * k) });
       }
       // the camp's shelter is drawn above
       const mark = p.x === m.campX && p.y === m.campY ? { ...p, shelter: null } : p;
@@ -146,7 +161,7 @@ export function createMap(canvas, state, { onHover, onClick }) {
     for (const n of m.named) if (onScreen(n.x, n.y)) { const [px, py] = at(n.x, n.y); label(n.name, px + TS / 2, py + TS + 8); }
 
     // the player, walking or standing
-    { const px = ox + S.drawPos.x * TS, py = oy + S.drawPos.y * TS, bob = S.walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
+    { const px = ox + S.drawPos.x * TS + twitch.at(feel, now, reduce), py = oy + S.drawPos.y * TS, bob = S.walking && !reduce ? Math.abs(Math.sin(now / 80)) * 2 : 0;
       ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(px + TS / 2 - 10, py + TS - 7, 20, 4);
       sprite('player', Math.round(px + TS / 2 - sp / 2), Math.round(py + TS - sp - 4 - bob), sp); }
 
@@ -158,11 +173,28 @@ export function createMap(canvas, state, { onHover, onClick }) {
     const night = 0.6 * v.clock.dimLevel, dusk = v.clock.light === 'dusk' || v.clock.light === 'lastlight';
     if (night > 0) { ctx.fillStyle = `rgba(14,22,40,${night})`; ctx.fillRect(0, 0, w, h); }
     if (dusk) { ctx.fillStyle = 'rgba(140,80,50,.1)'; ctx.fillRect(0, 0, w, h); }
+    if (glows.length) {
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, jolt.x * dpr, jolt.y * dpr); ctx.globalCompositeOperation = 'screen'; // with the world, shake and all
+      const fl = reduce ? 1 : 0.88 + Math.sin(now / 90) * 0.06 + Math.random() * 0.06; // never past the reach
+      for (const { x, y, r, alpha, rgb: [cr, cg, cb] } of glows) {
+        const R = r * fl, g = ctx.createRadialGradient(x, y, 2, x, y, R);
+        g.addColorStop(0, `rgba(${cr},${cg},${cb},${alpha})`); g.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha * 0.45})`);
+        g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     if (!reduce && /snow|blizzard|whiteout/i.test(v.clock.sky)) {
       ctx.fillStyle = 'rgba(240,246,248,.75)';
       const heavy = /heavy|blizzard|whiteout/i.test(v.clock.sky);
       for (const f of flakes) { f.y += f.v * dt * (heavy ? 2 : 1); f.x -= f.v * 0.35 * dt * (heavy ? 3 : 1); if (f.y > h) { f.y = -4; f.x = Math.random() * (w + 60); } if (f.x < -4) f.x = w; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
     }
+    // the body, felt at the edges of the picture (body-fx.js)
+    drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
+    const shut = blink.at(feel, now, reduce);
+    if (shut > 0) { ctx.fillStyle = `rgba(4,6,8,${shut})`; ctx.fillRect(0, 0, w, h); }
+    const shock = shake.shock(now);
+    if (shock && !reduce) { ctx.fillStyle = shock; ctx.fillRect(0, 0, w, h); }
     const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
     vg.addColorStop(0, 'rgba(13,18,22,0)'); vg.addColorStop(1, 'rgba(13,18,22,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
   }
@@ -215,6 +247,8 @@ export function createMap(canvas, state, { onHover, onClick }) {
 
   return {
     /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
+    /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
+    shake: severity => shake.start(performance.now(), severity),
     screenOf: (x, y) => frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
     known: (x, y) => { const m = state().view.map; return m.known.charCodeAt(y * m.width + x) !== 46; },
     inSight: (x, y) => visible.has(y * state().view.map.width + x),

@@ -53,14 +53,7 @@ public sealed record SubstrateProfile(
 {
     public double PoreVolumeM => ThicknessM * PoreCapacityPct;
 
-    public static SubstrateProfile Loam => Named("loam");
-    public static SubstrateProfile ForestFloor => Named("forestFloor");
-    public static SubstrateProfile Slope => Named("slope");
     public static SubstrateProfile Rock => Named("rock");
-    /// Holds nearly everything and lets go of none of it: wet in any weather, ponds the moment it rains.
-    public static SubstrateProfile Peat => Named("peat");
-    /// Lake ice. Inert here: standing water runs away. While the lake is open it is waded instead (Underfoot).
-    public static SubstrateProfile IceSheet => Named("iceSheet");
 
     static SubstrateProfile Named(string id) =>
         Content.Tables.Substrates.TryGetValue(id, out var s) ? s : throw new KeyNotFoundException($"No substrate '{id}'");
