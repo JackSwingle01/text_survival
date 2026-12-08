@@ -81,13 +81,22 @@ export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 export const lastHurt = body => Math.max(-1, ...body.injuries.map(i => i.dealt ?? -1));
 /** An injury dealt since the body was last looked at (#773): marked until the Body tab is opened. */
 export const isFreshHurt = (injury, seen) => injury.dealt != null && injury.dealt > seen;
-/** What a view brings of new injuries: whether the page flashes, and the marks after it. Marks are null on a run's first view
+/** What a view brings of new injuries: whether the page flashes, how hard the blow was (0 to 1), and the marks after it. Marks are null on a run's first view
  *  (a new game, a load, a scenario), whose injuries are old news; otherwise { seen, flashed }: the latest blow the Body tab has
  *  shown, and the latest flashed. A death screen does not flash. */
 export function hurtNews(marks, v) {
   const last = lastHurt(v.body);
-  if (!marks) return { flash: false, marks: { seen: last, flashed: last } };
-  return { flash: last > marks.flashed && v.outcome === 'surviving', marks: { ...marks, flashed: Math.max(marks.flashed, last) } };
+  if (!marks) return { flash: false, severity: 0, marks: { seen: last, flashed: last } };
+  const flash = last > marks.flashed && v.outcome === 'surviving';
+  return { flash, severity: flash ? hitSeverity(marks.flashed, v) : 0, marks: { ...marks, flashed: Math.max(marks.flashed, last) } };
+}
+/** Below this share of vitality, a blow has left the body at the brink: it lands as hard as a blow can. */
+const BRINK_VITALITY_PCT = 0.2;
+/** How hard the new blows landed, 0 to 1: the worst new injury's severity (Region.SeverityOf), or 1 at the brink. */
+function hitSeverity(flashed, v) {
+  const worst = Math.max(0, ...v.body.injuries.filter(i => (i.dealt ?? -1) > flashed).map(i => i.severity ?? 0));
+  const vitality = v.vitals?.find(x => x.stat === 'vitality')?.pct ?? 1;
+  return vitality < BRINK_VITALITY_PCT ? 1 : worst;
 }
 
 /** The death plate's rows, one fact each, grouped under headings (ui-rules): [heading, [[label, value], ...]], the

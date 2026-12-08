@@ -422,6 +422,25 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
     }
 
+    /// An injury says how bad it is, so the page lands a graze lightly and a spear through the chest as hard as it can: a
+    /// light cut under a deep one, a deep one under a puncture to the lung.
+    [Fact]
+    public void An_injury_carries_how_bad_it_is_deeper_and_bleeding_worse()
+    {
+        double SeverityAfter(double amount, DamageType type, BodyTarget target)
+        {
+            var h = new GameHost(); h.NewGame(Seed);
+            Body.Damage(h.World.Agent(AgentId.Player).Body, new DamageInfo(amount, type, target), Rng.ForSystem(1, "severity"));
+            return Assert.Single(Parse(h.View()).Body.Injuries).Severity;
+        }
+        double light = SeverityAfter(0.1, DamageType.Sharp, BodyTarget.LeftArm), bite = SeverityAfter(0.75, DamageType.Sharp, BodyTarget.LeftLeg),
+            spear = SeverityAfter(2.0, DamageType.Pierce, BodyTarget.Chest);
+        output.WriteLine($"light {light}, bite {bite}, spear {spear}");
+        Assert.InRange(light, 0.01, 0.1);
+        Assert.True(bite > light && spear > bite);
+        Assert.Equal(1, spear);
+    }
+
     /// The page feels the body from the view's own effects (body-feel.js): the cold scenario shivers and is hypothermic, the
     /// spent one is tired past half.
     [Fact]

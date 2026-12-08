@@ -456,7 +456,7 @@ async function phoneTaps(cdp) {
 
 async function step(cdp, s) { return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s); }
 
-// ---- steadiness (documentation/ui-rules.md: the world holds still, nothing moves on its own, a lazy camera) ----
+// ---- steadiness (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy camera) ----
 // --steady plays SCENES by real input (CDP Input, so Chrome's 500 ms grace for layout shift applies as it would to a
 // player) on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
 // and on an action the page offered that no step pressed: a new verb or drawer needs a step. --report <dir> also writes
