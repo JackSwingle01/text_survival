@@ -1073,7 +1073,7 @@ public class DenTests
 
         // Hunted out: every one dies of its wounds and leaves the world the way the dead do (Fauna.Tick),
         // and days on nothing has come back to the hollow.
-        foreach (var m in herd) m.Body.BloodPct = 0;
+        foreach (var m in herd) TestKit.BleedTo(m.Body);
         Sim.Advance(w, 60);
         Assert.All(herd, m => Assert.False(w.Agents.ContainsKey(m.Id)));
         Sim.Advance(w, 3 * 1440);

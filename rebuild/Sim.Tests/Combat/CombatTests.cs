@@ -640,12 +640,12 @@ public class CombatTests
         var pack = Group(w, Species.Wolf, 8, t);
         var e = Combat.Create(w, [Player(Spear(w))], [new(pack[0]), new(pack[1]), new(pack[2])], t, 5, Awareness.Engaged, Awareness.Engaged);
         // Two of the three fall; the fight ends when the last runs.
-        Combat.BodyOf(w, B(e, 0)).BloodPct = 0;
-        Combat.BodyOf(w, B(e, 2)).BloodPct = 0;
+        TestKit.BleedTo(Combat.BodyOf(w, B(e, 0)));
+        TestKit.BleedTo(Combat.BodyOf(w, B(e, 2)));
         var events = new List<WorldEvent>();
         Combat.Apply(w, e, B(e, 1), CombatAction.Wait, events); // any action sweeps the field
         Assert.Equal(2, events.OfType<Killed>().Count(k => pack.Ids.Contains(k.Agent) && k.Species == Species.Wolf));
-        Combat.BodyOf(w, B(e, 1)).BloodPct = 0;
+        TestKit.BleedTo(Combat.BodyOf(w, B(e, 1)));
         Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
 
         Assert.Equal(pack.Ids.Skip(3), pack.Ids.Where(w.Agents.ContainsKey)); // the five that stayed
@@ -658,7 +658,7 @@ public class CombatTests
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.Wolf, 1, count: 1);
         var wolf = B(e).Agent;
-        Combat.BodyOf(w, B(e)).BloodPct = 0;
+        TestKit.BleedTo(Combat.BodyOf(w, B(e)));
         var r = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
         Assert.Equal(Combat.FightOver, r.Stop);
         Assert.False(w.Agents.ContainsKey(wolf));
@@ -819,7 +819,7 @@ public class CombatTests
         var enc = Combat.Create(w, [new Fighter(AgentId.Player)], [new Fighter(ran[0]), new Fighter(stays[0])], tile, 20, Awareness.Engaged, Awareness.Engaged);
         enc.Units.Single(u => u.Agent == ran).InField = false; // it ran, speared; the other fights on
         w.Agent(ran).Body.HydrationMl = 0; // it was after water
-        w.Agent(ran).Body.BloodPct = 0; // and bled out before it got away
+        TestKit.BleedTo(w.Agent(ran).Body); // and bled out before it got away
 
         Sim.Advance(w, 2);
         Assert.True(w.Agents.ContainsKey(ran)); // still the fight's to clear
@@ -849,7 +849,7 @@ public class CombatTests
         Assert.True(fled.Released);
         Assert.Null(fled.Weapon);
         Assert.Same(other, Combat.EncounterOf(w, npc));
-        w.Agent(npc).Body.BloodPct = 0; // dies in the new fight
+        TestKit.BleedTo(w.Agent(npc).Body); // dies in the new fight
         Combat.ResolveHeadless(w, other, []);
         // The old fight ends without the NPC: no carcass, no fall, no report of it.
         var events = new List<WorldEvent>();
@@ -890,7 +890,7 @@ public class CombatTests
         var camp = Map.Of(w).Camp;
         var wolves = Agents.SpawnGroup(w, Species.Wolf, camp, 3)[0];
         Combat.Create(w, [new Fighter(AgentId.Player)], [new Fighter(wolves)], camp, 8, Awareness.Engaged, Awareness.Engaged);
-        w.Agent(AgentId.Player).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(AgentId.Player).Body);
         Assert.False(Body.IsAlive(w.Agent(AgentId.Player).Body));
         var events = Sim.Advance(w, 1);
         Assert.Empty(w.Encounters);
