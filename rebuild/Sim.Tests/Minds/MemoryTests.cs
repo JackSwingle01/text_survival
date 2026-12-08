@@ -699,7 +699,7 @@ public class MemoryTests
         var old = Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
         old.EffectiveHours = Remains.GoneHours / 2;
         var npc = Npc.Spawn(w, tile, camp: Away(w, tile, 25));
-        w.Agent(npc).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(npc).Body, by: Body.TheCold);
         Body.MarkDead(w.Agent(npc).Body, w.Minute, new Cause(null, "the cold"));
         var rack = Stations.Build(w, tile);
         var cache = Caches.Place(w, tile, CacheKind.RockCleft);

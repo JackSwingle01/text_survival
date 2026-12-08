@@ -595,7 +595,8 @@ _Avoid_: ability (that is what a species can get at), stat (that is a need), att
 
 **Vitality**:
 How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
-alone (effects disable but never kill). At zero the body is dead. It is the player's health bar.
+alone (effects disable but never kill). At zero the body is dead: its death is named that moment, for people and
+animals alike, and dead is read from that name, never worked out again. It is the player's health bar.
 _Avoid_: health (in code and rules; the bar's label is fine), hit points, condition
 
 **Fitness**:

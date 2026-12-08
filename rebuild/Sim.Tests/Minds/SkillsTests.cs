@@ -190,7 +190,7 @@ public class SkillsTests
         Assert.Null(Sim.Refusal(w, new PutOn(npc, "cook_meat")));
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, new PutOn(npc, "cook_meat"), 1).Outcome);
         Assert.Equal(0, mind.Skills.GetValueOrDefault(Skill.Cooking)?.Xp ?? 0);
-        w.Agent(npc).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(npc).Body);
         Assert.False(Sim.IsAlive(w.Agent(npc)));
         var done = AdvanceUntilFinished(w, 60);
         Assert.Equal(npc, done.SetBy);

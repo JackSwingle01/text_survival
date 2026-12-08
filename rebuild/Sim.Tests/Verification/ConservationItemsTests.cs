@@ -71,7 +71,7 @@ public class ConservationItemsTests
             // A person dead this many days, on the next tile over: scatters into a pile when their time comes.
             var npc = Npc.Spawn(w, Map.Step(camp, Direction.East));
             var body = w.Agent(npc).Body;
-            body.BloodPct = 0;
+            TestKit.BleedTo(body, by: new Cause(null, "the cold"));
             Body.MarkDead(body, start - s.DeadDays * 1440L, new Cause(null, "the cold"));
         }
         w.Minute = start;

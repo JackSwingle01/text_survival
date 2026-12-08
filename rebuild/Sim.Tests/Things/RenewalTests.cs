@@ -292,7 +292,7 @@ public class RenewalTests
         var npc = Npc.Spawn(w, camp);
         var torch = new FireId(w.NextFireId++);
         w.Fires[torch] = new FireState { Tile = camp, CarriedBy = npc, TorchMinutesLeft = 600 };
-        w.Agent(npc).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(npc).Body, by: new Cause(null, "the cold"));
         Body.MarkDead(w.Agent(npc).Body, w.Minute, new Cause(null, "the cold"));
         Sim.Advance(w, 61);
         Assert.False(w.Fires.ContainsKey(torch), "the dead carry no torch");

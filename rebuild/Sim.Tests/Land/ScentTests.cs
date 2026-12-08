@@ -181,7 +181,7 @@ public class ScentTests
         var w = Strip(Sky(WindDirection.Calm));
         var live = PlannerTests.Animal(w, Species.Caribou, T(20));
         var dead = PlannerTests.Animal(w, Species.Caribou, T(20));
-        dead.Body.BloodPct = 0;
+        TestKit.BleedTo(dead.Body);
         Assert.False(Sim.IsAlive(dead));
         Assert.Equal(Scent.Of(live), Scent.OfHerd(w, T(20), Species.Caribou), 9);
     }

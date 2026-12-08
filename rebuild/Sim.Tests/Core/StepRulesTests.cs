@@ -106,7 +106,7 @@ public class StepRulesTests
     public void DeadAgent_StepThrows_BeforeTouchingTheWorld()
     {
         var world = TestWorlds.Bare(1);
-        world.Agent(P).Body.BloodPct = 0;
+        TestKit.BleedTo(world.Agent(P).Body);
         Assert.False(Body.IsAlive(world.Agent(P).Body));
         string before = Save.ToJson(world);
         Assert.Throws<InvalidOperationException>(() => Sim.Step(world, new Wait(P), 10));

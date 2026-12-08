@@ -489,7 +489,7 @@ public class CombatStateTests
         Assert.Null(Sim.Start(w, new Travel(caribou, dir), Verbs.UntilDoneMinutes, [], out var walking));
         w.Agent(caribou).Doing = walking;
         Combat.Create(w, [new Fighter(P)], [new Fighter(caribou)], t, 10, Awareness.Engaged, Awareness.Unaware);
-        w.Agent(caribou).Body.BloodPct = 0;
+        TestKit.BleedTo(w.Agent(caribou).Body);
         var r = Sim.Step(w, new Fight(P, CombatAction.Wait), 1);
         Assert.Contains(r.Events, e => e is Killed k && k.Agent == caribou);
         Assert.False(w.Agents.ContainsKey(caribou));
