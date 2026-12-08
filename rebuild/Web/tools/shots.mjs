@@ -219,6 +219,12 @@ const STATES = {
     for (let i = 0; i < 400 && !document.getElementById('hurt').classList.contains('on'); i++) await new Promise(r => setTimeout(r, 10));
     if (!document.getElementById('hurt').classList.contains('on')) throw new Error('no flash');
     await new Promise(r => setTimeout(r, 100)); return true; })()`] },
+  // Frostbite landing flashes white-blue (#878): the scenario's frostbite, its marks forgotten, lands with the next view.
+  'hurt-cold': { scenario: 'frostbite', steps: [`(window.ui.S.hurt = { seen: -1, flashed: -1 }, true)`, page.run(`v.kind === 'wait'`), `(async () => {
+    const f = document.getElementById('hurt');
+    for (let i = 0; i < 400 && !f.classList.contains('on'); i++) await new Promise(r => setTimeout(r, 10));
+    if (!f.classList.contains('on') || !f.classList.contains('cold')) throw new Error('no cold flash');
+    await new Promise(r => setTimeout(r, 100)); return true; })()`] },
   'hurt-marked': { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1300))`] },
   'hurt-body': { scenario: 'fall', steps: [page.run(`v.kind === 'walk' && v.dir === 'east'`), page.idle, page.open('body'),
     `(async () => { const row = document.querySelector('#sideBody .kv.fresh .sub'); if (!row) throw new Error('no marked injury with its cause');
