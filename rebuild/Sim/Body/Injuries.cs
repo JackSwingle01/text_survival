@@ -20,7 +20,7 @@ public sealed class Injury
     public WoundMaker? Maker { get; init; }
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cause? By { get; internal set; }
-    /// The minute its latest blow landed in the world (DamageResult.StampLanded); null for harm that creeps in.
+    /// The minute its latest blow landed (DamageResult.StampLanded) or frostbite broke the skin (Body.Tick); else null.
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? Dealt { get; internal set; }
     readonly Dictionary<string, double> damage = [];

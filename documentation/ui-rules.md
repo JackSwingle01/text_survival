@@ -23,6 +23,15 @@ feature's menu, an item's actions), the whole row is the target and a chevron at
 opens, turning when it is open. A labelled button ("Interact", "Open") is for an action that does
 something in the world; on a row that only expands, it promises an action that isn't there.
 
+**Here is for looking.** The Here drawer (the place's name in the dock, X, a tap on the player's own tile) says
+what is on this tile and nothing more: the fire's state, each thing with its conditions, what lies in the pile. No
+button in it acts in the world or opens another menu. Doing belongs to the dock.
+
+**One button, one menu.** Each dock button that needs a menu opens a menu of its own, holding that button's actions
+and nothing else: a person's button opens what can be done with that person, Items opens the takes, Fire the fire
+popup. A button never opens a shared drawer scrolled or expanded to its part, and a menu never reaches across to
+another button's actions. An action a button can do in one press (Wait, Drink) needs no menu.
+
 **Siblings share a form.** Rows side by side in one list, and headings side by side in one drawer,
 each carry an icon of what they are, or none do: an icon on one and not its neighbour reads as a
 difference that isn't there. A thing has the same icon wherever it shows (the shelter in the Here list

@@ -19,7 +19,7 @@ public static class Save
     {
         WriteIndented = false,
         Converters = { new JsonStringEnumConverter() },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RegisterActivities, SkipEmptyPlans } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RegisterActivities, SkipEmptyPlans, NoInterfaceMembers } },
     };
 
     /// Each activity by its declaration's save name, in the declarations' order (Activities).
@@ -44,6 +44,14 @@ public static class Save
                 nameof(Mind.FledMinute) or nameof(Mind.LastEncounterMinute) => (_, value) => value is long minute && minute != Mind.Never,
                 _ => p.ShouldSerialize,
             };
+    }
+
+    /// A polymorphic interface is written as the kind behind it, never as its own members. Left in, they would have the
+    /// serializer work out types no save holds, and the trimmed web build cannot (a KeyValuePair, whose constructor's
+    /// parameter names are trimmed), so nothing could be saved there.
+    static void NoInterfaceMembers(JsonTypeInfo info)
+    {
+        if (info.Type.IsInterface && info.PolymorphismOptions != null) info.Properties.Clear();
     }
 
     /// A hash of the saved types (Describe) and MeaningChange: no branch picks a number, so no two clash.

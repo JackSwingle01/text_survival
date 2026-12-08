@@ -18,24 +18,6 @@ An exploration-driven survival experience in a harsh Ice Age world. Cold is the 
 
 **Intersecting pressures create decisions.** Single problems have solutions. Multiple overlapping problems force tradeoffs. A wolf isn't dangerous because it's a wolf — it's dangerous because you're cold, hungry, and far from shelter.
 
-## Core Systems
-
-**Expeditions** — You have a camp. Everything else is an expedition. Leave camp, travel between locations, work (forage, hunt, explore), and return before the cold catches up.
-
-**Survival Simulation** — Rate-based calculation per minute: energy, hydration, calories, temperature. Thresholds trigger effects. Temperature drops below 95°F, you start shivering. The simulation creates pressure, not busywork.
-
-**Fire** — Physics-based fuel consumption, fire phases (igniting → building → roaring → steady → dying → embers), heat contribution to location temperature. One of several warmth tools alongside shelter and clothing.
-
-**Body** — Regional body parts contributing to capacities (moving, manipulation, breathing, consciousness). Injuries attach to parts with severity. Body composition (fat, muscle) affects temperature resistance and speed.
-
-**Hunting & Herds** — Persistent animal populations that migrate and behave. Stalking, ranged attacks, and multi-session megafauna hunts. Carcasses decay over time, creating pressure to butcher before spoilage.
-
-**Events & Tensions** — Contextual events based on player state, weather, location, and active tensions. Tensions are unresolved narrative threads that escalate until confrontation or resolution.
-
-**Crafting** — Need-based system. Express what you need, see what's craftable from available materials. Tools, equipment, treatments, and camp improvements.
-
-**Depletion** — Areas run out. The nearby grove is plentiful on day one, sparse by day three, picked over by day five. The game pushes you outward — range further or move camp.
-
 ## Build and Run
 
 Needs the .NET SDK named in `global.json` (10.0) and Node.js 20 or later. One script does the rest:
@@ -58,23 +40,22 @@ in `rebuild/Web/README.md`. The game is also deployed at https://text-survival-r
 
 ## Project Structure
 
+The game is the clean-room rebuild in `rebuild/`; `./run` builds and plays it.
+
 ```
-text_survival/
-├── Actions/        # Runners, handlers, events, expeditions, tensions
-├── Actors/         # Player, Camp, Animals, Herds
-├── Bodies/         # Body parts, damage, capacities
-├── Combat/         # Combat manager and narration
-├── Config/         # Activity configuration
-├── Crafting/       # Need-based crafting system
-├── Effects/        # Effect registry, conditions
-├── Environments/   # Grid, locations, features, weather
-├── Items/          # Gear (tools, equipment), inventory, rewards
-├── Persistence/    # Save/load, game initialization
-├── Survival/       # Stateless survival calculations
-├── Web/            # WebSocket server, DTOs, web UI backend
-└── wwwroot/        # Browser frontend (HTML, JS, CSS)
+rebuild/
+├── Sim/            # The simulation, headless: one folder per system (Core, Body, Land, Fire, Things, Animals, Combat, Minds, Text, Content)
+├── Sim.Tests/      # Its tests, in the same folders, plus Architecture, Verification, Kit, Reports and Fixtures
+├── Cli/            # The text front end over the same game
+├── Web/            # The browser game: Host (the C# view over the Sim) and App (the page)
+└── Tools/          # Fingerprint, SimReplay, Tune, TuneViewer and SonarConfig
 ```
 
-## Status
+Where each kind of thing goes, and why the rebuild is built as it is, is in
+`documentation/clean-room-architecture.md`; the design principles in `principles.md` and
+`principles-code.md`; the project's terms in `GLOSSARY.md`; the hard-to-reverse choices in
+`documentation/decisions/`. Open work is a GitHub issue.
 
-Core systems functional: fire-tethered expeditions, grid-based world with location discovery, hunting with stalking and megafauna hunts, herd system with persistent animal populations, foraging with depletion and environmental clues, carcass butchering with decay timing, body/damage with regional injuries, contextual events with tensions, need-based crafting, equipment wear and waterproofing. Current focus: balance tuning and content expansion.
+The old game is `text_survival.csproj` at the repository's root, with its folders beside it
+(`Actions/`, `Actors/`, `Bodies/`, `Environments/` and the rest) and its tests in `text_survival.Tests/`;
+`./run old` runs it. Its systems and where they live are in `documentation/old/2025-12-12-overview.md`.

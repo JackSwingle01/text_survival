@@ -148,7 +148,7 @@ export function unpressed(offered, presses) {
 /** What a step left the page in, as twiceDiff compares it: read in the page after the step settles. */
 export const SNAPSHOT = `(() => { const S = window.ui.S, veil = document.getElementById('veil');
   return { drawer: S.drawer?.kind ?? null, trip: S.trip ?? null, veil: veil.hidden ? null : veil.dataset.kind || 'open',
-    row: S.openItem ?? (S.openFeature != null ? 'feature ' + S.openFeature : null),
+    row: S.openItem ?? (S.drawer?.kind === 'feature' ? 'feature ' + S.drawer.of : null),
     minute: S.view.minute, at: S.view.place.x + ',' + S.view.place.y, sent: window.__steady.presses.filter(p => p.sent).map(p => p.what) }; })()`;
 
 /** How a step played with each press doubled left the page otherwise than played once: [] when pressing twice did what

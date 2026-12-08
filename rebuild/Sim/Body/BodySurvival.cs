@@ -590,7 +590,11 @@ public static partial class Body
             if (wetBefore <= WetTold) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Wet));
         }
         foreach (var r in OpenFrostbite(body).Except(bittenBefore))
-            events.Add(new Frostbitten(world.Minute, agent.Id, agent.Tile, r.Name, r.FrostbiteInjury!.Site!.Value));
+        {
+            var bite = r.FrostbiteInjury!;
+            bite.Dealt = world.Minute; // it lands when it breaks the skin, as a blow lands when it strikes (#878)
+            events.Add(new Frostbitten(world.Minute, agent.Id, agent.Tile, r.Name, bite.Site!.Value));
+        }
 
         if (!IsAlive(body))
         {

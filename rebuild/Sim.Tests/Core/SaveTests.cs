@@ -71,6 +71,27 @@ public class SaveTests
         Assert.Contains("Minute:System.Int32", d);                // the element type inside a map of lists
     }
 
+    [System.Text.Json.Serialization.JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+    [System.Text.Json.Serialization.JsonDerivedType(typeof(ToyKnows), "knows")]
+    interface IToyKnowing { IEnumerable<KeyValuePair<AgentId, ToyV1>> Seen { get; } }
+    record ToyKnows(List<ToyV1> Held) : IToyKnowing
+    {
+        IEnumerable<KeyValuePair<AgentId, ToyV1>> IToyKnowing.Seen => [];
+    }
+    record ToyKnower(IToyKnowing Knowing);
+
+    /// A polymorphic interface is written as the kind behind it, never as its own members, so neither the save nor its format
+    /// asks about them: the web build trims the constructor parameter names off a KeyValuePair, and asking there throws.
+    [Fact]
+    public void TheFormat_DescribesAnInterfaceByItsKinds_NotItsMembers()
+    {
+        string d = Describe(typeof(ToyKnower));
+        Assert.Contains("knows=Survival.Tests.SaveTests+ToyKnows", d);
+        Assert.Contains("Held:System.Collections.Generic.List`1[Survival.Tests.SaveTests+ToyV1]", d);
+        Assert.DoesNotContain("KeyValuePair", d);
+        Assert.DoesNotContain("KeyValuePair", Describe(typeof(World)));
+    }
+
     [Fact]
     public void TheFormat_ChangesWithAChangeOfMeaning()
     {
