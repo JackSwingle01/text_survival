@@ -4,8 +4,8 @@ namespace Survival;
 /// the field (Combat.StateOf), never stored. Clash is Pressing with the target in reach.
 public enum FighterState { Unaware, Wary, Pressing, Standoff, GivingGround, Fleeing, Gone, Down }
 
-/// Wounds are not an event: they cost morale through Combat.HealthPenalty for as long as they last.
-public enum MoraleEvent { DealtDamage, AllyKilled, AllyFled, Intimidated }
+/// Wounds are not an event: they cost boldness through Combat.HealthPenalty for as long as they last.
+public enum BoldnessEvent { DealtDamage, AllyKilled, AllyFled, Intimidated }
 
 /// Any unit the player is not driving takes its turn here. Each resolve band has its own way in and out,
 /// so a fighter that has committed stays committed until its resolve really turns.
@@ -18,8 +18,8 @@ public static partial class Combat
     public const double WaryAlertnessLevel = 0.3, UnawareAlertnessLevel = 0.1, EngagedAlertnessLevel = 0.7;
     public const double NoticeAlertnessDelta = 0.35, FadeAlertnessDelta = 0.1;
 
-    const double DealtDamageMorale = 0.15, ChaseInstinctMorale = 0.3, TargetGivingGroundMorale = 0.05,
-        TargetPressingMoralePerThreat = 0.05, StandoffCostMorale = 0.02, AllyKilledMorale = -2.0, AllyFledMorale = -1.0;
+    const double DealtDamageBoldness = 0.15, ChaseInstinctBoldness = 0.3, TargetGivingGroundBoldness = 0.05,
+        TargetPressingBoldnessPerThreat = 0.05, StandoffCostBoldness = 0.02, AllyKilledBoldness = -2.0, AllyFledBoldness = -1.0;
     const double ThreatDropPerM = 0.07;
 
     public const double PersonThrowMinPct = 0.5, IntimidateMinPct = 0.5;
@@ -30,9 +30,9 @@ public static partial class Combat
     public static double Threat(World world, CombatUnit u) => StatsOf(world, u).Threat * Body.Fitness(BodyOf(world, u), SpeciesOf(world, u));
 
     public static double UnitBoldness(World world, Encounter enc, CombatUnit u) =>
-        Courage(SpeciesOf(world, u), u.BoldnessModifier, BodyOf(world, u)) + AllyBonus(world, enc, u);
+        BoldnessWithoutAllies(SpeciesOf(world, u), u.BoldnessModifier, BodyOf(world, u)) + AllyBonus(world, enc, u);
 
-    static double Courage(Species species, double boldnessModifier, BodyState body) =>
+    static double BoldnessWithoutAllies(Species species, double boldnessModifier, BodyState body) =>
         SpeciesTable.Of(species).Boldness + boldnessModifier - HealthPenalty(body, species);
 
     public static double HealthPenalty(BodyState body, Species species) => (1 - Body.Fitness(body, species)) + 0.5 * (1 - body.BloodPct);
@@ -81,29 +81,29 @@ public static partial class Combat
 
     const double OtherPressureFactor = 0.5, PressureRangeM = 5;
 
-    static void Morale(World world, Encounter enc, CombatUnit u, MoraleEvent evt, CombatUnit other)
+    static void ShiftBoldness(World world, Encounter enc, CombatUnit u, BoldnessEvent evt, CombatUnit other)
     {
         u.BoldnessModifier += evt switch
         {
-            MoraleEvent.DealtDamage => DealtDamageMorale,
-            MoraleEvent.AllyKilled => AllyKilledMorale * Cohesion(world, u),
-            MoraleEvent.AllyFled => AllyFledMorale * Cohesion(world, u),
-            MoraleEvent.Intimidated => -Intimidation(world, u, other),
-            _ => throw new ArgumentOutOfRangeException(nameof(evt), evt, "Unknown morale event"),
+            BoldnessEvent.DealtDamage => DealtDamageBoldness,
+            BoldnessEvent.AllyKilled => AllyKilledBoldness * Cohesion(world, u),
+            BoldnessEvent.AllyFled => AllyFledBoldness * Cohesion(world, u),
+            BoldnessEvent.Intimidated => -Intimidation(world, u, other),
+            _ => throw new ArgumentOutOfRangeException(nameof(evt), evt, "Unknown boldness event"),
         };
     }
 
     /// A standoff wears a fighter down, so a held animal tests and then breaks off.
-    static void RoundMorale(World world, Encounter enc, CombatUnit u)
+    static void RoundBoldness(World world, Encounter enc, CombatUnit u)
     {
         if (TargetOf(enc, u) is not CombatUnit target) return;
         u.BoldnessModifier += StateOf(world, target) switch
         {
-            FighterState.GivingGround => TargetGivingGroundMorale,
-            FighterState.Pressing => -TargetPressingMoralePerThreat * Threat(world, target),
+            FighterState.GivingGround => TargetGivingGroundBoldness,
+            FighterState.Pressing => -TargetPressingBoldnessPerThreat * Threat(world, target),
             _ => 0,
         };
-        if (u.State == FighterState.Standoff) u.BoldnessModifier -= StandoffCostMorale;
+        if (u.State == FighterState.Standoff) u.BoldnessModifier -= StandoffCostBoldness;
     }
 
     /// Animals do not fear weapons; they learn through injury.
@@ -133,7 +133,7 @@ public static partial class Combat
         if (state != FighterState.Fleeing || u.HasRun) return;
         u.HasRun = true; // the chase instinct fires on the first turn to run, not on every wavering
         foreach (var e in Enemies(enc, u).Where(e => TargetOf(enc, e) == u && StatsOf(world, e).Role == Role.Predator).ToList())
-            e.BoldnessModifier += ChaseInstinctMorale;
+            e.BoldnessModifier += ChaseInstinctBoldness;
     }
 
     static void Engage(World world, Encounter enc, CombatUnit u)
@@ -226,13 +226,13 @@ public static partial class Combat
         var body = target.Body;
         var others = PeopleWith(world, target);
         double delta = BoldnessToward(world, animal, target) - 0.5;
-        int lead = Enumerable.Range(0, living.Count).MaxBy(i => Courage(animal.Species, delta, living[i]));
-        double nerve = Courage(animal.Species, delta, living[lead])
+        int lead = Enumerable.Range(0, living.Count).MaxBy(i => BoldnessWithoutAllies(animal.Species, delta, living[i]));
+        double boldness = BoldnessWithoutAllies(animal.Species, delta, living[lead])
             + AllyBonus(stats.Cohesion, living.Where((_, i) => i != lead).Select(m => stats.Threat * Body.Fitness(m, animal.Species)));
         double deterrence = FireDeterrence(stats, Fire.FlamesOn(world, target.Tile).Select(f => (f.IntensityPct, 0.0)));
         double threat = SpeciesTable.Of(target.Species).Threat * Body.Fitness(body, target.Species);
         double pressure = OtherPressureFactor * others.Sum(p => SpeciesTable.Of(p.Species).Threat * Body.Fitness(p.Body, p.Species));
-        return nerve - deterrence - PerceivedThreat(threat, 0) - pressure;
+        return boldness - deterrence - PerceivedThreat(threat, 0) - pressure;
     }
 
     /// Carried meat draws it by scent (Scent.Of), not by boldness (CMB-16).
@@ -361,7 +361,7 @@ public static partial class Combat
                 return Hold(world, enc, u, target, rng) is Cell held ? Go(held) : Wait();
             case FighterState.GivingGround:
                 if (!stats.IsAnimal && u.Weapon == null && Allowed(CombatAction.PickUp)) return (CombatAction.PickUp, null, null);
-                // The enemy in reach: a fighting retreat strikes while it has the nerve for it (a tunable line).
+                // The enemy in reach: a fighting retreat strikes while its resolve holds (a tunable line).
                 if (Allowed(CombatAction.Attack) && Resolve(world, enc, u, target) >= stats.StrikeBackResolve) return (CombatAction.Attack, null, null);
                 return Go(u.Position.Away(target.Position, Math.Max(1, Allowance(world, u) / 2)));
             case FighterState.Fleeing:
@@ -433,7 +433,7 @@ public static partial class Combat
         if (IsAware(u.State))
         {
             ReTarget(world, enc, u);
-            RoundMorale(world, enc, u);
+            RoundBoldness(world, enc, u);
             UpdateState(world, enc, u);
         }
         var (action, to, face) = ChooseAction(world, enc, u);

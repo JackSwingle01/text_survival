@@ -363,7 +363,7 @@ public static partial class Fauna
             ? Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
     }
 
-    /// Defending a kill: the one hunted, then each of its side holding it bold enough toward the hunter, up to MaxHunters, that boldness its morale.
+    /// Defending a kill: the one hunted, then each of its side holding it bold enough toward the hunter, up to MaxHunters, each coming in with its boldness past even.
     const double EvenBoldness = 0.5;
 
     static List<Fighter> Defenders(World world, Agent animal, Agent hunter)
