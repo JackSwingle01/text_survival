@@ -234,13 +234,13 @@ public class IndividualsTests(ITestOutputHelper output)
         var there = Map.Step(Map.Step(camp, Direction.East), Direction.East);
         var herd = Agents.SpawnGroup(w, Species.Caribou, there, 12);
         Memories.Glance(w, npc);
-        var seen = Assert.Single(Memories.Of(npc).Sightings.Values, s => s.Species == Species.Caribou);
+        var seen = Assert.Single(Memory.Of(npc).Sightings.Values, s => s.Species == Species.Caribou);
         Assert.Equal((there, 12), (seen.Tile, seen.Count));
 
         // Their first walks off: the eleven left are still the one herd, and the one on its own is another.
         w.Agent(herd[0]).Tile = Map.Step(there, Direction.North);
         Memories.Glance(w, npc);
-        var now = Memories.Of(npc).Sightings.Values.Where(s => s.Species == Species.Caribou).OrderBy(s => s.Count).ToList();
+        var now = Memory.Of(npc).Sightings.Values.Where(s => s.Species == Species.Caribou).OrderBy(s => s.Count).ToList();
         Assert.Equal([1, 11], now.Select(s => s.Count));
         Assert.All(herd, id => Assert.NotNull(Memories.LastSeenMinute(npc, id)));
     }

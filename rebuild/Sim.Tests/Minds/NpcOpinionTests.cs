@@ -16,7 +16,8 @@ public class NpcOpinionTests
     [InlineData(7)]
     [InlineData(11)]
     [InlineData(3)]
-    [InlineData(21)]
+    [InlineData(5)]
+    [InlineData(6)]
     [InlineData(4)]
     public void ACompanion_KeepsThePlayersCamp_AndItsFirewood_ThroughDayOne(int seed)
     {

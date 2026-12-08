@@ -207,7 +207,7 @@ public sealed class Fights
             var body = Body_(c.Cond, pack);
             g = Arm(pack, c.Weapon);
             var id = new AgentId(w.NextAgentId++);
-            w.Agents[id] = new Agent { Id = id, Tile = tile, Species = Species.Human, Members = [body], Mind = new PlayerMind { Pack = pack } };
+            w.Agents[id] = new Agent { Id = id, Tile = tile, Species = Species.Human, Members = [body], Mind = new PlayerMind { Pack = pack, Memory = new Memory() } };
             Torch(id);
             return id;
         }

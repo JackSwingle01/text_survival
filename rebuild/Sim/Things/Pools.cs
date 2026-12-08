@@ -597,7 +597,7 @@ public static class Pools
     /// How hard a person has searched a tile, against the longest expected find in its draws: effort, never what is left.
     public static string SearchEffort(World world, AgentId who, TileId tile)
     {
-        double hours = Memories.Kept(world.Agent(who))?.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
+        double hours = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
         double pct = hours / ThoroughSearchHours(world, tile);
         return Clues.Table.SearchBands.First(b => pct < b.BelowPct).Word;
     }
@@ -932,7 +932,7 @@ public static class Pools
     };
 
     public static bool Knows(World world, AgentId who, PoolId id) =>
-        !IsHidden(Def(world, id)) || Memories.Kept(world.Agent(who))?.Discovered.Contains(id) == true;
+        !IsHidden(Def(world, id)) || (world.Agent(who).Mind.Memory as Memory)?.Discovered.Contains(id) == true;
 
     /// Searching where the agent stands.
     public static void Search(World world, Agent agent, double perceptionWeightedHours, List<WorldEvent> events) =>
@@ -942,7 +942,7 @@ public static class Pools
     /// how far snow covers it, and is remembered (SearchEffort).
     public static void Search(World world, Agent agent, TileId tile, double perceptionWeightedHours, List<WorldEvent> events)
     {
-        if (Memories.Kept(agent) is not { } memory) return;
+        if (agent.Mind.Memory is not Memory memory) return;
         if (!memory.Places.TryGetValue(tile, out var place)) memory.Places[tile] = place = new TileMemory { SeenMinute = world.Minute };
         place.SearchedHours += perceptionWeightedHours;
         var pools = At(world, tile);

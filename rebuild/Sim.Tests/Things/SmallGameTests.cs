@@ -249,7 +249,7 @@ public class SmallGameTests
     }
     // ---- what the hunter learns ----
 
-    static SmallGameSeen? Remembered(World w, TileId tile) => Memories.Of(w.Agent(P)).Places.GetValueOrDefault(tile)?.SmallGame;
+    static SmallGameSeen? Remembered(World w, TileId tile) => Memory.Of(w.Agent(P)).Places.GetValueOrDefault(tile)?.SmallGame;
 
     [Fact]
     public void AHunt_TeachesTheGroundsSmallGame_WithTheMinute_AndNothingBefore()
@@ -258,7 +258,7 @@ public class SmallGameTests
         var tile = w.Agent(P).Tile;
         Sim.Step(w, new Wait(P), 5);
         Assert.Null(Remembered(w, tile));
-        Memories.Of(w.Agent(P)).Places.Remove(tile); // as at a game's start, before the first minute's receipt makes it
+        Memory.Of(w.Agent(P)).Places.Remove(tile); // as at a game's start, before the first minute's receipt makes it
         long before = w.Minute;
         Sim.Step(w, new HuntSmallGame(P), 1);
         var seen = Remembered(w, tile) ?? throw new Xunit.Sdk.XunitException("a minute's hunt taught nothing");

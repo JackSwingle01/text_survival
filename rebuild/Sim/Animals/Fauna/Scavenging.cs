@@ -67,7 +67,7 @@ public static partial class Fauna
     static TileId? Attractor(World world, Agent animal)
     {
         bool flies = Flies(animal.Species);
-        var flesh = MeatSensed(world, animal.Tile, CarrionRangeTiles);
+        var flesh = MeatKnown(animal, CarrionRangeTiles);
         if (world.Tiles.GetValueOrDefault(animal.Tile)?.Carcasses != null && MeatHere(world, animal.Tile) > 0) flesh.Add(animal.Tile);
         var near = Nearby.Within(world, animal.Tile, CarrionRangeTiles);
         foreach (var a in near)

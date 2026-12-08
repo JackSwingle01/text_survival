@@ -201,7 +201,7 @@ public static class Report
     }
 
     static bool FoundByAnyone(World w, PoolId id) =>
-        w.Agents.Values.Any(a => (a.Mind as PersonMind)?.Memory.Discovered.Contains(id) == true);
+        w.Agents.Values.Any(a => (a.Mind.Memory as Memory)?.Discovered.Contains(id) == true);
 
     public static string DumpText(World w) => DumpText(w, Finds(w));
 

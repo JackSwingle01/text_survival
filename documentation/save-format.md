@@ -47,15 +47,15 @@ If they touch the same lines, regenerate the fixture on the merged branch. There
 The sample world has a little of most saved state: a fire, a pile, a shelter and bedding, a
 crossing, an NPC with an opinion of the player and its causes, a gift to it and its answer to a request, a wolf pack, memory (the pack remembered hunting, and the prints and camp the player noticed, held as read), explored and remembered ground, a remembered route, rng streams, a journal, a made spear
 with its recorded parts and an unfinished one in the pack, a flint axe held mid-making with its chosen branch and sinew (Doing), a well-fed, sore player with a festering cut on the arm, a fever, eased by willow bark tea and carrying a cup of chaga tea, and harm to the heart, and an NPC asleep and stiff where it dropped,
-a caribou part way across a tile on its way to water with a wolf in mind, and a wolf with a caribou herd and the
-camp's pile on its sightings list.
+a caribou part way across a tile on its way to water with a wolf in its native memory, and a wolf with a caribou herd,
+the camp's pile and a cache in its own.
 
 ## What the types do not say
 
 The hash sees shapes, not meanings or a custom converter's encoding. These are the saved values whose meaning
 lives in code, and changing any of them is a `MeaningChange`:
 
-- `Beliefs.Explored` is a `GroundMemory` written as `"WxH:seen:records"`: a base64 bitset of the tiles seen,
+- `Memory.Explored` is a `GroundMemory` written as `"WxH:seen:records"`: a base64 bitset of the tiles seen,
   then fifteen bytes per tile seen (minute, snow and standing water in millimetres, mud in hundredths, crust and
   ice flags, and in the flags' spare bits the `TrailTier` of the tile's east and south edges, two bits each,
   then the tile's trodden level and snow packing and slush in hundredths, and the ice in millimetres, which is part of

@@ -430,7 +430,7 @@ public class PoolsTests
         Assert.True(Pools.Knows(w, P, Camp(w, 1)));
         Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
 
-        var other = new Agent { Id = new AgentId(3), Tile = Map.Of(w).Camp, Mind = new PlayerMind() };
+        var other = new Agent { Id = new AgentId(3), Tile = Map.Of(w).Camp, Mind = new PlayerMind { Memory = new Memory() } };
         w.Agents[other.Id] = other;
         Assert.False(Pools.Knows(w, other.Id, Camp(w, 1)));
         Assert.Contains("\"Discovered\":[\"", Save.ToJson(w));
@@ -448,7 +448,7 @@ public class PoolsTests
         TestKit.EditGround(snowy, camp, (g, sub) => new Ground.Column(g, sub).AddSnow(0.1)); // about a metre of fresh snow
         Pools.Search(bare, bare.Agent(P), 1.0, []);
         Pools.Search(snowy, snowy.Agent(P), 1.0, []);
-        double Hours(World w) => ((PersonMind)w.Agent(P).Mind).Memory.SearchHours[Camp(w, 1)];
+        double Hours(World w) => Memory.Of(w.Agent(P)).SearchHours[Camp(w, 1)];
         Assert.Equal(1.0, Hours(bare), 9);
         Assert.InRange(Hours(snowy), 0.099, 0.99); // buried: down to the 0.1 floor
         double earned = Hours(snowy);

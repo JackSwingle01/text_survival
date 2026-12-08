@@ -23,7 +23,7 @@ public static class Sight
     {
         double vision = Body.Vision(agent.Body);
         double budget = BudgetTiles(world, agent.Tile, vision);
-        var memory = (agent.Mind as PersonMind)?.Memory;
+        var memory = agent.Mind.Memory as Memory;
         bool ice = Map.IsIceSeason(world.Minute), sees = vision > 0;
         if (memory?.View is { } kept && kept.From == agent.Tile && kept.BudgetTiles == budget && kept.Sees == sees && kept.IceSeason == ice)
             return kept;

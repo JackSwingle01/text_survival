@@ -36,7 +36,7 @@ public class MemoryTests
         throw new InvalidOperationException($"No passable tile {min} from {from}");
     }
 
-    static TileMemory? Memory(World w, AgentId who, TileId t) => ((PersonMind)w.Agent(who).Mind).Memory.Places.GetValueOrDefault(t);
+    static TileMemory? Memory(World w, AgentId who, TileId t) => Survival.Memory.Of(w.Agent(who)).Places.GetValueOrDefault(t);
 
     static FireId PlacePit(World w, TileId tile, double birchKg)
     {
@@ -86,7 +86,7 @@ public class MemoryTests
         Sim.Step(w, new Wait(P), 1);
         var view = Sight.Visible(w, me.Tile, Body.Vision(me.Body));
         Assert.All(w.Agents.Values.Where(a => a.Id != P), a => Assert.Equal(view.Contains(a.Tile), Sight.InSight(w, me, a.Tile)));
-        var places = ((PersonMind)me.Mind).Memory.Places;
+        var places = Survival.Memory.Of(me).Places;
         Assert.All(places.Keys, t => Assert.Contains(t, view));
     }
 
@@ -97,7 +97,7 @@ public class MemoryTests
         var w = Mild17();
         var camp = Map.Of(w).Camp;
         Sim.Step(w, new Wait(P), 1);
-        var places = ((PersonMind)w.Agent(P).Mind).Memory.Places;
+        var places = Survival.Memory.Of(w.Agent(P)).Places;
         Assert.True(places.ContainsKey(camp) && places[camp].Visited);
         Assert.Equal("Overhang", places[camp].Shelter);
         Assert.All(places, p => Assert.Contains(p.Key, Sight.Visible(w, camp)));
@@ -108,7 +108,7 @@ public class MemoryTests
 
     // ---- the ground explored (Memory.Explored) ----
 
-    static GroundMemory Explored(World w, AgentId who) => ((PersonMind)w.Agent(who).Mind).Memory.Explored!;
+    static GroundMemory Explored(World w, AgentId who) => Survival.Memory.Of(w.Agent(who)).Explored!;
 
     static double Eyes(World w, AgentId who) => Body.Vision(w.Agent(who).Body);
 
@@ -133,7 +133,7 @@ public class MemoryTests
         var camp = Map.Of(w).Camp;
         Sim.Step(w, new Wait(P), 1);
         var inView = Sight.Visible(w, camp, Eyes(w, P));
-        Assert.True(inView.Count > ((PersonMind)w.Agent(P).Mind).Memory.Places.Count);
+        Assert.True(inView.Count > Survival.Memory.Of(w.Agent(P)).Places.Count);
         Assert.Equal(inView.Count, Explored(w, P).Count);
         Assert.All(inView, t => Assert.True(Explored(w, P).Contains(t), $"{t} in view but not explored"));
     }
@@ -455,7 +455,7 @@ public class MemoryTests
         Put(w, caribou, near[1]);
         var now = Assert.Single(Memories.Seen(w, me)).Value;
         Assert.Equal((near[1], w.Minute), (now.Tile, now.Minute));
-        Assert.Equal((near[0], looked), (Memories.Of(me).Sightings[caribou].Tile, Memories.Of(me).Sightings[caribou].Minute));
+        Assert.Equal((near[0], looked), (Survival.Memory.Of(me).Sightings[caribou].Tile, Survival.Memory.Of(me).Sightings[caribou].Minute));
 
         Put(w, caribou, OutOfView(w, me.Tile));
         var last = Assert.Single(Memories.Seen(w, me)).Value;
@@ -486,7 +486,7 @@ public class MemoryTests
         var last = Assert.Single(Memories.Seen(w, me)).Value;
         Assert.Equal((near, SeenActivity.Grazing), (last.Tile, last.Activity));
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(SeenActivity.Grazing, Memories.Of(loaded.Agent(P)).Sightings[lead].Activity);
+        Assert.Equal(SeenActivity.Grazing, Survival.Memory.Of(loaded.Agent(P)).Sightings[lead].Activity);
     }
 
     /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line (decision
@@ -499,7 +499,7 @@ public class MemoryTests
         Put(w, P, field);
         var events = Sim.Step(w, new Wait(P), 1).Events;
         Assert.Empty(events.OfType<Noticed>());
-        var held = Memories.Of(w.Agent(P)).Places[field].Signs;
+        var held = Survival.Memory.Of(w.Agent(P)).Places[field].Signs;
         Assert.Contains(held ?? [], s => s.Prints is { Maker: Species.Caribou, Traffic: >= 10 });
     }
 
@@ -512,7 +512,7 @@ public class MemoryTests
         Put(w, P, field);
         var events = Sim.Step(w, new Wait(P), 1).Events;
         Assert.Empty(Tracks.Read(w, field));
-        Assert.DoesNotContain(Memories.Of(w.Agent(P)).Places[field].Signs ?? [], s => s.Kind == SignKind.Prints);
+        Assert.DoesNotContain(Survival.Memory.Of(w.Agent(P)).Places[field].Signs ?? [], s => s.Kind == SignKind.Prints);
     }
 
     // ---- a fire nobody watches dies when it dies ----
@@ -896,10 +896,10 @@ public class MemoryTests
         var w = TestWorlds.New(17);
         var npc = Npc.Spawn(w, Map.Of(w).Camp);
         NpcDriver.Live(w, npc, 1440);
-        var places = ((NpcMind)w.Agent(npc).Mind).Memory.Places;
+        var places = Survival.Memory.Of(w.Agent(npc)).Places;
         Assert.Contains(places.Values, p => p.Visited && p.ForageDensity != null);
         Assert.Contains(places.Values, p => p.Trees && !p.Visited);
-        Assert.NotEmpty(((NpcMind)w.Agent(npc).Mind).Memory.Sightings);
+        Assert.NotEmpty(Survival.Memory.Of(w.Agent(npc)).Sightings);
     }
 
     // ---- determinism ----

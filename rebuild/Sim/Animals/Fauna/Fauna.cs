@@ -40,7 +40,7 @@ public static partial class Fauna
 
     /// A predator dens where it is put unless given a den; nothing else has one.
     public static AnimalMind NewMind(World world, Species species, TileId tile, TileId? den = null) =>
-        new() { Den = IsPredator(species) ? den ?? tile : null, LastFedMinute = world.Minute };
+        new() { Den = IsPredator(species) ? den ?? tile : null, LastFedMinute = world.Minute, Memory = new NativeMemory() };
 
     public static AnimalMind MindOf(Agent animal) =>
         animal.Mind as AnimalMind ?? throw new InvalidOperationException($"{animal.Id} is not an animal");
@@ -490,9 +490,9 @@ public static partial class Fauna
         return bite;
     }
 
-    static bool EatsFrom(Inventory? store, Agent animal) => store != null && Bite(store, animal, double.PositiveInfinity).Count > 0;
+    internal static bool EatsFrom(Inventory? store, Agent animal) => store != null && Bite(store, animal, double.PositiveInfinity).Count > 0;
 
-    static Inventory? StoreContents(World world, TileId tile, CacheId? cache) =>
+    internal static Inventory? StoreContents(World world, TileId tile, CacheId? cache) =>
         cache is CacheId id ? Caches.Find(world, id)?.Contents : Stations.ExposedFood(world, tile);
 
     static IEnumerable<(LocationFeature Feature, CacheId? Cache)> StoresOn(World world, Agent animal, TileId tile)
@@ -637,10 +637,10 @@ public static partial class Fauna
 
     internal const int JustRanMinutes = 30;
 
-    /// Where it ran from stands as a threat for JustRanMinutes (AnimalView flights): the flee detour takes it out of that reach.
+    /// Where it ran from stands as a threat for JustRanMinutes (FlightView): the flee detour takes it out of that reach.
     internal static void StartFleeing(World world, AnimalMind mind, TileId from)
     {
-        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, from, world.Minute));
+        mind.FledFrom = from;
         mind.FledMinute = world.Minute;
         PlanRunner.FleeFrom(mind, from);
     }
@@ -660,14 +660,14 @@ public static partial class Fauna
     {
         var mind = MindOf(animal);
         mind.Offered = null;
-        var stepper = new Stepper(world, animal, mind);
-        var runner = new PlanRunner(world, animal, new AnimalView(world, mind), stepper);
+        Memories.BeforeDeciding(world, animal);
+        var stepper = new Stepper(world, animal, mind) { Looked = Looked(world, animal, mind) };
+        var runner = new PlanRunner(world, animal, new WorldView(world, mind.Memory), stepper);
         runner.ForgetOldFailures();
         var now = Due(world, animal, mind);
-        var sensing = stepper.Sensing = SenseNow(world, animal, mind, now);
         var choice = Flight(world, animal, mind, runner, now) is { } flee ? Act(flee)
             : Together(world, animal, mind, runner, now) is { } follow ? Act(follow)
-            : Needs(world, animal, mind, runner, now, sensing) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
+            : Needs(world, animal, mind, runner, now) ?? ComeForPeople(world, animal, mind, runner) ?? Scavenge(world, animal, mind, runner)
                 ?? (runner.FollowSteps() is { } step ? Act(step) : ((Activity, int)?)null) ?? Idle(world, animal);
         mind.Choice = choice.Item1 with { };
         mind.Offered = null;
@@ -675,16 +675,30 @@ public static partial class Fauna
     }
 
     /// From where it ran lately (StartFleeing) and, with nothing at Need or a Need that found nothing (a Wait), from threats it
-    /// senses: a pack from rivals it sensed this round.
+    /// remembers: a pack from rivals seen at its last look.
     static Move? Flight(World world, Agent animal, AnimalMind mind, PlanRunner runner, StatPriorities now)
     {
         bool sensed = now.Worst < Priority.Need || now.Worst == Priority.Need && mind.Steps is [{ Verb: StepVerb.Wait }, ..];
-        long since = ShunsStrangers(animal.Species) ? world.Minute - SenseEveryMinutes : long.MinValue;
-        var from = new AnimalView(world, mind, since, sensed, flights: true);
+        long since = ShunsStrangers(animal.Species) ? world.Minute - Memories.GlanceMinutes : long.MinValue;
+        var from = new FlightView(world, mind, since, sensed);
         if (CanMove(animal)) return runner.Flee(mind.Den ?? animal.Tile, from);
         // Unable to run, it gives the flight up: its needs take over where it lies, as they would on any tile.
         mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
         return null;
+    }
+
+    sealed class FlightView(World world, AnimalMind mind, long since, bool sensed) : WorldView(world, mind.Memory)
+    {
+        IReadOnlyList<TileId>? threats;
+
+        protected override IReadOnlyList<TileId> Threats => threats ??= Read();
+
+        IReadOnlyList<TileId> Read()
+        {
+            var tiles = sensed ? [.. TilesOf(mind.Memory.Threats(World.Minute).Where(s => s.Minute >= since))] : new List<TileId>();
+            if (mind.FledFrom is TileId from && World.Minute - mind.FledMinute <= JustRanMinutes) tiles.Add(from);
+            return tiles;
+        }
     }
 
     /// Company that cohere keep with it (PlanRunner.Follow) while nothing is at Need; feeding and hunting hold it.
@@ -829,14 +843,11 @@ public static partial class Fauna
         return found;
     }
 
-    static HashSet<TileId> MeatSensed(World world, TileId from, int radius)
+    static HashSet<TileId> MeatKnown(Agent animal, int radius)
     {
         var found = new HashSet<TileId>();
-        foreach (var t in Carcasses.TilesWith(world))
-        {
-            int d = MapGen.Manhattan(t, from);
-            if (d > 0 && d <= radius && MeatHere(world, t) > 0) found.Add(t);
-        }
+        foreach (var (t, _) in animal.Mind.Memory.Carcasses)
+            if (MapGen.Manhattan(t, animal.Tile) is var d && d > 0 && d <= radius) found.Add(t);
         return found;
     }
 

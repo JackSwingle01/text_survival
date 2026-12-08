@@ -89,7 +89,7 @@ public class SaveTests
         var bear = w.Agent(Agents.Spawn(w, Species.Bear, Map.Step(tile, Direction.West)));
         TestKit.SetHunger(bear, 0.85);
         Sim.Advance(w, 30);
-        Assert.Contains(Fauna.MindOf(bear).Sightings ?? [], s => s.Kind == SensedKind.Pile && s.Tile == tile);
+        Assert.True(bear.Mind.Memory.KnowsPile(tile));
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "the bear has not begun to eat");
         Assert.True(Fauna.MindOf(bear).Choice is Eat { From.Kind: LocationFeatureKind.Pile }, $"{Fauna.MindOf(bear).Choice}");
 
@@ -115,7 +115,7 @@ public class SaveTests
         TestKit.SetHunger(fox, 0.85);
         Sim.Advance(w, 2);
         Assert.True(w.Caches[id].BreakInMinutesSpent is > 0 and < 5, $"break-in at {w.Caches[id].BreakInMinutesSpent}");
-        Assert.Contains(Fauna.MindOf(fox).Sightings ?? [], s => s.Kind == SensedKind.Cache && s.Cache == id);
+        Assert.True(fox.Mind.Memory.KnowsCache(tile, id));
 
         var loaded = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal(Save.ToJson(w), Save.ToJson(loaded));
@@ -185,7 +185,7 @@ public class SaveFixtureTests
         mind.Steps.Add(new PlanStep(StepVerb.PickUp, east, w.Minute + 60, (int)Resource.Stick, ForageFocus.Fuel, 2, 1, null, [Resource.Stick], [Resource.Stick, Resource.Tinder]));
         mind.Steps.Add(new PlanStep(StepVerb.Fire, camp, w.Minute + 90));
         mind.FailedSources.Add(new FailedSource(StepVerb.Gather, east, 0, w.Minute));
-        mind.LookedFrom = camp;
+        mind.Memory.LookedFrom = camp;
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
@@ -282,25 +282,26 @@ public class SaveFixtureTests
         caribou.Plan = new Plan(Stat.Water, Priority.Need, w.Minute, 120);
         caribou.Steps.Add(new PlanStep(StepVerb.Drink, new TileId(camp.X + 17, camp.Y), w.Minute + 90, WorkMinutes: 20, PerMinute: 40));
         caribou.Route = [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)];
-        caribou.Sightings = [new Sensed(SensedKind.Threat, den, w.Minute, Who: Fauna.AnimalsAt(w, den).First().Id)];
-        // The pack's wolf has the caribou in sight as quarry (Fauna.Sense): a sighting of a herd, by species and count.
-        // ... and the camp's pile, smelled (Fauna.Sense): kept until it sees the pile gone.
-        Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings = [new Sensed(SensedKind.Quarry, new TileId(camp.X + 15, camp.Y), w.Minute, Quarry: Species.Caribou, Count: 1),
-            new Sensed(SensedKind.Pile, camp, w.Minute)];
+        var wolf = Fauna.AnimalsAt(w, den).First();
+        caribou.Memory.Sighted([wolf.Id], new Sighting(den, Species.Wolf, 2, w.Minute) { Threat = true }, matters: true);
+        // The pack's wolf has the caribou in sight as quarry (Memories): a sighting of a herd, by species and count.
+        // ... and the camp's pile, smelled: kept until it sees the pile gone.
+        wolf.Mind.Memory.Sighted([caribouAgent.Id], new Sighting(new TileId(camp.X + 15, camp.Y), Species.Caribou, 1, w.Minute), matters: true);
+        wolf.Mind.Memory.SawPile(camp, w.Minute);
         // Meat buried in snow beside camp, torn open part way by a digger, and on the wolf's list too (#125).
         var buried = Caches.Place(w, new TileId(camp.X + 1, camp.Y), CacheKind.BuriedInSnow, new Cause(P, "buried by the player"));
         TestKit.GivePieces(w.Caches[buried].Contents, Resource.RawMeat, 2);
         Caches.BreakIn(w.Caches[buried]);
-        Fauna.MindOf(Fauna.AnimalsAt(w, den).First()).Sightings!.Add(new Sensed(SensedKind.Cache, new TileId(camp.X + 1, camp.Y), w.Minute, Cache: buried));
+        wolf.Mind.Memory.SawCache(buried, new TileId(camp.X + 1, camp.Y), w.Minute);
         // A sinew snare set above camp, sprung on a hare it holds, and known to the player only as set (#698).
         var snareTile = new TileId(camp.X, camp.Y - 1);
         var snared = Carcasses.Create(w, snareTile, "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute - 60);
         w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = snareTile, Gear = Items.Make("sinew_snare", 9), SetBy = P, Held = snared.Id };
-        Memories.KnowSnare(w, w.Agent(P), snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
+        Memory.Of(w.Agent(P)).KnowSnare(w, snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
         // A simple snare beside it, broken by an animal too heavy for it, and one found broken before (#699).
         var brokenTile = new TileId(camp.X + 1, camp.Y - 1);
         w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, Broken = true };
-        Memories.KnowSnare(w, w.Agent(P), new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900));
+        Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900));
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
@@ -318,7 +319,7 @@ public class SaveFixtureTests
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
         // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
         // tile sheet reads as last seen (#601, #605), a minute heard asleep there (#678), and its small game as last hunted (#694).
-        Memories.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
+        Memory.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
             SeenMinute = w.Minute,
             VisitedMinute = w.Minute,
@@ -332,7 +333,7 @@ public class SaveFixtureTests
         };
         // The pack remembered as last seen, hunting: a sighting's activity (#604).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
-        Memories.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Activity = SeenActivity.Hunting, Others = [.. pack.Skip(1)] };
+        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Activity = SeenActivity.Hunting, Others = [.. pack.Skip(1)] };
         return w;
     }
 

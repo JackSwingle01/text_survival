@@ -14,7 +14,7 @@ public class RouteSearchTests(ITestOutputHelper output)
         var agent = world.Agent(who);
         var m = Map.Of(world);
         var origin = into ?? agent.Tile;
-        var explored = agent.Mind is PersonMind person ? person.Memory.Explored ?? new GroundMemory(m.Width, m.Height) : null;
+        var explored = agent.Mind.Memory is Memory memory ? memory.Explored ?? new GroundMemory(m.Width, m.Height) : null;
         bool Open(TileId t) => explored == null || t == agent.Tile || explored.Contains(t);
         var minutes = new Dictionary<TileId, int> { [origin] = 0 };
         var previous = new Dictionary<TileId, TileId>();

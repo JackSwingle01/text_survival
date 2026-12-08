@@ -723,9 +723,9 @@ public class AnimalTests(ITestOutputHelper output)
         var water = TestKit.PlanTarget(caribou);
         var start = caribou.Tile;
         var threat = MapGen.Neighbors(route[1]).First(t => !route.Contains(t) && t != water && MapGen.Manhattan(t, start) >= 3);
-        (mind.Sightings ??= []).Add(new Sensed(SensedKind.Threat, threat, w.Minute, Who: new AgentId(-1)));
         for (int i = 0; i < 120 && TestKit.PlanTarget(caribou) != caribou.Tile; i++)
         {
+            TestKit.SeeThreat(w, caribou, threat); // still there each time it looks
             Idle(w, 1);
             Assert.True(MapGen.Manhattan(caribou.Tile, threat) > 1, $"at {caribou.Tile}, beside the threat at {threat}, minute {w.Minute}");
         }

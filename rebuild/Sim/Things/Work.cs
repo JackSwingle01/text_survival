@@ -788,7 +788,7 @@ public static class Work
                                 }
                                 Keep(world, agent, s, got, events);
                                 Pools.Search(world, agent, perception / 60.0, events);
-                                if (Memories.Kept(agent)?.Places.TryGetValue(agent.Tile, out var place) == true) place.Foraged = true;
+                                if (agent.Mind.Memory is Memory memory && memory.Places.TryGetValue(agent.Tile, out var place)) place.Foraged = true;
                                 Skills.Award(world, agent, Skill.Foraging, Skills.ForageXpPerHour / 60, events);
                                 return null;
                             }

@@ -19,7 +19,7 @@ public class WorkTests
     static readonly TreePool Trees = new("Trees", Resource.BirchFirewood, 100);
     static StockPool Bush() => new("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], RevealAtHours: 0);
 
-    static void Know(World w, int pool) => ((PersonMind)w.Agent(P).Mind).Memory.Discovered.Add(new PoolId(Map.Of(w).Camp, pool));
+    static void Know(World w, int pool) => Memory.Of(w.Agent(P)).Discovered.Add(new PoolId(Map.Of(w).Camp, pool));
     static void Axe(World w) => Items.Pack(w, P).Gear.Add(Items.Make("ground_stone_axe"));
     /// Room for a whole tree's trunk in one go (a pack alone takes it in loads).
     static void RoomForATree(World w) { Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); }

@@ -120,7 +120,7 @@ public static class SmallGame
 
     static void Learn(World world, Agent hunter, SmallGameMix ground)
     {
-        if (Memories.Kept(hunter) is not { } memory) return;
+        if (hunter.Mind.Memory is not Memory memory) return;
         if (!memory.Places.TryGetValue(hunter.Tile, out var place)) memory.Places[hunter.Tile] = place = new TileMemory { SeenMinute = world.Minute };
         place.SmallGame = new SmallGameSeen(ground.Density * StockPct(world, hunter.Tile), world.Minute);
     }

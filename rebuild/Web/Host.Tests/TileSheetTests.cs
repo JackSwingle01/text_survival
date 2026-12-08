@@ -56,7 +56,7 @@ public class TileSheetTests
 
         Assert.DoesNotContain(Group(Look(h, hotspot.Tile), "Here").Entries, e => e.Fact.Label == name);
         Assert.False(Marked());
-        Memories.Of(p).Discovered.Add(hotspot);
+        Memory.Of(p).Discovered.Add(hotspot);
         Assert.Contains(Group(Look(h, hotspot.Tile), "Here").Entries, e => e.Fact.Label == name);
         Assert.True(Marked());
     }
@@ -192,7 +192,7 @@ public class TileSheetTests
         Assert.Null(Look(h, p.Tile).SeenMinute);
         var away = Known(w, p).First(t => !Sight.InSight(w, p, t) && t != p.Tile);
         var sheet = Look(h, away);
-        Assert.Equal(Memories.Of(p).Explored!.At(away)!.Value.SeenMinute, sheet.SeenMinute);
+        Assert.Equal(Memory.Of(p).Explored!.At(away)!.Value.SeenMinute, sheet.SeenMinute);
         Assert.True(sheet.SeenMinute < w.Minute);
     }
 
@@ -248,7 +248,7 @@ public class TileSheetTests
         long setAt = w.Minute;
         var id = new SnareId(w.NextSnareId++);
         w.Snares[id] = new SnareState { Tile = t, Gear = Items.Make("sinew_snare"), SetBy = p.Id };
-        Memories.KnowSnare(w, p, t, new SnareSeen("sinew_snare", SnareFound.Set, setAt));
+        Memory.Of(p).KnowSnare(w, t, new SnareSeen("sinew_snare", SnareFound.Set, setAt));
         Sim.Step(w, new Wait(AgentId.Player), 30);
         // Since then it has taken a hare, unseen.
         var hare = Carcasses.Create(w, t, "Hare", SpeciesTable.NewBody(Species.Hare, w.Rng("test")), w.Minute);
@@ -392,7 +392,7 @@ public class TileSheetTests
 
         for (int i = 0; i < 48 && Sim.Refusal(w, new HuntSmallGame(AgentId.Player)) != null; i++) Sim.Step(w, new Wait(AgentId.Player), 30);
         Sim.Step(w, new HuntSmallGame(AgentId.Player), 1);
-        var seen = Memories.Of(p).Places[p.Tile].SmallGame!.Value;
+        var seen = Memory.Of(p).Places[p.Tile].SmallGame!.Value;
         string word = Pools.QualityWord(seen.Density);
         var fact = Facts(Group(Look(h, p.Tile), "Forage")).Single(f => f.Label == "Small game");
         Assert.Equal((Names.Cap(word), (long?)seen.Minute), (fact.Value, fact.Minute));
