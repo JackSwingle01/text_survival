@@ -55,7 +55,8 @@ public sealed class NativeMemory : IMemory
             if (s.Threat) yield return s;
     }
 
-    [JsonIgnore] public IEnumerable<(TileId Tile, int Id)> Carcasses
+    [JsonIgnore]
+    public IEnumerable<(TileId Tile, int Id)> Carcasses
     {
         get
         {
