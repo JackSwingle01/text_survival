@@ -4,7 +4,7 @@ namespace Survival.Tests;
 
 /// The fighter state machine (combat grilling rounds 1, 2 and 6, 2026-11-21): one resolve with hysteresis
 /// bands, alertness that rises and fades, actions as state within distance, the defence roll, targets,
-/// and morale read off what the target does. Each threshold has its own test.
+/// and boldness read off what the target does. Each threshold has its own test.
 public class CombatStateTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -319,10 +319,10 @@ public class CombatStateTests
         Assert.All(targets.Where(t => !t.Facing), t => Assert.Null(t.TurnRefusal));
     }
 
-    // ---- morale ----
+    // ---- boldness ----
 
     [Fact]
-    public void AWound_CostsMorale_ByVitalityAndLostBlood()
+    public void AWound_CostsBoldness_ByVitalityAndLostBlood()
     {
         var body = BodyState.BaselineHuman();
         Assert.Equal(0, Combat.HealthPenalty(body, Species.Human), 9);

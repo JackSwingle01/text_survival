@@ -36,11 +36,11 @@ export const CUES = {
   step: pan => { thud(0, { f0: rand(180, 240), f1: 80, gain: 0.22, dur: 0.11, pan, bus: 'ambient' }); crunch(0.03, { n: 5, lo: 1600, hi: 3200, gain: [0.02, 0.05], span: 0.07, pan, bus: 'ambient' }); },
 };
 
-/** A verb's own sound, by its kind (VerbDto.Kind, as KIND_ICON in main.js); a kind not listed gets the tick. */
+/** A verb's own sound, by its kind (VerbDto.Kind, as KIND_ICON in util.js); a kind not listed gets the tick. */
 export const KIND_CUE = {
   eat: 'eat', drink: 'drink', melt: 'drink', wash: 'drink',
   take: 'take', takeback: 'take', wear: 'take',
-  putdown: 'put', takeoff: 'put', puton: 'put', pack: 'put', fuel: 'put',
+  putdown: 'put', takeoff: 'put', puton: 'put', pack: 'put', fuel: 'put', give: 'put',
   walk: 'none', fire: 'none',
 };
 

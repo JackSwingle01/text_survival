@@ -192,6 +192,9 @@ public class SaveFixtureTests
             Sim.Step(w, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 1.0), 1);
         Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 2), 1);
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 2), 1);
+        Assert.Single(Sim.Step(w, new Give(P, npc, Resource.PineBranch, 1), 1).Events.OfType<Gave>()); // a gift and an answer in the journal
+        Assert.Single(Sim.Step(w, new GoYourOwnWay(P, npc), 1).Events.OfType<Answered>());
+        Assert.Single(Sim.Step(w, new ComeWithMe(P, npc), 1).Events.OfType<Answered>());
         Sim.Step(w, new Travel(P, Direction.East), 60);
         Sim.Step(w, new Wait(P), 30);
         Sim.Step(w, new Travel(P, Direction.West), 60);

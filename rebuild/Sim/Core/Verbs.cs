@@ -330,7 +330,7 @@ public static class Verbs
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
-    /// Another agent of another kind offers a hunt (of a herd, its weakest); food lying here offers Eat to every body, its
+    /// Another agent of another kind offers a hunt (of a herd, its weakest), a person the proposals; food lying here offers Eat to every body, its
     /// feeding allowing or refusing it (Feeding); location features nobody can act on yet (prints, trodden ground) have no verbs.
     static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
@@ -338,7 +338,7 @@ public static class Verbs
         var have = pack != null ? Items.KgByResource(pack) : [];
         List<(string Label, Activity Activity, int Minutes)> menu = t.Kind switch
         {
-            LocationFeatureKind.Agent => world.Agent(new AgentId(t.Index)).Species != agent.Species ? [("Hunt", new Hunt(who, new AgentId(t.Index)), 1)] : [],
+            LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
             LocationFeatureKind.Body => [("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
             LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
@@ -353,6 +353,11 @@ public static class Verbs
         if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
         return menu;
     }
+
+    static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>
+        world.Agent(other).Species != agent.Species ? [("Hunt", new Hunt(agent.Id, other), 1)]
+        : world.Agent(other).Mind is AnimalMind ? []
+        : Proposals.To(world, agent.Id, other, pack);
 
     /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take (breaking the snare: Snares.Taken).
     static List<(string, Activity, int)> SnareVerbs(World world, Agent agent, LocationFeature t)

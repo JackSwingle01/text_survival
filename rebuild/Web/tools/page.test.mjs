@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, clearOf, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, hurtNews, isFreshHurt, frontSymbol, FRONT_SYMBOL, SYMBOL, img } from '../App/wwwroot/util.js';
+import { veilKey, paceMs, walkerAt, walkedSoFar, cameraTarget, lazyCamera, clearOf, gridFit, oddsWhy, cardPlace, feltButton, feelsShares, drawerAfter, startsAtOnce, settles, settlingProgress, stackIcon, sheetHtml, sleepForecast, placeIcons, fireIcon, MARK_ICON, deathFacts, hurtNews, isFreshHurt, frontSymbol, FRONT_SYMBOL, SYMBOL, img, KIND_ICON, pressGate, DOUBLE_MS, DOUBLE_PX } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
@@ -440,6 +440,20 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
   assert.deepEqual([...missing], []);
 });
 
+// A verb's kind is its activity's page kind in the Sim (an ActivityDef's Page): each one declared plainly has its own icon,
+// so a new verb does not fall back to the inspect glass. A fight move takes its icon by label.
+test('each page kind the Sim declares has its own verb icon, with a glyph', () => {
+  const sim = new URL('../../Sim/', import.meta.url);
+  const files = readdirSync(sim, { recursive: true }).filter(f => f.endsWith('.cs') && !/(^|\/)(obj|bin)\//.test(f));
+  const kinds = new Set();
+  for (const f of files) for (const [, k1, k2] of readFileSync(new URL(f, sim), 'utf8').matchAll(/\w+<\w+>\("[a-z]+", "([a-z]+)"|Page = \w+ => "([a-z]+)"/g)) kinds.add(k1 ?? k2);
+  kinds.delete('fight');
+  for (const k of ['give', 'ask', 'together', 'part']) assert.ok(kinds.has(k), `the Sim declares no "${k}"`);
+  const missing = [...kinds].filter(k => !KIND_ICON[k] || (/^ui\//.test(KIND_ICON[k]) && !SYMBOL[KIND_ICON[k]]));
+  assert.deepEqual(missing, []);
+  assert.equal(new Set(['give', 'ask', 'together', 'part'].map(k => KIND_ICON[k])).size, 4, 'each proposal has an icon of its own');
+});
+
 test('an icon with no glyph is reported, not drawn as a file; a portrait is pixel art', () => {
   const errors = [], was = console.error; console.error = (...a) => errors.push(a.join(' '));
   try { assert.match(img('ui/nothing-here'), /question_mark/); } finally { console.error = was; }
@@ -453,6 +467,19 @@ test('every icon the map draws as pixel art is shipped, and no ui/ file is shipp
   const shipped = name => existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) && (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
   const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
   assert.deepEqual(marks.filter(n => !shipped(n)), []);
+});
+
+test('a press that doubles the last one, at the same point or of the same key, does not count; another press does', () => {
+  const counts = pressGate();
+  assert.equal(counts({ at: 0, x: 100, y: 100 }), true);
+  assert.equal(counts({ at: 120, x: 104, y: 98 }), false, 'a double click');
+  assert.equal(counts({ at: 240, x: 100, y: 100 }), false, 'a third press, still within the first one\'s window');
+  assert.equal(counts({ at: DOUBLE_MS, x: 100, y: 100 }), true, 'a press after the window');
+  assert.equal(counts({ at: DOUBLE_MS + 50, x: 100 + DOUBLE_PX + 1, y: 100 }), true, 'a quick press elsewhere');
+  assert.equal(counts({ at: DOUBLE_MS + 100, key: 'Escape' }), true, 'a key after a click');
+  assert.equal(counts({ at: DOUBLE_MS + 200, key: 'Escape' }), false, 'the same key again');
+  assert.equal(counts({ at: DOUBLE_MS + 250, key: 'x' }), true, 'another key');
+  assert.equal(counts({ at: DOUBLE_MS + 300, x: 100 + DOUBLE_PX + 1, y: 100 }), true, 'a click after a key, at the last click\'s point');
 });
 
 test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {

@@ -485,6 +485,14 @@ nothing of the other (Opinion), when one dies or leaves the world, or when eithe
 is not travelling together.
 _Avoid_: following, party, group
 
+**Proposal**:
+What one person puts to another on its tile: give it something, ask it for water or food, come with me,
+go your own way. The other decides from its own needs and its opinion of the one proposing, at once, and
+its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver
+(more when it was needed); asked, it hands over only what it holds beyond its camp's stock; it comes along
+only thinking well enough of the one asking and with nothing at Critical. Parting needs no consent.
+_Avoid_: command, order, request, invite
+
 **Camp**:
 The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on
 purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.

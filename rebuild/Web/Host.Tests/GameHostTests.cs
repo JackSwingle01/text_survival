@@ -38,6 +38,30 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
+    /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
+    [Fact]
+    public void The_companion_offers_give_ask_and_come_with_me_and_answers_each_in_the_log()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        static LocationFeatureDto Person(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "agent" && t.Menu.Any(x => x.Kind == "together" || x.Kind == "part"));
+        static LogDto Answer(ViewDto v, string icon) => v.Log.Last(l => l.Icon == icon);
+        var v = Parse(h.View());
+
+        v = Run(h, Person(v).Menu.First(x => x.Kind == "give" && x.Refused == null));
+        Assert.StartsWith("You give ", Answer(v, "ui/give").Text);
+
+        v = Run(h, Person(v).Menu.Single(x => x.Label == "Ask for water"));
+        Assert.Contains(v.Log.TakeLast(2), l => l.Icon == "ui/ask" && l.Text.Contains("water to spare") || l.Icon == "ui/give" && l.Text.Contains("gives you"));
+
+        v = Run(h, Person(v).Menu.Single(x => x.Kind == "together"));
+        Assert.EndsWith("agrees to come with you.", Answer(v, "ui/together").Text);
+
+        v = Run(h, Person(v).Menu.Single(x => x.Kind == "part"));
+        Assert.EndsWith("go separate ways.", Answer(v, "ui/part").Text);
+        Assert.Contains(Person(v).Menu, x => x.Kind == "together");
+    }
+
     /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked (spec 2026-11-24
     /// fire-and-rack-as-stations, "Verbs").
     [Fact]

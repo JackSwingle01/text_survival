@@ -517,16 +517,22 @@ public static class Items
         }
         if (kg <= 0 || !from.Pieces.TryGetValue(r, out var pieces)) return 0;
         var ordered = order == null ? null : order(PiecesOf(from, r)).ToList();
-        double KgAt(int i) => ordered?[i].Kg ?? pieces[i];
-        int n = 0;
-        double load = 0;
-        while (n < pieces.Count && load + KgAt(n) <= limitKg + RangeSlackKg && (n == 0 || load + KgAt(n) <= kg + RangeSlackKg))
-            load += KgAt(n++);
+        var (n, load) = FirstThatFit(ordered?.ConvertAll(p => p.Kg) ?? pieces, kg, limitKg);
         if (ordered == null) MovePieces(from, to, r, n);
         else
             foreach (var p in ordered.Take(n))
                 AddPiece(to, r, RemovePieces(from, r, PiecesOf(from, r).ToList().IndexOf(p), 1)[0]);
         return load;
+    }
+
+    /// Move's count by weight: the first piece if it fits limitKg, then more while within both kg and limitKg.
+    static (int Count, double LoadKg) FirstThatFit(List<double> kgs, double kg, double limitKg)
+    {
+        int n = 0;
+        double load = 0;
+        while (n < kgs.Count && load + kgs[n] <= limitKg + RangeSlackKg && (n == 0 || load + kgs[n] <= kg + RangeSlackKg))
+            load += kgs[n++];
+        return (n, load);
     }
 
     static double MoveChosen(Inventory from, Inventory to, Resource r, ChosenPieces chosen, double limitKg)
@@ -549,7 +555,8 @@ public static class Items
 
     /// What Move(kg, limitKg) would move, moving nothing.
     public static double WouldMoveKg(Inventory from, Resource r, double kg, double limitKg = double.PositiveInfinity) =>
-        Have(WouldMove(from, r, kg, limitKg), r);
+        IsDiscrete(r) && kg > 0 && from.Pieces.TryGetValue(r, out var pieces) ? FirstThatFit(pieces, kg, limitKg).LoadKg
+        : Have(WouldMove(from, r, kg, limitKg), r);
 
     public static int WouldMovePieces(Inventory from, Resource r, double kg, double limitKg = double.PositiveInfinity) =>
         Count(WouldMove(from, r, kg, limitKg), r);

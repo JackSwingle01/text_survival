@@ -26,4 +26,6 @@ public abstract record Mind
     public List<FailedSource> FailedSources { get; set; } = [];
 
     public virtual bool KeepsWith(Agent me, Agent other) => false;
+
+    public virtual double FatUsedToKg(BodyState body) => Body.BaselineFatPct * body.WeightKg;
 }

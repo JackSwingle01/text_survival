@@ -440,18 +440,18 @@ public class CombatTests
     // ---- companions (old CompanionCombatTests, the mechanical part) ----
 
     [Fact]
-    public void RepeatedRetreatCallsCannotStackMoralePenalties()
+    public void RepeatedRetreatCallsCannotStackBoldnessPenalties()
     {
         var (w, e) = Tactics(1, 1);
         var me = Me(e);
         var friend = e.Units.Single(u => u.Team == 0 && u != me);
         Assert.Null(Combat.Apply(w, e, me, CombatAction.CallRetreat, []).Refused);
-        double morale = friend.BoldnessModifier;
-        Assert.Equal(-0.75, morale, 9);
+        double boldness = friend.BoldnessModifier;
+        Assert.Equal(-0.75, boldness, 9);
         Assert.NotNull(Combat.Apply(w, e, me, CombatAction.CallRetreat, []).Refused);
         w.Minute += 5;
         Assert.Null(Combat.Apply(w, e, me, CombatAction.CallRetreat, []).Refused);
-        Assert.Equal(morale, friend.BoldnessModifier, 9);
+        Assert.Equal(boldness, friend.BoldnessModifier, 9);
         for (int i = 0; i < 5; i++) Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1);
         Assert.Equal(0, friend.SignalModifier); // the call lapses after five minutes
     }
