@@ -669,9 +669,6 @@ public static class Pools
         }
     }
 
-    /// A forecast: one felled tree's expected yield, the mixed wood shared out as Chop draws it.
-    public static IReadOnlyDictionary<Resource, double> ExpectedTree(TreePool def) => ExpectedChop(def, null, double.MaxValue);
-
     /// A forecast: what chopping here for workMinutes gives from where the work stands: sticks and tinder if the tree comes down, and each piece cut.
     public static IReadOnlyDictionary<Resource, double> ExpectedChop(World world, PoolId id, double workMinutes) =>
         ExpectedChop((TreePool)Def(world, id), StateOf(world, id) as TreeState, workMinutes);

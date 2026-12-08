@@ -38,10 +38,6 @@ public static partial class Fauna
         return !WalkerKeepsOff(world, animal, tile) && mind.Memory.KnowsCarcass(tile) ? FeedKcalPerMinute : 0;
     }
 
-    /// A forecast: what the pile or cache it would feed at on the tile pays it (StoreAt), its break-in the source's setup.
-    public static Source? PileOrCacheSource(World world, Agent animal, TileId tile) =>
-        StoreAt(world, animal, animal.Mind, tile) is { } s ? new Source(s.KcalPerMinute, SetupMinutes: s.BreakInLeft) : null;
-
     public readonly record struct Store(CacheId? Cache, double KcalPerMinute, int BreakInLeft);
 
     /// The pile or cache on the tile that fills it soonest (FillMinutes), the pile on a tie: here what it reaches, elsewhere what it sensed and gets into.
@@ -115,8 +111,6 @@ public static partial class Fauna
     public static double GatedKillChance(Agent animal, int hunters, Species quarry, int herd) =>
         Combat.KillChance(animal.Species, hunters, quarry, herd) is var kill
         && HuntPays(animal, kill, Combat.InjuryChance(animal.Species, hunters, quarry, herd)) ? kill : 0;
-
-    public static double HuntSource(World world, Agent animal, TileId tile) => HuntAt(world, animal, animal.Mind, tile, Hunting(world, animal));
 
     /// A forecast: the best gated kill chance (GatedKillChance) of the herds sensed there x the feeding rate x its share; none while afraid.
     public static double HuntAt(World world, Agent animal, Mind mind, TileId tile, HuntingParty hunting)

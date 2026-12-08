@@ -11,3 +11,4 @@ Revised: CarcassTests' golden helper passed isBird → it passes the old 8% feat
 Revised: WorkSlowingTests passed isBird=false positionally → dropped the argument
 Revised: verification.md no longer names BleedMlPerHour on main (fixed by #909) → only the backlog's two pointers changed
 Follow-up: the backlog's Fauna idle entry names `Rest` and `Wait`, which are activities run by the shared mind now, not Fauna members; whether every herd idle is still one minute needs a recheck against Minds/Deciding
+Revised: tests read Fauna.PileOrCacheSource, Fauna.HuntSource and Pools.ExpectedTree → rewritten against the public forecasts they wrapped: Fauna.StoreAt, Fauna.HuntAt with Fauna.Hunting, Pools.ExpectedChop for the whole tree on a world with the pool (CacheTests, ForecastTests, PileFeedingTests, HuntGateTests, WoodTests)

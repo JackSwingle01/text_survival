@@ -63,7 +63,7 @@ public class PileFeedingTests
         Minds.Decide(w, bear, []);
         Assert.False(bear.Mind.Memory.KnowsPile(tile));
         Assert.NotEqual(tile, TestKit.PlanTarget(bear));
-        Assert.Null(Fauna.PileOrCacheSource(w, bear, tile));
+        Assert.Null(Fauna.StoreAt(w, bear, bear.Mind, tile));
 
         bear.Tile = tile;
         bear.Mind.Plan = null;

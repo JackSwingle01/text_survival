@@ -152,7 +152,9 @@ public class WoodTests(ITestOutputHelper output)
     public void DeadfallFirewood_ComesFasterThanFelling()
     {
         var tree = new TreePool("Trees", null, Content.Tables.Terrains[Terrain.Forest].Trees!.MinutesToFell);
-        double fellingKgPerMinute = Firewood.Sum(r => Pools.ExpectedTree(tree).GetValueOrDefault(r)) / tree.MinutesToFell;
+        var w = WithPools(tree);
+        var felled = Pools.ExpectedChop(w, new PoolId(Map.Of(w).Camp, 0), double.MaxValue);
+        double fellingKgPerMinute = Firewood.Sum(r => felled.GetValueOrDefault(r)) / tree.MinutesToFell;
         var deadfall = Deadfall();
         var firewood = deadfall.Items.Single(i => Firewood.Contains(i.Resource));
         double deadfallKgPerMinute = firewood.KgPerUnit / deadfall.MinutesPerUnit;

@@ -127,10 +127,10 @@ public class CacheTests
         TestKit.NoSmallGame(w, T(20)); // staying to hunt it would draw on the planner's noise before the two stores do
         bear.Mind.Memory.SawPile(T(25), 0); // both found before
         bear.Mind.Memory.SawCache(id, T(15), 0);
-        var pile = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(25)));
-        var cache = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, T(15)));
-        Assert.Equal(pile.PerMinute, cache.PerMinute, 9);
-        Assert.Equal(tornOpen ? 0 : Caches.Row(CacheKind.BuriedInSnow).BreakInMinutes, cache.SetupMinutes);
+        var pile = Assert.NotNull(Fauna.StoreAt(w, bear, bear.Mind, T(25)));
+        var cache = Assert.NotNull(Fauna.StoreAt(w, bear, bear.Mind, T(15)));
+        Assert.Equal(pile.KcalPerMinute, cache.KcalPerMinute, 9);
+        Assert.Equal(tornOpen ? 0 : Caches.Row(CacheKind.BuriedInSnow).BreakInMinutes, cache.BreakInLeft);
         Minds.Decide(w, bear, []);
         Assert.Equal(tornOpen ? T(15) : T(25), TestKit.PlanTarget(bear));
         if (tornOpen) return;
