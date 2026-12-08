@@ -9,8 +9,8 @@ public class AnimalTests(ITestOutputHelper output)
 {
     static readonly AgentId P = AgentId.Player;
 
-    static AnimalMind Mind(World w, AgentId id) => (AnimalMind)w.Agent(id).Mind;
-    static IEnumerable<Agent> AnimalsIn(World w) => w.Agents.Values.Where(a => a.Mind is AnimalMind);
+    static Mind MindOf(World w, AgentId id) => w.Agent(id).Mind;
+    static IEnumerable<Agent> AnimalsIn(World w) => w.Agents.Values.Where(a => TestKit.IsAnimal(a));
     /// The herds standing in the world: its animals grouped by species and tile, each in id order.
     static List<List<Agent>> DerivedHerds(World w) => [.. AnimalsIn(w).GroupBy(a => (a.Species, a.Tile)).Select(g => g.ToList())];
 
@@ -75,7 +75,7 @@ public class AnimalTests(ITestOutputHelper output)
             var eaten = w.Tiles[tile].Carcasses!.Where(c => c.Animal == "Caribou")
                 .MinBy(c => c.Remaining[Resource.RawMeat] / (c.BodyWeightKg * 0.60 * 0.65))!;
             double meatLeft = eaten.Remaining[Resource.RawMeat], whole = eaten.BodyWeightKg;
-            output.WriteLine($"seed {seed}: kill at minute {kill.Minute}, meat left {meatLeft:F1} kg of {whole:F0} kg, best fed wolf {Fauna.MindOf(fed).Choice} hunger {Fauna.Hunger(fed):F2}");
+            output.WriteLine($"seed {seed}: kill at minute {kill.Minute}, meat left {meatLeft:F1} kg of {whole:F0} kg, best fed wolf {fed.Mind.Choice} hunger {Fauna.Hunger(fed):F2}");
             Assert.True(meatLeft < whole * 0.60 * 0.65 - 0.5, "the pack never ate");
             Assert.True(Fauna.Hunger(fed) < 0.9, "feeding did not ease the pack's hunger");
         }
@@ -87,7 +87,7 @@ public class AnimalTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(1);
         var (wolves, _, _) = PackAndPrey(w);
-        foreach (var wolf in wolves.In(w)) Fauna.MindOf(wolf).Fear = 1.0; // fades at 0.015 a minute: still frightened for half an hour
+        foreach (var wolf in wolves.In(w)) wolf.Mind.Fear = 1.0; // fades at 0.015 a minute: still frightened for half an hour
         var events = Idle(w, 30);
         Assert.DoesNotContain(events.OfType<EncounterEnded>(), f => wolves.Ids.Contains(f.Agent));
     }
@@ -113,7 +113,7 @@ public class AnimalTests(ITestOutputHelper output)
 
         var split = w.Agent(escaped);
         Assert.Equal(herd[1], escaped);
-        Assert.True(Fauna.Fleeing(Mind(w, escaped)));
+        Assert.True(Fauna.Fleeing(MindOf(w, escaped)));
         Assert.All(herd.Ids.Where(id => id != escaped), id => Assert.Equal(tile, w.Agent(id).Tile)); // the rest were not in the fight
 
         // It ran on the way it fled, a tile for every 100 m, and its trail runs that way.
@@ -356,6 +356,20 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.Equal(before - 3 * burn, Held(w, herd), 9);
     }
 
+    /// The fight's aftermath is an animal's: a person is not made afraid or set fleeing by it, and keeps what it was doing.
+    [Fact]
+    public void AfterAFight_APersonIsNotSetFleeing()
+    {
+        var w = TestWorlds.Bare(1);
+        var me = w.Agent(P);
+        Assert.Null(Sim.Start(w, new Wait(P), 30, [], out var waiting));
+        me.Doing = waiting;
+        Fauna.AfterEncounter(w, P, CombatResult.Fled, killedOne: false, me.Tile);
+        Assert.Equal(0, me.Mind.Fear);
+        Assert.False(Fauna.Fleeing(me.Mind));
+        Assert.Same(waiting, me.Doing);
+    }
+
     [Fact]
     public void AFleeingPack_RunsOutOfReachTogether_ThenSettles()
     {
@@ -365,12 +379,12 @@ public class AnimalTests(ITestOutputHelper output)
         var tile = Quiet(w);
         var pack = Animals.Spawn(w, Species.Wolf, tile, 4);
         foreach (var id in pack.Ids) Fauna.AfterEncounter(w, id, CombatResult.Fled, killedOne: false, tile);
-        Assert.True(Fauna.Fleeing(Mind(w, pack)));
+        Assert.True(Fauna.Fleeing(MindOf(w, pack)));
         var events = Sim.Advance(w, 120);
         Assert.All(pack.Ids, id => Assert.InRange(events.OfType<Moved>().Count(m => m.Who == id), 2, 3));
         Assert.Single(pack.In(w).Select(a => a.Tile).Distinct());
         Assert.Equal(2, MapGen.Manhattan(w.Agent(pack).Tile, tile));
-        Assert.All(pack.In(w), a => Assert.False(Fauna.Fleeing(Fauna.MindOf(a))));
+        Assert.All(pack.In(w), a => Assert.False(Fauna.Fleeing(a.Mind)));
     }
 
     // ---- the populated valley ----
@@ -423,7 +437,7 @@ public class AnimalTests(ITestOutputHelper output)
         {
             Assert.True(m.TerrainAt(h.Tile).IsPassable());
             // A predator dens where it was put; nothing else has a den.
-            Assert.Equal(Fauna.IsPredator(h.Species) ? h.Tile : null, ((AnimalMind)h.Mind).Den);
+            Assert.Equal(Fauna.IsPredator(h.Species) ? h.Tile : null, (h.Mind).Camp);
             if (m.CaveAt(h.Tile) != Cave.None || wolfDens.Contains(h.Tile)) continue;
             Assert.True(MapGen.Manhattan(h.Tile, m.Camp) > Population.SafeZoneTiles, $"{h.Species} starts {MapGen.Manhattan(h.Tile, m.Camp)} tiles from camp");
         }
@@ -464,7 +478,7 @@ public class AnimalTests(ITestOutputHelper output)
             foreach (var a in herd.In(w))
             {
                 // What it was doing is what it chose last, or its running; on the move it last chose to wait.
-                Fauna.MindOf(a).Choice = doing switch
+                a.Mind.Choice = doing switch
                 {
                     "grazing" => TestKit.Grazing(a.Id, a.Tile),
                     "feeding" => TestKit.Feeding(a.Id, a.Tile),
@@ -472,7 +486,7 @@ public class AnimalTests(ITestOutputHelper output)
                     _ => new Rest(a.Id),
                 };
                 if (doing == "fleeing") TestKit.SetFleeing(w, a, tile);
-                if (doing == "fearful") Fauna.MindOf(a).Fear = 0.8;
+                if (doing == "fearful") a.Mind.Fear = 0.8;
             }
             if (doing == "wounded") w.Agent(herd).Body.BloodPct = 0.9;
             var enc = Fauna.BeginHunt(w, P, herd);
@@ -715,7 +729,7 @@ public class AnimalTests(ITestOutputHelper output)
         var dry = Quiet(w, also: t => !Enumerable.Range(-4, 9).Any(dx => Enumerable.Range(-4, 9).Any(dy => Work.HasUnfrozenWater(w, new TileId(t.X + dx, t.Y + dy)))));
         var id = Animals.Spawn(w, Species.Caribou, dry, 1);
         var caribou = w.Agent(id[0]);
-        var mind = Fauna.MindOf(caribou);
+        var mind = caribou.Mind;
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
         for (int i = 0; i < 60 && !(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
         Assert.True(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
@@ -925,7 +939,7 @@ public class AnimalTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
-        foreach (var id in w.Agents.Values.Where(x => x.Mind is AnimalMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
+        foreach (var id in w.Agents.Values.Where(x => TestKit.IsAnimal(x)).Select(x => x.Id).ToList()) w.Agents.Remove(id);
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
         Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
         foreach (var wolf in wolves.In(w)) TestKit.SetHunger(wolf, 0.95);
@@ -943,7 +957,7 @@ public class AnimalTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
-        foreach (var id in w.Agents.Values.Where(x => x.Mind is AnimalMind).Select(x => x.Id).ToList()) w.Agents.Remove(id);
+        foreach (var id in w.Agents.Values.Where(x => TestKit.IsAnimal(x)).Select(x => x.Id).ToList()) w.Agents.Remove(id);
         Animals.Spawn(w, Species.Wolf, tile, 3);
         Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 100, 0.1, 0.4), new Cause(null, "a test"));
         var hyena = w.Agent(Agents.Spawn(w, Species.Hyena, Map.Step(Map.Step(tile, Direction.East), Direction.East)));
@@ -1015,7 +1029,7 @@ public class AnimalLongRunSeed42Tests(ITestOutputHelper output)
 /// Den-anchored herds (old HerdPopulator's Wolf Den, Bear Cave and Bone Hollow).
 public class DenTests
 {
-    static IEnumerable<Agent> AnimalsIn(World w, Species s) => w.Agents.Values.Where(a => a.Mind is AnimalMind && a.Species == s);
+    static IEnumerable<Agent> AnimalsIn(World w, Species s) => w.Agents.Values.Where(a => TestKit.IsAnimal(a) && a.Species == s);
     static List<TileId> Sites(World w, string id) => [.. Map.Of(w).Sites.Where(s => s.Value.Id == id).Select(s => s.Key)];
 
     [Theory]
@@ -1030,7 +1044,7 @@ public class DenTests
         foreach (var den in dens)
         {
             // A pack: three to eight wolves on the den, each knowing all the others.
-            var pack = AnimalsIn(w, Species.Wolf).Where(a => ((AnimalMind)a.Mind).Den == den).ToList();
+            var pack = AnimalsIn(w, Species.Wolf).Where(a => (a.Mind).Camp == den).ToList();
             Assert.InRange(pack.Count, 3, 8);
             Assert.All(pack, wolf => Assert.Equal(den, wolf.Tile));
             Assert.All(pack, wolf => Assert.Equal(pack.Count, Combat.Side(w, wolf).Count));
@@ -1042,7 +1056,7 @@ public class DenTests
     {
         var w = TestWorlds.New(53); // the first seed whose valley has a Bear Cave (elite: far east only)
         var cave = Assert.Single(Sites(w, "bear_cave"));
-        var bear = Assert.Single(w.Agents.Values, a => a.Mind is AnimalMind m && m.Den == cave);
+        var bear = Assert.Single(w.Agents.Values, a => TestKit.IsAnimal(a) && a.Mind.Camp == cave);
         Assert.Contains(bear.Species, new[] { Species.Bear, Species.CaveBear });
         Assert.Single(bear.Members);
     }
@@ -1092,7 +1106,7 @@ public class DenTests
                 if (m.InBounds(n) && n.X >= approachX && m.TerrainAt(n).IsPassable() && Open(n) <= 2 && corridor.Add(n)) walk.Enqueue(n);
         Assert.True(corridor.Count >= 12, $"corridor of only {corridor.Count} tiles");
         Assert.All(corridor, t => Assert.True(m.OnPass(t), $"{t} is in the corridor but not on the map's pass"));
-        foreach (var h in w.Agents.Values.Where(a => a.Mind is AnimalMind))
+        foreach (var h in w.Agents.Values.Where(a => TestKit.IsAnimal(a)))
         {
             Assert.Null(m.StageAt(h.Tile));
             Assert.False(m.OnPass(h.Tile), $"{h.Species} {h.Id} starts on the pass at {h.Tile}");

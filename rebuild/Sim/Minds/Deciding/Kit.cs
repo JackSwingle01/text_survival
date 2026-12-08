@@ -1,0 +1,93 @@
+using static Survival.Priorities;
+
+namespace Survival;
+
+internal sealed partial class Deciding
+{
+    /// Setting out from camp: what lies above the kit goes on the camp pile, heaviest first, then the gear outside it;
+    /// a kit piece the pack lacks is taken off the pile. Gear that carries (a bag, a waterskin) stays and is never taken.
+    Next? PackKit(IReadOnlyList<Leaf> trip)
+    {
+        if (PutDownSpare(new HashSet<Resource>()) is { } spare) return spare;
+        var kit = KitGear(trip);
+        bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));
+        foreach (var g in pack.Gear.Where(g => !InKit(g) && !Carries(g)).OrderBy(g => g.Kind))
+            if (Allowed<PutDownGear>(p => p.Gear == g.Kind) is { } down) return new(down, 1, 1);
+        foreach (var g in kit.Where(g => !pack.Gear.Contains(g)))
+            if (Allowed<PickUpGear>(u => u.Gear == g.Kind) is { } take) return new(take, 1, 1);
+        return null;
+    }
+
+    static bool Carries(Gear g) => Items.Def(g).CapacityBonusKg > 0 || Items.Def(g).Capabilities.Contains(Capability.WaterContainer);
+
+    /// The best weapon, the surest starter, the tools the trip's leaves need and one cutting tool: each from the pack,
+    /// or, at camp with none in the pack, off the camp pile.
+    List<Gear> KitGear(IReadOnlyList<Leaf> trip)
+    {
+        var piled = AtCamp ? PileHere?.Gear ?? [] : [];
+        var kit = new List<Gear>();
+        void Fill(Func<IEnumerable<Gear>, Gear?> best)
+        {
+            if ((best(pack.Gear) ?? best(piled)) is { } g && !kit.Any(k => ReferenceEquals(k, g))) kit.Add(g);
+        }
+        Fill(Combat.BestWeapon);
+        Fill(gear => Fire.BestStarter(world, agent, pack, gear));
+        foreach (var tool in ToolsFor(trip))
+            Fill(gear => gear.Where(g => Items.Def(g).Tool == tool && Items.Works(g)).OrderByDescending(Items.ChopFactor).FirstOrDefault());
+        if (!kit.Any(Cuts)) Fill(gear => gear.Where(Cuts).OrderBy(Items.WeightKg).FirstOrDefault());
+        return kit;
+    }
+
+    static bool Cuts(Gear g) => Items.Works(g) && Items.Def(g).Capabilities.Contains(Capability.Cutting);
+
+    /// A tree is felled with an axe; a stock item that needs a tool is worked with it. Butchering's blade is the kit's cutting tool.
+    IEnumerable<ToolType> ToolsFor(IEnumerable<Leaf> trip) => trip.Where(l => l.Via == Via.Gather)
+        .SelectMany(l => Pools.Def(world, new PoolId(l.Tile, l.Index)) switch
+        {
+            TreePool => [ToolType.Axe],
+            StockPool stock => stock.Items.Where(x => l.For.AnyOf.Contains(x.Resource) && x.RequiresTool != null).Select(x => x.RequiresTool!.Value),
+            _ => [],
+        }).Distinct();
+
+    IReadOnlyDictionary<Resource, double>? kitKg;
+
+    /// Water, food densest first, the dressings it keeps, tinder for KitStrikes strikes surest first; nothing else.
+    IReadOnlyDictionary<Resource, double> KitKg()
+    {
+        if (kitKg != null) return kitKg;
+        var kg = new Dictionary<Resource, double> { [Resource.Water] = KitWaterL };
+        double kcal = KitFoodKcal;
+        foreach (var food in FoodResources.Where(r => Items.Resources[r].KcalPerKg > 0).OrderByDescending(r => Items.Resources[r].KcalPerKg).ThenBy(r => r))
+        {
+            kg[food] = Math.Min(Items.Have(pack, food), kcal / Items.Resources[food].KcalPerKg);
+            kcal -= kg[food] * Items.Resources[food].KcalPerKg;
+        }
+        int dressings = DressingsKept;
+        foreach (var remedy in DressingsInPack())
+        {
+            double have = Items.Have(pack, remedy);
+            bool discrete = Items.IsDiscrete(remedy);
+            double unitKg = discrete ? have / Items.Count(pack, remedy) : Remedies.DoseKg(remedy)!.Value;
+            int units = Math.Min(dressings, discrete ? Items.Count(pack, remedy) : (int)((have + Items.SliverKg) / unitKg));
+            kg[remedy] = Math.Min(have, units * unitKg);
+            dressings -= units;
+        }
+        double tinderKg = KitStrikes * Verbs.TinderKg;
+        foreach (var tinder in Items.KgByResource(pack).Keys.Where(Fire.IsTinder)
+            .OrderByDescending(r => Starter is ToolType t ? Fire.StartOdds(world, agent, t, r).TotalPct : 0).ThenBy(r => r))
+        {
+            kg[tinder] = Math.Min(Items.Have(pack, tinder), tinderKg);
+            tinderKg -= kg[tinder];
+        }
+        return kitKg = kg;
+    }
+
+    double SpareKg(Resource r) => Math.Max(0, Items.Have(pack, r) - KitKg().GetValueOrDefault(r));
+
+    Next? PutDownSpare(ISet<Resource> keep)
+    {
+        var (r, kg) = Items.KgByResource(pack).Keys.Where(r => !keep.Contains(r) && SpareKg(r) > DustKg)
+            .Select(r => (r, Kg: Items.WouldMoveKg(pack, r, SpareKg(r)))).OrderByDescending(x => x.Kg).ThenBy(x => x.r).FirstOrDefault();
+        return kg > DustKg && Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg }) is { } put ? new(put, 1, 1) : null;
+    }
+}

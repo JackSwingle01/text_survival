@@ -238,13 +238,13 @@ public static partial class Combat
     /// Carried meat draws it by scent (Scent.Of), not by boldness (CMB-16).
     public static double BoldnessToward(World world, Agent animal, Agent target)
     {
-        var mind = Fauna.MindOf(animal);
+        var mind = animal.Mind;
         return Boldness(world, animal.Id, target.Body, target.Species, defending: Fauna.HoldsAKill(world, animal), hunger: Fauna.Hunger(animal), fear: mind.Fear,
             othersWithTarget: PeopleWith(world, target).Count);
     }
 
     static List<Agent> PeopleWith(World world, Agent target) =>
-        Nearby.At(world, target.Tile).Where(a => a.Id != target.Id && a.Mind is PersonMind && Sim.InTheWorld(world, a)).ToList();
+        Nearby.At(world, target.Tile).Where(a => a.Id != target.Id && Fauna.HasHands(a) && Sim.InTheWorld(world, a)).ToList();
 
     public static Gear? BestWeapon(Agent person) => BestWeapon(Items.PackOf(person)!.Gear);
 
@@ -253,7 +253,7 @@ public static partial class Combat
 
     public static double? ResolveOnTile(World world, Agent animal, TileId tile)
     {
-        var people = Nearby.At(world, tile).Where(a => a.Mind is PersonMind && Sim.InTheWorld(world, a)).ToList();
+        var people = Nearby.At(world, tile).Where(a => Fauna.HasHands(a) && Sim.InTheWorld(world, a)).ToList();
         return people.Count == 0 ? null : people.Max(p => ResolveToward(world, animal, p));
     }
 

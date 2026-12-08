@@ -45,8 +45,8 @@ public static class Proposals
     internal static List<(string Label, Activity Activity, int Minutes)> To(World world, AgentId who, AgentId person, Inventory? pack)
     {
         if (pack == null) return [];
-        if (world.Agent(person).Mind is PlayerMind && world.Agent(who).Mind is NpcMind) return Asking(who, person);
-        if (world.Agent(person).Mind is not NpcMind) return [];
+        if (world.Agent(person).Mind.FromInput && Answers(world.Agent(who))) return Asking(who, person);
+        if (!Answers(world.Agent(person))) return [];
         Stat? asked = OpenAsk(world, world.Agent(person)) is { } open && open.Of == who ? open.Ask.For : null;
         string name = Cause.Describe(world, person);
         var gives = Items.Totals(pack)
@@ -92,7 +92,7 @@ public static class Proposals
         // Parting needs no one's consent, nor anyone there.
         if (activity is GoYourOwnWay) return Travelling.With(me, id) ? null : new($"{name} is not travelling with you");
         // A person asks the player as it would anyone; nothing else a person proposes goes to the player.
-        bool proposable = other?.Mind is NpcMind || activity is AskFor && me.Mind is NpcMind && other?.Mind is PlayerMind;
+        bool proposable = other != null && (Answers(other) || activity is AskFor && Answers(me) && other.Mind.FromInput);
         if (other == null || !proposable || other.Tile != me.Tile || !Sim.InTheWorld(world, other))
             return new($"{name} is not here");
         if (!Sim.Looks(other, Sim.ActivityOf(other))) return new($"{name} is asleep");
@@ -126,11 +126,11 @@ public static class Proposals
             case Give g:
                 if (Hand(world, me, other, g.Resource, g.Kg, g.Pieces, events) > 0 && OpenAsk(world, other) is { } open
                     && open.Of == me.Id && open.Ask.For == StatOf(g.Resource))
-                    ((NpcMind)other.Mind).Asked![me.Id] = open.Ask with { Answered = true };
+                    other.Mind.Asked![me.Id] = open.Ask with { Answered = true };
                 break;
             case AskFor a:
-                if (me.Mind is NpcMind) Made(world, me, other.Id, a.For, answered: other.Mind is NpcMind, events);
-                if (other.Mind is NpcMind && AnswerToAsking(world, me, other, a, events) is { } no)
+                if (Answers(me)) Made(world, me, other.Id, a.For, answered: Answers(other), events);
+                if (Answers(other) && AnswerToAsking(world, me, other, a, events) is { } no)
                     Tell(a.For == Stat.Water ? Proposal.AskForWater : Proposal.AskForFood, no);
                 break;
             case ComeWithMe:
@@ -170,6 +170,8 @@ public static class Proposals
         return moved;
     }
 
+    /// One with hands the Sim answers for: the player's answers are their own.
+    static bool Answers(Agent other) => Fauna.HasHands(other) && !other.Mind.FromInput;
     /// The middle of the player's own asks.
     public static double AskAmount(Stat stat) => stat switch
     {
@@ -180,19 +182,19 @@ public static class Proposals
 
     /// One a person would ask for this: beside it, awake, thought at least nothing of, not asked within the hour, and holding spare.
     public static bool WouldAsk(World world, Agent me, Agent other, Stat stat) =>
-        other.Id != me.Id && other.Mind is PersonMind && Beside(world, me, other)
+        other.Id != me.Id && Fauna.HasHands(other) && Beside(world, me, other)
         && Opinion.Of(me, other) >= 0
-        && !(me.Mind is NpcMind { Asked: { } asked } && asked.TryGetValue(other.Id, out var last) && world.Minute - last.Minute < AskEveryMinutes)
+        && !(me.Mind is { Asked: { } asked } && asked.TryGetValue(other.Id, out var last) && world.Minute - last.Minute < AskEveryMinutes)
         && HoldsSpare(world, other, stat, AskAmount(stat));
 
     /// A person's spare is what Npc.Spares would hand over; the player keeps back no camp stock, so it holds spare when it carries what is asked.
-    static bool HoldsSpare(World world, Agent holder, Stat stat, double amount) => holder.Mind is NpcMind
+    static bool HoldsSpare(World world, Agent holder, Stat stat, double amount) => Answers(holder)
         ? Npc.Spares(world, holder, stat, amount).Count > 0
         : Items.PackOf(holder) is { } pack && Npc.StockHeld(pack, stat) >= amount;
 
     static void Made(World world, Agent me, AgentId of, Stat stat, bool answered, List<WorldEvent> events)
     {
-        var mind = (NpcMind)me.Mind;
+        var mind = me.Mind;
         var asked = mind.Asked ??= [];
         foreach (var old in asked.Where(x => world.Minute - x.Value.Minute >= AskEveryMinutes).Select(x => x.Key).ToList()) asked.Remove(old);
         asked[of] = new Ask(stat, world.Minute, answered);
@@ -202,7 +204,7 @@ public static class Proposals
     /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and it not yet gone for its own.
     public static (AgentId Of, Ask Ask)? OpenAsk(World world, Agent person)
     {
-        if (person.Mind is not NpcMind { Asked: { } asked } mind) return null;
+        if (person.Mind is not { Asked: { } asked } mind) return null;
         foreach (var (of, ask) in asked)
             if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && mind.Plan?.Stat != ask.For
                 && world.Agents.TryGetValue(of, out var other) && Beside(world, person, other))
@@ -217,6 +219,6 @@ public static class Proposals
     internal static void Forget(World world, AgentId gone)
     {
         foreach (var a in world.Agents.Values)
-            if (a.Mind is NpcMind { Asked: { } asked } mind && asked.Remove(gone) && asked.Count == 0) mind.Asked = null;
+            if (a.Mind is { Asked: { } asked } mind && asked.Remove(gone) && asked.Count == 0) mind.Asked = null;
     }
 }

@@ -186,7 +186,7 @@ public class NpcFireTests(ITestOutputHelper output)
         Burning(w, camp, Resource.Stick, 10); // seen burning from where it stands, so the hours it remembers are kept
         Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 48 };
         npc.Tile = away;
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         Assert.NotEqual(Stat.Warmth, MindOf(npc).Plan?.Stat);
     }
 
@@ -205,7 +205,7 @@ public class NpcFireTests(ITestOutputHelper output)
         Burning(w, camp, Resource.Stick, 10);
         Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 3 };
         npc.Tile = away;
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         var plan = MindOf(npc).Plan;
         Assert.Equal(Stat.Warmth, plan?.Stat);
@@ -257,7 +257,7 @@ public class NpcFireTests(ITestOutputHelper output)
         Items.AddPiece(pack, Resource.RawMeat, 0.4, frozen ? [new(EffectKind.Frozen, 1, false)] : []);
         npc.Body.CaloriesKcal = 0;
         MindOf(npc).Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine(a.ToString());
         Assert.Equal(putsOn, a is PutOn);
     }
@@ -322,11 +322,11 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(pile, Resource.Stick, 5);
         Memories.Receipt(w, npc, camp);
         var atCamp = new List<WorldEvent>();
-        Npc.Decide(w, npc, atCamp);
+        Minds.Decide(w, npc, atCamp);
         npc.Tile = new TileId(camp.X + 1, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(npc.Tile).IsPassable());
         var away = new List<WorldEvent>();
-        var (a, _) = Npc.Decide(w, npc, away);
+        var (a, _) = Minds.Decide(w, npc, away);
         output.WriteLine($"at camp: {string.Join(", ", atCamp)}\naway: {a}; {string.Join(", ", away)}");
         Assert.Contains(atCamp, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
         Assert.Contains(away, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
@@ -353,7 +353,7 @@ public class NpcFireTests(ITestOutputHelper output)
         Assert.True(Map.Of(w).TerrainAt(npc.Tile).IsPassable());
         npc.Body.CoreTempF = 96.0;
         var events = new List<WorldEvent>();
-        var (a, _) = Npc.Decide(w, npc, events);
+        var (a, _) = Minds.Decide(w, npc, events);
         output.WriteLine($"{a}; {MindOf(npc).Plan}; {string.Join(", ", events)}");
         Assert.DoesNotContain(events, e => e is NeedDropped d && d.Reason.Contains("room in the pack"));
         Assert.Equal(Direction.West, Assert.IsType<Travel>(a).Dir);
@@ -434,7 +434,7 @@ public class NpcFireTests(ITestOutputHelper output)
             }
             if (c.Pit == PitKind.Burning) Burning(w, camp, Resource.Stick, 0.5);
             npc.Body.CoreTempF = c.Cold ? 96.0 : 98.6;
-            var (a, _) = Npc.Decide(w, npc, []);
+            var (a, _) = Minds.Decide(w, npc, []);
             var why = $"{c}: chose {a}";
             if (a is StartFire or AddFuel) Assert.True(Sim.Refusal(w, a) == null, $"{why}, refused: {Sim.Refusal(w, a)}");
             if (MindOf(npc).Plan?.Stat == Stat.Warmth && !(Fire.CurrentPitAt(w, camp) is { } p && (Fire.IsActive(p) || p.HasEmbers)))

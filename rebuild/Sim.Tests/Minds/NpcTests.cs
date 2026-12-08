@@ -23,7 +23,7 @@ public class NpcTests(ITestOutputHelper output)
     }
 
 
-    static (Activity Activity, int Minutes) Decide(World w, Agent a) => Npc.Decide(w, a, []);
+    static (Activity Activity, int Minutes) Decide(World w, Agent a) => Minds.Decide(w, a, []);
 
     static FireState Pit(World w, TileId tile, Resource fuel, double kg)
     {
@@ -42,14 +42,14 @@ public class NpcTests(ITestOutputHelper output)
     public void ARunStartsWithACompanionAtTheCamp_NamedTheSameAfterASave()
     {
         var w = World.Start(17);
-        var companion = Assert.Single(w.Agents.Values, a => a.Mind is NpcMind);
+        var companion = Assert.Single(w.Agents.Values, a => TestKit.IsNpc(a));
         Assert.Equal(Map.Of(w).Camp, companion.Tile);
         string name = Names.Person(w, companion.Id);
         Assert.Contains(name, Content.Tables.PersonNames);
         Assert.Equal(name, Names.Person(TestWorlds.Load(Save.ToJson(w)), companion.Id));
         Assert.Equal(name, Cause.Describe(w, companion.Id));
         Assert.Contains(companion.Id, Memory.Of(w.Agent(AgentId.Player)).Sightings.Keys); // seen from the first minute
-        Assert.DoesNotContain(TestWorlds.New(17).Agents.Values, a => a.Mind is NpcMind);
+        Assert.DoesNotContain(TestWorlds.New(17).Agents.Values, a => TestKit.IsNpc(a));
     }
 
     /// Freezing beside a fire that is burning low, and parched with nothing to drink: warmth comes first, so it feeds
@@ -232,7 +232,7 @@ public class NpcTests(ITestOutputHelper output)
                 var s = SeenSurface.Of(Ground.Underfoot(w, t));
                 explored.Remember(t, t == pond ? s with { WaterDepthM = 0.1, Iced = false } : s, w.Minute);
             }
-        var (a, _) = Npc.Decide(w, npc, []);
+        var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}, plan {mind.Plan}");
         Assert.Equal(Direction.East, Assert.IsType<Travel>(a).Dir);
         Assert.Equal(pond, TargetOf(npc));
@@ -352,7 +352,7 @@ public class NpcTests(ITestOutputHelper output)
         var npc = Npc.Spawn(w, start, camp);
         var wolfTile = new TileId(start.X + 1, start.Y);
         Agents.SpawnGroup(w, Species.Wolf, wolfTile, 3);
-        var (a, _) = Npc.Decide(w, w.Agent(npc), []);
+        var (a, _) = Minds.Decide(w, w.Agent(npc), []);
         var travel = Assert.IsType<Travel>(a);
         Assert.True(MapGen.Manhattan(Map.Step(start, travel.Dir), wolfTile) > 1, $"ran {travel.Dir}, toward the wolves");
     }
@@ -367,7 +367,7 @@ public class NpcTests(ITestOutputHelper output)
         var b = w.Agent(npc).Body;
         b.Worn.Clear();
         b.CoreTempF = 97.7;
-        Npc.Decide(w, w.Agent(npc), []);
+        Minds.Decide(w, w.Agent(npc), []);
         Assert.Equal(Stat.Warmth, MindOf(w.Agent(npc)).Plan?.Stat);
     }
 
@@ -496,7 +496,7 @@ public class NpcTests(ITestOutputHelper output)
     public void TargetFat_AdaptsDownOverALeanWeek_NeverBelowTheFloor()
     {
         var body = BodyState.BaselineHuman();
-        var mind = new NpcMind { Memory = new Memory(), TargetFatKg = body.FatKg };
+        var mind = new Mind { Memory = new Memory(), TargetFatKg = body.FatKg };
         body.FatKg = 7.0;
         for (int m = 0; m < 7 * 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.InRange(mind.TargetFatKg, 7.0, 7.3);
@@ -510,7 +510,7 @@ public class NpcTests(ITestOutputHelper output)
     {
         var body = BodyState.BaselineHuman();
         body.FatKg = 7.5;
-        var mind = new NpcMind { Memory = new Memory(), TargetFatKg = 8.0 };
+        var mind = new Mind { Memory = new Memory(), TargetFatKg = 8.0 };
         for (int m = 0; m < 1440; m++) Npc.AdaptTargetFat(mind, body);
         Assert.Equal(7.5 + 0.5 * Math.Pow(0.5, 1 / Npc.TargetFatHalfLifeDays), mind.TargetFatKg, 9);
     }

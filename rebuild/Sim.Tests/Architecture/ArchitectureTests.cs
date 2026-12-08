@@ -37,6 +37,10 @@ public class ArchitectureTests
     /// between folders without the checks that read it by name.
     internal static string SimFile(string name) => SimFiles().Single(f => Path.GetFileName(f) == name);
 
+    /// The one decide's files (Deciding's partials, one a goal or a stage).
+    internal static IEnumerable<string> DecidingFiles() =>
+        SimFiles().Where(f => f.Contains($"{Path.DirectorySeparatorChar}Minds{Path.DirectorySeparatorChar}Deciding{Path.DirectorySeparatorChar}"));
+
     [Fact]
     public void SimFileNames_AreUniqueAcrossFolders()
     {
@@ -170,7 +174,7 @@ public class ArchitectureTests
     public void ExposureRules_CatchASecondModel(string body)
     {
         string[] lines = ["    static double Forecast(World world, TileId tile)", "    {", body, "    }"];
-        Assert.NotEmpty(ExposureViolations("Npc.cs", lines));
+        Assert.NotEmpty(ExposureViolations("Warmth.cs", lines));
         // Allowed in Noticing.WindNow, which reads the wind's heading; not in another member of the same file.
         string[] scent = ["    static double WindNow(World world, long minute)", "    {", "        var sky = Weather.At(world, minute);", "    }",
                           "    static double Other(World world)", "    {", "        var sky = Weather.At(world, 0);", "    }"];
@@ -199,7 +203,7 @@ public class ArchitectureTests
         (@"\bCarcasses\.Scent\(", "reads a carcass's scent", []),
         (@"\.SmellFactor\b", "reads a nose", SpeciesLoading),
         (@"\.PerceptionFactor\b", "reads a sight's perception",
-            [.. SpeciesLoading, ("Needs.cs", "RoamTiles", "how far an animal roams, not noticing")]),
+            [.. SpeciesLoading, ("Food.cs", "RoamTiles", "how far an animal roams, not noticing")]),
         (@"\.StealthFactor\b", "reads a target's stealth",
             [.. SpeciesLoading, ("Fauna.cs", "PreyNotices", "combat's pack-hunt roll, until the combat rebuild (#59)")]),
     ];
@@ -227,7 +231,7 @@ public class ArchitectureTests
     public void NoticingRules_CatchASecondModel(string body)
     {
         string[] lines = ["    static bool Spots(World world, Agent animal, Agent threat)", "    {", body, "    }"];
-        Assert.NotEmpty(Violations(NoticingRules, "Needs.cs", lines));
+        Assert.NotEmpty(Violations(NoticingRules, "Food.cs", lines));
         // Allowed in PreyNotices, combat's roll until the combat rebuild; not in another member of the same file.
         string[] fauna = ["    public static bool PreyNotices(World world, Agent predator, Agent prey)", "    {", "        stealth *= row.StealthFactor;", "    }",
                           "    static bool Other(World world)", "    {", "        stealth *= row.StealthFactor;", "    }"];
@@ -297,7 +301,7 @@ public class ArchitectureTests
         // Its own live build, never Phase3GateTests.BusyDay: a save/load copy would split a shared object in two.
         var (world, _) = Phase3GateTests.Run(160);
         // The NPC is in it, caught with work in hand: its mind and its work session are walked too.
-        var npc = world.Agents.Values.Single(a => a.Mind is NpcMind);
+        var npc = world.Agents.Values.Single(a => TestKit.IsNpc(a));
         // Revived (as Play revives the player) and watered, so the save is walked with a living NPC whatever
         // the busy day made of it: on seed 17 a wolf pack lies up on its kill beside the NPC's camp.
         if (!Sim.IsAlive(npc)) npc.Members[0] = BodyState.BaselineHuman();
@@ -342,8 +346,8 @@ public class ArchitectureTests
             }
         }
         Assert.Contains(typeof(Carcass), seen); // the walk reached the tiles' contents
-        Assert.Contains(typeof(AnimalMind), seen); // and through the polymorphic mind
-        Assert.Contains(typeof(NpcMind), seen);
+        Assert.Contains(typeof(Mind), seen); // and through the mind to its polymorphic memory
+        Assert.Contains(typeof(NativeMemory), seen);
         Assert.Contains(typeof(Doing), seen); // and what an agent is doing, work in hand and all
         Assert.Contains(typeof(WorkSession), seen);
         Assert.True(violations.Count == 0, string.Join("\n", violations));

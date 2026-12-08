@@ -98,7 +98,7 @@ public static class Opinion
             }
     }
 
-    internal static void Part(World world, AgentId one, IEnumerable<AgentId> others)
+    public static void Part(World world, AgentId one, IEnumerable<AgentId> others)
     {
         foreach (var b in others)
         {

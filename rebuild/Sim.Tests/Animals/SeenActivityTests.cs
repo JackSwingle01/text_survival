@@ -29,7 +29,7 @@ public class SeenActivityTests
         var w = TestWorlds.New(17);
         var me = w.Agent(AgentId.Player);
         var lead = w.Agent(Agents.SpawnGroup(w, Species.Caribou, me.Tile, 3)[0]);
-        Fauna.MindOf(lead).Choice = TestKit.Grazing(lead.Id, me.Tile);
+        lead.Mind.Choice = TestKit.Grazing(lead.Id, me.Tile);
         lead.Doing = null;
         Assert.Equal(SeenActivity.Grazing, Memories.Seen(w, me).Single(s => s.Key == lead.Id).Value.Activity);
     }

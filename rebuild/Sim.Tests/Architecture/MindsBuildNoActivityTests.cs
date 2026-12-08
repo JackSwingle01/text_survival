@@ -47,14 +47,12 @@ public class MindsBuildNoActivityTests
         _ => 4,
     };
 
-    [Fact]
-    public void TheNpcMind_BuildsNoActivity() =>
-        Assert.Empty(Constructions(WithNested(typeof(Npc)).Concat(WithNested(typeof(Planner))).Append(typeof(NpcMind))));
+    /// The one decide and the class behind it (Minds, Deciding), the animals' forecasts (Fauna), the planner and the runner.
+    internal static IEnumerable<Type> MindTypes() =>
+        new[] { typeof(Minds), typeof(Minds).Assembly.GetType("Survival.Deciding")!, typeof(Npc), typeof(Fauna), typeof(Planner), typeof(PlanRunner), typeof(Mind) }.SelectMany(WithNested);
 
-    /// Fauna is the animal's mind and the hunt it begins: neither builds an act, the animal's every act is offered it.
     [Fact]
-    public void TheAnimalMind_BuildsNoActivity() =>
-        Assert.Empty(Constructions(WithNested(typeof(Fauna)).Append(typeof(AnimalMind))));
+    public void NoMind_BuildsAnActivity() => Assert.Empty(Constructions(MindTypes()));
 
     /// The scan sees what it looks for: the verbs build every act they offer, in closures among them.
     [Fact]

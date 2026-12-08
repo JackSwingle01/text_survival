@@ -51,12 +51,12 @@ public class OccupiedTests
         var (w, kill, _) = AKillWithAPackOnIt();
         w.Agents.Remove(P);
         var npc = w.Agent(Npc.Spawn(w, kill.Tile));
-        TestKit.ClearResources(((NpcMind)npc.Mind).Pack);
+        TestKit.ClearResources((npc.Mind).Pack);
         npc.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(npc.Body);
         TestKit.Observe(w, npc);
         Assert.Contains(Verbs.At(w, npc.Id).LocationFeatures.Single(f => f.LocationFeature == kill).Conditions, c => c.Kind == ConditionKind.Occupied);
         var events = new List<WorldEvent>();
-        var (chosen, _) = Npc.Decide(w, npc, events);
+        var (chosen, _) = Minds.Decide(w, npc, events);
         Assert.IsNotType<Butcher>(chosen);
         Assert.Null(Sim.Refusal(w, chosen));
         Assert.DoesNotContain(events, e => e is NeedStuck);
@@ -71,7 +71,7 @@ public class OccupiedTests
         Assert.True(Occupied(w, P, kill), "the flame works only through their fear, which takes a minute to rise");
         Sim.Advance(w, 1);
         Assert.All(pack, id => Assert.Equal(kill.Tile, w.Agent(id).Tile));
-        Assert.All(pack, id => Assert.True(Fauna.MindOf(w.Agent(id)).Fear > Fauna.AfraidLevel, $"{id} is not afraid of the torch"));
+        Assert.All(pack, id => Assert.True(w.Agent(id).Mind.Fear > Fauna.AfraidLevel, $"{id} is not afraid of the torch"));
         Assert.DoesNotContain(MenuOf(w, P, kill).Conditions, c => c.Kind == ConditionKind.Occupied);
         Assert.NotEqual(PackHoldsIt, Sim.Step(w, ButcherOf(P, kill), 1).InterruptedReason);
     }
@@ -87,14 +87,14 @@ public class OccupiedTests
         w.Fires.Remove(torch);
         Assert.False(Occupied(w, P, kill));
         Sim.Advance(w, 60);
-        Assert.All(pack, id => Assert.True(Fauna.MindOf(w.Agent(id)).Fear <= Fauna.AfraidLevel));
+        Assert.All(pack, id => Assert.True(w.Agent(id).Mind.Fear <= Fauna.AfraidLevel));
     }
 
     [Fact]
     public void AFrightened_Fleeing_OrFighting_PackDoesNotOccupy()
     {
         var (w, kill, pack) = AKillWithAPackOnIt();
-        var minds = pack.Select(id => Fauna.MindOf(w.Agent(id))).ToList();
+        var minds = pack.Select(id => w.Agent(id).Mind).ToList();
         bool Listed() => MenuOf(w, P, kill).Conditions.Any(c => c.Kind == ConditionKind.Occupied);
         Assert.True(Listed());
         foreach (var mind in minds) mind.Fear = 0.9;

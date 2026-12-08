@@ -615,7 +615,7 @@ public static class Items
         Totals(inv).Sum(x => x.Kg) + inv.Gear.Sum(WeightKg) + (inv.Projects?.Sum(p => WeightKg(p.Materials)) ?? 0);
 
     /// Null for an agent that carries nothing (an animal).
-    public static Inventory? PackOf(Agent agent) => (agent.Mind as PersonMind)?.Pack;
+    public static Inventory? PackOf(Agent agent) => Fauna.HasHands(agent) ? agent.Mind.Pack : null;
 
     public static Inventory Pack(World world, AgentId who) =>
         PackOf(world.Agent(who)) ?? throw new InvalidOperationException($"{who} carries nothing");
@@ -711,7 +711,7 @@ public static class Items
     {
         var taker = world.Agent(who);
         var tile = taker.Tile;
-        bool taken = taker.Mind is not PersonMind || Memories.CampOf(world, taker) != tile;
+        bool taken = PackOf(taker) == null || taker.Mind.Camp != tile;
         var by = new Cause(who, $"taken by {Cause.Describe(world, who)}");
         double moved = 0;
         var cache = from is CacheId id && Caches.Find(world, id) is { } c && c.Tile == tile ? c : null;

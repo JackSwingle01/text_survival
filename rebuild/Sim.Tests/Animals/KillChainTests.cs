@@ -720,7 +720,7 @@ public class KillChainTests
         Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, kill)?.Reason);
         Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, caribou, forage)?.Reason);
         Assert.Null(Conditions.Occupied(w, wolves, kill)); // the occupant's own meal
-        foreach (var wolf in wolves.In(w)) Fauna.MindOf(wolf).Fear = 0.9; // an afraid pack holds nothing
+        foreach (var wolf in wolves.In(w)) wolf.Mind.Fear = 0.9; // an afraid pack holds nothing
         Assert.Null(Conditions.Occupied(w, ravens, kill));
         Assert.Null(Conditions.Occupied(w, caribou, forage));
         Assert.Null(Sim.Refusal(w, TestKit.Feed(w, ravens)));

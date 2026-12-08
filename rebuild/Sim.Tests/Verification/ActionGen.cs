@@ -242,7 +242,7 @@ static class ActionGen
             case Act.GatherCharcoal: return new GatherCharcoal(P);
             case Act.Hunt:
                 {
-                    var animals = w.Agents.Values.Where(a => a.Tile == tile && a.Mind is AnimalMind).Select(a => a.Id).ToList();
+                    var animals = w.Agents.Values.Where(a => a.Tile == tile && TestKit.IsAnimal(a)).Select(a => a.Id).ToList();
                     return new Hunt(P, PickOf(animals, pick, P)); // no animal here: refused
                 }
             case Act.HuntSmallGame: return new HuntSmallGame(P); // on water, underground or in the dark: refused
@@ -266,7 +266,7 @@ static class ActionGen
 
     /// No one here: an id no agent holds, so the proposal is refused.
     static AgentId PersonHere(World w, int pick) =>
-        PickOf(w.Agents.Values.Where(a => a.Tile == w.Agent(P).Tile && a.Mind is NpcMind).Select(a => a.Id).ToList(), pick, new AgentId(int.MaxValue));
+        PickOf(w.Agents.Values.Where(a => a.Tile == w.Agent(P).Tile && TestKit.IsNpc(a)).Select(a => a.Id).ToList(), pick, new AgentId(int.MaxValue));
 
     static readonly CombatAction[] Rounds =
     [
@@ -372,7 +372,7 @@ static class ActionGen
         {
             // Every agent is one body (decision record "Animals are individuals"), and a dead animal leaves the world.
             if (a.Members.Count != 1) throw new InvalidOperationException($"after step {step}: {id} has {a.Members.Count} bodies");
-            if (a.Mind is AnimalMind && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
+            if (TestKit.IsAnimal(a) && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
             foreach (var b in a.Members) Finite(b, $"after step {step}: {id}");
         }
     }

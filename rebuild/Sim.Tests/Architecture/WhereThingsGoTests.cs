@@ -134,7 +134,7 @@ public class WhereThingsGoTests
     {
         var problems = new List<string>();
         var roots = SimTypes.Where(t => t.GetCustomAttribute<JsonPolymorphicAttribute>() != null).ToList();
-        Assert.Contains(typeof(Mind), roots);
+        Assert.Contains(typeof(IMemory), roots);
         Assert.Contains(typeof(Activity), roots);
         Assert.Contains(typeof(WorldEvent), roots);
         foreach (var root in roots)
@@ -377,7 +377,7 @@ public class WhereThingsGoTests
         AssertNone(problems);
     }
 
-    // ---- NpcUsesOnlyThePublicInterface ----
+    // ---- TheMindUsesOnlyThePublicInterface ----
 
     static readonly Regex NpcForbiddenCalls = new(@"\bSim\.Start\b|\bFauna\.BeginHunt\b|\bCombat\.ResolveHeadless\b");
 
@@ -404,15 +404,17 @@ public class WhereThingsGoTests
 
     static Type OuterMost(Type t) => t.DeclaringType is { } d ? OuterMost(d) : t;
 
-    /// The NPC and the planner it will share with animals: neither may be handed the true world (spec "What animals know").
-    static readonly string[] PublicInterfaceOnly = ["Npc.cs", "Planner.cs"];
+    /// The one decide, the NPC's spawning and the planner: none may be handed the true world (spec "What animals know").
+    static IEnumerable<string> PublicInterfaceOnly() =>
+        ArchitectureTests.DecidingFiles().Concat([ArchitectureTests.SimFile("Npc.cs"), ArchitectureTests.SimFile("Planner.cs")]);
 
     [Fact]
-    public void NpcUsesOnlyThePublicInterface()
+    public void TheMindUsesOnlyThePublicInterface()
     {
-        var files = PublicInterfaceOnly.Select(f => (File: f, Code: CodeOf(ArchitectureTests.SimFile(f)))).ToList();
+        var files = PublicInterfaceOnly().Select(f => (File: Path.GetFileName(f), Code: CodeOf(f))).ToList();
         var npcTypes = files.SelectMany(f => Regex.Matches(f.Code, @"\b(?:class|record|struct|enum)\s+(\w+)")).Select(m => m.Groups[1].Value).ToHashSet();
         Assert.Contains("Npc", npcTypes);
+        Assert.Contains("Deciding", npcTypes);
         Assert.Contains("Planner", npcTypes);
         const BindingFlags publicMembers = BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
         var publicNames = SimTypes.Where(t => t.IsPublic || t.IsNestedPublic).SelectMany(t => t.GetMembers(publicMembers)).Select(m => m.Name).ToHashSet();
@@ -442,22 +444,26 @@ public class WhereThingsGoTests
             $"Choose an activity and let Sim.Step run it; read the world through verbs, refusals, forecasts and memory ({Guide}, Agent behaviour)")]);
     }
 
-    // ---- NpcNamesNoFuel ----
+    // ---- TheMindNamesNoFuel ----
 
     static readonly Regex FireTables = new(@"\bFire\.(?:Props|Tinders|FuelHours)\b");
 
     [Fact]
-    public void NpcNamesNoFuel()
+    public void TheMindNamesNoFuel()
     {
-        var code = CodeOf(ArchitectureTests.SimFile("Npc.cs"));
         var fuels = new Regex($@"\bResource\.(?:{string.Join("|", Fire.Props.Keys.Select(r => r.ToString()))})\b");
         var found = new List<(string Key, string Detail)>();
-        foreach (var rx in new[] { fuels, FireTables })
-            foreach (Match m in rx.Matches(code))
-            {
-                int line = LineOf(code, m.Index);
-                found.Add(($"Npc.cs:{m.Value}", $"Npc.cs:{line} names {m.Value}: {LineAt(code, line)}"));
-            }
+        foreach (var file in PublicInterfaceOnly())
+        {
+            var code = CodeOf(file);
+            string name = Path.GetFileName(file);
+            foreach (var rx in new[] { fuels, FireTables })
+                foreach (Match m in rx.Matches(code))
+                {
+                    int line = LineOf(code, m.Index);
+                    found.Add(($"{name}:{m.Value}", $"{name}:{line} names {m.Value}: {LineAt(code, line)}"));
+                }
+        }
         AssertNone([.. found.DistinctBy(f => f.Key).Select(f => $"{f.Detail}. " +
             $"Ask Fire.Forecast what a fire needs and what goes on next, and do what it says ({Guide}, Forecast)")]);
     }

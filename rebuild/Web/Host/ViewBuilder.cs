@@ -272,7 +272,7 @@ sealed class ViewBuilder(World world, int gen)
     BodyDto BodyOf(BodyState b)
     {
         var shown = BodyReadOut.Of(b);
-        var skills = (_player.Mind as PersonMind)?.Skills ?? [];
+        var skills = _player.Mind.Skills;
         return new BodyDto(Math.Round(b.CoreTempF, 1), b.BloodPct, Math.Round(b.CaloriesKcal), Math.Round(b.HydrationMl), Rested(b),
             [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2))), .. EffectsOf(b)],
             [.. shown.Where(c => c.Pct < 0.995).Select(c => new BodyFunctionDto(Names.Title(c.Function), Math.Round(c.Pct, 3)))],

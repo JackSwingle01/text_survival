@@ -69,7 +69,7 @@ public class PackTests(ITestOutputHelper output)
         var one = Agents.SpawnGroup(w, Species.Wolf, T(18), 3).Select(w.Agent).ToList();
         var other = Agents.SpawnGroup(w, Species.Wolf, T(22), 3).Select(w.Agent).ToList();
         foreach (var wolf in one.Concat(other)) TestKit.SetHunger(wolf, Hungry);
-        Assert.DoesNotContain(other, o => Fauna.IsKin(one[0], o));
+        Assert.DoesNotContain(other, o => Company.IsKin(one[0], o));
         int together = 0;
         var visited = new HashSet<TileId>();
         for (int i = 0; i < 24 * 60; i++)
@@ -83,7 +83,7 @@ public class PackTests(ITestOutputHelper output)
         Assert.True(visited.Count >= 5, $"the packs kept to {visited.Count} tiles: they never ranged");
         // Giving way, a pack steps off a rival it has just seen.
         Assert.True(together < 240, $"the rival packs were within a tile of each other {together} minutes");
-        Assert.DoesNotContain(other, o => one.Any(a => Fauna.IsKin(a, o)));
+        Assert.DoesNotContain(other, o => one.Any(a => Company.IsKin(a, o)));
     }
 
     /// Time together, as the world steps: a fed wolf and a fed bear, strangers of other kinds, come to count each other as
@@ -97,15 +97,15 @@ public class PackTests(ITestOutputHelper output)
         var w = PlannerTests.Strip();
         var wolf = Wolves(w, T(5), 1, hunger: 0)[0];
         var bear = w.Agent(Agents.Spawn(w, Species.Bear, together ? T(5) : T(35)));
-        Assert.False(Fauna.IsKin(wolf, bear));
+        Assert.False(Company.IsKin(wolf, bear));
         for (int h = 0; h < 3 * 24; h++)
         {
             Sim.Advance(w, 60);
             foreach (var a in new[] { wolf, bear }) TestKit.SetHunger(a, 0); // fed, so neither roams
         }
         output.WriteLine($"{Opinion.Of(wolf, bear):F3} / {Opinion.Of(bear, wolf):F3}; tiles {wolf.Tile} {bear.Tile}");
-        Assert.Equal(together, Fauna.IsKin(wolf, bear));
-        Assert.Equal(together, Fauna.IsKin(bear, wolf));
+        Assert.Equal(together, Company.IsKin(wolf, bear));
+        Assert.Equal(together, Company.IsKin(bear, wolf));
     }
 
     /// A wolf attacking a bison: after the fight each thinks ill of the other, and the wolf's pack, not drawn in, is
@@ -126,7 +126,7 @@ public class PackTests(ITestOutputHelper output)
             Assert.True(Opinion.Of(pack[0], bison) < 0);
             Assert.True(Opinion.Of(bison, pack[0]) < 0);
             Assert.Equal(0, Opinion.Of(pack[1], bison));
-            Assert.True(Fauna.IsKin(pack[0], pack[1]));
+            Assert.True(Company.IsKin(pack[0], pack[1]));
             return;
         }
         Assert.Fail("every fight left one dead");
@@ -150,7 +150,7 @@ public class PackTests(ITestOutputHelper output)
                 for (int skip = 0; skip < seed; skip++) Agents.Remove(w, Agents.Spawn(w, Species.Hare, tile));
                 Combat.LeaveCarcass(w, tile, Species.Caribou, BodyState.Create(SpeciesTable.Of(Species.Caribou).Body, 110, 0.08, 0.47), new Cause(null, "a test"));
                 var pack = Wolves(w, tile, wolves, hunger: 0.3);
-                foreach (var wolf in pack) Fauna.MindOf(wolf).Choice = TestKit.Feed(w, wolf.Id);
+                foreach (var wolf in pack) wolf.Mind.Choice = TestKit.Feed(w, wolf.Id);
                 Assert.True(Fauna.HoldsAKill(w, pack[0]));
                 var hunter = Npc.Spawn(w, tile);
                 var spear = Items.Make("wooden_spear");
@@ -183,7 +183,7 @@ public class PackTests(ITestOutputHelper output)
         Agents.Spawn(w, Species.Caribou, T(26));
         Sim.Advance(w, 2);
         var youngest = pack.MaxBy(a => a.Id)!;
-        Assert.Equal(leaves, !pack.Where(a => a != youngest).Any(a => Fauna.IsKin(a, youngest)));
-        Assert.All(pack.Where(a => a != youngest), a => Assert.True(pack.Where(b => b != youngest && b != a).All(b => Fauna.IsKin(a, b))));
+        Assert.Equal(leaves, !pack.Where(a => a != youngest).Any(a => Company.IsKin(a, youngest)));
+        Assert.All(pack.Where(a => a != youngest), a => Assert.True(pack.Where(b => b != youngest && b != a).All(b => Company.IsKin(a, b))));
     }
 }

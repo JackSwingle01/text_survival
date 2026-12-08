@@ -172,9 +172,9 @@ public static partial class Combat
         foreach (var u in enc.Units) u.Target = enc.Units.IndexOf(NearestEnemy(enc, u)!);
         enc.FireCell = (enc.Units.FirstOrDefault(IsPlayer) ?? enc.Units[0]).Position;
         world.Encounters.Add(enc);
-        // Anyone awake beside a fight stops what they are at, and their mind chooses whether to help.
+        // A person awake beside a fight stops what they are at, and their mind chooses whether to help; an animal is not stopped.
         foreach (var bystander in Nearby.At(world, tile).Where(a => all.All(f => f.Agent != a.Id)))
-            if (bystander is { Mind: NpcMind, Doing: Doing d } && Sim.Looks(bystander, d.Activity)) Sim.EndDoing(world, bystander, events ?? []);
+            if (bystander is { Mind.FromInput: false, Doing: Doing d } && Fauna.HasHands(bystander) && Sim.Looks(bystander, d.Activity)) Sim.EndDoing(world, bystander, events ?? []);
         return enc;
     }
 
@@ -247,7 +247,6 @@ public static partial class Combat
     public static List<Agent> Side(World world, Agent agent)
     {
         var side = new List<Agent> { agent };
-        if (agent.Mind is not AnimalMind) return side;
         var here = Nearby.At(world, agent.Tile);
         for (int i = 0; i < here.Count; i++)
             if (OnSide(world, agent, here[i])) side.Add(here[i]);
@@ -255,7 +254,7 @@ public static partial class Combat
     }
 
     public static bool OnSide(World world, Agent agent, Agent other) =>
-        Fauna.IsKin(agent, other) && other.Tile == agent.Tile && !Sim.Held(world, other.Id);
+        Company.IsKin(agent, other) && other.Tile == agent.Tile && !Sim.Held(world, other.Id);
 
     public static List<Fighter> SendSide(World world, AgentId lead, int maxExtra = 3)
     {
@@ -288,7 +287,7 @@ public static partial class Combat
 
     const double ActiveHoursBoldnessDelta = 0.1;
 
-    /// Hunger and learned fear live on AnimalMind (Fauna), so callers pass them in.
+    /// Hunger and learned fear live on the mind and body (Fauna), so callers pass them in.
     public static double Boldness(World world, AgentId who, BodyState target, Species targetSpecies, bool defending = false,
         double hunger = 0, double fear = 0, int othersWithTarget = 0)
     {
@@ -680,7 +679,7 @@ public static partial class Combat
                 var body = BodyOf(world, u);
                 Body.TickWounds(body, world.Rng("body", u.Agent));
                 // An animal burns and mends in the minute it bleeds (Fauna.Tick).
-                if (world.Agent(u.Agent) is { Mind: AnimalMind } animal && Body.IsAlive(body)) Fauna.Live(world, animal, body, sleeping: false);
+                if (world.Agent(u.Agent) is { } animal && !Sim.LivesTheFullBody(animal.Species) && Body.IsAlive(body)) Fauna.Live(world, animal, body, sleeping: false);
                 body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute - 1) + 1;
             }
             Sweep(world, enc, events, by: null);

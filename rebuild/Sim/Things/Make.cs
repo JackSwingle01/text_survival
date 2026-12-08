@@ -342,7 +342,7 @@ public static class Making
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.Dark;
         if (world.Projects.TryGetValue(tile, out var other) && other.Recipe != r.Id) return new($"a {Names.Lower(Recipes.Get(other.Recipe).Name)} is half-built here");
         if (r.Requires.Contains(Requirement.NoShelter) && BlockingShelter(world, tile, r) is { } s) return new($"there is already a shelter here ({s.Name})");
-        if (r.Result.Camp && agent.Mind is PersonMind { Camp: TileId camp } && camp == tile) return new("this is already your camp");
+        if (r.Result.Camp && agent.Mind.Camp == tile) return new("this is already your camp");
         if (!r.Result.Camp && r.Result.Bedding is BeddingKind bed && AsGoodABed(world, tile, bed) is { } there)
             return new($"the {there.Name.ToLowerInvariant()} here is as good as a {Shelters.Beddings[bed].Name.ToLowerInvariant()}");
         if (r.Result.Cache is CacheKind cache && Caches.At(world, tile).Any(c => world.Caches[c].Kind == cache))
@@ -676,7 +676,7 @@ public static class Making
         else if (r.Result.Bedding is BeddingKind bed)
         {
             if (AsGoodABed(world, tile, bed) == null) Shelters.PlaceBedding(world, tile, bed, new Cause(agent.Id, $"made by {Cause.Describe(world, agent.Id)}"));
-            if (r.Result.Camp) ((PersonMind)agent.Mind).Camp = tile;
+            if (r.Result.Camp) agent.Mind.Camp = tile;
         }
         else if (r.Result.Pit is PitType pit) Fire.Dig(world, agent, pit);
         else if (r.Result.Cache is CacheKind cache) Caches.Place(world, tile, cache, new Cause(agent.Id, $"built by {Cause.Describe(world, agent.Id)}"));

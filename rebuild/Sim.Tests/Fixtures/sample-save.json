@@ -706,263 +706,7 @@
         }
       ],
       "Mind": {
-        "kind": "player",
-        "Pack": {
-          "Amounts": {
-            "Tinder": 0.18000000000000002,
-            "BirchBark": 1,
-            "Berries": 0.2
-          },
-          "Pieces": {
-            "Stick": [
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.30303030303030304,
-              0.35
-            ],
-            "BirchBranch": [
-              2,
-              2,
-              2
-            ],
-            "Bone": [
-              0.2857142857142857,
-              0.2857142857142857,
-              0.2857142857142857,
-              0.2857142857142857,
-              0.2857142857142857,
-              0.2857142857142857,
-              0.2857142857142857
-            ],
-            "RawMeat": [
-              0.3,
-              0.35
-            ],
-            "RawFish": [
-              0.5
-            ],
-            "SealedBandage": [
-              0.3
-            ],
-            "ChagaTea": [
-              0.4
-            ]
-          },
-          "PieceEffects": {
-            "RawMeat": [
-              [
-                {
-                  "Kind": "Spoiling",
-                  "Severity": 0.0008301630568075956,
-                  "RequiresTreatment": false,
-                  "MinutesLeft": null
-                },
-                {
-                  "Kind": "Frozen",
-                  "Severity": 0.007608037520419676,
-                  "RequiresTreatment": false,
-                  "MinutesLeft": null
-                }
-              ],
-              [
-                {
-                  "Kind": "Spoiling",
-                  "Severity": 0.6004152363376266,
-                  "RequiresTreatment": false,
-                  "MinutesLeft": null
-                },
-                {
-                  "Kind": "Frozen",
-                  "Severity": 0.006865014401633238,
-                  "RequiresTreatment": false,
-                  "MinutesLeft": null
-                }
-              ]
-            ],
-            "RawFish": [
-              [
-                {
-                  "Kind": "Spoiling",
-                  "Severity": 0.00016441139959711093,
-                  "RequiresTreatment": false,
-                  "MinutesLeft": null
-                },
-                {
-                  "Kind": "Frozen",
-                  "Severity": 0.805412195543338,
-                  "RequiresTreatment": false,
-                  "MinutesLeft": null
-                }
-              ]
-            ]
-          },
-          "AmountEffects": {
-            "BirchBark": [
-              {
-                "Kind": "Wet",
-                "Severity": 0.020000000000000004,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
-            ],
-            "Berries": [
-              {
-                "Kind": "Spoiling",
-                "Severity": 0.30015624999999996,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
-            ]
-          },
-          "Gear": [
-            {
-              "Kind": "hand_drill",
-              "Durability": -1,
-              "MaxDurability": -1
-            },
-            {
-              "Kind": "fire_striker",
-              "Durability": -1,
-              "MaxDurability": -1
-            },
-            {
-              "Kind": "torch",
-              "Durability": 1,
-              "MaxDurability": 1
-            },
-            {
-              "Kind": "torch",
-              "Durability": 1,
-              "MaxDurability": 1
-            },
-            {
-              "Kind": "torch",
-              "Durability": 1,
-              "MaxDurability": 1
-            },
-            {
-              "Kind": "flint_knife",
-              "Durability": 29,
-              "MaxDurability": 30
-            },
-            {
-              "Kind": "bone_needle",
-              "Durability": 20,
-              "MaxDurability": 20
-            },
-            {
-              "Kind": "stone",
-              "Durability": -1,
-              "MaxDurability": -1
-            }
-          ],
-          "Projects": [
-            {
-              "Recipe": "stone_club",
-              "MinutesDone": 8,
-              "Materials": {
-                "Amounts": {
-                  "PlantFiber": 0.05
-                },
-                "Pieces": {
-                  "BirchBranch": [
-                    2
-                  ],
-                  "Stone": [
-                    0.5
-                  ]
-                },
-                "Gear": []
-              }
-            },
-            {
-              "Recipe": "mend",
-              "Target": "hide_gloves",
-              "Worn": true,
-              "MinutesDone": 0,
-              "Materials": {
-                "Amounts": {},
-                "Pieces": {
-                  "Sinew": [
-                    0.1
-                  ],
-                  "HideStrip": [
-                    0.3
-                  ]
-                },
-                "Gear": [
-                  {
-                    "Kind": "hide_gloves",
-                    "Durability": 40,
-                    "MaxDurability": 80
-                  }
-                ]
-              }
-            },
-            {
-              "Recipe": "flint_axe",
-              "MinutesDone": 0,
-              "Materials": {
-                "Amounts": {},
-                "Pieces": {
-                  "OakBranch": [
-                    2
-                  ],
-                  "Sinew": [
-                    0.1
-                  ],
-                  "Flint": [
-                    0.3
-                  ]
-                },
-                "Gear": []
-              }
-            }
-          ]
-        },
-        "Skills": {
-          "Firecraft": {
-            "Level": 0,
-            "Xp": 3
-          },
-          "Crafting": {
-            "Level": 0,
-            "Xp": 0.9333333333333332
-          }
-        },
-        "Camp": null,
-        "TravellingWith": [
-          1
-        ],
+        "FromInput": true,
         "Memory": {
           "kind": "full",
           "Discovered": [],
@@ -1393,7 +1137,262 @@
             }
           },
           "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:pQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAPAAAABUAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAPAAAABUAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAACkAAAAAQQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAADsAAAAAAQAEAAAAPAAAACoAAAAAAQADAAAAPAAAACoAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAPAAAACoAAAAAAQADAAAAPAAAACoAAAAAAQADAAAAPAAAACoAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAPAAAACoAAAAAAQADAAAAPAAAACoAdwAAAQADAAIApQAAAB4AAAAAAQAEAAAA"
-        }
+        },
+        "Pack": {
+          "Amounts": {
+            "Tinder": 0.18000000000000002,
+            "BirchBark": 1,
+            "Berries": 0.2
+          },
+          "Pieces": {
+            "Stick": [
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.30303030303030304,
+              0.35
+            ],
+            "BirchBranch": [
+              2,
+              2,
+              2
+            ],
+            "Bone": [
+              0.2857142857142857,
+              0.2857142857142857,
+              0.2857142857142857,
+              0.2857142857142857,
+              0.2857142857142857,
+              0.2857142857142857,
+              0.2857142857142857
+            ],
+            "RawMeat": [
+              0.3,
+              0.35
+            ],
+            "RawFish": [
+              0.5
+            ],
+            "SealedBandage": [
+              0.3
+            ],
+            "ChagaTea": [
+              0.4
+            ]
+          },
+          "PieceEffects": {
+            "RawMeat": [
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.0008301630568075956,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                },
+                {
+                  "Kind": "Frozen",
+                  "Severity": 0.007608037520419676,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.6004152363376266,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                },
+                {
+                  "Kind": "Frozen",
+                  "Severity": 0.006865014401633238,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
+            ],
+            "RawFish": [
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.00016441139959711093,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                },
+                {
+                  "Kind": "Frozen",
+                  "Severity": 0.805412195543338,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
+            ]
+          },
+          "AmountEffects": {
+            "BirchBark": [
+              {
+                "Kind": "Wet",
+                "Severity": 0.020000000000000004,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ],
+            "Berries": [
+              {
+                "Kind": "Spoiling",
+                "Severity": 0.30015624999999996,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ]
+          },
+          "Gear": [
+            {
+              "Kind": "hand_drill",
+              "Durability": -1,
+              "MaxDurability": -1
+            },
+            {
+              "Kind": "fire_striker",
+              "Durability": -1,
+              "MaxDurability": -1
+            },
+            {
+              "Kind": "torch",
+              "Durability": 1,
+              "MaxDurability": 1
+            },
+            {
+              "Kind": "torch",
+              "Durability": 1,
+              "MaxDurability": 1
+            },
+            {
+              "Kind": "torch",
+              "Durability": 1,
+              "MaxDurability": 1
+            },
+            {
+              "Kind": "flint_knife",
+              "Durability": 29,
+              "MaxDurability": 30
+            },
+            {
+              "Kind": "bone_needle",
+              "Durability": 20,
+              "MaxDurability": 20
+            },
+            {
+              "Kind": "stone",
+              "Durability": -1,
+              "MaxDurability": -1
+            }
+          ],
+          "Projects": [
+            {
+              "Recipe": "stone_club",
+              "MinutesDone": 8,
+              "Materials": {
+                "Amounts": {
+                  "PlantFiber": 0.05
+                },
+                "Pieces": {
+                  "BirchBranch": [
+                    2
+                  ],
+                  "Stone": [
+                    0.5
+                  ]
+                },
+                "Gear": []
+              }
+            },
+            {
+              "Recipe": "mend",
+              "Target": "hide_gloves",
+              "Worn": true,
+              "MinutesDone": 0,
+              "Materials": {
+                "Amounts": {},
+                "Pieces": {
+                  "Sinew": [
+                    0.1
+                  ],
+                  "HideStrip": [
+                    0.3
+                  ]
+                },
+                "Gear": [
+                  {
+                    "Kind": "hide_gloves",
+                    "Durability": 40,
+                    "MaxDurability": 80
+                  }
+                ]
+              }
+            },
+            {
+              "Recipe": "flint_axe",
+              "MinutesDone": 0,
+              "Materials": {
+                "Amounts": {},
+                "Pieces": {
+                  "OakBranch": [
+                    2
+                  ],
+                  "Sinew": [
+                    0.1
+                  ],
+                  "Flint": [
+                    0.3
+                  ]
+                },
+                "Gear": []
+              }
+            }
+          ]
+        },
+        "Skills": {
+          "Firecraft": {
+            "Level": 0,
+            "Xp": 3
+          },
+          "Crafting": {
+            "Level": 0,
+            "Xp": 0.9333333333333332
+          }
+        },
+        "TravellingWith": [
+          1
+        ]
       },
       "Crossing": null,
       "Doing": {
@@ -1806,75 +1805,6 @@
         }
       ],
       "Mind": {
-        "kind": "npc",
-        "TargetFatKg": 8.554727280554182,
-        "Asked": {
-          "0": {
-            "For": "Water",
-            "Minute": 0,
-            "Answered": false
-          }
-        },
-        "Pack": {
-          "Amounts": {
-            "Tinder": 0.4158358068638828,
-            "BirchBark": 0.4466518064868005,
-            "Usnea": 0.0848073483212186,
-            "Berries": 0.760412768900878,
-            "Water": 1,
-            "PlantFiber": 0.1468738784335245
-          },
-          "Pieces": {
-            "Stick": [
-              0.2637336259640629,
-              0.2637336259640629,
-              0.2709046272470353,
-              0.2814475388121268,
-              0.2814475388121268,
-              0.2998433577141489,
-              0.2998433577141489,
-              0.4048119722782774,
-              0.4048119722782774
-            ]
-          },
-          "AmountEffects": {
-            "Berries": [
-              {
-                "Kind": "Spoiling",
-                "Severity": 0.0017708333333333335,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
-            ]
-          },
-          "Gear": [
-            {
-              "Kind": "hand_drill",
-              "Durability": -1,
-              "MaxDurability": -1
-            },
-            {
-              "Kind": "ground_stone_axe",
-              "Durability": -1,
-              "MaxDurability": -1
-            },
-            {
-              "Kind": "flint_knife",
-              "Durability": 30,
-              "MaxDurability": 30
-            }
-          ]
-        },
-        "Skills": {
-          "Foraging": {
-            "Level": 0,
-            "Xp": 2.166666666666664
-          }
-        },
-        "Camp": "7,42",
-        "TravellingWith": [
-          0
-        ],
         "LearnedOpinions": {
           "0": 0.6985453969403085
         },
@@ -2356,6 +2286,80 @@
           },
           "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:pQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAeAAAABoAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAeAAAABoAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAACkAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAeAAAADQAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAeAAAABoAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAeAAAABoAAAAAAQAEAAAAaQAAABkAAAAAAQAEAAAAaQAAABkAAAAAAQAEAAAAeAAAABoAAAAAAQAEAAAAaQAAABkAAAAAAQAEAAAAaQAAABkAAAAAAQAEAAAA",
           "LookedFrom": "7,41"
+        },
+        "Pack": {
+          "Amounts": {
+            "Tinder": 0.4158358068638828,
+            "BirchBark": 0.4466518064868005,
+            "Usnea": 0.0848073483212186,
+            "Berries": 0.760412768900878,
+            "Water": 1,
+            "PlantFiber": 0.1468738784335245
+          },
+          "Pieces": {
+            "Stick": [
+              0.2637336259640629,
+              0.2637336259640629,
+              0.2709046272470353,
+              0.2814475388121268,
+              0.2814475388121268,
+              0.2998433577141489,
+              0.2998433577141489,
+              0.4048119722782774,
+              0.4048119722782774
+            ]
+          },
+          "AmountEffects": {
+            "Berries": [
+              {
+                "Kind": "Spoiling",
+                "Severity": 0.0017708333333333335,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ]
+          },
+          "Gear": [
+            {
+              "Kind": "hand_drill",
+              "Durability": -1,
+              "MaxDurability": -1
+            },
+            {
+              "Kind": "ground_stone_axe",
+              "Durability": -1,
+              "MaxDurability": -1
+            },
+            {
+              "Kind": "flint_knife",
+              "Durability": 30,
+              "MaxDurability": 30
+            }
+          ]
+        },
+        "Skills": {
+          "Foraging": {
+            "Level": 0,
+            "Xp": 2.166666666666664
+          }
+        },
+        "Camp": "7,42",
+        "TravellingWith": [
+          0
+        ],
+        "TargetFatKg": 8.554727280554182,
+        "Choice": {
+          "kind": "gather",
+          "Pool": 0,
+          "Focus": "Fuel",
+          "Who": 1
+        },
+        "Asked": {
+          "0": {
+            "For": "Water",
+            "Minute": 0,
+            "Answered": false
+          }
         }
       },
       "Crossing": null
@@ -2647,16 +2651,6 @@
         }
       ],
       "Mind": {
-        "kind": "animal",
-        "Den": "19,42",
-        "Choice": {
-          "kind": "rest",
-          "Who": 2
-        },
-        "FledMinute": -1000000,
-        "Fear": 0,
-        "LastEncounterMinute": -1000000,
-        "LastFedMinute": 0,
         "LearnedOpinions": {
           "3": 0.4
         },
@@ -2685,6 +2679,11 @@
             "19,42": 167
           },
           "LookedFrom": "19,42"
+        },
+        "Camp": "19,42",
+        "Choice": {
+          "kind": "rest",
+          "Who": 2
         }
       },
       "Crossing": null
@@ -2976,16 +2975,6 @@
         }
       ],
       "Mind": {
-        "kind": "animal",
-        "Den": "19,42",
-        "Choice": {
-          "kind": "rest",
-          "Who": 3
-        },
-        "FledMinute": -1000000,
-        "Fear": 0,
-        "LastEncounterMinute": -1000000,
-        "LastFedMinute": 0,
         "LearnedOpinions": {
           "2": 0.4
         },
@@ -2995,6 +2984,11 @@
             "19,42": 167
           },
           "LookedFrom": "19,42"
+        },
+        "Camp": "19,42",
+        "Choice": {
+          "kind": "rest",
+          "Who": 3
         }
       },
       "Crossing": null
@@ -3285,11 +3279,6 @@
         }
       ],
       "Mind": {
-        "kind": "animal",
-        "FledMinute": -1000000,
-        "Fear": 0,
-        "LastEncounterMinute": -1000000,
-        "LastFedMinute": 167,
         "Plan": {
           "Stat": "Water",
           "Priority": "Need",
@@ -3329,7 +3318,8 @@
               "Threat": true
             }
           }
-        }
+        },
+        "LastFedMinute": 167
       },
       "Crossing": {
         "From": "22,42",

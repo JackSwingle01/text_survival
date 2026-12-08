@@ -495,8 +495,8 @@ only thinking well enough of the one asking and with nothing at Critical. Partin
 _Avoid_: command, order, request, invite
 
 **Camp**:
-The place a person lives from for now: its pile and its bed. A person has one camp at a time, made on
-purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
+The place an agent lives from for now: a person's pile and bed, an animal's den. A person has one camp at a
+time, made on purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
 _Avoid_: home, base
 
 **Memory**:

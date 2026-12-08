@@ -204,7 +204,7 @@ public static class Snares
     /// Within the hold it is caught and dies there, unheard of until checked; over it, it breaks the snare and goes free.
     static bool Meet(World world, SnareId id, Agent animal, List<WorldEvent> events)
     {
-        if (Fauna.Flies(animal.Species) || Fauna.LyingUp(Fauna.MindOf(animal)) || !Sim.IsAlive(animal)
+        if (Fauna.Flies(animal.Species) || Fauna.LyingUp(animal.Mind) || !Sim.IsAlive(animal)
             || Combat.EncounterOf(world, animal.Id) != null) return false;
         var s = world.Snares[id];
         double holdKg = Items.Def(s.Gear).Snare!.HoldKg, kg = SpeciesTable.Of(animal.Species).WeightKg;

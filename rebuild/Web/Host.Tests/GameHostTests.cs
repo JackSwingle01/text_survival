@@ -216,7 +216,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         h.NewGame(Seed);
         var w = h.World;
         // The companion setting out would put its own sticks on this pile meanwhile.
-        foreach (var other in w.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(w, other);
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         var pack = Items.Pack(w, AgentId.Player);
         pack.Pieces.Remove(Resource.Stick);
@@ -728,7 +728,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         // Alone: a companion would feed or relight the fire, and its going out in the night is what this tells.
-        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
+        foreach (var other in h.World.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(Scenarios.Apply(h, "supplied"));
         for (int tries = 0; v.Fire is not { Burning: true }; tries++)
         {
@@ -993,7 +993,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         h.NewGame(Seed);
-        foreach (var other in h.World.Agents.Values.Where(a => a.Mind is NpcMind).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
+        foreach (var other in h.World.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
         var v = Parse(h.View());
         var p = h.World.Agent(AgentId.Player);
         for (int i = 0; i < 96; i++) // two days and nights, half an hour at a time

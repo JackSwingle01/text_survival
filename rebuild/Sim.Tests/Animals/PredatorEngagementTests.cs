@@ -59,7 +59,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (w, here) = Open(Night);
         var who = Person(w, here, player);
         var pack = Pack(w, here);
-        var (activity, _) = Fauna.Decide(w, w.Agent(pack));
+        var (activity, _) = Minds.Decide(w, w.Agent(pack), []);
         var hunt = Assert.IsType<Hunt>(activity);
         Assert.Equal(who, hunt.Prey);
     }
@@ -73,7 +73,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var who = Person(w, here, player);
         StrongFire(w, here);
         var pack = Pack(w, here);
-        var (activity, _) = Fauna.Decide(w, w.Agent(pack));
+        var (activity, _) = Minds.Decide(w, w.Agent(pack), []);
         Assert.False(activity is Hunt h && h.Prey == who, $"it chose {activity} beside a roaring fire");
     }
 
@@ -141,7 +141,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var exit = Map.Of(w).Exit;
         w.Agent(P).Tile = exit;
         var pack = Pack(w, exit);
-        var (activity, _) = Fauna.Decide(w, w.Agent(pack));
+        var (activity, _) = Minds.Decide(w, w.Agent(pack), []);
         Assert.False(activity is Hunt, $"it chose {activity}");
     }
 
@@ -155,15 +155,15 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (w, here) = Open(Night);
         var start = East(here, 4);
         var pack = Pack(w, start, count: 2);
-        var (first, _) = Fauna.Decide(w, w.Agent(pack));
+        var (first, _) = Minds.Decide(w, w.Agent(pack), []);
         var step = Assert.IsType<Travel>(first);
         Assert.True(MapGen.Manhattan(Map.Step(start, step.Dir), here) < MapGen.Manhattan(start, here), $"stepped {step.Dir}, away from the person");
 
         if (change == "fire") StrongFire(w, here);
         else Npc.Spawn(w, here);
-        var (then, _) = Fauna.Decide(w, w.Agent(pack));
+        var (then, _) = Minds.Decide(w, w.Agent(pack), []);
         // Still hungry, it may roam off for prey (a food plan to a tile that pays nothing), whichever way that lies.
-        var mind = Fauna.MindOf(w.Agent(pack));
+        var mind = w.Agent(pack).Mind;
         bool roaming = mind.Plan is { Stat: Stat.Food } && mind.Steps is [{ Verb: StepVerb.Go }, ..];
         Assert.False(!roaming && then is Travel t && MapGen.Manhattan(Map.Step(start, t.Dir), here) < MapGen.Manhattan(start, here),
             $"with {change} it still came on: {then}");

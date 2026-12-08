@@ -44,7 +44,7 @@ public class NpcSmallGameTests
     public void HungryWithNoForage_ItPlansToHuntSmallGame()
     {
         var (w, npc, marsh) = HungryOnTheMarsh();
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
         var plan = MindOf(npc).Plan;
         Assert.Equal(Stat.Food, plan?.Stat);
         Assert.True(TargetOf(npc) is TileId at && Math.Max(Math.Abs(at.X - marsh.X), Math.Abs(at.Y - marsh.Y)) <= NoForageTiles, $"{plan}");
@@ -57,7 +57,7 @@ public class NpcSmallGameTests
     {
         var (w, npc, marsh) = HungryOnTheMarsh();
         TestKit.Give(Items.PileAt(w, marsh), Resource.Berries, 3);
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
         Assert.Equal(Resource.Berries, Assert.IsType<PickUp>(act).Resource);
     }
 

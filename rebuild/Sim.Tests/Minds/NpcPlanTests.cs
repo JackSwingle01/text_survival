@@ -40,9 +40,9 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// Lives the world on a minute at a time; each decision made, once.
-    static List<NpcDecision> Live(World w, Agent npc, int minutes, Func<bool>? until = null)
+    static List<Decision> Live(World w, Agent npc, int minutes, Func<bool>? until = null)
     {
-        var decisions = new List<NpcDecision>();
+        var decisions = new List<Decision>();
         for (int i = 0; i < minutes && Sim.IsAlive(npc) && until?.Invoke() != true; i++)
         {
             Sim.Advance(w, 1);
@@ -62,7 +62,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.CaloriesKcal = 0;
         Pile(w, npc, berries, Resource.Berries, 2);
         var onTheWay = new List<(long Minute, TileId At)>();
-        NpcDecision? last = null;
+        Decision? last = null;
         for (int i = 0; i < 6 * 60 && npc.Tile != berries; i++)
         {
             Sim.Advance(w, 1);
@@ -109,7 +109,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, berries, Resource.Berries, 2);
         Live(w, npc, 6 * 60, until: () => npc.Tile == berries);
         Assert.Equal(berries, npc.Tile);
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
         Assert.Equal(Resource.Berries, Assert.IsType<PickUp>(act).Resource);
     }
 
@@ -125,14 +125,14 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, near, Resource.Berries, 2);
         Pile(w, npc, far, Resource.Berries, 2);
         var mind = MindOf(npc);
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         Assert.Equal(near, TargetOf(npc));
         // There, the pile is gone but not yet taken in (its memory says berries): the pick-up finds none.
         npc.Tile = near;
         mind.Memory.LookedFrom = near;
         Memory.Of(npc).Places[near].VisitedMinute = w.Minute;
         ClearResources(Items.PileAt(w, near));
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Contains(mind.FailedSources, f => f.At == near && f.Verb == StepVerb.PickUp);
         Assert.Equal(far, TargetOf(npc));
@@ -140,7 +140,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, near, Resource.Berries, 2);
         (npc.Tile, mind.Plan) = (start, null);
         mind.Steps.Clear();
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         Assert.Equal(far, TargetOf(npc));
     }
 
@@ -157,7 +157,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         Give(mind.Pack, Resource.Stick, 0.5);
         mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Gather, here, DueMinute: w.Minute + 600, Kg: 2, WorkMinutes: 0, CarryKg: 2, Fetches: [Resource.Stick]));
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Empty(mind.FailedSources);
     }
@@ -238,11 +238,11 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, near, Resource.Berries, 2);
         Pile(w, npc, far, Resource.Berries, 2);
         var mind = MindOf(npc);
-        var (first, _) = Npc.Decide(w, npc, []);
+        var (first, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{first}; {mind.Plan}; {string.Join(", ", mind.Steps)}");
         Assert.Equal(near, TargetOf(npc));
         mind.Steps[0] = mind.Steps[0] with { DueMinute = w.Minute - 1 };
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         Assert.Contains(mind.FailedSources, f => f.At == near);
         Assert.Equal(far, TargetOf(npc));
         Assert.All(mind.Steps, s => Assert.True(s.DueMinute >= w.Minute, $"{s}"));
@@ -287,7 +287,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         PlannerTests.Animal(w, Species.Wolf, new TileId(8, 1));
         PlannerTests.Animal(w, Species.Wolf, new TileId(12, 1));
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{act}; {string.Join(", ", MindOf(npc).Steps)}");
         Assert.IsType<Drink>(act);
     }
@@ -304,12 +304,12 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         foreach (var t in new[] { near, far }) Memory.Of(npc).Places[t] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var mind = MindOf(npc);
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         var bank = Assert.IsType<TileId>(TargetOf(npc));
         Assert.True(MapGen.Manhattan(bank, near) <= 1, $"goes to {bank}");
         npc.Tile = new TileId(bank.X - 1, bank.Y);
         PlannerTests.Animal(w, Species.Wolf, new TileId(bank.X, bank.Y - 1));
-        Npc.Decide(w, npc, []);
+        Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Equal(StepVerb.Flee, mind.Steps[0].Verb);
         Assert.DoesNotContain(mind.Steps, s => s.At == bank);
@@ -329,7 +329,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         var (camp, here, wolf) = (new TileId(30, 2), new TileId(10, 2), new TileId(9, 2));
         var npc = Person(w, here, camp);
         PlannerTests.Animal(w, Species.Wolf, wolf);
-        var (act, _) = Npc.Decide(w, npc, []);
+        var (act, _) = Minds.Decide(w, npc, []);
         var flee = Assert.Single(MindOf(npc).Steps, s => s.Verb == StepVerb.Flee);
         output.WriteLine($"{act}; flee to {flee.At}");
         Assert.True(MapGen.Manhattan(flee.At, wolf) > 2, $"{flee.At} is in the wolf's reach");

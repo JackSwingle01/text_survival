@@ -52,7 +52,7 @@ public sealed class GameHost
     {
         _world = world;
         Reset();
-        var with = world.Agents.Values.Where(a => a.Mind is NpcMind && Fauna.IsCompany(a, world.Agent(AgentId.Player))).Select(a => Names.Person(world, a.Id)).ToList();
+        var with = world.Agents.Values.Where(a => !a.Mind.FromInput && Fauna.HasHands(a) && Company.IsCompany(a, world.Agent(AgentId.Player))).Select(a => Names.Person(world, a.Id)).ToList();
         _log.Add(new LogDto(world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
             : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter")); _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
     }

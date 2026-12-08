@@ -205,7 +205,7 @@ public sealed class Memory : IMemory
 
         var happened = new List<WorldEvent>();
         var changes = new List<Change>();
-        bool full = self.Mind is PersonMind { Camp: { } camp } && camp == tile;
+        bool full = self.Mind.Camp == tile;
         if (mem != null && since is long s)
         {
             if (mem.Fire != fire) changes.Add(new Change(ChangeKind.Fire, "fire", mem.Fire?.ToString(), fire?.ToString()));
@@ -235,7 +235,7 @@ public sealed class Memory : IMemory
         mem.FireHours = pit != null && Fire.IsActive(pit) ? Math.Round(Fire.HoursItWillBurn(pit), 1) : null;
         mem.Station = Stations.MarkAt(world, tile);
         mem.Carcasses = carcasses;
-        var bodies = Nearby.At(world, tile).Where(a => a.Mind is PersonMind && a.Id != self.Id && !Sim.IsAlive(a)).OrderBy(a => a.Id)
+        var bodies = Nearby.At(world, tile).Where(a => Fauna.HasHands(a) && a.Id != self.Id && !Sim.IsAlive(a)).OrderBy(a => a.Id)
             .Select(a => new SeenBody(a.Body.DiedMinute ?? now, Remains.ReadingOf(world, a))).ToList(); // dead this minute: MarkDead comes with its survival step
         mem.Bodies = bodies.Count > 0 ? bodies : null;
         mem.Rack = Stations.RacksAt(world, tile).Any();
@@ -420,7 +420,7 @@ public static class Journal
             if (!world.Journal.TryGetValue(e.Tile, out var list)) world.Journal[e.Tile] = list = [];
             // An animal feeding takes a little each minute: its run of takes of one thing is one entry, kept from its first minute.
             if (e is PickedUp u && list is [.., PickedUp last] && last.Who == u.Who && last.Resource == u.Resource && last.From == u.From
-                && world.Agents.GetValueOrDefault(u.Who)?.Mind is AnimalMind)
+                && world.Agents.GetValueOrDefault(u.Who) is { } taker && !Fauna.HasHands(taker))
             {
                 list[^1] = last with { Kg = last.Kg + u.Kg, Pieces = last.Pieces + u.Pieces };
                 continue;
@@ -457,6 +457,7 @@ public static class Journal
     public static IReadOnlyList<WorldEvent> Between(World world, TileId tile, long afterMinute, long beforeMinute) =>
         world.Journal.TryGetValue(tile, out var list) ? list.Where(e => e.Minute > afterMinute && e.Minute < beforeMinute).ToList() : [];
 
+    /// A den is not a stake: only people's camps and the carcasses they know keep a tile's journal.
     public static bool Staked(World world, TileId tile)
     {
         if (tile == Map.Of(world).Camp || Fire.PitAt(world, tile) != null || world.Projects.ContainsKey(tile)) return true;
@@ -464,7 +465,8 @@ public static class Journal
         if (world.Shelters.TryGetValue(tile, out var shelter) && !Shelters.Kinds[shelter.Kind].IsNatural) return true;
         foreach (var a in world.Agents.Values)
         {
-            if (a.Mind is not PersonMind p) continue;
+            if (!Fauna.HasHands(a)) continue;
+            var p = a.Mind;
             if (p.Camp == tile) return true;
             if (p.Memory is Memory m && m.Places.TryGetValue(tile, out var mem) && mem.Carcasses is { Count: > 0 }) return true;
         }

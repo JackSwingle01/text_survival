@@ -21,7 +21,7 @@ public class GrazeMovesReport(ITestOutputHelper output)
             var clock = System.Diagnostics.Stopwatch.StartNew();
             for (int day = 0; day < days; day++)
             {
-                var living = w.Agents.Values.Where(a => a.Mind is AnimalMind && Fauna.Grazes(a.Species).Count > 0 && Sim.IsAlive(a)).ToDictionary(a => a.Id, _ => 0);
+                var living = w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Fauna.Grazes(a.Species).Count > 0 && Sim.IsAlive(a)).ToDictionary(a => a.Id, _ => 0);
                 foreach (var m in Sim.Advance(w, 1440).OfType<Moved>())
                     if (living.ContainsKey(m.Who)) living[m.Who]++;
                 foreach (var (id, moves) in living)

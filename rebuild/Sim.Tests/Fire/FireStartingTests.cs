@@ -94,7 +94,7 @@ public class FireStartingTests
             pack.Gear.Clear();
             pack.Gear.Add(Items.Make(Fire.Starters[tool] switch { ToolType.FireStriker => "fire_striker", ToolType.BowDrill => "bow_drill", _ => "hand_drill" }));
             TestKit.Give(pack, Fuels[tinder], 1);
-            ((PersonMind)me.Mind).Skills[Skill.Firecraft] = new SkillProgress { Level = level };
+            (me.Mind).Skills[Skill.Firecraft] = new SkillProgress { Level = level };
             if (wet > 0) Effects.Set(me.Body, EffectKind.Wet, wet);
             if (dazed) Effects.Set(me.Body, EffectKind.Dazed, 1.0);
             var strike = new StartFire(P, Fire.Starters[tool], Fuels[tinder], Verbs.TinderKg, 0);

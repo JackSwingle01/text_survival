@@ -46,7 +46,7 @@ public class ForageFollowupTests
     static World WithOnlySpecies(params Species[] kinds)
     {
         var w = WithPools(Forage);
-        foreach (var animal in w.Agents.Values.Where(a => a.Mind is AnimalMind).ToList())
+        foreach (var animal in w.Agents.Values.Where(a => TestKit.IsAnimal(a)).ToList())
         {
             if (!kinds.Contains(animal.Species)) { w.Agents.Remove(animal.Id); continue; }
             animal.Tile = Camp(w);

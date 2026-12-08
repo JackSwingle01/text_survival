@@ -12,6 +12,8 @@ internal sealed class MouthFeeding : IFeeding
 
     public bool FindsWater(World world, Agent agent) => Fauna.WaterHere(world, agent) != null;
 
+    public bool WhereItLies => true;
+
     Begun IFeeding.Begin(World world, Agent agent, Activity act, List<WorldEvent> events) => default;
 
     StopReason? IFeeding.Minute(World world, Agent agent, Doing d, List<WorldEvent> events)
