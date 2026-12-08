@@ -1897,7 +1897,14 @@ function followDeath(v) {
   }
   S.dying ??= {
     from: performance.now(),
-    timers: [setTimeout(render, deathEndsMs), setTimeout(render, deathEndsMs + SURE_MS)],
+    timers: [
+      setTimeout(render, deathEndsMs),
+      // The timer, not a second read of the clock, wakes the buttons: a timer may fire a hair early.
+      setTimeout(() => {
+        if (S.dying) S.dying.awake = true;
+        render();
+      }, deathEndsMs + SURE_MS),
+    ],
   };
 }
 
@@ -1922,7 +1929,7 @@ function renderEnd() {
     veil.dataset.kind = 'end';
     return;
   }
-  const asleep = died && dyingMsNow() < deathEndsMs + SURE_MS ? ' disabled' : '';
+  const asleep = died && !S.dying?.awake ? ' disabled' : '';
   veil.classList.remove('dying');
   veil.classList.toggle('washed', died);
   const days = v.clock.day;
