@@ -620,7 +620,7 @@ public static partial class Fauna
     }
 
     /// Every fighter, and kin that watched: fear by how it went. One the Sim decides for runs from its foes if it scattered, or,
-    /// not a predator, did not win. What it was at the fight ended (CombatAftermath).
+    /// not a predator, did not win; own is how the fight ended for it.
     internal static void AfterEncounter(World world, AgentId id, CombatResult own, IReadOnlyList<Agent> foes)
     {
         if (!world.Agents.TryGetValue(id, out var agent)) return;
@@ -633,8 +633,8 @@ public static partial class Fauna
 
     public const int JustRanMinutes = 30;
 
-    /// It runs from these as it last saw them (Memories.Ran): they stand as a threat for JustRanMinutes (the flight view),
-    /// wherever it next sees them. None left, it has nothing to run from.
+    /// It runs from these as it last saw them, and they stand as a threat for JustRanMinutes wherever it next sees them.
+    /// None left, it has nothing to run from.
     public static void StartFleeing(World world, Agent agent, IReadOnlyList<Agent> from)
     {
         if (from.Count == 0) return;

@@ -210,7 +210,7 @@
 1 rebuild/Sim.Tests/Verification/TestHolder.cs
 2 rebuild/Sim.Tests/Verification/UnderSnowPropertyTests.cs
 4 rebuild/Sim/Animals/Fauna/Carrion.cs
-31 rebuild/Sim/Animals/Fauna/Fauna.cs
+29 rebuild/Sim/Animals/Fauna/Fauna.cs
 9 rebuild/Sim/Animals/Fauna/Forecasts.cs
 1 rebuild/Sim/Animals/Fauna/Kin.cs
 4 rebuild/Sim/Animals/Population.cs
