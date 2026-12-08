@@ -43,7 +43,8 @@ public sealed class Memory : IMemory
             if (s.Threat && minute - s.Minute <= ThreatMemoryMinutes) yield return s;
     }
 
-    [JsonIgnore] public IEnumerable<(TileId Tile, int Id)> Carcasses
+    [JsonIgnore]
+    public IEnumerable<(TileId Tile, int Id)> Carcasses
     {
         get
         {
@@ -53,7 +54,8 @@ public sealed class Memory : IMemory
         }
     }
 
-    [JsonIgnore] public IEnumerable<TileId> FoodTiles
+    [JsonIgnore]
+    public IEnumerable<TileId> FoodTiles
     {
         get
         {
