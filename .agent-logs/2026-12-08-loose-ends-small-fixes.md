@@ -16,3 +16,7 @@ Revised: the sample world holds no WorkSession, so dropping DoneKg changes the f
 Revised: injuries already carry their By cause, so WoundedBy is cleared when no injury on the body was dealt by that attacker (by agent, or by the same cause when it names none), in Body.Update and in Fauna's animal minute alike, replacing both mended-body clears
 Revised: SurvivalTests (BleedingOut_NamesWhoeverGaveTheWound, APersonWhoMends_ForgetsWhoHurtThem_AndFreezesOfTheCold) and KillChainTests.A_DeadPerson_KeepsWhatTheyDiedOf set WoundedBy with no wound by that attacker → their wounds now carry the attacker (Bleeding.Add takes an optional cause; the lost leg's injuries are the wolf's)
 Follow-up: WoundedBy still copies a read: the bleed's cause could be read from the bleeding injuries' By and the field dropped, a save change
+Revised: CliTests pinned the session commit to 40 hex digits → it allows a +dirty suffix, as Cli.csproj now stamps one on a changed tree
+Revised: GameHostTests.A_fight_lists_the_grid_and_its_actions_and_a_round_takes_a_minute → also checks every fight verb carries an icon
+Revised: the enum catch-all ratchet found no existing switch with the new shapes → exception list unchanged
+Follow-up: GroundMemory.TrailTierAt is read only by tests and marks a design gap; left as it is for Jack to decide
