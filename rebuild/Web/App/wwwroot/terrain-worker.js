@@ -4,14 +4,17 @@
 import { bakeAlone } from './terrain-core.js';
 
 const textures = new Map();
-const tex = name => {
+const tex = (name) => {
   const t = textures.get(name);
   if (!t) throw new Error(`terrain texture not sent to the worker: ${name}`);
   return t;
 };
 
-onmessage = ({ data }) => {
-  if (data.textures) { for (const [name, t] of data.textures) textures.set(name, t); return; }
+self.onmessage = ({ data }) => {
+  if (data.textures) {
+    for (const [name, t] of data.textures) textures.set(name, t);
+    return;
+  }
   const pixels = bakeAlone(data, tex);
   postMessage({ id: data.id, i: data.i, pixels }, [pixels.buffer]);
 };

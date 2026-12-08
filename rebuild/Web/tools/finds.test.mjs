@@ -7,30 +7,76 @@ import assert from 'node:assert/strict';
 
 const started = [];
 class Param {
-  constructor(v = 0) { this.value = v; }
-  setValueAtTime(v) { this.value = v; return this; }
-  setTargetAtTime(v) { this.value = v; return this; }
-  linearRampToValueAtTime(v) { this.value = v; return this; }
-  exponentialRampToValueAtTime(v) { this.value = v; return this; }
+  constructor(v = 0) {
+    this.value = v;
+  }
+  setValueAtTime(v) {
+    this.value = v;
+    return this;
+  }
+  setTargetAtTime(v) {
+    this.value = v;
+    return this;
+  }
+  linearRampToValueAtTime(v) {
+    this.value = v;
+    return this;
+  }
+  exponentialRampToValueAtTime(v) {
+    this.value = v;
+    return this;
+  }
 }
 class Node {
-  constructor(params = []) { for (const p of params) this[p] = new Param(1); }
-  connect(n) { return n; }
+  constructor(params = []) {
+    for (const p of params) this[p] = new Param(1);
+  }
+  connect(n) {
+    return n;
+  }
 }
 class Source extends Node {
-  constructor(kind) { super(['playbackRate']); this.kind = kind; this.buffer = { duration: 10 }; }
-  start(t) { if (this.kind === 'osc') started.push(t); }
+  constructor(kind) {
+    super(['playbackRate']);
+    this.kind = kind;
+    this.buffer = { duration: 10 };
+  }
+  start(t) {
+    if (this.kind === 'osc') started.push(t);
+  }
   stop() {}
 }
 class FakeContext {
-  constructor() { this.sampleRate = 8000; this.currentTime = 0; this.state = 'running'; this.destination = new Node(); }
-  createGain() { return new Node(['gain']); }
-  createBiquadFilter() { return new Node(['frequency', 'Q']); }
-  createStereoPanner() { return new Node(['pan']); }
-  createDynamicsCompressor() { return new Node(['threshold', 'knee', 'ratio', 'attack', 'release']); }
-  createOscillator() { const o = new Source('osc'); o.frequency = new Param(440); return o; }
-  createBufferSource() { return new Source('buf'); }
-  createBuffer(_, length, sampleRate) { const d = new Float32Array(length); return { length, sampleRate, duration: length / sampleRate, getChannelData: () => d }; }
+  constructor() {
+    this.sampleRate = 8000;
+    this.currentTime = 0;
+    this.state = 'running';
+    this.destination = new Node();
+  }
+  createGain() {
+    return new Node(['gain']);
+  }
+  createBiquadFilter() {
+    return new Node(['frequency', 'Q']);
+  }
+  createStereoPanner() {
+    return new Node(['pan']);
+  }
+  createDynamicsCompressor() {
+    return new Node(['threshold', 'knee', 'ratio', 'attack', 'release']);
+  }
+  createOscillator() {
+    const o = new Source('osc');
+    o.frequency = new Param(440);
+    return o;
+  }
+  createBufferSource() {
+    return new Source('buf');
+  }
+  createBuffer(_, length, sampleRate) {
+    const d = new Float32Array(length);
+    return { length, sampleRate, duration: length / sampleRate, getChannelData: () => d };
+  }
   resume() {}
   suspend() {}
 }
@@ -42,12 +88,20 @@ const { hearFinds, findsAdded } = await import('../App/wwwroot/cues.js');
 unlock();
 const ctx = engine().ctx;
 
-const find = (resource, count) => ({ resource, name: resource, category: 'food', count, kg: count, quantity: `×${count}` });
+const find = (resource, count) => ({
+  resource,
+  name: resource,
+  category: 'food',
+  count,
+  kg: count,
+  quantity: `×${count}`,
+});
 const job = (...finds) => ({ kind: 'gather', finds });
 
 /** Plays a chunk's finds as the page does when the chunk shows, at the context's time now; returns the starts it made. */
 function chunk(before, after, now) {
-  ctx.currentTime = now; started.length = 0;
+  ctx.currentTime = now;
+  started.length = 0;
   hearFinds(before, after);
   return [...started];
 }
@@ -78,6 +132,6 @@ test('a chunk that finds nothing plays nothing', () => {
   assert.deepEqual(chunk(job(), job(), 13), []);
 });
 
-test('only a forage\'s finds are heard', () => {
+test("only a forage's finds are heard", () => {
   assert.deepEqual(chunk({ kind: 'make' }, { kind: 'make', finds: [find('berries', 1)] }, 14), []);
 });

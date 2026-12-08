@@ -16,7 +16,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(git -C "$here" rev-parse --show-toplevel)"
 commands="$here/commands.txt"
-seeds=(${SEEDS:-1 2 3 4})
+read -r -a seeds <<<"${SEEDS:-1 2 3 4}"
 work="$(mktemp -d)"
 trap 'git -C "$repo" worktree remove --force "$work/base-tree" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
@@ -25,14 +25,25 @@ fingerprint() {
   local tree="$1" runs="$2"
   mkdir -p "$runs/bin"
   dotnet build "$tree/rebuild/Cli" -c Release -o "$runs/bin" -v quiet -nologo >"$runs/build.log" 2>&1 ||
-    { cat "$runs/build.log" >&2; echo "build failed: $tree" >&2; return 1; }
+    {
+      cat "$runs/build.log" >&2
+      echo "build failed: $tree" >&2
+      return 1
+    }
   for seed in "${seeds[@]}"; do
-    ( mkdir -p "$runs/$seed" && cd "$runs/$seed" &&
-      { cat "$commands"; echo "save world.json"; } | dotnet "$runs/bin/Cli.dll" --seed "$seed" >out.txt 2>&1 ) &
+    (mkdir -p "$runs/$seed" && cd "$runs/$seed" &&
+      {
+        cat "$commands"
+        echo "save world.json"
+      } | dotnet "$runs/bin/Cli.dll" --seed "$seed" >out.txt 2>&1) &
   done
   wait
   for seed in "${seeds[@]}"; do
-    [ -f "$runs/$seed/world.json" ] || { echo "seed $seed made no save:" >&2; tail -5 "$runs/$seed/out.txt" >&2; return 1; }
+    [ -f "$runs/$seed/world.json" ] || {
+      echo "seed $seed made no save:" >&2
+      tail -5 "$runs/$seed/out.txt" >&2
+      return 1
+    }
     echo "$seed $(cat "$runs/$seed/out.txt" "$runs/$seed/world.json" | sha256sum | cut -c1-16)"
   done | tee "$runs/seeds.txt"
   echo "world $(sha256sum <"$runs/seeds.txt" | cut -c1-16)"

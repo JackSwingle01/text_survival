@@ -45,6 +45,10 @@ jobs:
           fi
       - if: steps.when.outputs.go == 'true'
         uses: actions/checkout@v7
+      - if: steps.when.outputs.go == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       # Remaining commands may use the SDK.
       - if: steps.when.outputs.go == 'true'
         uses: actions/setup-dotnet@v6

@@ -61,7 +61,7 @@ test('a take or a put ticks at the press and thuds when it lands; other cues sou
 });
 
 test('what lands weighs the change in the pack; a finished move that changed nothing thuds as a pebble, a failed one not at all', () => {
-  const pack = packKg => ({ pack: { packKg }, job: { outcome: 'finished' } });
+  const pack = (packKg) => ({ pack: { packKg }, job: { outcome: 'finished' } });
   assert.equal(kgMoved({ packKg: 2 }, pack(5.5)), 3.5);
   assert.equal(kgMoved({ packKg: 5.5 }, pack(2)), 3.5);
   assert.equal(kgMoved({ packKg: 2 }, pack(2)), 0);
@@ -70,12 +70,29 @@ test('what lands weighs the change in the pack; a finished move that changed not
   assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 3 }, job: { outcome: 'interrupted' } }), 1);
 });
 
-const view = ({ windMph = 0, sky = { falling: 'none', fallingPct: 0 }, terms = [], fire = null, job = null, map, place, pack } = {}) =>
-  ({ clock: { windMph, ...sky }, feels: { terms: [{ name: 'Air', deltaF: 10 }, ...terms] }, fire, job, map, place, pack });
+const view = ({
+  windMph = 0,
+  sky = { falling: 'none', fallingPct: 0 },
+  terms = [],
+  fire = null,
+  job = null,
+  map,
+  place,
+  pack,
+} = {}) => ({
+  clock: { windMph, ...sky },
+  feels: { terms: [{ name: 'Air', deltaF: 10 }, ...terms] },
+  fire,
+  job,
+  map,
+  place,
+  pack,
+});
 
 test('a still, clear day with no fire is silent', () => {
   const m = mixOf(ambienceOf(view()));
-  for (const k of ['windGain', 'whistleGain', 'rainGain', 'dropsPerSec', 'fireLevel', 'fireLoudnessPct']) assert.equal(m[k], 0, k);
+  for (const k of ['windGain', 'whistleGain', 'rainGain', 'dropsPerSec', 'fireLevel', 'fireLoudnessPct'])
+    assert.equal(m[k], 0, k);
   assert.equal(m.steps, false);
   assert.equal(m.busGain, 1);
 });
@@ -98,20 +115,24 @@ test('only a strong wind in the open whistles', () => {
 
 test('rain sounds when it falls, harder when it falls harder', () => {
   const at = (falling, fallingPct) => mixOf(ambienceOf(view({ sky: { falling, fallingPct } })));
-  assert.ok(at('rain', 0.5).rainGain > 0); assert.equal(at('snow', 0.5).rainGain, 0);
+  assert.ok(at('rain', 0.5).rainGain > 0);
+  assert.equal(at('snow', 0.5).rainGain, 0);
   assert.ok(at('rain', 0.9).dropsPerSec > at('rain', 0.1).dropsPerSec);
 });
 
 test('falling snow is heard as the wind deadened, more so the harder it falls', () => {
   const at = (falling, fallingPct) => mixOf(ambienceOf(view({ windMph: 35, sky: { falling, fallingPct } })));
-  const clear = at('none', 0), light = at('snow', 0.2), heavy = at('blizzard', 0.9);
+  const clear = at('none', 0),
+    light = at('snow', 0.2),
+    heavy = at('blizzard', 0.9);
   assert.ok(light.windGain < clear.windGain && heavy.windGain < light.windGain);
   assert.ok(light.windHz < clear.windHz && heavy.windHz < light.windHz);
   assert.ok(heavy.whistleGain < clear.whistleGain);
 });
 
 test('a burning fire on the tile is heard at a third of the popup, by its heat, and not under the fire popup', () => {
-  const at = (temperatureF, firePopup = false) => mixOf(ambienceOf(view({ fire: { burning: true, temperatureF } }), { firePopup }));
+  const at = (temperatureF, firePopup = false) =>
+    mixOf(ambienceOf(view({ fire: { burning: true, temperatureF } }), { firePopup }));
   assert.ok(at(300).fireLoudnessPct > 0 && at(300).fireLoudnessPct < 1);
   assert.ok(at(900).fireLevel > at(300).fireLevel);
   assert.equal(at(900, true).fireLoudnessPct, 0);
@@ -126,13 +147,13 @@ test('asleep the world is quieter; walking makes steps', () => {
   assert.ok(mixOf(ambienceOf(view({ job: { kind: 'sleep', finished: false } }))).busGain < 1);
   assert.equal(mixOf(ambienceOf(view({ job: { kind: 'sleep', finished: true } }))).busGain, 1);
   // the world fades slowly as sleep comes and comes back faster on waking
-  const fade = finished => mixOf(ambienceOf(view({ job: { kind: 'sleep', finished } }))).busFadeS;
+  const fade = (finished) => mixOf(ambienceOf(view({ job: { kind: 'sleep', finished } }))).busFadeS;
   assert.ok(fade(false) > fade(true) && fade(true) * 3 <= 1.5);
   assert.equal(mixOf(ambienceOf(view(), { walking: true })).steps, true);
 });
 
-test('the ground underfoot is the player\'s tile: snow from where the map draws patches, else earth', () => {
-  const at = surface => groundUnder(view({ place: { x: 1, y: 2 }, map: { width: 4, surface } }));
+test("the ground underfoot is the player's tile: snow from where the map draws patches, else earth", () => {
+  const at = (surface) => groundUnder(view({ place: { x: 1, y: 2 }, map: { width: 4, surface } }));
   assert.equal(at([]), 'earth');
   assert.equal(at([{ i: 9, snowCm: 12 }]), 'snow');
   assert.equal(at([{ i: 9, snowCm: 2 }]), 'earth');
@@ -142,16 +163,24 @@ test('the ground underfoot is the player\'s tile: snow from where the map draws 
 });
 
 test('a step on snow is a crunch, on earth a duller thud', () => {
-  const snow = stepOf('snow'), earth = stepOf('earth');
+  const snow = stepOf('snow'),
+    earth = stepOf('earth');
   assert.notDeepEqual(snow, earth);
   assert.ok(snow.crunch.n > earth.crunch.n, 'more crunch on snow');
   assert.ok(earth.thud.f0 < snow.thud.f0 && earth.thud.gain > snow.thud.gain, 'a lower, fuller thud on earth');
   assert.throws(() => stepOf('lava'));
-  assert.equal(mixOf(ambienceOf(view({ place: { x: 0, y: 0 }, map: { width: 1, surface: [{ i: 0, snowCm: 20 }] } }), { walking: true })).stepGround, 'snow');
+  assert.equal(
+    mixOf(
+      ambienceOf(view({ place: { x: 0, y: 0 }, map: { width: 1, surface: [{ i: 0, snowCm: 20 }] } }), {
+        walking: true,
+      }),
+    ).stepGround,
+    'snow',
+  );
 });
 
 test('a fuller pack slows the steps with the bob', () => {
-  const at = packKg => mixOf(ambienceOf(view({ pack: { packKg, capacityKg: 15 } }), { walking: true })).stepGapPct;
+  const at = (packKg) => mixOf(ambienceOf(view({ pack: { packKg, capacityKg: 15 } }), { walking: true })).stepGapPct;
   assert.equal(at(0), 1);
   assert.ok(at(15) > at(5) && at(5) > at(0));
   assert.equal(mixOf(ambienceOf(view(), { walking: true })).stepGapPct, 1);

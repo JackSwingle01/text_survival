@@ -33,7 +33,7 @@ def parse(text):
     "## Adding a ratchet" is the file's own documentation."""
     sections = re.split(r"^## (.+)$", text, flags=re.M)
     ratchets = []
-    for name, body in zip(sections[1::2], sections[2::2]):
+    for name, body in zip(sections[1::2], sections[2::2], strict=True):
         name = name.strip()
         if name == "Adding a ratchet":
             continue
@@ -48,22 +48,25 @@ def parse(text):
         when_empty = re.search(r"^When empty:(.*)\Z", body, flags=re.M | re.S)
         if not when_empty or not when_empty.group(1).strip():
             raise TrackerError(f"{name}: needs a paragraph starting 'When empty:'")
-        job = body[block.end():when_empty.start()].strip()
+        job = body[block.end() : when_empty.start()].strip()
         if not job:
             raise TrackerError(f"{name}: needs the job, between its command and 'When empty:'")
-        ratchets.append({
-            "name": name,
-            "batch": int(batch.group(1)),
-            "remaining": block.group(1),
-            "job": job,
-            "when_empty": " ".join(when_empty.group(1).split()),
-        })
+        ratchets.append(
+            {
+                "name": name,
+                "batch": int(batch.group(1)),
+                "remaining": block.group(1),
+                "job": job,
+                "when_empty": " ".join(when_empty.group(1).split()),
+            }
+        )
     return ratchets
 
 
 def remaining(ratchet):
-    result = subprocess.run(["bash", "-eo", "pipefail", "-c", ratchet["remaining"]], cwd=ROOT,
-                            capture_output=True, text=True)
+    result = subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", ratchet["remaining"]], cwd=ROOT, capture_output=True, text=True
+    )
     if result.returncode != 0:
         raise TrackerError(f"{ratchet['name']}: remaining command exited {result.returncode}:\n{result.stderr}")
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
@@ -86,50 +89,54 @@ def title_names(names):
 
 
 def batch_issue(ratchet, items):
-    taken = items[:ratchet["batch"]]
+    taken = items[: ratchet["batch"]]
     left = len(items) - len(taken)
     names = title_names([Path(i).name for i in taken])
-    body = "\n".join([
-        f"Ratchet `{ratchet['name']}` (`documentation/ratchets.md`): the next {len(taken)} items. "
-        f"{left} more remain after this batch.",
-        "",
-        *[f"- `{i}`" for i in taken],
-        "",
-        "## The job",
-        "",
-        ratchet["job"],
-        "",
-        "## Acceptance criteria",
-        "",
-        "- Every item above is done as the job says, including its check.",
-        f"- The `{ratchet['name']}` remaining command in `documentation/ratchets.md` no longer prints any of them.",
-        "- Nothing outside these items changes, except where the job says to (an exception list).",
-        "",
-        "Filed by the daily ratchet run (`.github/workflows/ratchet.yml`). The next batch is filed the day "
-        "after this one closes.",
-    ])
+    body = "\n".join(
+        [
+            f"Ratchet `{ratchet['name']}` (`documentation/ratchets.md`): the next {len(taken)} items. "
+            f"{left} more remain after this batch.",
+            "",
+            *[f"- `{i}`" for i in taken],
+            "",
+            "## The job",
+            "",
+            ratchet["job"],
+            "",
+            "## Acceptance criteria",
+            "",
+            "- Every item above is done as the job says, including its check.",
+            f"- The `{ratchet['name']}` remaining command in `documentation/ratchets.md` no longer prints any of them.",
+            "- Nothing outside these items changes, except where the job says to (an exception list).",
+            "",
+            "Filed by the daily ratchet run (`.github/workflows/ratchet.yml`). The next batch is filed the day "
+            "after this one closes.",
+        ]
+    )
     return f"{title_prefix(ratchet)} — {names}", body
 
 
 def retire_issue(ratchet):
-    body = "\n".join([
-        f"Ratchet `{ratchet['name']}` (`documentation/ratchets.md`) has nothing left: its remaining command prints "
-        "nothing. Make the check hold everywhere and retire the ratchet.",
-        "",
-        "## The job",
-        "",
-        ratchet["when_empty"][:1].upper() + ratchet["when_empty"][1:],
-        "",
-        f"Then delete the `## {ratchet['name']}` section from `documentation/ratchets.md`.",
-        "",
-        "## Acceptance criteria",
-        "",
-        "- The step above is done, and the check it widens passes on `main` as it stands.",
-        f"- `documentation/ratchets.md` has no `{ratchet['name']}` section, and "
-        "`python3 .github/scripts/ratchets.py list` still runs.",
-        "",
-        "Filed by the daily ratchet run (`.github/workflows/ratchet.yml`).",
-    ])
+    body = "\n".join(
+        [
+            f"Ratchet `{ratchet['name']}` (`documentation/ratchets.md`) has nothing left: its remaining command prints "
+            "nothing. Make the check hold everywhere and retire the ratchet.",
+            "",
+            "## The job",
+            "",
+            ratchet["when_empty"][:1].upper() + ratchet["when_empty"][1:],
+            "",
+            f"Then delete the `## {ratchet['name']}` section from `documentation/ratchets.md`.",
+            "",
+            "## Acceptance criteria",
+            "",
+            "- The step above is done, and the check it widens passes on `main` as it stands.",
+            f"- `documentation/ratchets.md` has no `{ratchet['name']}` section, and "
+            "`python3 .github/scripts/ratchets.py list` still runs.",
+            "",
+            "Filed by the daily ratchet run (`.github/workflows/ratchet.yml`).",
+        ]
+    )
     return f"{title_prefix(ratchet)} — retire", body
 
 
@@ -138,8 +145,20 @@ def gh(*args):
 
 
 def open_ratchet_titles():
-    out = gh("issue", "list", "--repo", os.environ["GITHUB_REPOSITORY"], "--state", "open",
-             "--label", LABEL, "--limit", "200", "--json", "title")
+    out = gh(
+        "issue",
+        "list",
+        "--repo",
+        os.environ["GITHUB_REPOSITORY"],
+        "--state",
+        "open",
+        "--label",
+        LABEL,
+        "--limit",
+        "200",
+        "--json",
+        "title",
+    )
     return [i["title"] for i in json.loads(out)]
 
 
@@ -163,8 +182,20 @@ def run(dry_run):
         if dry_run:
             print(f"===== {title}\n{body}\n")
             continue
-        url = gh("issue", "create", "--repo", os.environ["GITHUB_REPOSITORY"], "--title", title,
-                 "--label", LABEL, "--label", AGENT_LABEL, "--body", body).strip()
+        url = gh(
+            "issue",
+            "create",
+            "--repo",
+            os.environ["GITHUB_REPOSITORY"],
+            "--title",
+            title,
+            "--label",
+            LABEL,
+            "--label",
+            AGENT_LABEL,
+            "--body",
+            body,
+        ).strip()
         print(f"{r['name']}: filed {url} ({len(items)} remaining)")
     if failed:
         raise TrackerError("remaining command failed for " + ", ".join(failed))

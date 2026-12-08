@@ -15,9 +15,10 @@ replays it, the rest what it printed. A job folder with neither means the job fa
 One issue for the whole run, not one per test: the issue agent builds each issue on its own branch,
 so an issue per test had several agents fixing one cause in the same code.
 """
+
 import glob
-import os
 import json
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -50,7 +51,9 @@ JOB_FOLDERS = {"test": ["slow", "property-search"]}
 
 
 def cut(text, limit):
-    return text if len(text) <= limit else text[:limit] + f"\n... (cut at {limit} characters; the run's log has the rest)"
+    return (
+        text if len(text) <= limit else text[:limit] + f"\n... (cut at {limit} characters; the run's log has the rest)"
+    )
 
 
 def dotnet_replay(name, message):
@@ -65,14 +68,19 @@ def failures(job_dir):
     checks = glob.glob(f"{job_dir}/**/*.check", recursive=True)
     if not trxs and not checks:
         return None
-    failed = [r for trx in sorted(trxs) for r in ET.parse(trx).getroot().iterfind(".//t:UnitTestResult", NS)
-              if r.get("outcome") == "Failed"]
+    failed = [
+        r
+        for trx in sorted(trxs)
+        for r in ET.parse(trx).getroot().iterfind(".//t:UnitTestResult", NS)
+        if r.get("outcome") == "Failed"
+    ]
     found = []
     for r in failed:
         name, message = r.get("testName"), r.findtext(".//t:ErrorInfo/t:Message", "", NS)
         found.append((name, dotnet_replay(name, message), message, r.findtext(".//t:ErrorInfo/t:StackTrace", "", NS)))
     for check in checks:
-        outcome, replay, *printed = open(check, encoding="utf-8").read().split("\n", 2) + ["", ""]
+        with open(check, encoding="utf-8") as f:
+            outcome, replay, *printed = f.read().split("\n", 2) + ["", ""]
         if outcome.strip() == "failed":
             found.append((os.path.splitext(os.path.basename(check))[0], replay.strip(), printed[0].rstrip(), ""))
     return sorted(found)
@@ -119,13 +127,21 @@ def main(results, needs=None):
     if not total and not broken and not outside:
         return 3
     if outside:
-        parts.insert(0, "## Jobs that failed outside their tests\n\n" + "".join(
-            f"- `{job}` ended {result}, with no failing test or check: look at its log for the step that failed.\n"
-            for job, result in outside) + "\n")
-    body = (f"The nightly run failed {total} test(s) or check(s) at {sha}.\n\nRun: {run}\n\n"
-            "Each test below has the command that replays it. Several may share one cause: find the causes "
-            "first, then fix them together. The next failing nightly run rewrites this issue with its own failures.\n\n"
-            + AGENT_RULE)
+        parts.insert(
+            0,
+            "## Jobs that failed outside their tests\n\n"
+            + "".join(
+                f"- `{job}` ended {result}, with no failing test or check: look at its log for the step that failed.\n"
+                for job, result in outside
+            )
+            + "\n",
+        )
+    body = (
+        f"The nightly run failed {total} test(s) or check(s) at {sha}.\n\nRun: {run}\n\n"
+        "Each test below has the command that replays it. Several may share one cause: find the causes "
+        "first, then fix them together. The next failing nightly run rewrites this issue with its own failures.\n\n"
+        + AGENT_RULE
+    )
     for part in parts:
         body += part if isinstance(part, str) else section(*part, full=len(body) < BODY_BUDGET)
     print(body)
