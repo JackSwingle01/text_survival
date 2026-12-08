@@ -112,8 +112,8 @@ public static class Memories
         };
     }
 
-    /// An agent's activity as its declaration words it. Between two activities (the minute one ends, the next is not yet
-    /// begun) a mind that keeps its last choice reads by it; one with somewhere to go reads as on the way there; else nothing yet.
+    /// An agent's activity as its declaration words it. Between two activities a mind that keeps its last choice reads by
+    /// it; one with somewhere to go reads as on the way there; else nothing yet.
     static SeenActivity? ActivityOf(World world, Agent agent)
     {
         var activity = Sim.ActivityOf(agent) ?? agent.Mind.Choice;
@@ -123,7 +123,7 @@ public static class Memories
         return seen == SeenActivity.Traveling && BringingFuel(agent) ? SeenActivity.CarryingFuel : seen;
     }
 
-    /// On the way back with fuel: nothing left to fetch, and wood (or the like) in the pack. Kindling alone, every pack's, is not.
+    /// On the way back with fuel: nothing left to fetch, and fuel beyond kindling in the pack, since every pack holds kindling.
     static bool BringingFuel(Agent person) =>
         !person.Mind.Steps.Any(s => s.Verb is StepVerb.Gather or StepVerb.PickUp or StepVerb.TopUp or StepVerb.Butcher or StepVerb.Hunt)
         && Items.PackOf(person) is { } pack && Items.Totals(pack).Any(x => Fire.NeedsAFireGoing(x.Resource));

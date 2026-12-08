@@ -428,7 +428,7 @@ public static class Scenarios
                         throw new InvalidOperationException($"The asked scenario's companion does not ask on seed {w.Seed}");
                     break;
                 }
-            // The companion a tile west of camp, walking back with firewood for the fire (#775): the map's hover and her sheet
+            // The companion a tile west of camp, walking back with firewood for the fire: the map's hover and her sheet
             // read "Carrying fuel to camp".
             case "working":
                 {

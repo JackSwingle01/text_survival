@@ -418,7 +418,7 @@ public class TileSheetTests
 
     static SheetEntryDto Entry(TileSheetDto s, World w, Agent who) => Group(s, "Animals").Entries.Single(e => e.Fact.Label == Names.Person(w, who.Id));
 
-    // ---- what a person is doing (#775) ----
+    // ---- what a person is doing ----
 
     /// The companion feeding the fire: the sheet's line and the map's hover read it, with the fire's icon.
     [Fact]

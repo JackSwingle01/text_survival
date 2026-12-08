@@ -1,7 +1,7 @@
 namespace Survival.Tests;
 
-/// What an animal is seen doing: every choice its mind makes (Fauna.Decide) reads by its activity's declaration, as a
-/// person's does (ActivityDef.SeenAs), and is kept between one activity's end and its next decision.
+/// What an animal is seen doing: every choice its mind makes reads by its activity's declaration, as a person's does,
+/// and is kept between one activity's end and its next decision.
 public class SeenActivityTests
 {
     static readonly AgentId A = new(7);

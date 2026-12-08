@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// What a person is seen doing (#775): their activity, read through the sighting the watcher keeps, as a herd's is.
+/// What a person is seen doing: their activity, read through the sighting the watcher keeps, as a herd's is.
 public class PersonSeenTests
 {
     static (World W, Agent Player, Agent Npc) Together()

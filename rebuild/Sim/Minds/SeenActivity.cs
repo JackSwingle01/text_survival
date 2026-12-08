@@ -1,7 +1,7 @@
 namespace Survival;
 
-/// What an agent is seen doing, in a word or two, by its activity's declaration (ActivityDef.SeenAs): what a player times a hunt
-/// or an escape by, and what tells them what a companion is about.
+/// What an agent is seen doing, in a word or two, by its activity's declaration: what a player times a hunt or an escape by,
+/// and what tells them what a companion is about.
 public enum SeenActivity
 {
     Resting, Grazing, Hunting, Traveling,
