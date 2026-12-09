@@ -142,6 +142,7 @@ jobs:
       - run: python3 .github/scripts/cleanup_proof_test.py
       - run: python3 .github/scripts/doc_dates_test.py
       - run: python3 .github/scripts/parentheticals_test.py
+      - run: python3 .github/scripts/playtest_test.py
 
   # Every formatter and lint, through the one command agents and the pre-commit hook run:
   # ./run lint (.github/scripts/lint.py). On a PR it formats first and pushes what it formatted to the
