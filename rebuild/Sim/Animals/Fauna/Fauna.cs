@@ -510,7 +510,7 @@ public static partial class Fauna
     static Refusal? KeptOff(World world, Agent animal)
     {
         if (Combat.WouldFeedOn(world, animal, animal.Tile)) return null;
-        return Nearby.At(world, animal.Tile).Any(a => HasHands(a) && Sim.InTheWorld(world, a))
+        return Combat.ResolveOnTile(world, animal, animal.Tile) != null
             ? new("people it will not come at are here") : new("a fire it will not come near burns here");
     }
 

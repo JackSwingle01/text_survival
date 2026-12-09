@@ -268,8 +268,8 @@ public static partial class Combat
         var flames = Fire.FlamesOn(world, tile);
         if (flames.Count == 0) return null;
         double deterrence = FireDeterrence(SpeciesTable.Of(animal.Species), flames.Select(f => (f.IntensityPct, 0.0)));
-        double fear = animal.Mind.Fear > Math.Min(1, deterrence) ? animal.Mind.Fear : 0;
-        double bold = Boldness(world, animal.Id, null, animal.Species, defending: Fauna.HoldsAKill(world, animal), hunger: Fauna.Hunger(animal), fear: fear);
+        double fear = Math.Max(0, animal.Mind.Fear - Math.Min(1, deterrence));
+        double bold = Boldness(world, animal.Id, null, defending: Fauna.HoldsAKill(world, animal), hunger: Fauna.Hunger(animal), fear: fear);
         return SideBoldness(world, animal, bold) - deterrence;
     }
 

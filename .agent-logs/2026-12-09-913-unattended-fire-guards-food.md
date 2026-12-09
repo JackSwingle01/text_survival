@@ -16,3 +16,8 @@ Revised: one rule for every food on a tile (the spec) → people now guard a car
 Revised: the comment ratchet and the parentheticals lint flagged the new doc comments, and "guards"/"nerve" are banned glossary words → rewrote them; StationFeedingTests' doc no longer says a fire deters only through people.
 Revised: FOOD_BENCH, 20 seeds × 30 days, is byte-identical on main and the branch → the valley's NPC camps never leave food beside a fire nobody tends in those runs, so the rule shows only where a player leaves camp; reported as is.
 Follow-up: ravens and foxes ("never" temperament) are kept off by any burning flame at any hunger, as people keep them off today; a hunger term for them would be a balance choice for Jack.
+Revised (review): the fear gate counted all of the fear or none at the flame's share, a jump → fear now counts as what is left past the flame's share, Math.Max(0, Fear − min(1, deterrence)).
+Revised (review): Boldness took a null target with the animal's own species as a placeholder → the public Boldness keeps its signature and delegates to a private one taking an optional (body, species) target.
+Revised (review): KeptOff repeated ResolveOnTile's people query to pick its reason → it reads ResolveOnTile.
+Revised (review): no test covered the spec's "a cache that lies open" → added AFox_TakesNothingFromAnOpenCache_BesideAStrongFire_AndEatsOnceItIsOut.
+Revised (review): no lone predator, however starving, feeds beside a strong fire (wolf 1.5, bear 1.95 against a deterrence of 2.0); a starving pack does → kept: the spec's "a fed one keeps off a strong fire" is met, and the starving test uses a low fire; named in the PR.

@@ -110,6 +110,29 @@ public class UnattendedFireTests
         Assert.True(Meat(w, tile) < meat, $"the {species} did not eat once the fire was out");
     }
 
+    /// A cache that lies open is food on the tile too: a fox takes nothing from it beside a strong fire, and eats once it is out.
+    [Fact]
+    public void AFox_TakesNothingFromAnOpenCache_BesideAStrongFire_AndEatsOnceItIsOut()
+    {
+        var w = Night();
+        var tile = T(20);
+        NoSmallGame(w, tile);
+        EditGround(w, tile, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.5, CompactionPct = 0.3, FrozenFractionPct = 1 }));
+        var cache = Caches.Place(w, tile, CacheKind.BuriedInSnow);
+        GivePieces(w.Caches[cache].Contents, Resource.RawMeat, 3);
+        w.Caches[cache].TornOpen = true;
+        double Cached() => Items.Have(w.Caches[cache].Contents, Resource.RawMeat);
+        double meat = Cached();
+        var lit = Light(w, tile);
+        SetHunger(w.Agent(Agents.Spawn(w, Species.Fox, tile)), 0.8);
+        ANight(w, lit);
+        Assert.Equal(meat, Cached());
+
+        w.Fires.Clear();
+        Sim.Advance(w, 120);
+        Assert.True(Cached() < meat, "the fox did not eat from the open cache once the fire was out");
+    }
+
     /// A fire deters, it is no wall: a starving wolf comes to a pile beside a low fire, and eats.
     [Fact]
     public void AStarvingWolf_StillTakesFromAPile_BesideALowFire()
