@@ -50,6 +50,7 @@ class Play:
         self.max_commands = int(env.get("PLAYTEST_MAX_COMMANDS", "400"))
         self.timeout_seconds = float(env.get("PLAYTEST_TIMEOUT", "600"))
         self.offset = 0  # bytes of out.txt already read
+        self.proc = None
         os.makedirs(self.dir, exist_ok=True)
 
     def path(self, name):
@@ -81,11 +82,14 @@ class Play:
     # ---- the game process ----
 
     def alive(self):
+        # A game this call started is its child, and a child that exits still answers kill(0) until
+        # reaped: poll reaps it. One an earlier call started was reaped by init when that call ended.
+        if self.proc is not None:
+            return self.proc.poll() is None
         try:
-            pid = int(self.read("pid"))
-            with open(f"/proc/{pid}/stat") as f:
-                return f.read().split(") ", 1)[1][0] not in "ZX"
-        except OSError, ValueError, IndexError:
+            os.kill(int(self.read("pid")), 0)
+            return True
+        except OSError, ValueError:
             return False
 
     def start(self):
@@ -104,6 +108,7 @@ class Play:
                 start_new_session=True,
             )
         os.close(stdin)
+        self.proc = proc
         with open(self.path("pid"), "w") as f:
             f.write(str(proc.pid))
         replay = [f"try {c}" for c in self.read("commands.txt").splitlines()]
