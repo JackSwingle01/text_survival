@@ -252,7 +252,7 @@ public sealed record JobDto(string Label, string Kind, int DoneMinutes, int? Tot
 /// its name on the find's card: pieces counted ("×2"), the rest measured ("120 g", "1.5 L").
 public sealed record FindDto(string Resource, string Name, string Category, int Count, double Kg, string Quantity);
 
-/// "Morning", on waking (Memories.Receipt): what happened where the player slept, unheard, and what changed there.
+/// On waking (GameHost.Morning): what happened where the player slept, unheard, and what changed there.
 public sealed record ReceiptDto(string Title, long? SinceMinute, long Minute, bool Full, IReadOnlyList<LogDto> Lines);
 
 /// One line of the journal. Kind: plain, bad, good or rare. Icon: an icon path under icons/.

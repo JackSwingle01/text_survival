@@ -16,11 +16,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static string Act(GameHost h, string verbId) => h.Act($$"""{"verb":"{{verbId}}"}""");
 
-    /// Starts a verb and advances it in chunks to the end, as the page does. Returns the last view.
-    static ViewDto Run(GameHost h, VerbDto verb, int chunk = 10)
+    /// Starts a verb and advances it in chunks to the end, as the page does. Returns the last view; a receipt is in one
+    /// chunk's view only, so each shown along the way goes into receipts.
+    static ViewDto Run(GameHost h, VerbDto verb, int chunk = 10, List<ReceiptDto>? receipts = null)
     {
         var v = Parse(Act(h, verb.Id));
-        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++) v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
+        if (v.Receipt != null) receipts?.Add(v.Receipt);
+        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++)
+        {
+            v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
+            if (v.Receipt != null) receipts?.Add(v.Receipt);
+        }
         Assert.True(v.Job!.Finished, $"{verb.Label} never finished");
         return v;
     }
@@ -760,38 +766,24 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(receipts, r => Assert.Equal("Morning", r.Title));
     }
 
-    /// Runs a verb as Run does, keeping every receipt shown along the way: each is in one chunk's view only.
-    static ViewDto Run(GameHost h, VerbDto verb, List<ReceiptDto> receipts, int chunk = 10)
-    {
-        var v = Parse(Act(h, verb.Id));
-        if (v.Receipt != null) receipts.Add(v.Receipt);
-        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++)
-        {
-            v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
-            if (v.Receipt != null) receipts.Add(v.Receipt);
-        }
-        Assert.True(v.Job!.Finished, $"{verb.Label} never finished");
-        return v;
-    }
-
     /// Back at camp after a trip, the page shows the camp as it is: no receipt of what happened or changed while away.
     [Fact]
     public void Coming_back_to_camp_after_a_trip_shows_no_receipt()
     {
         var h = new GameHost();
         var receipts = new List<ReceiptDto>();
-        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts); // the camp taken in before leaving
+        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts: receipts); // the camp taken in before leaving
         var w = h.World;
         var camp = w.Agent(AgentId.Player).Tile;
-        v = Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "east", "walk east"), receipts);
+        v = Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "east", "walk east"), receipts: receipts);
         Assert.NotEqual(camp, w.Agent(AgentId.Player).Tile);
         Items.AddPiece(Items.PileAt(w, camp), Resource.Stone, 0.5); // something changed at camp while away
-        v = Run(h, Find(v, x => x.Kind == "wait", "wait"), receipts);
-        Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "west", "walk west"), receipts, chunk: 1);
-        Run(h, Find(Parse(h.View()), x => x.Kind == "wait", "wait"), receipts, chunk: 1);
+        v = Run(h, Find(v, x => x.Kind == "wait", "wait"), receipts: receipts);
+        Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "west", "walk west"), chunk: 1, receipts: receipts);
+        Run(h, Find(Parse(h.View()), x => x.Kind == "wait", "wait"), chunk: 1, receipts: receipts);
         Assert.Equal(camp, w.Agent(AgentId.Player).Tile);
         Assert.True(Memory.Of(w.Agent(AgentId.Player)).Place(w, camp)!.Pile!.ContainsKey(Resource.Stone), "back at camp, the stone should be seen");
-        Assert.Empty(receipts.Select(r => r.Title));
+        Assert.Empty(receipts.Select(r => r.Title)); // the titles, so a failure says which receipt came
     }
 
     /// Waking still tells what changed where the player slept: the Morning receipt.
@@ -800,14 +792,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         var receipts = new List<ReceiptDto>();
-        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts); // the camp taken in before sleeping
+        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts: receipts); // the camp taken in before sleeping
         var w = h.World;
         var camp = w.Agent(AgentId.Player).Tile;
         w.Agent(AgentId.Player).Body.SleepDebtMinutes = 12 * 60;
         var sleep = Find(v, x => x.Kind == "sleep", "sleep");
         Items.AddPiece(Items.PileAt(w, camp), Resource.Stone, 0.5); // put down after the player lay down
-        v = Run(h, sleep, receipts, chunk: 60);
-        Run(h, Find(v, x => x.Kind == "wait", "wait"), receipts, chunk: 1);
+        v = Run(h, sleep, chunk: 60, receipts: receipts);
+        Run(h, Find(v, x => x.Kind == "wait", "wait"), chunk: 1, receipts: receipts);
         var morning = Assert.Single(receipts);
         Assert.Equal("Morning", morning.Title);
         Assert.Contains(morning.Lines, l => l.Text.Contains("stone", StringComparison.OrdinalIgnoreCase));

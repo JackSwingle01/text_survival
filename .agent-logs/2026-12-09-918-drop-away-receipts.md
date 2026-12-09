@@ -13,3 +13,6 @@ Revised: `The_fire_heard_going_out_in_the_night_is_told_once` can pass with no r
 Revised: a receipt is in one chunk's view only, and `Run` returns the last view → a `Run` overload that collects every view's receipt, used by both new tests.
 Revised: the shots `receipt` state walked away and back to show a receipt; that flow now shows none, and no scenario wakes to a change reliably (`spent` and `nightfire` with sleep debt both woke to nothing: the companion keeps the fire) → removed the state and its README listing rather than add a scenario only for it.
 Follow-up: no screenshot state shows the Morning receipt plate; one needs a scenario that wakes to a change (a pile changed in the night) so `shots.mjs --shot` can catch it.
+Revised: `main.js`'s "What you can see for yourself" line stays: a Morning receipt away from camp is not `Full` and still shows it → main.js untouched.
+Revised (review): `ReceiptDto.Title` is now always "Morning" → kept: the host supplies the plate's words, as it does every other line; the page and the CLI print it unchanged.
+Revised (review): the receipt-collecting `Run` copied the existing `Run` → folded into it as an optional `receipts` list; the waking condition is named `GameHost.Woke`.

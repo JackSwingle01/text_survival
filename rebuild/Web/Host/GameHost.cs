@@ -244,8 +244,7 @@ public sealed class GameHost
     void Took(Job job, StepResult r)
     {
         job.Done += r.MinutesElapsed;
-        // Only waking tells what changed: coming back from a trip, the page shows the camp as it is.
-        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && (job.Activity is Sleep || n.Minute <= _sleptUntil + 1)))
+        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(job, n)))
             _receipt = Morning(n.Receipt);
         foreach (var line in Narration.Heard(W, r.Events))
         {
@@ -256,6 +255,9 @@ public sealed class GameHost
         if (_log.Count > MaxLog) _log.RemoveRange(0, _log.Count - MaxLog);
         if (job.Activity is Sleep) _sleptUntil = W.Minute;
     }
+
+    /// Only waking tells what changed: coming back from a trip, the page shows the camp as it is.
+    bool Woke(Job job, Noticed n) => job.Activity is Sleep || n.Minute <= _sleptUntil + 1;
 
     ReceiptDto Morning(Receipt r)
     {
