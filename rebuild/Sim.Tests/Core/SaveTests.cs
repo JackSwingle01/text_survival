@@ -322,8 +322,8 @@ public class SaveFixtureTests
         Memory.Of(w.Agent(P)).KnowSnare(w, snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
         // A simple snare beside it, broken by an animal too heavy for it, and one found broken before (#699).
         var brokenTile = new TileId(camp.X + 1, camp.Y - 1);
-        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, Broken = true };
-        Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900));
+        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, BrokenBy = Species.Hyena };
+        Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900, Species.Hyena));
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
@@ -353,11 +353,11 @@ public class SaveFixtureTests
             Cache = true,
             SmallGame = new SmallGameSeen(0.45, w.Minute - 120),
         };
-        // The pack remembered as last seen, hunting: a sighting's activity (#604).
+        // The pack remembered as last seen waiting on its food: its plan's stat and step (#917).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
-        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Activity = SeenActivity.Hunting, Others = [.. pack.Skip(1)] };
-        // The companion remembered carrying fuel home before it slept, and where to.
-        Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = SeenActivity.CarryingFuel, Toward = camp };
+        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Stat = Stat.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
+        // The companion remembered walking home with fuel before it slept, by her activity's own name, and which way.
+        Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = Activities.Save<Travel>(), Toward = camp };
         return w;
     }
 

@@ -237,7 +237,6 @@ public static class Making
             Holds = Hold.Busy,
             Chunking = Chunking.InChunks,
             Page = m => Recipes.Get(m.Recipe).Result.Placed ? "build" : "make",
-            SeenWhere = (_, m) => Recipes.Get(m.Recipe).Result.Placed ? SeenActivity.Building : SeenActivity.Making,
             Offer = (world, agent, m, v) => v with
             {
                 Outcomes = Odds(world, agent, Recipes.Get(m.Recipe)),
@@ -253,7 +252,6 @@ public static class Making
             Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
             Holds = Hold.Busy,
             Page = _ => "abandon",
-            Seen = SeenActivity.Making,
         },
     ];
 

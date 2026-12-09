@@ -39,7 +39,7 @@ public static partial class Fauna
         BehaviorOf(animal.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger && (MeatHere(world, animal.Tile) > 0 || CanFeed(world, animal))
         && PredatorAt(world, animal.Tile, animal.Species);
 
-    /// Flesh, else (a flyer's) a predator, else a burning fire, or a hyena's Shadowed; a walker shuns held flesh. Ties go to the lower tile.
+    /// Flesh it would feed on by Combat.WouldFeedOn, a walker shunning held flesh; else a flyer's nearest predator, else a burning fire, or a hyena's Shadowed.
     public static TileId? Attractor(World world, Agent animal)
     {
         bool flies = Flies(animal.Species);
@@ -48,7 +48,7 @@ public static partial class Fauna
         var near = Nearby.Within(world, animal.Tile, CarrionRangeTiles);
         foreach (var a in near)
             if (Pickable(world, a)) flesh.Add(a.Tile);
-        flesh.RemoveWhere(t => WalkerKeepsOff(world, animal, t));
+        flesh.RemoveWhere(t => WalkerKeepsOff(world, animal, t) || !Combat.WouldFeedOn(world, animal, t));
         if (Nearest(animal.Tile, flesh) is TileId food) return food;
         if (!flies) return BehaviorOf(animal.Species) == SpeciesBehavior.Scavenger ? Shadowed(world, animal) : null;
         var predators = near.Where(a => IsPredator(a.Species) && Sim.IsAlive(a)).Select(a => a.Tile).ToHashSet();

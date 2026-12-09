@@ -420,6 +420,21 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // A snare set at camp has taken a hare, and a bear has broken it taking the hare, #915; the player has
+            // checked it: the tile sheet names the bear.
+            case "snare-broken":
+                {
+                    if (SmallGame.GroundAt(w, p.Tile) == null)
+                        throw new InvalidOperationException($"The snare-broken scenario sets a snare at camp; seed {w.Seed} has no small game there");
+                    Items.Pack(w, AgentId.Player).Gear.Add(Items.Make("simple_snare"));
+                    Sim.Step(w, new SetSnare(AgentId.Player, "simple_snare"), Snares.SetMinutes);
+                    var id = Snares.At(w, p.Tile).Single();
+                    var hare = Carcasses.Create(w, p.Tile, nameof(Species.Hare), SpeciesTable.NewBody(Species.Hare, w.Rng("scenario")), w.Minute);
+                    w.Snares[id].Held = hare.Id;
+                    w.Snares[id].BrokenBy = Species.Bear;
+                    Sim.Step(w, new CheckSnare(AgentId.Player, id), Snares.CheckMinutes);
+                    break;
+                }
             // The companion beside the player at camp has seen them lay a stick in a cold pit there and, a minute on, put one on
             // the pile (#759): her opinion of them and its two causes on the camp's sheet. Both while she is still at camp,
             // since an hour on her foraging may have taken her elsewhere.
@@ -454,13 +469,14 @@ public static class Scenarios
                     break;
                 }
             // The companion a tile west of camp, walking back with firewood for the fire: the map's hover and her sheet
-            // read "Carrying fuel to camp".
+            // read her plan and her step, "Walking east for warmth".
             case "working":
                 {
                     var her = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a));
                     var camp = p.Tile;
                     her.Tile = Map.Step(camp, Direction.West);
                     Items.AddPieces(Items.PackOf(her)!, Resource.PineFirewood, [2.4, 2.6]);
+                    her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
                     her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
                     var home = new Travel(her.Id, Direction.East);
                     Traversal.Begin(w, home);

@@ -44,6 +44,7 @@ internal sealed record ContentTables(
     IReadOnlyDictionary<Enum, string> Names,
     IReadOnlyDictionary<Resource, IReadOnlyList<string>> PieceWords,
     IReadOnlyList<string> PersonNames,
+    IReadOnlyDictionary<string, string> ActivityNames,
     ForagingTables Foraging,
     InjuryHealing InjuryHealing,
     InfectionRates Infection,
@@ -184,6 +185,7 @@ public static partial class Content
         var pieceWords = PieceWordTable(nameRows, items.Resources, problems);
         var names = NameTable(nameRows, problems);
         var personNames = PersonNames(nameRows, problems);
+        var activityNames = ActivityNameTable(nameRows, problems);
         var luck = Keyed<LuckTier, string>(foraging.Luck, "foraging.json luck", problems);
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
@@ -254,7 +256,7 @@ public static partial class Content
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
-            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames,
+            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames, ReadOnly(activityNames),
             new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(luck), ReadOnly(hints), foraging.Clues, ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
             injuries.Infection,
@@ -343,7 +345,18 @@ public static partial class Content
         if (f.Clues.Count(c => c.Kind == ClueKind.Resource && c.When == ClueWhen.Always) != 1) yield return "foraging.json clues: exactly one generic (Always) resource clue";
     }
 
-    const string PiecesTable = "Pieces", PeopleTable = "People";
+    const string PiecesTable = "Pieces", PeopleTable = "People", ActivityTable = "Activity";
+
+    /// names.json Activity: an activity's own name by its save key, as a watcher reads one doing it with no plan's step to read.
+    /// That every activity has one, and no other key, is WhereThingsGoTests': the activities are not content.
+    static Dictionary<string, string> ActivityNameTable(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
+    {
+        var words = rows.GetValueOrDefault(ActivityTable) ?? [];
+        if (words.Count == 0) problems.Add("names.json: no Activity table");
+        foreach (var (key, w) in words)
+            if (string.IsNullOrWhiteSpace(w) || w != w.Trim()) problems.Add($"names.json Activity.{key}: '{w}' is not words");
+        return words;
+    }
 
     /// names.json People: what a person may be called, each picked by their birth (Npc.Name).
     static IReadOnlyList<string> PersonNames(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
@@ -377,7 +390,7 @@ public static partial class Content
     static Dictionary<Enum, string> NameTable(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
     {
         var table = new Dictionary<Enum, string>();
-        foreach (var name in rows.Keys.Where(n => n != PiecesTable && n != PeopleTable))
+        foreach (var name in rows.Keys.Where(n => n is not (PiecesTable or PeopleTable or ActivityTable)))
             if (!Survival.Names.Tables.Any(t => t.Name == name)) problems.Add($"names.json: {name} is not a table of names (Names.Tables)");
         foreach (var type in Survival.Names.Tables)
         {

@@ -59,8 +59,7 @@ static class MapView
         var camp = Memories.CampOf(world, person);
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value, camp),
-                s.Value.Activity is { } shown ? Words.ActivityIcon(shown) : null)).ToList();
+                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value), Words.ActivityIcon(s.Value))).ToList();
 
         // The prints on tiles in sight, as last noticed there.
         var tracks = new List<TrackDto>();

@@ -33,34 +33,51 @@ static class Words
         _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this move"),
     };
 
-    /// The icon beside a herd's or a person's activity word, on the map's hover and the tile sheet.
-    public static string ActivityIcon(SeenActivity a) => a switch
+    /// The icon beside what a herd or a person was seen doing, on the map's hover and the tile sheet: by the
+    /// step it was on, a predator's wait for food as the hunt it is; with no step, by its activity's own key.
+    public static string? ActivityIcon(Sighting s) =>
+        s.Step is { } step ? StepIcon(step, s.Stat == Stat.Food && Fauna.IsPredator(s.Species))
+        : s.Activity is { } save ? ActivityIcon(save) : null;
+
+    static string StepIcon(StepVerb step, bool stalking) => step switch
     {
-        SeenActivity.Resting => "ui/moon",
-        SeenActivity.Grazing => "ui/foraging",
-        SeenActivity.Hunting => "ui/target",
-        SeenActivity.Traveling => "ui/follow",
-        SeenActivity.Sleeping => "ui/moon",
-        SeenActivity.Foraging => "ui/foraging",
-        SeenActivity.GatheringFuel => "ui/sticks",
-        SeenActivity.CarryingFuel => "ui/fuel",
-        SeenActivity.TendingFire => "ui/fire",
-        SeenActivity.Cooking => "ui/meat",
-        SeenActivity.Butchering => "ui/knife",
-        SeenActivity.Eating => "ui/food",
-        SeenActivity.Drinking => "ui/water",
-        SeenActivity.Fighting => "ui/spear",
-        SeenActivity.Making => "ui/project",
-        SeenActivity.Building => "construction",
-        SeenActivity.Digging => "construction",
-        SeenActivity.Packing => "ui/backpack",
-        SeenActivity.Stowing => "ui/storage",
-        SeenActivity.Dressing => "ui/equip",
-        SeenActivity.Washing => "ui/water",
-        SeenActivity.Healing => "ui/medicine",
-        SeenActivity.Searching => "ui/inspect",
-        SeenActivity.Talking => "ui/person",
-        _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this activity"),
+        StepVerb.Wait => stalking ? "ui/target" : "ui/clock",
+        StepVerb.Go or StepVerb.Follow => "ui/follow",
+        StepVerb.Flee => "ui/flee",
+        StepVerb.Pack or StepVerb.PickUp => "ui/backpack",
+        StepVerb.TopUp or StepVerb.Fire => "ui/fire",
+        StepVerb.Gather => "ui/foraging",
+        StepVerb.Butcher => "ui/knife",
+        StepVerb.Hunt => "ui/target",
+        StepVerb.Explore => "ui/inspect",
+        StepVerb.Eat => "ui/food",
+        StepVerb.Drink => "ui/water",
+        StepVerb.Rest => "ui/moon",
+        _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
+    };
+
+    /// By the activity's save key, as names.json Activity names it.
+    public static string ActivityIcon(string save) => save switch
+    {
+        "wait" or "rest" or "sleep" => "ui/moon",
+        "startfire" or "addfuel" or "lighttorch" => "ui/fire",
+        "gathercharcoal" or "gather" => "ui/foraging",
+        "butcher" => "ui/knife",
+        "eat" => "ui/food",
+        "drink" or "wash" => "ui/water",
+        "useremedy" => "ui/medicine",
+        "walkabout" => "ui/inspect",
+        "putdown" or "bury" or "putdowngear" => "ui/storage",
+        "pickup" or "pickupgear" or "packtent" or "takeupsnare" => "ui/backpack",
+        "repaircache" or "improveshelter" or "digout" or "breakfree" => "construction",
+        "wear" or "takeoff" => "ui/equip",
+        "fight" => "ui/spear",
+        "travel" => "ui/follow",
+        "hunt" or "huntsmallgame" or "setsnare" or "checksnare" => "ui/target",
+        "make" or "abandon" => "ui/project",
+        "puton" or "takefinished" or "takeback" or "stopwork" => "ui/meat",
+        "give" or "askfor" or "comewithme" or "goyourownway" => "ui/person",
+        _ => throw new ArgumentOutOfRangeException(nameof(save), save, "No icon for this activity"),
     };
 
     /// How a species' prints are drawn (terrain-core.js PRINTS) and which icon stands for them: the screen's choice, not the Sim's.

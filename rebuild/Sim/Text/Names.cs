@@ -16,7 +16,7 @@ public static class Names
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
         typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
-        typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(SeenActivity), typeof(Impairment),
+        typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Stat), typeof(StepVerb),
     ];
 
     /// Lower case: "birch bark".
@@ -26,8 +26,19 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
-    public static string? Doing(Sighting s, TileId? camp) => s.Activity is not { } activity ? null
-        : Title(activity) + (s.Toward is not { } to ? "" : to == camp ? " to camp" : " " + Of(Map.HeadingTo(s.Tile, to)));
+    public static string Activity(string save) =>
+        Content.Tables.ActivityNames.TryGetValue(save, out var words) ? words : throw new KeyNotFoundException($"No words for activity '{save}' in names.json Activity");
+
+    /// As Memories.DoingOf read it: "Waiting for food", "Walking east for warmth", "Resting". Which way a walk heads, never where to.
+    public static string? Doing(Sighting s)
+    {
+        string? what = s.Step is { } step ? Title(step) : s.Activity is { } save ? Cap(Activity(save)) : null;
+        if (what == null) return null;
+        if (s.Toward is { } to && to != s.Tile) what += " " + Of(Map.HeadingTo(s.Tile, to));
+        return s.Stat is { } stat && !Says(s.Step, stat) ? $"{what} for {Of(stat)}" : what;
+    }
+
+    static bool Says(StepVerb? step, Stat stat) => (step, stat) is (StepVerb.Eat, Stat.Food) or (StepVerb.Drink, Stat.Water) or (StepVerb.Rest, Stat.Rest);
 
     /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury) =>

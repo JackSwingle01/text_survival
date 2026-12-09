@@ -294,7 +294,6 @@ public static class Shelters
             Holds = Hold.Busy,
             Chunking = Chunking.InChunks,
             Page = _ => "improve",
-            Seen = SeenActivity.Building,
             Offer = (world, agent, i, v) => v with
             {
                 Resource = i.Material,
@@ -309,7 +308,6 @@ public static class Shelters
             Minute = (world, agent, d, events) => Minute(world, agent, d.Activity, events),
             Holds = Hold.Busy,
             Page = _ => "pack",
-            Seen = SeenActivity.Packing,
         },
     ];
 

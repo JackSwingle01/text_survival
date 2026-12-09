@@ -208,8 +208,8 @@
 1 rebuild/Sim.Tests/Verification/StationSteppingTests.cs
 1 rebuild/Sim.Tests/Verification/TestHolder.cs
 2 rebuild/Sim.Tests/Verification/UnderSnowPropertyTests.cs
-4 rebuild/Sim/Animals/Fauna/Carrion.cs
-28 rebuild/Sim/Animals/Fauna/Fauna.cs
+3 rebuild/Sim/Animals/Fauna/Carrion.cs
+27 rebuild/Sim/Animals/Fauna/Fauna.cs
 8 rebuild/Sim/Animals/Fauna/Forecasts.cs
 1 rebuild/Sim/Animals/Fauna/Kin.cs
 4 rebuild/Sim/Animals/Population.cs

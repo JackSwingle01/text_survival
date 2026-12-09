@@ -67,7 +67,7 @@ static class TileSheet
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         // As last checked, even underfoot: what it holds now is learned by checking it.
-        if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare.Found), snare.Minute));
+        if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare), snare.Minute));
         var discovered = Memory.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
         if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
         foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
@@ -131,11 +131,10 @@ static class TileSheet
 
     static List<SheetEntryDto> Animals(World world, Agent person, TileId t)
     {
-        var camp = Memories.CampOf(world, person);
         return [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
         {
             var name = MapView.PersonSeen(world, s.Key, s.Value);
-            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, camp, herd: name == null)],
+            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, herd: name == null)],
                 OpinionOfYou(world, person, s.Key, t));
         })];
     }
@@ -168,20 +167,20 @@ static class TileSheet
     }
 
     /// A herd's count; what it or a person was doing, and when.
-    static IEnumerable<SheetFactDto> SightingLines(Sighting s, TileId? camp, bool herd)
+    static IEnumerable<SheetFactDto> SightingLines(Sighting s, bool herd)
     {
         if (herd) yield return new("ui/beasts", "Count", s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (s.Activity is { } a) yield return new(Words.ActivityIcon(a), "Activity", Names.Doing(s, camp));
+        if (Names.Doing(s) is { } doing && Words.ActivityIcon(s) is { } icon) yield return new(icon, "Activity", doing);
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }
 
-    static string SnareWord(SnareFound found) => found switch
+    static string SnareWord(SnareSeen seen) => seen.Found switch
     {
         SnareFound.Set => "Set",
         SnareFound.Empty => "Empty",
         SnareFound.Catch => "Took a catch",
-        SnareFound.Broken => "Broken",
-        _ => throw new ArgumentOutOfRangeException(nameof(found), found, null),
+        SnareFound.Broken => $"Broken by {Names.A(Names.Of(seen.By ?? throw new ArgumentException("a broken snare is remembered with its breaker", nameof(seen))))}",
+        _ => throw new ArgumentOutOfRangeException(nameof(seen), seen.Found, null),
     };
 
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)
