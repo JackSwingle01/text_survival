@@ -336,15 +336,15 @@ sealed class ViewBuilder(World world, int gen)
             string id = $"{gen}.{_n++}";
             CombatVerbs.Add((id, v));
             var move = (Fight)v.Activity;
-            if (move.Target is int i) faces[i] = new VerbDto(id, v.Label, "fight", 1, v.Refused?.Reason);
+            if (move.Target is int i) faces[i] = new VerbDto(id, v.Label, "fight", 1, v.Refused?.Reason, Icon: Words.FightIcon(move.Action));
             else if (v.Variants is { } cells)
             {
                 // Move is made by choosing a cell: open while any cell is, as far as the farthest.
                 var open = cells.Where(c => c.Refused == null).ToList();
                 moveM = open.Count == 0 ? 0 : Math.Floor(open.Max(c => me.Position.DistanceTo(((Fight)c.Activity).To!.Value)));
-                actions.Add(new VerbDto(id, v.Label, "fight-move", 1, open.Count > 0 ? null : cells.FirstOrDefault()?.Refused?.Reason ?? v.Refused?.Reason));
+                actions.Add(new VerbDto(id, v.Label, "fight-move", 1, open.Count > 0 ? null : cells.FirstOrDefault()?.Refused?.Reason ?? v.Refused?.Reason, Icon: Words.FightIcon(move.Action)));
             }
-            else actions.Add(new VerbDto(id, v.Label, "fight", 1, v.Refused?.Reason));
+            else actions.Add(new VerbDto(id, v.Label, "fight", 1, v.Refused?.Reason, Icon: Words.FightIcon(move.Action)));
         }
         var targets = Combat.Targets(world, enc, me)
             .Select(t => new TargetDto(t.Index, units[t.Index].Name, Math.Round(t.DistanceM, 1), t.Facing, faces[t.Index])).ToList();

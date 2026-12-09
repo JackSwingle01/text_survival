@@ -30,7 +30,7 @@ public sealed class BodyState
     /// A headless fight's rounds move it ahead of the clock; no minute is lived twice.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public long WoundsLivedThroughMinute { get; set; }
-    /// The cause if it bleeds out later; cleared once mended.
+    /// The cause if it bleeds out later; cleared once the wounds it dealt have healed.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cause? WoundedBy { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

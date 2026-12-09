@@ -816,6 +816,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.Combat!.Units, u => u.IsPlayer);
         Assert.Contains(v.Combat.Units, u => u.Team == 1);
         Assert.Contains(v.Combat.Actions, a => a.Label == "Wait" && a.Refused == null);
+        Assert.All(v.Combat.Actions.Concat(v.Combat.Targets.Select(t => t.Turn)), a => Assert.NotNull(a.Icon)); // the page names no action
+        Assert.Equal("ui/clock", v.Combat.Actions.First(a => a.Label == "Wait").Icon);
         Assert.All(v.Walk, w => Assert.Equal(Sim.InAnEncounter, w.Refused));
         var advance = v.Combat.Actions.First(a => a.Label == "Advance");
         var after = Run(h, advance);

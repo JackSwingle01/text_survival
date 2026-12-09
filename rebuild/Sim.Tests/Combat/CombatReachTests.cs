@@ -61,7 +61,7 @@ public class CombatReachTests
             var (w, e) = PlayerVs(Species.Wolf, 6, "wooden_spear", World.New(seed));
             var wolf = B(e);
             wolf.State = FighterState.Pressing;
-            wolf.BoldnessModifier = 10; // it comes on whatever it meets
+            wolf.BoldnessDelta = 10; // it comes on whatever it meets
             Me(e).State = FighterState.Standoff;
             var events = new List<WorldEvent>();
             Combat.AiTurn(w, e, wolf, events);
@@ -87,7 +87,7 @@ public class CombatReachTests
             var (w, e) = PlayerVs(Species.Wolf, 6, weapon, World.New(seed));
             var wolf = B(e);
             wolf.State = FighterState.Pressing;
-            wolf.BoldnessModifier = 10;
+            wolf.BoldnessDelta = 10;
             Me(e).State = mine;
             var events = new List<WorldEvent>();
             Combat.AiTurn(w, e, wolf, events);
@@ -161,7 +161,7 @@ public class CombatReachTests
         var (w, e) = PlayerVs(Species.Wolf, 6, "wooden_spear");
         var wolf = B(e);
         wolf.State = FighterState.Standoff;
-        wolf.BoldnessModifier += -0.25 - Combat.Resolve(w, e, wolf, Me(e)); // resolve -0.25: inside Standoff, past the deadband
+        wolf.BoldnessDelta += -0.25 - Combat.Resolve(w, e, wolf, Me(e)); // resolve -0.25: inside Standoff, past the deadband
         double gap = wolf.Position.DistanceTo(Me(e).Position);
         var (action, to, _) = Combat.ChooseAction(w, e, wolf);
         Assert.Equal(CombatAction.Move, action);

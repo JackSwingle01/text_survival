@@ -136,9 +136,9 @@ public class CombatGoldenTests
         double drop = 0;
         for (int i = 0; i < 20000; i++)
         {
-            double before = e.Units[1].BoldnessModifier;
+            double before = e.Units[1].BoldnessDelta;
             Combat.Apply(w, e, e.Units[0], CombatAction.Intimidate, []);
-            drop += before - e.Units[1].BoldnessModifier;
+            drop += before - e.Units[1].BoldnessDelta;
         }
         // Within 0.003 (about 3.5 standard errors), not rounded to two places: the mean is 0.225, on
         // the rounding boundary, so a two-place check passed or failed on which way the stream fell.

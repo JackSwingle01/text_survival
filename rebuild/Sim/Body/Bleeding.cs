@@ -57,10 +57,10 @@ public static class Bleeding
     }
 
     /// For tests and the tuner: a bleed with no damage behind it, a new injury each call, as a blow adds one.
-    internal static void Add(BodyState body, double level)
+    internal static void Add(BodyState body, double level, Cause? by = null)
     {
         if (level <= 0) return;
-        var injury = new Injury { Kind = InjuryKind.Cut, Site = InjurySite.Whole };
+        var injury = new Injury { Kind = InjuryKind.Cut, Site = InjurySite.Whole, By = by };
         injury.Bleed(level);
         body.Regions[0].Add(injury);
     }

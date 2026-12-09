@@ -72,9 +72,9 @@ public sealed class CombatUnit
         FighterState.Pressing or FighterState.Standoff or FighterState.GivingGround or FighterState.Fleeing or FighterState.Gone or FighterState.Down => Awareness.Engaged,
     };
     public double DetectionFactor { get; set; } = 1.0;
-    public double BoldnessModifier { get; set; }
+    public double BoldnessDelta { get; set; }
     public Gear? Weapon { get; set; }
-    public double SignalModifier { get; set; }
+    public double SignalDelta { get; set; }
     public long SignalExpiresMinute { get; set; }
     public long? LastSignalMinute { get; set; }
     /// Fled, and since gone into another fight (Combat.Admit): nothing here reads its body again. It stays
@@ -162,7 +162,7 @@ public static partial class Combat
                     Position = new Cell(MapSize / 2 + (i % 3) * 2 - 2, y + i / 3),
                     Weapon = f.Weapon,
                     DetectionFactor = f.DetectionFactor,
-                    BoldnessModifier = f.BoldnessDelta,
+                    BoldnessDelta = f.BoldnessDelta,
                 });
             }
         }
@@ -210,7 +210,7 @@ public static partial class Combat
             AlertnessLevel = 1,
             Weapon = f.Weapon,
             DetectionFactor = f.DetectionFactor,
-            BoldnessModifier = f.BoldnessDelta,
+            BoldnessDelta = f.BoldnessDelta,
         };
         enc.Units.Add(unit);
         unit.Target = enc.Units.IndexOf(NearestEnemy(enc, unit)!);
@@ -618,10 +618,10 @@ public static partial class Combat
         var me = UnitOf(enc, fight.Who);
         // Everyone else in the field lived this minute already, on the scheduler (Sim.LiveBodies), before the player's.
         Sweep(world, enc, events, by: null);
-        foreach (var u in enc.Units.Where(u => u.SignalModifier != 0 && world.Minute >= u.SignalExpiresMinute))
+        foreach (var u in enc.Units.Where(u => u.SignalDelta != 0 && world.Minute >= u.SignalExpiresMinute))
         {
-            u.BoldnessModifier -= u.SignalModifier;
-            u.SignalModifier = 0;
+            u.BoldnessDelta -= u.SignalDelta;
+            u.SignalDelta = 0;
         }
         // A snapshot, so a unit falling mid-round costs no one else a turn.
         if (me.InField)
@@ -925,9 +925,9 @@ public static partial class Combat
         caller.LastSignalMinute = world.Minute;
         foreach (var ally in Hearers(world, enc, caller))
         {
-            ally.BoldnessModifier -= ally.SignalModifier;
-            ally.SignalModifier = retreat ? -0.75 : 0.25;
-            ally.BoldnessModifier += ally.SignalModifier;
+            ally.BoldnessDelta -= ally.SignalDelta;
+            ally.SignalDelta = retreat ? -0.75 : 0.25;
+            ally.BoldnessDelta += ally.SignalDelta;
             ally.SignalExpiresMinute = world.Minute + SignalMinutes;
         }
     }

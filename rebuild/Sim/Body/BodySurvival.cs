@@ -510,8 +510,7 @@ public static partial class Body
 
         Apply(body, d, rng);
         WellFed(body);
-        // A mended body, person or animal, forgets who hurt it: a death days later is not the old wound's.
-        if (body.WoundedBy != null && IsMended(body)) body.WoundedBy = null;
+        ForgetHealedAttacker(body);
         Exhaustion(body, ctx, rng);
     }
 
@@ -543,6 +542,16 @@ public static partial class Body
     internal static void Wake(BodyState body) => Effects.Set(body, EffectKind.Asleep, 0);
 
     static DamageInfo Bleed(BodyState body, double ml) => new(ml, DamageType.Bleed, BodyTarget.Blood, By: body.WoundedBy ?? BloodLoss);
+
+    /// A body forgets who hurt it once the wounds they dealt have healed, person or animal: a death days later is not theirs.
+    public static void ForgetHealedAttacker(BodyState body)
+    {
+        if (body.WoundedBy is not { } by) return;
+        foreach (var r in body.Regions)
+            foreach (var i in r.Injuries)
+                if (i.By is { } dealt && (by.Who is { } who ? dealt.Who == who : dealt == by)) return;
+        body.WoundedBy = null;
+    }
 
     /// For a body outside the human survival model (an animal member): effects fade, wounds clot and bleed, sprint reserve refills, nothing else.
     public static void TickWounds(BodyState body, Rng rng)

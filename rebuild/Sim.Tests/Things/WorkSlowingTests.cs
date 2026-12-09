@@ -34,7 +34,7 @@ public class WorkSlowingTests
     {
         var w = With(body);
         var hare = BodyState.Create(BodyKind.Quadruped, 2.062641801423291, 0.1, 0.5);
-        var c = Carcasses.Create(w, Map.Of(w).Camp, "Hare", hare, 0, false, false);
+        var c = Carcasses.Create(w, Map.Of(w).Camp, "Hare", hare, 0);
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
         var r = Sim.Step(w, new Butcher(P, c.Id), 240);
         Assert.Equal(Work.ButcheredReason, r.Stop);

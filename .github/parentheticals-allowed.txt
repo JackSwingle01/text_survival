@@ -2,9 +2,9 @@
 56 AGENTS.md
 109 GLOSSARY.md
 5 README.md
-204 documentation/clean-room-architecture.md
+203 documentation/clean-room-architecture.md
 10 documentation/porting.md
-26 documentation/ratchets.md
+25 documentation/ratchets.md
 14 documentation/save-format.md
 23 documentation/ui-rules.md
 42 documentation/verification.md
@@ -210,7 +210,7 @@
 2 rebuild/Sim.Tests/Verification/UnderSnowPropertyTests.cs
 4 rebuild/Sim/Animals/Fauna/Carrion.cs
 28 rebuild/Sim/Animals/Fauna/Fauna.cs
-9 rebuild/Sim/Animals/Fauna/Forecasts.cs
+8 rebuild/Sim/Animals/Fauna/Forecasts.cs
 1 rebuild/Sim/Animals/Fauna/Kin.cs
 4 rebuild/Sim/Animals/Population.cs
 2 rebuild/Sim/Animals/Species/SpeciesStats.cs

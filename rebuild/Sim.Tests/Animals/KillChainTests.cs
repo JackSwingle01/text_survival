@@ -197,7 +197,7 @@ public class KillChainTests
         var body = w.Agent(npc).Body;
         body.WoundedBy = new Cause(new AgentId(999), "a wolf pack");
         body.BloodPct = 0.52;
-        Bleeding.Add(body, 1.0);
+        Bleeding.Add(body, 1.0, body.WoundedBy);
         for (int i = 0; i < 24 * 60 && Body.IsAlive(body); i++) Sim.Advance(w, 1);
         Assert.False(Body.IsAlive(body));
         Assert.Equal(new Cause(new AgentId(999), "a wolf pack"), body.DeathCause);

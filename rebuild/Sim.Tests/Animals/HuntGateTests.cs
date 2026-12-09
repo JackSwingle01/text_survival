@@ -4,7 +4,7 @@ using Xunit;
 
 /// The gate on a hunt (Fauna.HuntPays): a kill chance of at least 0.10 at any hunger, and an injury chance no more than
 /// the animal will risk, 0.15 fed to 0.75 desperate (Fauna.Desperation, from its hunger and its species' temperament).
-/// The rule is checked with chances given to it; the measured tables, through a hunt's forecast (Fauna.HuntSource).
+/// The rule is checked with chances given to it; the measured tables, through a hunt's forecast (Fauna.HuntAt).
 public class HuntGateTests
 {
     static TileId T(int x, int y = 2) => new(x, y);
@@ -78,7 +78,7 @@ public class HuntGateTests
         var hunters = Agents.SpawnGroup(w, predator, T(20), pack).Select(w.Agent).ToList();
         foreach (var a in hunters) TestKit.SetHunger(a, hunger);
         Senses(hunters[0], quarry, herd);
-        return (Fauna.HuntSource(w, hunters[0], hunters[0].Tile) > 0, Fauna.Hunters(w, hunters[0]).Count);
+        return (Fauna.HuntAt(w, hunters[0], hunters[0].Mind, hunters[0].Tile, Fauna.Hunting(w, hunters[0])) > 0, Fauna.Hunters(w, hunters[0]).Count);
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public class HuntGateTests
         Agents.SpawnGroup(w, Species.Bison, T(17), 1);
         Agents.SpawnGroup(w, Species.Megaloceros, T(23), 3);
         Sim.Advance(w, 1);
-        Assert.True(Fauna.HuntSource(w, wolf, T(17)) > 0);
-        Assert.True(Fauna.HuntSource(w, wolf, T(23)) > Fauna.HuntSource(w, wolf, T(17)));
+        Assert.True(Fauna.HuntAt(w, wolf, wolf.Mind, T(17), Fauna.Hunting(w, wolf)) > 0);
+        Assert.True(Fauna.HuntAt(w, wolf, wolf.Mind, T(23), Fauna.Hunting(w, wolf)) > Fauna.HuntAt(w, wolf, wolf.Mind, T(17), Fauna.Hunting(w, wolf)));
         Assert.Equal(T(23), TestKit.PlanTarget(wolf));
     }
 }

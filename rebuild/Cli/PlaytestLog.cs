@@ -27,7 +27,7 @@ sealed class PlaytestLog(string file)
 
     static string Now() => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
 
-    /// The commit the CLI was built from: the SDK stamps it from git into the informational version, after a '+'.
+    /// The commit the CLI was built from, stamped by the SDK from git into the informational version after a '+'; Cli.csproj marks a build from a changed tree +dirty.
     static string Commit()
     {
         string? version = typeof(PlaytestLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;

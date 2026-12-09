@@ -17,7 +17,6 @@ public sealed class WorkSession
     public Inventory Dropped { get; init; } = new();
     public PoolId? Pool { get; init; }
     public double TargetMinutes { get; init; }
-    public double DoneKg { get; set; }
     /// A forage's luck, rolled once when it begins (Pools.RollLuck); 0 for other work.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double LuckFactor { get; init; }

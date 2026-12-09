@@ -232,7 +232,7 @@ public class CliTests
             Assert.Equal(times.Order(), times);
             Assert.Equal(7, lines[0].GetProperty("seed").GetInt32());
             Assert.False(lines[0].GetProperty("dev").GetBoolean());
-            Assert.Matches("^([0-9a-f]{40}|unknown)$", lines[0].GetProperty("commit").GetString());
+            Assert.Matches(@"^([0-9a-f]{40}(\+dirty)?|unknown)$", lines[0].GetProperty("commit").GetString());
 
             var walk = lines[2];
             Assert.Equal("ok", walk.GetProperty("outcome").GetString());

@@ -30,7 +30,7 @@ public static partial class Combat
     public static double Threat(World world, CombatUnit u) => StatsOf(world, u).Threat * Body.Fitness(BodyOf(world, u), SpeciesOf(world, u));
 
     public static double UnitBoldness(World world, Encounter enc, CombatUnit u) =>
-        BoldnessWithoutAllies(SpeciesOf(world, u), u.BoldnessModifier, BodyOf(world, u)) + AllyBonus(world, enc, u);
+        BoldnessWithoutAllies(SpeciesOf(world, u), u.BoldnessDelta, BodyOf(world, u)) + AllyBonus(world, enc, u);
 
     static double BoldnessWithoutAllies(Species species, double boldnessModifier, BodyState body) =>
         SpeciesTable.Of(species).Boldness + boldnessModifier - HealthPenalty(body, species);
@@ -83,7 +83,7 @@ public static partial class Combat
 
     static void ShiftBoldness(World world, Encounter enc, CombatUnit u, BoldnessEvent evt, CombatUnit other)
     {
-        u.BoldnessModifier += evt switch
+        u.BoldnessDelta += evt switch
         {
             BoldnessEvent.DealtDamage => DealtDamageBoldness,
             BoldnessEvent.AllyKilled => AllyKilledBoldness * Cohesion(world, u),
@@ -97,13 +97,13 @@ public static partial class Combat
     static void RoundBoldness(World world, Encounter enc, CombatUnit u)
     {
         if (TargetOf(enc, u) is not CombatUnit target) return;
-        u.BoldnessModifier += StateOf(world, target) switch
+        u.BoldnessDelta += StateOf(world, target) switch
         {
             FighterState.GivingGround => TargetGivingGroundBoldness,
             FighterState.Pressing => -TargetPressingBoldnessPerThreat * Threat(world, target),
             _ => 0,
         };
-        if (u.State == FighterState.Standoff) u.BoldnessModifier -= StandoffCostBoldness;
+        if (u.State == FighterState.Standoff) u.BoldnessDelta -= StandoffCostBoldness;
     }
 
     /// Animals do not fear weapons; they learn through injury.
@@ -133,7 +133,7 @@ public static partial class Combat
         if (state != FighterState.Fleeing || u.HasRun) return;
         u.HasRun = true; // the chase instinct fires on the first turn to run, not on every wavering
         foreach (var e in Enemies(enc, u).Where(e => TargetOf(enc, e) == u && StatsOf(world, e).Role == Role.Predator).ToList())
-            e.BoldnessModifier += ChaseInstinctBoldness;
+            e.BoldnessDelta += ChaseInstinctBoldness;
     }
 
     static void Engage(World world, Encounter enc, CombatUnit u)

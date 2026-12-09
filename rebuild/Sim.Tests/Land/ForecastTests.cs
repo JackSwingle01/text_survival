@@ -358,7 +358,7 @@ public class ForecastTests
         Assert.False(down.ContainsKey(Resource.BirchFirewood)); // down, but no piece cut yet (60 minutes over 9 pieces)
         Assert.True(down[Resource.Stick] > 0);
         var felled = Work.ExpectedGather(w, Me(w), new Gather(P, 0), 120);
-        Assert.Equal(Pools.ExpectedTree(new TreePool("trees", Resource.BirchFirewood, 100)), felled);
+        Assert.Equal(Pools.ExpectedChop(w, new PoolId(Camp(w), 0), double.MaxValue), felled); // the whole tree
         Assert.Equal(0.12, Work.ExpectedGather(w, Me(w), new Gather(P, 1), 60)[Resource.Berries], 9); // 12 cycles of 5 minutes
         w.Minute = Clock(22 * 60);
         Assert.Empty(Work.ExpectedGather(w, Me(w), new Gather(P, 1), 60)); // too dark to start
@@ -367,9 +367,9 @@ public class ForecastTests
     [Fact]
     public void TheMixedTreeForecast_SharesItsWoodAsChopDrawsIt()
     {
-        var mixed = Pools.ExpectedTree(new TreePool("trees", null, 100));
         var w = At(new TreePool("trees", null, 1));
         var id = new PoolId(Camp(w), 0);
+        var mixed = Pools.ExpectedChop(w, id, double.MaxValue);
         var got = new SortedDictionary<Resource, double>();
         const int trees = 2000;
         for (int i = 0; i < trees; i++)
@@ -558,7 +558,7 @@ public class ForecastTests
 
     static double KcalHeld(BodyState b) => b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat + b.MuscleKg * Body.KcalPerKgMuscle;
 
-    /// A hungry wolf on a pile of meat and berries eats what Fauna.PileOrCacheSource says: a minute's 0.1 kg of the richest food its
+    /// A hungry wolf on a pile of meat and berries eats what Fauna.StoreAt says: a minute's 0.1 kg of the richest food its
     /// diet takes there (the meat, torn off a cut), less its burn; the berries stay.
     [Fact]
     public void APile_AgreesWithWhatTheAnimalEatsThere()
@@ -570,16 +570,16 @@ public class ForecastTests
         Items.Add(pile, Resource.Berries, 1);
         var wolf = PlannerTests.Animal(w, Species.Wolf, tile);
         TestKit.SetHunger(wolf, 0.6);
-        var source = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, wolf, tile));
-        Assert.Equal(0.1 * Items.Resources[Resource.RawMeat].KcalPerKg, source.PerMinute, 6);
+        var source = Assert.NotNull(Fauna.StoreAt(w, wolf, wolf.Mind, tile));
+        Assert.Equal(0.1 * Items.Resources[Resource.RawMeat].KcalPerKg, source.KcalPerMinute, 6);
         double kcal = KcalHeld(wolf.Body), burn = Fauna.BurnKcalPerMinute(wolf.Body), meat = Items.Have(pile, Resource.RawMeat);
         Sim.Advance(w, 1);
-        Assert.Equal(kcal - burn + source.PerMinute, KcalHeld(wolf.Body), 3);
+        Assert.Equal(kcal - burn + source.KcalPerMinute, KcalHeld(wolf.Body), 3);
         Assert.Equal(meat - 0.1, Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat), 9);
         Assert.Equal(1, Items.Have(w.Tiles[tile].Pile!, Resource.Berries));
     }
 
-    /// A hungry bear on meat buried in snow: Fauna.PileOrCacheSource's setup is the cache's break-in, minutes it spends digging
+    /// A hungry bear on meat buried in snow: Fauna.StoreAt's break-in is the cache's, minutes it spends digging
     /// and eating nothing; then the cache lies torn open and a minute pays the forecast's 0.1 kg of meat.
     [Fact]
     public void ACacheWithABreakIn_AgreesWithWhatTheAnimalDoesThere()
@@ -592,11 +592,11 @@ public class ForecastTests
         TestKit.GivePieces(cache, Resource.RawMeat, 4);
         var bear = PlannerTests.Animal(w, Species.Bear, tile);
         TestKit.SetHunger(bear, 0.6);
-        var source = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, tile));
-        Assert.Equal(0.1 * Items.Resources[Resource.RawMeat].KcalPerKg, source.PerMinute, 6);
-        Assert.Equal(5, source.SetupMinutes);
+        var source = Assert.NotNull(Fauna.StoreAt(w, bear, bear.Mind, tile));
+        Assert.Equal(0.1 * Items.Resources[Resource.RawMeat].KcalPerKg, source.KcalPerMinute, 6);
+        Assert.Equal(5, source.BreakInLeft);
         double meat = Items.Have(cache, Resource.RawMeat);
-        for (int i = 0; i < source.SetupMinutes; i++)
+        for (int i = 0; i < source.BreakInLeft; i++)
         {
             double held = KcalHeld(bear.Body), burn = Fauna.BurnKcalPerMinute(bear.Body);
             Assert.False(w.Caches[id].TornOpen);
@@ -605,14 +605,14 @@ public class ForecastTests
         }
         Assert.True(w.Caches[id].TornOpen);
         Assert.Equal(meat, Items.Have(cache, Resource.RawMeat));
-        Assert.Equal(0, Assert.IsType<Source>(Fauna.PileOrCacheSource(w, bear, tile)).SetupMinutes);
+        Assert.Equal(0, Assert.NotNull(Fauna.StoreAt(w, bear, bear.Mind, tile)).BreakInLeft);
         double kcal = KcalHeld(bear.Body), burnNow = Fauna.BurnKcalPerMinute(bear.Body);
         Sim.Advance(w, 1);
-        Assert.Equal(kcal - burnNow + source.PerMinute, KcalHeld(bear.Body), 3);
+        Assert.Equal(kcal - burnNow + source.KcalPerMinute, KcalHeld(bear.Body), 3);
         Assert.Equal(meat - 0.1, Items.Have(cache, Resource.RawMeat), 9);
     }
 
-    /// A hungry wolf at a rack with meat drying and berries on it, no pile: it eats what Fauna.PileOrCacheSource says, 0.1 kg of
+    /// A hungry wolf at a rack with meat drying and berries on it, no pile: it eats what Fauna.StoreAt says, 0.1 kg of
     /// the meat a minute, less its burn; the piece keeps drying, smaller, and the berries stay.
     [Fact]
     public void AStation_AgreesWithWhatTheAnimalEatsThere()
@@ -624,11 +624,11 @@ public class ForecastTests
         work.Working.Add(new Transformation { Recipe = "dry_berries", Input = Resource.Berries, InputKg = 0.5, SetBy = AgentId.Player });
         var wolf = PlannerTests.Animal(w, Species.Wolf, tile);
         TestKit.SetHunger(wolf, 0.6);
-        var source = Assert.IsType<Source>(Fauna.PileOrCacheSource(w, wolf, tile));
-        Assert.Equal(0.1 * Items.Resources[Resource.RawMeat].KcalPerKg, source.PerMinute, 6);
+        var source = Assert.NotNull(Fauna.StoreAt(w, wolf, wolf.Mind, tile));
+        Assert.Equal(0.1 * Items.Resources[Resource.RawMeat].KcalPerKg, source.KcalPerMinute, 6);
         double kcal = KcalHeld(wolf.Body), burn = Fauna.BurnKcalPerMinute(wolf.Body);
         Sim.Advance(w, 1);
-        Assert.Equal(kcal - burn + source.PerMinute, KcalHeld(wolf.Body), 3);
+        Assert.Equal(kcal - burn + source.KcalPerMinute, KcalHeld(wolf.Body), 3);
         Assert.Equal([(Resource.RawMeat, 0.9), (Resource.Berries, 0.5)], work.Working.Select(t => (t.Input, Math.Round(t.InputKg, 9))));
         Assert.All(work.Working, t => Assert.True(t.DonePct > 0, "the eaten piece lost its progress"));
     }

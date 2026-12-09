@@ -54,7 +54,7 @@
 //     smellFactor D: bears out-smell dogs, wolves and hyenas close behind, ravens find food by sight (R); see the
 //     work log .agent-logs/2026-11-24-123-scent-carried-downwind.md.
 //   specialYieldsKg (optional, none): what its carcass gives beyond meat, fat, bone, sinew and hide, in kg
-//     (Carcasses.Create); a hide named here takes the plain hide's place (a mammoth's).
+//     (Carcasses.Create); a covering named here takes the plain hide's place (a mammoth's hide, a bird's feathers).
 //   People only: autumnFatPct, the range a person's starting fat is drawn from (well fed for the autumn:
 //   SpeciesTable.NewBody); female, a woman's build, running and autumn fat, where they differ from a man's.
 // Every number's source is marked by its row: V read in a primary source, R recalled from the literature
@@ -155,17 +155,20 @@
   // body plan of its own yet and is built on the quadruped's (#85 follow-up).
   // Mass R (Corvus corax, 0.7-1.6 kg), fat and muscle D.
   // Running: Its pace on the wing R (about 14 m/s flat out), the rest D; its foraging the bear's intake scaled by Kleiber (D).
+  // Feathers: the old game's share, 8% of its weight (D).
   "Raven": { "body": "Quadruped", "weightKg": 1.2, "fatPct": 0.08, "musclePct": 0.40, "role": "Scavenger",
    "attackDamage": 0.05, "attackType": "Pierce", "threat": 0.05, "boldness": 0.3, "cohesion": 1, "companyLine": 0.05, "moveAllowanceM": 6, "reachM": 0.1,
    "temperament": "never", "behavior": "Opportunist", "diet": "Omnivore", "abilities": [ "Flies" ], "grazes": [ "BirchPolypore", "Chaga", "Amadou", "Berries", "RoseHip", "JuniperBerry", "Nuts", "Roots", "Honey" ],
    "topSpeedMps": 14, "enduranceSpeedMps": 10, "sprintSeconds": 30, "runCostJPerKgM": 6.0, "burstPct": 0.10, "grazeKcalPerMinute": 0.33, "strikeBackResolve": -0.2, "chaseLimitSeconds": 30, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 0.3, "baseScent": 0.3,
-   "flightMinutesPerTile": 1, "perceptionFactor": 2 },
+   "flightMinutesPerTile": 1, "perceptionFactor": 2, "specialYieldsKg": { "Feather": 0.1 } },
   // The willow ptarmigan: small game (never an agent), on open ground, snowfield, marsh and high ground; feeds by day,
   // most in the morning and evening. Mass R (0.4-0.7 kg), the rest D, as the hare's; it is taken on the ground.
+  // Feathers: the old game's share, 8% of its weight (D).
   "Ptarmigan": { "body": "Quadruped", "weightKg": 0.5, "fatPct": 0.06, "musclePct": 0.45, "role": "Prey",
    "attackDamage": 0.02, "attackType": "Blunt", "threat": 0.02, "boldness": 0.1, "cohesion": 1, "companyLine": 0.05, "moveAllowanceM": 3, "reachM": 0.05,
    "temperament": "never", "behavior": "Prey", "diet": "Herbivore", "grazes": [ "Usnea", "Stick", "BirchPolypore" ],
-   "topSpeedMps": 8, "enduranceSpeedMps": 2, "sprintSeconds": 10, "runCostJPerKgM": 8, "burstPct": 0.15, "grazeKcalPerMinute": 0.1, "strikeBackResolve": -0.2, "chaseLimitSeconds": 10, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 0.3, "baseScent": 0.3 },
+   "topSpeedMps": 8, "enduranceSpeedMps": 2, "sprintSeconds": 10, "runCostJPerKgM": 8, "burstPct": 0.15, "grazeKcalPerMinute": 0.1, "strikeBackResolve": -0.2, "chaseLimitSeconds": 10, "sleepHoursPerDay": 10, "tiredOnsetHours": 18, "tiredFullHours": 48, "activity": "Diurnal", "smellFactor": 0.3, "baseScent": 0.3,
+   "specialYieldsKg": { "Feather": 0.04 } },
   // The arctic ground squirrel: small game (never an agent), on open plain and hills; about by day, most at midday.
   // Mass R (0.5-0.8 kg), the rest D, as the hare's.
   "GroundSquirrel": { "body": "Quadruped", "weightKg": 0.7, "fatPct": 0.08, "musclePct": 0.45, "role": "Prey",

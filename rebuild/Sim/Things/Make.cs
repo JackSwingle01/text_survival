@@ -289,6 +289,10 @@ public static class Making
         g.Durability = Math.Min(g.MaxDurability, now + (int)Math.Ceiling(missing * sharePct - 1e-9));
     }
 
+    /// Building something placed takes the legs as well as the hands.
+    static Refusal? BodyRefusal(World world, Agent agent, Recipe r) => r.Result.Placed
+        ? Crippled.Refusal(world, agent, Faculty.Speed, Faculty.Dexterity)
+        : Crippled.Refusal(world, agent, Faculty.Dexterity);
 
     public static Refusal? Refusal(World world, Activity activity)
     {
@@ -300,10 +304,7 @@ public static class Making
                 {
                     var r = Recipes.Get(m.Recipe);
                     if (r.Station is StationKind station) return new($"{Names.Lower(r.Name)} is not done by hand: put it on at a {Stations.Word(station)}");
-                    var crippled = r.Result.Placed
-                        ? Crippled.Refusal(world, agent, Faculty.Speed, Faculty.Dexterity)
-                        : Crippled.Refusal(world, agent, Faculty.Dexterity);
-                    if (crippled != null) return crippled;
+                    if (BodyRefusal(world, agent, r) is { } crippled) return crippled;
                     var from = StoresOf(world, agent, pack);
                     if (r.Result.Placed) return PlacedRefusal(world, agent, pack, from, r, m.Prefer);
                     bool begun = Begun(world, agent, pack, r, m.Target);
@@ -639,7 +640,7 @@ public static class Making
         if (pack.Projects.Count == 0) pack.Projects = null;
     }
 
-    /// Returns why the work stops: finished (made or spoiled), the place or tools no longer serving, or death by a slip.
+    /// Returns why the work stops: finished (made or spoiled), the body, place or tools no longer serving, or death by a slip.
     public static StopReason? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         if (activity is not Make m) return null; // abandoning was done at the start
@@ -647,7 +648,7 @@ public static class Making
         var r = Recipes.Get(m.Recipe);
         if (r.Result.Placed) return PlacedMinute(world, agent, pack, r, events);
         var p = ProjectFor(pack, r.Id, m.Target) ?? throw new InvalidOperationException($"{agent.Id} is making {r.Id} with no project for it");
-        if ((MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
+        if ((BodyRefusal(world, agent, r) ?? MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
         p.MinutesDone += WorkPerMinute(world, agent, pack, r);
         Skills.Award(world, agent, Skill.Crafting, Skills.CraftXpPerHour / 60, events);
         return p.MinutesDone < r.Minutes - 1e-9 ? null : Finish(world, agent, r, m.Target, events);
@@ -657,7 +658,7 @@ public static class Making
     {
         var p = TileProjectFor(world, agent, r) ?? throw new InvalidOperationException($"{agent.Id} is building {r.Id} with nothing half-built for it");
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.TooDarkStop;
-        if ((MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
+        if ((BodyRefusal(world, agent, r) ?? MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
         p.MinutesDone += WorkPerMinute(world, agent, pack, r);
         Skills.Award(world, agent, Skill.Crafting, Skills.CraftXpPerHour / 60, events);
         return p.MinutesDone < r.Minutes - 1e-9 ? null : Place(world, agent, pack, r, p, events);
