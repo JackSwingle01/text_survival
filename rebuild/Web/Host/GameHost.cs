@@ -110,8 +110,8 @@ public sealed class GameHost
         {
             if (_job is { Finished: false }) throw new InvalidOperationException($"A job is under way ({_job.Label}): advance or stop it first");
             if (waited <= 0) throw new ArgumentOutOfRangeException(nameof(json), waited, "A wait needs at least one minute");
-            var wait = new Wait(AgentId.Player);
-            _job = JobFor(new Verb("Wait", wait, waited, Sim.Refusal(W, wait)), null, null);
+            var wait = Survival.Verbs.At(W, AgentId.Player).Tile.Single(v => v.Activity is Wait);
+            _job = JobFor(wait with { Minutes = waited }, null, null);
             if (!_job.Finished) Run(_job, waited);
         }
         else if (a.Look is { } look)

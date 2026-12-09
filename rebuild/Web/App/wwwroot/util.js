@@ -265,7 +265,7 @@ export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].joi
  *  the start screen. */
 export const startsAtOnce = (params) => params.has('seed') || params.has('scenario');
 
-/** The idle clock, #921: with nothing under way, a game minute passes each real second. */
+/** The idle clock: with nothing under way, a game minute passes every IDLE_MS of real time. */
 export const IDLE_MS = 1000;
 
 /** ?idle=off keeps the clock still between presses, for the headless checks that compare minutes across runs. */

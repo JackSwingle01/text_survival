@@ -9,7 +9,7 @@
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
 //                                                   every other screen, each step measured for layout shift, the main boxes, the
 //                                                   camera and (--twice) what a double press does
-//   node shots.mjs <wwwroot> --idle                 the idle clock, #921: a minute a second, still under the Save drawer
+//   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
 // Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
 // --phone also shoots each state on every other screen (SCREENS: phones and a tablet upright and on their side, the
@@ -51,7 +51,7 @@ const FORAGE = `/^Forage( \\(|$)/.test(v.label) && !v.refused`;
 
 const page = {
   ready: `window.ui.ready.then(() => true)`,
-  idle: `(async () => { for (let i = 0; i < 600 && window.ui.S.busy; i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 250)); return !window.ui.S.busy; })()`,
+  idle: `(async () => { const S = window.ui.S; for (let i = 0; i < 600 && (S.busy || S.pressing); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 250)); return !S.busy; })()`,
   /** Runs the first verb matching a predicate over VerbDto (a JS expression of v). */
   run: (pred) =>
     `(() => { const v = window.ui.allVerbs().find(v => ${pred}) ?? window.ui.S.view.combat?.actions.find(v => ${pred}); if (!v) throw new Error('no verb: ${pred.replace(/'/g, '"')}'); window.ui.run(v.id); return v.label; })()`,
@@ -760,7 +760,7 @@ async function step(cdp, s) {
   return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s);
 }
 
-// ---- the idle clock, #921 ----
+// ---- the idle clock ----
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Installed once the page is ready: each act the page sends, when it was sent and answered, and each layout shift. */
@@ -775,6 +775,12 @@ const IDLE_WATCH = `(() => {
   return true;
 })()`;
 const minuteNow = `window.ui.S.view.minute`;
+/** How many game minutes the page's clock ran over `ms` of real time. */
+async function minutesOver(cdp, ms) {
+  const m0 = await cdp.evaluate(minuteNow);
+  await sleep(ms);
+  return (await cdp.evaluate(minuteNow)) - m0;
+}
 /** A real key press, as a player's. */
 async function keyPress(cdp, key, code) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text: key.length === 1 ? key : undefined });
@@ -788,9 +794,7 @@ async function idleCheck(cdp) {
   await goto(cdp, `${url}?seed=${seed}`, { idle: true });
   await cdp.evaluate(IDLE_WATCH);
   // 1. No input: about a minute a second, and nothing on the page shifts as it passes.
-  let m0 = await cdp.evaluate(minuteNow);
-  await sleep(8000);
-  let ran = (await cdp.evaluate(minuteNow)) - m0;
+  let ran = await minutesOver(cdp, 8000);
   console.log(`  8 s with no input: ${ran} minutes`);
   if (ran < 6 || ran > 10) problems.push(`8 s with no input ran ${ran} game minutes, not about 8`);
   const score = layoutShiftScore(await cdp.evaluate(`window.__idle.shifts`));
@@ -798,15 +802,11 @@ async function idleCheck(cdp) {
   // 2. The Save drawer holds the clock; the pack drawer does not.
   await cdp.evaluate(page.open('save'));
   await sleep(1200); // a minute already in flight lands
-  m0 = await cdp.evaluate(minuteNow);
-  await sleep(4000);
-  ran = (await cdp.evaluate(minuteNow)) - m0;
+  ran = await minutesOver(cdp, 4000);
   console.log(`  4 s with the Save drawer open: ${ran} minutes`);
   if (ran !== 0) problems.push(`the clock ran ${ran} minutes with the Save drawer open`);
   await cdp.evaluate(page.open('pack'));
-  m0 = await cdp.evaluate(minuteNow);
-  await sleep(4000);
-  ran = (await cdp.evaluate(minuteNow)) - m0;
+  ran = await minutesOver(cdp, 4000);
   console.log(`  4 s with the pack drawer open: ${ran} minutes`);
   if (ran < 3 || ran > 5) problems.push(`the clock ran ${ran} minutes in 4 s with the pack drawer open`);
   await keyPress(cdp, 'Escape', 'Escape');
@@ -865,9 +865,7 @@ async function idleCheck(cdp) {
     problems.push(
       `a predator coming into sight did not stop the idle clock (held ${held}, told ${JSON.stringify(told)})`,
     );
-  m0 = await cdp.evaluate(minuteNow);
-  await sleep(3000);
-  if ((await cdp.evaluate(minuteNow)) !== m0) problems.push('the clock ran on after the predator stopped it');
+  if ((await minutesOver(cdp, 3000)) !== 0) problems.push('the clock ran on after the predator stopped it');
   await shot(cdp, 'idle-prowler');
   for (const p of problems) console.error(`  idle: ${p}`);
   return problems;

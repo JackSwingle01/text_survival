@@ -396,7 +396,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // A sated wolf pack in the open a few tiles off, not yet seen, #921: the next minutes' glance sees it come
+            // A sated wolf pack in the open a few tiles off, not yet seen: the next minutes' glance sees it come
             // into sight and stops whatever the player is doing, the page's idle clock included.
             case "prowler":
                 {

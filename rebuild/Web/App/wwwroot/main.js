@@ -100,6 +100,7 @@ const S = {
   hurt: null, // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
   dying: null, // { from, timers }: a death being played, from the performance.now() the page first saw it
   idle: null, // the idle clock's minute in flight, idleTick's, which a press waits out before it starts
+  pressing: false, // a press is waiting out that minute: another press meanwhile is the same press
   idleHeld: false, // an interruption came while idling: the clock waits for the player's next action, as a Wait does
   loading: true, // a game is being started or loaded: the clock waits for it
   savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
@@ -220,21 +221,26 @@ async function playClock(from, to, ms, job, doneFrom) {
 /** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. `taken` is a view whose job the
  *  host handed over with no press, the body's own sleep come while idling: it runs as the verb's job would. */
 async function run(id, extra = {}, taken = null) {
-  if (S.busy || !S.view) return;
+  if (S.busy || (S.pressing && !taken) || !S.view) return;
   let verb = taken ? { id: null, kind: taken.job.kind, label: taken.job.label } : byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
   if (S.idle) {
     // The idle clock's minute is in flight, for milliseconds: the press waits it out, then finds its verb in the view it left.
-    const was = S.view;
-    S.busy = true; // a second press meanwhile is the same press
+    const was = S.view,
+      label = verb.label;
+    S.pressing = true; // a second press meanwhile is the same press
     try {
       await S.idle;
     } finally {
-      S.busy = false;
+      S.pressing = false;
     }
-    if (S.view !== was && !taken) verb = sameVerb(allVerbs(was), verb, allVerbs(S.view));
-    // Gone with that minute, to a fight, a death or the body's sleep: the press has nothing left to start.
-    if (!verb || S.view.outcome !== 'surviving' || S.view.job?.finished === false) return render();
+    // Gone with that minute, to a fight, a death or the body's sleep, which the idle clock now runs: nothing to start.
+    if (S.busy || S.view.outcome !== 'surviving' || S.view.job?.finished === false) return render();
+    if (S.view !== was) verb = sameVerb(allVerbs(was), verb, allVerbs(S.view));
+    if (!verb) {
+      toast('ui/blocked', `${label}: no longer here`);
+      return render();
+    }
     id = verb.id;
   }
   S.idleHeld = false; // the player has acted: the clock runs again once this ends
@@ -380,7 +386,7 @@ async function run(id, extra = {}, taken = null) {
   }
 }
 
-// ---------------------------------------------------------------- the idle clock, #921
+// ---------------------------------------------------------------- the idle clock
 
 const IDLE_ON = idleOn(params);
 let idleT = 0;
@@ -392,7 +398,7 @@ async function idleTick() {
   const now = {
     view: S.view,
     busy: S.busy,
-    loading: S.loading || $('veil').dataset.kind === 'start',
+    loading: S.loading,
     held: S.idleHeld,
     drawer: S.drawer,
     hidden: document.hidden,
@@ -2338,6 +2344,7 @@ async function loading(work) {
   } finally {
     S.loading = false;
     S.idleHeld = false;
+    S.savedMinute = null; // the game's clock is another now
   }
 }
 

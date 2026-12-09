@@ -55,8 +55,7 @@ press. Opening, closing or switching a panel covers the map; it never resizes th
 lines around them.
 
 **Nothing moves on its own (layout stability).** No box on the page shifts without the player having
-just done something: not as the page loads, not as time passes, though it passes while the player is idle, a
-minute a second; not when a job ends. The web measures
+just done something: not as the page loads, not as time passes, idle or not, not when a job ends. The web measures
 this as Cumulative Layout Shift, and forgives a shift within half a second of a tap, so passing it is
 the floor, not the rule above.
 

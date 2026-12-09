@@ -232,7 +232,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         Assert.True(waited <= Memories.GlanceMinutes, $"it took {waited} minutes to notice");
     }
 
-    /// The page's idle clock waits a minute at a time, #921: every minute is a wait's last, and a pack coming on is
+    /// The page's idle clock waits a minute at a time: every minute is a wait's last, and a pack coming on is
     /// seen there too, not lost to the wait running out.
     [Fact]
     public void APredatorComingIntoSight_StopsAOneMinuteWait()

@@ -900,7 +900,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(AllVerbs(v), x => x.Kind == "gather" && x.Refused == null);
     }
 
-    /// The page's idle clock, #921: a wait act runs its minutes at once, and leaves nothing under way, so the next press,
+    /// The page's idle clock: a wait act runs its minutes at once, and leaves nothing under way, so the next press,
     /// save or wait needs no stop first.
     [Fact]
     public void A_wait_act_runs_the_minutes_with_nothing_left_under_way()
