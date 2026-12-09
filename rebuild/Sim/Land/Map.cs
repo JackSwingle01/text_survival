@@ -166,6 +166,14 @@ public static class Map
 
     public static readonly IReadOnlyList<Direction> Directions = Enum.GetValues<Direction>();
 
+    /// Any distance off, read by its larger axis: a walk's heading, a multi-tile hop's.
+    public static Direction HeadingTo(TileId from, TileId to)
+    {
+        int dx = to.X - from.X, dy = to.Y - from.Y;
+        if (Math.Abs(dx) >= Math.Abs(dy)) return dx >= 0 ? Direction.East : Direction.West;
+        return dy >= 0 ? Direction.South : Direction.North;
+    }
+
     public static Direction DirectionTo(TileId from, TileId to)
     {
         foreach (var d in Directions) if (Step(from, d) == to) return d;

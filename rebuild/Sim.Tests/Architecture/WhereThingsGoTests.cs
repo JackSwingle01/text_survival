@@ -85,6 +85,8 @@ public class WhereThingsGoTests
             .Select(n => $"{n} has no body profile. Give its declaration (its owner's Activities) a Holds, or a HoldWhere where the place decides it"));
         problems.AddRange(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasPageKind)
             .Select(n => $"{n} has no UI kind: the page gives it \"other\". Give its declaration (its owner's Activities) a Page, and its icon on the page"));
+        problems.AddRange(person.Where(n => declared.TryGetValue(n, out var d) && !d.HasSeen)
+            .Select(n => $"{n} has no word for a person seen doing it. Give its declaration (its owner's Activities) a Seen, or a SeenWhere where the place decides it"));
 
         string actionGen = CodeOf(Path.Combine(RebuildDir, "Sim.Tests", "Verification", "ActionGen.cs"));
         problems.AddRange(person.Where(n => !Regex.IsMatch(actionGen, $@"\bnew\s+{n}\s*\("))

@@ -29,7 +29,6 @@
 3 rebuild/Sim.Tests/Animals/OneSetOfVerbsTests.cs
 6 rebuild/Sim.Tests/Animals/PackTests.cs
 5 rebuild/Sim.Tests/Animals/PredatorEngagementTests.cs
-1 rebuild/Sim.Tests/Animals/SeenActivityTests.cs
 3 rebuild/Sim.Tests/Architecture/ActivityDeclarationTests.cs
 16 rebuild/Sim.Tests/Architecture/ArchitectureTests.cs
 5 rebuild/Sim.Tests/Architecture/BodyTierTests.cs
@@ -210,7 +209,7 @@
 1 rebuild/Sim.Tests/Verification/TestHolder.cs
 2 rebuild/Sim.Tests/Verification/UnderSnowPropertyTests.cs
 4 rebuild/Sim/Animals/Fauna/Carrion.cs
-29 rebuild/Sim/Animals/Fauna/Fauna.cs
+28 rebuild/Sim/Animals/Fauna/Fauna.cs
 8 rebuild/Sim/Animals/Fauna/Forecasts.cs
 1 rebuild/Sim/Animals/Fauna/Kin.cs
 4 rebuild/Sim/Animals/Population.cs
@@ -311,7 +310,7 @@
 2 rebuild/Sim/Minds/IMemory.cs
 2 rebuild/Sim/Minds/IStepper.cs
 2 rebuild/Sim/Minds/Interruption.cs
-7 rebuild/Sim/Minds/Memories.cs
+6 rebuild/Sim/Minds/Memories.cs
 17 rebuild/Sim/Minds/Memory.cs
 1 rebuild/Sim/Minds/Minds.cs
 3 rebuild/Sim/Minds/NativeMemory.cs

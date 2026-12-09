@@ -573,6 +573,7 @@ public static partial class Combat
             AsleepMay = f => f.Action == CombatAction.Wait,
             Holds = Survival.Hold.Fighting,
             Page = _ => "fight",
+            Seen = SeenActivity.Fighting,
         },
     ];
 

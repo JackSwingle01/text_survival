@@ -129,13 +129,16 @@ static class TileSheet
     /// Bones show only that they are bones and how old.
     static SheetEntryDto BonesEntry(SheetFactDto head, long diedMinute) => new(head, [new("ui/clock", "Died", null, diedMinute)]);
 
-    static List<SheetEntryDto> Animals(World world, Agent person, TileId t) =>
-        [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
+    static List<SheetEntryDto> Animals(World world, Agent person, TileId t)
+    {
+        var camp = Memories.CampOf(world, person);
+        return [.. Memories.Seen(world, person).Where(s => s.Value.Tile == t).Select(s =>
         {
             var name = MapView.PersonSeen(world, s.Key, s.Value);
-            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, herd: name == null)],
+            return new SheetEntryDto(new(Words.SpeciesIcon(s.Value.Species), name ?? Names.Title(s.Value.Species)), [.. SightingLines(s.Value, camp, herd: name == null)],
                 OpinionOfYou(world, person, s.Key, t));
         })];
+    }
 
     /// A person standing with the player now: what they think of the player, and what moved it, the latest first.
     static OpinionDto? OpinionOfYou(World world, Agent person, AgentId id, TileId t)
@@ -164,11 +167,11 @@ static class TileSheet
         return new(icon, line, null, c.Minute);
     }
 
-    /// A herd's count and what it was doing; a person's only when.
-    static IEnumerable<SheetFactDto> SightingLines(Sighting s, bool herd)
+    /// A herd's count; what it or a person was doing, and when.
+    static IEnumerable<SheetFactDto> SightingLines(Sighting s, TileId? camp, bool herd)
     {
         if (herd) yield return new("ui/beasts", "Count", s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (s.Activity is { } a) yield return new(Words.ActivityIcon(a), "Activity", Names.Title(a));
+        if (s.Activity is { } a) yield return new(Words.ActivityIcon(a), "Activity", Names.Doing(s, camp));
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }
 
