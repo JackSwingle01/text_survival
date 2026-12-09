@@ -860,11 +860,11 @@ public static class Pools
     public static bool CanWork(StockItem item, Inventory? pack) => ToolOf(item) is not ToolType t || pack != null && Items.Tool(pack, t) != null;
 
     /// Water is carried off only in a water container; drinking where it lies needs none.
-    public static ToolType? ToolOf(StockItem item) => item.RequiresTool ?? (item.Resource == Resource.Water ? ToolType.WaterContainer : null);
+    public static ToolType? ToolOf(StockItem item) => item.RequiresTool ?? (Items.InContainers(item.Resource) ? ToolType.WaterContainer : null);
 
     /// Only water is left for this worker, and their water containers are full.
     public static bool WaterFull(World world, PoolId id, Inventory pack) =>
-        Items.WaterRoomKg(pack) <= Items.SliverKg && ItemsLeft(world, id).Where(i => CanWork(i, pack)).All(i => i.Resource == Resource.Water);
+        Items.WaterIsFull(pack) && ItemsLeft(world, id).Where(i => CanWork(i, pack)).All(i => Items.InContainers(i.Resource));
 
     /// The tool this worker lacks, when only items needing it are left.
     public static ToolType? MissingTool(World world, PoolId id, Inventory pack) =>

@@ -39,7 +39,7 @@ internal sealed partial class Deciding
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
         // Water comes away only in the water containers: with none to fill, it is melted at camp.
         double roomKg = stock.AnyOf.Max(RoomFor);
-        bool inContainers = stock.AnyOf.All(r => r == Resource.Water);
+        bool inContainers = stock.AnyOf.All(Items.InContainers);
         if ((!inContainers || roomKg > DustKg) && GatherSite(stock with { Amount = shortUnits }, stat, Priority.Want, site: Camp) is var (tile, leaf)
             && RoundTripMinutes(tile) + leaf.WorkMinutes is var tripMinutes && tripMinutes < meltMinutes)
         {

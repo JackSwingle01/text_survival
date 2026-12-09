@@ -105,12 +105,12 @@ public static class Proposals
                 if (!Items.Holds(pack, g.Resource, g.Pieces)) return new($"that {Names.PieceWord(g.Resource)} is no longer in your pack");
                 double room = Items.RoomKg(Items.PackOf(other)!, g.Resource);
                 return room <= Items.SliverKg || Items.LightestKg(pack, g.Resource, g.Pieces) > room
-                    ? new(g.Resource == Resource.Water ? $"no room in {name}'s water containers for it" : $"no room in {name}'s pack for it") : null;
+                    ? new(Items.InContainers(g.Resource) ? $"no room in {name}'s water containers for it" : $"no room in {name}'s pack for it") : null;
             case AskFor a:
                 if (a.For is not (Stat.Water or Stat.Food)) throw new ArgumentOutOfRangeException(nameof(activity), a.For, "Only water and food are asked for");
                 if (a.Amount <= 0) throw new ArgumentOutOfRangeException(nameof(activity), a.Amount, "Ask for a positive amount");
                 if (a.For == Stat.Water)
-                    return Items.WaterRoomKg(Items.PackOf(me)!) <= Items.SliverKg ? new(Items.WaterFull(Items.PackOf(me)!), new MissingState(Lack.WaterRoomKg, Have: 0)) : null;
+                    return Items.WaterIsFull(Items.PackOf(me)!) ? Work.WaterFull(Items.PackOf(me)!) : null;
                 return Items.PackRoomKg(Items.PackOf(me)!) <= 0 ? new("your pack is full", new MissingState(Lack.PackRoomKg, Have: 0)) : null;
             case ComeWithMe:
                 return Travelling.With(me, id) ? new($"{name} is already travelling with you") : null;

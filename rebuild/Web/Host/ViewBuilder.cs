@@ -264,7 +264,7 @@ sealed class ViewBuilder(World world, int gen)
             ? Names.WaterHeld(held.Liters, Items.Def(g).WaterLiters) : null;
         GearDto G(Gear g) => new(g.Kind, Items.Def(g).Name, Items.ConditionPct(g), Items.Def(g).Slot is EquipSlot slot ? Names.Title(slot) : null,
             Math.Round(Items.WeightKg(g), 2), Words.Code(Items.Def(g).Category), Facts(Items.Facts(g)), Holds(g));
-        return new PackDto(Math.Round(Items.CapacityKg(pack) - Items.PackRoomKg(pack), 2), Items.CapacityKg(pack),
+        return new PackDto(Math.Round(Items.PackLoadKg(pack), 2), Items.CapacityKg(pack),
             [.. Items.Totals(pack).Where(x => x.Kg > 0.001).Select(x => new StackDto(x.Resource.ToString(), Names.Title(x.Resource), Math.Round(x.Kg, 2), Names.Held(pack, x.Resource),
                 StackKind(x.Resource), Facts(Items.Facts(x.Resource))))],
             [.. pack.Gear.Select(G)], [.. _player.Body.Worn.Select(G)],
@@ -375,15 +375,15 @@ sealed class ViewBuilder(World world, int gen)
         return lines;
     }
 
-    /// Where a drink here comes from, in the order Work drinks it: the water containers, then the tile's. Null with neither.
+    /// Where a drink here comes from, in the order Work drinks it: the water containers, the tile's, then the fire's. Null with none.
     string? WaterSource()
     {
-        var pack = Items.PackOf(_player);
-        double carried = pack != null ? Items.Have(pack, Resource.Water) : 0;
-        if (carried > 0) return $"from {Names.YourWaterContainers([.. Items.WaterIn(pack!).Select(x => x.Container)])}, {Names.Measure(Resource.Water, carried)} left";
+        if (Items.PackOf(_player) is { } pack && Items.Have(pack, Resource.Water) is var carried and > 0)
+            return $"from {Names.YourWaterContainers(Items.WaterContainers(pack))}, {Names.Measure(Resource.Water, carried)} left";
         if (Work.HasOpenWater(world, _player.Tile)) return "open water here";
         double standingM = Ground.Underfoot(world, _player.Tile).DrinkableWaterM;
-        return standingM >= Work.MinStandingWaterM ? $"standing water, {standingM * 100:0} cm deep" : null;
+        if (standingM >= Work.MinStandingWaterM) return $"standing water, {standingM * 100:0} cm deep";
+        return Stations.WaterHereKg(world, _player) is var atFire and > 0 ? $"the water at the fire, {Names.Measure(Resource.Water, atFire)}" : null;
     }
 
     /// The forage ground's screen, read off the forage feature's verbs (Verbs.At) and the player's memory.

@@ -209,7 +209,7 @@ public static class Work
     }
 
     /// Water's units only as far as the water containers' room.
-    static int Takeable(StockItem item, int units, Inventory? pack) => item.Resource == Resource.Water && pack != null
+    static int Takeable(StockItem item, int units, Inventory? pack) => Items.InContainers(item.Resource) && pack != null
         ? Math.Min(units, (int)Math.Ceiling(Math.Max(0, Items.WaterRoomKg(pack)) / item.KgPerUnit - 1e-9)) : units;
 
     /// The same for a pool elsewhere, starting there in startInMinutes, on the ground as remembered (null: as it is).
@@ -376,7 +376,7 @@ public static class Work
                         SmallGameFind => new("nothing like that here"),
                         StockPool when !Pools.HasStock(world, id) => new($"the {Pools.NameOf(world, id)} is picked clean"),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
-                        StockPool when Pools.WaterFull(world, id, pack) => new(Items.WaterFull(pack), new MissingState(Lack.WaterRoomKg, Have: 0)),
+                        StockPool when Pools.WaterFull(world, id, pack) => WaterFull(pack),
                         TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
                         TreePool when PieceRefusal(world, id, pack) is { } noRoom => noRoom,
                         _ => ToolRefusal(def, pack),
@@ -408,7 +408,8 @@ public static class Work
                 return Remedies.Refusal(agent.Body, pack, u);
             case Drink d:
                 if (d.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(activity), d.Liters, "Drink a positive amount");
-                if (Items.Have(pack, Resource.Water) <= 0 && !CanDrinkHere(world, agent.Tile)) return new("no water here", new MissingResource(Resource.Water, d.Liters));
+                if (Items.Have(pack, Resource.Water) <= 0 && !CanDrinkHere(world, agent.Tile) && Stations.WaterHereKg(world, agent) <= Items.SliverKg)
+                    return new("no water here", new MissingResource(Resource.Water, d.Liters));
                 return (Body.MaxHydrationMl - agent.Body.HydrationMl) / 1000 < 0.01 ? new("not thirsty") : null;
             case Wash:
                 return WashingWater(world, agent, pack) == null
@@ -504,14 +505,17 @@ public static class Work
     /// A take from a pile or cache into the pack: a full pack, or a least piece too big for what room is left, refuses.
     static Refusal? PackRoomRefusal(Inventory from, Resource r, ChosenPieces? chosen, Inventory pack)
     {
-        if (r == Resource.Water)
-            return Items.WaterRoomKg(pack) <= Items.SliverKg ? new(Items.WaterFull(pack), new MissingState(Lack.WaterRoomKg, Have: 0)) : null;
+        if (Items.InContainers(r)) return Items.WaterIsFull(pack) ? WaterFull(pack) : null;
         double room = Items.PackRoomKg(pack);
         if (room <= 0) return new("your pack is full", new MissingState(Lack.PackRoomKg, Have: room));
         return Items.LightestKg(from, r, chosen) is double pieceKg && pieceKg > room + 1e-9
             ? new($"no room in your pack for a whole {Names.PieceWord(r)}", new MissingState(Lack.PackRoomKg, pieceKg, room))
             : null;
     }
+
+    /// No room left in the water containers, or none to carry water in.
+    public static Refusal WaterFull(Inventory pack) =>
+        new(Names.WaterFull(Items.WaterContainers(pack)), new MissingState(Lack.WaterRoomKg, Have: Math.Max(0, Items.WaterRoomKg(pack))));
 
     /// A put-in or bury moves whole pieces only (Items.Move), so a least piece too big for the cache's room refuses.
     static Refusal? CacheRoomRefusal(Inventory pack, Resource r, ChosenPieces? chosen, double roomKg, string cache) =>
@@ -672,6 +676,7 @@ public static class Work
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
                     double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
                     if (Items.Have(pack, Resource.Water) > 0) liters = Items.Take(pack, Resource.Water, liters);
+                    else if (!CanDrinkHere(world, agent.Tile)) liters = Stations.DrinkWater(world, agent, liters);
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
                     if (Effects.Has(body, EffectKind.Hyperthermia))
@@ -729,7 +734,7 @@ public static class Work
                     pack.Gear.Remove(down);
                     var pile = Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
                     pile.Gear.Add(down);
-                    // The water it held goes down in it.
+                    // Water the containers left can't hold goes down with it.
                     Items.Move(pack, pile, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
                     return new WorkSession { Activity = activity };
                 }
@@ -822,11 +827,11 @@ public static class Work
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
                             {
                                 var drawn = Pools.WorkStock(world, id, effective, pack);
-                                // What the water containers can't take runs back.
+                                // What the water containers can't take is spilled.
                                 Items.Take(drawn, Resource.Water, Math.Max(0, Items.Have(drawn, Resource.Water) - Math.Max(0, Items.WaterRoomKg(pack))));
                                 Keep(world, agent, s, drawn, events);
                                 if (!Pools.HasStock(world, id, pack)) return StopReason.Interrupted($"the {Pools.NameOf(world, id)} is picked clean");
-                                return Pools.WaterFull(world, id, pack) ? StopReason.Interrupted(Items.WaterFull(pack)) : null;
+                                return Pools.WaterFull(world, id, pack) ? StopReason.Interrupted(WaterFull(pack).Reason) : null;
                             }
                         default:
                             throw new NotSupportedException("Unknown pool kind");

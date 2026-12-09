@@ -54,6 +54,23 @@ public class WaterContainerTests
     }
 
     [Fact]
+    public void NoContainer_DrinksTheFiresMeltedWater_WhereItStands()
+    {
+        var w = AtAStream(out var pack);
+        MakeTests.Burning(w);
+        var pit = Fire.PitAt(w, Map.Of(w).Camp)!.Value;
+        var ready = new Inventory();
+        Items.Add(ready, Resource.Water, 3);
+        w.Stations[pit] = new StationState { Ready = ready };
+        Assert.Equal("you need a water container", Sim.Refusal(w, new TakeFinished(P))?.Reason);
+
+        w.Agent(P).Body.HydrationMl = 1000;
+        Assert.Equal(Work.Drank, Sim.Step(w, new Drink(P), 5).Stop);
+        Assert.Equal(2, Items.Have(w.Stations[pit].Ready, Resource.Water), 9);
+        Assert.Equal(0, Items.Have(pack, Resource.Water));
+    }
+
+    [Fact]
     public void TheWaterskinsWater_TakesNoRoomInThePack_ButWeighsOnTheLoad()
     {
         var w = AtAStream(out var pack);

@@ -22,7 +22,7 @@ internal sealed partial class Deciding
         // What lies above the kit is room: put down at the site before a trip, but for what the plan takes from the pack;
         // away from it, made room for, but for what the plan wants (the forecast counts carried fuel as at the site).
         var kept = Here == site ? reqs.Where(r => !r.Counted).SelectMany(r => r.AnyOf).ToHashSet() : plan.Wants;
-        double freeKg = plan.FreeKg = RoomKg + Items.KgByResource(pack).Keys.Where(r => !kept.Contains(r) && r != Resource.Water).Sum(SpareKg);
+        double freeKg = plan.FreeKg = RoomKg + Items.KgByResource(pack).Keys.Where(r => !kept.Contains(r) && !Items.InContainers(r)).Sum(SpareKg);
         if (!double.IsFinite(freeKg)) throw new InvalidOperationException($"{Id}: the pack's free room is {freeKg} kg");
         double tripMinutes = 0, awayWanted = 0, awayPlanned = 0;
         foreach (var req in reqs)
@@ -247,15 +247,14 @@ internal sealed partial class Deciding
     {
         if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
         // Putting things down makes no room in the water containers.
-        if (refused?.Missing is MissingState { Lack: Lack.WaterRoomKg } || r == Resource.Water && RoomFor(r) <= DustKg) return null;
+        if (refused?.Missing is MissingState { Lack: Lack.WaterRoomKg } || Items.InContainers(r) && RoomFor(r) <= DustKg) return null;
         if (refused?.Missing is MissingState { Lack: Lack.PackRoomKg } || RoomFor(r) <= DustKg) return MakeRoom(wanted.Append(r).ToHashSet());
         return refused == null ? new(take, 1, 1) : null;
     }
 
     Next? MakeRoom(ISet<Resource> keep)
     {
-        // Water hangs apart from the pack: putting it down makes no room.
-        if (PutDownSpare(keep.Append(Resource.Water).ToHashSet()) is { } down) return down;
+        if (PutDownSpare(keep.Concat(Items.KgByResource(pack).Keys.Where(Items.InContainers)).ToHashSet()) is { } down) return down;
         packFull = true;
         return null;
     }
