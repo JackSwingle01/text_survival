@@ -88,7 +88,8 @@ public sealed class GameHost
         Math.Min(pass.ElapsedMinutes / 1440 + 1, Days(pass)), Days(pass), pass.Done, pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
 
     /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the job under way
-    /// for up to 15 game minutes; {"stop":true} drops it. Returns the view after.
+    /// for up to 15 game minutes; {"stop":true} drops it; {"wait":1}, with nothing under way, waits that many minutes
+    /// at once, leaving nothing under way: the page's idle clock. Returns the view after.
     public string Act(string json)
     {
         var a = JsonSerializer.Deserialize(json, HostJson.Default.ActDto) ?? throw new JsonException("No action");
@@ -105,6 +106,14 @@ public sealed class GameHost
             if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(json), minutes, "Advance needs at least one minute");
             Run(job, minutes);
         }
+        else if (a.Wait is int waited)
+        {
+            if (_job is { Finished: false }) throw new InvalidOperationException($"A job is under way ({_job.Label}): advance or stop it first");
+            if (waited <= 0) throw new ArgumentOutOfRangeException(nameof(json), waited, "A wait needs at least one minute");
+            var wait = Survival.Verbs.At(W, AgentId.Player).Tile.Single(v => v.Activity is Wait);
+            _job = JobFor(wait with { Minutes = waited }, null, null);
+            if (!_job.Finished) Run(_job, waited);
+        }
         else if (a.Look is { } look)
         {
             var at = new TileId(look.X, look.Y);
@@ -119,7 +128,7 @@ public sealed class GameHost
                 job.Finish("stopped", null);
             }
         }
-        else throw new ArgumentException("An act names a verb, an advance, a stop or a look");
+        else throw new ArgumentException("An act names a verb, an advance, a wait, a stop or a look");
         if (_job is not { Finished: false } && BodyTakesOver() is { } asleep) _job = asleep;
         return View();
     }

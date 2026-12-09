@@ -945,6 +945,38 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(AllVerbs(v), x => x.Kind == "gather" && x.Refused == null);
     }
 
+    /// The page's idle clock: a wait act runs its minutes at once, and leaves nothing under way, so the next press,
+    /// save or wait needs no stop first.
+    [Fact]
+    public void A_wait_act_runs_the_minutes_with_nothing_left_under_way()
+    {
+        var h = new GameHost();
+        var before = Parse(h.NewGame(Seed));
+        var v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(before.Minute + 1, v.Minute);
+        Assert.Equal(("wait", "finished"), (v.Job!.Kind, v.Job.Outcome));
+        var twin = new GameHost();
+        twin.NewGame(Seed);
+        Act(twin, Find(Parse(twin.View()), x => x.Kind == "wait", "wait").Id);
+        var waitedTwin = Parse(twin.Act("""{"advance":1}"""));
+        Assert.Equal(waitedTwin.Log.Select(l => l.Text), v.Log.Select(l => l.Text)); // it says no more than a Wait's minute
+        h.Save();
+        v = Parse(Act(h, Find(v, x => x.Kind == "wait", "wait").Id));
+        Assert.False(v.Job!.Finished);
+        Assert.Throws<InvalidOperationException>(() => h.Act("""{"wait":1}""")); // only with nothing under way
+    }
+
+    /// A predator coming on stops the idle clock's minute as it stops a Wait: the minute comes back interrupted, with why.
+    [Fact]
+    public void A_predator_coming_on_interrupts_a_wait_act()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "prowler"));
+        for (int i = 0; i < 20 && v.Job?.Outcome != "interrupted"; i++) v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(("interrupted", "a predator in sight"), (v.Job!.Outcome, v.Job.Reason));
+    }
+
     /// The body's own sleep is not the player's to stop: a stop while asleep leaves it under way.
     [Fact]
     public void A_stop_while_dropped_asleep_leaves_the_sleep_under_way()

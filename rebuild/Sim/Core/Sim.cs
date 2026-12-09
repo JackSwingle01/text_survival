@@ -118,7 +118,9 @@ public static class Sim
                 var interrupt = !fighting && Held(world, agent.Id)
                     ? LiveBodies(world, agent, new Fight(agent.Id, CombatAction.Wait), events) ?? SetUpon
                     : Live(world, agent, doing, events);
-                if (EndMinute(world, agent, activity, events, ref filed) && interrupt == null && !def.IsRound) interrupt = PredatorInSight;
+                // A predator seen on an activity's last minute stops it too: time running out is no reason to miss it.
+                if (EndMinute(world, agent, activity, events, ref filed) && interrupt is null or { Kind: StopKind.Done } && !def.IsRound)
+                    interrupt = PredatorInSight;
                 if (interrupt is { Kind: StopKind.Done } && more && doing.Work != null && agent.Mind.FromInput)
                 {
                     (doing.Held, agent.Doing) = (true, doing);
