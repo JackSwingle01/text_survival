@@ -121,7 +121,9 @@ public class TileSheetTests
         Assert.Equal("Caribou", animals.Fact.Label);
         Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
         Assert.Equal("6", animals.Lines[0].Value);
-        Assert.Equal(Names.Doing(Memories.Seen(w, p).First(s => s.Value.Tile == animal.Tile).Value), animals.Lines[1].Value);
+        var hover = Parse(h.View()).Map!.Sightings.First(s => s.X == animal.Tile.X && s.Y == animal.Tile.Y);
+        Assert.Equal((hover.Activity, hover.ActivityIcon), (animals.Lines[1].Value, animals.Lines[1].Icon));
+        Assert.False(string.IsNullOrEmpty(animals.Lines[1].Value));
         Assert.Equal(w.Minute, animals.Lines[2].Minute);
     }
 

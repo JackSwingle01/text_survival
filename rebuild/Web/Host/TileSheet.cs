@@ -170,7 +170,7 @@ static class TileSheet
     static IEnumerable<SheetFactDto> SightingLines(Sighting s, bool herd)
     {
         if (herd) yield return new("ui/beasts", "Count", s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (Names.Doing(s) is { } doing) yield return new(Words.ActivityIcon(s)!, "Activity", doing);
+        if (Names.Doing(s) is { } doing && Words.ActivityIcon(s) is { } icon) yield return new(icon, "Activity", doing);
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }
 

@@ -59,6 +59,17 @@ public class SeenDoingTests
         Assert.Equal("Walking north for food", Names.Doing(seen));
     }
 
+    /// A pack closing on its prey reads the hunt it is on, and which way, not a walk.
+    [Fact]
+    public void APackClosingOnPrey_ReadsHuntingForFood()
+    {
+        var (w, me, lead) = Herd(Species.Wolf);
+        lead.Mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        lead.Mind.Steps = [new PlanStep(StepVerb.Hunt, new TileId(lead.Tile.X + 3, lead.Tile.Y))];
+        lead.Doing = new Doing { Plain = new Travel(lead.Id, Direction.East), MinutesLeft = 20 };
+        Assert.Equal("Hunting east for food", Names.Doing(SeenBy(w, me, lead)));
+    }
+
     /// Prey the player is fighting runs no decision while held, so keeps the choice it made before: it reads fighting all the same.
     [Fact]
     public void PreyInAFightWithThePlayer_ReadsFighting_NotItsStaleChoice()

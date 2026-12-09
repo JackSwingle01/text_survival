@@ -114,9 +114,8 @@ public static class Memories
         };
     }
 
-    /// What a watcher sees the group doing, by its first: fighting while any of it is held, whatever it chose before; asleep;
-    /// its plan's stat and the step it is on, the walk to a step's tile read as the walk; else its activity, or between two
-    /// the choice it keeps, by its own name. Never the step's target: only what it visibly does.
+    /// By its first, or fighting while any of it is held: a held mind keeps its last choice. Never the step's target, only
+    /// what it visibly does; a walk to a step reads as the walk, unless the step is itself a way of moving.
     static (Stat? Stat, StepVerb? Step, string? Activity, bool Walking) DoingOf(World world, List<Agent> group)
     {
         if (group.Any(a => Sim.Held(world, a.Id))) return (null, null, Activities.Save<Fight>(), false);
@@ -127,7 +126,7 @@ public static class Memories
         bool walking = activity is Travel || activity == null && Company.Destination(agent) != null;
         if (agent.Mind.Steps is [var step, ..])
         {
-            if (walking && step.At != agent.Tile) return (stat, step.Verb is StepVerb.Flee or StepVerb.Follow ? step.Verb : StepVerb.Go, null, true);
+            if (walking && step.At != agent.Tile) return (stat, step.Verb is StepVerb.Flee or StepVerb.Follow or StepVerb.Hunt ? step.Verb : StepVerb.Go, null, true);
             if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.At == agent.Tile && !walking) return (stat, step.Verb, null, false);
         }
         return activity != null ? (null, null, Activities.Of(activity).Save, walking) : (null, null, null, false);
