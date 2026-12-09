@@ -15,11 +15,10 @@ public static partial class Fauna
 
     public static bool IsPrey(Species s) => BehaviorOf(s) == SpeciesBehavior.Prey;
 
-    /// A live one of its kind within RangesNearTiles.
     public static bool RangesNear(World world, TileId tile, Species s) =>
         Nearby.Within(world, tile, RangesNearTiles).Any(a => a.Species == s && Sim.IsAlive(a));
 
-    public const int RangesNearTiles = 10;
+    const int RangesNearTiles = 10;
 
     /// What a pack hunts: prey but not megafauna, for the death risk a combat forecast would weigh.
     public static bool IsQuarry(Species s) => IsPrey(s) && !Population.IsMegafauna(s) && !HasHands(s);

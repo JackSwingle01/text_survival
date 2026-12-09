@@ -19,7 +19,7 @@ public static class FoundCarcasses
 
     static bool CouldKill(Species killer, Species animal) =>
         killer != animal && Fauna.IsPredator(killer) && Fauna.EatsMeat(killer)
-        && (SpeciesTable.Of(animal).IsSmallGame || Content.Tables.KillChances.GetValueOrDefault(killer)?.ContainsKey(animal) == true);
+        && (SpeciesTable.Of(animal).IsSmallGame || Combat.Hunts(killer, animal));
 
     static Carcass Killed(World world, TileId tile, Species animal, BodyState body, Species killer, double eatenPct, Rng rng)
     {

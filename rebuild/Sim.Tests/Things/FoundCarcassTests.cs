@@ -54,10 +54,11 @@ public class FoundCarcassTests
     [Fact]
     public void AStarvedCarcass_IsThin()
     {
-        var starved = Enumerable.Range(1, Seeds).Select(s => Found(s, wolves: false)).First(c => c.Look == DeathLook.Starved);
-        var frozen = Enumerable.Range(1, Seeds).Select(s => Found(s, wolves: false)).First(c => c.Look == DeathLook.Frozen);
-        string kg(Carcass c) => $"{c.Remaining[Resource.RawFat]} fat, {c.Remaining[Resource.RawMeat]} meat";
-        Assert.True(starved.Remaining[Resource.RawFat] < frozen.Remaining[Resource.RawFat], $"starved {kg(starved)}, frozen {kg(frozen)}");
-        Assert.True(starved.Remaining[Resource.RawMeat] < 0.7 * frozen.Remaining[Resource.RawMeat], $"starved {kg(starved)}, frozen {kg(frozen)}");
+        var found = Enumerable.Range(1, Seeds).Select(s => Found(s, wolves: false)).ToList();
+        var starved = found.First(c => c.Look == DeathLook.Starved);
+        var frozen = found.First(c => c.Look == DeathLook.Frozen);
+        string Flesh(Carcass c) => $"{c.Remaining[Resource.RawFat]} kg fat, {c.Remaining[Resource.RawMeat]} kg meat";
+        Assert.True(starved.Remaining[Resource.RawFat] < frozen.Remaining[Resource.RawFat], $"starved {Flesh(starved)}, frozen {Flesh(frozen)}");
+        Assert.True(starved.Remaining[Resource.RawMeat] < 0.7 * frozen.Remaining[Resource.RawMeat], $"starved {Flesh(starved)}, frozen {Flesh(frozen)}");
     }
 }

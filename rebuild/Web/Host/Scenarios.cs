@@ -18,6 +18,9 @@ public static class Scenarios
     /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins (SleepDebt).
     const double SpentScenarioPctOfRamp = 0.55;
 
+    /// Draws the found scenario tries for a wolf's kill: with the cold and hunger beside the wolf, a third of draws are one.
+    const int FoundScenarioMaxDraws = 50;
+
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
 
@@ -311,6 +314,7 @@ public static class Scenarios
                     var wolves = Agents.SpawnGroup(w, Species.Wolf, tile, 2);
                     for (int draw = 0; ; draw++)
                     {
+                        if (draw == FoundScenarioMaxDraws) throw new InvalidOperationException($"The found scenario drew no wolf's kill; seed {w.Seed}");
                         var c = FoundCarcasses.Lay(w, tile, Species.Hare, 0.5, $"scenario found {draw}");
                         if (c.EatenBy is [Species.Wolf]) { Carcasses.FreezeThrough(c); break; }
                         w.Tiles[tile].Carcasses!.Remove(c);
@@ -417,8 +421,8 @@ public static class Scenarios
                     break;
                 }
             // The companion beside the player at camp has seen them lay a stick in a cold pit there and, a minute on, put one on
-            // the pile (#759): her opinion of them and its two causes on the camp's sheet. Both while she is still at camp: an
-            // hour apart left her return to luck, and her foraging that hour to the clue table.
+            // the pile (#759): her opinion of them and its two causes on the camp's sheet. Both while she is still at camp,
+            // since an hour on her foraging may have taken her elsewhere.
             case "opinion":
                 {
                     var pack = Items.Pack(w, AgentId.Player);

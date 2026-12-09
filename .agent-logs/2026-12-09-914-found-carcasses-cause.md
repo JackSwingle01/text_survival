@@ -17,3 +17,8 @@ Revised: ThrownSizeTests.SmallGame_IsEverywhere_ByItsMass checked Clues.RangesNe
 Revised: ForageRestoreTests.FindingACarcassFind_LaysTheCarcass subtracted scavenge-laid carcasses from its count → counts exactly one, since nothing else lays one now.
 Revised: once the scavenge clue and the found-dead lay were gone, nothing passed Combat.LeaveCarcass a harvestedPct or diedMinute, nor Carcasses.Create a harvestedPct → removed both and Yields' harvested cut (Beyond the ticket).
 Revised: TileSheetTests.The_opinion_scenario_shows_the_companion_s_two_causes went red: the scenario's hour-long wait left the companion's return to camp to luck, and with the scavenge rows gone her forage drew other clues, gathered less and went on north → the opinion scenario does its two acts a minute apart while she is still at camp; the test is unchanged.
+Revised: Body.Starve, promoted from the test helper Deprive.Starved, set fat to 5% of the lean mass, which raises a lean hare's fat → it never gives a body more fat than it had; a person's (12%) is unchanged, so DeprivationTests keep their numbers.
+Revised (review): the hyena is a Scavenger by behaviour but Fauna.IsPredator and a real hunter in the sim → it counts among small game's killers where it ranges, as the wolf does.
+Revised (review): FoundCarcasses read species.json killChances directly → Combat.Hunts(predator, quarry), beside Combat.Hunts(predator).
+Revised (review): the found scenario's draw loop had no bound → it throws after FoundScenarioMaxDraws.
+Revised (review): the parity audit's FOR-10 still recorded scavenge clues as restored → its decision notes them superseded by #914.
