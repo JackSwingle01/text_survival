@@ -221,14 +221,9 @@ public static partial class Combat
     public static double ResolveToward(World world, Agent animal, Agent target)
     {
         var stats = SpeciesTable.Of(animal.Species);
-        var living = Combat.Side(world, animal).Where(Sim.IsAlive).Select(a => a.Body).ToList();
-        if (living.Count == 0) throw new ArgumentException($"{animal.Id} has nobody alive to come on");
         var body = target.Body;
         var others = PeopleWith(world, target);
-        double delta = BoldnessToward(world, animal, target) - 0.5;
-        int lead = Enumerable.Range(0, living.Count).MaxBy(i => BoldnessWithoutAllies(animal.Species, delta, living[i]));
-        double boldness = BoldnessWithoutAllies(animal.Species, delta, living[lead])
-            + AllyBonus(stats.Cohesion, living.Where((_, i) => i != lead).Select(m => stats.Threat * Body.Fitness(m, animal.Species)));
+        double boldness = SideBoldness(world, animal, BoldnessToward(world, animal, target));
         double deterrence = FireDeterrence(stats, Fire.FlamesOn(world, target.Tile).Select(f => (f.IntensityPct, 0.0)));
         double threat = SpeciesTable.Of(target.Species).Threat * Body.Fitness(body, target.Species);
         double pressure = OtherPressureFactor * others.Sum(p => SpeciesTable.Of(p.Species).Threat * Body.Fitness(p.Body, p.Species));
@@ -260,6 +255,35 @@ public static partial class Combat
     /// Short of the Pressing entry an animal holds where it is until the fire dies or the person steps away.
     public static bool WouldEnter(World world, Agent animal, TileId tile) =>
         ResolveOnTile(world, animal, tile) is not double resolve || resolve >= PressingEnterResolve;
+
+    /// Whether it would come to feed on the tile: the people there as WouldEnter has them, else ResolveBesideFire held to
+    /// the same Pressing entry, so a fire nobody tends keeps animals off the food beside it.
+    public static bool WouldFeedOn(World world, Agent animal, TileId tile) =>
+        (ResolveOnTile(world, animal, tile) ?? ResolveBesideFire(world, animal, tile)) is not double resolve || resolve >= PressingEnterResolve;
+
+    /// ResolveToward's terms with nobody to come at: its boldness and hunger against the flames on the tile; none with no flame.
+    /// Fear counts only past what Fauna.FearOfFlame would give it here, or the fire would count twice beside them.
+    public static double? ResolveBesideFire(World world, Agent animal, TileId tile)
+    {
+        var flames = Fire.FlamesOn(world, tile);
+        if (flames.Count == 0) return null;
+        double deterrence = FireDeterrence(SpeciesTable.Of(animal.Species), flames.Select(f => (f.IntensityPct, 0.0)));
+        double fear = Math.Max(0, animal.Mind.Fear - Math.Min(1, deterrence));
+        double bold = Boldness(world, animal.Id, null, defending: Fauna.HoldsAKill(world, animal), hunger: Fauna.Hunger(animal), fear: fear);
+        return SideBoldness(world, animal, bold) - deterrence;
+    }
+
+    /// Its side's boldness from its own: the boldest of the living leads, the rest add as allies.
+    static double SideBoldness(World world, Agent animal, double bold)
+    {
+        var stats = SpeciesTable.Of(animal.Species);
+        var living = Combat.Side(world, animal).Where(Sim.IsAlive).Select(a => a.Body).ToList();
+        if (living.Count == 0) throw new ArgumentException($"{animal.Id} has nobody alive to come on");
+        double delta = bold - 0.5;
+        int lead = Enumerable.Range(0, living.Count).MaxBy(i => BoldnessWithoutAllies(animal.Species, delta, living[i]));
+        return BoldnessWithoutAllies(animal.Species, delta, living[lead])
+            + AllyBonus(stats.Cohesion, living.Where((_, i) => i != lead).Select(m => stats.Threat * Body.Fitness(m, animal.Species)));
+    }
 
     public static CombatUnit? TargetOf(Encounter enc, CombatUnit u)
     {

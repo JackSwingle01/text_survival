@@ -60,8 +60,7 @@ public class StationFeedingTests
 
 
     /// The wolf downwind, a sleeper at the rack: with no fire it comes onto the tile (for the sleeper, as a starving pack
-    /// does); beside a strong fire it keeps off, though it smelled the meat, and the meat stays. A fire deters only as
-    /// engagement has it, through the people there.
+    /// does); beside a strong fire it keeps off, though it smelled the meat, and the meat stays.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

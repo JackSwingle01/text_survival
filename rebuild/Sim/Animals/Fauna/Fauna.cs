@@ -208,14 +208,15 @@ public static partial class Fauna
         feed();
     }
 
-    /// Nothing on it its body eats, people it will not come at, or the thing's own conditions (occupied, shut).
+    /// Nothing on it its body eats, people or a fire it will not come at, or the thing's own conditions (occupied, shut).
     internal static Refusal? FeedRefusal(World world, Agent animal, LocationFeature from) => from.Kind switch
     {
         LocationFeatureKind.Pool => GrazeRefusal(world, animal),
         LocationFeatureKind.Carcass => Carcasses.Find(world, from.Tile, from.Index) is not { } c || Remains.MeatKg(world, from.Tile, c) <= 0
-            ? new("no meat left on it") : Conditions.Refusal(world, animal.Id, from),
+            ? new("no meat left on it") : KeptOff(world, animal) ?? Conditions.Refusal(world, animal.Id, from),
         LocationFeatureKind.Body => BehaviorOf(animal.Species) != SpeciesBehavior.Opportunist ? new("it does not pick at a body", Never: true)
-            : !(world.Agents.TryGetValue(new AgentId(from.Index), out var d) && d.Tile == animal.Tile && Pickable(world, d)) ? new("no flesh left on it") : Conditions.Refusal(world, animal.Id, from),
+            : !(world.Agents.TryGetValue(new AgentId(from.Index), out var d) && d.Tile == animal.Tile && Pickable(world, d)) ? new("no flesh left on it")
+            : KeptOff(world, animal) ?? Conditions.Refusal(world, animal.Id, from),
         LocationFeatureKind.Cache => StoreRefusal(world, animal, from, new CacheId(from.Index)),
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => StoreRefusal(world, animal, from, null),
         LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
@@ -225,8 +226,7 @@ public static partial class Fauna
     static Refusal? StoreRefusal(World world, Agent animal, LocationFeature from, CacheId? cache)
     {
         if (StoreContents(world, animal.Tile, cache) is not { } store || !EatsFrom(store, animal)) return new("nothing in it it eats");
-        if (!WouldFeedAmong(world, animal, animal.Tile)) return new("people it will not come at are here");
-        return Conditions.Refusal(world, animal.Id, from);
+        return KeptOff(world, animal) ?? Conditions.Refusal(world, animal.Id, from);
     }
 
     /// What it takes, and the pool grazed down by what it took (GrazedLevelPerKcal, GrazeAt).
@@ -495,7 +495,7 @@ public static partial class Fauna
         if (stores.Count == 0) return new("nothing here it can reach to eat");
         var eaten = stores.Where(s => EatsFrom(StoreContents(world, animal.Tile, s.Cache), animal)).ToList();
         if (eaten.Count == 0) return new("nothing in the pile or cache it eats");
-        if (!WouldFeedAmong(world, animal, animal.Tile)) return new("people it will not come at are here");
+        if (KeptOff(world, animal) is { } kept) return kept;
         Refusal? first = null;
         foreach (var s in eaten)
         {
@@ -506,11 +506,12 @@ public static partial class Fauna
         return first;
     }
 
-    /// Food on a tile with people is gone for as engagement is: its resolve toward them, fire included (Combat.WouldEnter).
-    static bool WouldFeedAmong(World world, Agent animal, TileId tile)
+    /// Food on its tile is gone for while the people there or a fire nobody tends keep it off: Combat.WouldFeedOn.
+    static Refusal? KeptOff(World world, Agent animal)
     {
-        if (!Nearby.At(world, tile).Any(a => HasHands(a) && Sim.InTheWorld(world, a))) return true;
-        return Combat.WouldEnter(world, animal, tile);
+        if (Combat.WouldFeedOn(world, animal, animal.Tile)) return null;
+        return Combat.ResolveOnTile(world, animal, animal.Tile) != null
+            ? new("people it will not come at are here") : new("a fire it will not come near burns here");
     }
 
     internal static double MeatKcalPerKg => Items.Resources[Resource.RawMeat].KcalPerKg;
@@ -526,8 +527,10 @@ public static partial class Fauna
         Nearby.At(world, animal.Tile).Where(d => Pickable(world, d)
             && Conditions.Refusal(world, animal.Id, LocationFeatures.OfAgent(world, d.Id)) == null).Select(d => d.Id);
 
+    /// Flesh here it would come to by Combat.WouldFeedOn: a kill, or a body for an opportunist.
     public static bool CanFeed(World world, Agent animal) =>
-        Edible(world, animal).Any() || BehaviorOf(animal.Species) == SpeciesBehavior.Opportunist && PickableBodies(world, animal).Any();
+        (Edible(world, animal).Any() || BehaviorOf(animal.Species) == SpeciesBehavior.Opportunist && PickableBodies(world, animal).Any())
+        && Combat.WouldFeedOn(world, animal, animal.Tile);
 
 
     /// The hunters against the quarry's lead and a few of its herd (Combat.SendSide); noticed prey start alert at range.
