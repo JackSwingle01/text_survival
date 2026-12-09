@@ -11,15 +11,19 @@ public sealed class SnareState
     public required AgentId SetBy { get; init; }
     /// The carcass it went off on, by id on its tile: it takes nothing more until checked; it may since be eaten or rotted.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Held { get; set; }
-    /// Sprung by an animal (SnareBroken): it catches nothing more, and what it held lies open to anyone.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Broken { get; set; }
+    /// The kind of animal that sprang it (SnareBroken), read in the sign it left: broken, it catches nothing more, and
+    /// what it held lies open to anyone.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Species? BrokenBy { get; set; }
+    [JsonIgnore] public bool Broken => BrokenBy != null;
 }
 
 /// What the setter found at their last visit (TileMemory.Snare). A broken snare, once found, is gone.
 [JsonConverter(typeof(JsonStringEnumConverter<SnareFound>))]
 public enum SnareFound { Set, Empty, Catch, Broken }
 
-public readonly record struct SnareSeen(string Gear, SnareFound Found, long Minute);
+/// By: what broke it, when found broken.
+public readonly record struct SnareSeen(string Gear, SnareFound Found, long Minute,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Species? By = null);
 
 /// Snares (GLOSSARY "Small game"): made as gear, set one of your own to a tile, they take the tile's small game while
 /// you are away, each within its hold, until checked. Every catch wears one down; at the end of its wear it is used up.
@@ -80,7 +84,7 @@ public static class Snares
 
     static void Break(World world, SnareId id, Agent by, List<WorldEvent> events)
     {
-        world.Snares[id].Broken = true;
+        world.Snares[id].BrokenBy = by.Species;
         events.Add(new SnareBroken(world.Minute, world.Snares[id].Tile, id, by.Id, by.Species));
     }
 
@@ -138,10 +142,10 @@ public static class Snares
         var agent = world.Agent(c.Who);
         var s = world.Snares[c.Snare];
         var caught = Caught(world, s);
-        bool broken = s.Broken, usedUp = Release(world, c.Snare) && !broken;
-        var found = broken ? SnareFound.Broken : caught != null ? SnareFound.Catch : SnareFound.Empty;
-        Memory.Of(agent).KnowSnare(world, s.Tile, usedUp ? null : new SnareSeen(s.Gear.Kind, found, world.Minute));
-        events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, usedUp, broken));
+        bool usedUp = Release(world, c.Snare) && !s.Broken;
+        var found = s.Broken ? SnareFound.Broken : caught != null ? SnareFound.Catch : SnareFound.Empty;
+        Memory.Of(agent).KnowSnare(world, s.Tile, usedUp ? null : new SnareSeen(s.Gear.Kind, found, world.Minute, s.BrokenBy));
+        events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, usedUp, s.BrokenBy));
         return CheckMinutes;
     }
 
@@ -150,7 +154,7 @@ public static class Snares
         var agent = world.Agent(t.Who);
         var s = world.Snares[t.Snare];
         if (Caught(world, s) is var caught && (caught != null || s.Broken))
-            events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, UsedUp: !s.Broken && !Items.Works(s.Gear), s.Broken));
+            events.Add(new SnareChecked(world.Minute, agent.Id, s.Tile, caught, UsedUp: !s.Broken && !Items.Works(s.Gear), s.BrokenBy));
         if (!Release(world, t.Snare)) Items.PackOf(agent)!.Gear.Add(s.Gear);
         world.Snares.Remove(t.Snare);
         Memory.Of(agent).KnowSnare(world, s.Tile, null);

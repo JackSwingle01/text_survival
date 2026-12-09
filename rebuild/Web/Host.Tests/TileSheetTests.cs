@@ -268,6 +268,15 @@ public class TileSheetTests
         Assert.Contains(Group(Look(h, t), "Here").Entries, e => e.Fact.Label == "Carcass" && e.Fact.Value == "Hare");
     }
 
+    /// A snare found broken names what broke it, as read at the check: #915.
+    [Fact]
+    public void A_broken_snare_names_its_breaker_on_the_sheet()
+    {
+        var (h, w, p) = Scenario("snare-broken");
+        var line = Assert.Single(Group(Look(h, p.Tile), "Here").Entries, e => e.Fact.Label == "Simple Snare").Fact;
+        Assert.Equal("Broken by a bear", line.Value);
+    }
+
     [Fact]
     public void A_wolf_kill_shows_a_wolfs_tooth_marks()
     {
