@@ -353,11 +353,11 @@ public class SaveFixtureTests
             Cache = true,
             SmallGame = new SmallGameSeen(0.45, w.Minute - 120),
         };
-        // The pack remembered as last seen, hunting: a sighting's activity (#604).
+        // The pack remembered as last seen waiting on its food: its plan's stat and step (#917).
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
-        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Activity = SeenActivity.Hunting, Others = [.. pack.Skip(1)] };
-        // The companion remembered carrying fuel home before it slept, and where to.
-        Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = SeenActivity.CarryingFuel, Toward = camp };
+        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Stat = Stat.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
+        // The companion remembered walking home with fuel before it slept, by her activity's own name, and which way.
+        Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = Activities.Save<Travel>(), Toward = camp };
         return w;
     }
 

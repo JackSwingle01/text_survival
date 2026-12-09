@@ -121,8 +121,9 @@ public class TileSheetTests
         Assert.Equal("Caribou", animals.Fact.Label);
         Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
         Assert.Equal("6", animals.Lines[0].Value);
-        var choice = (Sim.ActivityOf(animal) ?? animal.Mind.Choice)!;
-        Assert.StartsWith(Names.Title(Activities.Of(choice).SeenAs(w, choice)), animals.Lines[1].Value, StringComparison.Ordinal);
+        var hover = Parse(h.View()).Map!.Sightings.First(s => s.X == animal.Tile.X && s.Y == animal.Tile.Y);
+        Assert.Equal((hover.Activity, hover.ActivityIcon), (animals.Lines[1].Value, animals.Lines[1].Icon));
+        Assert.False(string.IsNullOrEmpty(animals.Lines[1].Value));
         Assert.Equal(w.Minute, animals.Lines[2].Minute);
     }
 
@@ -441,40 +442,41 @@ public class TileSheetTests
         Assert.Equal(("Tending the fire", "ui/fire"), (seen.Activity, seen.ActivityIcon));
     }
 
-    /// Walking back to the player's camp with wood: "to camp"; walking out for more, the way they are headed.
+    /// Walking back to the player's camp with wood for the fire, her plan's stat and the walk, and the way she heads, never
+    /// where to; walking out for more with no plan, the walk alone.
     [Fact]
-    public void A_person_walking_reads_where_they_are_headed()
+    public void A_person_walking_reads_their_plan_and_which_way_they_head()
     {
         var (h, w, p, her) = Fed();
         var camp = Memories.CampOf(w, p)!.Value;
         her.Tile = new TileId(camp.X - 1, camp.Y);
-        Items.AddPiece(Items.PackOf(her)!, Resource.PineFirewood, 2.4);
+        her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
         her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.East), MinutesLeft = 20 };
-        Assert.Equal("Carrying fuel to camp", Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity").Value);
+        var line = Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity");
+        Assert.Equal(("Walking east for warmth", "ui/follow"), (line.Value, line.Icon));
+        her.Mind.Plan = null;
         her.Mind.Steps = [new PlanStep(StepVerb.Gather, new TileId(camp.X - 1, camp.Y - 5))]; // going out for more
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.North), MinutesLeft = 20 };
-        Assert.Equal("Traveling north", Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity").Value);
+        Assert.Equal("Walking north", Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity").Value);
     }
 
-    /// The scenario the page's hover frame is shot in: the companion a tile off, bringing wood home.
+    /// The scenario the page's hover frame is shot in: the companion a tile off, bringing wood home for the fire.
     [Fact]
-    public void The_working_scenario_shows_the_companion_carrying_fuel_to_camp()
+    public void The_working_scenario_shows_the_companion_walking_home_for_warmth()
     {
         var (h, _, _) = Scenario("working");
         var her = Parse(h.View()).Map!.Sightings.Single(s => s.Name != null);
-        Assert.Equal(("Carrying fuel to camp", "ui/fuel"), (her.Activity, her.ActivityIcon));
+        Assert.Equal(("Walking east for warmth", "ui/follow"), (her.Activity, her.ActivityIcon));
     }
 
-    /// Every word a sighting can carry has its icon, so no activity breaks the hover or the sheet.
+    /// Every step and every activity a sighting can carry has its icon, so none breaks the hover or the sheet.
     [Fact]
-    public void Every_seen_activity_has_an_icon_and_words()
+    public void Every_step_and_activity_has_an_icon()
     {
-        foreach (var a in Enum.GetValues<SeenActivity>())
-        {
-            Assert.NotEmpty(Words.ActivityIcon(a));
-            Assert.NotEmpty(Names.Of(a));
-        }
+        foreach (var step in Enum.GetValues<StepVerb>())
+            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Stat = Stat.Food, Step = step }));
+        foreach (var def in Activities.All) Assert.NotEmpty(Words.ActivityIcon(def.Save));
     }
 
     [Fact]
