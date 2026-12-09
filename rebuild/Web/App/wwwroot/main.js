@@ -1538,9 +1538,11 @@ function renderPack(_d, v) {
         name: g.name,
         amount: worn
           ? `worn${g.slot ? `, ${g.slot.toLowerCase()}` : ''}`
-          : g.conditionPct < 1
-            ? `${pct(g.conditionPct)} wear left`
-            : '',
+          : g.holds
+            ? g.holds
+            : g.conditionPct < 1
+              ? `${pct(g.conditionPct)} wear left`
+              : '',
         kg: g.kg,
         kind: g.category,
         facts: g.facts,

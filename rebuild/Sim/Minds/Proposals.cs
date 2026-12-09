@@ -103,11 +103,14 @@ public static class Proposals
                 var pack = Items.PackOf(me)!;
                 if (Items.Have(pack, g.Resource) <= 0) return new($"no {Names.Of(g.Resource)} to give", new MissingResource(g.Resource, g.Kg));
                 if (!Items.Holds(pack, g.Resource, g.Pieces)) return new($"that {Names.PieceWord(g.Resource)} is no longer in your pack");
-                double room = Items.PackRoomKg(Items.PackOf(other)!);
-                return room <= 0 || Items.LightestKg(pack, g.Resource, g.Pieces) > room ? new($"no room in {name}'s pack for it") : null;
+                double room = Items.RoomKg(Items.PackOf(other)!, g.Resource);
+                return room <= Items.SliverKg || Items.LightestKg(pack, g.Resource, g.Pieces) > room
+                    ? new(g.Resource == Resource.Water ? $"no room in {name}'s water containers for it" : $"no room in {name}'s pack for it") : null;
             case AskFor a:
                 if (a.For is not (Stat.Water or Stat.Food)) throw new ArgumentOutOfRangeException(nameof(activity), a.For, "Only water and food are asked for");
                 if (a.Amount <= 0) throw new ArgumentOutOfRangeException(nameof(activity), a.Amount, "Ask for a positive amount");
+                if (a.For == Stat.Water)
+                    return Items.WaterRoomKg(Items.PackOf(me)!) <= Items.SliverKg ? new(Items.WaterFull(Items.PackOf(me)!), new MissingState(Lack.WaterRoomKg, Have: 0)) : null;
                 return Items.PackRoomKg(Items.PackOf(me)!) <= 0 ? new("your pack is full", new MissingState(Lack.PackRoomKg, Have: 0)) : null;
             case ComeWithMe:
                 return Travelling.With(me, id) ? new($"{name} is already travelling with you") : null;
@@ -165,7 +168,7 @@ public static class Proposals
         var wants = Priorities.Of(world, to.Id);
         bool needed = r == Resource.Water ? wants.Water >= Priority.Need : Items.Resources[r].Category == ResourceCategory.Food && wants.Food >= Priority.Need;
         int had = Items.Count(give, r);
-        double moved = Items.Move(give, get, r, kg, Items.PackRoomKg(get), chosen: chosen);
+        double moved = Items.Move(give, get, r, kg, Math.Max(0, Items.RoomKg(get, r)), chosen: chosen);
         if (moved > 0) events.Add(new Gave(world.Minute, from.Id, to.Id, from.Tile, r, moved, had - Items.Count(give, r), needed));
         return moved;
     }

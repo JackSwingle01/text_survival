@@ -334,7 +334,9 @@ public static class Stations
                     return null;
                 }
             case TakeFinished:
-                return Items.HasResources(s.Ready) ? null : new($"nothing at the {word} is done");
+                if (!Items.HasResources(s.Ready)) return new($"nothing at the {word} is done");
+                return Items.KgByResource(s.Ready).Keys.All(r => r == Resource.Water) && Items.WaterRoomKg(pack) <= Items.SliverKg
+                    ? new(Items.WaterFull(pack), new MissingState(Lack.WaterRoomKg, Have: 0)) : null;
             case TakeBack a:
                 return Piece(s, a) != null ? null : new("nothing there to take back");
             case StopWork a:
@@ -377,6 +379,9 @@ public static class Stations
                     var taken = s.Ready;
                     s.Ready = new Inventory();
                     s.ReadyAmounts = 0;
+                    // Water the containers can't take stays at the fire; melted snow takes none of its places.
+                    double water = Math.Min(Items.Have(taken, Resource.Water), Math.Max(0, Items.WaterRoomKg(pack)));
+                    Items.Move(taken, s.Ready, Resource.Water, Items.Have(taken, Resource.Water) - water);
                     Items.ReceiveAndTell(world, agent, taken, events);
                     break;
                 }

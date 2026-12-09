@@ -129,7 +129,7 @@
   "fire_striker": { "name": "Fire Striker", "category": "Tool", "baseWeightKg": 0.07, "maxDurability": -1, "capabilities": ["Spark"], "tool": "FireStriker" },
   "hand_drill": { "name": "Hand Drill", "category": "Tool", "baseWeightKg": 0.1, "maxDurability": -1, "capabilities": ["Spark"], "tool": "HandDrill" },
   "bow_drill": { "name": "Bow Drill", "category": "Tool", "baseWeightKg": 0.2, "maxDurability": -1, "capabilities": ["Spark"], "tool": "BowDrill" },
-  "waterskin": { "name": "Waterskin", "category": "Tool", "baseWeightKg": 0.3, "maxDurability": -1, "capabilities": ["Carrying", "WaterContainer"], "tool": "WaterContainer" },
+  "waterskin": { "name": "Waterskin", "category": "Tool", "baseWeightKg": 0.2, "maxDurability": -1, "capabilities": ["Carrying", "WaterContainer"], "tool": "WaterContainer", "waterLiters": 4 },
   "torch": { "name": "Torch", "category": "Tool", "baseWeightKg": 0.1, "maxDurability": 1, "capabilities": [], "tool": "Torch", "burnMinutes": 60 },
   "bone_needle": { "name": "Bone Needle", "category": "Tool", "baseWeightKg": 0.05, "maxDurability": 20, "capabilities": ["Binding", "Sewing"], "tool": "Needle" },
   "worn_fur_chest_wrap": { "name": "Worn Fur Chest Wrap", "category": "Clothing", "baseWeightKg": 1.5, "maxDurability": 50, "capabilities": [], "slot": "Chest", "insulation": 0.20, "cushioning": 0.12, "toughness": 0.04, "waterproofLevel": 0.1 },
@@ -187,10 +187,10 @@
 
  "slotCoverage": { "Head": 0.1, "Chest": 0.4, "Legs": 0.3, "Hands": 0.1, "Feet": 0.1 },
 
- // A hand drill, 0.9 kg of sticks, four pinches of tinder.
+ // A hand drill, an empty waterskin, 0.9 kg of sticks, four pinches of tinder.
  "startingPack": {
   "kg": { "Stick": [0.3, 0.25, 0.35], "Tinder": [0.05, 0.04, 0.05, 0.04] },
-  "gear": [ { "kind": "hand_drill" } ]
+  "gear": [ { "kind": "hand_drill" }, { "kind": "waterskin" } ]
  },
  // A few pieces of firewood lying at the starting camp, so the first night is not a scramble.
  "startingCamp": { "PineFirewood": [2.4, 2.6], "BirchFirewood": [2.0, 2.2] },

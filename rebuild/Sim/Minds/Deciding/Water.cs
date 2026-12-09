@@ -37,10 +37,17 @@ internal sealed partial class Deciding
         if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
         var fire = stat == Stat.Water ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
-        if (GatherSite(stock with { Amount = shortUnits }, stat, Priority.Want, site: Camp) is var (tile, leaf)
+        // Water comes away only in the water containers: with none to fill, it is melted at camp.
+        double roomKg = stock.AnyOf.Max(RoomFor);
+        bool inContainers = stock.AnyOf.All(r => r == Resource.Water);
+        if ((!inContainers || roomKg > DustKg) && GatherSite(stock with { Amount = shortUnits }, stat, Priority.Want, site: Camp) is var (tile, leaf)
             && RoundTripMinutes(tile) + leaf.WorkMinutes is var tripMinutes && tripMinutes < meltMinutes)
         {
-            if (Fits(leaf, RoomKg)) return (tile == Here ? Do(leaf) : WalkTo(tile)) is { } s ? s with { ForecastMinutes = tripMinutes, At = tile, Trip = [leaf] } : home;
+            if (Fits(leaf, roomKg))
+            {
+                var fitted = Fitted(leaf, roomKg);
+                return (tile == Here ? Do(fitted) : WalkTo(tile)) is { } s ? s with { ForecastMinutes = tripMinutes, At = tile, Trip = [fitted] } : home;
+            }
             if (!AtCamp) return home;
             return MakeRoom(stock.AnyOf.ToHashSet()) is { } room ? room : NoStep();
         }
@@ -85,7 +92,7 @@ internal sealed partial class Deciding
             {
                 double kg = Math.Min(Items.Have(pile, r), shortUnits / req.PerKg(r));
                 if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
-                if (refused == null && RoomKg > DustKg) return new(take, 1, 1);
+                if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
                 if (refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) continue;
                 int rung = Array.IndexOf(Ladder, stat);
                 var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)

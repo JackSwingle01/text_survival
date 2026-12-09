@@ -353,7 +353,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddKg(pack, Resource.Water, 1.5);
         var v = Parse(h.View());
         Assert.Equal(["0.5 kg", "250 kcal", "+100 ml water"], v.PackVerbs.Single(x => x.Kind == "eat").Does);
-        Assert.Equal(["from your pack, 1.5 L left"], v.Tile.Single(x => x.Kind == "drink").Does);
+        Assert.Equal(["from your waterskin, 1.5 L left"], v.Tile.Single(x => x.Kind == "drink").Does);
+        Assert.Equal("1.5 of 4 L water", v.Pack.Gear.Single(g => g.Kind == "waterskin").Holds); // apart from the pack: not in its kilos
+        Assert.Equal(Math.Round(Items.WeightKg(pack) - 1.5, 2), v.Pack.PackKg, 2);
         var sleep = v.Tile.Single(x => x.Kind == "sleep");
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
         Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
@@ -1023,11 +1025,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var pack = Items.Pack(h.World, AgentId.Player);
-        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        Items.Add(pack, Resource.Peat, Items.PackRoomKg(pack));
         var full = Parse(h.View());
         Assert.DoesNotContain(full.Alerts, a => a.Id == "overloaded");
         Assert.Equal(full.Pack.CapacityKg, full.Pack.PackKg, 2);
-        Items.Add(pack, Resource.Water, 1);
+        Items.Add(pack, Resource.Peat, 1);
         Assert.Contains(Parse(h.View()).Alerts, a => a.Id == "overloaded");
     }
 

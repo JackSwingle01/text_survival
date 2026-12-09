@@ -155,6 +155,13 @@ public static class Names
 
     public static bool InLiters(Resource r) => r == Resource.Water;
 
+    public static string YourWaterContainers(IReadOnlyList<Gear> containers) =>
+        containers.Count == 1 ? $"your {GearWords(containers[0].Kind)}" : "your water containers";
+
+    public static string WaterHeld(double liters, double capacityL) => liters < 0.005
+        ? $"empty, holds {Liters(capacityL)}"
+        : $"{liters.ToString("0.##", CultureInfo.InvariantCulture)} of {Liters(capacityL)} water";
+
     public static string Liters(double kg) =>
         kg > 0 && kg < 0.01 ? "<0.01 L" : kg.ToString("0.##", CultureInfo.InvariantCulture) + " L";
 

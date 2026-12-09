@@ -68,12 +68,13 @@ public sealed record DraughtDef(double? DoseKg = null, IReadOnlyDictionary<Effec
 public sealed record GivenEffect(double Severity, double Hours);
 
 /// Insulation is in tenths of a clo over the covered part of the body. ChopFactor: how fast an axe fells and cuts up
-/// a tree, the ground stone axe's being 1; every axe states it, and nothing else.
+/// a tree, the ground stone axe's being 1; every axe states it, and nothing else. WaterLiters: what a water container
+/// holds, hung apart from the pack.
 public sealed record GearDef(
     string Name, GearCategory Category, double BaseWeightKg, int MaxDurability, IReadOnlyList<Capability> Capabilities,
     ToolType? Tool = null, Weapon? Weapon = null, EquipSlot? Slot = null,
     double Insulation = 0, double Cushioning = 0, double Toughness = 0, double WaterproofLevel = 0,
-    double CapacityBonusKg = 0, double BurnMinutes = 0, double? ChopFactor = null, SnareDef? Snare = null)
+    double CapacityBonusKg = 0, double BurnMinutes = 0, double? ChopFactor = null, SnareDef? Snare = null, double WaterLiters = 0)
 {
     /// Here, not on Items: Content's validation calls it, and on wasm any call into Items runs Items' initializer, which reads Content.
     public bool CanBeWornTo(int durability) => MaxDurability > 0 && durability >= 0 && durability <= MaxDurability;
@@ -626,7 +627,35 @@ public static class Items
     public static double CarriedKg(Agent agent) =>
         (PackOf(agent) is { } pack ? WeightKg(pack) : 0) + agent.Members.Sum(b => ClothingWeightKg(b.Worn));
 
-    public static double PackRoomKg(Inventory pack) => CapacityKg(pack) - WeightKg(pack);
+    /// Carried water is in the water containers, which hang apart from the pack: WaterRoomKg keeps it within them.
+    public static double PackRoomKg(Inventory pack) => CapacityKg(pack) - (WeightKg(pack) - Have(pack, Resource.Water));
+
+    public static double WaterCapacityL(Inventory pack) => pack.Gear.Where(Works).Sum(g => Def(g).WaterLiters);
+
+    public static double WaterRoomKg(Inventory pack) => WaterCapacityL(pack) - Have(pack, Resource.Water);
+
+    public static double RoomKg(Inventory pack, Resource r) => r == Resource.Water ? WaterRoomKg(pack) : PackRoomKg(pack);
+
+    /// Each water container and the litres in it, the water shared out in pack order: carried water is one amount.
+    public static IReadOnlyList<(Gear Container, double Liters)> WaterIn(Inventory pack)
+    {
+        double left = Have(pack, Resource.Water);
+        var held = new List<(Gear, double)>();
+        foreach (var g in pack.Gear.Where(g => Works(g) && Def(g).WaterLiters > 0))
+        {
+            double l = Math.Min(left, Def(g).WaterLiters);
+            held.Add((g, l));
+            left -= l;
+        }
+        return held;
+    }
+
+    public static string WaterFull(Inventory pack) => WaterIn(pack) switch
+    {
+        [] => "you need a water container",
+        [var (one, _)] => $"{Names.YourWaterContainers([one])} is full",
+        var many => $"{Names.YourWaterContainers([.. many.Select(x => x.Container)])} are full",
+    };
 
     public static double LoadLimitKg(Inventory pack) => CapacityKg(pack) + ClothingAllowanceKg;
 
@@ -641,7 +670,7 @@ public static class Items
         var rest = CopyResources(gained);
         foreach (var (r, kg) in Totals(gained).ToList())
         {
-            double room = Math.Max(0, PackRoomKg(pack));
+            double room = Math.Max(0, RoomKg(pack, r));
             // A sliver over capacity rides with the rest of an amount; a piece fits whole or not at all.
             Move(rest, pack, r, kg, IsDiscrete(r) ? room : kg - room <= SliverKg ? kg : room);
             MoveAll(rest, dropped, r);

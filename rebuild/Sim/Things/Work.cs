@@ -202,11 +202,15 @@ public static class Work
         if (Pools.Def(world, id) is not StockPool stock) return null;
         var units = Pools.UnitsNow(world, id);
         var pack = Items.PackOf(agent);
-        int cycles = Enumerable.Range(0, units.Length).Where(i => Pools.CanWork(stock.Items[i], pack)).Select(i => units[i]).DefaultIfEmpty(0).Max();
+        int cycles = Enumerable.Range(0, units.Length).Where(i => Pools.CanWork(stock.Items[i], pack)).Select(i => Takeable(stock.Items[i], units[i], pack)).DefaultIfEmpty(0).Max();
         if (cycles == 0) return 0;
         double worked = (Pools.StateOf(world, id) as StockState)?.MinutesWorked ?? 0;
         return (int)Math.Ceiling(Math.Max(0, cycles * stock.MinutesPerUnit - worked) * ImpairmentFactor(world, agent, g) - 1e-9);
     }
+
+    /// Water's units only as far as the water containers' room.
+    static int Takeable(StockItem item, int units, Inventory? pack) => item.Resource == Resource.Water && pack != null
+        ? Math.Min(units, (int)Math.Ceiling(Math.Max(0, Items.WaterRoomKg(pack)) / item.KgPerUnit - 1e-9)) : units;
 
     /// The same for a pool elsewhere, starting there in startInMinutes, on the ground as remembered (null: as it is).
     /// What only being there can refuse (trees all felled, the pool unseen) is the caller's to know; the tool and the pack's
@@ -245,7 +249,7 @@ public static class Work
                 var pack = Items.PackOf(agent);
                 for (int i = 0; i < units.Length; i++)
                     if (Pools.CanWork(stock.Items[i], pack))
-                        kg[stock.Items[i].Resource] = kg.GetValueOrDefault(stock.Items[i].Resource) + Math.Min(units[i], cycles) * stock.Items[i].KgPerUnit;
+                        kg[stock.Items[i].Resource] = kg.GetValueOrDefault(stock.Items[i].Resource) + Math.Min(Takeable(stock.Items[i], units[i], pack), cycles) * stock.Items[i].KgPerUnit;
                 break;
         }
         return kg;
@@ -372,6 +376,7 @@ public static class Work
                         SmallGameFind => new("nothing like that here"),
                         StockPool when !Pools.HasStock(world, id) => new($"the {Pools.NameOf(world, id)} is picked clean"),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
+                        StockPool when Pools.WaterFull(world, id, pack) => new(Items.WaterFull(pack), new MissingState(Lack.WaterRoomKg, Have: 0)),
                         TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
                         TreePool when PieceRefusal(world, id, pack) is { } noRoom => noRoom,
                         _ => ToolRefusal(def, pack),
@@ -499,6 +504,8 @@ public static class Work
     /// A take from a pile or cache into the pack: a full pack, or a least piece too big for what room is left, refuses.
     static Refusal? PackRoomRefusal(Inventory from, Resource r, ChosenPieces? chosen, Inventory pack)
     {
+        if (r == Resource.Water)
+            return Items.WaterRoomKg(pack) <= Items.SliverKg ? new(Items.WaterFull(pack), new MissingState(Lack.WaterRoomKg, Have: 0)) : null;
         double room = Items.PackRoomKg(pack);
         if (room <= 0) return new("your pack is full", new MissingState(Lack.PackRoomKg, Have: room));
         return Items.LightestKg(from, r, chosen) is double pieceKg && pieceKg > room + 1e-9
@@ -684,7 +691,7 @@ public static class Work
                 }
             case PickUp u:
                 {
-                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.PackRoomKg(pack), u.Pieces);
+                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.RoomKg(pack, u.Resource), u.Pieces);
                     return new WorkSession { Activity = activity };
                 }
             case Bury b:
@@ -720,7 +727,10 @@ public static class Work
                 {
                     var down = MostWorn(pack, p.Gear);
                     pack.Gear.Remove(down);
-                    Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")).Gear.Add(down);
+                    var pile = Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
+                    pile.Gear.Add(down);
+                    // The water it held goes down in it.
+                    Items.Move(pack, pile, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
                     return new WorkSession { Activity = activity };
                 }
             case PickUpGear u:
@@ -810,8 +820,14 @@ public static class Work
                             }
                         case StockPool:
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
-                            Keep(world, agent, s, Pools.WorkStock(world, id, effective, pack), events);
-                            return Pools.HasStock(world, id, pack) ? null : StopReason.Interrupted($"the {Pools.NameOf(world, id)} is picked clean");
+                            {
+                                var drawn = Pools.WorkStock(world, id, effective, pack);
+                                // What the water containers can't take runs back.
+                                Items.Take(drawn, Resource.Water, Math.Max(0, Items.Have(drawn, Resource.Water) - Math.Max(0, Items.WaterRoomKg(pack))));
+                                Keep(world, agent, s, drawn, events);
+                                if (!Pools.HasStock(world, id, pack)) return StopReason.Interrupted($"the {Pools.NameOf(world, id)} is picked clean");
+                                return Pools.WaterFull(world, id, pack) ? StopReason.Interrupted(Items.WaterFull(pack)) : null;
+                            }
                         default:
                             throw new NotSupportedException("Unknown pool kind");
                     }

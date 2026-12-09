@@ -140,12 +140,15 @@ public sealed record MakeDto(string Recipe, string Name, string Category, int Wo
     double? ProgressPct, string? Target = null, IReadOnlyList<FactDto>? Facts = null);
 public sealed record MakeOutcomeDto(string Text, bool Succeeds, bool FailureLike, OddsDto Odds);
 
+/// PackKg: what counts against the pack's capacity, so not the water, which hangs apart in its containers.
 public sealed record PackDto(double PackKg, double CapacityKg, IReadOnlyList<StackDto> Stacks, IReadOnlyList<GearDto> Gear,
     IReadOnlyList<GearDto> Worn, IReadOnlyList<ProjectDto> Projects);
 /// Amount in words (Names.Amount): a discrete resource's count ("3 stones"), a continuous one's grams or kilos.
 /// Kind: what sort of thing it is, for the page's colour (its category, or tinder); Facts: Items.Facts.
 public sealed record StackDto(string Resource, string Name, double Kg, string Amount, string Kind, IReadOnlyList<FactDto> Facts);
-public sealed record GearDto(string Kind, string Name, double ConditionPct, string? Slot, double Kg, string Category, IReadOnlyList<FactDto> Facts);
+/// Holds: a water container's water in words, from Names.WaterHeld; null for anything else.
+public sealed record GearDto(string Kind, string Name, double ConditionPct, string? Slot, double Kg, string Category, IReadOnlyList<FactDto> Facts,
+    string? Holds = null);
 public sealed record FactDto(string Label, string Value);
 public sealed record ProjectDto(string Recipe, string Name, double ProgressPct);
 

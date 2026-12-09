@@ -485,7 +485,7 @@ public static class Scenarios
                     break;
                 case StockPool stock:
                     memory.Discovered.Add(id);
-                    Pools.WorkStock(w, id, stock.MinutesPerUnit * Math.Ceiling(stock.Items.Max(i => i.Units) * 0.8), null);
+                    Pools.WorkStock(w, id, stock.MinutesPerUnit * Math.Ceiling(stock.Items.Max(i => i.Units) * 0.8), new Inventory { Gear = [Items.Make("waterskin")] });
                     break;
             }
         }

@@ -421,7 +421,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         var pack = Items.Pack(w, P);
-        Items.Add(pack, Resource.Water, Items.PackRoomKg(pack));
+        Items.Add(pack, Resource.Peat, Items.PackRoomKg(pack));
         var boots = w.Agent(P).Body.Worn.Single(g => g.Kind == "worn_hide_boots");
         var r = Sim.Step(w, new TakeOff(P, "worn_hide_boots"), 1);
         Assert.Equal(StepOutcome.Finished, r.Outcome);

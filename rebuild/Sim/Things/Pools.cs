@@ -857,14 +857,21 @@ public static class Pools
     /// Units left that this worker can take: an item needing no tool, or one whose tool is in the pack.
     public static bool HasStock(World world, PoolId id, Inventory pack) => ItemsLeft(world, id).Any(i => CanWork(i, pack));
 
-    public static bool CanWork(StockItem item, Inventory? pack) => item.RequiresTool is not ToolType t || pack != null && Items.Tool(pack, t) != null;
+    public static bool CanWork(StockItem item, Inventory? pack) => ToolOf(item) is not ToolType t || pack != null && Items.Tool(pack, t) != null;
+
+    /// Water is carried off only in a water container; drinking where it lies needs none.
+    public static ToolType? ToolOf(StockItem item) => item.RequiresTool ?? (item.Resource == Resource.Water ? ToolType.WaterContainer : null);
+
+    /// Only water is left for this worker, and their water containers are full.
+    public static bool WaterFull(World world, PoolId id, Inventory pack) =>
+        Items.WaterRoomKg(pack) <= Items.SliverKg && ItemsLeft(world, id).Where(i => CanWork(i, pack)).All(i => i.Resource == Resource.Water);
 
     /// The tool this worker lacks, when only items needing it are left.
     public static ToolType? MissingTool(World world, PoolId id, Inventory pack) =>
-        HasStock(world, id, pack) ? null : ItemsLeft(world, id).Select(i => i.RequiresTool).FirstOrDefault(t => t != null);
+        HasStock(world, id, pack) ? null : ItemsLeft(world, id).Select(ToolOf).FirstOrDefault(t => t != null);
 
     public static bool WorksWith(World world, PoolId id, Inventory pack, ToolType tool) =>
-        ItemsLeft(world, id).Any(i => i.RequiresTool == tool && CanWork(i, pack));
+        ItemsLeft(world, id).Any(i => ToolOf(i) == tool && CanWork(i, pack));
 
     static IEnumerable<StockItem> ItemsLeft(World world, PoolId id)
     {
