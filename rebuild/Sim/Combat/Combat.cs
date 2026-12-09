@@ -287,8 +287,9 @@ public static partial class Combat
 
     const double ActiveHoursBoldnessDelta = 0.1;
 
-    /// Hunger and learned fear live on the mind and body (Fauna), so callers pass them in.
-    public static double Boldness(World world, AgentId who, BodyState target, Species targetSpecies, bool defending = false,
+    /// Hunger and learned fear live on the mind and body (Fauna), so callers pass them in. With no target, as beside a fire
+    /// alone, nothing about one adds to it.
+    public static double Boldness(World world, AgentId who, BodyState? target, Species targetSpecies, bool defending = false,
         double hunger = 0, double fear = 0, int othersWithTarget = 0)
     {
         var agent = world.Agent(who);
@@ -298,9 +299,12 @@ public static partial class Combat
         if (hunger > t.HungryAt) bold += t.HungerBonus;
         if (hunger > t.StarvingAt) bold += t.HungerBonus;
         if (defending) bold += t.DefendBonus;
-        if (Bleeding.IsBleeding(target) || Effects.Severity(target, EffectKind.Bloody) > 0.3) bold += 0.15;
-        if (SpeciesTable.SpeedPct(targetSpecies, target) < 0.5) bold += 0.2;
-        if (Body.Fitness(target, targetSpecies) < 0.7) bold += 0.1;
+        if (target != null)
+        {
+            if (Bleeding.IsBleeding(target) || Effects.Severity(target, EffectKind.Bloody) > 0.3) bold += 0.15;
+            if (SpeciesTable.SpeedPct(targetSpecies, target) < 0.5) bold += 0.2;
+            if (Body.Fitness(target, targetSpecies) < 0.7) bold += 0.1;
+        }
         if (Fauna.ActiveNow(world, agent.Species)) bold += ActiveHoursBoldnessDelta;
         if (fear > 0) bold *= 1.0 - fear;
         return Math.Clamp(bold, 0, t.Cap);
