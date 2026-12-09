@@ -9,6 +9,9 @@
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
 //                                                   every other screen, each step measured for layout shift, the main boxes, the
 //                                                   camera and (--twice) what a double press does
+//   node shots.mjs <wwwroot> --idle                 the idle clock, #921: a minute a second, still under the Save drawer
+//                                                   only, a press starts at once and once, no layout shift, a predator stops it
+// Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
 // --phone also shoots each state on every other screen (SCREENS: phones and a tablet upright and on their side, the
 // desktop at 200% zoom) and fails when the layout does not fit the screen there (PHONE_LAYOUT).
 // Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
@@ -18,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
-import { RECORDER, SNAPSHOT, measure, unpressed, reportHtml, twiceDiff } from './steady.mjs';
+import { RECORDER, SNAPSHOT, measure, unpressed, reportHtml, twiceDiff, layoutShiftScore } from './steady.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -679,7 +682,8 @@ async function size(cdp, w, h, mobile = false) {
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: mobile ? 5 : 1 });
 }
 
-async function goto(cdp, url) {
+async function goto(cdp, url, { idle = false } = {}) {
+  if (!idle) url += `${url.includes('?') ? '&' : '?'}idle=off`;
   await cdp.send('Page.navigate', { url });
   for (let i = 0; i < 300; i++) {
     await new Promise((r) => setTimeout(r, 100));
@@ -754,6 +758,119 @@ async function phoneTaps(cdp) {
 
 async function step(cdp, s) {
   return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s);
+}
+
+// ---- the idle clock, #921 ----
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Installed once the page is ready: each act the page sends, when it was sent and answered, and each layout shift. */
+const IDLE_WATCH = `(() => {
+  const w = window.__idle = { acts: [], shifts: [], keyAt: null, slowMs: 0 };
+  const c = window.ui.client, act = c.act.bind(c);
+  c.act = a => { const e = { a, t: performance.now(), done: null }; w.acts.push(e);
+    const slow = a.wait && w.slowMs, p = slow ? act(a).then(v => new Promise(r => setTimeout(() => r(v), slow))) : act(a); p.then(() => { e.done = performance.now(); }, () => { e.done = performance.now(); }); return p; };
+  addEventListener('keydown', () => { w.keyAt = performance.now(); }, true);
+  new PerformanceObserver(l => { for (const e of l.getEntries()) w.shifts.push({ t: e.startTime, value: e.value, recent: e.hadRecentInput }); })
+    .observe({ type: 'layout-shift' });
+  return true;
+})()`;
+const minuteNow = `window.ui.S.view.minute`;
+/** A real key press, as a player's. */
+async function keyPress(cdp, key, code) {
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text: key.length === 1 ? key : undefined });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
+}
+
+/** The issue's acceptance, played on the page with idling on. Returns what failed, in words. */
+async function idleCheck(cdp) {
+  const problems = [];
+  await size(cdp, 1280, 860);
+  await goto(cdp, `${url}?seed=${seed}`, { idle: true });
+  await cdp.evaluate(IDLE_WATCH);
+  // 1. No input: about a minute a second, and nothing on the page shifts as it passes.
+  let m0 = await cdp.evaluate(minuteNow);
+  await sleep(8000);
+  let ran = (await cdp.evaluate(minuteNow)) - m0;
+  console.log(`  8 s with no input: ${ran} minutes`);
+  if (ran < 6 || ran > 10) problems.push(`8 s with no input ran ${ran} game minutes, not about 8`);
+  const score = layoutShiftScore(await cdp.evaluate(`window.__idle.shifts`));
+  if (score.score > 0.1) problems.push(`the page shifted while idling: layout shift ${score.score.toFixed(3)}`);
+  // 2. The Save drawer holds the clock; the pack drawer does not.
+  await cdp.evaluate(page.open('save'));
+  await sleep(1200); // a minute already in flight lands
+  m0 = await cdp.evaluate(minuteNow);
+  await sleep(4000);
+  ran = (await cdp.evaluate(minuteNow)) - m0;
+  console.log(`  4 s with the Save drawer open: ${ran} minutes`);
+  if (ran !== 0) problems.push(`the clock ran ${ran} minutes with the Save drawer open`);
+  await cdp.evaluate(page.open('pack'));
+  m0 = await cdp.evaluate(minuteNow);
+  await sleep(4000);
+  ran = (await cdp.evaluate(minuteNow)) - m0;
+  console.log(`  4 s with the pack drawer open: ${ran} minutes`);
+  if (ran < 3 || ran > 5) problems.push(`the clock ran ${ran} minutes in 4 s with the pack drawer open`);
+  await keyPress(cdp, 'Escape', 'Escape');
+  await sleep(300);
+  // 3. A press while idling starts its verb at once, waiting at most for the minute in flight to answer, and once.
+  for (let i = 0; i < 6; i++) {
+    await sleep(150 + Math.random() * 1000); // somewhere in the idle second, sometimes while a minute is in flight
+    const from = await cdp.evaluate(`window.__idle.acts.length`);
+    await keyPress(cdp, 'w', 'KeyW');
+    await cdp.evaluate(page.idle);
+    const r = await cdp.evaluate(`(() => { const w = window.__idle, after = w.acts.slice(${from});
+      const verbs = after.filter(e => e.a.verb), first = verbs[0];
+      const inFlight = after.concat(w.acts.slice(${from} - 1, ${from})).filter(e => e.a.wait && e.t < w.keyAt);
+      const waitedFor = Math.max(0, ...inFlight.map(e => (e.done ?? performance.now()) - w.keyAt));
+      return { verbs: verbs.length, lag: first ? first.t - w.keyAt : null, waitedFor, job: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
+    console.log(
+      `  press ${i + 1}: verb sent ${r.lag?.toFixed(0)} ms after the key (a minute in flight for ${r.waitedFor.toFixed(0)} ms), ${r.verbs} sent, ${r.job}`,
+    );
+    if (r.verbs !== 1) problems.push(`press ${i + 1} sent ${r.verbs} verbs, not one`);
+    else if (r.lag > r.waitedFor + 150)
+      problems.push(
+        `press ${i + 1} started ${r.lag.toFixed(0)} ms after the key, past the ${r.waitedFor.toFixed(0)} ms its minute in flight took`,
+      );
+    await keyPress(cdp, 'Escape', 'Escape'); // put the Wait's result away
+    await sleep(200);
+  }
+  // 3b. A press landing while a minute is in flight, held 400 ms here: it waits for that answer, then starts the verb
+  // as found in the view the minute left, whose ids are new, once.
+  await cdp.evaluate(`(window.__idle.slowMs = 400, true)`);
+  const from = await cdp.evaluate(`window.__idle.acts.length`);
+  await cdp.evaluate(
+    `(async () => { for (let i = 0; i < 100; i++) { const a = window.__idle.acts.at(-1); if (a?.a.wait && a.done == null && a.t > performance.now() - 100) return true; await new Promise(r => setTimeout(r, 20)); } return false; })()`,
+  );
+  await keyPress(cdp, 'w', 'KeyW');
+  await cdp.evaluate(`(window.__idle.slowMs = 0, true)`);
+  await cdp.evaluate(page.idle);
+  const slow =
+    await cdp.evaluate(`(() => { const w = window.__idle, verbs = w.acts.slice(${from}).filter(e => e.a.verb);
+    return { verbs: verbs.length, lag: verbs[0] ? verbs[0].t - w.keyAt : null, job: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
+  console.log(`  press in flight: verb sent ${slow.lag?.toFixed(0)} ms after the key, ${slow.verbs} sent, ${slow.job}`);
+  if (slow.verbs !== 1 || slow.job !== 'finished' || slow.lag > 400 + 300)
+    problems.push(
+      `a press during a minute in flight sent ${slow.verbs} verbs after ${slow.lag?.toFixed(0)} ms, ending ${slow.job}`,
+    );
+  await keyPress(cdp, 'Escape', 'Escape');
+  // 4. A predator coming into sight while idling stops it as it stops a Wait: the reason told, the clock held.
+  await goto(cdp, `${url}?seed=${seed}&scenario=prowler`, { idle: true });
+  let held = false;
+  for (let i = 0; i < 60 && !held; i++) {
+    await sleep(500);
+    held = await cdp.evaluate(`window.ui.S.idleHeld`);
+  }
+  const told = await cdp.evaluate(`window.ui.S.notes.map(n => n.text)`);
+  console.log(`  prowler: held ${held}, told ${JSON.stringify(told)}`);
+  if (!held || !told.some((t) => /predator in sight/i.test(t)))
+    problems.push(
+      `a predator coming into sight did not stop the idle clock (held ${held}, told ${JSON.stringify(told)})`,
+    );
+  m0 = await cdp.evaluate(minuteNow);
+  await sleep(3000);
+  if ((await cdp.evaluate(minuteNow)) !== m0) problems.push('the clock ran on after the predator stopped it');
+  await shot(cdp, 'idle-prowler');
+  for (const p of problems) console.error(`  idle: ${p}`);
+  return problems;
 }
 
 // ---- steadiness (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy camera) ----
@@ -1498,6 +1615,10 @@ try {
     );
     await new Promise((r) => setTimeout(r, 2500));
     await shot(cdp, 'observe-05-ravine');
+  }
+  if (args.includes('--idle')) {
+    console.log('the idle clock');
+    if ((await idleCheck(cdp)).length) failed = true;
   }
   if (args.includes('--steady')) {
     console.log('steadiness');

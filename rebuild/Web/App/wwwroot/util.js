@@ -265,6 +265,33 @@ export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].joi
  *  the start screen. */
 export const startsAtOnce = (params) => params.has('seed') || params.has('scenario');
 
+/** The idle clock, #921: with nothing under way, a game minute passes each real second. */
+export const IDLE_MS = 1000;
+
+/** ?idle=off keeps the clock still between presses, for the headless checks that compare minutes across runs. */
+export const idleOn = (params) => params.get('idle') !== 'off';
+
+/** Whether the clock runs on its own now: a living game with nothing under way, no fight, and the Save drawer shut.
+ *  `held` is an interruption waiting on the player, who must act first, as after a Wait it stopped; `hidden` the tab. */
+export const idles = ({ view, busy, loading, held, drawer, hidden, on }) =>
+  on &&
+  !!view &&
+  view.outcome === 'surviving' &&
+  !view.combat &&
+  (!view.job || view.job.finished) &&
+  !busy &&
+  !loading &&
+  !held &&
+  !hidden &&
+  drawer?.kind !== 'save';
+
+/** A verb from one view in the next, where each view gives its verbs new ids: the one of the same kind, label and direction,
+ *  in the same place among those alike; null once it is gone. */
+export function sameVerb(before, verb, after) {
+  const alike = (x) => x.kind === verb.kind && x.label === verb.label && x.dir === verb.dir;
+  return after.filter(alike)[before.filter(alike).indexOf(verb)] ?? null;
+}
+
 /** ?settle=1 asks for the settling pass before a new game. Off otherwise: the pass takes minutes. */
 export const settles = (params) => params.get('settle') === '1';
 

@@ -19,6 +19,10 @@ import {
   walkerAt,
   walkedSoFar,
   startsAtOnce,
+  idles,
+  idleOn,
+  IDLE_MS,
+  sameVerb,
   settles,
   settlingProgress,
   img,
@@ -95,6 +99,10 @@ const S = {
   notes: [], // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
   hurt: null, // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
   dying: null, // { from, timers }: a death being played, from the performance.now() the page first saw it
+  idle: null, // the idle clock's minute in flight, idleTick's, which a press waits out before it starts
+  idleHeld: false, // an interruption came while idling: the clock waits for the player's next action, as a Wait does
+  loading: true, // a game is being started or loaded: the clock waits for it
+  savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
 };
 // Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room (style.css).
@@ -209,15 +217,31 @@ async function playClock(from, to, ms, job, doneFrom) {
   }
 }
 
-/** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. */
-async function run(id, extra = {}) {
+/** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. `taken` is a view whose job the
+ *  host handed over with no press, the body's own sleep come while idling: it runs as the verb's job would. */
+async function run(id, extra = {}, taken = null) {
   if (S.busy || !S.view) return;
-  const verb = byId(id);
+  let verb = taken ? { id: null, kind: taken.job.kind, label: taken.job.label } : byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
+  if (S.idle) {
+    // The idle clock's minute is in flight, for milliseconds: the press waits it out, then finds its verb in the view it left.
+    const was = S.view;
+    S.busy = true; // a second press meanwhile is the same press
+    try {
+      await S.idle;
+    } finally {
+      S.busy = false;
+    }
+    if (S.view !== was && !taken) verb = sameVerb(allVerbs(was), verb, allVerbs(S.view));
+    // Gone with that minute, to a fight, a death or the body's sleep: the press has nothing left to start.
+    if (!verb || S.view.outcome !== 'surviving' || S.view.job?.finished === false) return render();
+    id = verb.id;
+  }
+  S.idleHeld = false; // the player has acted: the clock runs again once this ends
   // A take or put ticks at the press and thuds by its weight when it lands (cues.js, kgMoved).
   const own = cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }),
     packBefore = S.view.pack;
-  cue(pressCue(own));
+  if (!taken) cue(pressCue(own));
   if (verb.refused) {
     toast('ui/blocked', cap(verb.refused));
     shake(id);
@@ -244,8 +268,8 @@ async function run(id, extra = {}) {
   const startMinute = S.view.minute;
   let over = false; // the job has ended and been shown: the page may already be running the next by the time this one's save is written
   try {
-    let v = await client.act({ verb: id, ...extra });
-    apply(v);
+    let v = taken ?? (await client.act({ verb: id, ...extra }));
+    if (!taken) apply(v);
     if (!v.job.finished) {
       const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
       const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
@@ -356,6 +380,56 @@ async function run(id, extra = {}) {
   }
 }
 
+// ---------------------------------------------------------------- the idle clock, #921
+
+const IDLE_ON = idleOn(params);
+let idleT = 0;
+/** Every real second the clock may run by idles, the world waits a game minute: one {wait:1}, which leaves nothing under
+ *  way, so a press, a save or a load never has to stop it first. A hidden tab's timers slow, and the clock waits for the
+ *  tab to show again, idles' `hidden`: nothing happens to a player who is not looking. */
+async function idleTick() {
+  const t0 = performance.now();
+  const now = {
+    view: S.view,
+    busy: S.busy,
+    loading: S.loading || $('veil').dataset.kind === 'start',
+    held: S.idleHeld,
+    drawer: S.drawer,
+    hidden: document.hidden,
+    on: IDLE_ON,
+  };
+  if (idles(now)) {
+    S.idle = idleMinute();
+    const taken = await S.idle;
+    S.idle = null;
+    if (taken) await run(null, {}, taken);
+  }
+  clearTimeout(idleT);
+  idleT = setTimeout(idleTick, Math.max(0, IDLE_MS - (performance.now() - t0))); // a second from this one's start
+}
+
+/** One idle minute. Nothing is said of the waiting itself, only of what happened in it; an interruption is told as a
+ *  quiet job's is, and holds the clock until the player acts. Returns the view when the body's sleep took over. */
+async function idleMinute() {
+  try {
+    const v = await client.act({ wait: 1 });
+    apply(v, { tick: true });
+    if (!v.job.finished) return v;
+    if (v.job.outcome === 'interrupted') {
+      S.idleHeld = true;
+      toast(verbIcon({ kind: 'wait', label: 'Wait' }), cap(v.job.reason));
+    }
+    if (v.receipt) showReceipt(v.receipt);
+    S.savedMinute ??= v.minute;
+    if (v.minute - S.savedMinute >= 60) autosave(v); // its save is asked for now, ahead of any press that waits on this minute
+  } catch (e) {
+    console.error(e);
+    toast('ui/warning', String(e.message ?? e));
+    S.idleHeld = true; // one error a second would bury the page
+  }
+  return null;
+}
+
 /** Nothing under way: the page takes presses again, and the walker stands on the player's tile. */
 function jobOver() {
   S.busy = false;
@@ -403,7 +477,13 @@ function finishJob(verb, v, startMinute, logFrom) {
   } else if (S.drawer?.kind === 'forage') {
     S.drawer.done = { job, lines: fresh, walked: verb.kind === 'walkabout' };
   } else if (S.drawer?.kind === 'job' && S.drawer.verbId === verb.id) {
-    S.drawer.done = { outcome: job.outcome, reason: job.reason, minutes: v.minute - startMinute, lines: fresh };
+    S.drawer.done = {
+      outcome: job.outcome,
+      reason: job.reason,
+      minutes: v.minute - startMinute,
+      total: job.totalMinutes,
+      lines: fresh,
+    };
   } else if (job.outcome === 'interrupted' || job.outcome === 'refused' || (job.kind === 'fight' && !v.combat)) {
     // Sim says whether it finished or was cut short: an arrival or a meal eaten is not news. A fight's
     // end is: its grid is gone, and the round's reason is how it ended.
@@ -415,12 +495,14 @@ function finishJob(verb, v, startMinute, logFrom) {
   if (v.receipt) showReceipt(v.receipt);
 }
 
-/** Each vital's change an hour since the last view at an earlier minute (old SurvivorPanel's arrows). A loaded save starts afresh. */
+/** Each vital's change an hour since the last sample, at least TREND_MINUTES earlier, as old SurvivorPanel's arrows: the
+ *  idle clock's single minutes would turn rounding into arrows. A loaded save starts afresh. */
+const TREND_MINUTES = 15;
 function sampleTrend(v) {
   const b = v.body,
     now = { warmth: b.coreTempF, food: b.caloriesKcal, water: b.hydrationMl / 1000, rest: b.restedPct * 100 };
   const last = S.sample;
-  if (last && v.minute === last.minute) return;
+  if (last && v.minute >= last.minute && v.minute - last.minute < TREND_MINUTES) return;
   S.trend =
     last && v.minute > last.minute
       ? Object.fromEntries(
@@ -445,7 +527,8 @@ const trendMark = (stat) => {
   return d ? `<span class="trend ${d}">${d === 'up' ? '▲' : '▼'}</span>` : '';
 };
 
-function apply(v) {
+/** Shows a view. `tick`: the idle clock's minute, which leaves a pinned tip where it is, or each second would close it. */
+function apply(v, { tick = false } = {}) {
   if (S.held) {
     S.held = v;
     return;
@@ -457,7 +540,7 @@ function apply(v) {
   const hurt = hurtNews(S.hurt, v);
   S.hurt = hurt.marks;
   if (hurt.flash) hurtFlash(hurt.flash, hurt.severity);
-  if (pinned) hideTip();
+  if (pinned && !tick) hideTip();
   if (!S.busy || !S.walking) S.drawPos = { x: v.place.x, y: v.place.y };
   render();
 }
@@ -1658,7 +1741,8 @@ function forageSearch(d, v, f) {
   const walked = !running && d.done?.walked;
   const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : walked ? 1 : 0;
   const finds = showFinds ? (job.finds ?? []) : [];
-  const lines = d.logFrom ? v.log.filter((l) => !d.logFrom.has(logKey(l))) : [];
+  const lines =
+    !running && d.done?.lines ? d.done.lines : d.logFrom ? v.log.filter((l) => !d.logFrom.has(logKey(l))) : [];
   const rare = lines.filter((l) => l.kind === 'rare'),
     told =
       !running && d.done && !d.done.walked
@@ -1772,13 +1856,14 @@ function renderTime(d, v) {
 }
 
 function renderJob(d, v) {
-  const job = v.job;
+  // Once done it shows what came of it as it ended: the clock runs on, and the view's job and log with it.
+  const job = d.done ? null : v.job;
   const done = job?.doneMinutes ?? 0,
-    total = job?.totalMinutes;
+    total = d.done ? d.done.total : job?.totalMinutes;
   const shown = S.displayMinute != null ? Math.round(S.displayMinute - d.startMinute) : done;
   head(verbIcon({ kind: d.verbKind, label: d.label }), d.label, total ? costChip(dur(total)) : '');
   const f = d.done ? 1 : total ? Math.min(1, Math.max(0, shown) / total) : 0;
-  const lines = v.log.filter((l) => !d.logFrom.has(logKey(l)));
+  const lines = d.done ? d.done.lines : v.log.filter((l) => !d.logFrom.has(logKey(l)));
   setHtml(
     $('sideBody'),
     `
@@ -2244,9 +2329,21 @@ async function doUpload() {
   const bytes = await upload();
   if (bytes) await loadBytes(bytes, 'Loaded the file.');
 }
+/** Holds the idle clock while a game is started or loaded, its minute in flight answered first. */
+async function loading(work) {
+  S.loading = true;
+  try {
+    await S.idle;
+    return await work();
+  } finally {
+    S.loading = false;
+    S.idleHeld = false;
+  }
+}
+
 async function loadBytes(bytes, note) {
   try {
-    const v = await client.load(bytes);
+    const v = await loading(() => client.load(bytes));
     $('veil').hidden = true;
     $('veil').dataset.kind = '';
     S.strikes = [];
@@ -2318,7 +2415,7 @@ async function newGame(seed) {
   S.selected = null;
   S.hurt = null;
   await clearAutosave().catch((e) => console.warn('clearing the autosave', e)); // Continue never brings back the run this one replaces
-  apply(await firstView(seed));
+  apply(await loading(() => firstView(seed)));
   $('loading').hidden = true;
   gameReady();
 }
@@ -2352,6 +2449,7 @@ let buildId = 'unknown';
 async function autosave(v) {
   if (!v.job?.finished || v.job.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
   const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
+  S.savedMinute = v.minute;
   try {
     await putAutosave(await client.save(), meta);
   } catch (e) {
@@ -2367,7 +2465,7 @@ async function resume() {
       S.strikes = [];
       S.notes = [];
       S.hurt = null;
-      apply(await client.load(s.bytes));
+      apply(await loading(() => client.load(s.bytes)));
       $('veil').hidden = true;
       $('veil').dataset.kind = '';
       gameReady();
@@ -2415,6 +2513,7 @@ async function start() {
     S.hurt = hurtNews(null, S.view).marks;
     S.drawPos = { x: S.view.place.x, y: S.view.place.y };
     render();
+    S.loading = false;
     $('loading').hidden = true;
     console.log(`ready in ${Math.round(performance.now() - t0)} ms`);
   } catch (e) {
@@ -2424,6 +2523,7 @@ async function start() {
   }
 }
 window.ui.ready = start();
+idleT = setTimeout(idleTick, IDLE_MS);
 window.ui.run = run;
 window.ui.openDrawer = openDrawer;
 window.ui.hoverTile = hoverTile;

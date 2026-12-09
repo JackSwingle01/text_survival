@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent", "working"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -394,6 +394,18 @@ public static class Scenarios
                     Agents.SpawnGroup(w, Species.Caribou, herd, 6);
                     Memories.Glance(w, p); // the player looks about and notices the prints
                     Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // A sated wolf pack in the open a few tiles off, not yet seen, #921: the next minutes' glance sees it come
+            // into sight and stops whatever the player is doing, the page's idle clock included.
+            case "prowler":
+                {
+                    var m = Map.Of(w);
+                    var at = Enumerable.Range(2, 3).SelectMany(d => new[] { new TileId(p.Tile.X + d, p.Tile.Y), new TileId(p.Tile.X - d, p.Tile.Y), new TileId(p.Tile.X, p.Tile.Y + d), new TileId(p.Tile.X, p.Tile.Y - d) })
+                        .Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).Cast<TileId?>().FirstOrDefault()
+                        ?? throw new InvalidOperationException($"The prowler scenario finds no open tile near the player on seed {w.Seed}");
+                    foreach (var wolf in Agents.SpawnGroup(w, Species.Wolf, at, 3))
+                        foreach (var b in w.Agent(wolf).Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b); // fed: it watches, it does not hunt
                     break;
                 }
             // A snare set at camp has taken a hare, and a bear has broken it taking the hare, #915; the player has
