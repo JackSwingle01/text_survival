@@ -19,3 +19,5 @@ Revised: SeenActivityTests (pre-existing) goes for SeenDoingTests; PersonSeenTes
 Revised: regenerating the save fixture also turned two "rest" kinds to "sleep" → main's fixture was already stale there (regenerated on origin/main gives the same two lines); kept.
 Follow-up: Phase2GateTests.ThirtyDays_SaveAndLoadAtDay15_MatchesAStraightRun and Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps_IsByteIdenticalToAStraightRun (Slow) fail on origin/main too: CaloriesKcal differs after a load.
 Follow-up: Narration.GoesLine keeps its own per-stat phrases ("goes for food"); names.json Stat could feed it.
+Revised: PlayerTextTests forbids "·" joining facts (ui-rules, one fact to a line) → the reading is one phrase, the step then the stat: "Waiting for food", "Walking east for warmth"; the stat is left off where the step already says it (eat for food, drink for water, rest for rest). Stat words read after "for": Rest "rest", Dirty "a wash".
+Revised: CommentHygieneTests put Activity.cs, Memory.cs and Names.cs over the comment ratchet → the new comments shortened, Activities.Save<T>'s dropped.

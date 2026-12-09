@@ -165,7 +165,6 @@ public static class Activities
 
     public static ActivityDef Of(Activity a) => Of(a.GetType());
 
-    /// The key a kind of activity is saved and named by.
     public static string Save<T>() where T : Activity => Of(typeof(T)).Save;
 
     static ActivityDef Of(Type t) =>

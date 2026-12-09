@@ -31,7 +31,7 @@ public class PersonSeenTests
         npc.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
         npc.Mind.Steps = [new PlanStep(StepVerb.Gather, npc.Tile), new PlanStep(StepVerb.Fire, player.Tile)];
         npc.Doing = new Doing { Work = new WorkSession { Activity = new Gather(npc.Id, 0, ForageFocus.Fuel) }, MinutesLeft = 30 };
-        Assert.Equal("Warmth · gathering", Read(w, player, npc));
+        Assert.Equal("Gathering for warmth", Read(w, player, npc));
     }
 
     /// Walking back to the fire: the plan's stat and the walk, and which way, never where to; the step's target stays hers.
@@ -45,7 +45,7 @@ public class PersonSeenTests
         npc.Doing = new Doing { Plain = new Travel(npc.Id, Direction.East), MinutesLeft = 20 };
         var seen = SeenBy(w, player, npc);
         Assert.Equal((Stat.Warmth, StepVerb.Go), (seen.Stat, seen.Step));
-        Assert.Equal("Warmth · walking east", Names.Doing(seen));
+        Assert.Equal("Walking east for warmth", Names.Doing(seen));
     }
 
     /// The minute one activity ends the next has not begun: one with somewhere to go reads as on the way, not as nothing.

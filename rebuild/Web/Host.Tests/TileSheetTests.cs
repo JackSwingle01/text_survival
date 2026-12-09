@@ -443,7 +443,7 @@ public class TileSheetTests
         her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.East), MinutesLeft = 20 };
         var line = Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity");
-        Assert.Equal(("Warmth · walking east", "ui/follow"), (line.Value, line.Icon));
+        Assert.Equal(("Walking east for warmth", "ui/follow"), (line.Value, line.Icon));
         her.Mind.Plan = null;
         her.Mind.Steps = [new PlanStep(StepVerb.Gather, new TileId(camp.X - 1, camp.Y - 5))]; // going out for more
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.North), MinutesLeft = 20 };
@@ -456,7 +456,7 @@ public class TileSheetTests
     {
         var (h, _, _) = Scenario("working");
         var her = Parse(h.View()).Map!.Sightings.Single(s => s.Name != null);
-        Assert.Equal(("Warmth · walking east", "ui/follow"), (her.Activity, her.ActivityIcon));
+        Assert.Equal(("Walking east for warmth", "ui/follow"), (her.Activity, her.ActivityIcon));
     }
 
     /// Every step and every activity a sighting can carry has its icon, so none breaks the hover or the sheet.

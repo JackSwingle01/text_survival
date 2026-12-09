@@ -4,7 +4,7 @@
 // without its words fails at load. Gear and recipes are named in items.json and recipes.json.
 // People is not an enum's table: the names a person may be called, in key order, one picked by their birth (Npc.Name).
 // Activity is not an enum's table either: an activity's own name by its save key, as a watcher sees one at it (Names.Doing).
-// Stat and StepVerb name a plan's stat and step as a watcher reads them ("Food · waiting").
+// Stat and StepVerb name a plan's stat and step as a watcher reads them: "waiting for food".
 // EffectKind and Deprivation read after "You are" ("You are shivering", "You are in pain", "You are hungry").
 // Requirement reads after "needs" ("needs a fire burning"). Capability names the tool by what it does
 // ("the cutting tool"). The fight's own names (actions, range, a fighter's state) join when the
@@ -320,8 +320,8 @@
   "Warmth": "warmth",
   "Water": "water",
   "Food": "food",
-  "Rest": "sleep",
-  "Dirty": "washing",
+  "Rest": "rest",
+  "Dirty": "a wash",
   "Health": "healing"
  },
  "StepVerb": {

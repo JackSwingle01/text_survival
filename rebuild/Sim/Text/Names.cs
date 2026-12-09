@@ -26,18 +26,19 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
-    /// An activity's own name by its save key, from names.json Activity: "resting", "tending the fire".
     public static string Activity(string save) =>
         Content.Tables.ActivityNames.TryGetValue(save, out var words) ? words : throw new KeyNotFoundException($"No words for activity '{save}' in names.json Activity");
 
-    /// What a herd or a person was seen doing, as Memories.DoingOf read it: "Food · waiting", "Warmth · walking east", "Resting".
-    /// Which way a walk heads, never where to.
+    /// As Memories.DoingOf read it: "Waiting for food", "Walking east for warmth", "Resting". Which way a walk heads, never where to.
     public static string? Doing(Sighting s)
     {
-        string? what = s.Step is { } step ? (s.Stat is { } stat ? $"{Title(stat)} · {Of(step)}" : Title(step))
-            : s.Activity is { } save ? Cap(Activity(save)) : null;
-        return what == null || s.Toward is not { } to || to == s.Tile ? what : $"{what} {Of(Map.HeadingTo(s.Tile, to))}";
+        string? what = s.Step is { } step ? Title(step) : s.Activity is { } save ? Cap(Activity(save)) : null;
+        if (what == null) return null;
+        if (s.Toward is { } to && to != s.Tile) what += " " + Of(Map.HeadingTo(s.Tile, to));
+        return s.Stat is { } stat && !Says(s.Step, stat) ? $"{what} for {Of(stat)}" : what;
     }
+
+    static bool Says(StepVerb? step, Stat stat) => (step, stat) is (StepVerb.Eat, Stat.Food) or (StepVerb.Drink, Stat.Water) or (StepVerb.Rest, Stat.Rest);
 
     /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury) =>

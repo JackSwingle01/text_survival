@@ -429,7 +429,7 @@ public static class Scenarios
                     break;
                 }
             // The companion a tile west of camp, walking back with firewood for the fire: the map's hover and her sheet
-            // read her plan and her step, "Warmth · walking east".
+            // read her plan and her step, "Walking east for warmth".
             case "working":
                 {
                     var her = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a));
