@@ -462,9 +462,9 @@ public class MemoryTests
         Assert.Equal((near[0], looked), (last.Tile, last.Minute));
     }
 
-    /// A herd seen grazing is remembered grazing, wherever it went and whatever it took to doing after.
+    /// A herd seen eating is remembered eating, wherever it went and whatever it took to doing after.
     [Fact]
-    public void AGrazingHerdSeen_IsRememberedGrazing_AfterItMovesOn()
+    public void AGrazingHerdSeen_IsRememberedEating_AfterItMovesOn()
     {
         var w = Mild17();
         var me = w.Agent(P);
@@ -472,7 +472,7 @@ public class MemoryTests
         var near = Sight.InView(w, me).First(t => t != me.Tile && m.TerrainAt(t).IsPassable() && m.SiteAt(t) == null);
         var lead = Agents.SpawnGroup(w, Species.Caribou, near, 3)[0];
         w.Agent(lead).Mind.Choice = TestKit.Grazing(lead, near);
-        Assert.Equal(SeenActivity.Grazing, Assert.Single(Memories.Seen(w, me)).Value.Activity);
+        Assert.Equal("eat", Assert.Single(Memories.Seen(w, me)).Value.Activity);
         Memories.Glance(w, me);
 
         Put(w, P, OutOfView(w, near));
@@ -484,9 +484,9 @@ public class MemoryTests
         w.Minute += 60;
         Memories.Glance(w, me);
         var last = Assert.Single(Memories.Seen(w, me)).Value;
-        Assert.Equal((near, SeenActivity.Grazing), (last.Tile, last.Activity));
+        Assert.Equal((near, "eat"), (last.Tile, last.Activity));
         var loaded = TestWorlds.Load(Save.ToJson(w));
-        Assert.Equal(SeenActivity.Grazing, Survival.Memory.Of(loaded.Agent(P)).Sightings[lead].Activity);
+        Assert.Equal("eat", Survival.Memory.Of(loaded.Agent(P)).Sightings[lead].Activity);
     }
 
     /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line (decision

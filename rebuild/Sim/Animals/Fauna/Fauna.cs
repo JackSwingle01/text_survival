@@ -153,7 +153,6 @@ public static partial class Fauna
             Begin = (world, h, events) => new Begun(Minutes: Begin(world, h, events)),
             Holds = Hold.Fighting,
             Page = _ => "hunt",
-            Seen = SeenActivity.Hunting,
         },
     ];
 

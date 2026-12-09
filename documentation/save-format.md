@@ -1,4 +1,4 @@
-Last modified: 2026-12-08
+Last modified: 2026-12-09
 
 # The rebuild's save format
 
@@ -45,7 +45,7 @@ If they touch the same lines, regenerate the fixture on the merged branch. There
 `git log -- rebuild/Sim.Tests/Fixtures/sample-save.json` is the history.
 
 The sample world has a little of most saved state: a fire, a pile, a shelter and bedding, a
-crossing, an NPC with an opinion of the player and its causes, a gift to it and its answer to a request, its own ask of the player for water, a wolf pack, memory (the pack remembered hunting, the companion remembered carrying fuel home and where to, and the prints and camp the player noticed, held as read), explored and remembered ground, a remembered route, rng streams, a journal, a made spear
+crossing, an NPC with an opinion of the player and its causes, a gift to it and its answer to a request, its own ask of the player for water, a wolf pack, memory (the pack remembered waiting on its food, by its plan's stat and step, the companion remembered walking home and which way, and the prints and camp the player noticed, held as read), explored and remembered ground, a remembered route, rng streams, a journal, a made spear
 with its recorded parts and an unfinished one in the pack, a flint axe held mid-making with its chosen branch and sinew (Doing), a well-fed, sore player with a festering cut on the arm, a fever, eased by willow bark tea and carrying a cup of chaga tea, and harm to the heart, and an NPC asleep and stiff where it dropped,
 a caribou part way across a tile on its way to water with a wolf in its native memory, and a wolf with a caribou herd,
 the camp's pile and a cache in its own.

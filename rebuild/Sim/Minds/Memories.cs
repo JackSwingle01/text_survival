@@ -103,29 +103,35 @@ public static class Memories
     static Sighting SightingOf(World world, List<Agent> group)
     {
         var first = group[0];
-        var activity = ActivityOf(world, first);
+        var (stat, step, activity, walking) = DoingOf(world, group);
         return new(first.Tile, first.Species, group.Count, world.Minute)
         {
+            Stat = stat,
+            Step = step,
             Activity = activity,
-            Toward = activity is SeenActivity.Traveling or SeenActivity.CarryingFuel ? Company.Destination(first) : null,
+            Toward = walking ? Company.Destination(first) : null,
             Others = group.Count > 1 ? [.. group.Skip(1).Select(a => a.Id)] : null,
         };
     }
 
-    /// Between two activities, a mind reads by the choice it keeps, or as on the way if it has somewhere to go.
-    static SeenActivity? ActivityOf(World world, Agent agent)
+    /// What a watcher sees the group doing, by its first: fighting while any of it is held, whatever it chose before; asleep;
+    /// its plan's stat and the step it is on, the walk to a step's tile read as the walk; else its activity, or between two
+    /// the choice it keeps, by its own name. Never the step's target: only what it visibly does.
+    static (Stat? Stat, StepVerb? Step, string? Activity, bool Walking) DoingOf(World world, List<Agent> group)
     {
+        if (group.Any(a => Sim.Held(world, a.Id))) return (null, null, Activities.Save<Fight>(), false);
+        var agent = group[0];
         var activity = Sim.ActivityOf(agent) ?? agent.Mind.Choice;
-        if (!Sim.Looks(agent, activity)) return SeenActivity.Sleeping;
-        var seen = activity != null ? Activities.Of(activity).SeenAs(world, activity)
-            : Company.Destination(agent) != null ? SeenActivity.Traveling : (SeenActivity?)null;
-        return seen == SeenActivity.Traveling && BringingFuel(agent) ? SeenActivity.CarryingFuel : seen;
+        if (!Sim.Looks(agent, activity)) return (null, null, Activities.Save<Sleep>(), false);
+        var stat = agent.Mind.Plan?.Stat;
+        bool walking = activity is Travel || activity == null && Company.Destination(agent) != null;
+        if (agent.Mind.Steps is [var step, ..])
+        {
+            if (walking && step.At != agent.Tile) return (stat, step.Verb is StepVerb.Flee or StepVerb.Follow ? step.Verb : StepVerb.Go, null, true);
+            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.At == agent.Tile && !walking) return (stat, step.Verb, null, false);
+        }
+        return activity != null ? (null, null, Activities.Of(activity).Save, walking) : (null, null, null, false);
     }
-
-    /// On the way back with fuel: nothing left to fetch, and fuel beyond kindling in the pack, since every pack holds kindling.
-    static bool BringingFuel(Agent person) =>
-        !person.Mind.Steps.Any(s => s.Verb is StepVerb.Gather or StepVerb.PickUp or StepVerb.TopUp or StepVerb.Butcher or StepVerb.Hunt)
-        && Items.PackOf(person) is { } pack && Items.Totals(pack).Any(x => Fire.NeedsAFireGoing(x.Resource));
 
     /// What it ran from, as it was when it ran: a threat to it, whatever it made of them before.
     internal static void Ran(World world, Agent agent, IReadOnlyList<Agent> from)

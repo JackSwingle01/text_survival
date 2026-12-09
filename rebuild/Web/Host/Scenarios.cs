@@ -429,13 +429,14 @@ public static class Scenarios
                     break;
                 }
             // The companion a tile west of camp, walking back with firewood for the fire: the map's hover and her sheet
-            // read "Carrying fuel to camp".
+            // read her plan and her step, "Warmth · walking east".
             case "working":
                 {
                     var her = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a));
                     var camp = p.Tile;
                     her.Tile = Map.Step(camp, Direction.West);
                     Items.AddPieces(Items.PackOf(her)!, Resource.PineFirewood, [2.4, 2.6]);
+                    her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
                     her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
                     var home = new Travel(her.Id, Direction.East);
                     Traversal.Begin(w, home);
