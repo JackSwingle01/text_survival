@@ -6,6 +6,7 @@ transcript below, by the rules in playtest_metrics.py's header; `play` runs agai
 speaks the real one's protocol (an echo `> COMMAND` before each command's output, `try` turning a
 refused command into `(skipped: ...)`, an `Error:` line and exit 1 for the rest, no save after death).
 """
+
 import os
 import shutil
 import subprocess
@@ -116,8 +117,12 @@ class Metrics(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for i, ended in enumerate(["died", "day limit (day 6)"]):
                 os.makedirs(f"{d}/{i}")
-                for name, text in [("transcript.txt", TRANSCRIPT), ("seed", str(40 + i)),
-                                   ("goal", "Survive"), ("ended", ended)]:
+                for name, text in [
+                    ("transcript.txt", TRANSCRIPT),
+                    ("seed", str(40 + i)),
+                    ("goal", "Survive"),
+                    ("ended", ended),
+                ]:
                     with open(f"{d}/{i}/{name}", "w") as f:
                         f.write(text)
             table = pm.table([f"{d}/0", f"{d}/1"]).splitlines()
@@ -127,7 +132,7 @@ class Metrics(unittest.TestCase):
         self.assertIn("| **All plays** | - | 1.9 | 34 | 5, 3, 5, 3 | 5 | wait (33%) |", table[4])
 
 
-STUB = textwrap.dedent('''\
+STUB = textwrap.dedent("""\
     #!/usr/bin/env python3
     import os, sys
     seed = sys.argv[sys.argv.index("--seed") + 1]
@@ -160,7 +165,7 @@ STUB = textwrap.dedent('''\
         else:
             clock += 1; print(f"  {cmd}: finished after 1 min"); time()
         sys.stdout.flush()
-    ''')
+    """)
 
 
 class Play(unittest.TestCase):
@@ -171,21 +176,33 @@ class Play(unittest.TestCase):
             f.write(STUB)
         os.chmod(cli, 0o755)
         self.dir = os.path.join(self.tmp, "play")
-        self.env = {**os.environ, "PLAYTEST_CLI": cli, "PLAYTEST_SEED": "42", "PLAYTEST_DIR": self.dir,
-                    "PLAYTEST_MAX_DAYS": "2", "PLAYTEST_MAX_COMMANDS": "400", "PLAYTEST_TIMEOUT": "20",
-                    "STUB_LOG": os.path.join(self.tmp, "received.txt")}
+        self.env = {
+            **os.environ,
+            "PLAYTEST_CLI": cli,
+            "PLAYTEST_SEED": "42",
+            "PLAYTEST_DIR": self.dir,
+            "PLAYTEST_MAX_DAYS": "2",
+            "PLAYTEST_MAX_COMMANDS": "400",
+            "PLAYTEST_TIMEOUT": "20",
+            "STUB_LOG": os.path.join(self.tmp, "received.txt"),
+        }
 
     def tearDown(self):
         try:
             with open(os.path.join(self.dir, "pid")) as f:
                 os.killpg(int(f.read()), 9)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             pass
         shutil.rmtree(self.tmp)
 
     def play(self, *args, env=None):
-        p = subprocess.run([sys.executable, os.path.join(HERE, "playtest_play.py"), *args], capture_output=True,
-                           text=True, env={**self.env, **(env or {})}, timeout=60)
+        p = subprocess.run(
+            [sys.executable, os.path.join(HERE, "playtest_play.py"), *args],
+            capture_output=True,
+            text=True,
+            env={**self.env, **(env or {})},
+            timeout=60,
+        )
         return p.stdout, p.returncode
 
     def read(self, name):
@@ -206,8 +223,18 @@ class Play(unittest.TestCase):
         # The first call starts the game, refused or not, so the opening is turn 0 and shown.
         out, _ = self.play("look")
         self.assertTrue(out.startswith("  [day 1 09:00] Seed 42."), out)
-        for command in ["--dev", "save", "load x", "report 3", "look", "quit", "try save", "try try LOOK",
-                        "do Wait --dev", "status\nsave"]:
+        for command in [
+            "--dev",
+            "save",
+            "load x",
+            "report 3",
+            "look",
+            "quit",
+            "try save",
+            "try try LOOK",
+            "do Wait --dev",
+            "status\nsave",
+        ]:
             out, code = self.play(command)
             self.assertEqual(code, 2, command)
             self.assertTrue(out.startswith("play: "), out)
@@ -225,14 +252,24 @@ class Play(unittest.TestCase):
     def test_prints_the_opening_then_only_the_commands_output(self):
         out, code = self.play("forage")
         self.assertEqual(code, 0)
-        self.assertEqual(out.splitlines(), ["  [day 1 09:00] Seed 42.", "time: day 1 09:00, Summer", "",
-                                            "  forage: finished after 1 min", "time: day 1 09:01, Summer"])
+        self.assertEqual(
+            out.splitlines(),
+            [
+                "  [day 1 09:00] Seed 42.",
+                "time: day 1 09:00, Summer",
+                "",
+                "  forage: finished after 1 min",
+                "time: day 1 09:01, Summer",
+            ],
+        )
         out, _ = self.play("walk")
         self.assertEqual(out.splitlines(), ["  walk: finished after 1 min", "time: day 1 09:02, Summer"])
         self.assertEqual(self.read("commands.txt").splitlines(), ["forage", "walk"])
         turns = pm.parse(self.read("transcript.txt"))
-        self.assertEqual([(t.number, t.status, t.command) for t in turns],
-                         [(0, "ok", "(start)"), (1, "ok", "forage"), (2, "ok", "walk")])
+        self.assertEqual(
+            [(t.number, t.status, t.command) for t in turns],
+            [(0, "ok", "(start)"), (1, "ok", "forage"), (2, "ok", "walk")],
+        )
         self.assertEqual(turns[2].lines, ["  walk: finished after 1 min", "time: day 1 09:02, Summer"])
 
     def test_one_game_process_keeps_the_state_between_calls(self):
@@ -301,8 +338,10 @@ class Play(unittest.TestCase):
         self.assertTrue(playtest_replay.check(self.dir, cli).startswith("Replay matches: 2 commands"))
         with open(os.path.join(self.dir, "transcript.txt"), "a") as f:
             f.write("=== turn 4 [ok]: rest\n  rest: finished after 9 min\n")
-        self.assertIn("Replay differs at turn 4 (`rest`): the play printed `  rest: finished after 9 min`",
-                      playtest_replay.check(self.dir, cli))
+        self.assertIn(
+            "Replay differs at turn 4 (`rest`): the play printed `  rest: finished after 9 min`",
+            playtest_replay.check(self.dir, cli),
+        )
 
 
 BODY = """\
@@ -330,8 +369,7 @@ class Issue(unittest.TestCase):
     def test_the_fallback_body_passes_the_check_and_lists_the_plays(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(f"{d}/playtest-play-1")
-            for name, text in [("transcript.txt", TRANSCRIPT), ("seed", "40"), ("goal", "Survive"),
-                               ("ended", "died")]:
+            for name, text in [("transcript.txt", TRANSCRIPT), ("seed", "40"), ("goal", "Survive"), ("ended", "died")]:
                 with open(f"{d}/playtest-play-1/{name}", "w") as f:
                     f.write(text)
             with open(f"{d}/artifacts.txt", "w") as f:
@@ -341,7 +379,6 @@ class Issue(unittest.TestCase):
         self.assertIn("- seed 40, Survive: died, 0.9 days ([artifact](https://example.com/a/1))", body)
         self.assertIn("| seed 40: Survive | died |", body)
 
-
     def test_a_good_body_passes(self):
         self.assertEqual(playtest_issue.problems(BODY), [])
 
@@ -350,9 +387,11 @@ class Issue(unittest.TestCase):
         self.assertIn("they should be", playtest_issue.problems(body)[0])
 
     def test_an_item_without_a_tag_seed_or_turn_or_out_of_order(self):
-        body = BODY.replace("- `checked` seed 4 turn 88", "- seed 4 turn 88") \
-            .replace("seed 4 turn 7", "turn 7") \
+        body = (
+            BODY.replace("- `checked` seed 4 turn 88", "- seed 4 turn 88")
+            .replace("seed 4 turn 7", "turn 7")
             .replace("- `observed` seed 4 turn 30", "- `observed` seed 4 turn 30\n- `checked` seed 4 turn 31")
+        )
         found = playtest_issue.problems(body)
         self.assertEqual(len(found), 3, found)
         self.assertTrue(any("no confidence tag" in p for p in found))

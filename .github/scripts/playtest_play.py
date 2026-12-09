@@ -26,6 +26,7 @@ PLAYTEST_MAX_DAYS (default 5), PLAYTEST_MAX_COMMANDS (default 400), PLAYTEST_TIM
 command may take, default 600).
 """
 
+import contextlib
 import fcntl
 import os
 import subprocess
@@ -84,7 +85,7 @@ class Play:
             pid = int(self.read("pid"))
             with open(f"/proc/{pid}/stat") as f:
                 return f.read().split(") ", 1)[1][0] not in "ZX"
-        except (OSError, ValueError, IndexError):
+        except OSError, ValueError, IndexError:
             return False
 
     def start(self):
@@ -95,8 +96,13 @@ class Play:
         self.offset = os.path.getsize(self.path("out.txt")) if os.path.exists(self.path("out.txt")) else 0
         stdin = os.open(fifo, os.O_RDWR)  # read and write: the pipe never sees its last writer go
         with open(self.path("out.txt"), "ab") as out:
-            proc = subprocess.Popen([self.cli, "--seed", str(self.seed)], stdin=stdin, stdout=out,
-                                    stderr=subprocess.STDOUT, start_new_session=True)
+            proc = subprocess.Popen(
+                [self.cli, "--seed", str(self.seed)],
+                stdin=stdin,
+                stdout=out,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
         os.close(stdin)
         with open(self.path("pid"), "w") as f:
             f.write(str(proc.pid))
@@ -122,7 +128,7 @@ class Play:
             if at == 0 or (at > 0 and text[at - 1] == "\n"):
                 end = text.find("\n", at + len(echo))
                 if end >= 0:
-                    self.offset += len(text[:end + 1].encode("utf-8"))
+                    self.offset += len(text[: end + 1].encode("utf-8"))
                     return text[:at].splitlines(), True, False
             if not self.alive():
                 time.sleep(0.2)  # the last lines a dying process wrote
@@ -142,10 +148,8 @@ class Play:
             f.write(str(self.offset))
 
     def stop(self):
-        try:
+        with contextlib.suppress(OSError, ValueError):
             os.killpg(int(self.read("pid")), 9)
-        except (OSError, ValueError):
-            pass
 
     # ---- one call ----
 
@@ -185,15 +189,16 @@ class Play:
         sent = f"try {command}"
         lines, answered, stopped = self.exchange([sent])
         echo = lines.index(f"> {sent}") if f"> {sent}" in lines else -1
-        lines = lines[echo + 1:]
+        lines = lines[echo + 1 :]
         self.keep_offset()
 
         status, shown, code = "ok", lines, 0
         skipped = [line for line in lines if line.startswith("  (skipped: ")]
         if answered and skipped:
             status, code = "error", 1
-            shown = ["Error: " + line[len("  (skipped: "):].removesuffix(")") if line in skipped else line
-                     for line in lines]
+            shown = [
+                "Error: " + line[len("  (skipped: ") :].removesuffix(")") if line in skipped else line for line in lines
+            ]
         elif stopped and any(line.startswith(("You are dead", "You crossed the pass")) for line in lines):
             self.end("died" if any(line.startswith("You are dead") for line in lines) else "won")
         elif stopped and lines and lines[-1].startswith("Error: "):
@@ -209,8 +214,12 @@ class Play:
     def limits(self, turn, out):
         """Ends the play at its day or command limit; returns what to print."""
         if not self.ended():
-            days = [int(m.group(1)) for t in [self.read("transcript.txt")] for m in
-                    (CLOCK.match(line) for line in t.splitlines()) if m]
+            days = [
+                int(m.group(1))
+                for t in [self.read("transcript.txt")]
+                for m in (CLOCK.match(line) for line in t.splitlines())
+                if m
+            ]
             if days and days[-1] >= days[0] + self.max_days:
                 self.end(f"day limit (day {days[-1]})")
             elif turn >= self.max_commands:
@@ -230,7 +239,7 @@ def refuse(command):
         return "play: --dev is not part of this playtest."
     words = without_try(command.split())
     if not words:
-        return "play: give a command, e.g. play \"help\"."
+        return 'play: give a command, e.g. play "help".'
     if words[0].lower() in REFUSED_WORDS:
         return f"play: '{words[0]}' is not part of this playtest."
     return None

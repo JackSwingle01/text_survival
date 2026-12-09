@@ -28,8 +28,9 @@ def run(cli, seed, commands, dev=False):
     """The CLI's output for the commands, one process, as the lines before the first echo and one
     list of lines per command echoed."""
     args = [cli, *(["--dev"] if dev else []), "--seed", seed]
-    out = subprocess.run(args, input="".join(c + "\n" for c in commands), capture_output=True, text=True,
-                         timeout=1800).stdout
+    out = subprocess.run(
+        args, input="".join(c + "\n" for c in commands), capture_output=True, text=True, timeout=1800
+    ).stdout
     blocks, current = [], []
     pending = list(commands)
     for line in out.splitlines():
@@ -60,10 +61,13 @@ def check(play_dir, cli):
     for i, t in enumerate(turns):
         got = blocks[i] if i < len(blocks) else ["(the replay stopped before this command)"]
         if got != t.lines:
-            played, replayed = next((a, b) for a, b in itertools.zip_longest(t.lines, got, fillvalue="(nothing)")
-                                    if a != b)
-            return (f"Replay differs at turn {t.number} (`{t.command}`): the play printed `{played}` where "
-                    f"the replay printed `{replayed}`.")
+            played, replayed = next(
+                (a, b) for a, b in itertools.zip_longest(t.lines, got, fillvalue="(nothing)") if a != b
+            )
+            return (
+                f"Replay differs at turn {t.number} (`{t.command}`): the play printed `{played}` where "
+                f"the replay printed `{replayed}`."
+            )
     return f"Replay matches: {len(turns) - 1} commands from seed {seed(play_dir)} give the same transcript."
 
 
@@ -71,7 +75,7 @@ def dev(play_dir, cli, turn, extra):
     commands = [t.command for t in ran(play_dir)[1:] if t.number <= turn] + extra
     blocks = run(cli, seed(play_dir), commands, dev=True)
     lines = blocks[0]
-    for command, block in zip(commands, blocks[1:]):
+    for command, block in zip(commands, blocks[1:], strict=False):
         lines += [f"> {command}", *block]
     return "\n".join(lines)
 

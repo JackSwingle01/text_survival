@@ -135,7 +135,7 @@ def most_repeated(tokens, shortest=3, longest=6):
     winning ties, as (sequence, count); None when no sequence comes twice."""
     best = None
     for n in range(shortest, longest + 1):
-        counts = collections.Counter(tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1))
+        counts = collections.Counter(tuple(tokens[i : i + n]) for i in range(len(tokens) - n + 1))
         for seq, count in counts.items():
             if count >= 2 and (best is None or (count, n) > (best[1], len(best[0]))):
                 best = (seq, count)
@@ -163,10 +163,12 @@ def measure(turns):
     refused = [i for i, t in enumerate(played) if t.refused]
     retried = 0
     for i in refused:
-        later = [t for t in played[i + 1:] if t.status != "blocked" and not t.is_look]
+        later = [t for t in played[i + 1 :] if t.status != "blocked" and not t.is_look]
         if later:
             nxt, old = later[0], played[i]
-            if nxt.command.strip().lower() != old.command.strip().lower() and content_words(nxt.command) & content_words(old.command):
+            if nxt.command.strip().lower() != old.command.strip().lower() and content_words(
+                nxt.command
+            ) & content_words(old.command):
                 retried += 1
 
     tokens = [t.verb or (t.words[0].lower() if t.words else "") for t in played if t.status != "blocked"]
@@ -209,9 +211,11 @@ def sequence(repeated):
 
 def row(name, m, ended):
     per_day = ", ".join(map(str, m["verbs_per_day"])) or "-"
-    return (f"| {name} | {ended} | {m['days_survived']:.1f} | {m['commands']} | {per_day} | {len(m['verbs'])} | "
-            f"{top(m['counts'])} | {sequence(m['repeated'])} | {share(m['idle_minutes'], m['elapsed_minutes'])} "
-            f"(longest {hours(m['longest_idle_minutes'])}) | {m['refused']} ({m['retried']} retried) | {m['crashes']} |")
+    return (
+        f"| {name} | {ended} | {m['days_survived']:.1f} | {m['commands']} | {per_day} | {len(m['verbs'])} | "
+        f"{top(m['counts'])} | {sequence(m['repeated'])} | {share(m['idle_minutes'], m['elapsed_minutes'])} "
+        f"(longest {hours(m['longest_idle_minutes'])}) | {m['refused']} ({m['retried']} retried) | {m['crashes']} |"
+    )
 
 
 def combine(ms):

@@ -33,8 +33,14 @@ SECTIONS = [
     "Measurable proxies",
     "Fun verdict",
 ]
-TAGGED = {"Bugs", "Text or UI that contradicts the sim", "Legibility", "Expectation gaps", "Quality of life",
-          "Fun verdict"}
+TAGGED = {
+    "Bugs",
+    "Text or UI that contradicts the sim",
+    "Legibility",
+    "Expectation gaps",
+    "Quality of life",
+    "Fun verdict",
+}
 REPLAYED = TAGGED - {"Fun verdict"}
 TAGS = ["checked", "observed", "taste"]
 TAG = re.compile(r"`(checked|observed|taste)`")
@@ -76,17 +82,21 @@ def problems(body):
 
 
 def fallback(plays_dir, reason):
-    links = dict(line.split(": ", 1) for line in pm.read(os.path.join(plays_dir, "artifacts.txt")).splitlines()
-                 if ": " in line)
-    played = sorted(d for d in glob.glob(os.path.join(plays_dir, "playtest-play-*"))
-                    if pm.read(os.path.join(d, "transcript.txt")))
+    links = dict(
+        line.split(": ", 1) for line in pm.read(os.path.join(plays_dir, "artifacts.txt")).splitlines() if ": " in line
+    )
+    played = sorted(
+        d for d in glob.glob(os.path.join(plays_dir, "playtest-play-*")) if pm.read(os.path.join(d, "transcript.txt"))
+    )
     plays = []
     for d in played:
         m = pm.measure(pm.parse(pm.read(os.path.join(d, "transcript.txt"))))
         link = links.get(os.path.basename(d))
-        plays.append(f"- seed {pm.read(os.path.join(d, 'seed'), '?')}, {pm.read(os.path.join(d, 'goal'), '?')}: "
-                     f"{pm.read(os.path.join(d, 'ended'), '?')}, {m['days_survived']:.1f} days"
-                     + (f" ([artifact]({link}))" if link else ""))
+        plays.append(
+            f"- seed {pm.read(os.path.join(d, 'seed'), '?')}, {pm.read(os.path.join(d, 'goal'), '?')}: "
+            f"{pm.read(os.path.join(d, 'ended'), '?')}, {m['days_survived']:.1f} days"
+            + (f" ([artifact]({link}))" if link else "")
+        )
     sections = {"Plays": plays, "Measurable proxies": [pm.table(played)]}
     out = [f"> The write-up did not run: {reason}. The plays are in the run's artifacts.", ""]
     for name in SECTIONS:

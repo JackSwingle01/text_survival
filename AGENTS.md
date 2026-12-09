@@ -219,8 +219,7 @@ open nothing, so they have none. A new workflow that opens issues or PRs adds it
 
 ### The playtest agent
 
-`.github/workflows/playtest.yml` runs only on demand (Actions → Playtest, or `gh workflow run
-playtest.yml`). Sonnet plays the CLI blind, up to five plays with a seed and a goal each: it starts in
+`.github/workflows/playtest.yml` runs only when dispatched: `gh workflow run playtest.yml`. Sonnet plays the CLI blind, up to five plays with a seed and a goal each: it starts in
 an empty directory, and its only tool into the game is `play "<command>"`, which refuses `--dev`, save,
 load, report, look and quit and keeps the transcript, the commands and the player's notes. Opus then reads
 every play, checks deaths and contradictions against the sim under `--dev`, and files one issue,
