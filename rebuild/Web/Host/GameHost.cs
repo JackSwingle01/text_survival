@@ -244,8 +244,9 @@ public sealed class GameHost
     void Took(Job job, StepResult r)
     {
         job.Done += r.MinutesElapsed;
-        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player))
-            _receipt = ReceiptOf(n.Receipt, job.Activity is Sleep || n.Minute <= _sleptUntil + 1);
+        // Only waking tells what changed: coming back from a trip, the page shows the camp as it is.
+        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && (job.Activity is Sleep || n.Minute <= _sleptUntil + 1)))
+            _receipt = Morning(n.Receipt);
         foreach (var line in Narration.Heard(W, r.Events))
         {
             _log.Add(Words.Log(line));
@@ -256,15 +257,14 @@ public sealed class GameHost
         if (job.Activity is Sleep) _sleptUntil = W.Minute;
     }
 
-    ReceiptDto ReceiptOf(Receipt r, bool woke)
+    ReceiptDto Morning(Receipt r)
     {
         var lines = new List<LogDto>();
         foreach (var e in Narration.Merged(r.Happened))
             if (Narration.Of(W, e) is { } l) lines.Add(Words.Log(l));
         foreach (var c in r.Changes) lines.Add(new LogDto(W.Minute, Narration.Change(c), c.Now == null ? "bad" : "plain", ChangeIcon(c)));
         lines = [.. lines.OrderBy(l => l.Minute)]; // stable: lines of one minute keep the order they happened in
-        string title = woke ? "Morning" : r.Full ? "While you were away" : "Since you were last here";
-        return new ReceiptDto(title, r.SinceMinute, W.Minute, r.Full, lines);
+        return new ReceiptDto("Morning", r.SinceMinute, W.Minute, r.Full, lines);
     }
 
     static string ChangeIcon(Change c) => c.Kind switch

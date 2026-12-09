@@ -347,19 +347,6 @@ const STATES = {
       `new Promise(r => setTimeout(() => r(true), 800))`,
     ],
   },
-  receipt: {
-    scenario: 'supplied',
-    steps: [
-      'strike',
-      page.run(`v.kind === 'walk' && v.dir === 'east'`),
-      page.idle,
-      ...Array(12)
-        .fill([page.run(`v.kind === 'wait'`), page.idle])
-        .flat(), // away long enough for the fire to go out
-      page.run(`v.kind === 'walk' && v.dir === 'west'`),
-      page.idle,
-    ],
-  },
   // asleep: fails if the sleep has ended or the map is not nearly black
   asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
   // waking eases out of the sleep's dark: the shot waits it out, to read the body as it is
