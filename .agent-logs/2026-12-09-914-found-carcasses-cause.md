@@ -22,3 +22,6 @@ Revised (review): the hyena is a Scavenger by behaviour but Fauna.IsPredator and
 Revised (review): FoundCarcasses read species.json killChances directly → Combat.Hunts(predator, quarry), beside Combat.Hunts(predator).
 Revised (review): the found scenario's draw loop had no bound → it throws after FoundScenarioMaxDraws.
 Revised (review): the parity audit's FOR-10 still recorded scavenge clues as restored → its decision notes them superseded by #914.
+Follow-up: sim starvation deaths (Population.Lose, Fauna's own) lay a carcass from a well-fed body; Body.Starve could thin them as it does a found one.
+Follow-up: a small-game kill in the sim (SmallGame.Roll, snares) lays a fresh, unwounded body, where a found one a predator killed now carries its wounds.
+Follow-up: the NPC and food benches (NPC_BENCH, FOOD_BENCH; 20 seeds, 60 days) were not run against baselines here; scavenge clues fed only foragers, so a person's food is what would move.
