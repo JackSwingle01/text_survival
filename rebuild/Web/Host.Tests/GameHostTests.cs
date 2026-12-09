@@ -16,11 +16,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static string Act(GameHost h, string verbId) => h.Act($$"""{"verb":"{{verbId}}"}""");
 
-    /// Starts a verb and advances it in chunks to the end, as the page does. Returns the last view.
-    static ViewDto Run(GameHost h, VerbDto verb, int chunk = 10)
+    /// Starts a verb and advances it in chunks to the end, as the page does. Returns the last view; a receipt is in one
+    /// chunk's view only, so each shown along the way goes into receipts.
+    static ViewDto Run(GameHost h, VerbDto verb, int chunk = 10, List<ReceiptDto>? receipts = null)
     {
         var v = Parse(Act(h, verb.Id));
-        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++) v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
+        if (v.Receipt != null) receipts?.Add(v.Receipt);
+        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++)
+        {
+            v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
+            if (v.Receipt != null) receipts?.Add(v.Receipt);
+        }
         Assert.True(v.Job!.Finished, $"{verb.Label} never finished");
         return v;
     }
@@ -760,6 +766,45 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(receipts, r => Assert.Equal("Morning", r.Title));
     }
 
+    /// Back at camp after a trip, the page shows the camp as it is: no receipt of what happened or changed while away.
+    [Fact]
+    public void Coming_back_to_camp_after_a_trip_shows_no_receipt()
+    {
+        var h = new GameHost();
+        var receipts = new List<ReceiptDto>();
+        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts: receipts); // the camp taken in before leaving
+        var w = h.World;
+        var camp = w.Agent(AgentId.Player).Tile;
+        v = Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "east", "walk east"), receipts: receipts);
+        Assert.NotEqual(camp, w.Agent(AgentId.Player).Tile);
+        Items.AddPiece(Items.PileAt(w, camp), Resource.Stone, 0.5); // something changed at camp while away
+        v = Run(h, Find(v, x => x.Kind == "wait", "wait"), receipts: receipts);
+        Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "west", "walk west"), chunk: 1, receipts: receipts);
+        Run(h, Find(Parse(h.View()), x => x.Kind == "wait", "wait"), chunk: 1, receipts: receipts);
+        Assert.Equal(camp, w.Agent(AgentId.Player).Tile);
+        Assert.True(Memory.Of(w.Agent(AgentId.Player)).Place(w, camp)!.Pile!.ContainsKey(Resource.Stone), "back at camp, the stone should be seen");
+        Assert.Empty(receipts.Select(r => r.Title)); // the titles, so a failure says which receipt came
+    }
+
+    /// Waking still tells what changed where the player slept: the Morning receipt.
+    [Fact]
+    public void Waking_to_a_pile_changed_in_the_night_shows_the_morning_receipt()
+    {
+        var h = new GameHost();
+        var receipts = new List<ReceiptDto>();
+        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts: receipts); // the camp taken in before sleeping
+        var w = h.World;
+        var camp = w.Agent(AgentId.Player).Tile;
+        w.Agent(AgentId.Player).Body.SleepDebtMinutes = 12 * 60;
+        var sleep = Find(v, x => x.Kind == "sleep", "sleep");
+        Items.AddPiece(Items.PileAt(w, camp), Resource.Stone, 0.5); // put down after the player lay down
+        v = Run(h, sleep, chunk: 60, receipts: receipts);
+        Run(h, Find(v, x => x.Kind == "wait", "wait"), chunk: 1, receipts: receipts);
+        var morning = Assert.Single(receipts);
+        Assert.Equal("Morning", morning.Title);
+        Assert.Contains(morning.Lines, l => l.Text.Contains("stone", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void The_map_sends_only_explored_tiles_and_the_tiles_in_sight_are_explored()
     {
@@ -898,6 +943,38 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         }
         Assert.Contains(v.Log, l => l.Text == "You are no longer asleep.");
         Assert.Contains(AllVerbs(v), x => x.Kind == "gather" && x.Refused == null);
+    }
+
+    /// The page's idle clock: a wait act runs its minutes at once, and leaves nothing under way, so the next press,
+    /// save or wait needs no stop first.
+    [Fact]
+    public void A_wait_act_runs_the_minutes_with_nothing_left_under_way()
+    {
+        var h = new GameHost();
+        var before = Parse(h.NewGame(Seed));
+        var v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(before.Minute + 1, v.Minute);
+        Assert.Equal(("wait", "finished"), (v.Job!.Kind, v.Job.Outcome));
+        var twin = new GameHost();
+        twin.NewGame(Seed);
+        Act(twin, Find(Parse(twin.View()), x => x.Kind == "wait", "wait").Id);
+        var waitedTwin = Parse(twin.Act("""{"advance":1}"""));
+        Assert.Equal(waitedTwin.Log.Select(l => l.Text), v.Log.Select(l => l.Text)); // it says no more than a Wait's minute
+        h.Save();
+        v = Parse(Act(h, Find(v, x => x.Kind == "wait", "wait").Id));
+        Assert.False(v.Job!.Finished);
+        Assert.Throws<InvalidOperationException>(() => h.Act("""{"wait":1}""")); // only with nothing under way
+    }
+
+    /// A predator coming on stops the idle clock's minute as it stops a Wait: the minute comes back interrupted, with why.
+    [Fact]
+    public void A_predator_coming_on_interrupts_a_wait_act()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "prowler"));
+        for (int i = 0; i < 20 && v.Job?.Outcome != "interrupted"; i++) v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(("interrupted", "a predator in sight"), (v.Job!.Outcome, v.Job.Reason));
     }
 
     /// The body's own sleep is not the player's to stop: a stop while asleep leaves it under way.

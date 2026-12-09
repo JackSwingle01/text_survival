@@ -17,6 +17,10 @@ import {
   feelsShares,
   drawerAfter,
   startsAtOnce,
+  idles,
+  idleOn,
+  IDLE_MS,
+  sameVerb,
   settles,
   settlingProgress,
   stackIcon,
@@ -44,6 +48,50 @@ test('a seed or a scenario in the URL starts that game at once; otherwise the st
   assert.equal(startsAtOnce(new URLSearchParams('scenario=fight')), true);
   assert.equal(startsAtOnce(new URLSearchParams('log=1')), false);
   assert.equal(startsAtOnce(new URLSearchParams('')), false);
+});
+
+test('the clock runs a game minute a real second while nothing is under way (#921)', () => {
+  assert.equal(IDLE_MS, 1000);
+  const view = { outcome: 'surviving', combat: null, job: null },
+    still = { view, busy: false, loading: false, held: false, drawer: null, hidden: false, on: true };
+  assert.equal(idles(still), true);
+  // Only the Save drawer stops it; every other drawer, popup and sheet leaves it running.
+  assert.equal(idles({ ...still, drawer: { kind: 'save' } }), false);
+  for (const kind of ['pack', 'fire', 'make', 'job', 'forage', 'place', 'here', 'body', 'log', 'time'])
+    assert.equal(idles({ ...still, drawer: { kind } }), true, kind);
+  // A job under way, a fight, death, a game loading, an interruption waiting on the player, a hidden tab, ?idle=off.
+  assert.equal(idles({ ...still, busy: true }), false);
+  assert.equal(idles({ ...still, view: { ...view, job: { finished: false } } }), false);
+  assert.equal(idles({ ...still, view: { ...view, job: { finished: true } } }), true);
+  assert.equal(idles({ ...still, view: { ...view, combat: {} } }), false);
+  assert.equal(idles({ ...still, view: { ...view, outcome: 'dead' } }), false);
+  assert.equal(idles({ ...still, view: null }), false);
+  assert.equal(idles({ ...still, loading: true }), false);
+  assert.equal(idles({ ...still, held: true }), false);
+  assert.equal(idles({ ...still, hidden: true }), false);
+  assert.equal(idles({ ...still, on: false }), false);
+  assert.equal(idleOn(new URLSearchParams('seed=1')), true);
+  assert.equal(idleOn(new URLSearchParams('seed=1&idle=off')), false);
+});
+
+test('a verb pressed in one view is found again in the next, by what it is and its place among its likes', () => {
+  const before = [
+      { id: '4.0', kind: 'gather', label: 'Forage' },
+      { id: '4.1', kind: 'walk', label: 'Walk north', dir: 'north' },
+      { id: '4.2', kind: 'fuel', label: 'Add a stick' },
+      { id: '4.3', kind: 'fuel', label: 'Add a stick' },
+    ],
+    after = [
+      { id: '5.0', kind: 'take', label: 'Take a stick' }, // something new came ahead of them
+      { id: '5.1', kind: 'gather', label: 'Forage' },
+      { id: '5.2', kind: 'walk', label: 'Walk north', dir: 'north' },
+      { id: '5.3', kind: 'fuel', label: 'Add a stick' },
+      { id: '5.4', kind: 'fuel', label: 'Add a stick' },
+    ];
+  assert.equal(sameVerb(before, before[0], after)?.id, '5.1');
+  assert.equal(sameVerb(before, before[1], after)?.id, '5.2');
+  assert.equal(sameVerb(before, before[3], after)?.id, '5.4');
+  assert.equal(sameVerb(before, before[0], after.slice(2)), null); // gone from the new view
 });
 
 test('the settling pass runs only when the URL asks for it, and shows its day and a bar', () => {

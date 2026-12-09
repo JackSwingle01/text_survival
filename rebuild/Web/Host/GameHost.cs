@@ -88,7 +88,8 @@ public sealed class GameHost
         Math.Min(pass.ElapsedMinutes / 1440 + 1, Days(pass)), Days(pass), pass.Done, pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
 
     /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the job under way
-    /// for up to 15 game minutes; {"stop":true} drops it. Returns the view after.
+    /// for up to 15 game minutes; {"stop":true} drops it; {"wait":1}, with nothing under way, waits that many minutes
+    /// at once, leaving nothing under way: the page's idle clock. Returns the view after.
     public string Act(string json)
     {
         var a = JsonSerializer.Deserialize(json, HostJson.Default.ActDto) ?? throw new JsonException("No action");
@@ -105,6 +106,14 @@ public sealed class GameHost
             if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(json), minutes, "Advance needs at least one minute");
             Run(job, minutes);
         }
+        else if (a.Wait is int waited)
+        {
+            if (_job is { Finished: false }) throw new InvalidOperationException($"A job is under way ({_job.Label}): advance or stop it first");
+            if (waited <= 0) throw new ArgumentOutOfRangeException(nameof(json), waited, "A wait needs at least one minute");
+            var wait = Survival.Verbs.At(W, AgentId.Player).Tile.Single(v => v.Activity is Wait);
+            _job = JobFor(wait with { Minutes = waited }, null, null);
+            if (!_job.Finished) Run(_job, waited);
+        }
         else if (a.Look is { } look)
         {
             var at = new TileId(look.X, look.Y);
@@ -119,7 +128,7 @@ public sealed class GameHost
                 job.Finish("stopped", null);
             }
         }
-        else throw new ArgumentException("An act names a verb, an advance, a stop or a look");
+        else throw new ArgumentException("An act names a verb, an advance, a wait, a stop or a look");
         if (_job is not { Finished: false } && BodyTakesOver() is { } asleep) _job = asleep;
         return View();
     }
@@ -244,8 +253,8 @@ public sealed class GameHost
     void Took(Job job, StepResult r)
     {
         job.Done += r.MinutesElapsed;
-        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player))
-            _receipt = ReceiptOf(n.Receipt, job.Activity is Sleep || n.Minute <= _sleptUntil + 1);
+        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(job, n)))
+            _receipt = Morning(n.Receipt);
         foreach (var line in Narration.Heard(W, r.Events))
         {
             _log.Add(Words.Log(line));
@@ -256,15 +265,17 @@ public sealed class GameHost
         if (job.Activity is Sleep) _sleptUntil = W.Minute;
     }
 
-    ReceiptDto ReceiptOf(Receipt r, bool woke)
+    /// Only waking tells what changed: coming back from a trip, the page shows the camp as it is.
+    bool Woke(Job job, Noticed n) => job.Activity is Sleep || n.Minute <= _sleptUntil + 1;
+
+    ReceiptDto Morning(Receipt r)
     {
         var lines = new List<LogDto>();
         foreach (var e in Narration.Merged(r.Happened))
             if (Narration.Of(W, e) is { } l) lines.Add(Words.Log(l));
         foreach (var c in r.Changes) lines.Add(new LogDto(W.Minute, Narration.Change(c), c.Now == null ? "bad" : "plain", ChangeIcon(c)));
         lines = [.. lines.OrderBy(l => l.Minute)]; // stable: lines of one minute keep the order they happened in
-        string title = woke ? "Morning" : r.Full ? "While you were away" : "Since you were last here";
-        return new ReceiptDto(title, r.SinceMinute, W.Minute, r.Full, lines);
+        return new ReceiptDto("Morning", r.SinceMinute, W.Minute, r.Full, lines);
     }
 
     static string ChangeIcon(Change c) => c.Kind switch
