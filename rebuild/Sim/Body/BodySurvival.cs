@@ -405,6 +405,15 @@ public static partial class Body
     public static bool StarvedBelow(BodyState body, Species species, double freshPct) =>
         body.CaloriesKcal <= 0 && body.MuscleKg < freshPct * SpeciesTable.FreshMuscleKg(species, body);
 
+    /// The stomach empty, fat cut to the little a starved body keeps, and muscle wasted to where hunger begins to harm the heart.
+    public static void Starve(BodyState body, Species species)
+    {
+        double muscleKg = LethalMuscleOfFreshPct * SpeciesTable.FreshMuscleKg(species, body);
+        (body.CaloriesKcal, body.FatKg, body.MuscleKg) = (0, Math.Min(body.FatKg, StarvedFatPct * (body.StructuralKg + muscleKg)), muscleKg);
+    }
+
+    const double StarvedFatPct = 0.05;
+
     /// Fourth power of how far the core has fallen toward 82 °F: days at 90 °F, hours at 85 °F, under an hour past 82 °F. One continuous curve.
     static double HypothermiaDamagePerHour(double coreF)
     {

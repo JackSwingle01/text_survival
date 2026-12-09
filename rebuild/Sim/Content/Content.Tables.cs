@@ -333,15 +333,12 @@ public static partial class Content
         {
             string at = $"foraging.json clues '{c.Text}'";
             if (c.Weight <= 0 || c.Yield <= 0) yield return $"{at}: weight and yield are positive";
-            bool resources = c.Resources is { Count: > 0 }, scavenge = c.HarvestedPct != null;
+            bool resources = c.Resources is { Count: > 0 };
             switch (c.Kind)
             {
-                case ClueKind.Resource when !resources || scavenge: yield return $"{at}: a resource clue names resources and nothing else"; break;
-                case ClueKind.Negative when resources || scavenge || c.Yield >= 1: yield return $"{at}: a negative clue cuts the yield, nothing else"; break;
-                case ClueKind.Scavenge when c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1 || c.Remains == null || resources:
-                    yield return $"{at}: a scavenge clue has harvestedPct [min, max] in 0-1 and its remains"; break;
+                case ClueKind.Resource when !resources: yield return $"{at}: a resource clue names resources"; break;
+                case ClueKind.Negative when resources || c.Yield >= 1: yield return $"{at}: a negative clue cuts the yield, nothing else"; break;
             }
-            if (c.Animals?.Any(a => a.Weight <= 0) == true) yield return $"{at}: an animal with no weight";
         }
         if (f.Clues.Count(c => c.Kind == ClueKind.Resource && c.When == ClueWhen.Always) != 1) yield return "foraging.json clues: exactly one generic (Always) resource clue";
     }
@@ -1298,7 +1295,7 @@ public static partial class Content
             if (detail) yield return "a detail is not a carcass";
             if (c.SmallGame != (c.Animals == null)) yield return "a carcass names its animals or is the tile's small game, one of them";
             if (c.Animals is { } animals && (animals.Count == 0 || animals.Any(a => a.Weight <= 0))) yield return "a carcass needs animals, each with a weight";
-            if (c.HarvestedPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1) yield return "harvestedPct is [min, max] in 0-1";
+            if (c.EatenPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1) yield return "eatenPct is [min, max] in 0-1";
             if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "a carcass has no items, minutes or loot";
             yield break;
         }

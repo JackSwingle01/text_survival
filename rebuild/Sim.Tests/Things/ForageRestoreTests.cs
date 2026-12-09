@@ -2,7 +2,7 @@ using Xunit.Abstractions;
 
 namespace Survival.Tests;
 
-/// The old forage screen restored (porting restore 1): one luck a search, clues, Keep Walking, scavenging, the
+/// The old forage screen restored (porting restore 1): one luck a search, clues, Keep Walking, the
 /// discoveries that lay real things, search effort, the ground's word and the tutorials.
 public class ForageRestoreTests(ITestOutputHelper output)
 {
@@ -143,55 +143,20 @@ public class ForageRestoreTests(ITestOutputHelper output)
                 Assert.True(Clues.YieldFactor([frozen], focus, r) < 1);
     }
 
-    // ---- scavenging ----
-
-    [Fact]
-    public void AScavengeClue_LaysARealCarcass_PartEaten_WhenTheSearchEnds()
-    {
-        int ravens = ClueIndex(c => c.Text == "Circling ravens ahead");
-        var clue = Clues.Table.Clues[ravens];
-        var w = WithPools(Forage);
-        var me = w.Agent(P);
-        var events = new List<WorldEvent>();
-        // Laid on a roll (Work.ScavengeCarcassPct): the first draw whose trail ends at a carcass.
-        for (int draw = 0; w.Tiles.GetValueOrDefault(Camp(w))?.Carcasses == null; draw++)
-        {
-            Pools.ForageStateFor(w, ForageId(w)).ClueDraw = draw;
-            Work.End(w, me, new WorkSession { Activity = new Gather(P, 0), Pool = ForageId(w), Minutes = 15, LuckFactor = 1, Clues = [ravens], ClueDraw = draw }, events);
-        }
-        var c = Assert.Single(w.Tiles[Camp(w)].Carcasses!);
-        Assert.Contains(clue.Animals!, a => a.Animal.ToString() == c.Animal);
-        Assert.Contains(events, e => e is Scavenged s && s.Animal != null);
-        Assert.Equal(Pools.FoundDead, c.Cause!.Value.What);
-    }
-
-    [Fact]
-    public void ABonesOnlyClue_LeavesBoneScraps_AndNoCarcass()
-    {
-        int pellets = ClueIndex(c => c.Kind == ClueKind.Scavenge && c.Animals == null);
-        var w = WithPools(Forage);
-        double before = Items.Have(Items.Pack(w, P), Resource.Bone);
-        Work.End(w, w.Agent(P), new WorkSession { Activity = new Gather(P, 0), Pool = ForageId(w), Minutes = 15, LuckFactor = 1, Clues = [pellets] }, []);
-        Assert.True(Items.Have(Items.Pack(w, P), Resource.Bone) > before);
-        Assert.Null(w.Tiles.GetValueOrDefault(Camp(w))?.Carcasses);
-    }
-
     // ---- discoveries that lay real things ----
 
     [Fact]
     public void FindingACarcassFind_LaysTheCarcass_AndThePoolIsNoLongerListed()
     {
         var w = WithPools(Forage, new CarcassFind("Frozen Hare", Species.Hare, 0, 0.01));
-        int scavenged = Sim.Step(w, new Gather(P, 0), 30).Events.OfType<Scavenged>().Count(e => e.Animal != null); // a scavenge clue lays its own
-        var c = w.Tiles[Camp(w)].Carcasses!.First();
-        Assert.Equal(1 + scavenged, w.Tiles[Camp(w)].Carcasses!.Count);
+        Sim.Step(w, new Gather(P, 0), 30);
+        var c = Assert.Single(w.Tiles[Camp(w)].Carcasses!);
         Assert.Equal("Hare", c.Animal);
         Assert.DoesNotContain(Verbs.At(w, P).LocationFeatures, f => f.LocationFeature.Kind == LocationFeatureKind.Pool && f.LocationFeature.Index == 1);
         // A finder who comes after (here, the same person with the find forgotten) finds what is left, not a second carcass.
         Memory.Of(w.Agent(P)).Discovered.Clear();
-        int before = w.Tiles[Camp(w)].Carcasses!.Count;
-        scavenged = Sim.Step(w, new Gather(P, 0), 30).Events.OfType<Scavenged>().Count(e => e.Animal != null);
-        Assert.Equal(before + scavenged, w.Tiles[Camp(w)].Carcasses!.Count);
+        Sim.Step(w, new Gather(P, 0), 30);
+        Assert.Single(w.Tiles[Camp(w)].Carcasses!);
     }
 
     [Fact]

@@ -112,7 +112,7 @@ public static class Report
                             break;
                         case ShelterFind: break; // found: standing, the shelter's own row says so
                         case CarcassFind cf when !FoundByAnyone(w, id):
-                            Add(t, "carcass find", FindCategory.Resource, null, Invariant($"{cf.Name} ({cf.Animal}, {Names.Pct(cf.HarvestedPct)} eaten), hidden"));
+                            Add(t, "carcass find", FindCategory.Resource, null, Invariant($"{cf.Name} ({cf.Animal}, {Names.Pct(cf.EatenPct)} eaten if killed), hidden"));
                             break;
                         case PileFind sf when !FoundByAnyone(w, id):
                             Add(t, "pile find", FindCategory.Resource, null, $"{sf.Name}, hidden");

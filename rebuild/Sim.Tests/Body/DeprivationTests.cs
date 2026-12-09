@@ -259,11 +259,7 @@ internal static class Deprive
 
     /// The stomach empty, fat nearly gone and muscle wasted to where hunger begins to harm the heart: hunger at
     /// full, and the body wasted.
-    internal static void Starved(BodyState b)
-    {
-        double muscleKg = Body.LethalMuscleOfFreshPct * SpeciesTable.FreshMuscleKg(Species.Human, b);
-        (b.CaloriesKcal, b.FatKg, b.MuscleKg) = (0, 0.05 * (b.StructuralKg + muscleKg), muscleKg);
-    }
+    internal static void Starved(BodyState b) => Body.Starve(b, Species.Human);
 
     /// All three at full.
     internal static void Wholly(BodyState b)
