@@ -14,3 +14,5 @@ Revised: `SnareSeen.By` wrote `"By": null` on every remembered snare → ignored
 Revised: a derived `SnareChecked.Broken` pushed WorldEvent.cs over its comment ratchet and only tests read it → dropped; the two tests that asserted `check.Broken` now assert `check.BrokenBy` (the wolf they set).
 Revised: the `snare-broken` scenario sets `BrokenBy` directly, because `Snares.Taken` is internal and not visible to the host; the real path is covered by `CheckingASnareABearBroke_NamesTheBear`.
 Follow-up: Phase2GateTests.ThirtyDays_SaveAndLoadAtDay15_MatchesAStraightRun and Phase3GateTests.MixedRun_SavedAndLoadedEveryFewSteps_IsByteIdenticalToAStraightRun (Slow) fail on main at 1337ae2d as on this branch; the nightly run reports them.
+Revised (review, term): the comment said the breaker is "read in the sign it left", but a Sign is a noticed reading of a location feature → reworded to "plain to its setter at a check".
+Revised (review): the tile sheet fell back to a bare "Broken" when a remembered broken snare had no breaker, a stand-in no path now reaches → it throws instead.

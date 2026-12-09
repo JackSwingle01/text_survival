@@ -279,7 +279,7 @@ public class SnareTests
         Assert.NotNull(Carcasses.Find(w, tile, hare.Id)); // the remains are still there to butcher
     }
 
-    /// A bear breaks the snare taking its catch, #915: checking it, the setter reads the bear in the sign and remembers it.
+    /// A bear breaks the snare taking its catch, #915: checking it, the setter is told it was a bear and remembers it.
     [Fact]
     public void CheckingASnareABearBroke_NamesTheBear()
     {

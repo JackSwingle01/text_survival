@@ -180,7 +180,7 @@ static class TileSheet
         SnareFound.Set => "Set",
         SnareFound.Empty => "Empty",
         SnareFound.Catch => "Took a catch",
-        SnareFound.Broken => seen.By is { } by ? $"Broken by {Names.A(Names.Of(by))}" : "Broken",
+        SnareFound.Broken => $"Broken by {Names.A(Names.Of(seen.By ?? throw new ArgumentException("a broken snare is remembered with its breaker", nameof(seen))))}",
         _ => throw new ArgumentOutOfRangeException(nameof(seen), seen.Found, null),
     };
 

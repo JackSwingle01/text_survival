@@ -11,8 +11,8 @@ public sealed class SnareState
     public required AgentId SetBy { get; init; }
     /// The carcass it went off on, by id on its tile: it takes nothing more until checked; it may since be eaten or rotted.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Held { get; set; }
-    /// The kind of animal that sprang it (SnareBroken), read in the sign it left: broken, it catches nothing more, and
-    /// what it held lies open to anyone.
+    /// The kind of animal that sprang it (SnareBroken), plain to its setter at a check: broken, it catches nothing more,
+    /// and what it held lies open to anyone.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Species? BrokenBy { get; set; }
     [JsonIgnore] public bool Broken => BrokenBy != null;
 }
