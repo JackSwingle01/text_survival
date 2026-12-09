@@ -76,12 +76,15 @@ jobs:
       plays: ${{ steps.plays.outputs.plays }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
 
       # One cheap turn, only for the usage report that comes with it.
       - name: Read plan usage
         id: probe
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -159,6 +162,9 @@ jobs:
         play: ${{ fromJSON(needs.plan.outputs.plays) }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -209,7 +215,7 @@ jobs:
       - name: Read plan usage
         id: probe
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -229,7 +235,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           PLAYTEST_CLI: ${{ runner.temp }}/game/Cli
@@ -328,12 +334,15 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Publish the game
         run: dotnet publish rebuild/Cli -c Release -o "$RUNNER_TEMP/game"
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: playtest-play-*
           path: ${{ runner.temp }}/plays
@@ -345,6 +354,15 @@ jobs:
           set -euo pipefail
           plays="$RUNNER_TEMP/plays"
           mkdir -p "$plays"
+          # download-artifact puts a lone match straight in the path and several in folders by name:
+          # a lone play goes into its folder, named as the artifact list names it.
+          if [ -f "$plays/transcript.txt" ]; then
+            name=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" \
+                     --jq '[.artifacts[].name | select(startswith("playtest-play-"))][0]')
+            mkdir "$RUNNER_TEMP/$name"
+            find "$plays" -mindepth 1 -maxdepth 1 -exec mv {} "$RUNNER_TEMP/$name/" \;
+            mv "$RUNNER_TEMP/$name" "$plays/"
+          fi
           played=()
           for d in "$plays"/playtest-play-*/; do
             [ -s "$d/transcript.txt" ] && played+=("${d%/}")
@@ -364,7 +382,7 @@ jobs:
         id: probe
         if: steps.plays.outputs.count != '0'
         continue-on-error: true
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -391,7 +409,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 75
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1, 2026-11-20
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
