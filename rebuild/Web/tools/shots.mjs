@@ -449,6 +449,11 @@ const STATES = {
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
   // The old camp's snare on the map, as last checked (#698).
   'sheet-map': { scenario: 'sheet', steps: [] },
+  // A snare a bear broke, checked (#915): "Broken by a bear" on the camp's sheet.
+  'snare-broken': {
+    scenario: 'snare-broken',
+    steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
+  },
   // The companion's opinion of you on the camp's sheet (#759): the number, the bar and the two things she saw you do.
   'sheet-opinion': {
     scenario: 'opinion',

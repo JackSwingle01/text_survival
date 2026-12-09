@@ -269,14 +269,39 @@ public class SnareTests
     public void CheckingABrokenSnare_FindsItBroken_AndItIsGone()
     {
         var w = Holding(out var tile, out var id, out var hare);
-        w.Snares[id].Broken = true;
+        w.Snares[id].BrokenBy = Species.Wolf;
         w.Agent(P).Tile = tile;
         var check = Assert.Single(Sim.Step(w, new CheckSnare(P, id), 30).Events.OfType<SnareChecked>());
-        Assert.True(check.Broken);
+        Assert.Equal(Species.Wolf, check.BrokenBy);
         Assert.Equal(Species.Hare, check.Caught);
         Assert.False(w.Snares.ContainsKey(id));
         Assert.Equal(SnareFound.Broken, Memory.Of(w.Agent(P)).Places[tile].Snare!.Value.Found);
         Assert.NotNull(Carcasses.Find(w, tile, hare.Id)); // the remains are still there to butcher
+    }
+
+    /// A bear breaks the snare taking its catch, #915: checking it, the setter is told it was a bear and remembers it.
+    [Fact]
+    public void CheckingASnareABearBroke_NamesTheBear()
+    {
+        var w = Holding(out var tile, out var id, out var hare);
+        var bear = w.Agent(Agents.Spawn(w, Species.Bear, tile));
+        Snares.Taken(w, bear, hare.Id, []);
+        Assert.Equal(Species.Bear, w.Snares[id].BrokenBy);
+        w.Agent(P).Tile = tile;
+        var check = Assert.Single(Sim.Step(w, new CheckSnare(P, id), 30).Events.OfType<SnareChecked>());
+        Assert.Equal("The snare is broken. A bear has been at the hare in it.", Narration.Of(w, check)!.Text);
+        Assert.Equal(Species.Bear, Memory.Of(w.Agent(P)).Places[tile].Snare!.Value.By);
+    }
+
+    /// One that broke a snare it was never held by, its catch since gone, is named all the same.
+    [Fact]
+    public void ABrokenSnareWithNothingLeft_NamesWhatBrokeIt()
+    {
+        var w = Ground(12 * 60, out var tile);
+        var id = new SnareId(w.NextSnareId++);
+        w.Snares[id] = new SnareState { Tile = tile, Gear = Items.Make("simple_snare"), SetBy = P, BrokenBy = Species.Wolf };
+        var check = Assert.Single(Sim.Step(w, new CheckSnare(P, id), 30).Events.OfType<SnareChecked>());
+        Assert.Equal("The snare is broken. A wolf has broken it.", Narration.Of(w, check)!.Text);
     }
 
     /// Taking up a broken snare puts nothing back in the pack.
@@ -284,10 +309,10 @@ public class SnareTests
     public void TakingUpABrokenSnare_ReturnsNothing()
     {
         var w = Holding(out var tile, out var id, out _);
-        w.Snares[id].Broken = true;
+        w.Snares[id].BrokenBy = Species.Wolf;
         w.Agent(P).Tile = tile;
         var check = Assert.Single(Sim.Step(w, new TakeUpSnare(P, id), 30).Events.OfType<SnareChecked>());
-        Assert.True(check.Broken);
+        Assert.Equal(Species.Wolf, check.BrokenBy);
         Assert.False(w.Snares.ContainsKey(id));
         Assert.DoesNotContain(Items.Pack(w, P).Gear, g => g.Kind == "sinew_snare");
     }

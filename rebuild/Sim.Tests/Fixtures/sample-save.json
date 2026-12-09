@@ -754,7 +754,8 @@
               "Snare": {
                 "Gear": "simple_snare",
                 "Found": "Broken",
-                "Minute": -733
+                "Minute": -733,
+                "By": "Hyena"
               }
             },
             "6,42": {
@@ -3593,7 +3594,7 @@
         "MaxDurability": 3
       },
       "SetBy": 0,
-      "Broken": true
+      "BrokenBy": "Hyena"
     }
   },
   "NextSnareId": 2,

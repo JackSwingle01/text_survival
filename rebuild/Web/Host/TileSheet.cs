@@ -67,7 +67,7 @@ static class TileSheet
         if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         // As last checked, even underfoot: what it holds now is learned by checking it.
-        if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare.Found), snare.Minute));
+        if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare), snare.Minute));
         var discovered = Memory.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
         if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
         foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
@@ -175,13 +175,13 @@ static class TileSheet
         yield return new("ui/inspect", "Seen", null, s.Minute);
     }
 
-    static string SnareWord(SnareFound found) => found switch
+    static string SnareWord(SnareSeen seen) => seen.Found switch
     {
         SnareFound.Set => "Set",
         SnareFound.Empty => "Empty",
         SnareFound.Catch => "Took a catch",
-        SnareFound.Broken => "Broken",
-        _ => throw new ArgumentOutOfRangeException(nameof(found), found, null),
+        SnareFound.Broken => $"Broken by {Names.A(Names.Of(seen.By ?? throw new ArgumentException("a broken snare is remembered with its breaker", nameof(seen))))}",
+        _ => throw new ArgumentOutOfRangeException(nameof(seen), seen.Found, null),
     };
 
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)

@@ -396,6 +396,21 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // A snare set at camp has taken a hare, and a bear has broken it taking the hare, #915; the player has
+            // checked it: the tile sheet names the bear.
+            case "snare-broken":
+                {
+                    if (SmallGame.GroundAt(w, p.Tile) == null)
+                        throw new InvalidOperationException($"The snare-broken scenario sets a snare at camp; seed {w.Seed} has no small game there");
+                    Items.Pack(w, AgentId.Player).Gear.Add(Items.Make("simple_snare"));
+                    Sim.Step(w, new SetSnare(AgentId.Player, "simple_snare"), Snares.SetMinutes);
+                    var id = Snares.At(w, p.Tile).Single();
+                    var hare = Carcasses.Create(w, p.Tile, nameof(Species.Hare), SpeciesTable.NewBody(Species.Hare, w.Rng("scenario")), w.Minute);
+                    w.Snares[id].Held = hare.Id;
+                    w.Snares[id].BrokenBy = Species.Bear;
+                    Sim.Step(w, new CheckSnare(AgentId.Player, id), Snares.CheckMinutes);
+                    break;
+                }
             // The companion beside the player at camp has seen them lay a stick in a cold pit there and, an hour on, put one on
             // the pile (#759): her opinion of them and its two causes on the camp's sheet.
             case "opinion":

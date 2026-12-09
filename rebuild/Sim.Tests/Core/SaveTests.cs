@@ -322,8 +322,8 @@ public class SaveFixtureTests
         Memory.Of(w.Agent(P)).KnowSnare(w, snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
         // A simple snare beside it, broken by an animal too heavy for it, and one found broken before (#699).
         var brokenTile = new TileId(camp.X + 1, camp.Y - 1);
-        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, Broken = true };
-        Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900));
+        w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, BrokenBy = Species.Hyena };
+        Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900, Species.Hyena));
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
