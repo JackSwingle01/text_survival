@@ -116,12 +116,10 @@ public sealed record ProgressDto(long? FinishMinute, string? Why);
 
 /// The forage ground here, as the forage screen draws it. Quality: the ground's word, once foraged here. Effort: how
 /// hard the player has searched the tile, never what is left. Foci: a verb for each focus on offer, General last, each
-/// with its sub-category hint. Clues: what the player notices now; Focus, the offered focus a resource clue points to.
-/// Yield: what a minute's search brings against an unhindered one.
-public sealed record ForageDto(string? Quality, string Effort, IReadOnlyList<FocusDto> Foci, IReadOnlyList<ClueDto> Clues, string? WalkVerb,
+/// with its sub-category hint. Yield: what a minute's search brings against an unhindered one.
+public sealed record ForageDto(string? Quality, string Effort, IReadOnlyList<FocusDto> Foci, string? WalkVerb,
     OddsDto Yield);
 public sealed record FocusDto(string Focus, string Hint, string Verb);
-public sealed record ClueDto(string Text, string Kind, string? Focus);
 
 /// A bet as its factors: start at BasePct, apply each term, clamp. DeltaPct is each
 /// term's signed share, so BasePct plus the deltas is RawPct; TotalPct is that clamped.

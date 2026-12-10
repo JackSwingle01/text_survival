@@ -1732,7 +1732,7 @@ function renderForage(d, v) {
 }
 function forageChoose(f, focus) {
   return `
-    <div class="row"><button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking to find new clues'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button></div>
+    <div class="row"><button class="act" data-verb="${focus.verb}" data-forage="1">Search <span class="num">(${dur(S.forage.mins)})</span> <span class="key">G</span></button><button class="act quiet" data-verb="${f.walkVerb}" ${tip('Keep walking', ['Spend 5 minutes walking the ground, searching it'])}>Keep walking <span class="num">(5 min)</span> <span class="key">K</span></button></div>
     <div class="sec"><span class="label">Look for</span><div class="chips">${f.foci.map((x) => `<button class="chip" data-focus="${x.focus}" aria-pressed="${x.focus === focus.focus}" ${tip(cap(x.focus), [x.hint])}>${img(FOCUS_ICON[x.focus] ?? 'ui/foraging')}${esc(x.focus === 'anything' ? 'General' : cap(x.focus))}</button>`).join('')}</div>
       <p class="note">${esc(focus.hint)}</p></div>
     <div class="sec"><span class="label">How long</span><div class="chips">${(byId(focus.verb)?.durations ?? []).map((m) => `<button class="chip" data-mins="${m}" aria-pressed="${S.forage.mins === m}">${dur(m)}</button>`).join('')}</div></div>`;
@@ -1757,13 +1757,6 @@ function forageSearch(d, v, f) {
           )
         : [];
   const mood = job?.mood;
-  const clues = f.clues
-    .map((c) =>
-      c.focus
-        ? `<button class="clue" data-focusname="${esc(c.focus)}" ${running ? 'disabled' : ''} ${tip(c.text, [`Look for ${c.focus}`])}>${img('ui/inspect')}<span>${esc(c.text)}</span></button>`
-        : `<div class="clue still">${img(c.kind === 'scavenge' ? 'carcass' : c.kind === 'game' ? 'ui/tracks' : 'ui/inspect')}<span>${esc(c.text)}</span></div>`,
-    )
-    .join('');
   return `
     <div class="row">${
       running
@@ -1802,7 +1795,6 @@ function forageSearch(d, v, f) {
             .join('')}</p>`
         : ''
     }
-    ${clues ? section('You notice', `<div class="clues">${clues}</div>`) : ''}
     <div class="sec"><div class="sec-h"><span class="label">The ground</span><span class="aside">${esc(f.effort)}</span></div>
       <p class="ground">${f.quality ? `What's left looks <b>${esc(f.quality)}</b>.` : "You haven't foraged here yet."}</p></div>`;
 }
@@ -1823,7 +1815,7 @@ const FOCUS_ICON = {
   anything: 'ui/foraging',
 };
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-focus],[data-mins],[data-focusname]');
+  const b = e.target.closest('[data-focus],[data-mins]');
   if (!b || S.busy) return;
   if (S.drawer?.kind === 'time' && b.dataset.mins) {
     S.mins[S.drawer.verbKind] = +b.dataset.mins;
@@ -1831,11 +1823,7 @@ document.addEventListener('click', (e) => {
   }
   if (S.drawer?.kind !== 'forage') return;
   if (b.dataset.focus) S.forage.focus = b.dataset.focus;
-  else if (b.dataset.mins) S.forage.mins = +b.dataset.mins;
-  else {
-    S.forage.focus = b.dataset.focusname;
-    return forageDone();
-  } // a clue on the results picks its focus, back on the choice
+  else S.forage.mins = +b.dataset.mins;
   renderDrawer();
 });
 

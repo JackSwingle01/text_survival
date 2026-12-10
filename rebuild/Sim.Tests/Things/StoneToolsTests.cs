@@ -200,7 +200,6 @@ public class StoneToolsTests
         static IEnumerable<Resource> Rolled(IEnumerable<LootRoll> rolls) =>
             rolls.SelectMany(l => (l.Resource is Resource r ? [r] : Enumerable.Empty<Resource>()).Concat(Rolled(l.Of ?? [])));
         foreach (var (table, rolls) in Content.Loot) foreach (var r in Rolled(rolls)) yield return ($"loot {table}", r);
-        foreach (var c in Clues.Table.Clues) foreach (var r in c.Resources ?? []) yield return ($"clue {c.Text}", r);
     }
 
     [Fact]

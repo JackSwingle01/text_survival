@@ -106,7 +106,6 @@ static class ViewText
         {
             yield return $"  [forage ground] {(f.Quality is { } q ? $"{q}, " : "")}searched: {f.Effort}, yield {Pct(f.Yield.TotalPct)}";
             foreach (var x in f.Foci) yield return $"     focus {x.Focus}: {x.Hint}";
-            foreach (var x in f.Clues) yield return $"     clue: {x.Text}{(x.Focus is { } to ? $" (points to {to})" : "")}";
         }
     }
 

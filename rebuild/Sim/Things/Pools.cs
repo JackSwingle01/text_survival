@@ -93,8 +93,6 @@ public sealed class ForageState : PoolState
 {
     public double HoursForaged { get; set; }
     public long LastForagedMinute { get; set; }
-    /// Which draw of clues the ground shows now: a search or a walk about moves it on.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ClueDraw { get; set; }
     /// Grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as DropRegrown drops records.
     public SortedList<Resource, Grazing> Grazed { get; init; } = [];
 }
@@ -521,7 +519,7 @@ public static class Pools
                 var grazing = forage.Grazed.Values[g];
                 if (grazing.Level - (world.Minute - grazing.Minute) / 60.0 / ForageRespawnHours <= 0) forage.Grazed.RemoveAt(g);
             }
-            if (forage.Grazed.Count == 0 && forage.HoursForaged <= 0 && forage.ClueDraw == 0) pools.RemoveAt(p);
+            if (forage.Grazed.Count == 0 && forage.HoursForaged <= 0) pools.RemoveAt(p);
         }
         if (pools.Count == 0) tile.Pools = null;
     }
@@ -537,7 +535,7 @@ public static class Pools
 
     public static LuckTier TierOf(double luckFactor) => luckFactor switch { < 0.6 => LuckTier.Lean, < 1.2 => LuckTier.Normal, < 1.8 => LuckTier.Good, _ => LuckTier.Jackpot };
 
-    public static string QualityWord(double density) => Clues.Table.Quality.First(q => density >= q.AtLeast).Word;
+    public static string QualityWord(double density) => Content.Tables.Foraging.Quality.First(q => density >= q.AtLeast).Word;
 
     public static PoolId? ForageAt(World world, TileId tile)
     {
@@ -551,7 +549,7 @@ public static class Pools
     /// The focuses a forage ground offers, each with the words for what it would turn up: those that grow here, and General.
     public static IReadOnlyList<(ForageFocus Focus, string Hint)> Foci(ForagePool def)
     {
-        string Hint(IEnumerable<ForageItem> items) => string.Join(", ", items.Select(i => Clues.Table.Hints[i.Resource]).Distinct());
+        string Hint(IEnumerable<ForageItem> items) => string.Join(", ", items.Select(i => Content.Tables.Foraging.Hints[i.Resource]).Distinct());
         var foci = new List<(ForageFocus, string)>();
         foreach (var f in new[] { ForageFocus.Fuel, ForageFocus.Food, ForageFocus.Medicine, ForageFocus.Materials })
             if (def.Items.Any(i => Work.InFocus(i.Resource, f))) foci.Add((f, Hint(def.Items.Where(i => Work.InFocus(i.Resource, f)))));
@@ -602,7 +600,7 @@ public static class Pools
     {
         double hours = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(tile)?.SearchedHours ?? 0;
         double pct = hours / ThoroughSearchHours(world, tile);
-        return Clues.Table.SearchBands.First(b => pct < b.BelowPct).Word;
+        return Content.Tables.Foraging.SearchBands.First(b => pct < b.BelowPct).Word;
     }
 
     public static double ThoroughSearchHours(World world, TileId tile)
