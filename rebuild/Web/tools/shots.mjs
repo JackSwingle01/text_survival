@@ -525,6 +525,8 @@ const STATES = {
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  // A discovery's carcass dead of something (#914): a frozen hare a wolf killed and ate from, on the tile sheet.
+  'found-kill': { scenario: 'found', steps: [placeSheet('q.carcass')] },
   // Used ground (#607): worked, grazed, felled and picked ground, alone and together, on forest, plain, marsh and hills,
   // in July and under January's snow.
   used: { scenario: 'used', steps: [] },

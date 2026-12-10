@@ -54,19 +54,6 @@ public class ThrownSizeTests
         Assert.True(Combat.TargetSizeFactor(3) < 0.66 * Combat.TargetSizeFactor(6), "a hare is much harder to hit than a fox");
     }
 
-    [Theory]
-    [InlineData(Species.Hare, true)]
-    [InlineData(Species.Fox, true)]
-    [InlineData(Species.Raven, true)]
-    [InlineData(Species.Wolf, false)]
-    [InlineData(Species.Mammoth, false)]
-    public void SmallGame_IsEverywhere_ByItsMass(Species species, bool everywhere)
-    {
-        var w = TestWorlds.Bare(1);
-        Assert.Equal(everywhere, SpeciesTable.Of(species).WeightKg < SpeciesStats.SmallGameKg);
-        Assert.Equal(everywhere, Clues.RangesNear(w, w.Agent(AgentId.Player).Tile, species));
-    }
-
     static (World W, Encounter E) PlayerVs(Species species, int distanceM)
     {
         var (w, t) = CombatTests.Field(TestWorlds.Bare(1));

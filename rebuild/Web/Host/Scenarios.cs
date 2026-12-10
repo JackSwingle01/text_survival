@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -17,6 +17,9 @@ public static class Scenarios
     const double ColdScenarioCoreF = 93.5;
     /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins (SleepDebt).
     const double SpentScenarioPctOfRamp = 0.55;
+
+    /// Draws the found scenario tries for a wolf's kill; how often one comes up is FoundCarcasses.Lay's cause draw.
+    const int FoundScenarioMaxDraws = 50;
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
     const long WinterMinute = 198 * 1440;
@@ -300,6 +303,27 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // A discovery's frozen hare, laid where wolves range and dead of a wolf: the first draw that comes out a wolf's
+            // kill, on an open tile beside camp, the wolves gone again and the player stood on it.
+            case "found":
+                {
+                    var m = Map.Of(w);
+                    var tile = Enumerable.Range(1, 4).SelectMany(r => new TileId[] { new(p.Tile.X + r, p.Tile.Y), new(p.Tile.X - r, p.Tile.Y) })
+                        .Cast<TileId?>().FirstOrDefault(t => m.InBounds(t!.Value) && m.TerrainAt(t.Value).IsPassable())
+                        ?? throw new InvalidOperationException($"The found scenario needs open ground beside camp; seed {w.Seed} has none");
+                    var wolves = Agents.SpawnGroup(w, Species.Wolf, tile, 2);
+                    for (int draw = 0; ; draw++)
+                    {
+                        if (draw == FoundScenarioMaxDraws) throw new InvalidOperationException($"The found scenario drew no wolf's kill; seed {w.Seed}");
+                        var c = FoundCarcasses.Lay(w, tile, Species.Hare, 0.5, $"scenario found {draw}");
+                        if (c.EatenBy is [Species.Wolf]) { Carcasses.FreezeThrough(c); break; }
+                        w.Tiles[tile].Carcasses!.Remove(c);
+                    }
+                    foreach (var wolf in wolves) w.Agents.Remove(wolf);
+                    (p.Tile, p.Crossing) = (tile, null);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
             // Used ground on forest, plain, marsh and hills (#607); used-winter: the same in mid-January's snow.
             case "used":
             case "used-winter":
@@ -423,17 +447,18 @@ public static class Scenarios
                     Sim.Step(w, new CheckSnare(AgentId.Player, id), Snares.CheckMinutes);
                     break;
                 }
-            // The companion beside the player at camp has seen them lay a stick in a cold pit there and, an hour on, put one on
-            // the pile (#759): her opinion of them and its two causes on the camp's sheet.
+            // The companion beside the player at camp has seen them lay a stick in a cold pit there and, a minute on, put one on
+            // the pile (#759): her opinion of them and its two causes on the camp's sheet. Both while she is still at camp,
+            // since an hour on her foraging may have taken her elsewhere.
             case "opinion":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPieces(pack, Resource.Stick, [0.5, 0.5]);
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile }; // a cold pit at camp
-                    foreach (var act in new Activity[] { new AddFuel(AgentId.Player, Resource.Stick, 0.5), new Wait(AgentId.Player), new PutDown(AgentId.Player, Resource.Stick, 0.5) })
+                    foreach (var act in new Activity[] { new AddFuel(AgentId.Player, Resource.Stick, 0.5), new PutDown(AgentId.Player, Resource.Stick, 0.5) })
                     {
                         if (Sim.Refusal(w, act) is { } refused) throw new InvalidOperationException($"The opinion scenario's {act} is refused on seed {w.Seed}: {refused.Reason}");
-                        Sim.Step(w, act, act is Wait ? 60 : 1);
+                        Sim.Step(w, act, 1);
                     }
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;

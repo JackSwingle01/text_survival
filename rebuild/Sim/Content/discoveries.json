@@ -154,9 +154,10 @@
   //   BoneScatter: the "look for signs" choice (wolf sign, the bear's ClaimedTerritory tension).
   //   WaterSource: thin ice at the edge (15%: cold and wet, no water) and bad water when drunk at once (nausea); the source is always there.
   //   FireOrigin: nothing beyond the tinder.
-  // FrozenSmallGame was a feature, not an event (the old 50/50 hare or ptarmigan): one of the tile's small game.
-  "FrozenSmallGame": { "name": "Frozen Carcass", "found": ["Something small lies frozen stiff in the snow, untouched."],
-   "carcass": { "smallGame": true, "harvestedPct": [0, 0], "frozen": true } },
+  // FrozenSmallGame was a feature, not an event (the old 50/50 hare or ptarmigan): one of the tile's small game, dead of
+  // what could have killed it there (FoundCarcasses); eatenPct is what a killer ate.
+  "FrozenSmallGame": { "name": "Frozen Carcass", "found": ["Something small lies frozen stiff in the snow."],
+   "carcass": { "smallGame": true, "eatenPct": [0.3, 0.7], "frozen": true } },
   // The old small-game territories found by searching (forest and clearing game trails, plain, hills, rocky): each makes
   // its tile's small game smallGameFactor times as dense (tuned by eye: the old territories added about 45% to
   // their terrain's density).

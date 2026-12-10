@@ -31,8 +31,9 @@ public sealed record StockItem(Resource Resource, int Units, double KgPerUnit, d
 /// A natural shelter, nothing to gather: finding it puts the shelter on the tile.
 public sealed record ShelterFind(ShelterDef Shelter, double RevealAtHours, double PlacementHeightM = 2.0, IReadOnlyList<string>? Found = null) : PoolDef(Shelter.Name);
 
-/// A dead animal, nothing to gather from the pool itself: finding it lays the carcass on the tile.
-public sealed record CarcassFind(string Name, Species Animal, double HarvestedPct, double RevealAtHours, IReadOnlyList<string>? Found = null,
+/// A dead animal, nothing to gather from the pool itself: finding it lays the carcass on the tile, dead of what could
+/// have killed it there, as FoundCarcasses draws it. EatenPct: the share of its meat a killer ate, if one killed it.
+public sealed record CarcassFind(string Name, Species Animal, double EatenPct, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.4, bool Frozen = false) : PoolDef(Name);
 
 /// Something somebody hid: finding it puts what it holds on the tile as a pile.
@@ -59,7 +60,7 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
 /// kilos and in how many it picks, told by Line after the find's found line.
 public sealed record FindOutcome(double Weight, string Line, IReadOnlyList<string> Loot, double Scale = 1);
 
-public sealed record CarcassRow(IReadOnlyList<double> HarvestedPct, IReadOnlyList<AnimalWeight>? Animals = null, bool Frozen = false, bool SmallGame = false);
+public sealed record CarcassRow(IReadOnlyList<double> EatenPct, IReadOnlyList<AnimalWeight>? Animals = null, bool Frozen = false, bool SmallGame = false);
 public sealed record AnimalWeight(Species Animal, double Weight);
 
 /// One item of a find, rolled in order. Only a harvest's items state RespawnHoursPerUnit; 0 never regrows.
@@ -381,7 +382,7 @@ public static class Pools
             double pick = rng.NextDouble() * animals.Sum(a => a.Weight);
             var animal = animals[^1].Animal;
             foreach (var a in animals) { if ((pick -= a.Weight) < 0) { animal = a.Animal; break; } }
-            return new CarcassFind(d.Name, animal, Uniform(rng, c.HarvestedPct[0], c.HarvestedPct[1]), revealAtHours, d.Found, Frozen: c.Frozen);
+            return new CarcassFind(d.Name, animal, Uniform(rng, c.EatenPct[0], c.EatenPct[1]), revealAtHours, d.Found, Frozen: c.Frozen);
         }
         if (d.Outcomes != null)
         {
@@ -973,8 +974,7 @@ public static class Pools
     static void LayCarcass(World world, PoolId id, CarcassFind find)
     {
         if (FoundByAnyoneElse(world, id)) return;
-        var body = SpeciesTable.NewBody(find.Animal, Rng.ForSystem(world.Seed, $"carcass find {id}"));
-        var c = Combat.LeaveCarcass(world, id.Tile, find.Animal, body, new Cause(null, FoundDead), find.HarvestedPct);
+        var c = FoundCarcasses.Lay(world, id.Tile, find.Animal, find.EatenPct, $"carcass find {id}");
         if (find.Frozen) Carcasses.FreezeThrough(c);
     }
 
@@ -985,8 +985,6 @@ public static class Pools
         foreach (var item in find.Items) for (int u = 0; u < item.Units; u++) AddUnit(pile, item);
         pile.Gear.AddRange(find.Gear.Select(g => new Gear { Kind = g.Kind, Durability = g.Durability, MaxDurability = g.MaxDurability }));
     }
-
-    public const string FoundDead = "found dead";
 
     static bool FoundByAnyoneElse(World world, PoolId id)
     {
