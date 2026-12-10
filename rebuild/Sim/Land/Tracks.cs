@@ -95,7 +95,7 @@ public static class Tracks
         Stamp(world, to, maker, heading, 1, individualDepth, now);
 
         // Only neighbours share an edge: crediting one arbitrary edge for a multi-tile hop would pack a route nothing walked.
-        if (Math.Abs(from.X - to.X) + Math.Abs(from.Y - to.Y) != 1) return;
+        if (MapGen.Manhattan(from, to) != 1) return;
         // Saturating, as grazing does: the first crossings pack the most, and each packs a share of what is still loose.
         var edge = new EdgeId(from, to);
         double settled = TroddenAt(world, edge, now);
@@ -281,7 +281,7 @@ public static class Tracks
 
     /// Whether anything has walked the edge between neighbours a and b: only then does its half of a tile read differently.
     public static bool IsTrodden(World world, TileId a, TileId b) =>
-        Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1 && TroddenEdges(world).Contains(new EdgeId(a, b));
+        MapGen.Manhattan(a, b) == 1 && TroddenEdges(world).Contains(new EdgeId(a, b));
 
     /// Trails' edges, never saved: a SortedDictionary lookup boxes its key until the JIT optimises it. A write from
     /// outside Tracks is caught by the count, so a remove and an add with no read between would not be.

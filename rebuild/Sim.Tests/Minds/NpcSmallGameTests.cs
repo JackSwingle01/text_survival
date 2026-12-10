@@ -47,7 +47,7 @@ public class NpcSmallGameTests
         var (act, _) = Minds.Decide(w, npc, []);
         var plan = MindOf(npc).Plan;
         Assert.Equal(Stat.Food, plan?.Stat);
-        Assert.True(TargetOf(npc) is TileId at && Math.Max(Math.Abs(at.X - marsh.X), Math.Abs(at.Y - marsh.Y)) <= NoForageTiles, $"{plan}");
+        Assert.True(TargetOf(npc) is TileId at && MapGen.Chebyshev(at, marsh) <= NoForageTiles, $"{plan}");
         Assert.True(TargetOf(npc) == marsh ? act == new HuntSmallGame(npc.Id) : act is Travel or PutDown, $"{act} for {plan}");
     }
 
