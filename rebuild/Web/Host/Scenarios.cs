@@ -18,7 +18,7 @@ public static class Scenarios
     /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins (SleepDebt).
     const double SpentScenarioPctOfRamp = 0.55;
 
-    /// Draws the found scenario tries for a wolf's kill: with the cold and hunger beside the wolf, a third of draws are one.
+    /// Draws the found scenario tries for a wolf's kill; how often one comes up is FoundCarcasses.Lay's cause draw.
     const int FoundScenarioMaxDraws = 50;
 
     /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
