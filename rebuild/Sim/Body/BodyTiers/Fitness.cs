@@ -1,7 +1,6 @@
 namespace Survival;
 
-/// The mean of the faculties but vision, each as its share of a fresh body of the species and sex, read with no
-/// surroundings (no dark, wet or load). One a fresh body lacks (a wolf's dexterity) is left out.
+/// The mean of the faculties but vision, as shares of a fresh body; one a fresh body lacks is left out.
 internal static class Fitness
 {
     static readonly int SexCount = Enum.GetValues<Sex>().Length;
@@ -13,8 +12,6 @@ internal static class Fitness
     static Faculties.FacultyRead FreshOf(Species species, Sex sex) =>
         Fresh[(int)species * SexCount + (int)(species == Species.Human ? sex : Sex.Male)];
 
-    /// A faculty as its share of a fresh body of the species and sex, read with no surroundings and held at
-    /// one for a body better than fresh. Zero for a faculty a fresh body lacks (a wolf's dexterity).
     internal static double Share(BodyState body, Species species, Faculty faculty)
     {
         double whole = FreshOf(species, body.Sex).Of(faculty);
