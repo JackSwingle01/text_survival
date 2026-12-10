@@ -14,7 +14,7 @@ report is the `show` output; the adversarial review is the cleanup proof plus th
 the end. Decided alone, as an unattended run.
 Revised: no tdd seams. No behaviour changes, so there is nothing to test first; the cleanup proof
 is the check.
-Revised: the files split over four forks working side by side, each touching only its own files;
+Revised: the files split over five forks working side by side, each touching only its own files;
 the lint fix and proof run once, after.
 
 ## Checks
