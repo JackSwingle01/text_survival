@@ -79,7 +79,6 @@ public static class Narration
             PutOnPile x => x.Who == me,
             PickedUp x => x.Who == me,
             PoolDiscovered x => x.Who == me,
-            Scavenged x => x.Who == me,
             TutorialShown x => x.Who == me,
             TreeFelled x => x.Who == me,
             Ate x => x.Who == me,
@@ -155,8 +154,6 @@ public static class Narration
             PickedUp x => (x.Taken ? $"{Does(x.Who, "take")} {Names.Amount(x.Resource, x.Kg, x.Pieces)} from the {(x.From is StationKind k ? Stations.Word(k) : "pile")}." : $"{Does(x.Who, "pick")} up {Names.Amount(x.Resource, x.Kg, x.Pieces)}.",
                 x.Taken ? Tone.Bad : Tone.Plain),
             PoolDiscovered x => (Me(x.Who) && Pools.FoundLine(world, x.Pool) is string found ? found : $"{Does(x.Who, "find")} {Names.Lower(x.Name)}.", Tone.Rare),
-            Scavenged x => (x.Animal is Species a ? $"{Does(x.Who, "find")} a {x.Remains} - {Names.Of(a)}. It could be butchered for resources."
-                : $"{Does(x.Who, "find")} some bone fragments.", Tone.Rare),
             TutorialShown x => (Tutorials.Text(x.Tutorial, x.Kg), Tone.Plain),
             TreeFelled => ("The tree comes down.", Tone.Good),
             UsedRemedy x when Remedies.DraughtOf(x.Remedy) != null => ($"{Does(x.Who, Remedies.IsDrunk(x.Remedy) ? "drink" : "chew")} {Names.Dose(x.Remedy)}.", Tone.Good),

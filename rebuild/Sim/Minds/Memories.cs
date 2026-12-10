@@ -45,7 +45,6 @@ public static class Memories
         Made x => Other(x.Who),
         ProjectAbandoned x => Other(x.Who),
         TreeFelled x => Other(x.Who),
-        Scavenged x => Other(x.Who),
         Asked x => Other(x.Who) && Other(x.Of),
         GoesFor x => Other(x.Who),
         _ => false,

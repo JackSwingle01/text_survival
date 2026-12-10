@@ -112,7 +112,6 @@ static class Words
         Dropped or LeftBehind => "ui/drop",
         PutOnPile or PickedUp => "ui/storage",
         PoolDiscovered => "ui/inspect",
-        Scavenged => "carcass",
         TutorialShown => "ui/help",
         TreeFelled => "forest",
         Ate => "ui/food",

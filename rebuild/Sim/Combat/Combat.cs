@@ -285,6 +285,8 @@ public static partial class Combat
 
     public static bool Hunts(Species predator) => Content.Tables.KillChances.ContainsKey(predator);
 
+    public static bool Hunts(Species predator, Species quarry) => Content.Tables.KillChances.GetValueOrDefault(predator)?.ContainsKey(quarry) == true;
+
     const double ActiveHoursBoldnessDelta = 0.1;
 
     /// Hunger and learned fear live on the mind and body (Fauna), so callers pass them in.

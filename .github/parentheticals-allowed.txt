@@ -2,7 +2,6 @@
 56 AGENTS.md
 109 GLOSSARY.md
 5 README.md
-203 documentation/clean-room-architecture.md
 10 documentation/porting.md
 25 documentation/ratchets.md
 14 documentation/save-format.md
@@ -171,7 +170,7 @@
 6 rebuild/Sim.Tests/Things/CampBuildsTests.cs
 3 rebuild/Sim.Tests/Things/CarcassSpoilingTests.cs
 19 rebuild/Sim.Tests/Things/CarcassTests.cs
-3 rebuild/Sim.Tests/Things/ForageRestoreTests.cs
+2 rebuild/Sim.Tests/Things/ForageRestoreTests.cs
 1 rebuild/Sim.Tests/Things/FrozenTests.cs
 12 rebuild/Sim.Tests/Things/ItemsTests.cs
 15 rebuild/Sim.Tests/Things/MakeTests.cs
@@ -260,12 +259,12 @@
 2 rebuild/Sim/Core/StopReason.cs
 25 rebuild/Sim/Core/Verbs.cs
 8 rebuild/Sim/Core/World.cs
-13 rebuild/Sim/Core/WorldEvent.cs
+12 rebuild/Sim/Core/WorldEvent.cs
 19 rebuild/Sim/Fire/Fire.cs
 1 rebuild/Sim/Fire/FireForecastCache.cs
 21 rebuild/Sim/Fire/Stations.cs
 1 rebuild/Sim/Land/Caches.cs
-4 rebuild/Sim/Land/Clues.cs
+3 rebuild/Sim/Land/Clues.cs
 3 rebuild/Sim/Land/Conditions.cs
 5 rebuild/Sim/Land/Exposure.cs
 13 rebuild/Sim/Land/Ground.cs
@@ -334,7 +333,7 @@
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
-24 rebuild/Sim/Things/Work.cs
+23 rebuild/Sim/Things/Work.cs
 15 rebuild/Tools/SimReplay/README.md
 1 rebuild/Tools/SonarConfig/SonarConfig.cs
 1 rebuild/Tools/Tune.Tests/ProgressTests.cs

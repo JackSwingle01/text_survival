@@ -3,20 +3,18 @@ namespace Survival;
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<LuckTier>))]
 public enum LuckTier { Lean, Normal, Good, Jackpot }
 
-/// What a clue promises: resources a matching focus finds more of, a poorer search, or remains.
-public enum ClueKind { Resource, Negative, Scavenge }
+/// What a clue promises: resources a matching focus finds more of, or a poorer search.
+public enum ClueKind { Resource, Negative }
 
-public enum ClueWhen { Always, Forest, Rocky, Water, Wind, Rain, Snow, DawnDusk, NearlyDepleted, Frozen, Grazed, Saturated, PredatorsNear, BearsNear }
+public enum ClueWhen { Always, Forest, Rocky, Water, Wind, Rain, Snow, DawnDusk, NearlyDepleted, Frozen, Grazed, Saturated }
 
 /// A once-per-game teaching line (GLOSSARY: Tutorial), kept in World.Tutorials so it never repeats.
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Tutorial>))]
 public enum Tutorial { FirstClue, Axe, Shovel, DayOneFuel }
 
-/// One clue (Content/foraging.json clues). Remains: the words a scavenge find is told in; no Animals is bone scraps.
-/// Frozen: the carcass it lays is frozen through.
+/// One clue (Content/foraging.json clues).
 public sealed record ClueDef(string Text, ClueKind Kind, ClueWhen When, double Weight, IReadOnlyList<Resource>? Resources = null,
-    double Yield = 1, IReadOnlyList<AnimalWeight>? Animals = null, IReadOnlyList<double>? HarvestedPct = null,
-    string? Remains = null, double PredatorBoost = 1, bool Frozen = false);
+    double Yield = 1);
 
 public sealed record QualityRow(string Word, double AtLeast);
 public sealed record SearchBand(string Word, double BelowPct);
@@ -27,7 +25,7 @@ public sealed record ForagingTables(IReadOnlyList<QualityRow> Quality, string Fa
 
 public readonly record struct Clue(int Index, ClueDef Def);
 
-/// What a forager notices before searching, from what grows here, the ground, the sky, the hour and the animals near.
+/// What a forager notices before searching, from what grows here, the ground, the sky and the hour.
 /// Seeded by the tile and its draw (ForageState.ClueDraw), so looking again shows the same clues until a search moves it on.
 public static class Clues
 {
@@ -82,15 +80,13 @@ public static class Clues
                 ClueKind.Resource => c.Weight * c.Yield * c.Resources!.Count(grows.Contains) / c.Resources!.Count,
                 ClueKind.Negative when c.When == ClueWhen.Grazed => c.Weight * place.GrazedLevel,
                 ClueKind.Negative => c.Weight,
-                ClueKind.Scavenge when c.Animals is { Count: > 0 } animals && !animals.Any(a => RangesNear(world, agent.Tile, a.Animal)) => 0,
-                ClueKind.Scavenge => c.Weight * (place.PredatorsNear ? c.PredatorBoost : 1),
             };
             if (weight > 0) pool.Add((new Clue(i, c), weight));
         }
         return pool;
     }
 
-    /// The place's facts the clues read, each from the real state of the tile, the sky and the herds near.
+    /// The place's facts the clues read, each from the real state of the tile and the sky.
     sealed class Place
     {
         readonly World world;
@@ -109,10 +105,6 @@ public static class Clues
         string Traits => m.SiteAt(tile)?.Traits ?? "";
         bool HasTrait(params string[] words) => words.Any(w => Traits.Contains(w, StringComparison.OrdinalIgnoreCase));
 
-        IReadOnlyList<Agent>? near;
-        IReadOnlyList<Agent> Near => near ??= [.. AnimalsNear(world, tile)];
-
-        public bool PredatorsNear => Near.Any(a => Fauna.IsPredator(a.Species));
         public double GrazedLevel => ((ForagePool)Pools.Def(world, forage)).Items.Select(i => Pools.GrazedLevel(world, forage, i.Resource)).DefaultIfEmpty(0).Average();
 
         public bool Holds(ClueWhen when) => when switch
@@ -130,22 +122,8 @@ public static class Clues
             ClueWhen.DawnDusk => Weather.MinuteOfDay(world.Minute) / 60 is DawnHour or DuskHour,
             ClueWhen.NearlyDepleted => Pools.ForageDensity(world, forage) < NearlyDepletedDensity,
             ClueWhen.Grazed => GrazedLevel > 0,
-            ClueWhen.PredatorsNear => PredatorsNear,
-            ClueWhen.BearsNear => Near.Any(a => IsBear(a.Species)),
         };
     }
-
-    /// A live one of its kind within RangesNearTiles, or small game (under SmallGameKg), taken to be everywhere.
-    public static bool RangesNear(World world, TileId tile, Species s) =>
-        SpeciesTable.Of(s).WeightKg < SpeciesStats.SmallGameKg || AnimalsNear(world, tile).Any(a => a.Species == s);
-
-    public const int RangesNearTiles = 10;
-
-    static IEnumerable<Agent> AnimalsNear(World world, TileId tile) =>
-        Nearby.Within(world, tile, RangesNearTiles).Where(a => SpeciesTable.Of(a.Species).IsAnimal && Sim.IsAlive(a));
-
-    /// A bear, by what it is rather than its name: a lone hunter that eats anything.
-    static bool IsBear(Species s) => Fauna.BehaviorOf(s) == SpeciesBehavior.Solitary && SpeciesTable.Of(s).Diet == Diet.Omnivore;
 
     const double RockyHazardLevel = 0.4, WindyLevel = 0.5, RainyPct = 0.3, SaturatedPct = 0.6, FrozenBelowF = 10, NearlyDepletedDensity = 1.2;
     /// Lying snow, rather than air below freezing, is what holds a track or shows scat.

@@ -286,6 +286,16 @@ public class TileSheetTests
         Assert.Contains(("Tooth marks", "Wolf"), Lines(sheet, "Carcass"));
     }
 
+    /// A discovery's carcass died of something: the found scenario's frozen hare, killed where wolves range.
+    [Fact]
+    public void A_found_carcass_a_wolf_killed_shows_its_tooth_marks_and_the_wolf_ate_from_it()
+    {
+        var (h, _, p) = Scenario("found");
+        var lines = Lines(Look(h, p.Tile), "Carcass");
+        Assert.Contains(("Tooth marks", "Wolf"), lines);
+        Assert.Contains(("Eaten by", "Wolf"), lines);
+    }
+
     /// The spear is told, the one who held it never: not their name, not "a person".
     [Fact]
     public void A_speared_kill_shows_a_spear_wound_and_no_one_s_name()
@@ -309,7 +319,8 @@ public class TileSheetTests
         Assert.Equal([("No wounds", null), ("Condition", "Starved")], Lines(sheet, "Carcass"));
     }
 
-    /// Animals do not die of the cold here (Body.LiveNeeds has no warmth); a person does, and is found frozen.
+    /// Animals in the sim do not die of the cold (Body.LiveNeeds has no warmth), though a found one can; a person does,
+    /// and is found frozen.
     [Fact]
     public void A_person_dead_of_the_cold_shows_Frozen()
     {

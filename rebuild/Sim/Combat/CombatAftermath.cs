@@ -90,8 +90,8 @@ public static partial class Combat
             Drift(world, id, far.FledHeading!.Value, far.FledTiles);
     }
 
-    internal static Carcass LeaveCarcass(World world, TileId tile, Species species, BodyState body, Cause cause, double harvestedPct = 0, long? diedMinute = null) =>
-        Carcasses.Create(world, tile, species.ToString(), body, diedMinute ?? world.Minute, isMegafauna: body.WeightKg > Carcasses.MegafaunaKg, harvestedPct: harvestedPct,
+    internal static Carcass LeaveCarcass(World world, TileId tile, Species species, BodyState body, Cause cause) =>
+        Carcasses.Create(world, tile, species.ToString(), body, world.Minute, isMegafauna: body.WeightKg > Carcasses.MegafaunaKg,
             special: SpeciesTable.Of(species).SpecialYieldsKg,
             cause: cause);
 
