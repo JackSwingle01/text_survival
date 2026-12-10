@@ -55,8 +55,8 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
     IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null);
 
-/// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled in kilos and
-/// in how many it picks by Scale, told by Line after the find's found line.
+/// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled by Scale in
+/// kilos and in how many it picks, told by Line after the find's found line.
 public sealed record FindOutcome(double Weight, string Line, IReadOnlyList<string> Loot, double Scale = 1);
 
 public sealed record CarcassRow(IReadOnlyList<double> HarvestedPct, IReadOnlyList<AnimalWeight>? Animals = null, bool Frozen = false, bool SmallGame = false);
@@ -226,8 +226,8 @@ public static class Pools
         return new ForagePool("forage", Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
     }
 
-    /// A named site's features as pools, in order. Frozen water is a travel hazard, and the site's other features are
-    /// not pools.
+    /// A named site's features as pools, in order. Frozen water is a travel hazard, and a feature with no case below
+    /// lays no pool.
     static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, Rng rng)
     {
         foreach (var f in features)

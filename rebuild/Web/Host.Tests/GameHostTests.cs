@@ -1568,7 +1568,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ---- the forage screen, and every timed job run in chunks ----
 
-    /// The companion in sight reads as seen this minute in every view, not as of the last look: the map drew it "here now" and "Xm ago" by turns while it stood in plain view.
+    /// The companion in sight reads as seen this minute in every view, not as of the last look: the map drew it
+    /// "here now" and "Xm ago" by turns while it stood in plain view.
     [Fact]
     public void Someone_in_sight_is_seen_now_in_every_view()
     {

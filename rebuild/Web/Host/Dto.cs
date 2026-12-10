@@ -166,9 +166,8 @@ public sealed record DeathDto(string Cause, string? By, IReadOnlyList<string> In
 public sealed record BodyFunctionDto(string Name, double Pct);
 public sealed record SkillDto(string Name, int Level);
 
-/// The map the page draws: as a person knows it, or in observer mode as it truly is, every tile known and in sight,
-/// every print, every worn route, and no places or sightings, which come
-/// with the observer's view. As the player knows it: Known: one character per tile, row by row, Width to a row: '.'
+/// The map the page draws: as a person knows it, or in observer mode as it truly is, as MapView.Truth says.
+/// As the player knows it: Known: one character per tile, row by row, Width to a row: '.'
 /// for never seen, otherwise the terrain's code from TerrainCodes. Visible: the indices in sight now, y*Width+x.
 /// Everything else is memory: places as last seen, sightings with their minute. Surface: the ground of
 /// each known tile with anything on it, in tile order: in sight, as it is now; out

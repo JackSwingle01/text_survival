@@ -476,11 +476,11 @@ export function printPixels(t, baker, snowy) {
 
 // ---------------------------------------------------------------- ravines and cliffs
 /**
- * Ravines and cliffs, edges as createBaker's map holds them, as straight pieces in cell coordinates.
+ * Ravines and cliffs as straight pieces in cell coordinates.
  * The boundary segments of each kind are chained, and each chain is rounded by corner cutting, so a
  * ravine that steps from cell to cell reads as one curving line; an open chain's ends taper. A piece
  * depends on its whole chain, so the map's pieces are worked out once, and a cell baked on its own is
- * handed the pieces in its reach by piecesNear.
+ * handed the pieces in its reach.
  */
 export function edgePieces(edges) {
   const pieces = [];
@@ -1317,7 +1317,7 @@ export function createBaker(map, stateAt, world, tex) {
   /**
    * Used ground over the ground's own colour, under worn routes, lit from the top left like the rest,
    * in the order felled, worked, grazed, picked: a mark of one hides those after it.
-   *   felled: the ground scored where trunks were dragged out, on forest and clearing, its stumps drawn by spriteAt;
+   *   felled: the ground scored where trunks were dragged out, on forest and clearing, its stumps drawn as sprites;
    *   worked: small digging-stick pits, linked by the forager's wandering footpath;
    *   grazed: an even lawn cropped short with a crisp edge; in snow, trampled flat and grey all over;
    *   picked: round scuffs where pieces were lifted, joined by a wandering boot track.
@@ -1405,8 +1405,8 @@ export function createBaker(map, stateAt, world, tex) {
   const snowed = (px, py, cover) => cover >= 1 || (cover > 0 && snowField(px, py) > threshold(cover));
 
   /**
-   * Bakes the pixels of cells x0 to x1 and y0 to y1, ends excluded, into out, RGBA and x1 - x0 cells wide, then the
-   * sprites over them. Cells may be baked in any order and in separate calls; sprites last.
+   * Bakes the pixels of cells from x0 up to but not including x1, and from y0 up to but not including y1, into out,
+   * RGBA and x1 - x0 cells wide, then the sprites over them. Cells may be baked in any order and in separate calls; sprites last.
    */
   function bakeCell(out, x0, y0, x1, cx, cy) {
     const stride = (x1 - x0) * CELL;

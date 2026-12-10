@@ -862,7 +862,7 @@ public class AnimalTests(ITestOutputHelper output)
     [InlineData(true)]
     public void EveryBody_LivesEveryMinuteOnce_ThroughAPackHunt(bool playerSteps)
     {
-        // A fighter not yet scheduled this minute must not skip one when the headless rounds run.
+        // A fighter not yet scheduled this minute must not skip a minute when the headless rounds run.
         int hunts = 0;
         for (int seed = 1; seed <= 4; seed++)
         {

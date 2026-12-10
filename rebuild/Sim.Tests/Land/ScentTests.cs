@@ -117,7 +117,8 @@ public class ScentTests
         Assert.True(soaked > Scent.FullLevel, "nothing caps a scent");
     }
 
-    /// Each species' unhurt body at its weightKg, scaled from Scent's reference moose by its baseScent, uncapped.
+    /// Each species' unhurt body at its weightKg, scaled from Scent's reference moose by its weight and
+    /// baseScent, uncapped.
     [Theory]
     [InlineData(Species.Raven, 0.016)]
     [InlineData(Species.Hare, 0.05)]
@@ -238,7 +239,7 @@ public class ScentTests
 
     // ---- through the world ----
 
-    /// 22:00: on the pack's stalking clock, a wolf's active dusk long gone.
+    /// 22:00, counted from the start hour Weather's calendar sets: on the pack's stalking clock, a wolf's active dusk long gone.
     const long Night = 13 * 60;
 
     /// The strip's middle row, the person a test is about in the middle of it.
@@ -401,9 +402,9 @@ public class ScentTests
         Assert.True(Noticing.Of(w, pack).Notices(person));
     }
 
-    /// In a whiteout among trees a caribou cannot see the next tile, its sight cut to less than it costs to see out of its own
-    /// forest tile, so it has only its nose: a person upwind it smells 6.4 tiles off, one downwind only 1.6. With nothing to eat anywhere it has no plan holding it, so it
-    /// gives way from a threat it senses beside it, from either side.
+    /// In a whiteout among trees a caribou cannot see the next tile, its sight cut to less than it costs to see out
+    /// of its own forest tile, so it has only its nose: a person upwind it smells 6.4 tiles off, one downwind only
+    /// 1.6. With nothing to eat anywhere it has no plan holding it, so it gives way from a threat it senses beside it, from either side.
     [Theory]
     [InlineData(true, 3, true)]
     [InlineData(false, 2, false)]

@@ -16,3 +16,15 @@ Revised: no tdd seams. No behaviour changes, so there is nothing to test first; 
 is the check.
 Revised: the files split over four forks working side by side, each touching only its own files;
 the lint fix and proof run once, after.
+
+## Checks
+
+- `parentheticals.py show` prints nothing for the ten files; `./run lint` clean on commit.
+- `cleanup_proof.py --base origin/main`, run on a throwaway commit without the allowance file (the
+  proof refuses `.github/`, which this ratchet must change): Sim, Sim.Tests, Host and Host.Tests
+  byte-identical; the world fingerprint is the same on seeds 1-4. The JS was checked apart with
+  `same_syntax.mjs` and acorn 8.14.0: identical syntax for main.js, util.js and terrain-core.js.
+
+Revised: the code review found two false rewrites (bakeCell's range "ends excluded", SitePools
+saying the site's other features are not pools), six sentences that read badly, and asides only
+moved into a comma clause that still copied a name. The second commit fixes them.

@@ -74,7 +74,7 @@ const { client, log } = logging
 
 const S = {
   view: null,
-  drawer: null, // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu, `{ of: featureKey }`
+  drawer: null, // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu
   trip: null, // the direction of the trip card open on the map, or null
   forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus, where anything is General, and how long
   mins: {}, // by verb kind, how long the 'time' drawer has chosen
@@ -86,7 +86,7 @@ const S = {
   walking: false,
   displayMinute: null, // the clock as shown while time is being played out
   selected: null,
-  dockStop: 0, // which place the phone's verb grid is scrolled to, for dockDots
+  dockStop: 0, // which place the phone's verb grid is scrolled to
   makeSel: null, // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null, // the pack row opened: its facts and its verbs
   improveWith: 0, // the material the camp drawer's improve buttons use, by its place in their choices
@@ -95,7 +95,7 @@ const S = {
   held: null, // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
   run: null, // the job under way, which Esc stops: { label, startMinute, total }
-  pressed: null, // the verb under way, { kind, label }: markPressed shows the press on its buttons
+  pressed: null, // the verb under way, { kind, label }
   notes: [], // what the page said in its own words, newest last, for the narrative pane
   hurt: null, // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
   dying: null, // { from, timers }: a death being played, from the performance.now() the page first saw it
@@ -120,7 +120,7 @@ const hear = () => {
     heard ? ambienceOf(S.view, { walking: S.walking && dyingMs == null, firePopup: S.drawer?.kind === 'fire' }) : null,
   );
 };
-// A press pressGate finds doubling the last goes no further, ahead of every other listener: a click's second half, a
+// A press that doubles the last goes no further, ahead of every other listener: a click's second half, a
 // tap's, a bounced key. A held key's repeats pass as they come.
 const counts = pressGate();
 const drop = (e) => {
@@ -645,7 +645,7 @@ function renderStatus() {
   );
 }
 
-// ---------------------------------------------------------------- the old web game's left panels, off a phone
+// ---------------------------------------------------------------- the old web game's left panels, kept off a phone
 
 const VITAL_BAR = {
   vitality: ['health', 'monitor_heart'],

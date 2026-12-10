@@ -366,7 +366,8 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
 
 /** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells`, the picked tile
  *  then the player's, is partly off a `view` of CSS px or under one of `coverPx.rects`, the [left, top, right, bottom] px
- *  rects that cover the map, status strip included, and then into the clear part `coverPx`'s insets mark as far as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
+ *  rects that cover the map, status strip included, and then into the clear part `coverPx`'s insets mark as far
+ *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
  *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
  *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
@@ -586,7 +587,7 @@ export const stackIcon = (category, resource) =>
   { fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' }[category] ??
   'ui/materials';
 
-/** ViewDto.Sheet as the drawer shows it by documentation/ui-rules.md: each group under its heading, a
+/** ViewDto.Sheet as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
  *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
 export function sheetHtml(sheet, now) {
