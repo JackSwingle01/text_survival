@@ -94,8 +94,6 @@ public abstract class ActivityDef
     public Chunking Chunking { get; init; }
     internal bool Crosses { get; init; }
     internal Hold? Holds { get; init; }
-    /// How a watcher reads an agent doing it: SeenWhere in ActivityDef<T> where the activity's particulars decide it.
-    internal SeenActivity? Seen { get; init; }
 
     internal abstract Refusal? Refuses(World world, Activity a);
     internal abstract Begun Begins(World world, Activity a, List<WorldEvent> events);
@@ -110,8 +108,6 @@ public abstract class ActivityDef
     internal abstract Verb Offers(World world, Agent agent, Verb v);
     public abstract string PageKind(Activity a);
     internal abstract bool HasPageKind { get; }
-    public abstract SeenActivity SeenAs(World world, Activity a);
-    internal abstract bool HasSeen { get; }
 }
 
 internal sealed class ActivityDef<T>(string save) : ActivityDef(typeof(T), save) where T : Activity
@@ -125,7 +121,6 @@ internal sealed class ActivityDef<T>(string save) : ActivityDef(typeof(T), save)
     internal Func<World, T, List<WorldEvent>, string?>? Round { get; init; }
     internal Func<World, Agent, T, Verb, Verb>? Offer { get; init; }
     internal Func<T, string>? Page { get; init; }
-    internal Func<World, T, SeenActivity>? SeenWhere { get; init; }
 
     internal override Refusal? Refuses(World world, Activity a) => Refuse(world, (T)a);
     internal override Begun Begins(World world, Activity a, List<WorldEvent> events) => Begin?.Invoke(world, (T)a, events) ?? default;
@@ -140,9 +135,6 @@ internal sealed class ActivityDef<T>(string save) : ActivityDef(typeof(T), save)
     internal override string? StartsRound(World world, Activity a, List<WorldEvent> events) => Round?.Invoke(world, (T)a, events);
     internal override Verb Offers(World world, Agent agent, Verb v) => Offer?.Invoke(world, agent, (T)v.Activity, v) ?? v;
     public override string PageKind(Activity a) => Page?.Invoke((T)a) ?? "other";
-    public override SeenActivity SeenAs(World world, Activity a) =>
-        SeenWhere?.Invoke(world, (T)a) ?? Seen ?? throw new NotSupportedException($"No word for a person seen doing {typeof(T).Name}");
-    internal override bool HasSeen => Seen != null || SeenWhere != null;
 }
 
 /// Their order is the order of Activity's kinds in the save's format (Save.Format): a new one goes at the end of its owner's list.
@@ -150,11 +142,11 @@ public static class Activities
 {
     static readonly ActivityDef[] Idle =
     [
-        new ActivityDef<Wait>("wait") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "wait", Seen = SeenActivity.Resting },
-        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "rest", Seen = SeenActivity.Resting },
+        new ActivityDef<Wait>("wait") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "wait" },
+        new ActivityDef<Rest>("rest") { Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Idle, Chunking = Chunking.InChunks, Page = _ => "rest" },
         new ActivityDef<Sleep>("sleep")
         {
-            Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Chunking = Chunking.InChunks, Page = _ => "sleep", Seen = SeenActivity.Sleeping,
+            Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Chunking = Chunking.InChunks, Page = _ => "sleep",
             Offer = (_, _, _, v) => v with { Durations = Verbs.SleepDurations },
         },
     ];
@@ -172,6 +164,8 @@ public static class Activities
     public static IReadOnlyList<ActivityDef> All => Registry.Value.All;
 
     public static ActivityDef Of(Activity a) => Of(a.GetType());
+
+    public static string Save<T>() where T : Activity => Of(typeof(T)).Save;
 
     static ActivityDef Of(Type t) =>
         Registry.Value.ByType.TryGetValue(t, out var d) ? d : throw new NotSupportedException($"No declaration for activity {t.Name}");

@@ -36,7 +36,6 @@ public static class Proposals
         Begin = (world, a, events) => new Begun(Acted: Act(world, a, events)),
         Holds = Hold.Busy,
         Page = _ => page,
-        Seen = SeenActivity.Talking,
         Offer = offer,
     };
 

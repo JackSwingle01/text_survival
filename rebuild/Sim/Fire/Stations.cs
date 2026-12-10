@@ -104,7 +104,6 @@ public static class Stations
         Begin = (world, a, events) => { Act(world, a, events); return default; },
         Holds = Hold.Busy,
         Page = page,
-        Seen = SeenActivity.Cooking,
         Offer = offer,
     };
 

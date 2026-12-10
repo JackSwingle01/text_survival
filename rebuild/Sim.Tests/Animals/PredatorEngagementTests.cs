@@ -232,6 +232,25 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         Assert.True(waited <= Memories.GlanceMinutes, $"it took {waited} minutes to notice");
     }
 
+    /// The page's idle clock waits a minute at a time: every minute is a wait's last, and a pack coming on is
+    /// seen there too, not lost to the wait running out.
+    [Fact]
+    public void APredatorComingIntoSight_StopsAOneMinuteWait()
+    {
+        var (w, here) = Open(Noon);
+        Fed(w);
+        var pack = Pack(w, East(here, 5), hunger: 0.05);
+        Assert.Equal(Sim.PredatorInSight, Sim.Step(w, new Rest(P), 120).Stop); // seen where it stands
+
+        w.Agent(pack).Tile = East(here, 3);
+        int waited = 0;
+        StepResult r;
+        do { r = Sim.Step(w, new Wait(P), 1); waited += r.MinutesElapsed; }
+        while (r.Outcome == StepOutcome.Finished && waited < 2 * Memories.GlanceMinutes);
+        Assert.Equal(Sim.PredatorInSight, r.Stop);
+        Assert.True(waited <= Memories.GlanceMinutes, $"it took {waited} minutes to notice");
+    }
+
     /// Walking up to a pack that stands still is not the pack coming on.
     [Fact]
     public void WalkingTowardAPackStandingStill_DoesNotStopTheWalk()

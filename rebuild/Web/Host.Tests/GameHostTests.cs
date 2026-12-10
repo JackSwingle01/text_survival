@@ -3,8 +3,8 @@ using System.Text.Json;
 
 namespace Survival.Web.Tests;
 
-/// The host boundary, headless: what the page relies on. Oracles come from the design (ui-design §Phase 5
-/// gate) and from Sim's own contracts, not from the view code.
+/// The host boundary, headless: what the page relies on. Oracles come from ui-design's Phase 5
+/// gate and from Sim's own contracts, not from the view code.
 public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     const int Seed = 1;
@@ -16,11 +16,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static string Act(GameHost h, string verbId) => h.Act($$"""{"verb":"{{verbId}}"}""");
 
-    /// Starts a verb and advances it in chunks to the end, as the page does. Returns the last view.
-    static ViewDto Run(GameHost h, VerbDto verb, int chunk = 10)
+    /// Starts a verb and advances it in chunks to the end, as the page does. Returns the last view; a receipt is in one
+    /// chunk's view only, so each shown along the way goes into receipts.
+    static ViewDto Run(GameHost h, VerbDto verb, int chunk = 10, List<ReceiptDto>? receipts = null)
     {
         var v = Parse(Act(h, verb.Id));
-        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++) v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
+        if (v.Receipt != null) receipts?.Add(v.Receipt);
+        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++)
+        {
+            v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
+            if (v.Receipt != null) receipts?.Add(v.Receipt);
+        }
         Assert.True(v.Job!.Finished, $"{verb.Label} never finished");
         return v;
     }
@@ -62,7 +68,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(Person(v).Menu, x => x.Kind == "together");
     }
 
-    /// A thirsty companion asks the player (#761): the line in the log, once, and the give named for it at the head of its menu.
+    /// A thirsty companion asks the player: the line in the log, once, and the give named for it at the head of its menu.
     [Fact]
     public void A_thirsty_companion_asks_and_its_menu_leads_with_the_give()
     {
@@ -75,8 +81,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal($"Give {person.Name} water", person.Menu[0].Label);
     }
 
-    /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked (spec 2026-11-24
-    /// fire-and-rack-as-stations, "Verbs").
+    /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked.
     [Fact]
     public void The_fire_menu_puts_meat_on_and_takes_it_cooked()
     {
@@ -116,7 +121,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
-    /// With no snow on the tile the fire's menu does not offer melting it (#664).
+    /// With no snow on the tile the fire's menu does not offer melting it.
     [Fact]
     public void The_fire_menu_offers_no_melting_where_no_snow_lies()
     {
@@ -125,7 +130,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.DoesNotContain(FireMenuOf(Parse(h.View())), x => x.Label == "Melt snow");
     }
 
-    /// The fire's menu sets snow melting, needing nothing carried, and Take collects the water (#186).
+    /// The fire's menu sets snow melting, needing nothing carried, and Take collects the water.
     [Fact]
     public void The_fire_menu_sets_snow_melting_and_takes_the_water()
     {
@@ -146,7 +151,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(took.Pack.Stacks, s => s.Resource == "Water" && s.Amount.EndsWith(" L water", StringComparison.Ordinal));
     }
 
-    /// How it is going, as the page shows it (#185): the finish on the menu, the line in the log, the mark on the tile.
+    /// How it is going, as the page shows it: the finish on the menu, the line in the log, the mark on the tile.
     [Fact]
     public void Meat_on_the_fire_shows_its_finish_then_the_log_says_it_is_done_and_the_tile_is_marked_working_then_ready()
     {
@@ -176,7 +181,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Null(Mark(v));
     }
 
-    /// The page offers the rack's build in the Make drawer and the rack's menu among the location features (#187).
+    /// The page offers the rack's build in the Make drawer and the rack's menu among the location features.
     [Fact]
     public void The_page_builds_a_curing_rack_and_puts_meat_on_it()
     {
@@ -201,14 +206,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var rack = Assert.Single(v.LocationFeatures, t => t.Kind == "rack");
         Assert.Equal("curing rack", rack.Name);
         v = Run(h, rack.Menu.Single(x => x.Kind == "puton"));
-        // The seeded sky and the camp set the rate (#190): the page shows the sim's own forecast.
+        // The seeded sky and the camp set the rate: the page shows the sim's own forecast.
         var simFinish = Verbs.At(w, AgentId.Player).LocationFeatures.Single(t => t.LocationFeature.Kind == LocationFeatureKind.Rack)
             .Menu.Single(x => x.Activity is TakeBack).Progress!.FinishMinute;
         Assert.Equal(simFinish, v.LocationFeatures.Single(t => t.Kind == "rack").Menu.Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
     }
 
-    /// An input that would come off the tile's pile says so (#675); the rest come from the pack.
+    /// An input that would come off the tile's pile says so; the rest come from the pack.
     [Fact]
     public void The_make_drawer_marks_an_input_taken_from_the_pile()
     {
@@ -252,7 +257,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each
-    /// cause with the share it leaves (#769).
+    /// cause with the share it leaves.
     [Fact]
     public void The_food_tip_shows_muscle_and_an_impaired_chip_names_its_cause()
     {
@@ -361,7 +366,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
     }
 
-    /// Each sleep length forecasts the core after it, as Sim.CoreAfterF does for a sleep on the tile (#681): on a winter
+    /// Each sleep length forecasts the core after it, as Sim.CoreAfterF does for a sleep on the tile: on a winter
     /// night with no fire a full night's sleep cools the core; by a large fire it does not.
     [Fact]
     public void Each_sleep_length_forecasts_the_core_after_it()
@@ -394,7 +399,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
-    /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed (#346).
+    /// A dressing is offered for each bleeding cut with what it would do, and the body screen shows the cut dressed.
     [Fact]
     public void A_bleeding_player_is_offered_dressings_and_sees_the_wound_dressed()
     {
@@ -410,7 +415,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", dressed with a moss bandage, ", StringComparison.Ordinal));
     }
 
-    /// A fall on the way lands an injury the body screen names with its cause and minute, and the log tells it whole (#773).
+    /// A fall on the way lands an injury the body screen names with its cause and minute, and the log tells it whole.
     [Fact]
     public void A_falls_injury_reaches_the_body_screen_with_its_cause()
     {
@@ -426,7 +431,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Log, l => l.Text.EndsWith($", from {hurt.Cause}.", StringComparison.Ordinal));
     }
 
-    /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes (#349).
+    /// Bare hands and feet in deep cold: the body screen names the frostbite by fingers and toes.
     [Fact]
     public void A_frostbitten_player_sees_frostbitten_fingers_or_toes()
     {
@@ -437,7 +442,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.Body.Injuries, i => i.Text.StartsWith("frostbitten toes on the right foot", StringComparison.Ordinal));
     }
 
-    /// The frostbite carries the minute it broke the skin and its kind, so the page flashes the cold for it (#878).
+    /// The frostbite carries the minute it broke the skin and its kind, so the page flashes the cold for it.
     [Fact]
     public void The_frostbite_scenarios_view_carries_the_minute_it_was_dealt()
     {
@@ -469,7 +474,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(1, spear);
     }
 
-    /// The page feels the body from the view's own effects (body-feel.js): the cold scenario shivers and is hypothermic, the
+    /// The page's body-feel.js feels the body from the view's own effects: the cold scenario shivers and is hypothermic, the
     /// spent one is tired past half.
     [Fact]
     public void The_cold_and_spent_scenarios_carry_the_effects_the_map_is_drawn_from()
@@ -484,7 +489,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(s.Body.Effects, e => e.Name == "Tired" && e.Severity > 0.5);
     }
 
-    /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection (#348).
+    /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection.
     [Fact]
     public void A_festering_player_is_offered_cleansers_and_sees_the_infection()
     {
@@ -508,7 +513,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", infected 2", StringComparison.Ordinal));
     }
 
-    /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do (#350).
+    /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do.
     [Fact]
     public void A_nauseous_player_sees_meat_going_off_cannot_eat_and_is_offered_juniper()
     {
@@ -522,7 +527,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal((1, "nauseous 70% to 40%"), (juniper.Minutes, juniper.Does!.Single()));
     }
 
-    /// In pain and feverish: each tea and the willow bark are offered with what they would do, and drinking one eases (#351).
+    /// In pain and feverish: each tea and the willow bark are offered with what they would do, and drinking one eases.
     [Fact]
     public void A_player_in_pain_with_a_fever_is_offered_teas_and_willow_bark_and_drinking_one_eases()
     {
@@ -540,7 +545,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }
 
-    /// Coughing: the pine needle tea and the chewed needles are offered with what they would do, and the tea soothes (#352).
+    /// Coughing: the pine needle tea and the chewed needles are offered with what they would do, and the tea soothes.
     [Fact]
     public void A_coughing_player_is_offered_pine_needles_and_their_tea_and_drinking_it_soothes()
     {
@@ -557,7 +562,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// Chunking is the page's pacing, not the game's: waiting an hour in six steps leaves the world
-    /// exactly as one step of an hour does (Sim: the world moves with the clock however steps are chunked).
+    /// exactly as one step of an hour does.
     [Fact]
     public void A_wait_run_in_chunks_leaves_the_same_world_as_one_step()
     {
@@ -587,7 +592,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(Encoding.UTF8.GetString(whole.Save()), Encoding.UTF8.GetString(chunked.Save()));
     }
 
-    /// The pack shows a discrete resource by its count and a continuous one by its amount (#142).
+    /// The pack shows a discrete resource by its count and a continuous one by its amount.
     [Fact]
     public void The_pack_counts_stones_and_weighs_plant_fibre()
     {
@@ -615,13 +620,13 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var after = Run(h, staff, chunk: 1);
         Assert.True(after.Job!.DoneMinutes > 1, "it ran in more than one chunk");
         Assert.Empty(after.Pack.Projects);
-        // It either made the staff (the plain result) or failed (its one outcome): never a second project.
+        // It either made the staff or failed: never a second project.
         bool made = after.Pack.Gear.Count(g => g.Kind == "staff") == 1;
         Assert.True(made || after.Log.Any(l => l.Text.Contains("failed")), "the staff was neither made nor failed");
     }
 
     /// The Phase 5 gate: the map is drawn from memory. Light a fire, step off camp, sleep while it dies:
-    /// right after the sleep the map still shows it burning (asleep is away), though the truth is cold.
+    /// a sleeper sees nothing, so right after the sleep the map still shows it burning, though the truth is cold.
     [Fact]
     public void The_map_shows_the_camp_fire_as_last_seen_not_as_it_is()
     {
@@ -762,6 +767,45 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(receipts, r => Assert.Equal("Morning", r.Title));
     }
 
+    /// Back at camp after a trip, the page shows the camp as it is: no receipt of what happened or changed while away.
+    [Fact]
+    public void Coming_back_to_camp_after_a_trip_shows_no_receipt()
+    {
+        var h = new GameHost();
+        var receipts = new List<ReceiptDto>();
+        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts: receipts); // the camp taken in before leaving
+        var w = h.World;
+        var camp = w.Agent(AgentId.Player).Tile;
+        v = Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "east", "walk east"), receipts: receipts);
+        Assert.NotEqual(camp, w.Agent(AgentId.Player).Tile);
+        Items.AddPiece(Items.PileAt(w, camp), Resource.Stone, 0.5); // something changed at camp while away
+        v = Run(h, Find(v, x => x.Kind == "wait", "wait"), receipts: receipts);
+        Run(h, Find(v, x => x.Kind == "walk" && x.Dir == "west", "walk west"), chunk: 1, receipts: receipts);
+        Run(h, Find(Parse(h.View()), x => x.Kind == "wait", "wait"), chunk: 1, receipts: receipts);
+        Assert.Equal(camp, w.Agent(AgentId.Player).Tile);
+        Assert.True(Memory.Of(w.Agent(AgentId.Player)).Place(w, camp)!.Pile!.ContainsKey(Resource.Stone), "back at camp, the stone should be seen");
+        Assert.Empty(receipts.Select(r => r.Title)); // the titles, so a failure says which receipt came
+    }
+
+    /// Waking still tells what changed where the player slept: the Morning receipt.
+    [Fact]
+    public void Waking_to_a_pile_changed_in_the_night_shows_the_morning_receipt()
+    {
+        var h = new GameHost();
+        var receipts = new List<ReceiptDto>();
+        var v = Run(h, Find(Parse(h.NewGame(Seed)), x => x.Kind == "wait", "wait"), receipts: receipts); // the camp taken in before sleeping
+        var w = h.World;
+        var camp = w.Agent(AgentId.Player).Tile;
+        w.Agent(AgentId.Player).Body.SleepDebtMinutes = 12 * 60;
+        var sleep = Find(v, x => x.Kind == "sleep", "sleep");
+        Items.AddPiece(Items.PileAt(w, camp), Resource.Stone, 0.5); // put down after the player lay down
+        v = Run(h, sleep, chunk: 60, receipts: receipts);
+        Run(h, Find(v, x => x.Kind == "wait", "wait"), chunk: 1, receipts: receipts);
+        var morning = Assert.Single(receipts);
+        Assert.Equal("Morning", morning.Title);
+        Assert.Contains(morning.Lines, l => l.Text.Contains("stone", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void The_map_sends_only_explored_tiles_and_the_tiles_in_sight_are_explored()
     {
@@ -834,7 +878,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         var v = Parse(h.NewGame(Seed));
         v = Run(h, v.Walk.First(w => w.Refused == null));
-        Assert.DoesNotContain(v.Log, l => l.Text.StartsWith("You reach", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
+        Assert.DoesNotContain(v.Log, l => l.Text.StartsWith("You reach", StringComparison.Ordinal)); // a step onto ordinary ground is not told
         v = Parse(Scenarios.Apply(h, "fight"));
         Assert.Empty(v.Combat!.Lines);
         long from = v.Minute;
@@ -902,6 +946,38 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(AllVerbs(v), x => x.Kind == "gather" && x.Refused == null);
     }
 
+    /// The page's idle clock: a wait act runs its minutes at once, and leaves nothing under way, so the next press,
+    /// save or wait needs no stop first.
+    [Fact]
+    public void A_wait_act_runs_the_minutes_with_nothing_left_under_way()
+    {
+        var h = new GameHost();
+        var before = Parse(h.NewGame(Seed));
+        var v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(before.Minute + 1, v.Minute);
+        Assert.Equal(("wait", "finished"), (v.Job!.Kind, v.Job.Outcome));
+        var twin = new GameHost();
+        twin.NewGame(Seed);
+        Act(twin, Find(Parse(twin.View()), x => x.Kind == "wait", "wait").Id);
+        var waitedTwin = Parse(twin.Act("""{"advance":1}"""));
+        Assert.Equal(waitedTwin.Log.Select(l => l.Text), v.Log.Select(l => l.Text)); // it says no more than a Wait's minute
+        h.Save();
+        v = Parse(Act(h, Find(v, x => x.Kind == "wait", "wait").Id));
+        Assert.False(v.Job!.Finished);
+        Assert.Throws<InvalidOperationException>(() => h.Act("""{"wait":1}""")); // only with nothing under way
+    }
+
+    /// A predator coming on stops the idle clock's minute as it stops a Wait: the minute comes back interrupted, with why.
+    [Fact]
+    public void A_predator_coming_on_interrupts_a_wait_act()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(Scenarios.Apply(h, "prowler"));
+        for (int i = 0; i < 20 && v.Job?.Outcome != "interrupted"; i++) v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(("interrupted", "a predator in sight"), (v.Job!.Outcome, v.Job.Reason));
+    }
+
     /// The body's own sleep is not the player's to stop: a stop while asleep leaves it under way.
     [Fact]
     public void A_stop_while_dropped_asleep_leaves_the_sleep_under_way()
@@ -936,7 +1012,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// A player who bleeds out from a wolf's bite reads the cause, the wolf, the wound and its bleeding, and
-    /// how much blood was left (#603: "the death screen gives every fact of the death").
+    /// how much blood was left.
     [Fact]
     public void A_wolf_bite_bled_out_reads_its_cause_the_wolf_the_wound_and_the_blood()
     {
@@ -954,7 +1030,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal($"{Math.Round(bloodPct * 100)}%", blood.Value);
     }
 
-    /// A player dead of the cold reads the cause and their core temperature, and no need that was still well (#603).
+    /// A player dead of the cold reads the cause and their core temperature, and no need that was still well.
     [Fact]
     public void A_death_by_cold_reads_the_core_temperature_and_no_need_that_was_well()
     {
@@ -1018,7 +1094,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Empty(v.Alerts);
     }
 
-    /// A full pack in the starting outfit is a full load, not an overload; past it, the page says so (#717).
+    /// A full pack in the starting outfit is a full load, not an overload; past it, the page says so.
     [Fact]
     public void Overloaded_shows_past_a_full_load_and_not_at_a_full_pack()
     {
@@ -1044,7 +1120,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(v.PackVerbs, x => x.Kind == "putdown");
         var go = v.Walk.First(w => w.Refused == null);
         var after = Run(h, go, chunk: 3);
-        Assert.DoesNotContain(after.Log, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
+        Assert.DoesNotContain(after.Log, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told
         Assert.All(after.Log, l => Assert.DoesNotMatch("[a-z][A-Z]", l.Text));
         Assert.All(after.Map.Surface, s => Assert.NotEqual('.', after.Map.Known[s.I]));
         Assert.Equal(after.Map.Surface.OrderBy(s => s.I).Select(s => s.I), after.Map.Surface.Select(s => s.I));
@@ -1052,7 +1128,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ---- the ground on the map: in sight as it is, out of sight as last seen ----
 
-    /// Ground is kept per class, so a scene's ground is set on the tile's whole class (Ground.SetClassState).
+    /// Ground is kept per class, so a scene's ground is set on the tile's whole class.
     static void EditGround(World w, TileId t, Action<GroundState> edit)
     {
         var g = Ground.At(w, t);
@@ -1071,7 +1147,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static int Index(World w, TileId t) => t.Y * Map.Of(w).Width + t.X;
 
-    /// Bedding on the map (#600): seen beside it, and kept as last seen once out of sight, after a save and load.
+    /// Bedding on the map: seen beside it, and kept as last seen once out of sight, after a save and load.
     [Fact]
     public void Bedding_shows_on_the_map_and_is_remembered_as_last_seen()
     {
@@ -1167,8 +1243,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0, At(Parse(h.View()))?.GrazedLevel ?? 0);
     }
 
-    /// Regression: a tile seen under snow, then out of sight while the snow went, still shows that
-    /// snow after a save and load (the page keeps nothing across a load), not the bare ground there now.
+    /// Regression: the page keeps nothing across a load, so a tile seen under snow, then out of sight while the snow went,
+    /// must still show that snow after a save and load, not the bare ground there now.
     [Fact]
     public void Ground_out_of_sight_is_as_last_seen_after_a_save_and_load_not_as_it_is_now()
     {
@@ -1273,7 +1349,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// Prints are sent only as the player noticed them: a few caribou's prints are not made out from further than a few
-    /// tiles (Noticing), wherever they lie.
+    /// tiles, wherever they lie.
     [Fact]
     public void Prints_beyond_noticing_are_not_sent()
     {
@@ -1292,7 +1368,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(v.Map.Tracks, t => Assert.Contains(t.Y * m.Width + t.X, v.Map.Visible));
     }
 
-    /// The renderer (terrain-core.js) knows these codes and throws on any other: every value the Sim can
+    /// terrain-core.js's renderer knows these codes and throws on any other: every value the Sim can
     /// send must be one of them.
     [Fact]
     public void Every_route_and_print_code_is_one_the_page_draws()
@@ -1306,7 +1382,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// The used scenario shows worked, grazed and picked ground on forest, plain, marsh and hills, and felled forest,
-    /// as the page's screenshots of it need (felling needs trees).
+    /// as the page's screenshots of it need.
     [Fact]
     public void The_used_scenario_shows_each_kind_of_used_ground_on_each_terrain_that_can_have_it()
     {
@@ -1324,7 +1400,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains((Terrain.Forest, "felled"), shown);
     }
 
-    /// The trails scenario (for screenshots) opens in winter beside a worn route and grazing ground,
+    /// The trails scenario opens in winter beside a worn route and grazing ground,
     /// with a person's, a hare's, wolves' and caribou's prints in sight.
     [Fact]
     public void The_trails_scenario_opens_beside_routes_and_prints()
@@ -1494,8 +1570,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ---- the forage screen, and every timed job run in chunks ----
 
-    /// The companion in sight reads as seen this minute in every view, not as of the last look (every
-    /// GlanceMinutes): the map drew it "here now" and "Xm ago" by turns while it stood in plain view.
+    /// The companion in sight reads as seen this minute in every view, not as of the last look: the map drew it
+    /// "here now" and "Xm ago" by turns while it stood in plain view.
     [Fact]
     public void Someone_in_sight_is_seen_now_in_every_view()
     {
@@ -1575,7 +1651,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         h.Save(); // nothing held over: the search has ended
     }
 
-    /// The body read-out shows hunger, thirst and tiredness with their severities, read from the stores (#332).
+    /// The body read-out shows hunger, thirst and tiredness with their severities, read from the stores.
     [Fact]
     public void The_body_shows_each_deprivation_with_its_severity()
     {

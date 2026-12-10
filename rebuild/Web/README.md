@@ -38,6 +38,12 @@ file with `fetch` calls to the same five operations.
   butchering, cooking) run in those chunks: Sim continues each across steps, and holds work between them
   (`Sim.Step` with `more`), so a chunked search is one search with one luck. The page plays the minutes
   out at the old game's pace (`paceMs`). A verb with `durations` takes `{"verb":id,"minutes":N}`.
+- **The clock runs while the player is idle**: with nothing under way, the page sends `{"wait":1}`
+  every `IDLE_MS` of util.js, a Wait of one minute that leaves nothing under way, so a press, save or load never
+  stops it first. Only the Save drawer holds it; so do a fight, death, an interruption until the
+  player's next action, and a hidden tab. A press during a minute in flight waits for that answer only,
+  then finds its verb in the new view with `sameVerb`. `?idle=off` keeps the clock still for the headless
+  checks that compare minutes; `shots.mjs --idle` checks the idle clock itself.
 - **Saves** are Sim's versioned JSON as bytes: kept in IndexedDB (one slot), and downloadable and
   uploadable as a file.
 - `Scenario(name)` is development only (`Host/Scenarios.cs`: `supplied`, `fight`, `dead`, `won`, `winter`), for
@@ -216,5 +222,5 @@ tablet both ways, and the desktop at 200% zoom), and fails when the page scrolls
 map; it also taps the clock, the map and a verb (`PHONE_LAYOUT`, `phoneTaps`). On Linux pass
 `--chrome <path>` (as root, Chrome gets `--no-sandbox`).
 
-States: `start here trip walk fire lit forage forage-open forage-done fed cold spent fed-pack fed-pack-use fed-berries make made body pack log save receipt sleep fight
+States: `start here trip walk fire lit forage forage-open forage-done fed cold spent fed-pack fed-pack-use fed-berries make made body pack log save sleep fight
 fight-round dead won winter trails used used-winter used-close used-winter-close remembered`. Look at the screenshots, not only the exit code.

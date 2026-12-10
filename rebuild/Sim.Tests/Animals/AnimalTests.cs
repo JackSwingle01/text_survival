@@ -148,8 +148,8 @@ public class AnimalTests(ITestOutputHelper output)
         w.Rngs.Keys.Select(k => k.Value).Where(k => k.Split(':') is [_, var who] && who == id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
 
     /// An animal that is gone takes its streams with it, so they do not stay in every save for good,
-    /// both ways an animal goes: bleeding out (Fauna) and falling in a fight
-    /// (the aftermath). Its id is never made again, so nothing could roll on them.
+    /// both ways an animal goes: bleeding out and falling in a fight. Its id is never made again, so
+    /// nothing could roll on them.
     [Fact]
     public void AGoneAnimal_TakesItsStreamsWithIt()
     {
@@ -199,7 +199,7 @@ public class AnimalTests(ITestOutputHelper output)
         return w;
     }
 
-    /// The player keeps resting, in steps of the given length; when that is impossible (dead), the clock runs on.
+    /// The player keeps resting, in steps of the given length; once the player is dead, the clock runs on.
     static World RunPlayer(int seed, int totalMinutes, int stepMinutes, int saveEverySteps = 0)
     {
         var w = Planted(seed);
@@ -321,7 +321,7 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void GrazingThinsWhatThisDietEats_AndNotTheRest()
     {
-        // The strip, all pasture, with no kin anywhere to draw them off it (FoodTests).
+        // The strip, all pasture, with no kin anywhere to draw them off it.
         var w = FoodTests.Pasture();
         var tile = new TileId(20, 1);
         var bison = Animals.Spawn(w, Species.Bison, tile, 1);
@@ -343,7 +343,6 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AHerdOnTheMove_StillGetsHungrier()
     {
-        // old game: hunger stood still while a herd was walking (bug, fixed).
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var herd = Animals.Spawn(w, Species.Caribou, tile, 3);
@@ -402,7 +401,6 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AFleeingPack_RunsOutOfReachTogether_ThenSettles()
     {
-        // old game: a fleeing pack fled from the player's tile every minute until the map stopped it (bug, fixed).
         // Each wolf flees on its own mind, to the nearest tile out of the fight's reach, and stops there.
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
@@ -420,7 +418,7 @@ public class AnimalTests(ITestOutputHelper output)
 
     // ---- the populated valley ----
 
-    /// A giant deer is not a gregarious species: a lone stag is ordinary, and so is a group of three (#292). Seed 17's
+    /// A giant deer is not a gregarious species: a lone stag is ordinary, and so is a group of three. Seed 17's
     /// land populated by 200 seeds' placing streams; a group is the megaloceros put on one tile one after another.
     [Fact]
     public void Megaloceros_StartOneToThreeStrong()
@@ -485,9 +483,9 @@ public class AnimalTests(ITestOutputHelper output)
 
     // ---- the player's hunt ----
 
-    /// Old RunHunt took the sighting's DetectionModifier as every stalked animal's DetectionFactor:
-    /// 0.45-0.9 for wounded, grazing or resting prey, 2.0-2.5 for alert prey (old HuntRunner.Run,
-    /// HuntingSightings). One sighting of the behaviour's pool was picked at random.
+    /// Old RunHunt took the sighting's DetectionModifier as every stalked animal's DetectionFactor, low
+    /// for wounded, grazing or resting prey and high for alert prey; old HuntRunner.Run and HuntingSightings
+    /// hold the ranges. One sighting of the behaviour's pool was picked at random.
     [Trait("Category", TestCategories.Slow)]
     [Theory]
     [InlineData("grazing", 0.7, 0.75, 0.65)]
@@ -533,15 +531,12 @@ public class AnimalTests(ITestOutputHelper output)
 
     [Trait("Category", TestCategories.Slow)]
     [Fact]
-    // The naive stalk below (advance to throwing range on open plain) kills about one hunt in fifty, so
-    // this walks seeds until one does: seed 3 did with shared streams, seed 43 once each agent rolled
-    // on its own, seed 15 since resting prey watches as the old sightings did (re-pinned 2026-11-21).
-    // The stalk's odds are a balance question, not this test's.
+    // The naive stalk below kills rarely, so this walks seeds until one does. The stalk's odds are a
+    // balance question, not this test's.
     public void ThePlayer_CanHuntAHerdMember_ButcherItAndEat()
     {
-        // Kills are rare (#59; the first one comes at seed 80 today), so this looks
-        // until one comes: a fixed handful of seeds broke whenever anything else shifted an agent id or a
-        // tile. How rare is the combat balance's (Tools/Tune).
+        // This looks until a kill comes: a fixed handful of seeds broke whenever anything else shifted an
+        // agent id or a tile. How rare kills are is the combat balance's, in Tools/Tune.
         for (int seed = 1; seed <= 200; seed++)
         {
             var w = World.New(seed);
@@ -569,7 +564,7 @@ public class AnimalTests(ITestOutputHelper output)
                 result = r.Events.OfType<EncounterEnded>().FirstOrDefault(f => f.Agent == P)?.Result;
             }
             output.WriteLine($"seed {seed}: {result}");
-            // A kill is a carcass, even when the rest of the herd ran (AnimalFled).
+            // A kill is a carcass, even when the rest of the herd ran.
             if (w.Tiles.GetValueOrDefault(tile)?.Carcasses is not [var carcass, ..]) continue;
 
             var butchered = Sim.Step(w, new Butcher(P, carcass.Id), 240);
@@ -584,7 +579,7 @@ public class AnimalTests(ITestOutputHelper output)
     }
 
     /// A well-placed stalk of a resting caribou with a wooden spear can kill it: the odds are the combat
-    /// balance's (Tools/Tune), this only holds that a careful hunt is not hopeless.
+    /// balance's, this only holds that a careful hunt is not hopeless.
     [Fact]
     public void AWellPlacedStalk_CanKillACaribou()
     {
@@ -623,8 +618,7 @@ public class AnimalTests(ITestOutputHelper output)
     }
 
     /// Every agent rolls on its own streams: a pack pulling down caribou across the valley, bleeding
-    /// and fighting, leaves the player's injuries and body as they were without it. (Shared streams
-    /// let any herd's fight move the player's next injury.)
+    /// and fighting, leaves the player's injuries and body as they were without it.
     [Fact]
     [Trait("Category", TestCategories.LongRun)] // two valleys stepped 75 hours each: 6.5 to 8.2 s on CI
     public void AFarFight_LeavesThePlayersRollsAlone()
@@ -640,7 +634,7 @@ public class AnimalTests(ITestOutputHelper output)
                 Animals.Spawn(w, Species.Caribou, far, 3);
                 foreach (var wolf in Animals.Spawn(w, Species.Wolf, far, 5).In(w)) TestKit.SetHunger(wolf, 0.9);
             }
-            // Seed 17: rock at (211,43), The Pass Proper east of it, so every step rolls for an injury, an eighth going east.
+            // Seed 17's rock with The Pass Proper east of it, so every step rolls for an injury, an eighth going east.
             w.Agent(P).Tile = new TileId(211, 43);
             var events = new List<WorldEvent>();
             for (int i = 0; i < 30 && Body.IsAlive(w.Agent(P).Body); i++)
@@ -650,7 +644,7 @@ public class AnimalTests(ITestOutputHelper output)
                 events.AddRange(Sim.Step(w, new Wait(P), 30).Events);
             }
             var mine = events.OfType<Injured>().Where(e => e.Who == P).Select(e => $"{e.Minute} {e.Region} {e.Type} {e.Amount}");
-            // The player's own streams, by exact name ("travel:0" and not "travel:10").
+            // The player's own streams, by exact name: a prefix match would take another agent's.
             var streams = w.Rngs.Where(kv => kv.Key == StreamName.Of(kv.Key.Value.Split(':')[0], P)).Select(kv => $"{kv.Key}={kv.Value.State}");
             string body = System.Text.Json.JsonSerializer.Serialize(w.Agent(P).Body);
             return (string.Join("\n", mine.Concat(streams)) + "\n" + body, mine.Count(), events.OfType<Injured>().Count(e => e.Who != P));
@@ -693,28 +687,12 @@ public class AnimalTests(ITestOutputHelper output)
                          $"{events.OfType<EncounterEnded>().Count()} fight sides, {events.OfType<Killed>().Count()} killed; save {json / 1024} KB");
         // Cost is budgeted in bytes allocated, not seconds: the sim is single-threaded, so this thread's
         // allocation is deterministic for a seed and blind to machine load, and it tracks the work done.
-        // Re-baselined 2026-11-23 for one agent per animal (#81), Release: herds as agents 4,064 MB in 5.1 s,
-        // individuals 4,332 MB in about 10 s (about 110 animals). The ticket's ceiling is 3x the herd baseline,
-        // 12,192 MB; the cap below stays tighter. Wall clock flaked at 13-21 s under parallel suites (37 s in Debug
-        // alone with individuals); the 120 s limit is only a backstop for a blow-up that does not allocate.
-        // These budgets are tripwires, not design limits: 6000 MB is about three times what a populated month
-        // allocated when it was set, and the 1 MB save was the phase 1 exit criterion. Crossing one calls for
-        // Jack's judgement on whether the cost buys something the player sees (then re-baseline). An agent does
-        // not redesign a feature to get back under one: it reports the measurement in its PR.
-        // Re-baselined on purpose 2026-11-23 for thirst, water and rest on the planner (#82, whose criteria allow it with
-        // the number stated), Release, seed 17: 9,423 MB in about 50 s (main 5,948 MB on the same probe), save 860 KB.
-        // Animals now drink and sleep: route searches for water and dens, sensing, and predators up in their hours.
-        // Under #81's 3x ceiling (12,192 MB); the cap leaves the usual margin over the measurement.
-        // Lowered 2026-11-24 for the pooled route search (#133), Release, seed 17: 5,676 MB in about 25 s (main 8,106 MB
-        // on the same probe), the same 39,161 moves.
-        // Raised 2026-11-26 (#294) from 6,848 MB on main at ea68c11.
-        // Raised 2026-11-30 by Jack (#415), past the old 12,192 MB ceiling: 21,871 MB, Release, seed 17, 80,398 moves. Grazers
-        // and omnivores weigh their ground on the sensing tick while grazing (#404, kept on purpose for every species that
-        // grazes), which doubled moves and cost from 11,289 MB. Raised only by Jack, to 20% over a fresh measurement.
-        // Raised 2026-12-04 by Jack (#750): 26,379 MB, Release, seed 17 (25,863 MB before). Routes keep out of each actor's
-        // whole threat reach, so searches widen round threats; interrupts for a threat on the way fell from 198 to 35.
+        // The wall-clock limit is only a backstop for a blow-up that does not allocate.
+        // These budgets are tripwires, not design limits; the 1 MB save was the phase 1 exit criterion. Crossing
+        // one calls for Jack's judgement on whether the cost buys something the player sees, and only Jack raises
+        // the cap, to 20% over a fresh measurement. An agent does not redesign a feature to get back under one:
+        // it reports the measurement in its PR.
         Assert.True(allocatedMB < 31_700, $"allocated {allocatedMB} MB");
-        // The wall-clock backstop rose with the cap (#441, Jack): 52.6 s alone, 133 to 207 s on CI beside the other Slow tests.
         Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
         Assert.True(json < 1_000_000, $"save is {json} bytes");
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(w)); // everyone read the ground; no tile stored any
@@ -884,8 +862,7 @@ public class AnimalTests(ITestOutputHelper output)
     [InlineData(true)]
     public void EveryBody_LivesEveryMinuteOnce_ThroughAPackHunt(bool playerSteps)
     {
-        // Review 7: the headless rounds were the next minutes, so a fighter not yet scheduled this
-        // minute (the pack that started it, higher ids) skipped one, by id order.
+        // A fighter not yet scheduled this minute must not skip a minute when the headless rounds run.
         int hunts = 0;
         for (int seed = 1; seed <= 4; seed++)
         {
@@ -920,7 +897,7 @@ public class AnimalTests(ITestOutputHelper output)
             events.AddRange(Sim.Advance(w, 30));
             if (!events.OfType<EncounterEnded>().Any(f => f.Agent == npc)) continue;
             fights++;
-            // A headless fight lives its rounds ahead of the clock (Combat.RunRounds): those minutes are lived
+            // A headless fight lives its rounds ahead of the clock: those minutes are lived
             // already, and the clock skips them when it gets there.
             foreach (var b in bodies.Where(Body.IsAlive))
                 AssertEachLivedOnce([b], 30 + (int)Math.Max(0, b.WoundsLivedThroughMinute - w.Minute), $"seed {seed} NPC fight");
@@ -944,7 +921,7 @@ public class AnimalTests(ITestOutputHelper output)
     // ---- review 2 ----
 
     /// A headless fight's rounds are minutes each body lives once: an animal mends in them as it
-    /// bleeds in them (Fauna.Tick skips them after), so no lived minute goes unmended.
+    /// bleeds in them, and the minutes are skipped after, so no lived minute goes unmended.
     [Fact]
     public void AHeadlessFightsRounds_MendAnimalsAsWellAsBleedThem()
     {
@@ -964,7 +941,7 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.Equal(0.8 + lived * Fauna.MendPctPerMinute, body.BloodPct, 9);
     }
 
-    /// A starving pack with a carcass on its tile eats it rather than roaming off for prey (was: a foray ends when it scavenges).
+    /// A starving pack with a carcass on its tile eats it rather than roaming off for prey.
     [Fact]
     public void AStarvingPack_EatsTheCarcassItStandsOn_RatherThanRoaming()
     {
@@ -980,9 +957,9 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.True(wolves.In(w).Sum(a => a.Body.CaloriesKcal) > before, "the pack never ate");
     }
 
-    /// A hungry hyena gives a kill a pack holds up to it (HeldKill), so it never plans to that kill: it bounced off the
-    /// wolves' tile and planned straight back, every eleven minutes for days (nightly #441, AnimalLongRun seed 42).
-    /// It shadows the pack instead: it waits a tile off and never sets foot on the kill.
+    /// A hungry hyena gives a kill a pack holds up to it, so it never plans to that kill, which would
+    /// bounce it off the wolves' tile and straight back for days. It shadows the pack instead: it waits a
+    /// tile off and never sets foot on the kill.
     [Fact]
     public void AHungryHyena_WaitsBesideAKillAPackHolds()
     {
@@ -1004,14 +981,13 @@ public class AnimalTests(ITestOutputHelper output)
 
 }
 
-/// Months of the populated valley: nothing in it gets stuck, and every pack hunts (#96). Each seed is
+/// Months of the populated valley: nothing in it gets stuck, and every pack hunts. Each seed is
 /// its own class, so they run side by side; three seeds, because any change to behaviour reshuffles a
 /// whole run, and a bug one valley happens to miss another finds.
 public static class AnimalLongRun
 {
-    /// Review 3: a herd that chased meat off its land stood behind a mountain for forty days. No animal
-    /// that can walk spends more than two days wanting to move (fleeing, or with a way planned) without
-    /// getting more than a tile from where it last made progress, read every minute (NetProgress):
+    /// No animal that can walk spends more than two days wanting to move without
+    /// getting more than a tile from where it last made progress, read every minute:
     /// resting and feeding, a pack may lie up at a big kill for a fortnight. Every pack that lives hunts.
     const int Days = 60, MaxDaysStuck = 2, RadiusTiles = 1;
 
@@ -1057,14 +1033,14 @@ public class AnimalLongRunSeed42Tests(ITestOutputHelper output)
     [Fact] public void SixtyDays_NothingStuck_AndPacksHunt() => AnimalLongRun.Run(42, output);
 }
 
-/// Den-anchored herds (old HerdPopulator's Wolf Den, Bear Cave and Bone Hollow).
+/// Den-anchored herds, as old HerdPopulator placed them.
 public class DenTests
 {
     static IEnumerable<Agent> AnimalsIn(World w, Species s) => w.Agents.Values.Where(a => TestKit.IsAnimal(a) && a.Species == s);
     static List<TileId> Sites(World w, string id) => [.. Map.Of(w).Sites.Where(s => s.Value.Id == id).Select(s => s.Key)];
 
     [Theory]
-    [InlineData(17)] // a Wolf Den at (42,53), as the old generator put it
+    [InlineData(17)] // a Wolf Den where the old generator put it
     [InlineData(30)] // three dens
     [InlineData(19)] // a den nine tiles from camp
     public void EveryWolfDen_HasAPackLivingOnIt(int seed)
@@ -1085,7 +1061,7 @@ public class DenTests
     [Fact]
     public void TheBearCave_HasItsBear()
     {
-        var w = TestWorlds.New(53); // the first seed whose valley has a Bear Cave (elite: far east only)
+        var w = TestWorlds.New(53); // the first seed whose valley has a Bear Cave
         var cave = Assert.Single(Sites(w, "bear_cave"));
         var bear = Assert.Single(w.Agents.Values, a => TestKit.IsAnimal(a) && a.Mind.Camp == cave);
         Assert.Contains(bear.Species, new[] { Species.Bear, Species.CaveBear });
@@ -1102,7 +1078,7 @@ public class DenTests
         Assert.All(herd, m => Assert.Equal(hollow, m.Tile));
         Assert.InRange(herd.Count, 8, 12);
 
-        // Hunted out: every one dies of its wounds and leaves the world the way the dead do (Fauna.Tick),
+        // Hunted out: every one dies of its wounds and leaves the world the way the dead do,
         // and days on nothing has come back to the hollow.
         foreach (var m in herd) TestKit.BleedTo(m.Body);
         Sim.Advance(w, 60);
@@ -1112,10 +1088,8 @@ public class DenTests
         Assert.Empty(AnimalsIn(TestWorlds.New(1), Species.Mammoth)); // and a valley with no Bone Hollow has none at all
     }
 
-    /// old game: den land was any open tile in a square round the den bar the far side, grown by
-    /// adjacency alone, so a pack could hold pass stages and land across a ravine or cliff it could
-    /// never walk to (bug, fixed). Every animal starts off the whole pass corridor (the rock between the
-    /// stages too, which once held herds penned in 3-tile pockets) with ground it can walk to around it.
+    /// Every animal starts off the whole pass corridor, the rock between the stages included, with
+    /// ground it can walk to around it.
     [Theory]
     [InlineData(24)] // a wolf den under the mountains: its land took three pass stages
     [InlineData(67)] // land beyond a blocking edge
@@ -1127,7 +1101,7 @@ public class DenTests
         var w = TestWorlds.New(seed);
         var m = Map.Of(w);
         // The corridor read off the terrain alone: from the exit back to the Pass Approach, every tile
-        // reached through a passage one tile wide. (West of the approach is the valley's own.)
+        // reached through a passage one tile wide. West of the approach is the valley's own.
         int Open(TileId t) => MapGen.Neighbors(t).Count(n => m.InBounds(n) && m.TerrainAt(n).IsPassable());
         int approachX = m.PassStageIndex.Single(s => s.Value == 0).Key.X;
         var corridor = new HashSet<TileId> { m.Exit };

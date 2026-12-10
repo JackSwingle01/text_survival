@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent", "working"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
     const double PrintsNoticedTiles = 2;
@@ -396,6 +396,33 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // A sated wolf pack in the open a few tiles off, not yet seen: the next minutes' glance sees it come
+            // into sight and stops whatever the player is doing, the page's idle clock included.
+            case "prowler":
+                {
+                    var m = Map.Of(w);
+                    var at = Enumerable.Range(2, 3).SelectMany(d => new[] { new TileId(p.Tile.X + d, p.Tile.Y), new TileId(p.Tile.X - d, p.Tile.Y), new TileId(p.Tile.X, p.Tile.Y + d), new TileId(p.Tile.X, p.Tile.Y - d) })
+                        .Where(t => m.InBounds(t) && m.TerrainAt(t).IsPassable()).Cast<TileId?>().FirstOrDefault()
+                        ?? throw new InvalidOperationException($"The prowler scenario finds no open tile near the player on seed {w.Seed}");
+                    foreach (var wolf in Agents.SpawnGroup(w, Species.Wolf, at, 3))
+                        foreach (var b in w.Agent(wolf).Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b); // fed: it watches, it does not hunt
+                    break;
+                }
+            // A snare set at camp has taken a hare, and a bear has broken it taking the hare, #915; the player has
+            // checked it: the tile sheet names the bear.
+            case "snare-broken":
+                {
+                    if (SmallGame.GroundAt(w, p.Tile) == null)
+                        throw new InvalidOperationException($"The snare-broken scenario sets a snare at camp; seed {w.Seed} has no small game there");
+                    Items.Pack(w, AgentId.Player).Gear.Add(Items.Make("simple_snare"));
+                    Sim.Step(w, new SetSnare(AgentId.Player, "simple_snare"), Snares.SetMinutes);
+                    var id = Snares.At(w, p.Tile).Single();
+                    var hare = Carcasses.Create(w, p.Tile, nameof(Species.Hare), SpeciesTable.NewBody(Species.Hare, w.Rng("scenario")), w.Minute);
+                    w.Snares[id].Held = hare.Id;
+                    w.Snares[id].BrokenBy = Species.Bear;
+                    Sim.Step(w, new CheckSnare(AgentId.Player, id), Snares.CheckMinutes);
+                    break;
+                }
             // The companion beside the player at camp has seen them lay a stick in a cold pit there and, an hour on, put one on
             // the pile (#759): her opinion of them and its two causes on the camp's sheet.
             case "opinion":
@@ -429,13 +456,14 @@ public static class Scenarios
                     break;
                 }
             // The companion a tile west of camp, walking back with firewood for the fire: the map's hover and her sheet
-            // read "Carrying fuel to camp".
+            // read her plan and her step, "Walking east for warmth".
             case "working":
                 {
                     var her = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a));
                     var camp = p.Tile;
                     her.Tile = Map.Step(camp, Direction.West);
                     Items.AddPieces(Items.PackOf(her)!, Resource.PineFirewood, [2.4, 2.6]);
+                    her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
                     her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
                     var home = new Travel(her.Id, Direction.East);
                     Traversal.Begin(w, home);

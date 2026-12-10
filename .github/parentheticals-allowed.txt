@@ -20,7 +20,6 @@
 5 rebuild/Sim.Tests/Animals/AnimalBudgetTests.cs
 5 rebuild/Sim.Tests/Animals/AnimalGoldenTests.cs
 2 rebuild/Sim.Tests/Animals/AnimalPlanTests.cs
-48 rebuild/Sim.Tests/Animals/AnimalTests.cs
 11 rebuild/Sim.Tests/Animals/FoodTests.cs
 7 rebuild/Sim.Tests/Animals/HuntGateTests.cs
 31 rebuild/Sim.Tests/Animals/IndividualsTests.cs
@@ -84,7 +83,6 @@
 6 rebuild/Sim.Tests/Core/OddsTests.cs
 31 rebuild/Sim.Tests/Core/Phase2GateTests.cs
 2 rebuild/Sim.Tests/Core/Phase3GateTests.cs
-40 rebuild/Sim.Tests/Core/SaveTests.cs
 1 rebuild/Sim.Tests/Core/StepOutcomeTests.cs
 1 rebuild/Sim.Tests/Core/StepRulesTests.cs
 7 rebuild/Sim.Tests/Core/SubstrateTests.cs
@@ -121,7 +119,6 @@
 18 rebuild/Sim.Tests/Land/MapTests.cs
 5 rebuild/Sim.Tests/Land/ReportTests.cs
 2 rebuild/Sim.Tests/Land/RouteSearchTests.cs
-36 rebuild/Sim.Tests/Land/ScentTests.cs
 33 rebuild/Sim.Tests/Land/ShelterTests.cs
 7 rebuild/Sim.Tests/Land/SightTests.cs
 1 rebuild/Sim.Tests/Land/SurfaceTests.cs
@@ -208,8 +205,8 @@
 1 rebuild/Sim.Tests/Verification/StationSteppingTests.cs
 1 rebuild/Sim.Tests/Verification/TestHolder.cs
 2 rebuild/Sim.Tests/Verification/UnderSnowPropertyTests.cs
-4 rebuild/Sim/Animals/Fauna/Carrion.cs
-28 rebuild/Sim/Animals/Fauna/Fauna.cs
+3 rebuild/Sim/Animals/Fauna/Carrion.cs
+27 rebuild/Sim/Animals/Fauna/Fauna.cs
 8 rebuild/Sim/Animals/Fauna/Forecasts.cs
 1 rebuild/Sim/Animals/Fauna/Kin.cs
 4 rebuild/Sim/Animals/Population.cs
@@ -224,12 +221,11 @@
 1 rebuild/Sim/Body/BodyTiers/BloodAndBreath.cs
 1 rebuild/Sim/Body/BodyTiers/BodyReadOut.cs
 7 rebuild/Sim/Body/BodyTiers/Faculties.cs
-3 rebuild/Sim/Body/BodyTiers/Fitness.cs
 7 rebuild/Sim/Body/BodyTiers/TissueReads.cs
 2 rebuild/Sim/Body/Crippled.cs
 2 rebuild/Sim/Body/Deprivations.cs
 1 rebuild/Sim/Body/Effects/BodyEffect.cs
-3 rebuild/Sim/Body/Effects/EffectDef.cs
+1 rebuild/Sim/Body/Effects/EffectDef.cs
 1 rebuild/Sim/Body/Effects/EffectDrive.cs
 7 rebuild/Sim/Body/Effects/Effects.cs
 4 rebuild/Sim/Body/Feeding/Feeding.cs
@@ -238,10 +234,11 @@
 1 rebuild/Sim/Body/Feeding/MouthFeeding.cs
 1 rebuild/Sim/Body/Frostbite.cs
 1 rebuild/Sim/Body/Infection.cs
-7 rebuild/Sim/Body/Injuries.cs
+1 rebuild/Sim/Body/Injuries.cs
+6 rebuild/Sim/Body/Injury.cs
 1 rebuild/Sim/Body/Nausea.cs
 3 rebuild/Sim/Body/Region.cs
-1 rebuild/Sim/Body/Remedies.cs
+1 rebuild/Sim/Body/Remedies/Remedies.cs
 1 rebuild/Sim/Body/SleepDebt.cs
 1 rebuild/Sim/Body/SurvivalContext.cs
 3 rebuild/Sim/Body/Tissue.cs
@@ -260,7 +257,6 @@
 2 rebuild/Sim/Core/Odds.cs
 2 rebuild/Sim/Core/Offers.cs
 5 rebuild/Sim/Core/Save.cs
-52 rebuild/Sim/Core/Sim.cs
 2 rebuild/Sim/Core/StopReason.cs
 25 rebuild/Sim/Core/Verbs.cs
 8 rebuild/Sim/Core/World.cs
@@ -335,7 +331,6 @@
 5 rebuild/Sim/Things/ItemEffects.cs
 17 rebuild/Sim/Things/Items.cs
 20 rebuild/Sim/Things/Make.cs
-41 rebuild/Sim/Things/Pools.cs
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
@@ -368,7 +363,6 @@
 7 rebuild/Web/App/wwwroot/fire-fx.js
 4 rebuild/Web/App/wwwroot/fire-sound.js
 7 rebuild/Web/App/wwwroot/ground-state.js
-56 rebuild/Web/App/wwwroot/main.js
 13 rebuild/Web/App/wwwroot/map.js
 4 rebuild/Web/App/wwwroot/noise.js
 12 rebuild/Web/App/wwwroot/observe-core.js
@@ -377,18 +371,14 @@
 8 rebuild/Web/App/wwwroot/playtest.js
 1 rebuild/Web/App/wwwroot/saves.js
 8 rebuild/Web/App/wwwroot/sound.js
-56 rebuild/Web/App/wwwroot/terrain-core.js
 1 rebuild/Web/App/wwwroot/terrain-worker.js
 15 rebuild/Web/App/wwwroot/terrain.js
-56 rebuild/Web/App/wwwroot/util.js
 1 rebuild/Web/App/wwwroot/worker.js
 1 rebuild/Web/Host.Tests/BodyFeelNamesTests.cs
 5 rebuild/Web/Host.Tests/CliTests.cs
-39 rebuild/Web/Host.Tests/GameHostTests.cs
 3 rebuild/Web/Host.Tests/ObserverTests.cs
 1 rebuild/Web/Host.Tests/SettlingHostTests.cs
 9 rebuild/Web/Host.Tests/TileSheetTests.cs
-77 rebuild/Web/Host/Dto.cs
 14 rebuild/Web/Host/GameHost.cs
 7 rebuild/Web/Host/MapView.cs
 7 rebuild/Web/Host/Observer.cs

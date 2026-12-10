@@ -35,7 +35,7 @@ public static partial class Fauna
     {
         if (IsPrey(animal.Species)) return 0;
         if (tile == animal.Tile) return CanFeed(world, animal) && !HeldKill(world, animal) ? FeedKcalPerMinute : 0;
-        return !WalkerKeepsOff(world, animal, tile) && mind.Memory.KnowsCarcass(tile) ? FeedKcalPerMinute : 0;
+        return mind.Memory.KnowsCarcass(tile) && !WalkerKeepsOff(world, animal, tile) && Combat.WouldFeedOn(world, animal, tile) ? FeedKcalPerMinute : 0;
     }
 
     public readonly record struct Store(CacheId? Cache, double KcalPerMinute, int BreakInLeft);
@@ -55,7 +55,7 @@ public static partial class Fauna
             if (kcal > 0 && (best is not { } b || FillMinutes(animal, kcal, breakIn) < FillMinutes(animal, b.KcalPerMinute, b.BreakInLeft)))
                 best = new Store(cache, kcal, breakIn);
         }
-        return best != null && !here && !WouldFeedAmong(world, animal, tile) ? null : best;
+        return best != null && !here && !Combat.WouldFeedOn(world, animal, tile) ? null : best;
     }
 
     public static double RichestBiteKcal(Species s) => Eats(s) is [var richest, ..] ? FeedKgPerMinute * Items.Resources[richest].KcalPerKg : 0;

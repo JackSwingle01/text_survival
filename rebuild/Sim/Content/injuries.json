@@ -1,4 +1,4 @@
-// How injuries heal (Body.Heal), by InjuryKind (Injuries.cs).
+// How injuries heal (Body.Heal), by InjuryKind (Injury.cs).
 //   healDays: calendar days a full-depth injury of the kind takes to heal, for a body living a normal day:
 //     fed, watered, warm, and sleeping eight hours (Body.NormalDayHealingHours). Each tissue's
 //     damage falls at its kind's pace, so a half-depth injury heals in half the time; sleep, a better bed,
