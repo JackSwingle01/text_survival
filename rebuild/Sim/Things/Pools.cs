@@ -490,8 +490,7 @@ public static class Pools
         return (T)s;
     }
 
-    /// Worked ground thins with the hours foraged and regrows linearly to its base over ForageRespawnHours from the
-    /// last search.
+    /// Worked ground thins with the hours foraged and regrows linearly to its base over ForageRespawnHours from the last search.
     public static double ForageDensity(World world, PoolId id)
     {
         var def = (ForagePool)Def(world, id);
@@ -865,7 +864,6 @@ public static class Pools
     /// Water is carried off only in a water container; drinking where it lies needs none.
     public static ToolType? ToolOf(StockItem item) => item.RequiresTool ?? (Items.InContainers(item.Resource) ? ToolType.WaterContainer : null);
 
-    /// Only water is left for this worker, and their water containers are full.
     public static bool WaterFull(World world, PoolId id, Inventory pack) =>
         Items.WaterIsFull(pack) && ItemsLeft(world, id).Where(i => CanWork(i, pack)).All(i => Items.InContainers(i.Resource));
 
